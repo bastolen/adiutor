@@ -4,7 +4,8 @@
  * folder of its own there. The driver keeps one connection for its calls
  * (an upload has one of its own), closes it once nothing has used it for a
  * while (shortened here), and runs a call once more on a new one when the
- * kept one turns out dead.
+ * kept one turns out dead. It reads a limited number of files at once
+ * (lowered here), the rest waiting their turn.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -96,19 +97,26 @@ afterEach(() => {
  * @param config - The server's settings.
  * @param wrap - Changes each connection as it opens, to make one fail.
  * @param limits - The time limits, {@link SHORT} unless a test needs others.
+ * @param openReads - How many files it reads at once, the driver's own number unless given.
  * @returns The storage and its connections.
  */
 function watched(
   config: SftpStorageConfig,
   wrap: (connection: Connection) => Connection = (connection) => connection,
   limits: SftpTimeouts = SHORT,
+  openReads?: number,
 ) {
   const connections: Connection[] = [];
-  const storage = sftpStorage(config, limits, async (settings, timeouts) => {
-    const connection = wrap(await connectSftp(settings, timeouts));
-    connections.push(connection);
-    return connection;
-  });
+  const storage = sftpStorage(
+    config,
+    limits,
+    async (settings, timeouts) => {
+      const connection = wrap(await connectSftp(settings, timeouts));
+      connections.push(connection);
+      return connection;
+    },
+    openReads,
+  );
   made.push(storage);
   return { storage, connections };
 }
@@ -130,6 +138,58 @@ function newFolder() {
  */
 async function textOf(body: ReadableStream<Uint8Array>): Promise<string> {
   return new Response(body).text();
+}
+
+/**
+ * Sets a storage up and stores a text file in it.
+ *
+ * @param storage - The storage.
+ * @param text - What the file says.
+ * @returns The file's key.
+ */
+async function storedText(storage: FileStorage, text = 'printer log'): Promise<string> {
+  await storage.setUp();
+  const key = attachmentKey(randomUUID());
+  await storage.put(key, new TextEncoder().encode(text), 'text/plain');
+  return key;
+}
+
+/**
+ * Reads a stored file that must be there.
+ *
+ * @param storage - The storage.
+ * @param key - The file's key.
+ * @returns Its stream.
+ */
+async function opened(storage: FileStorage, key: string): Promise<ReadableStream<Uint8Array>> {
+  const file = await storage.get(key);
+  if (!file) {
+    throw new Error('The file isn’t there.');
+  }
+  return file.body;
+}
+
+/**
+ * Whether a promise is still waiting after a while.
+ *
+ * @param promise - The promise.
+ * @param ms - How long to give it.
+ * @returns Whether it still waits.
+ */
+async function stillWaiting(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  let waiting = true;
+  promise.then(
+    () => {
+      waiting = false;
+    },
+    () => {
+      waiting = false;
+    },
+  );
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+  return waiting;
 }
 
 /**
@@ -342,6 +402,59 @@ describe('sftpStorage on an SFTP server', () => {
     expect(reading?.closed).toBe(false);
     expect(file && (await textOf(file.body))).toBe('printer log');
     await vi.waitFor(() => expect(reading?.closed).toBe(true), UNTIL_CLOSED);
+  });
+
+  it('reads at most its number of files at once, the next once one is read to its end', async () => {
+    const { storage, connections } = watched(await newFolder(), undefined, SHORT, 2);
+    const key = await storedText(storage);
+    const before = connections.length;
+
+    const first = await opened(storage, key);
+    const second = await opened(storage, key);
+    const third = opened(storage, key);
+    expect(await stillWaiting(third, 500)).toBe(true);
+
+    expect(await textOf(first)).toBe('printer log');
+    expect(await textOf(await third)).toBe('printer log');
+    expect(await textOf(second)).toBe('printer log');
+    // All on the one kept connection.
+    expect(connections.length - before).toBeLessThanOrEqual(1);
+  });
+
+  it('fails a read as busy when no file stops being read in time, and keeps the connection', async () => {
+    const { storage, connections } = watched(
+      await newFolder(),
+      undefined,
+      { ...SHORT, call: 1_000, keep: 60_000 },
+      1,
+    );
+    const key = await storedText(storage);
+    const first = await opened(storage, key);
+    // The kept connection: the upload's own has ended.
+    const reading = connections.find(({ closed }) => !closed);
+    expect(reading).toBeDefined();
+
+    await expect(storage.get(key)).rejects.toMatchObject({ failure: 'busy' });
+    await expect(storage.getPart(key, { start: 0, end: 6 })).rejects.toMatchObject({
+      failure: 'busy',
+    });
+    expect(reading?.closed).toBe(false);
+
+    // Once the first is read, the next read gets its slot, on the same connection.
+    const before = connections.length;
+    expect(await textOf(first)).toBe('printer log');
+    expect(await partOf(storage, key, { start: 0, end: 6 })).toMatchObject({ text: 'printer' });
+    expect(connections).toHaveLength(before);
+  });
+
+  it('frees a read’s slot when its reader stops, and takes none for a file that isn’t there', async () => {
+    const { storage } = watched(await newFolder(), undefined, SHORT, 1);
+    const key = await storedText(storage);
+    const first = await opened(storage, key);
+
+    expect(await storage.get(attachmentKey(randomUUID()))).toBeNull();
+    await first.cancel();
+    expect(await textOf(await opened(storage, key))).toBe('printer log');
   });
 
   it('refuses to store, read or delete in a folder that isn’t set up', async () => {

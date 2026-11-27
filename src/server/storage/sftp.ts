@@ -8,8 +8,10 @@
  * (`sftp-connection.ts`, decision 0059): a file being read holds it until the
  * read ends, a session (a job's run) for all of its calls, and once nothing
  * has used it for a minute it closes. A call that finds the kept connection
- * ended meanwhile runs once more on a new one. An upload has a connection of
- * its own, as it may take minutes: one that runs out of time ends only that.
+ * ended meanwhile runs once more on a new one. It reads at most 64 files at
+ * once (`read-slots.ts`); a read past that waits its turn. An upload has a
+ * connection of its own, as it may take minutes: one that runs out of time
+ * ends only that.
  * The calls themselves, on whichever connection they're given, are in
  * `sftp-calls.ts`.
  */
@@ -20,6 +22,7 @@ import { Client } from 'ssh2';
 import type { SftpStorageConfig } from '@/lib/storage';
 
 import { StorageError } from './errors';
+import readSlots from './read-slots';
 import { callsOn, connectionFailed, type SftpTimeouts } from './sftp-calls';
 import sharedConnection, { type Connection, type Lease } from './sftp-connection';
 import type { FileStorage } from './types';
@@ -41,6 +44,14 @@ const TIMEOUTS: SftpTimeouts = {
  * is noticed while the connection waits for its next use.
  */
 const KEEPALIVE = { interval: 15_000, countMax: 1 };
+
+/**
+ * How many files a storage reads at once: each holds a file handle in the
+ * kept connection's one `sftp-server` process, whose limit on open files is
+ * often 1,024. Past it, a read waits up to a call's time limit for a free
+ * slot (`read-slots.ts`).
+ */
+const OPEN_READS = 64;
 
 /**
  * A host key's fingerprint as OpenSSH prints it (`ssh-keygen -lf`): SHA-256,
@@ -208,14 +219,17 @@ export function connectSftp(
  * @param config - The server's settings.
  * @param timeouts - The time limits; the tests shorten them.
  * @param connect - Opens a connection; the tests watch it.
+ * @param openReads - How many files it reads at once; the tests lower it.
  * @returns The storage.
  */
 export default function sftpStorage(
   config: SftpStorageConfig,
   timeouts: SftpTimeouts = TIMEOUTS,
   connect: typeof connectSftp = connectSftp,
+  openReads: number = OPEN_READS,
 ): FileStorage {
   const kept = sharedConnection(() => connect(config, timeouts), timeouts.keep);
+  const reads = readSlots(openReads);
 
   /**
    * Runs one call on the kept connection, holding it for as long as the
@@ -249,6 +263,7 @@ export default function sftpStorage(
           callsOn(config, timeouts, lease.connection, {
             timedOut: lease.discard,
             readEnded: lease.release,
+            reads,
           }),
         );
         held = holds(result);
@@ -288,7 +303,9 @@ export default function sftpStorage(
   const alone = async <T>(work: (calls: ReturnType<typeof callsOn>) => Promise<T>): Promise<T> => {
     const connection = await connect(config, timeouts);
     try {
-      return await work(callsOn(config, timeouts, connection, { timedOut: endsWithTheCall }));
+      return await work(
+        callsOn(config, timeouts, connection, { timedOut: endsWithTheCall, reads }),
+      );
     } finally {
       connection.end();
     }
@@ -364,7 +381,10 @@ export default function sftpStorage(
     async session(work) {
       const lease = await kept.lease();
       try {
-        const calls = callsOn(config, timeouts, lease.connection, { timedOut: lease.discard });
+        const calls = callsOn(config, timeouts, lease.connection, {
+          timedOut: lease.discard,
+          reads,
+        });
         const shared: FileStorage = {
           driver: 'sftp',
           put: calls.put,
