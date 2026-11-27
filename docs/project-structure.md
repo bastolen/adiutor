@@ -80,7 +80,8 @@ The folders of the repository and what belongs in each. Back to the [documentati
     Better Auth's configuration reads that.
   - `src/server/storage/`: where attached files are kept (see [Attachments](deploying.md#attachments)):
     a driver per storage (`local.ts`, `s3.ts`, `sftp.ts`, with the connection SFTP keeps in
-    `sftp-connection.ts`) behind `FileStorage`, the keys files are
+    `sftp-connection.ts` and its calls on a connection in `sftp-calls.ts`) behind `FileStorage`,
+    the keys files are
     kept under, the storage files go to now (`activeStorage`), and the Attachments card of Settings
     (`settings.ts`, with the secrets encrypted by `secrets.ts`). Free of `server-only`, since the
     jobs' command imports it.
