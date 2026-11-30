@@ -1,12 +1,110 @@
 ---
 title: 'Statuses'
-description: 'Each status of a request, who sets it and how each reader sees it.'
+description: 'Each status of a request, how staff, Admins, Clients and Watchers read it, who may set it, and how the lists and the board group requests by status.'
 sidebar:
   order: 3
 ---
 
-:::note[Being written]
-This page is on its way. Until it's here, the
-[developer documentation](https://github.com/bastolen/adiutor/tree/main/docs) covers the same
-ground, in less detail.
-:::
+This page is for everyone who works with requests, at a company or on the staff. It lists the seven statuses and what each means, who may set which one, what a reply does to the status, how solutions work, and how the lists and the board use statuses. [Concepts and glossary](/concepts/#statuses) has the short version.
+
+## The seven statuses
+
+A request is always in one of these, in the order a request usually moves through them. The first column is the staff's wording. Two statuses are worded for whoever reads them: the staff see what the request waits for, Admins and Clients see what they need to do, and Watchers see that their company has to act.
+
+| Status                  | Kind   | Admins and Clients see    | Watchers see                        | What it means                                                                |
+| ----------------------- | ------ | ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
+| Open                    | Active | Open                      | Open                                | Raised, or reopened, and not picked up yet.                                  |
+| To do                   | Active | To do                     | To do                               | The staff have planned it.                                                   |
+| In progress             | Active | In progress               | In progress                         | Someone is working on it.                                                    |
+| Waiting for the company | Active | Waiting for your reply    | Waiting for your company            | The staff need something from the company first.                             |
+| Waiting for approval    | Active | Waiting for your approval | Waiting for your company’s approval | The staff sent a solution, and the company decides if it solves the request. |
+| Done                    | Closed | Done                      | Done                                | Finished.                                                                    |
+| Cancelled               | Closed | Cancelled                 | Cancelled                           | No longer needed.                                                            |
+
+- **Who reads which words.** The staff words go to everyone who works on requests as staff, and to staff who aren't members of the request's company (Finance, for example). Someone at the company who can reply (an Admin or a Client) reads the second column, and a Watcher the third. A person who is a Client of one company and a Watcher of another reads each request in the words of their role there.
+- **Active and closed.** Done and Cancelled are the closed statuses. Waiting for approval is active, like the others.
+- **Reopened.** A request that was done or cancelled and is worked on again shows **Reopened** next to its status, until it's closed again.
+- **History.** Every change of status is an entry in the request's conversation: "Marked this request as done.", "Cancelled this request.", "Reopened this request.", "Proposed a solution.", "Approved the solution.", "Didn’t approve the solution.", or "Changed the status from In progress to Waiting for the company."
+
+## Who may set which status
+
+| Move to                 | Staff who work on requests (Admin, Manager, Support) | Company Admins and Clients                                 | Watchers |
+| ----------------------- | ---------------------------------------------------- | ---------------------------------------------------------- | -------- |
+| Open                    | Yes                                                  | Only to reopen a done or cancelled request                 | No       |
+| To do                   | Yes                                                  | No                                                         | No       |
+| In progress             | Yes                                                  | No                                                         | No       |
+| Waiting for the company | Yes                                                  | No                                                         | No       |
+| Waiting for approval    | Only by sending a reply as the solution              | No                                                         | No       |
+| Done                    | Yes                                                  | Yes, from an active status except Waiting for approval     | No       |
+| Cancelled               | Yes                                                  | Yes, from any active status, Waiting for approval included | No       |
+
+- The staff set a status with the **Status** select on the request, or by moving its card on the board. Company Admins and Clients have three buttons instead: **Mark as done**, **Cancel request** (it asks first) and **Reopen**. [Following a request](/using/following-a-request/#mark-as-done-cancel-and-reopen) describes them.
+- While a solution waits, Admins and Clients don't mark the request as done. They approve or deny the solution, which sets Done or In progress (see [Solutions](#solutions)).
+- Finance reads requests and sets no status, unless they're also an Admin or Client of the company: then they act as the company. Watchers only read.
+- Nobody changes anything on a deactivated company's requests. They can be read, and only by the staff.
+- A change to the status the request already has is never made. If a colleague changed the status first, the change is refused with "This request’s status changed in the meantime. Check it and try again." and the page shows the request as it is.
+
+## What a reply does
+
+- A reply from the company to a request that is **Waiting for your reply** moves it to In progress by itself.
+- Every other reply leaves the status alone, including a reply to a closed request: a reply never reopens one. A plain reply doesn't answer a solution either.
+- The staff can choose the status with the reply. **Send and wait for the company** sends the reply and sets Waiting for the company, on a request that's still worked on and isn't waiting for the company already. **Send as solution** sends it and sets Waiting for approval (see below). **Send reply** changes nothing.
+
+## Solutions
+
+When the staff think a request is solved, they send their reply as the solution, and the company decides whether it is. [Approving solutions](/using/solutions/) is the guide for Admins and Clients, and [Sending a solution](/staff/sending-a-solution/) the one for the staff.
+
+- **Waiting for approval comes only with a solution.** The status select never offers it. Only a reply sent with **Send as solution** sets it, so the company always has the solution's text to read. The staff send one only on a company's request that's still worked on and doesn't wait for approval already.
+- **The company answers.** Admins and Clients see **Approve** and **Deny** above the reply form. Approving sets **Done**. Denying sets **In progress**, and the optional reason they give is saved as their reply. Watchers and the staff can't answer, and the staff don't approve their own solution.
+- **From the email.** The email that announces a solution has **Approve** and **Deny** buttons. Each works once, only for that person and that solution, for 14 days, without signing in. [From the email](/using/solutions/#from-the-email) lists the pages a click can end on.
+- **Other ways out.** The company can **Cancel request** while a solution waits. The staff can move the request to any other status, for example back to In progress, which takes the solution back.
+- **Internal requests have none.** Nobody at a company could approve it.
+
+## Reopening
+
+- **Company Admins and Clients** press **Reopen** on a done or cancelled request. It becomes Open, shows **Reopened**, and the people on the request are told.
+- **The staff** reopen a request by giving it any status that isn't closed. It shows **Reopened** as well.
+- A reply to a closed request never reopens it, and the texts of a closed request can't be edited.
+
+## Filters on the lists
+
+The lists of requests, across companies and on a company's page, start on **Active**. The filter's label is "Filter requests by status".
+
+| Filter  | Shows                                                                |
+| ------- | -------------------------------------------------------------------- |
+| Active  | Every request that isn't closed: all five active statuses.           |
+| Waiting | Requests waiting for the company, and requests waiting for approval. |
+| Closed  | Done and Cancelled.                                                  |
+| All     | Every status.                                                        |
+
+A lane's "See all" link on the board opens the list showing only that status, under "Only requests with this status:", with **Show every status** to leave it. Across companies, **Active** and **Waiting** leave out the requests of deactivated companies. **Closed** and **All** keep them. [Finding your way](/using/finding-your-way/) shows the lists, and [Lists and board](/staff/lists-and-board/) the staff's.
+
+## The board
+
+The board shows the same requests as the list, in a lane per status, with the list's search, filters and sort, but without the status filter: every status has its lane. Across companies, as on the list, the lanes of active statuses leave out the requests of deactivated companies, and Done and Cancelled keep them. It has five columns:
+
+| Column      | Lanes                                               |
+| ----------- | --------------------------------------------------- |
+| Open        | Open                                                |
+| To do       | To do                                               |
+| In progress | In progress                                         |
+| Waiting     | Waiting for the company, above Waiting for approval |
+| Closed      | Done, above Cancelled                               |
+
+- Each lane is titled in the words of the reader's strongest role among the companies on the board, so someone who is a Client of one company and a Watcher of another reads "Waiting for your reply". A card whose company addresses its reader differently says its status in its own words.
+- A lane of an active status shows 25, 50 or 100 cards, chosen with **Cards per lane**. **Done** and **Cancelled** show their latest five. A lane with more ends in "See all" and the number, which opens the list.
+- A card's **Move** menu lists the lanes it may go to, following the rules above. Moving a card to Done or Cancelled asks first, since everyone on the request is told. From tablet width, cards can also be dragged. Waiting for approval's lane never takes a card, because that status comes only with a solution, and a solution is approved on the request, not by moving it. Watchers, Finance and anyone in a deactivated company only read, and see no **Move**.
+- A company's own board, on its page, shows only its requests.
+
+## Internal requests
+
+An internal request, one that the staff raise for their own work, has the same statuses and the same words for the staff, including **Waiting for the company**, but no solutions: it never has Waiting for approval. See [Roles and permissions](/reference/roles-and-permissions/#internal-requests) for who reads and works on them.
+
+## Related
+
+- [Following a request](/using/following-a-request/#statuses)
+- [Approving solutions](/using/solutions/)
+- [Handling a request](/staff/handling-a-request/)
+- [Sending a solution](/staff/sending-a-solution/)
+- [Lists and board](/staff/lists-and-board/)
+- [Roles and permissions](/reference/roles-and-permissions/)
