@@ -130,6 +130,7 @@
         "not_writable": "No se puede escribir ahí. Revisa los permisos de la carpeta y el espacio libre.",
         "not_set_up": "Esa carpeta no está configurada para los archivos adjuntos. Revisa su ruta.",
         "timed_out": "El almacenamiento ha tardado demasiado en responder. Vuelve a intentarlo o revisa su dirección.",
+        "busy": "El almacenamiento está ocupado leyendo otros archivos. Vuelve a intentarlo en un momento.",
         "failed": "No se ha podido guardar, leer y borrar un archivo de prueba ahí. Revisa la configuración."
       },
       "off": "Adjuntar archivos está desactivado.",

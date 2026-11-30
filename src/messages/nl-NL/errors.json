@@ -130,6 +130,7 @@
         "not_writable": "Daar kan niet worden geschreven. Controleer de rechten van de map en de vrije ruimte.",
         "not_set_up": "Die map is niet ingesteld voor bijlagen. Controleer het pad.",
         "timed_out": "De opslag deed er te lang over om te antwoorden. Probeer het opnieuw, of controleer het adres.",
+        "busy": "De opslag is bezig met andere bestanden. Probeer het zo nog eens.",
         "failed": "Daar kon geen testbestand worden opgeslagen, teruggelezen en verwijderd. Controleer de instellingen."
       },
       "off": "Bestanden toevoegen staat uit.",

@@ -14,6 +14,9 @@
  * - `not_set_up`: a folder without Adiutor's marker file, so its files
  *   can't be told apart from a folder that isn't mounted;
  * - `timed_out`: it took too long;
+ * - `busy`: it was reading as many files as it may at once (or as many as
+ *   one person may), and none came free in time, or too many reads were
+ *   already waiting (an SFTP storage's read slots);
  * - `failed`: anything else.
  */
 export const STORAGE_FAILURES = [
@@ -24,6 +27,7 @@ export const STORAGE_FAILURES = [
   'not_writable',
   'not_set_up',
   'timed_out',
+  'busy',
   'failed',
 ] as const;
 

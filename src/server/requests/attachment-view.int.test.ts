@@ -234,7 +234,8 @@ describe('loadAttachment', () => {
     expect(get).not.toHaveBeenCalled();
     const stored = await file?.readFile();
     expect(stored?.size).toBe(15);
-    expect(get).toHaveBeenCalledExactlyOnceWith(attachmentKey(files.reply));
+    // Read for the reader, whom a storage that shares out its reads holds to their share.
+    expect(get).toHaveBeenCalledExactlyOnceWith(attachmentKey(files.reply), client.id);
     get.mockRestore();
   });
 
@@ -254,7 +255,7 @@ describe('loadAttachment', () => {
     const get = vi.spyOn(storage, 'get');
 
     expect(await previewOf(client, files.description)).toBe('preview');
-    expect(get).toHaveBeenCalledExactlyOnceWith(previewKey(files.description));
+    expect(get).toHaveBeenCalledExactlyOnceWith(previewKey(files.description), client.id);
     // A note's preview, like its file, is for the readers of notes only.
     expect(await previewOf(client, files.note)).toBeNull();
     expect(await previewOf(finance, files.note)).toBe('preview');

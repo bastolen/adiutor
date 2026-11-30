@@ -130,6 +130,7 @@
         "not_writable": "Writing there isn't possible. Check the folder's permissions and the free space.",
         "not_set_up": "That folder isn't set up for attached files. Check its path.",
         "timed_out": "The storage took too long to answer. Try again, or check its address.",
+        "busy": "The storage is busy reading other files. Try again in a moment.",
         "failed": "A test file couldn't be stored, read back and deleted there. Check the settings."
       },
       "off": "Attaching files is turned off.",

@@ -7,7 +7,9 @@
  * that's played asks for it: `206` with the part (at most `MAX_PART_BYTES`),
  * or `416` for a part past its end. A `HEAD` request gets the headers alone, without the storage
  * being read. Anything that isn't there is "not found"; a storage that fails
- * is `503`, logged by its kind only.
+ * is `503`, logged by its kind only. A read whose browser goes away is
+ * cancelled at once, so it doesn't hold the storage (an SFTP read slot)
+ * until its idle limit.
  */
 import { capRange, parseRange, type RangeRequest } from '@/lib/request/byte-range';
 import { matchesIfNoneMatch } from '@/lib/request/conditional-get';
@@ -58,6 +60,63 @@ export interface StoredToServe {
    * @throws {StorageError} When the storage fails.
    */
   readPart?(range: RangeRequest): Promise<StoredPart | null>;
+}
+
+/**
+ * A stored file's bytes, read for as long as the request lasts: once it's
+ * aborted (the browser went away, or already had when the file came), the
+ * storage's read is cancelled. Next.js stops sending an answer then without
+ * cancelling it, and the stream it reads is locked to it, so the bytes pass
+ * through a reader of this function's own, which it can cancel.
+ *
+ * @param signal - The request's signal.
+ * @param body - The file's bytes, as the storage reads them.
+ * @returns The same bytes.
+ */
+function untilAborted(
+  signal: AbortSignal,
+  body: ReadableStream<Uint8Array>,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  /** Cancels the storage's read; it fails no one, as nobody reads it any more. */
+  const stop = () => {
+    reader.cancel(signal.reason).catch(() => {});
+  };
+  if (signal.aborted) {
+    stop();
+  } else {
+    signal.addEventListener('abort', stop, { once: true });
+  }
+  return new ReadableStream<Uint8Array>({
+    /**
+     * Passes on the next piece.
+     *
+     * @param controller - The stream's controller.
+     */
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          signal.removeEventListener('abort', stop);
+          controller.close();
+        } else {
+          controller.enqueue(value);
+        }
+      } catch (error) {
+        signal.removeEventListener('abort', stop);
+        controller.error(error);
+      }
+    },
+    /**
+     * Cancels the storage's read when the answer's reader stops.
+     *
+     * @param reason - Why it stopped.
+     */
+    async cancel(reason) {
+      signal.removeEventListener('abort', stop);
+      await reader.cancel(reason);
+    },
+  });
 }
 
 /**
@@ -129,7 +188,7 @@ export async function storedResponse(request: Request, stored: StoredToServe): P
         },
       });
     }
-    return new Response(part.body, {
+    return new Response(untilAborted(request.signal, part.body), {
       status: 206,
       headers: {
         'Content-Type': stored.contentType,
@@ -148,7 +207,7 @@ export async function storedResponse(request: Request, stored: StoredToServe): P
   if (!file) {
     return notFound();
   }
-  return new Response(file.body, {
+  return new Response(untilAborted(request.signal, file.body), {
     headers: {
       // No Content-Length: Next.js drops it from a route's answer, which it sends in chunks.
       'Content-Type': stored.contentType,

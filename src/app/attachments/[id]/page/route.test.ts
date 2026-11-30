@@ -28,7 +28,9 @@ const ID = '0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3a';
  */
 function page(ifNoneMatch?: string) {
   const headers = new Headers(ifNoneMatch === undefined ? {} : { 'If-None-Match': ifNoneMatch });
-  return GET({ headers } as NextRequest, { params: Promise.resolve({ id: ID }) });
+  return GET({ headers, signal: new AbortController().signal } as NextRequest, {
+    params: Promise.resolve({ id: ID }),
+  });
 }
 
 /**

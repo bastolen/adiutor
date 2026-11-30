@@ -62,6 +62,14 @@ The driver keeps one connection and its calls share it (`sharedConnection` in
   they share its limit on open files: a reader who keeps many slow downloads open could reach it
   sooner than when each had a connection (and a process) of its own. Each read is still cut when
   it stops for 30 seconds.
+- **2026-11-27:** so that limit is never reached, a storage reads at most 64 files at once
+  (`read-slots.ts`, far below the 1,024 open files a server process often may have), and one
+  person's reads at most 16 of them, so one person can't keep everyone else's files from being
+  read. A read past that waits its turn, before it takes the connection, for up to a call's time
+  limit (15 seconds), then fails as `busy` (a 503): the connection is fine, so it's kept and the
+  read isn't tried again. At most 64 reads wait, 16 of them one person's; past that a read is
+  `busy` at once. A download whose browser goes away stops being read at once, so it doesn't hold
+  a slot until its idle limit. Uploads, on their own connection, take no slot.
 - Settings that change take effect with the next call, as before; the old connection lingers only
   until what's using it is done.
 
