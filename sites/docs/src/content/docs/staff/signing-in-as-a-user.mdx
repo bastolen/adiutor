@@ -1,0 +1,127 @@
+---
+title: 'Signing in as a user'
+description: 'Seeing what a user sees for up to 30 minutes, working on their requests, and what is recorded about it.'
+sidebar:
+  order: 11
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import signInAsDark from '../../../assets/screens/staff/sign-in-as-dark.png';
+import signInAsLight from '../../../assets/screens/staff/sign-in-as-light.png';
+import bannerDark from '../../../assets/screens/staff/signed-in-banner-dark.png';
+import bannerLight from '../../../assets/screens/staff/signed-in-banner-light.png';
+
+This page is for staff Admins, Managers and Support. It explains how to sign in as a user to see what isn't working for them, what you can do while you're signed in as them, and what's recorded.
+
+Signing in as a user shows you what they see, for up to 30 minutes. You can work on their requests, and nothing else. They get an email about it, and they can turn it off for their account.
+
+## Who may sign in as whom
+
+Whom you may sign in as depends on your staff role: see the table under [Who can do this](#who-can-do-this). Nobody can sign in as themselves, as a deactivated account, or as a user who turned off **Sign-ins by staff**.
+
+## What you need
+
+- A strong second step on your own account, such as a passkey or an authenticator app: the ones listed in [Who must use two-step verification](/using/account-security/#who-must-use-two-step-verification). Email codes don't count.
+- A confirmation with that second step from the last 15 minutes. The app asks for one first when you don't have it.
+- You can start at most ten of these in an hour.
+
+## Sign in as a user
+
+<Steps>
+
+1. Open the user's page under **Users**, then its **Manage** tab.
+2. In the **Sign in as user** card, which says "See what Casey Client sees for up to 30 minutes, to check what isn't working for them.", press **Sign in as user**.
+3. In the dialog "Sign in as Casey Client?", you can fill in **Reason (optional)**, up to 200 characters, such as the request you're looking into. Only staff who see the audit log can read it.
+4. Press **Sign in as Casey Client**.
+
+</Steps>
+
+<GuideScreenshot
+  light={signInAsLight}
+  dark={signInAsDark}
+  alt="The Sign in as Casey Client dialog with a reason filled in."
+/>
+
+The dashboard loads afresh as the user, in every tab of your browser.
+
+When you can't sign in as someone, the card's button is turned off and the card says why:
+
+- "Nobody can sign in as a staff Admin."
+- "Only staff Admins can sign in as staff."
+- "Support can't sign in as a company Admin."
+- "This account is deactivated, so nobody can sign in as this user."
+- "This user has turned off sign-ins by staff."
+- "To sign in as someone, first add a passkey or set up an authenticator app on your Security page."
+
+## While you're signed in
+
+<GuideScreenshot
+  light={bannerLight}
+  dark={bannerDark}
+  alt="The Signed in as someone else banner at the top of the page while signed in as Casey Client, with Back to my account."
+/>
+
+A banner at the top of every page, **Signed in as someone else**, says, for example, "You're signed in as Casey Client (alpha.client@adiutor.dev). You can work on their requests; everything else is read-only. It ends at 2:30 PM." It has a **Back to my account** button.
+
+- You can do the request work the user could do: reply, change a status, subscribe, and so on.
+- Anything else is refused: "This can't be changed while you're signed in as someone else. Go back to your own account first."
+- The account menu shows **Signed in as** and **Back to my account** instead of **Sign out**.
+- Their account pages say "You're viewing Casey Client's account pages as they see them. Nothing can be changed here while you're signed in as them." Personal details you don't see on their user page, such as their devices, are left out.
+
+## Go back
+
+Press **Back to my account**. You land on the user's **Manage** tab and see "You're back in your own account." It also ends by itself:
+
+- after 30 minutes: "Signing in as the user has ended. You're back in your own account.";
+- when your own session ends;
+- when either of you may no longer do it, for example when the user turns off sign-ins by staff or your role changes.
+
+## What is recorded and who sees it
+
+In the audit log, for staff who see it:
+
+- **Signed in as a user** when it starts, with your reason.
+- When it ends, one of these:
+  - **Went back from signing in as a user**, when you press **Back to my account**;
+  - "Sign-in as a user ended when its time was up";
+  - "Sign-in as a user ended because it was no longer allowed";
+  - "Sign-in as a user ended with the staff member’s own session".
+- A change of a request's subscribers you made as the user, which leaves no line in the request's history: "Changed a request’s subscribers while signed in as a user".
+
+See [Logs](/staff/logs/) for how to find them.
+
+For the user:
+
+- An email every time, such as "Alex Admin from Adiutor signed in as you".
+- Under **Recent activity** on their account's **Activity** tab, "Alex Admin, a staff member, signed in as you" and "Alex Admin is no longer signed in as you".
+
+On requests, what you did shows as the user's work. The user sees "Alex Admin did this while signed in as you" (or "Alex Admin made this edit while signed in as you"), and staff who see the audit log see "Alex Admin did this while signed in as Casey Client". Everyone else sees only the user's own work.
+
+## The user's switch
+
+Users can turn **Sign-ins by staff** off on their Security page, and on again. Turning it off ends a sign-in as them that's under way, and both are recorded in the audit log. See [Account security](/using/account-security/#sign-ins-by-staff).
+
+## Example
+
+Casey Client says the invoice email for "Wrong address on invoices" (AD-3) still shows the old address. Alex Admin opens Casey's **Manage** tab, presses **Sign in as user** and gives the reason "Checking the invoice email (AD-3)". Alex sees AD-3 as Casey does, replies on it, and presses **Back to my account**. Casey gets an email naming Alex, and the reply shows "Alex Admin did this while signed in as you" to Casey. Staff in the Support role may sign in as Casey too, but not as Avery Alpha, an Admin at Adiutor Alpha.
+
+## Who can do this
+
+|                                       | Admin                 | Manager | Finance | Support                     |
+| ------------------------------------- | --------------------- | ------- | ------- | --------------------------- |
+| Sign in as someone at a company       | Yes                   | Yes     | No      | Not an Admin of any company |
+| Sign in as a staff member             | Yes, not staff Admins | No      | No      | No                          |
+| Read what's recorded in the audit log | Yes                   | Yes     | No      | No                          |
+
+## Good to know
+
+- It lasts 30 minutes from the start and is never extended: to go on, go back and sign in as them again.
+- You can't sign in as a second user while you're signed in as one: go back to your own account first.
+
+## Related
+
+- [Users](/staff/users/)
+- [Logs](/staff/logs/)
+- [Account security](/using/account-security/)
+- [Handling a request](/staff/handling-a-request/)
