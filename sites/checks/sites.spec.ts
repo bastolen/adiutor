@@ -88,6 +88,14 @@ for (const site of Object.keys(PORTS) as (keyof typeof PORTS)[]) {
         await page.goto(`http://localhost:${PORTS[site]}${pagePath}`, {
           waitUntil: 'networkidle',
         });
+        // The guide's code blocks (Expressive Code) are made focusable when they scroll sideways by a
+        // script that runs once the browser is idle, which can be after the network is: wait for it,
+        // so axe sees them as visitors' keyboards do.
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('.expressive-code pre')].every(
+            (pre) => pre.scrollWidth <= pre.clientWidth || pre.hasAttribute('tabindex'),
+          ),
+        );
 
         const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
         const summary = violations
