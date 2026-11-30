@@ -1,7 +1,8 @@
 /**
  * @file Prettier configuration for the sites (sites/README.md).
  *
- * The app's options (`../prettier.config.mjs`), plus Astro's plugin for `.astro` files.
+ * The app's options (`../prettier.config.mjs`), plus Astro's plugin for `.astro` files and
+ * Tailwind's class sorting with the website's stylesheet, so classes sort the way the app's do.
  * @see https://prettier.io/docs/options
  */
 
@@ -24,8 +25,10 @@ const config = {
   bracketSameLine: false,
   arrowParens: 'always',
   endOfLine: 'lf',
-  /** Astro's components. */
-  plugins: ['prettier-plugin-astro'],
+  /** Astro's components, and Tailwind's class order (the Tailwind plugin must come last). */
+  plugins: ['prettier-plugin-astro', 'prettier-plugin-tailwindcss'],
+  /** The website's stylesheet: Tailwind with the app's theme, so its classes sort too. */
+  tailwindStylesheet: './main/src/styles/global.css',
   overrides: [
     {
       /** `.astro` files go through Astro's parser. */

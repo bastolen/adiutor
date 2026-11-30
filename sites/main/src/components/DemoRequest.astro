@@ -1,0 +1,319 @@
+---
+/**
+ * @file The example request in the hero, drawn like a card in the app: a company's question, the
+ * staff's status change and solution, and the company's approval.
+ *
+ * Played once on load when motion is welcome: each entry arrives, the status moves with it and
+ * the rail through the avatars fills with the brand gradient. With reduced motion, or before the
+ * styles load, it shows where it ended: Done.
+ */
+
+/** One entry of the conversation. */
+interface Entry {
+  /** Whose entry it is. */
+  person: string;
+  /** Their initials, for a reply's avatar. */
+  initials?: string;
+  /** Marks a staff member: the badge with the staff's name, and initials on primary. */
+  staff?: boolean;
+  /** When it happened. */
+  when: string;
+  /** A reply in a bubble, or a change (`event`) beside a ringed dot. */
+  kind: 'reply' | 'event';
+  /** What was said or done. */
+  text: string;
+  /** Marks a reply sent as the solution. */
+  solution?: boolean;
+}
+
+/** The staff's name, as their badge shows it. */
+const staffName = 'Adiutor';
+
+/** The request's lifecycle, from the company's question to the approved solution. */
+const entries: Entry[] = [
+  {
+    person: 'Avery Jansen',
+    initials: 'AJ',
+    when: '9:12 AM',
+    kind: 'reply',
+    text: 'Since this morning, scans from the printer on the second floor no longer arrive by email. Printing still works.',
+  },
+  {
+    person: 'Morgan Lee',
+    staff: true,
+    when: '9:40 AM',
+    kind: 'event',
+    text: 'Changed the status from Open to In progress.',
+  },
+  {
+    person: 'Morgan Lee',
+    initials: 'ML',
+    staff: true,
+    when: '10:05 AM',
+    kind: 'reply',
+    solution: true,
+    text: 'The printer’s password for the mail server had expired. I’ve set a new one and sent you a test scan.',
+  },
+  {
+    person: 'Avery Jansen',
+    when: '10:31 AM',
+    kind: 'event',
+    text: 'Approved the solution.',
+  },
+];
+
+/** The status chips, in the order the request passes them; only the current one shows. */
+const statuses = [
+  { label: 'Open', tone: 'bg-muted text-foreground' },
+  { label: 'In progress', tone: 'bg-progress-soft text-progress' },
+  { label: 'Waiting for approval', tone: 'bg-warning-soft text-warning' },
+  { label: 'Done', tone: 'bg-success-soft text-success' },
+];
+---
+
+<figure class="w-full max-w-xl justify-self-center split:justify-self-end">
+  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_2px_var(--shadow),0_24px_48px_-24px_var(--shadow)]">
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border px-6 py-5">
+      <div>
+        <p class="font-mono text-sm text-muted-foreground">AD-12</p>
+        <p class="text-lg font-semibold tracking-[-0.01em]">Scans no longer arrive by email</p>
+      </div>
+      <p>
+        <span class="sr-only">Status: Done</span>
+        <span class="status-stack grid justify-items-end" aria-hidden="true">
+          {statuses.map(({ label, tone }) => (
+            <span
+              class:list={[
+                'chip col-start-1 row-start-1 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
+                tone,
+              ]}
+            >
+              {label}
+            </span>
+          ))}
+        </span>
+      </p>
+    </div>
+
+    <ol class="relative grid gap-5 p-6">
+      {entries.map((entry) => (
+        <li class="entry relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3 text-sm">
+          {entry.kind === 'reply' ? (
+            <span
+              class:list={[
+                'relative z-1 grid size-8 place-items-center rounded-md text-xs leading-none font-semibold',
+                entry.staff ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+              ]}
+              aria-hidden="true"
+            >
+              {entry.initials}
+            </span>
+          ) : (
+            <span
+              class="relative z-1 grid size-8 place-items-center rounded-full border border-border-strong bg-surface after:size-1.5 after:rounded-full after:bg-muted-foreground after:content-['']"
+              aria-hidden="true"
+            />
+          )}
+          <div>
+            <p class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="font-medium text-primary">{entry.person}</span>
+              {entry.staff && (
+                <span class="rounded border border-border bg-muted px-1.5 text-xs font-medium">
+                  {staffName}
+                </span>
+              )}
+              <span class="text-muted-foreground">{entry.when}</span>
+            </p>
+            {entry.kind === 'event' ? (
+              <p class="text-muted-foreground">{entry.text}</p>
+            ) : (
+              <div class="mt-1 rounded-lg bg-muted px-3.5 py-2.5 text-pretty">
+                {entry.solution && (
+                  <p class="mb-1.5 inline-block rounded bg-success-soft px-1.5 text-xs font-semibold text-success">
+                    Solution
+                  </p>
+                )}
+                <p>{entry.text}</p>
+              </div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <figcaption class="mt-4 text-center text-sm text-muted-foreground">
+    An example request, from the company’s question to the solution it approves.
+  </figcaption>
+</figure>
+
+<style>
+  /**
+   * The rail: a segment from each entry's mark down to the next one's (the list's gap is 1.25rem,
+   * a mark's centre 1rem from its entry's top), so it starts and ends on a mark.
+   */
+  .entry:not(:last-child)::before,
+  .entry:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 1rem;
+    bottom: calc(-1.25rem - 1rem);
+    left: calc(1rem - 1px);
+    width: 2px;
+  }
+
+  .entry:not(:last-child)::before {
+    background: var(--border);
+  }
+
+  /**
+   * The segments fill with the brand gradient, teal to green across the whole rail, as the
+   * request moves on, each segment a third of it (mixed in sRGB, as the gradient itself is).
+   */
+  .entry:not(:last-child)::after {
+    transform-origin: top;
+  }
+
+  .entry:nth-child(1)::after {
+    background: linear-gradient(
+      to bottom,
+      var(--color-brand-teal),
+      color-mix(in srgb, var(--color-brand-teal), var(--color-brand-green) 33.333%)
+    );
+  }
+
+  .entry:nth-child(2)::after {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-brand-teal), var(--color-brand-green) 33.333%),
+      color-mix(in srgb, var(--color-brand-teal), var(--color-brand-green) 66.667%)
+    );
+  }
+
+  .entry:nth-child(3)::after {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-brand-teal), var(--color-brand-green) 66.667%),
+      var(--color-brand-green)
+    );
+  }
+
+  /** Without animation, the request shows where it ended: Done. */
+  .chip:not(:last-child) {
+    visibility: hidden;
+  }
+
+  /**
+   * The lifecycle, played once on load: each entry arrives, the status moves with it and the rail
+   * fills. Only when motion is welcome; otherwise the finished request above is what shows.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .entry {
+      opacity: 0;
+      animation: entry-in 450ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+
+    .entry:nth-child(1) {
+      animation-delay: 300ms;
+    }
+
+    .entry:nth-child(2) {
+      animation-delay: 1400ms;
+    }
+
+    .entry:nth-child(3) {
+      animation-delay: 2600ms;
+    }
+
+    .entry:nth-child(4) {
+      animation-delay: 3900ms;
+    }
+
+    .entry:not(:last-child)::after {
+      scale: 1 0;
+    }
+
+    .entry:nth-child(1)::after {
+      animation: rail-fill 700ms cubic-bezier(0.45, 0, 0.25, 1) 700ms forwards;
+    }
+
+    .entry:nth-child(2)::after {
+      animation: rail-fill 700ms cubic-bezier(0.45, 0, 0.25, 1) 1900ms forwards;
+    }
+
+    .entry:nth-child(3)::after {
+      animation: rail-fill 700ms cubic-bezier(0.45, 0, 0.25, 1) 3200ms forwards;
+    }
+
+    .chip:not(:last-child) {
+      visibility: visible;
+    }
+
+    .chip:not(:first-child) {
+      opacity: 0;
+    }
+
+    .chip:nth-child(1) {
+      animation: chip-out 200ms ease-out 1400ms forwards;
+    }
+
+    .chip:nth-child(2) {
+      animation:
+        chip-in 250ms ease-out 1400ms forwards,
+        chip-out 200ms ease-out 2600ms forwards;
+    }
+
+    .chip:nth-child(3) {
+      animation:
+        chip-in 250ms ease-out 2600ms forwards,
+        chip-out 200ms ease-out 3900ms forwards;
+    }
+
+    .chip:nth-child(4) {
+      animation: chip-in 250ms ease-out 3900ms forwards;
+    }
+  }
+
+  @keyframes entry-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes rail-fill {
+    from {
+      scale: 1 0;
+    }
+
+    to {
+      scale: 1 1;
+    }
+  }
+
+  @keyframes chip-in {
+    from {
+      opacity: 0;
+      scale: 0.92;
+    }
+
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  @keyframes chip-out {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
+  }
+</style>
