@@ -32,8 +32,18 @@ const tailwindAtRules = [
  */
 const config = {
   extends: ['stylelint-config-standard', 'stylelint-prettier/recommended'],
-  /** Generated output, dependencies and Claude Code's worktrees (other checkouts): never linted. */
-  ignoreFiles: ['.next/**', 'out/**', 'build/**', 'node_modules/**', '.claude/worktrees/**'],
+  /**
+   * Generated output, dependencies, Claude Code's worktrees (other checkouts) and the website and
+   * the guide (`sites/`, a pnpm workspace of their own with its own Stylelint): never linted here.
+   */
+  ignoreFiles: [
+    '.next/**',
+    'out/**',
+    'build/**',
+    'node_modules/**',
+    '.claude/worktrees/**',
+    'sites/**',
+  ],
   rules: {
     /** Allow Tailwind's at-rules. */
     'at-rule-no-unknown': [true, { ignoreAtRules: tailwindAtRules }],

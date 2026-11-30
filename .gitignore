@@ -14,6 +14,14 @@
 # production
 /build
 
+# the website and the guide (sites/, a pnpm workspace of their own): dependencies, builds, caches
+/sites/**/node_modules/
+/sites/main/dist/
+/sites/main/.astro/
+/sites/docs/dist/
+/sites/docs/.astro/
+/sites/checks/results/
+
 # misc
 .DS_Store
 *.pem

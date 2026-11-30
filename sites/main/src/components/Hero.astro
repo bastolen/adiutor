@@ -1,0 +1,42 @@
+---
+/**
+ * @file The top of the home page: where Adiutor stands, the headline, what it is, the two actions
+ * and the licence, beside the example request (stacked below 960px).
+ */
+import Button from './Button.astro';
+import DemoRequest from './DemoRequest.astro';
+---
+
+<section aria-labelledby="hero-title">
+  <div class="page-container grid grid-cols-1 items-center gap-14 pt-[clamp(2.5rem,6vw,5rem)] pb-[clamp(4rem,9vw,7.5rem)] split:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] split:gap-16">
+    <div>
+      {/*
+       * Where Adiutor stands: a pill in the colours of the example request's "In progress"
+       * status, with a dot like a status light.
+       */}
+      <p class="mb-6 flex w-fit items-center gap-2 rounded-full border border-progress-border bg-progress-soft py-1 pr-3.5 pl-3 text-sm font-semibold text-progress before:size-2 before:rounded-full before:bg-current before:content-['']">
+        In early development
+      </p>
+      <h1
+        id="hero-title"
+        class="text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] leading-[calc(1em+8px)] font-bold tracking-[-0.035em] text-balance"
+      >
+        A shared service desk for the companies you&nbsp;support
+      </h1>
+      <p class="mt-6 max-w-[34rem] text-xl text-pretty text-muted-foreground">
+        The companies you support raise their requests in one place and work them through with your
+        staff, without chasing emails. Each request is one conversation, from the first question to
+        the solution the company approves.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button href="https://github.com/bastolen/adiutor">View on GitHub</Button>
+        <Button href="#run-it" variant="secondary">
+          Run it yourself
+        </Button>
+      </div>
+      <p class="mt-5 text-sm text-muted-foreground">Free and open source under the MIT License.</p>
+    </div>
+
+    <DemoRequest />
+  </div>
+</section>

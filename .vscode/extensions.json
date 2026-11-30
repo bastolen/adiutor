@@ -17,6 +17,10 @@
     /** Vitest: run and debug unit tests from the editor. */
     "vitest.explorer",
     /** Playwright Test: run, debug and record end-to-end tests. */
-    "ms-playwright.playwright"
+    "ms-playwright.playwright",
+    /** Astro: highlighting, IntelliSense and type checks for the sites' `.astro` files (sites/). */
+    "astro-build.astro-vscode",
+    /** MDX: highlighting for the guide's `.mdx` pages (sites/docs/). */
+    "unifiedjs.vscode-mdx"
   ]
 }

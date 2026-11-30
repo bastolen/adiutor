@@ -1,0 +1,79 @@
+---
+/**
+ * @file "What it does today": what's built, as terms and descriptions in two columns from 640px.
+ * Follows the "Features" section of the repository's README.
+ */
+
+/** What Adiutor does today. */
+const features = [
+  {
+    term: 'Requests',
+    text: 'Companies raise requests, or your staff raise one for someone who called, with replies written in Markdown, mentions, and internal notes and priorities only your staff see.',
+  },
+  {
+    term: 'Attachments',
+    text: 'Screenshots, logs, PDFs, Office files and screen recordings, added with a button, dropped on the form or pasted, with small previews and a viewer. Kept on disk, in an S3-compatible bucket or on an SFTP server.',
+  },
+  {
+    term: 'Internal requests',
+    text: 'Your staff keep their own work next to the companies’: an internal request has no company, and no company ever sees it.',
+  },
+  {
+    term: 'Board and list',
+    text: 'Every request on a board with a lane per status, or as a list, across companies or on a company’s page.',
+  },
+  {
+    term: 'Emails and solutions',
+    text: 'The people on a request hear when someone replies or changes its status, with links that open it in one click. A reply can go out as the solution, which the company approves or denies.',
+  },
+  {
+    term: 'Webhooks',
+    text: 'What happens to requests reaches your own systems as signed JSON, or a chat channel as a message, and is sent again when a receiver is down.',
+  },
+  {
+    term: 'Companies, users and roles',
+    text: 'Users can belong to several companies, with a role in each, and your staff have roles of their own. There’s no public sign-up.',
+  },
+  {
+    term: 'Sign-in',
+    text: 'Email and password, passkeys, email links, and GitHub or Google accounts.',
+  },
+  {
+    term: 'Multi-factor authentication',
+    text: 'Authenticator apps, passkeys, email codes and backup codes, required for staff Admins and Managers and for company Admins.',
+  },
+  {
+    term: 'Security',
+    text: 'Everyone sees their recent activity and signed-in devices and gets an email when their access changes. Your staff search the audit log.',
+  },
+  {
+    term: 'Sign in as a user',
+    text: 'Your staff can see Adiutor the way a user does, for 30 minutes at most, and the user gets an email.',
+  },
+  {
+    term: 'Background jobs',
+    text: 'Reminders, clean-ups and emails that can wait run in the background, and are tried again when they fail.',
+  },
+  {
+    term: 'Accessible, in light and dark mode',
+    text: 'Built to meet WCAG 2.2 AA in both modes, with full keyboard support.',
+  },
+  {
+    term: 'Your brand',
+    text: 'Your logo, accent and tint on every page and email, in light and dark mode, and every text names your staff instead of Adiutor.',
+  },
+  {
+    term: 'Languages and time zones',
+    text: 'You choose the languages Adiutor offers, everyone picks their own, emails reach them in it, and times show in each person’s own zone.',
+  },
+];
+---
+
+<dl class="grid gap-x-12 gap-y-7 sm:grid-cols-2">
+  {features.map(({ term, text }) => (
+    <div>
+      <dt class="font-semibold">{term}</dt>
+      <dd class="mt-1 text-muted-foreground">{text}</dd>
+    </div>
+  ))}
+</dl>

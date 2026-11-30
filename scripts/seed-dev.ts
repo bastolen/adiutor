@@ -3,10 +3,12 @@
  * covering every role, company state and sign-in setup, for trying out
  * sign-in, MFA, permissions and invitations by hand.
  *
- * Usage: `pnpm db:seed --yes [--admin-mail <your address>]` (asks for `--yes`
- * because it deletes all data). `--admin-mail` adds a staff Admin with your
+ * Usage: `pnpm db:seed --yes [--admin-mail <your address>]` or `pnpm db:seed
+ * --docs --yes` (asks for `--yes` because it deletes all data). `--admin-mail` adds a staff Admin with your
  * own address and no password, so you can sign in with an email link or with
- * a GitHub or Google account that has that address verified.
+ * a GitHub or Google account that has that address verified. `--docs` seeds
+ * the same people, requests and files with the names the documentation's
+ * pictures show (see below), and can't be combined with `--admin-mail`.
  * It reads the same configuration as the app (`.env`, validated by
  * `src/lib/env.ts`, so a missing or invalid variable stops it before anything
  * is written) and refuses to run (`src/lib/dev-seed-guard.ts`) with
@@ -39,7 +41,7 @@
  * | `github.admin@adiutor.test` | Gita GitHub | Staff: Admin | GitHub only (no password; username `gita-github`), GitHub 2FA on | provider MFA while GitHub sign-in is configured (`GITHUB_CLIENT_ID`/`SECRET`), otherwise "Needs MFA" and a dashboard warning for staff Admins (can't really sign in without that GitHub account) |
  * | `former@adiutor.test` | Fran Former | Alpha: Client | password, account deactivated | none |
  *
- * Every password is {@link PASSWORD}. Staff is named "Adiutor Tests"
+ * Every password is {@link SEED_PASSWORD}. Staff is named "Adiutor Tests"
  * (staff have a platform role on their account), with an open staff
  * invitation and a staff invite link. Companies: "Adiutor Tests Alpha", "Adiutor Tests Beta", "Adiutor Tests Gamma"
  * (deactivated) and "Adiutor Tests Delta" (just added: no members yet, only an
@@ -55,10 +57,20 @@
  * them have files attached: screenshots, invoices, a log and a status report,
  * on descriptions, replies and an internal note (`scripts/sample-attachments/`).
  * The files go to `.local/attachments` in the main checkout
- * ({@link seedAttachmentsDir}), which the seed chooses as the attachments'
+ * ({@link seedAttachmentsDir}; `.local/attachments-docs` with `--docs`), which the seed chooses as the attachments'
  * storage, unless `ATTACHMENTS_STORAGE` in `.env` chooses one (or `off`: then
  * no files). "People can attach files" stays off, as on a
  * new install; turn it on in Settings › Integrations to try uploading.
+ *
+ * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
+ * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
+ * Alpha", "Adiutor Beta", "Adiutor Gamma" and "Adiutor Delta" (URL names
+ * `adiutor-alpha` and so on), in the sample requests, files, errors and
+ * invitations too ({@link DOCS_SEED_NAMES} in `scripts/seed-names.ts`; the
+ * default names are {@link TEST_SEED_NAMES}). Its files go to
+ * `.local/attachments-docs`, so they never replace those of the development
+ * data. The owner's own account must never be in a documentation picture,
+ * which is why `--docs` refuses `--admin-mail`.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
@@ -90,30 +102,23 @@ import runScript from './run-script';
 import attachSampleFiles, { noStorageMessage, summaryLines } from './sample-attachments';
 import { sampleErrors } from './sample-errors';
 import sampleRequests from './sample-requests';
-
-/** Password of every seeded account that has one (local test value). */
-const PASSWORD = 'adiutor-test-password';
-
-/** Raw authenticator secret of `admin@adiutor.test` (stored encrypted, as Better Auth does). */
-const ADMIN_TOTP_SECRET = 'adiutor-dev-admin-totp-secret-01';
-
-/** Raw authenticator secret of `manager@adiutor.test`. */
-const MANAGER_TOTP_SECRET = 'adiutor-dev-manager-totp-secret1';
-
-/** Raw authenticator secret of `alpha.admin@adiutor.test` (company Admins need MFA too). */
-const ALPHA_ADMIN_TOTP_SECRET = 'adiutor-dev-alpha-admin-totp-123';
-
-/** Backup codes of `admin@adiutor.test`; each works once. */
-const ADMIN_BACKUP_CODES = ['ADIUT-00001', 'ADIUT-00002', 'ADIUT-00003', 'ADIUT-00004'];
+import {
+  ADMIN_BACKUP_CODES,
+  ADMIN_TOTP_SECRET,
+  ALPHA_ADMIN_TOTP_SECRET,
+  DOCS_SEED_NAMES,
+  MANAGER_TOTP_SECRET,
+  SEED_PASSWORD,
+  type SeedNames,
+  seedAddress,
+  TEST_SEED_NAMES,
+} from './seed-names';
 
 /** Characters of RFC 4648 base32, for the authenticator setup key. */
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 /** One day in milliseconds. */
 const DAY = 24 * 60 * 60 * 1000;
-
-/** The staff name in the seeded data. */
-const STAFF_NAME = 'Adiutor Tests';
 
 /**
  * Adiutor's default time zone in the dev data, and the zone of every seeded
@@ -122,9 +127,6 @@ const STAFF_NAME = 'Adiutor Tests';
  */
 const DEV_TIME_ZONE = 'Europe/Amsterdam';
 
-/** The domain of the seeded test accounts, which `--admin-mail` can't use. */
-const TEST_DOMAIN = '@adiutor.test';
-
 /**
  * The folder the seed keeps the sample attachments in, when the environment
  * chooses no storage: `.local/attachments` (which git ignores) in the main
@@ -132,9 +134,11 @@ const TEST_DOMAIN = '@adiutor.test';
  * checkout's `.env` and so its database, but takes its own files with it when
  * it's removed. Outside git, in the folder the seed runs from.
  *
+ * @param names - The names of the seeded data, which choose the folder (`.local/attachments-docs`
+ *   for the documentation's, so its files never replace the development data's).
  * @returns The folder, as an absolute path.
  */
-function seedAttachmentsDir(): string {
+function seedAttachmentsDir(names: SeedNames): string {
   let checkout = process.cwd();
   try {
     // The main checkout's `.git`, from a worktree too.
@@ -147,7 +151,7 @@ function seedAttachmentsDir(): string {
   } catch {
     // Not in a git checkout: the folder the seed runs from.
   }
-  return join(checkout, '.local', 'attachments');
+  return join(checkout, '.local', names.attachmentsFolder);
 }
 
 /**
@@ -195,12 +199,14 @@ function daysFromNow(days: number): Date {
 interface SeedOptions {
   /** The developer's own address for a staff Admin without a password (`--admin-mail`), if given. */
   adminMail: string | null;
+  /** The names the data gets: the documentation's with `--docs`, else the test data's. */
+  names: SeedNames;
 }
 
 /**
  * Reads the options and runs every check before anything is written: the
  * guard against seeding anything but a local development database, a usable
- * `--admin-mail`, and `--yes`.
+ * `--admin-mail` (never with `--docs`), and `--yes`.
  *
  * @returns The options, or `null` (with the reason printed) when the seed mustn't run.
  */
@@ -209,6 +215,7 @@ function readOptions(): SeedOptions | null {
     options: {
       yes: { type: 'boolean', default: false },
       'admin-mail': { type: 'string' },
+      docs: { type: 'boolean', default: false },
     },
   });
   const databaseUrl = new URL(env.DATABASE_URL);
@@ -222,6 +229,12 @@ function readOptions(): SeedOptions | null {
     console.error(refusal);
     return null;
   }
+  if (values.docs && values['admin-mail'] !== undefined) {
+    console.error(
+      "--docs is for the documentation's pictures, which must never show your own account: use --docs without --admin-mail.",
+    );
+    return null;
+  }
   let adminMail: string | null = null;
   if (values['admin-mail'] !== undefined) {
     const parsed = emailSchema.safeParse(values['admin-mail']);
@@ -229,9 +242,9 @@ function readOptions(): SeedOptions | null {
       console.error('--admin-mail needs a valid email address, e.g. --admin-mail you@adiutor.dev.');
       return null;
     }
-    if (parsed.data.endsWith(TEST_DOMAIN)) {
+    if (parsed.data.endsWith(`@${TEST_SEED_NAMES.domain}`)) {
       console.error(
-        `--admin-mail is for your own address; ${TEST_DOMAIN} addresses belong to the seeded accounts.`,
+        `--admin-mail is for your own address; @${TEST_SEED_NAMES.domain} addresses belong to the seeded accounts.`,
       );
       return null;
     }
@@ -243,14 +256,16 @@ function readOptions(): SeedOptions | null {
     );
     return null;
   }
-  return { adminMail };
+  return { adminMail, names: values.docs ? DOCS_SEED_NAMES : TEST_SEED_NAMES };
 }
 
 /** Where the seed writes, and the secrets it writes accounts with. */
 interface Seeding {
   /** The seed's transaction. */
   tx: DatabaseTransaction;
-  /** The hash of {@link PASSWORD}, for every account that has a password. */
+  /** The names of the seeded data. */
+  names: SeedNames;
+  /** The hash of {@link SEED_PASSWORD}, for every account that has a password. */
   passwordHash: string;
   /** The key authenticator secrets are encrypted with, as the app will decrypt them. */
   encryptionSecret: ReturnType<typeof encryptionKey>;
@@ -407,13 +422,13 @@ async function addMember(
 
 /** The seeded companies' IDs. */
 interface SeededCompanies {
-  /** Adiutor Tests Alpha: every company role. */
+  /** The first company, Alpha: every company role. */
   alpha: string;
-  /** Adiutor Tests Beta: an email-link-only Admin and an unverified Client. */
+  /** The second company, Beta: an email-link-only Admin and an unverified Client. */
   beta: string;
-  /** Adiutor Tests Gamma, deactivated. */
+  /** The third company, Gamma, deactivated. */
   gamma: string;
-  /** Adiutor Tests Delta, just added: no members yet. */
+  /** The fourth company, Delta, just added: no members yet. */
   delta: string;
 }
 
@@ -422,31 +437,33 @@ interface SeededCompanies {
  * setup writes, then the companies.
  *
  * @param tx - The seed's transaction.
+ * @param names - The names of the seeded data.
  * @returns The companies' IDs.
  */
-async function seedSetup(tx: DatabaseTransaction): Promise<SeededCompanies> {
+async function seedSetup(tx: DatabaseTransaction, names: SeedNames): Promise<SeededCompanies> {
   await addSetting(tx, 'setup.completed_at', new Date());
   await writeSettings(tx, {
-    'staff.name': STAFF_NAME,
+    'staff.name': names.staff,
     'staff.default_locale': DEFAULT_LOCALE,
     'staff.offered_locales': [...LOCALES],
     'staff.default_time_zone': DEV_TIME_ZONE,
   });
+  const { alpha, beta, gamma, delta } = names.companies;
   return {
-    alpha: await addCompany(tx, 'Adiutor Tests Alpha', 'adiutor-tests-alpha'),
-    beta: await addCompany(tx, 'Adiutor Tests Beta', 'adiutor-tests-beta'),
-    gamma: await addCompany(tx, 'Adiutor Tests Gamma', 'adiutor-tests-gamma', true),
-    delta: await addCompany(tx, 'Adiutor Tests Delta', 'adiutor-tests-delta'),
+    alpha: await addCompany(tx, alpha.name, alpha.slug),
+    beta: await addCompany(tx, beta.name, beta.slug),
+    gamma: await addCompany(tx, gamma.name, gamma.slug, true),
+    delta: await addCompany(tx, delta.name, delta.slug),
   };
 }
 
 /** The staff members the later steps name. */
 interface SeededStaff {
-  /** Alex Admin (`admin@adiutor.test`). */
+  /** Alex Admin (`admin@…`). */
   admin: string;
-  /** Morgan Manager (`manager@adiutor.test`). */
+  /** Morgan Manager (`manager@…`). */
   manager: string;
-  /** Sam Support (`support@adiutor.test`), also a Client in Alpha. */
+  /** Sam Support (`support@…`), also a Client in Alpha. */
   support: string;
 }
 
@@ -460,7 +477,7 @@ interface SeededStaff {
  * @returns The IDs of the staff members the later steps name.
  */
 async function seedStaff(seeding: Seeding, adminMail: string | null): Promise<SeededStaff> {
-  const { tx } = seeding;
+  const { tx, names } = seeding;
   if (adminMail) {
     const ownAdmin = await addUser(seeding, adminMail, nameFromEmail(adminMail), {
       password: false,
@@ -471,31 +488,31 @@ async function seedStaff(seeding: Seeding, adminMail: string | null): Promise<Se
     await addToStaff(tx, ownAdmin, 'platform_admin');
   }
 
-  const admin = await addUser(seeding, 'admin@adiutor.test', 'Alex Admin', {
+  const admin = await addUser(seeding, seedAddress(names, 'admin'), 'Alex Admin', {
     twoFactor: true,
     lastActiveMinutesAgo: 3,
   });
   await addToStaff(tx, admin, 'platform_admin');
   await addAuthenticator(seeding, admin, ADMIN_TOTP_SECRET, ADMIN_BACKUP_CODES);
 
-  const manager = await addUser(seeding, 'manager@adiutor.test', 'Morgan Manager', {
+  const manager = await addUser(seeding, seedAddress(names, 'manager'), 'Morgan Manager', {
     twoFactor: true,
   });
   await addToStaff(tx, manager, 'manager');
   await addAuthenticator(seeding, manager, MANAGER_TOTP_SECRET);
   await addToStaff(
     tx,
-    await addUser(seeding, 'manager.email@adiutor.test', 'Mel Manager', { twoFactor: true }),
+    await addUser(seeding, seedAddress(names, 'manager.email'), 'Mel Manager', { twoFactor: true }),
     'manager',
   );
   await addToStaff(
     tx,
-    await addUser(seeding, 'manager.nomfa@adiutor.test', 'Max Manager'),
+    await addUser(seeding, seedAddress(names, 'manager.nomfa'), 'Max Manager'),
     'manager',
   );
   await addToStaff(
     tx,
-    await addUser(seeding, 'finance@adiutor.test', 'Frankie Finance', {
+    await addUser(seeding, seedAddress(names, 'finance'), 'Frankie Finance', {
       lastActiveMinutesAgo: 3 * 24 * 60,
     }),
     'finance',
@@ -504,7 +521,7 @@ async function seedStaff(seeding: Seeding, adminMail: string | null): Promise<Se
   // An Admin who only signs in with GitHub, whose GitHub account has 2FA: protected without
   // setting anything up in Adiutor, while GitHub sign-in is configured (otherwise their GitHub
   // MFA doesn't count: they show as "Needs MFA", and staff Admins see a dashboard warning).
-  const githubAdmin = await addUser(seeding, 'github.admin@adiutor.test', 'Gita GitHub', {
+  const githubAdmin = await addUser(seeding, seedAddress(names, 'github.admin'), 'Gita GitHub', {
     password: false,
     lastActiveMinutesAgo: 26 * 60,
   });
@@ -517,7 +534,7 @@ async function seedStaff(seeding: Seeding, adminMail: string | null): Promise<Se
     // Its GitHub username, shown next to the account (`accountName`).
     accountName: 'gita-github',
   });
-  const support = await addUser(seeding, 'support@adiutor.test', 'Sam Support');
+  const support = await addUser(seeding, seedAddress(names, 'support'), 'Sam Support');
   await addToStaff(tx, support, 'support');
   return { admin, manager, support };
 }
@@ -551,59 +568,63 @@ async function seedMembers(
   companies: SeededCompanies,
   staff: SeededStaff,
 ): Promise<SeededMembers> {
-  const { tx } = seeding;
+  const { tx, names } = seeding;
   const { alpha, beta, gamma } = companies;
 
   // Alpha: every company role, a staff member who's also a company member, and someone in two companies.
-  const alphaAdmin = await addUser(seeding, 'alpha.admin@adiutor.test', 'Avery Alpha', {
+  const alphaAdmin = await addUser(seeding, seedAddress(names, 'alpha.admin'), 'Avery Alpha', {
     twoFactor: true,
   });
   await addAuthenticator(seeding, alphaAdmin, ALPHA_ADMIN_TOTP_SECRET);
   await addMember(tx, alpha, alphaAdmin, 'admin');
-  const alphaClient = await addUser(seeding, 'alpha.client@adiutor.test', 'Casey Client', {
+  const alphaClient = await addUser(seeding, seedAddress(names, 'alpha.client'), 'Casey Client', {
     twoFactor: true,
   });
   await addMember(tx, alpha, alphaClient, 'client');
   await addMember(
     tx,
     alpha,
-    await addUser(seeding, 'alpha.watcher@adiutor.test', 'Wren Watcher'),
+    await addUser(seeding, seedAddress(names, 'alpha.watcher'), 'Wren Watcher'),
     'watcher',
   );
   await addMember(tx, alpha, staff.support, 'client');
-  const multi = await addUser(seeding, 'multi@adiutor.test', 'Mika Multi');
+  const multi = await addUser(seeding, seedAddress(names, 'multi'), 'Mika Multi');
   await addMember(tx, alpha, multi, 'watcher');
 
   // Beta: an email-link-only Admin, an unverified Client, and the multi-company user as Admin.
   await addMember(
     tx,
     beta,
-    await addUser(seeding, 'beta.admin@adiutor.test', 'Blake Beta', { password: false }),
+    await addUser(seeding, seedAddress(names, 'beta.admin'), 'Blake Beta', { password: false }),
     'admin',
   );
   await addMember(
     tx,
     beta,
-    await addUser(seeding, 'beta.client@adiutor.test', 'Unverified Uma', { verified: false }),
+    await addUser(seeding, seedAddress(names, 'beta.client'), 'Unverified Uma', {
+      verified: false,
+    }),
     'client',
   );
   await addMember(tx, beta, multi, 'admin');
 
   // Gamma: deactivated, so its members can't open it (staff still can).
-  const gammaAdmin = await addUser(seeding, 'gamma.admin@adiutor.test', 'Gale Gamma');
+  const gammaAdmin = await addUser(seeding, seedAddress(names, 'gamma.admin'), 'Gale Gamma');
   await addMember(tx, gamma, gammaAdmin, 'admin');
   await addMember(
     tx,
     gamma,
-    await addUser(seeding, 'gamma.client@adiutor.test', 'Gus Gamma'),
+    await addUser(seeding, seedAddress(names, 'gamma.client'), 'Gus Gamma'),
     'client',
   );
 
   // Someone without a company (e.g. removed from one).
-  await addUser(seeding, 'drifter@adiutor.test', 'Dana Drifter', { lastActiveMinutesAgo: null });
+  await addUser(seeding, seedAddress(names, 'drifter'), 'Dana Drifter', {
+    lastActiveMinutesAgo: null,
+  });
 
   // A deactivated account: it can't sign in until an Admin reactivates it.
-  const former = await addUser(seeding, 'former@adiutor.test', 'Fran Former', {
+  const former = await addUser(seeding, seedAddress(names, 'former'), 'Fran Former', {
     deactivated: true,
     lastActiveMinutesAgo: 9 * 24 * 60,
   });
@@ -623,11 +644,13 @@ type SeededPeople = SeededStaff & SeededMembers;
  * @param tx - The seed's transaction.
  * @param companies - The companies.
  * @param people - The people.
+ * @param names - The names of the seeded data.
  */
 async function seedHistory(
   tx: DatabaseTransaction,
   companies: SeededCompanies,
   people: SeededPeople,
+  names: SeedNames,
 ): Promise<void> {
   const { alpha, beta, gamma } = companies;
   const { admin, manager, support, alphaAdmin, alphaClient, multi, gammaAdmin, former } = people;
@@ -637,7 +660,7 @@ async function seedHistory(
       targetUserId: admin,
       ip: '203.0.113.7',
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/144.0',
-      details: { method: 'password', email: 'admin@adiutor.test' },
+      details: { method: 'password', email: seedAddress(names, 'admin') },
       at: daysFromNow(-2),
     },
     {
@@ -666,23 +689,26 @@ async function seedHistory(
     },
   ]);
 
-  const errors = sampleErrors({ admin, manager, support, alphaAdmin, multi });
+  const errors = sampleErrors({ admin, manager, support, alphaAdmin, multi }, names);
   await tx.insert(schema.appError).values(errors.appErrors);
   await tx.insert(schema.signInError).values(errors.signInErrors);
 
   await storeRequests(
     tx,
-    sampleRequests({
-      alpha,
-      beta,
-      gamma,
-      alphaAdmin,
-      alphaClient,
-      multi,
-      gammaAdmin,
-      support,
-      manager,
-    }),
+    sampleRequests(
+      {
+        alpha,
+        beta,
+        gamma,
+        alphaAdmin,
+        alphaClient,
+        multi,
+        gammaAdmin,
+        support,
+        manager,
+      },
+      names,
+    ),
   );
 }
 
@@ -693,12 +719,13 @@ async function seedHistory(
  * chooses the storage, or turns attachments off.
  *
  * @param tx - The seed's transaction.
+ * @param names - The names of the seeded data, which choose the folder.
  */
-async function seedAttachmentStorage(tx: DatabaseTransaction): Promise<void> {
+async function seedAttachmentStorage(tx: DatabaseTransaction, names: SeedNames): Promise<void> {
   if (storageFromEnvironment(env).state !== 'unset') {
     return;
   }
-  const config = { driver: 'local', dir: seedAttachmentsDir() } as const;
+  const config = { driver: 'local', dir: seedAttachmentsDir(names) } as const;
   await mkdir(config.dir, { recursive: true });
   const storage = storageFor(config);
   await storage.setUp();
@@ -710,20 +737,22 @@ async function seedAttachmentStorage(tx: DatabaseTransaction): Promise<void> {
  * Attaches the sample files once the data is saved, in the storage
  * attachments go to now. A failing storage doesn't undo the seeding: the
  * files can be added later with `pnpm db:seed:attachments`.
+ *
+ * @param names - The names of the seeded data.
  */
-async function attachSamples(): Promise<void> {
+async function attachSamples(names: SeedNames): Promise<void> {
   const storage = await activeStorage(db);
   if (!storage) {
     console.info(noStorageMessage(env));
     return;
   }
   try {
-    const summary = await attachSampleFiles(db, storage);
+    const summary = await attachSampleFiles(db, storage, names);
     for (const line of summaryLines(summary)) {
       console.info(line);
     }
     if (storage.driver === 'local' && storageFromEnvironment(env).state === 'unset') {
-      console.info(`They're kept in ${seedAttachmentsDir()}.`);
+      console.info(`They're kept in ${seedAttachmentsDir(names)}.`);
     }
   } catch (error) {
     console.warn(
@@ -809,6 +838,7 @@ async function addInvitation(
  * @param role - The role it gives.
  * @param state - Active, used, expired or revoked.
  * @param companyId - The company, or `null` for staff.
+ * @param names - The names of the seeded data.
  * @returns The link.
  */
 async function addInviteLink(
@@ -817,6 +847,7 @@ async function addInviteLink(
   role: Role,
   state: 'active' | 'used' | 'expired' | 'revoked',
   companyId: string | null,
+  names: SeedNames,
 ): Promise<string> {
   const token = generateToken();
   await tx.insert(schema.inviteLink).values({
@@ -826,7 +857,7 @@ async function addInviteLink(
     tokenHash: hashToken(token),
     expiresAt: daysFromNow(state === 'expired' ? -1 : 7),
     usedAt: state === 'used' ? daysFromNow(-1) : null,
-    usedByEmail: state === 'used' ? 'linked@adiutor.test' : null,
+    usedByEmail: state === 'used' ? seedAddress(names, 'linked') : null,
     revokedAt: state === 'revoked' ? daysFromNow(-1) : null,
   });
   return `${appUrl}/join/${token}`;
@@ -840,32 +871,34 @@ async function addInviteLink(
  * @param tx - The seed's transaction.
  * @param companies - The companies.
  * @param people - The people.
+ * @param names - The names of the seeded data.
  * @returns The links that still work, and the open invitations to email.
  */
 async function seedInvites(
   tx: DatabaseTransaction,
   companies: SeededCompanies,
   people: SeededPeople,
+  names: SeedNames,
 ): Promise<SeededInvites> {
   const { alpha, delta } = companies;
   const { admin, manager, alphaAdmin } = people;
   const invites: SeededInvites = { openLinks: [], emails: [] };
   const { openLinks } = invites;
-  const alphaCompany = { id: alpha, name: 'Adiutor Tests Alpha' };
+  const alphaCompany = { id: alpha, name: names.companies.alpha.name };
   const alphaInviter = { id: alphaAdmin, name: 'Avery Alpha' };
   openLinks.push(
-    `Invitation to Alpha as Client for newcomer@adiutor.test: ${await addInvitation(tx, invites, alphaCompany, 'newcomer@adiutor.test', 'client', alphaInviter)}`,
-    `Invitation to Delta as Admin for delta.admin@adiutor.test: ${await addInvitation(tx, invites, { id: delta, name: 'Adiutor Tests Delta' }, 'delta.admin@adiutor.test', 'admin', { id: manager, name: 'Morgan Manager' })}`,
-    `Invitation to Alpha as Client for drifter@adiutor.test (existing account): ${await addInvitation(tx, invites, alphaCompany, 'drifter@adiutor.test', 'client', alphaInviter)}`,
+    `Invitation to Alpha as Client for ${seedAddress(names, 'newcomer')}: ${await addInvitation(tx, invites, alphaCompany, seedAddress(names, 'newcomer'), 'client', alphaInviter)}`,
+    `Invitation to Delta as Admin for ${seedAddress(names, 'delta.admin')}: ${await addInvitation(tx, invites, { id: delta, name: names.companies.delta.name }, seedAddress(names, 'delta.admin'), 'admin', { id: manager, name: 'Morgan Manager' })}`,
+    `Invitation to Alpha as Client for ${seedAddress(names, 'drifter')} (existing account): ${await addInvitation(tx, invites, alphaCompany, seedAddress(names, 'drifter'), 'client', alphaInviter)}`,
   );
   openLinks.push(
-    `Invitation to Alpha as Watcher for soon@adiutor.test (expires tomorrow; \`pnpm jobs:run\` reminds): ${await addInvitation(tx, invites, alphaCompany, 'soon@adiutor.test', 'watcher', alphaInviter, 'due')}`,
+    `Invitation to Alpha as Watcher for ${seedAddress(names, 'soon')} (expires tomorrow; \`pnpm jobs:run\` reminds): ${await addInvitation(tx, invites, alphaCompany, seedAddress(names, 'soon'), 'watcher', alphaInviter, 'due')}`,
   );
   await addInvitation(
     tx,
     invites,
     alphaCompany,
-    'late@adiutor.test',
+    seedAddress(names, 'late'),
     'watcher',
     alphaInviter,
     'expired',
@@ -874,22 +907,22 @@ async function seedInvites(
     tx,
     invites,
     alphaCompany,
-    'revoked@adiutor.test',
+    seedAddress(names, 'revoked'),
     'client',
     alphaInviter,
     'revoked',
   );
   openLinks.push(
-    `Staff invitation as Support for newstaff@adiutor.test: ${await addInvitation(tx, invites, { id: null, name: STAFF_NAME }, 'newstaff@adiutor.test', 'support', { id: admin, name: 'Alex Admin' })}`,
+    `Staff invitation as Support for ${seedAddress(names, 'newstaff')}: ${await addInvitation(tx, invites, { id: null, name: names.staff }, seedAddress(names, 'newstaff'), 'support', { id: admin, name: 'Alex Admin' })}`,
   );
 
   openLinks.push(
-    `Invite link to Alpha as Watcher: ${await addInviteLink(tx, alphaAdmin, 'watcher', 'active', alpha)}`,
-    `Staff invite link as Finance: ${await addInviteLink(tx, admin, 'finance', 'active', null)}`,
+    `Invite link to Alpha as Watcher: ${await addInviteLink(tx, alphaAdmin, 'watcher', 'active', alpha, names)}`,
+    `Staff invite link as Finance: ${await addInviteLink(tx, admin, 'finance', 'active', null, names)}`,
   );
-  await addInviteLink(tx, alphaAdmin, 'client', 'used', alpha);
-  await addInviteLink(tx, alphaAdmin, 'client', 'expired', alpha);
-  await addInviteLink(tx, alphaAdmin, 'watcher', 'revoked', alpha);
+  await addInviteLink(tx, alphaAdmin, 'client', 'used', alpha, names);
+  await addInviteLink(tx, alphaAdmin, 'client', 'expired', alpha, names);
+  await addInviteLink(tx, alphaAdmin, 'watcher', 'revoked', alpha, names);
   return invites;
 }
 
@@ -926,24 +959,31 @@ async function emailInvitations(emails: readonly InvitationToEmail[]): Promise<v
  *
  * @param adminMail - The developer's own Admin, if one was added.
  * @param openLinks - A line for each link that can still be used.
+ * @param names - The names of the seeded data.
  */
-function printSignInHelp(adminMail: string | null, openLinks: readonly string[]): void {
+function printSignInHelp(
+  adminMail: string | null,
+  openLinks: readonly string[],
+  names: SeedNames,
+): void {
   console.info(`Seeded the database. Sign in at ${appUrl}/auth; emails arrive in Mailpit.`);
   if (adminMail) {
     console.info(
       `Your staff Admin ${adminMail} has no password: sign in with an email link, or with GitHub or Google using that verified address.`,
     );
   }
-  console.info(`Password of the accounts that have one: see PASSWORD in scripts/seed-dev.ts.`);
   console.info(
-    `\nAuthenticator setup key for admin@adiutor.test: ${toSetupKey(ADMIN_TOTP_SECRET)}`,
-  );
-  console.info(`Backup codes for admin@adiutor.test: ${ADMIN_BACKUP_CODES.join(', ')}`);
-  console.info(
-    `Authenticator setup key for manager@adiutor.test: ${toSetupKey(MANAGER_TOTP_SECRET)}`,
+    `Password of the accounts that have one: see SEED_PASSWORD in scripts/seed-names.ts.`,
   );
   console.info(
-    `Authenticator setup key for alpha.admin@adiutor.test: ${toSetupKey(ALPHA_ADMIN_TOTP_SECRET)}`,
+    `\nAuthenticator setup key for ${seedAddress(names, 'admin')}: ${toSetupKey(ADMIN_TOTP_SECRET)}`,
+  );
+  console.info(`Backup codes for ${seedAddress(names, 'admin')}: ${ADMIN_BACKUP_CODES.join(', ')}`);
+  console.info(
+    `Authenticator setup key for ${seedAddress(names, 'manager')}: ${toSetupKey(MANAGER_TOTP_SECRET)}`,
+  );
+  console.info(
+    `Authenticator setup key for ${seedAddress(names, 'alpha.admin')}: ${toSetupKey(ALPHA_ADMIN_TOTP_SECRET)}`,
   );
   console.info(`\nLinks that still work:\n${openLinks.map((line) => `- ${line}`).join('\n')}`);
 }
@@ -951,7 +991,8 @@ function printSignInHelp(adminMail: string | null, openLinks: readonly string[])
 /**
  * Seeds the database: checks the options, then empties it and writes every
  * step in one transaction, then attaches the sample files, emails the open
- * invitations and prints how to sign in.
+ * invitations (the docs flavour's only into an outbox) and prints how to
+ * sign in.
  *
  * @returns The process exit code.
  */
@@ -966,22 +1007,31 @@ async function main(): Promise<number> {
     env.BETTER_AUTH_SECRET,
     parseAuthSecrets(env.BETTER_AUTH_SECRETS),
   );
-  const passwordHash = await hashPassword(PASSWORD);
+  const passwordHash = await hashPassword(SEED_PASSWORD);
 
+  const { names } = options;
   const invites = await db.transaction(async (tx) => {
     await emptyDatabase(tx);
-    const seeding: Seeding = { tx, passwordHash, encryptionSecret };
-    const companies = await seedSetup(tx);
+    const seeding: Seeding = { tx, names, passwordHash, encryptionSecret };
+    const companies = await seedSetup(tx, names);
     const staff = await seedStaff(seeding, options.adminMail);
     const people = { ...staff, ...(await seedMembers(seeding, companies, staff)) };
-    await seedHistory(tx, companies, people);
-    await seedAttachmentStorage(tx);
-    return seedInvites(tx, companies, people);
+    await seedHistory(tx, companies, people, names);
+    await seedAttachmentStorage(tx, names);
+    return seedInvites(tx, companies, people, names);
   });
 
-  await attachSamples();
-  await emailInvitations(invites.emails);
-  printSignInHelp(options.adminMail, invites.openLinks);
+  await attachSamples(names);
+  // The docs flavour's addresses are on adiutor.dev, a domain that receives mail, unlike
+  // adiutor.test: its invitations are only emailed into an outbox (the screenshots' run has one).
+  if (names === DOCS_SEED_NAMES && !env.EMAIL_OUTBOX_DIR) {
+    console.info(
+      "Didn't email the invitations: the docs flavour's addresses are on adiutor.dev, which receives mail. Their links are below.",
+    );
+  } else {
+    await emailInvitations(invites.emails);
+  }
+  printSignInHelp(options.adminMail, invites.openLinks, names);
   return 0;
 }
 

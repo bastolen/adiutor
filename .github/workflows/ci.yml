@@ -98,7 +98,7 @@ jobs:
     # PostgreSQL for the services and the auth tables, like `pnpm services:up` locally.
     services:
       postgres:
-        image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: adiutor
           POSTGRES_PASSWORD: adiutor
@@ -144,7 +144,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: adiutor
           POSTGRES_PASSWORD: adiutor
@@ -205,13 +205,64 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # The website and the guide (sites/README.md): a pnpm workspace of their own, so this job installs
+  # only theirs, never the app's. Both sites are built and checked the way they'll be served: every
+  # page against its Content Security Policy, and with axe in light and dark.
+  sites:
+    name: Sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sites
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sites/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: sites/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod
+
+      - name: Lint (ESLint and Stylelint)
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      # Each build is checked against its site's CSP (`scripts/check-csp.mjs`).
+      - name: Build both sites
+        run: pnpm build
+
+      # Only the browser, as in the e2e job: the runner image already has Chromium's libraries.
+      - name: Install Playwright browser
+        run: pnpm exec playwright install chromium
+
+      - name: Check every page (axe and the CSP, light and dark)
+        run: pnpm check
+
   # The one result protecting main requires: passes only when every other job passed. It runs
   # whatever they did (`always()`), since a required check that's skipped counts as passed, and
   # fails when any of them failed, was cancelled or was skipped.
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [checks, unit, integration, e2e]
+    needs: [checks, unit, integration, e2e, sites]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

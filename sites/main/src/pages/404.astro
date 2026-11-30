@@ -1,0 +1,22 @@
+---
+/**
+ * @file The page nginx shows for an address that doesn't exist (`error_page 404`). Its files are
+ * linked from the site's root, so it looks right at any depth.
+ */
+import Button from '../components/Button.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found: Adiutor" noindex nav={false} footer={false}>
+  <main id="main" class="page-container py-[clamp(4rem,12vw,9rem)]">
+    <h1 class="text-[clamp(2.25rem,1.8rem+2vw,3rem)] leading-[calc(1em+8px)] font-bold tracking-[-0.03em]">
+      This page doesn’t exist
+    </h1>
+    <p class="mt-4 max-w-lg text-lg text-muted-foreground">
+      The address may be mistyped, or the page has moved.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <Button href="/">Go to the home page</Button>
+    </div>
+  </main>
+</Base>
