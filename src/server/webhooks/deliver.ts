@@ -5,9 +5,10 @@
  * what it tells of and a queued first attempt as a safety net, and that
  * first attempt is made straight away ({@link attemptDelivery}).
  *
- * An attempt reads the news when it's sent (`readWebhookNews`), opens the
- * webhook's address and secret, sends outside any transaction and then
- * records its result, under the webhook's row. It goes on only while the
+ * An attempt reads the news when it's sent (`readWebhookNews`, with the
+ * events the webhook chooses then, which decide whether it's told the
+ * request's priority), opens the webhook's address and secret, sends outside
+ * any transaction and then records its result, under the webhook's row. It goes on only while the
  * delivery is still pending with exactly the attempts before it recorded,
  * and records only if that still holds, so an attempt that runs twice (a job
  * taken again) sends at most once more and never records twice. A receiver
@@ -263,7 +264,8 @@ async function record(
  * went. Does nothing unless the delivery is pending with exactly the
  * attempts before this one recorded; sends only the news the webhook still
  * wants (its events and types now, as an Admin may have unticked one since),
- * and cancels it when its webhook is off or none of its news is left.
+ * told the request's priority only while it chooses changes of it, and
+ * cancels it when its webhook is off or none of its news is left.
  *
  * @param ctx - Service context.
  * @param deliveryId - The delivery.
@@ -308,7 +310,9 @@ export async function attemptDelivery(
   );
   const news =
     preloaded ??
-    (wanted.length === 0 ? null : await readWebhookNews(ctx.db, found.requestId, wanted));
+    (wanted.length === 0
+      ? null
+      : await readWebhookNews(ctx.db, found.requestId, wanted, choices.events));
   if (news === null) {
     await cancel(ctx, deliveryId, attempt);
     return 'skipped';
@@ -388,7 +392,8 @@ export async function deliverWebhookNews(
       ? [{ event, entryId, typeKey }]
       : [],
   );
-  const read = news.length === 0 ? null : await readWebhookNews(ctx.db, first.requestId, news);
+  const read =
+    news.length === 0 ? null : await readWebhookNews(ctx.db, first.requestId, news, choices.events);
   if (read === null) {
     return { skipped: jobs.map(({ jobId }) => jobId) };
   }
