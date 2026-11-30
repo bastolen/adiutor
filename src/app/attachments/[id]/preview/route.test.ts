@@ -31,7 +31,9 @@ const ETAG = `"${ID}-preview"`;
  */
 function preview(ifNoneMatch?: string) {
   const headers = new Headers(ifNoneMatch === undefined ? {} : { 'If-None-Match': ifNoneMatch });
-  return GET({ headers } as NextRequest, { params: Promise.resolve({ id: ID }) });
+  return GET({ headers, signal: new AbortController().signal } as NextRequest, {
+    params: Promise.resolve({ id: ID }),
+  });
 }
 
 /**

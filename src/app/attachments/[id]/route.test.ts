@@ -5,7 +5,7 @@
  * "not found" for anything the reader may not have, whatever copy the
  * browser kept; a part of it for a range (`206`, or `416` past its end), the
  * whole of it for a copy from before; and an unavailable storage told by its
- * kind only.
+ * kind only. A read whose browser goes away is cancelled.
  * @vitest-environment node
  */
 import type { NextRequest } from 'next/server';
@@ -32,23 +32,46 @@ const ETAG = `"${ID}"`;
  * Asks for a file, as a browser does.
  *
  * @param ifNoneMatch - The tag of the copy the browser kept, if any.
+ * @param signal - Aborted once the browser goes away.
  * @returns The answer.
  */
-function download(ifNoneMatch?: string) {
+function download(ifNoneMatch?: string, signal = new AbortController().signal) {
   const headers = new Headers(ifNoneMatch === undefined ? {} : { 'If-None-Match': ifNoneMatch });
-  return GET({ headers } as NextRequest, { params: Promise.resolve({ id: ID }) });
+  return GET({ headers, signal } as NextRequest, { params: Promise.resolve({ id: ID }) });
 }
 
 /**
  * Asks for a part of a file, as a video player does.
  *
  * @param headers - The request's headers: its `Range`, and maybe `If-Range` or `If-None-Match`.
+ * @param signal - Aborted once the browser goes away.
  * @returns The answer.
  */
-function ask(headers: Record<string, string>) {
-  return GET({ headers: new Headers(headers) } as NextRequest, {
+function ask(headers: Record<string, string>, signal = new AbortController().signal) {
+  return GET({ headers: new Headers(headers), signal } as NextRequest, {
     params: Promise.resolve({ id: ID }),
   });
+}
+
+/**
+ * A stored file's bytes that never end, noting when its read is cancelled.
+ *
+ * @returns The bytes, and what's called when they're cancelled.
+ */
+function endlessBytes() {
+  const cancelled = vi.fn();
+  const body = new ReadableStream<Uint8Array>({
+    /**
+     * Gives another piece.
+     *
+     * @param controller - The stream's controller.
+     */
+    pull(controller) {
+      controller.enqueue(new TextEncoder().encode('%PDF'));
+    },
+    cancel: cancelled,
+  });
+  return { body, cancelled };
 }
 
 /**
@@ -227,6 +250,33 @@ describe('GET /attachments/[id]', () => {
     const response = await ask({ Range: 'bytes=0-3', 'If-None-Match': ETAG });
     expect(response.status).toBe(304);
     expect(file.readFilePart).not.toHaveBeenCalled();
+  });
+
+  it('stops reading the file from the storage once its browser goes away', async () => {
+    const { body, cancelled } = endlessBytes();
+    vi.mocked(loadAttachment).mockResolvedValue(servable(vi.fn(async () => ({ body, size: 8 }))));
+    const browser = new AbortController();
+
+    const response = await download(undefined, browser.signal);
+    expect(response.status).toBe(200);
+    expect(cancelled).not.toHaveBeenCalled();
+    browser.abort();
+
+    await vi.waitFor(() => expect(cancelled).toHaveBeenCalled());
+  });
+
+  it('stops reading a part at once when its browser went before it came', async () => {
+    const { body, cancelled } = endlessBytes();
+    const file = servable();
+    vi.mocked(file.readFilePart).mockResolvedValue({ body, start: 0, end: 3, total: 8 });
+    vi.mocked(loadAttachment).mockResolvedValue(file);
+    const browser = new AbortController();
+    browser.abort();
+
+    const response = await ask({ Range: 'bytes=0-3' }, browser.signal);
+    expect(response.status).toBe(206);
+
+    await vi.waitFor(() => expect(cancelled).toHaveBeenCalled());
   });
 
   it('answers HEAD with the headers alone, reading nothing from the storage', async () => {
