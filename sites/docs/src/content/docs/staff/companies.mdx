@@ -1,0 +1,132 @@
+---
+title: 'Companies'
+description: "Adding a company and its first Admin, a company's pages and members as the staff see them, and changing its name, deactivating and reactivating it."
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import addCompanyDark from '../../../assets/screens/staff/add-company-dark.png';
+import addCompanyLight from '../../../assets/screens/staff/add-company-light.png';
+import companiesListDark from '../../../assets/screens/staff/companies-list-dark.png';
+import companiesListLight from '../../../assets/screens/staff/companies-list-light.png';
+import companySettingsDark from '../../../assets/screens/staff/company-settings-dark.png';
+import companySettingsLight from '../../../assets/screens/staff/company-settings-light.png';
+
+This page is for every staff role, and above all for staff Admins and Managers, who add and manage companies. It covers the list of companies, adding one with its first Admin, a company's own pages, its members, and its name, URL name and deactivation.
+
+## The companies list
+
+Open **Companies** in the menu. The page says "Every company you help. Open one to manage its people and settings." Each row shows the company's name and URL name, its **Status** (**Active** or **Deactivated**) and when it was added.
+
+<GuideScreenshot
+  light={companiesListLight}
+  dark={companiesListDark}
+  alt="The companies list with its search field, sort menu and each company's name, status and date added."
+/>
+
+The search box ("Search by name") finds a company by its name or its URL name. The sort menu orders the list by company name, A to Z (the default) or Z to A, or by when it was added. There are no other filters. Open a company by pressing its name.
+
+## Adding a company
+
+Staff Admins and Managers have **Add company** at the top of the list. The form adds the company and invites its first Admin, who can then invite their colleagues.
+
+<Steps>
+
+1. Press **Add company**.
+2. Fill in **Company name**. The **URL name** is suggested from it: lowercase letters, numbers and dashes. The company's pages will be at `/companies/` followed by that name.
+3. Fill in **Email of the company's admin**. They get an invitation to join as the company's Admin.
+4. If several languages are on, choose the **Email language**.
+5. Press **Add company**.
+
+</Steps>
+
+<GuideScreenshot
+  light={addCompanyLight}
+  dark={addCompanyDark}
+  alt="The Add a company form with Company name, URL name, Email of the company's admin and the Add company button."
+/>
+
+You see "Company added. Invitation sent to delta.admin@adiutor.dev.", or, when the address already has an account, "Company added. Invitation sent to delta.admin@adiutor.dev. They already have an account." Press **Open the company** to go to its **Members** tab, where the invitation shows under **Open invitations**.
+
+If the URL name is taken, the form says "That URL name is already in use. Choose another one."
+
+:::note[Confirm it's you first]
+A company's Admin role is a lasting way in, so the form first asks you to [confirm it's you](/using/account-security/#confirm-its-you) with your second step, at most once every 15 minutes. You come back to the form afterwards.
+:::
+
+## A company's pages
+
+A company's page shows its name, a **Deactivated** badge when it is, and your role there: **Staff access** when you aren't a member of the company yourself. Below are its tabs:
+
+- **Requests**, with its list and board. Every staff role reads them. See [Lists and the board](/staff/lists-and-board/).
+- **Members**, for every staff role.
+- **Settings**, for staff Admins and Managers.
+
+**New request** raises a request for the company: see [Raising a request for someone](/staff/raising-for-someone/). Finance can't raise requests, and nobody can on a deactivated company.
+
+## Members
+
+The **Members** card says how many people have access to the company, with each person's name, role and activity, and the actions you may take. Staff Admins and Managers change roles and remove people; Finance and Support only read the list. On a deactivated company the list is read-only for everyone.
+
+Roles and removing people work as they do for a company's Admins: see [Your company](/using/your-company/). For the staff:
+
+- You invite people with the **Invite by email** and **Invite links** cards below the list. See [Invitations and invite links](/staff/invitations/).
+- Giving someone the company's Admin role needs you to confirm it's you first, as above.
+- To add someone who already has an account without an invitation, use the **Companies** tab on their page under **Users**. See [Users](/staff/users/#companies).
+
+## Settings
+
+The **Settings** tab has two cards: **Details** and **Danger zone**.
+
+<GuideScreenshot
+  light={companySettingsLight}
+  dark={companySettingsDark}
+  alt="A company's Settings tab with the Details card and the Danger zone."
+/>
+
+### Name and URL name
+
+In **Details**, change the **Name** everyone sees and the **URL name**, the address of the company's pages. Press **Save changes** and you see "Saved." A new URL name changes that address, and links with the old one stop working, so tell the company first.
+
+### Deactivating a company
+
+In the **Danger zone**, press **Deactivate company**, then **Deactivate** in the dialog: "Company deactivated." Its people lose access and can't raise requests until it's reactivated. Nothing is deleted: its requests, members and settings stay, and the staff can still read its requests. Invitations to it can't be accepted while it's deactivated. The app emails nobody about it, so tell the company yourself.
+
+### Reactivating a company
+
+On a deactivated company, press **Reactivate company**, then **Reactivate**: "Company reactivated." Its people get access again. Its Admins need a strong second step again, so their sessions without one end.
+
+:::caution
+Companies can't be deleted. Deactivate one instead.
+:::
+
+## Example
+
+Morgan Manager adds Adiutor Delta: they fill in the name, keep the suggested URL name and enter `delta.admin@adiutor.dev` as the Admin's email. The app asks Morgan to confirm it's them first; then the invitation goes out, and Adiutor Delta has no members until it's accepted. Later Alex Admin opens Adiutor Gamma's **Settings** tab, which shows the company as deactivated, and presses **Reactivate company** when the company asks to come back.
+
+## Who can do this
+
+|                                    | Admin | Manager | Finance | Support |
+| ---------------------------------- | ----- | ------- | ------- | ------- |
+| See the list and a company's pages | Yes   | Yes     | Yes     | Yes     |
+| See the **Members** tab            | Yes   | Yes     | Yes     | Yes     |
+| Add a company                      | Yes   | Yes     | No      | No      |
+| Change roles, remove members       | Yes   | Yes     | No      | No      |
+| See the **Settings** tab           | Yes   | Yes     | No      | No      |
+| Change the name and URL name       | Yes   | Yes     | No      | No      |
+| Deactivate and reactivate          | Yes   | Yes     | No      | No      |
+
+## Good to know
+
+- A page you may not open shows "Page not found", not an error.
+- Adding a company, its invitation, changes to its details, and deactivating and reactivating it are recorded in the audit log: see [Logs](/staff/logs/).
+- A company's people see the company with their own role, never **Staff access**.
+
+## Related
+
+- [Users](/staff/users/)
+- [Invitations and invite links](/staff/invitations/)
+- [Your company](/using/your-company/)
+- [Roles and permissions](/reference/roles-and-permissions/)

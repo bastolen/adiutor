@@ -2,7 +2,7 @@
 # and also its jobs and scripts as one-off commands (`docker run … pnpm jobs:run`). It has every
 # dependency, development ones included, because the scripts run through tsx and migrations through
 # drizzle-kit. The database isn't part of it: you provide PostgreSQL, and the image never migrates
-# on its own. See "Docker" in docs/deploying.md and docs/decisions/.
+# on its own. See https://docs.adiutor.dev/self-hosting/docker/ and docs/decisions/.
 #
 # The base image follows a tag that keeps moving (Node.js 26 LTS on Debian 13), pinned to a digest:
 # each week Renovate moves the digest to the latest build, bringing in Node.js patches and Debian
@@ -50,8 +50,8 @@ ENV NODE_ENV=production
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=build /app /app
 COPY --from=build --chown=node:node /next /app/.next
-# Where attached files go with local disk (ATTACHMENTS_DIR=/data/attachments; "Attachments" in
-# docs/deploying.md): mount a volume here, on the app's container and the jobs' alike. Owned by
+# Where attached files go with local disk (ATTACHMENTS_DIR=/data/attachments;
+# https://docs.adiutor.dev/self-hosting/file-storage/): mount a volume here, on the app's container and the jobs' alike. Owned by
 # `node`, so a named volume mounted on it starts writable. Nothing is kept here without a volume.
 RUN mkdir -p /data/attachments && chown node:node /data/attachments
 USER node

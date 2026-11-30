@@ -659,7 +659,7 @@ A description, a reply or a note can mention people. Why it's built this way is 
   the side they were on). The stored text holds no name and no user ID.
 - **The key** (`mentionKey`) is a keyed hash of the person and the company, made from the
   current auth secret through a secret of its own (`derivedSecret`; see
-  [Rotating the auth secret](deploying.md#rotating-the-auth-secret)). It's the same every time, means nothing in
+  [Rotating the auth secret](https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#rotating-the-auth-secret) in the guide). It's the same every time, means nothing in
   another company, and can't be turned back into a person: when a text is sent, the server makes
   the keys of the people who may be mentioned again and compares. So no user ID reaches someone
   at a company.
@@ -745,7 +745,7 @@ A description, a reply or a note can mention people. Why it's built this way is 
 
 Files attached to a request's texts: its description, its replies and its internal notes. Why
 they're built this way is in [decision 0044](decisions/0044-attachments.md); where they're kept is
-in [Attachments](deploying.md#attachments).
+in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide.
 
 - **A file belongs to a text** (`request_attachment`, with the request and the reply or note, or
   none for the description), so it's read by whoever reads that text: a note's files only by the

@@ -31,7 +31,7 @@ migrations don't match `drizzle/` (it was migrated from another branch, or befor
 were regenerated), `pnpm db:migrate` can't fix it; the warning says so, and the way out is
 [starting over](#starting-over). The check runs in the background and never stops the server; when
 the database can't be reached it only notes that it couldn't check. Production servers don't run
-it: [deploying](deploying.md#installing-and-upgrading) migrates before every restart.
+it: [upgrading](https://docs.adiutor.dev/self-hosting/upgrading/) migrates before every restart.
 
 ## Background jobs
 
@@ -50,7 +50,7 @@ away, as in production ([The endpoint](jobs.md#the-endpoint)).
 - **A failed call** is logged by its status or error, and the next minute tries again.
 
 `pnpm jobs:run` runs a tick at once, and `pnpm jobs:run <job>` one job. Production servers never
-tick themselves: see [Background jobs](deploying.md#background-jobs) in the deployment docs.
+tick themselves: see [Background jobs](https://docs.adiutor.dev/self-hosting/background-jobs/) in the guide.
 
 ## Attachments
 
@@ -134,19 +134,24 @@ default seed, so run it on a scratch database.
 
 `pnpm sites:screenshots` takes those pictures: the README's and the website's
 (`e2e/screenshots/website.spec.ts`) and the guide's, a spec per section (`using.spec.ts` for "Using
-Adiutor"), with what they share in `shots.ts`, all run by `playwright.screenshots.config.ts`. It
-creates and migrates a database of its own, `adiutor_docs`, on the server `DATABASE_URL` names,
-seeds it with `--docs`, draws the files' previews (`pnpm jobs:run attachment-previews`), starts the
-production build against it on `127.0.0.1:3200` (building first unless the e2e build is current)
-and writes each picture in light and dark: the README's and the website's to
-`sites/shared/screens/`, which both show, and the guide's to
-`sites/docs/src/assets/screens/<section>/`, at twice the screen's pixels. A spec that changes the
-seeded data (sending a solution) is named `*.changes.spec.ts` and runs after all the others, so no
-other picture shows its change. Playwright runs the others in full first even when you name one
-spec (`pnpm sites:screenshots using`), so keep only the pictures you meant to retake. Its emails
-go to `.local/screenshots-outbox`, never to Mailpit, and your development and test databases are
-never touched. Run it when a pictured screen changes, look at every picture before committing it
-(only "Adiutor" names and `@adiutor.dev` addresses), and commit them with the change.
+Adiutor", `staff.spec.ts` for "Working requests"), with what they share in `shots.ts`, all run by
+`playwright.screenshots.config.ts`. It creates and migrates a database of its own, `adiutor_docs`,
+on the server `DATABASE_URL` names, seeds it with `--docs`, draws the files' previews
+(`pnpm jobs:run attachment-previews`), starts the production build against it on `127.0.0.1:3200`
+(building first unless the e2e build is current) and writes each picture in light and dark, at
+twice the screen's pixels: the README's and the website's to `sites/shared/screens/`, which both
+show, and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded
+data (sending a solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the
+others, so no other picture shows its change.
+
+To retake one spec's pictures alone, name its project: `pnpm sites:screenshots --project=pictures
+staff.spec`, or for a spec that changes data `pnpm sites:screenshots --project=pictures-after-changes
+--no-deps staff.changes` (the global setup seeds afresh either way). Without that, naming a spec
+that changes data runs every other spec first and retakes their pictures: keep only the ones you
+meant to change. Its emails go to `.local/screenshots-outbox`, never to Mailpit, and your
+development and test databases are never touched. Run it when a pictured screen changes, look at
+every picture before committing it (only "Adiutor" names and `@adiutor.dev` addresses), and commit
+them with the change.
 
 ## Debugging in VS Code
 
@@ -220,4 +225,6 @@ Things that can look like a problem but aren't:
 | `pnpm db:seed:attachments` | Attach the sample files to the seeded requests, in the storage chosen now (safe to run again)                                               |
 | `pnpm sites:screenshots`   | Take the pictures of the README, the website and the guide from the docs seed (see [Test accounts](#test-accounts))                         |
 | `pnpm jobs:run [job]`      | One tick, or one job now; more `jobs:` commands in [Background jobs](jobs.md#from-the-command-line)                                         |
-| `pnpm sessions:revoke-all` | End sessions after a leak (see [After a suspected leak](deploying.md#after-a-suspected-leak))                                               |
+| `pnpm sessions:revoke-all` | End sessions after a leak (see [After a suspected leak][leak] in the guide)                                                                 |
+
+[leak]: https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#after-a-suspected-leak

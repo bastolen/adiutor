@@ -1,0 +1,78 @@
+---
+title: 'Raising a request for someone'
+description: 'Raising a request on behalf of a person at a company, for example when they asked you by phone.'
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import raiseForDark from '../../../assets/screens/staff/raise-for-dark.png';
+import raiseForLight from '../../../assets/screens/staff/raise-for-light.png';
+
+This page is for Admins, Managers and Support, who can raise requests. It explains how to raise a request for a person at a company and what everyone sees of it.
+
+Use it when someone asked you for help outside the app, for example by phone. The request is theirs: they show as who raised it, they follow it and they get an email.
+
+## Raise a request for someone
+
+<Steps>
+
+1. In **Requests**, press **New request**. On a company's page, its **New request** button chooses that company for you. The page says "Raise a request for a company, for someone there who asked you, for example by phone, or an internal one that only the staff see."
+2. Choose the **Company**.
+3. In **Raise it for**, choose the person. It starts at **Yourself**.
+4. Fill in the **Title**, the **Type** and the **Description**. The staff also choose a **Priority**: **Set by the type**, **Low**, **Normal** or **High**. "Only staff see the priority."
+5. Press **Raise request**. You see "Request raised."
+
+</Steps>
+
+<GuideScreenshot
+  light={raiseForLight}
+  dark={raiseForDark}
+  alt="The New request form with Adiutor Alpha chosen and Raise it for set to Casey Client."
+/>
+
+The hint under **Raise it for** reads: "Someone at the company who asked you, for example by phone. They show as who raised it, follow it and get an email."
+
+## Who you can pick
+
+You can pick the company's active Admins and Clients who have a name. Watchers can't be picked, and neither can staff who work on requests, even when they're also a member of the company. If you change the company, **Raise it for** goes back to **Yourself**. For an internal request it isn't offered at all: see [Internal requests](/staff/internal-requests/).
+
+If the person's role or account changed in the meantime, the app says: "Only active Admins and Clients of this company can be chosen. Check who you chose and try again."
+
+## What everyone sees
+
+The person shows under **Raised by**, and the request says who did the work, next to their name:
+
+- The person sees "Sam Support raised this for you".
+- Everyone else, at the company and on the staff, sees "Sam Support raised this for Casey Client".
+- You see "You raised this for Casey Client".
+
+It counts as the company's request, with a **First response** like any other. You and the person are both subscribed.
+
+## Who is emailed
+
+Only the person is emailed, with the line "Sam Support raised this request for you:" and the description. You aren't, and nobody else at the company is told. Whoever you mention in the description is told the usual way, and colleagues you assign afterwards too: see [Assigning and subscribing](/staff/assigning-and-subscribing/).
+
+## Example
+
+Casey Client phones Sam Support: the printer on floor 3 jams on every second page. Sam presses **New request**, chooses Adiutor Alpha as the **Company**, sets **Raise it for** to Casey Client, picks the type Support and writes the title "The printer on floor 3 jams on every second page". Casey gets an email, sees "Sam Support raised this for you" on the request and can reply to it like any other.
+
+## Who can do this
+
+|                                   | Admin | Manager | Finance | Support |
+| --------------------------------- | ----- | ------- | ------- | ------- |
+| Raise a request for someone       | Yes   | Yes     | No      | Yes     |
+| Set a priority when you raise one | Yes   | Yes     | No      | Yes     |
+
+## Good to know
+
+- Someone who isn't an active Admin or Client of the company, or whose account is deactivated, can't be picked.
+- A deactivated company takes no new requests, from the staff either.
+- A company's Admins and Clients can raise requests themselves: see [Raising a request](/using/raising-a-request/).
+
+## Related
+
+- [Handling a request](/staff/handling-a-request/)
+- [Internal requests](/staff/internal-requests/)
+- [Raising a request](/using/raising-a-request/)

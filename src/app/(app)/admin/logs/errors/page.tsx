@@ -4,7 +4,8 @@
  * it), and see the errors recorded in the last 7 days. Both the errors on
  * the server and in the browser and failed sign-ins are listed together.
  * Older errors are only in the server log (see "Looking up an error
- * reference" in docs/deploying.md).
+ * reference" in the guide,
+ * https://docs.adiutor.dev/self-hosting/logs-and-errors/#looking-up-an-error-reference).
  */
 import { SearchX, ShieldCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';

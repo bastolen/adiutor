@@ -1,0 +1,115 @@
+---
+title: 'Invitations and invite links'
+description: 'Inviting people to a company or to the staff by email or with an invite link, the confirmation some roles need, reminders, resending and revoking.'
+sidebar:
+  order: 10
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import inviteCardsDark from '../../../assets/screens/staff/invite-cards-dark.png';
+import inviteCardsLight from '../../../assets/screens/staff/invite-cards-light.png';
+import inviteFormDark from '../../../assets/screens/staff/invite-form-dark.png';
+import inviteFormLight from '../../../assets/screens/staff/invite-form-light.png';
+
+This page is for staff Admins and Managers, who invite people to companies; staff Admins also invite people to the staff. Finance and Support can see a company's open invitations and invite links, but not change them. It covers the invite form, open invitations and invite links.
+
+## Where to invite
+
+- To a company: open the company, then its **Members** tab. Staff Admins and Managers invite there, and so do a company's Admins. See [Companies](/staff/companies/).
+- To the staff: staff Admins open **Settings**, then **Staff**. See [Staff](/settings/staff/). The roles there are Admin, Manager, Finance and Support.
+
+The cards work the same in both places.
+
+## The invite form
+
+The **Invite by email** card says the person gets an email with a link to join, that the link works once and that it expires in 7 days.
+
+<GuideScreenshot
+  light={inviteFormLight}
+  dark={inviteFormDark}
+  alt="The Invite by email card on a company's Members tab, with Email addresses, Role and Send invitations."
+/>
+
+<Steps>
+
+1. Fill in **Email addresses**: one per line or separated by commas, up to 20.
+2. Choose the **Role**. It starts at Watcher for a company and at Support for the staff.
+3. If several languages are on, choose the **Email language**.
+4. Press **Send invitations**.
+
+</Steps>
+
+For one address you see "Invitation sent to newcomer@adiutor.dev."; for several, how many were sent, such as "Sent 3 invitations." When some couldn't be sent, you see "Sent 2 of 3 invitations. Check the addresses below." and the reason for each.
+
+Unlike a company's Admins, the staff learn whether an address already has an account, or is already a member: "Invitation sent to newcomer@adiutor.dev. They already have an account." or "newcomer@adiutor.dev is already a member. We've emailed them to let them know." Company users and signed-out pages never show this.
+
+:::note[Confirm it's you first]
+A staff role, or a company's Admin role, is a lasting way in. Before you invite someone with one, by email or with a link, the card asks you to [confirm it's you](/using/account-security/#confirm-its-you), and you come back to the card afterwards. Every staff role needs it; for a company only the Admin role does.
+:::
+
+## Open invitations
+
+**Open invitations** lists each invitation's email, role, when it was sent and its status, such as "Expires Dec 7, 2026" or **Expired**. One that came from an invite link also says "From an invite link". The sort menu orders it by email or by when it was sent.
+
+- **Resend** sends it again with a new link: "Invitation sent to newcomer@adiutor.dev again." The old link stops working.
+- **Revoke** asks "Revoke this invitation?" and says "The link sent to newcomer@adiutor.dev will stop working." Press **Revoke invitation**.
+
+An invitation lasts 7 days. Inviting the same address again replaces the old invitation. Two days before one expires, the person gets one reminder, with a new link.
+
+## Invite links
+
+When you don't have the addresses, make an invite link. "Each link works once: the first person to open it enters their email and gets an invitation."
+
+<Steps>
+
+1. In the **Invite links** card, choose a **Role** and how long it's **Valid for**: 1 day, 7 days or 30 days. It starts at 7 days.
+2. Press **Create invite link**. The card says "Link created. Copy it now: for safety it won't be shown again. It works once."
+3. Press **Copy link**, and send the link to the person.
+
+</Steps>
+
+<GuideScreenshot
+  light={inviteCardsLight}
+  dark={inviteCardsDark}
+  alt="The Open invitations and Invite links cards, with their statuses and the Revoke buttons."
+/>
+
+The list shows each link's role, its status (**Active**, **Used**, **Expired** or **Revoked**), when it was made, and details such as "Used by newcomer@adiutor.dev". **Revoke** asks "Revoke this invite link?" and says "The link will stop working for anyone who has it."
+
+:::caution
+Staff members whose role is Finance or Support can't use invite links: not to join a company, and not to accept an invitation that a link sent them. They see "Finance and Support can't use invite links. Ask whoever sent it to invite you by email instead." It depends on the role they have when they use the link, so invite them by email.
+:::
+
+## What the invitee sees
+
+They get an email such as "Morgan Manager invited you to join Adiutor Alpha on Adiutor", with **Accept invitation**. They sign in, or create an account, to accept. A role that requires two-step verification asks them to set it up before they continue: see [Signing in](/using/signing-in/). Someone who is already a member gets an email that says "You're already a member" instead.
+
+## Example
+
+Avery Alpha, an Admin at Adiutor Alpha, asks the staff to invite a colleague. Morgan Manager opens Adiutor Alpha, goes to **Members**, enters `colleague@adiutor.dev`, chooses Client and sees "Invitation sent to colleague@adiutor.dev." Nobody accepts it, so two days before the 7 days run out, the colleague gets a reminder. Alex Admin invites `newstaff@adiutor.dev` to the staff as Support from **Settings**, **Staff**: the card asks Alex to confirm it's them first, because every staff role needs it.
+
+## Who can do this
+
+|                                            | Admin | Manager | Finance | Support |
+| ------------------------------------------ | ----- | ------- | ------- | ------- |
+| See a company's open invitations and links | Yes   | Yes     | Yes     | Yes     |
+| Invite to a company, make its links        | Yes   | Yes     | No      | No      |
+| Resend and revoke a company's invitations  | Yes   | Yes     | No      | No      |
+| Invite to the staff, make staff links      | Yes   | No      | No      | No      |
+| Use an invite link yourself                | Yes   | Yes     | No      | No      |
+
+## Good to know
+
+- You can send at most 30 invitations an hour, and a company, or the staff, gets at most 60 an hour, links used included.
+- An invitation to a deactivated company can't be accepted, and a deactivated company's cards can't be changed.
+- When someone loses the right to manage a company or the staff, the invitations and links they sent stop working.
+- Sending and revoking invitations, and making, using and revoking links, are recorded in the audit log: see [Logs](/staff/logs/).
+
+## Related
+
+- [Companies](/staff/companies/)
+- [Users](/staff/users/)
+- [Staff](/settings/staff/)
+- [Your company](/using/your-company/)
+- [Signing in](/using/signing-in/)

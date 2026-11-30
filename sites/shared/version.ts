@@ -12,3 +12,10 @@ export const VERSION: string = appPackage.version;
 
 /** The release's major and minor version, e.g. `0.5`, for short labels. */
 export const SHORT_VERSION = VERSION.split('.').slice(0, 2).join('.');
+
+/**
+ * The release's Docker image on Docker Hub, e.g. `bastolen/adiutor:0.5.0`, which the guide's
+ * commands and Compose files name: always this release's tag, never `latest`, and never GitHub's
+ * registry, which carries the same image under a longer address.
+ */
+export const DOCKER_IMAGE = `bastolen/adiutor:${VERSION}`;

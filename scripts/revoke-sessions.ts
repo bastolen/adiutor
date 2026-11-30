@@ -1,7 +1,8 @@
 /**
  * @file Signs everyone out, or one user, on every device, and forgets their
  * trusted devices: for after a suspected leak of the database, the auth
- * secret or a session (see "After a suspected leak" in `docs/deploying.md`).
+ * secret or a session (see "After a suspected leak" in the guide,
+ * https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#after-a-suspected-leak).
  * Recorded in the audit log; one user also gets a security email, sent by
  * the next tick of the background jobs.
  *

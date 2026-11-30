@@ -6,7 +6,7 @@ Adiutor does some of its work in the background: cleaning up data nobody can use
 data only as long as it may, reminding people of invitations and sending emails that can wait a few
 minutes. That work runs as jobs, in `src/server/jobs`
 ([decision 0018](decisions/0018-background-jobs-in-postgres-with-one-tick.md)). How to start them on
-each kind of hosting is in [Background jobs](deploying.md#background-jobs) in the deployment docs.
+each kind of hosting is in [Background jobs](https://docs.adiutor.dev/self-hosting/background-jobs/) in the guide.
 
 ## Words
 
@@ -51,7 +51,7 @@ its row (or, for a removed file, before noting that it's deleted: its row stays 
 removed it),
 so a run that stops halfway leaves nothing behind that the next one can't find, and does nothing
 while no storage is chosen, or while its folder isn't set up as Adiutor's (see
-[Attachments](deploying.md#attachments)). It also runs from a jobs
+[File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide). It also runs from a jobs
 container, which therefore needs the storage too: the same volume, for local disk.
 
 `attachment-previews` draws each preview as an upload does

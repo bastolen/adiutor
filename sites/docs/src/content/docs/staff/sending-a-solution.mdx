@@ -1,0 +1,73 @@
+---
+title: 'Sending a solution'
+description: 'Sending a reply as the solution, what happens when the company approves or denies it, and taking the request out of Waiting for approval.'
+sidebar:
+  order: 4
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import solutionDark from '../../../assets/screens/staff/solution-waiting-dark.png';
+import solutionLight from '../../../assets/screens/staff/solution-waiting-light.png';
+
+This page is for Admins, Managers and Support. When you think a request is solved, you send your reply as the solution, and the company decides whether it is.
+
+## Send a solution
+
+Write your reply in **Your reply** and press **Send as solution**. You see "Solution sent. The request waits for the company’s approval." The request moves to **Waiting for approval**, and the history says "Proposed a solution." Everyone else on the request is emailed your reply with a line such as "Morgan Manager proposed a solution.", and the company's Admins and Clients get **Approve** and **Deny** buttons in that email.
+
+<GuideScreenshot
+  light={solutionLight}
+  dark={solutionDark}
+  alt="The Details card of Move the intranet to the new server after Morgan Manager sent a solution, with the status Waiting for approval."
+/>
+
+**Send as solution** is offered when:
+
+- The request belongs to a company, and the company isn't deactivated.
+- It isn't closed, and isn't waiting for approval already.
+
+So you can propose from **Open**, **To do**, **In progress** and **Waiting for the company**. It's never offered on an internal request, because nobody could answer it. See [Reply](/staff/handling-a-request/#reply) for all the buttons.
+
+## What the company does
+
+The company's Admins and Clients see **Waiting for your approval**, and a notice above the reply form with **Approve** and **Deny**. Watchers see **Waiting for your company’s approval** and can't answer. The buttons in the email work once, for 14 days. What they see is on [Approving solutions](/using/solutions/).
+
+A plain reply, from either side, leaves the request waiting. While it waits, the company can't mark it as done, but it can still cancel it.
+
+- **Approve** closes the request as **Done**. The history says "Approved the solution."
+- **Deny** moves it back to **In progress**. A reason, if the person gives one, is stored as their reply. The history says "Didn’t approve the solution."
+
+Either way, everyone else on the request is emailed.
+
+## Leave Waiting for approval yourself
+
+The staff can't approve or deny a solution. To take a request out of **Waiting for approval** yourself, either:
+
+- choose another status in the **Status** select, or move its card on the board; or
+- write a reply and press **Send and wait for the company**.
+
+The history then says, for example, "Changed the status from Waiting for approval to In progress." or "Marked this request as done." The solution no longer waits for an answer: an Approve or Deny button in the earlier email opens a page that says "This solution no longer waits for your answer".
+
+## Example
+
+Morgan Manager has moved the intranet in "Move the intranet to the new server" (AD-11), which is **In progress**. They write that the intranet runs on the new server and ask Avery Alpha to check that everything still works, then press **Send as solution**. AD-11 shows **Waiting for approval**. Avery reads the email and presses **Approve**: AD-11 becomes **Done**, and the history says "Approved the solution."
+
+## Who can do this
+
+|                                         | Admin | Manager | Finance | Support |
+| --------------------------------------- | ----- | ------- | ------- | ------- |
+| **Send as solution**                    | Yes   | Yes     | No      | Yes     |
+| Leave **Waiting for approval** yourself | Yes   | Yes     | No      | Yes     |
+| Read the request and its history        | Yes   | Yes     | Yes     | Yes     |
+
+## Good to know
+
+- Waiting for approval comes only with a solution: the **Status** select and the board don't offer it.
+- Only the company's Admins and Clients can approve or deny a solution, on the request or from the email.
+- A denied request can get a new solution later.
+
+## Related
+
+- [Handling a request](/staff/handling-a-request/)
+- [Approving solutions](/using/solutions/) (what the company sees)
+- [Lists and the board](/staff/lists-and-board/)

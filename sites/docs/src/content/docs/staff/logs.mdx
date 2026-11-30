@@ -1,0 +1,124 @@
+---
+title: 'Logs'
+description: 'The audit log, looking up an error reference, the background jobs, and the warnings the dashboard shows.'
+sidebar:
+  order: 12
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import auditLogDark from '../../../assets/screens/staff/audit-log-dark.png';
+import auditLogLight from '../../../assets/screens/staff/audit-log-light.png';
+import jobsDark from '../../../assets/screens/staff/jobs-dark.png';
+import jobsLight from '../../../assets/screens/staff/jobs-light.png';
+
+This page is for staff Admins and Managers, who have **Logs** in the menu. It covers what has happened (the audit log), what went wrong (errors), and the background work (jobs).
+
+## Who sees which tab
+
+- **Audit log** and **Jobs**: staff Admins and Managers.
+- **Errors**: staff Admins only. Managers don't get the tab, and its address shows them "Page not found".
+- Finance and Support have no **Logs** in the menu.
+
+## The audit log
+
+The audit log records security-relevant changes: sign-ins, sign-in methods, accounts, people and invitations, companies, the staff's settings, and what staff Admins did to background jobs. Request work isn't in it: a request's own history is its record. Entries are kept for a year and show newest first.
+
+<GuideScreenshot
+  light={auditLogLight}
+  dark={auditLogDark}
+  alt="The audit log with the People group chosen."
+/>
+
+<Steps>
+
+1. To find someone, type a name, email address or company in the search box ("Name or company") and press **Search**.
+2. To limit the dates, fill in **From** and **To**, then press **Apply**. Both days are included. A "from" date after the "to" date is refused: "Choose a “from” date on or before the “to” date."
+3. To see one kind of event, choose **All**, **Sign-ins**, **Sign-in methods**, **Accounts**, **People**, **Companies and staff** or **Background jobs**.
+
+</Steps>
+
+Each row has:
+
+- the **Event**: what happened, who did it ("by Avery Alpha"), who it was about ("about Mika Multi"), the company or "Staff", and the reason given for signing in as a user, such as "Reason: Checking the invoice email (AD-3)";
+- **When**;
+- **Browser and IP address**, or a dash when none was recorded.
+
+:::caution
+Other people's IP addresses and browsers show only to the staff: here and in a user's **Recent activity** for staff Admins and Managers, and in a user's **Signed-in devices** for staff Admins ([Users](/staff/users/#activity)). Nobody at a company sees them, and no email shows them to anyone else.
+:::
+
+## Errors
+
+**Errors** helps when someone reports a problem. The error pages and the sign-in error page show the person a short reference, such as `7KQ2-M9XD`, and a failed job shows one on the **Jobs** tab.
+
+<Steps>
+
+1. Open **Logs**, then **Errors**.
+2. Type the reference into the reference box ("e.g. 7KQ2-M9XD") and press **Search**. Capitals and the dash don't matter.
+3. Read the result: "Reference 7KQ2-M9XD", then "Recorded once." or how many times.
+
+</Steps>
+
+For each time it was recorded, the result shows:
+
+- **When**;
+- **Kind**: Sign-in error, Browser error, Job error or Server error;
+- **Where** and **Page**: where in the app it happened;
+- **Error**, **Digest**, **Code** and **Description**: what went wrong, as far as it was recorded;
+- **Signed in**: who was signed in, or "No one".
+
+Below it, **Last 7 days** lists the recent errors with their reference, what happened and when. Errors are kept for 7 days, and at most 20 an hour from one address are kept; older ones, and those over the limit, are only in the server's log, under the same reference: ask whoever runs the server ([Logs and error references](/self-hosting/logs-and-errors/)).
+
+## Jobs
+
+Background work runs as jobs: emails, reminders and clean-ups. **Jobs** shows how they're doing, in four cards.
+
+<GuideScreenshot
+  light={jobsLight}
+  dark={jobsDark}
+  alt="The Jobs tab of Logs, with the warning that background jobs aren't running and the first scheduled jobs."
+/>
+
+- **Scheduled jobs**: each job's schedule in words, such as "Every 5 minutes", its **Last run**, with how it went (Succeeded, Failed or Running), and its **Next run**. A paused job says **Paused**. The card's corner says when the last tick ran, or "No tick yet".
+- **Queued jobs**: for each kind, how many are waiting and how many failed. A kind the app no longer uses says **No longer used**.
+- **Failed queued jobs**: each job the app gave up on, with its error and how many times it was tried.
+- **Recent runs**: the runs of the last 30 days that did something, failed or were started by hand, with how each ended and what started it: "By the tick", "From the command line" or "From the Jobs page, by Alex Admin".
+
+Managers read the page. Staff Admins can also:
+
+- press **Run now** to run a scheduled job at once;
+- **Pause** and **Resume** a scheduled job. Jobs needed for security have no **Pause**;
+- **Retry** or **Discard** a failed queued job, or **Retry failed** and **Discard failed** for every failed job of a kind. Discarding asks first, such as "Discard this job?", and you press **Discard job**.
+
+For staff Admins, an error reference on a failed job links to **Errors**. How jobs are run and scheduled is in [Background jobs](/self-hosting/background-jobs/).
+
+## Dashboard warnings
+
+When no tick has run lately, the dashboard warns staff Admins and Managers with "Background jobs aren't running", and **Open Jobs** takes them to the **Jobs** tab, which shows the same warning. Staff Admins are also warned when users whose role requires MFA have none because the sign-in provider it came from isn't configured on the server, with **See users without MFA**. And staff Admins get an email when a job keeps failing, at most once a day for each job.
+
+## Example
+
+Avery Alpha tells the staff that opening Adiutor Alpha's page ended in an error page, and sends the reference it showed. Alex Admin opens **Logs**, then **Errors**, and types the reference into the reference box: a server error on Adiutor Alpha's page, recorded 3 times, each time with Avery Alpha signed in. Morgan Manager, meanwhile, types Adiutor Alpha into the audit log's search and chooses **People**: Avery Alpha changed Mika Multi's role there.
+
+## Who can do this
+
+|                                    | Admin | Manager | Finance | Support |
+| ---------------------------------- | ----- | ------- | ------- | ------- |
+| Read the audit log                 | Yes   | Yes     | No      | No      |
+| Look up an error reference         | Yes   | No      | No      | No      |
+| Read the **Jobs** tab              | Yes   | Yes     | No      | No      |
+| Run, pause, retry and discard jobs | Yes   | No      | No      | No      |
+
+## Good to know
+
+- The audit log is kept for a year, errors for 7 days, and the runs of jobs for 30 days.
+- The server's own log holds only an error's reference and code, never personal data.
+- Signing in as a user leaves its own entries: see [Signing in as a user](/staff/signing-in-as-a-user/#what-is-recorded-and-who-sees-it).
+
+## Related
+
+- [Users](/staff/users/)
+- [Signing in as a user](/staff/signing-in-as-a-user/)
+- [Background jobs](/self-hosting/background-jobs/)
+- [Logs and error references](/self-hosting/logs-and-errors/)

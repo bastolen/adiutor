@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { Browser, Locator, Page } from '@playwright/test';
 
 import {
+  ADMIN_TOTP_SECRET,
   ALPHA_ADMIN_TOTP_SECRET,
   DOCS_SEED_NAMES,
   MANAGER_TOTP_SECRET,
@@ -28,6 +29,9 @@ const MARGIN = 16;
 /** The browser window the pictures are taken in: a laptop's, at twice its pixels. */
 const WINDOW = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 } as const;
 
+/** A window wide enough for a page that uses the room (the board, the staff's lists). */
+export const WIDE = 1600;
+
 /** Adiutor Alpha's address in the app. */
 export const ALPHA = `/companies/${DOCS_SEED_NAMES.companies.alpha.slug}`;
 
@@ -36,6 +40,13 @@ export const AVERY = {
   email: seedAddress(DOCS_SEED_NAMES, 'alpha.admin'),
   password: SEED_PASSWORD,
   totpSecret: ALPHA_ADMIN_TOTP_SECRET,
+};
+
+/** Alex Admin, a staff Admin, with an authenticator app. */
+export const ALEX = {
+  email: seedAddress(DOCS_SEED_NAMES, 'admin'),
+  password: SEED_PASSWORD,
+  totpSecret: ADMIN_TOTP_SECRET,
 };
 
 /** Morgan Manager, a staff Manager, with an authenticator app. */
@@ -59,12 +70,14 @@ export interface Shot {
   margin?: number;
   /** A wider window than the laptop's, for a page that uses the room (the board). */
   width?: number;
+  /** A taller window than the laptop's, for a dialog taller than it (adding a webhook). */
+  height?: number;
   /** Whether the focus stays where `open` left it (an open mention list needs it). */
   keepFocus?: boolean;
 }
 
 /** How a shot is taken, beyond what it opens and shows. */
-export type ShotOptions = Pick<Shot, 'maxHeight' | 'margin' | 'width' | 'keepFocus'>;
+export type ShotOptions = Pick<Shot, 'maxHeight' | 'margin' | 'width' | 'height' | 'keepFocus'>;
 
 /**
  * A picture ({@link Shot}), from its parts.
@@ -89,6 +102,17 @@ export const DIALOG: ShotOptions = { margin: 0 };
 
 /** A picture of the page's content column: it has room of its own, so no margin into the menu. */
 export const CONTENT: ShotOptions = { margin: 0 };
+
+/**
+ * A wide page's content (`WidePage`: the staff's lists): it grows past the content column, so the
+ * picture frames the page's own block, which holds its heading, rather than the column.
+ *
+ * @param page - The page.
+ * @returns The page's content.
+ */
+export function wideContent(page: Page): Locator[] {
+  return [page.locator('#main > div').filter({ has: page.getByRole('heading', { level: 1 }) })];
+}
 
 /**
  * The area of the page that holds every given element, with a margin, in the page's coordinates
@@ -138,6 +162,28 @@ async function areaAround(
 }
 
 /**
+ * Loads and decodes every image in what a picture shows, lazy ones included (file previews load
+ * only near the screen), so none is missing from the picture.
+ *
+ * @param targets - What the picture shows.
+ */
+async function loadImages(targets: Locator[]): Promise<void> {
+  await Promise.all(
+    targets.map((target) =>
+      target.evaluate(async (element) => {
+        const images = [...element.querySelectorAll('img')];
+        images.forEach((image) => {
+          // A lazy image the picture shows loads now, wherever it is on the page.
+          // eslint-disable-next-line no-param-reassign -- The page's own image, made to load.
+          image.loading = 'eager';
+        });
+        await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+      }),
+    ),
+  );
+}
+
+/**
  * Takes pictures on one page, in both modes, into a section's folder: each shot is opened once,
  * nothing is left focused or hovered, then it's pictured in light and in dark (the theme follows
  * the system's mode, which the browser switches without a reload).
@@ -150,7 +196,7 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
   await inOrder(shots, async (shot) => {
     await page.setViewportSize({
       width: shot.width ?? WINDOW.viewport.width,
-      height: WINDOW.viewport.height,
+      height: shot.height ?? WINDOW.viewport.height,
     });
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await shot.open(page);
@@ -162,9 +208,13 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
       });
     }
     // Nothing hovered: the pointer waits in the window's corner, away from every control.
-    await page.mouse.move((shot.width ?? WINDOW.viewport.width) - 1, WINDOW.viewport.height - 1);
+    await page.mouse.move(
+      (shot.width ?? WINDOW.viewport.width) - 1,
+      (shot.height ?? WINDOW.viewport.height) - 1,
+    );
     await inOrder(MODES, async (colorScheme) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await loadImages(shot.frame(page));
       await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise((resolve) => {
@@ -193,6 +243,10 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
 export async function newWindow(browser: Browser, storageState?: StorageState): Promise<Page> {
   const context = await browser.newContext({
     ...WINDOW,
+    // A window opened here doesn't get the config's `use`: the language and zone are set again,
+    // so dates (and the browser's own date fields) show as in English (US).
+    locale: 'en-US',
+    timezoneId: 'Europe/Amsterdam',
     storageState,
     extraHTTPHeaders: { 'X-Forwarded-For': randomClientIp() },
   });
@@ -236,4 +290,19 @@ export function card(page: Page, title: string | RegExp): Locator {
  */
 export async function write(page: Page, field: string, text: string): Promise<void> {
   await (await markdownEditor(page, field)).fill(text);
+}
+
+/**
+ * Opens a user's page, or one of its tabs, from the users list (as a staff member).
+ *
+ * @param page - The page, signed in as staff who see users.
+ * @param name - The user's name.
+ * @param tab - The tab's path after the user's address (`/manage`), or nothing for the Overview.
+ */
+export async function openUserPage(page: Page, name: string, tab = ''): Promise<void> {
+  await page.goto('/admin/users');
+  const href = await page.getByRole('link', { name, exact: true }).first().getAttribute('href');
+  expect(href).not.toBeNull();
+  await page.goto(`${href ?? ''}${tab}`);
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }

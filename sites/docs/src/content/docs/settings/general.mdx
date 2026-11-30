@@ -1,0 +1,83 @@
+---
+title: 'General'
+description: 'The name users see, the languages offered, and the default language and time zone.'
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import generalTabDark from '../../../assets/screens/settings/general-tab-dark.png';
+import generalTabLight from '../../../assets/screens/settings/general-tab-light.png';
+
+This page is for staff Admins. It covers **Settings**, the four tabs it is made of, and the three cards at the top of the **General** tab: the name users see, the languages offered, and the default time zone. Open **Settings** in the sidebar.
+
+<GuideScreenshot
+  light={generalTabLight}
+  dark={generalTabDark}
+  alt="The Settings page with its four tabs, General selected, and the Name shown to users, Languages and Default time zone cards."
+/>
+
+## The four tabs
+
+**Settings** describes itself as "How users see you, who’s on the staff, how requests are numbered and typed, and where emails, attached files and webhooks go." Its tabs:
+
+| Tab              | What's on it                                                                                  | Page                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **General**      | The name, languages and default time zone (this page), then the look of every page and email. | This page, and [Appearance](/settings/appearance/)                                                            |
+| **Staff**        | Who is on the staff, their roles, and invitations.                                            | [Staff](/settings/staff/)                                                                                     |
+| **Requests**     | How requests are numbered and typed.                                                          | [Requests](/settings/requests/)                                                                               |
+| **Integrations** | Where emails, attached files and webhooks go.                                                 | [Mail server](/settings/mail-server/), [Attachments](/settings/attachments/), [Webhooks](/settings/webhooks/) |
+
+The appearance cards (**Logo**, **Browser tab icon**, **Light and dark mode** and **Brand colours**) sit on the **General** tab too, below the three cards on this page.
+
+## Name shown to users
+
+The name replaces "Adiutor" on every page, in page titles and in emails, and wherever users see who's helping them. New authenticator entries and passkeys get it as well, with "(Adiutor)" after it. Any name but Adiutor adds a small "Powered by Adiutor" on the sign-in and error pages, in the sidebar and in the footer of every email.
+
+<Steps>
+
+1. In **Name**, type the name, for example "Adiutor Support".
+2. Press **Save name**. A toast says "Name saved."
+
+</Steps>
+
+The name has 2 to 100 characters, at least one letter, digit or symbol, no line breaks or invisible characters, and no web addresses. Authenticator entries and passkeys made earlier keep their old label. The name emails come from doesn't change either: that's the **Sender name** on the [Mail server](/settings/mail-server/) card.
+
+## Languages
+
+Choose which languages the app offers, and which one is the default for everyone who hasn't chosen their own.
+
+<Steps>
+
+1. Under **Offered languages**, tick each language to offer: English (US), Nederlands and Español.
+2. Pick the **Default language**. Only a language that's offered can be the default, and its box stays ticked: "Always on: it's the default language."
+3. Press **Save languages**. A toast says "Languages saved."
+
+</Steps>
+
+The default applies to people who haven't chosen a language, to signed-out visitors and to emails to people without a saved language. Whoever chose a language you turn off reads the default until it's on again; their choice is kept. A turned-off language disappears from the language menus, the account's language card and **Email language**. With one language left, there is nothing to choose, so the menus disappear.
+
+## Default time zone
+
+Pick a zone in **Default time zone** (you can search the list) and press **Save default time zone**. A toast says "Default time zone saved." The zone is used on pages for people who aren’t signed in, for emails to people without a zone, and for everyone until their browser sets their own. It has no effect on anyone whose own zone is already known, you included. Until you choose one it is UTC.
+
+## Example
+
+The staff go by "Adiutor". All three languages are offered, English (US) is the default and the default time zone is Amsterdam. Alex Admin renames the staff "Adiutor Support" and presses **Save name**. From then on pages, page titles and emails say "Adiutor Support", and the small "Powered by Adiutor" appears in the sidebar, on the sign-in pages and in emails.
+
+## Who can do this
+
+Only staff Admins see **Settings**. Managers, Finance, Support and everyone at a company get the "This page doesn't exist or you don't have access to it." page.
+
+## Good to know
+
+- None of these three cards asks you to confirm it's you, and none sends an email.
+- Changing the name is recorded in the audit log as "Changed the name shown to users". Languages and the default time zone aren't recorded. Staff Admins and Managers can read the audit log, see [Logs](/staff/logs/).
+- Other open tabs and windows pick up a change the next time they load a page afresh.
+
+## Related
+
+- [Appearance](/settings/appearance/): the logo, icon, mode and colours
+- [Staff](/settings/staff/)
+- [Account language and time zone](/using/your-account/)

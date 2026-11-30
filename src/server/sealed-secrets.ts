@@ -2,8 +2,8 @@
  * @file Secrets Adiutor keeps in its settings (a storage's keys and
  * passwords, and any other credential a setting holds): encrypted with
  * Better Auth's `symmetricEncrypt` and the versioned auth secrets, as Better
- * Auth keeps authenticator secrets, so "Rotating the auth secret" in
- * `docs/deploying.md` holds for them (keep an old version until they've been
+ * Auth keeps authenticator secrets, so "Rotating the auth secret" in the
+ * guide (https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#rotating-the-auth-secret) holds for them (keep an old version until they've been
  * saved again). Also the rule for a form's secret field, which never shows
  * a saved secret: left empty, it keeps the saved one, but only for the place
  * that secret was saved for. Free of `server-only`, since the jobs' command

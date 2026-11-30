@@ -205,7 +205,7 @@ const projectRulesConfig = [
       /**
        * Scripts may import devDependencies: most are development tools, and the few that
        * run on servers (`jobs:run`, `setup:platform`, `sessions:revoke-all`) run from the
-       * image, which keeps its source and scripts (docs/deploying.md).
+       * image, which keeps its source and scripts (decision 0013).
        */
       'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
     },

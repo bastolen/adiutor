@@ -1,0 +1,121 @@
+---
+title: 'Handling a request'
+description: 'Moving a request through its statuses, replying and waiting for the company, changing its title, type and priority, and editing texts.'
+sidebar:
+  order: 2
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import replyButtonsDark from '../../../assets/screens/staff/reply-buttons-dark.png';
+import replyButtonsLight from '../../../assets/screens/staff/reply-buttons-light.png';
+import editDetailsDark from '../../../assets/screens/staff/edit-details-dark.png';
+import editDetailsLight from '../../../assets/screens/staff/edit-details-light.png';
+
+This page is for the staff who work on requests: Admins, Managers and Support. Finance reads everything on it, the priority and the earlier versions of texts too, but changes none of it. It covers the request's page, its status, its details, replying and editing.
+
+## The request's page
+
+A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**.
+
+## Change the status
+
+<Steps>
+
+1. Open the request.
+2. In **Details**, choose a status in the **Status** select.
+
+</Steps>
+
+It saves at once, with no confirmation, and everyone on the request except you is emailed. You can choose any status but the current one and **Waiting for approval**, which only comes with a solution ([Sending a solution](/staff/sending-a-solution/)). So you can reopen a done or cancelled request to any status, or move it between **Done** and **Cancelled**. A reopened request shows **Reopened** until it's closed again.
+
+You see a toast such as "Request reopened.", "Request marked as done.", "Request cancelled." or "Status saved." If a colleague changed the status meanwhile, you see "This request’s status changed in the meantime. Check it and try again."
+
+Moving a card on the board does the same: see [Moving cards](/staff/lists-and-board/#moving-cards).
+
+## Edit the details
+
+<Steps>
+
+1. In **Details**, press **Edit details**.
+2. Change the **Title**, the **Type** or the **Priority**.
+3. Press **Save details**.
+
+</Steps>
+
+<GuideScreenshot
+  light={editDetailsLight}
+  dark={editDetailsDark}
+  alt="The Edit this request’s details dialog with the Title, Type and Priority fields."
+/>
+
+The dialog says each change shows in the request's history, and that the company doesn't see the priority. "A new type sets its own priority until you choose one." You see "Details saved." or "Nothing changed." You can edit a closed request too. These changes email nobody, and the line about a priority change shows only to the staff.
+
+## Reply
+
+The form under the conversation has two tabs, **Reply** and **Internal note**. Write in **Your reply** and press one of up to three buttons. Replying subscribes you to the request, and everyone else on it is emailed.
+
+<GuideScreenshot
+  light={replyButtonsLight}
+  dark={replyButtonsDark}
+  alt="The reply form on an in-progress request, with the Reply and Internal note tabs and the three buttons."
+/>
+
+| Status                   | Buttons offered                                                         |
+| ------------------------ | ----------------------------------------------------------------------- |
+| Open, To do, In progress | **Send reply**, **Send and wait for the company**, **Send as solution** |
+| Waiting for the company  | **Send reply**, **Send as solution**                                    |
+| Waiting for approval     | **Send reply**, **Send and wait for the company**                       |
+| Done, Cancelled          | **Send reply**                                                          |
+
+- **Send reply** leaves the status as it is: "Reply sent." A reply never reopens a closed request.
+- **Send and wait for the company** moves the request to **Waiting for the company**. Its Admins and Clients see **Waiting for your reply**, and a reply from them puts it back to **In progress**.
+- **Send as solution** moves it to **Waiting for approval**. See [Sending a solution](/staff/sending-a-solution/). An [internal request](/staff/internal-requests/) never offers it.
+
+For a note only the staff read, use the other tab: see [Internal notes](/staff/internal-notes/).
+
+## Edit a text
+
+Press **Edit description**, **Edit reply** or **Edit note**, change the text, then press **Save** or **Cancel**. Texts can be edited only while the request isn't closed:
+
+- The description by Admins, Managers and Support, and by the company's Admins and Clients.
+- A reply or a note only by whoever wrote it.
+
+An edited text says **Edited**. The staff, Finance too, can press it to open **Earlier versions**: what the text said before, newest first. Nobody at a company sees these. An edit adds nothing to the history, doesn't move **Last activity** and emails nobody, except someone it mentions for the first time.
+
+## The conversation menus
+
+**Show** picks what the conversation shows: **Everything**, or any mix of **Replies**, **Internal notes**, **Status changes** and **Other changes** (assignments, title, type and priority). **Internal notes** is only offered to the staff; while **Replies** is ticked, the notes are included. The order menu has **Oldest first** and **Newest first**. Both choices are saved with your account.
+
+## Remove a file
+
+Admins, Managers and Support can remove any file from a request, whoever attached it and whatever the status. Press **Remove** on the file, then **Remove file**. It's deleted for everyone and can't be brought back, and its place in the text names who removed it, such as "Removed by Sam Support". See [Files](/using/files/).
+
+## Example
+
+Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, sees **Reopened** and chooses **In progress**. They press **Edit details** and set the **Priority** to **High**, which Avery doesn't see. Then Sam asks Avery for an invoice that still shows the old address and presses **Send and wait for the company**. Avery sees **Waiting for your reply**.
+
+## Who can do this
+
+|                                                 | Admin | Manager | Finance | Support |
+| ----------------------------------------------- | ----- | ------- | ------- | ------- |
+| Read a request, its priority and internal notes | Yes   | Yes     | Yes     | Yes     |
+| Change the status                               | Yes   | Yes     | No      | Yes     |
+| **Edit details**                                | Yes   | Yes     | No      | Yes     |
+| Reply, and wait for the company                 | Yes   | Yes     | No      | Yes     |
+| Edit the description, or your own reply         | Yes   | Yes     | No      | Yes     |
+| Read **Earlier versions**                       | Yes   | Yes     | Yes     | Yes     |
+| Remove a file                                   | Yes   | Yes     | No      | Yes     |
+
+## Good to know
+
+- A deactivated company's requests can only be read, by the staff too: "This company is deactivated, so its requests can only be read."
+- A status change and a reply email everyone on the request but you. Changes to the details and edits of texts don't.
+- Staff Admins and Managers, who read the audit log, see when someone did something while signed in as a user: see [Signing in as a user](/staff/signing-in-as-a-user/).
+
+## Related
+
+- [Lists and the board](/staff/lists-and-board/)
+- [Assigning and subscribing](/staff/assigning-and-subscribing/)
+- [Sending a solution](/staff/sending-a-solution/)
+- [Internal notes](/staff/internal-notes/)

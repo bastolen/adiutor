@@ -50,7 +50,7 @@ solution the company approves. Your staff see every company's requests; each com
   recordings and many Office files show a small preview, a click opens a file in a viewer, a
   Files card lists every file on a request, and files are kept on the server's disk, in an S3-compatible bucket or on an SFTP server, chosen in
   Settings. See [Attachments](docs/requests.md#attachments) and
-  [Deploying](docs/deploying.md#attachments).
+  [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide.
 - **Internal requests.** Your staff keep their own work next to the companies': an internal
   request has no company, and no company ever sees it. See
   [Internal requests](docs/requests.md#internal-requests).
@@ -168,7 +168,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Where the code lives](docs/project-structure.md)         | The folders of the repository                                                             |
 | [Testing](docs/testing.md)                                | Unit, integration and end-to-end tests                                                    |
 | [Code style and tooling](docs/code-style.md)              | Linters, formatting, JSDoc, editor setup, Git hooks                                       |
-| [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main`, security advisories, releases, dependency updates                  |
+| [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main`, Vercel, security advisories, releases, dependency updates          |
 | [Companies, users and roles](docs/companies-and-roles.md) | Roles and permissions, staff screens, invitations                                         |
 | [Requests](docs/requests.md)                              | Statuses, types and priorities, numbers, text, who may do what, the pages                 |
 | [Sign-in and accounts](docs/authentication.md)            | Sign-in methods, sessions, account pages, security emails                                 |
@@ -180,9 +180,11 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |
 | [Design, accessibility and dark mode](docs/design.md)     | Components, tables, colours, keyboard support, dark mode, brand                           |
 | [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, formatting, checks               |
-| [Deploying and running](docs/deploying.md)                | Install and upgrade, Vercel, Docker, server setup, client IP, jobs, webhooks, logs, leaks |
+| [Self-hosting][guide-self-hosting] (the guide)            | Docker, a Node.js server or Vercel, first run, upgrades, jobs, mail, files, secrets, logs |
 | [Decision records](docs/decisions/README.md)              | Why Adiutor works the way it does, one decision per page                                  |
 | [The website and the guide](sites/README.md)              | adiutor.dev and the guide: building, previewing, checking and publishing them             |
+
+[guide-self-hosting]: https://docs.adiutor.dev/self-hosting/overview/
 
 ## Contributing
 

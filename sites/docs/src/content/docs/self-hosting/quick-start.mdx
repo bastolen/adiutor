@@ -1,0 +1,82 @@
+---
+title: 'Quick start'
+description: 'Trying Adiutor on your own computer in a few minutes.'
+sidebar:
+  order: 2
+---
+
+import { Steps, Code } from '@astrojs/starlight/components';
+import { COMPOSE_FILE } from '../../../examples/compose';
+
+This page is for anyone who wants to see Adiutor running before deciding how to host it. It takes a few minutes, needs only Docker, and runs on your own computer. It covers what to start, what works without a mail server, and how to remove it again.
+
+:::caution
+This is a way to try Adiutor, not a server to share. For a real one, read [Overview and requirements](/self-hosting/overview/) and [Docker](/self-hosting/docker/).
+:::
+
+## Before you start
+
+You need Docker with Compose, and `openssl` to make the secrets. Nothing else: the image brings Adiutor, and Compose brings PostgreSQL 18.
+
+## Start Adiutor
+
+<Steps>
+
+1. Make a folder and go into it, for example `mkdir adiutor && cd adiutor`.
+2. Write `compose.yaml` with this content. It's the same file as on the [Docker page](/self-hosting/docker/#run-it-with-docker-compose), where each part is explained.
+
+   <Code lang="yaml" title="compose.yaml" code={COMPOSE_FILE} />
+
+3. Write `.env` next to it, with a password and a secret you make with the commands in the angle brackets (run each, and paste what it prints in its place):
+
+   ```ini
+   POSTGRES_PASSWORD=<openssl rand -hex 24>
+   BETTER_AUTH_URL=http://localhost:3000
+   BETTER_AUTH_SECRET=<openssl rand -base64 32>
+   ```
+
+   `openssl rand -hex 24` gives a password that is safe inside the database address.
+
+4. Create the tables: `docker compose run --rm app pnpm db:migrate`.
+5. Start everything: `docker compose up -d`.
+6. Open `http://localhost:3000`. It sends you to `/setup`: create the first staff Admin as [First run](/self-hosting/first-run/) describes.
+7. Add a passkey or an authenticator app when asked. The staff Admin role needs a second step, so the Security page asks before you do anything else.
+
+</Steps>
+
+`http://` works here only because the address is `localhost`, this computer. On a real server, Adiutor refuses an `http://` address in production.
+
+## What works without a mail server
+
+Setting up works without one, and so does signing in with your password, and everything a staff Admin can do alone: settings, request types and internal requests.
+
+Anything that sends an email fails until a mail server is set up: invitations, sign-in links, password resets, security notices and the emails about requests. You set one up on Settings › **Integrations**, or with `SMTP_URL` in `.env`.
+
+In production Adiutor refuses a plain `smtp://` address to another computer, and a mail catcher running as another Compose service counts as another computer. So for a real try of the emails, use a mail provider with TLS: see [Email](/self-hosting/email/).
+
+## Remove it again
+
+To stop Adiutor and keep what you made, run `docker compose down`. To remove it completely, run this in the same folder:
+
+```bash
+docker compose down -v
+```
+
+The `-v` deletes the volumes: the database and the attached files. What's left is the two files you wrote and the images Docker downloaded, which `docker image rm` removes (`docker image ls` lists them).
+
+## Example
+
+In the first-run form, a staff called "Adiutor" with Alex Admin (`admin@adiutor.dev`) as the first staff Admin is a good start. Then add a company such as "Adiutor Alpha" and raise a request in it.
+
+## Good to know
+
+- The app's port is published on `127.0.0.1` only, and the database's not at all, so nobody else on your network can reach them.
+- Data lives in Docker volumes, so it survives `docker compose down` and a restart of your computer.
+- The `jobs` service in the file runs the background jobs. Without it, emails queued by the app wouldn't be sent and nothing scheduled would run.
+
+## Related
+
+- [Overview and requirements](/self-hosting/overview/)
+- [Docker](/self-hosting/docker/)
+- [First run](/self-hosting/first-run/)
+- [Using Adiutor](/using/signing-in/)

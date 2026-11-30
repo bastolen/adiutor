@@ -243,7 +243,7 @@ In `src/lib/email.ts`, in order:
   shows
 - otherwise the mail server saved on the Mail server card of Settings › Integrations
   (`email.smtp`, its password encrypted with the auth secret and decrypted here; see
-  [Sending email](deploying.md#sending-email)). It's read on each send, and its transport is kept
+  [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). It's read on each send, and its transport is kept
   while the setting stays the same, so a save takes effect at once, also in the background jobs.
   Only this case loads the settings (through `import()`), so `SMTP_URL` alone works as before
 
@@ -270,7 +270,7 @@ nodemailer's minutes), which closes the connection of a send that was given up; 
 `sendThrough` sends one email through a given mail server rather than the one in use, on a
 connection of its own that it closes afterwards, with the same time limits: the Mail server card tries a
 mail server with it before saving, and tells every staff Admin of a change through the server
-it replaced (see [Sending email](deploying.md#sending-email)). With an outbox, it writes there too.
+it replaced (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). With an outbox, it writes there too.
 
 A failed send is logged with `sendFailureOf` (also in `src/lib/email.ts`): only nodemailer's error code
 and the SMTP reply code, never the error itself, because a mail server's refusal can quote the
