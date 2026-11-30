@@ -1,0 +1,39 @@
+---
+/**
+ * @file The site's footer: who makes Adiutor, its licence and the notice about the name and logo,
+ * how to report a security issue, and the fonts' licences.
+ */
+import icon from '@adiutor-sites/shared/brand/icon.svg';
+import FontLicences from '@adiutor-sites/shared/components/FontLicences.astro';
+
+/** The repository, where the licence, the notice and security reports live. */
+const repository = 'https://github.com/bastolen/adiutor';
+---
+
+<footer class="border-t border-border bg-surface text-sm text-muted-foreground">
+  <div class="page-container grid grid-cols-1 gap-6 pt-10 pb-12 split:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] split:gap-16">
+    <div class="flex items-center gap-3">
+      <img src={icon.src} alt="" width="28" height="26" />
+      <p>Adiutor, a shared service desk. © 2026 Bas Tolen.</p>
+    </div>
+    <div class="grid max-w-[44rem] gap-2">
+      <p>
+        The code is released under the
+        <a href={`${repository}/blob/main/LICENSE`}>MIT License</a>. The Adiutor name and logo
+        aren’t covered by it; see the <a href={`${repository}/blob/main/NOTICE`}>notice</a>.
+      </p>
+      {/*
+       * Cloudflare's Email Address Obfuscation skips what's between these markers: its rewrite
+       * needs a script, which the Content Security Policy blocks.
+       */}
+      <Fragment set:html="<!--email_off-->" />
+      <p>
+        Found a security issue? Report it privately through
+        <a href={`${repository}/security/advisories/new`}>GitHub</a> or by email to
+        <a href="mailto:adiutor@bastolen.nl">adiutor@bastolen.nl</a>.
+      </p>
+      <Fragment set:html="<!--/email_off-->" />
+      <FontLicences />
+    </div>
+  </div>
+</footer>

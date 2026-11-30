@@ -1,0 +1,17 @@
+{
+  "name": "@adiutor-sites/shared",
+  "private": true,
+  "description": "What both sites use: fonts, the brand's logos, the sites' extra colour tokens, the Screenshot component, the pictures of the app the README and the website show, and Adiutor's version.",
+  "type": "module",
+  "exports": {
+    "./styles/*": "./styles/*",
+    "./fonts/*": "./fonts/*",
+    "./brand/*": "./brand/*",
+    "./components/*": "./components/*",
+    "./screens/*": "./screens/*",
+    "./version": "./version.ts"
+  },
+  "devDependencies": {
+    "astro": "^7.4.13"
+  }
+}

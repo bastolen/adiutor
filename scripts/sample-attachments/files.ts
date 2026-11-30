@@ -5,6 +5,7 @@
  * file is made from the time of the text it's attached to, so its dates fit
  * the request's history, and the same time always makes the same bytes.
  */
+import type { SeedNames } from '../seed-names';
 
 /** A file to attach: its name, with an extension on the allow-list, and its bytes. */
 export interface SampleFile {
@@ -14,8 +15,8 @@ export interface SampleFile {
   bytes: Uint8Array<ArrayBuffer>;
 }
 
-/** Makes a file, given the time of the text it's attached to. */
-export type SampleFileMaker = (at: Date) => Promise<SampleFile>;
+/** Makes a file, given the time of the text it's attached to and the names of the seeded data. */
+export type SampleFileMaker = (at: Date, names: SeedNames) => Promise<SampleFile>;
 
 /** The time zone the samples' dates and times are in (the dev data's default zone). */
 export const ZONE = 'Europe/Amsterdam';

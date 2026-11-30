@@ -1,0 +1,71 @@
+/**
+ * @file The website's stylesheet: Tailwind with the app's own theme, so colours, fonts, type scale
+ * and dark mode come from the same source as the app (`src/styles/theme.css`).
+ *
+ * Without a script, the colour scheme follows the system setting: the theme's colours are
+ * `light-dark()` pairs, and its `dark:` variant falls back to `prefers-color-scheme`. Line heights
+ * follow the brand rule: font size plus 8px (the theme's `text-*` sizes carry them).
+ */
+@import 'tailwindcss';
+@import '../../../../src/styles/theme.css';
+@import '@adiutor-sites/shared/styles/site.css';
+
+/** The shared components' classes (`Screenshot`). */
+@source '../../../shared/components';
+
+/** Where the headline, the sections and the footer split into columns: 960px. */
+@theme {
+  --breakpoint-split: 60rem;
+}
+
+/** The centred content column: 72rem of content between gutters that shrink on phones. */
+@utility page-container {
+  width: 100%;
+  max-width: calc(72rem + 2 * clamp(1.25rem, 4vw, 2rem));
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2rem);
+}
+
+@layer base {
+  /** Smooth in-page jumps, unless reduced motion is asked for. */
+  html {
+    scroll-padding-top: 1.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /** Body text: 16px on 24px, Inter's alternative digits and a crisper rendering. */
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-feature-settings:
+      'cv11' 1,
+      'ss01' 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /** Links in running text: the primary colour, underlined. */
+  a {
+    color: var(--primary);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--primary-hover);
+    text-decoration-thickness: 2px;
+  }
+
+  /** A visible focus ring on everything the keyboard reaches. */
+  :focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}

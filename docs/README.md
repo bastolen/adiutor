@@ -15,6 +15,9 @@ detail, one topic each.
 - [CI, releases and dependencies](ci-and-releases.md): what CI checks, protecting `main`, security
   advisories, pinned actions, releases, versions and the published Docker image, and dependency
   updates.
+- [The website and the guide](../sites/README.md): adiutor.dev and the guide at docs.adiutor.dev,
+  a workspace of their own in `sites/`: building, previewing with the real headers, the checks,
+  the Content Security Policy and publishing.
 
 ## How it works
 

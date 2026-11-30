@@ -1,0 +1,49 @@
+---
+/**
+ * @file A section of the home page: a line that marks where it starts, its heading, and either
+ * its content below the heading, or (`split`) a short introduction beside the content, stacked
+ * below 960px.
+ */
+
+/** What a section needs. */
+interface Props {
+  /** The section's anchor (`#why`); its heading's ID is the anchor plus `-title`. */
+  id: string;
+  /** The section's heading. */
+  title: string;
+  /** Puts the heading and the `intro` slot beside the content from 960px. */
+  split?: boolean;
+}
+
+const { id, title, split = false } = Astro.props;
+const titleId = `${id}-title`;
+const headingClass =
+  'text-[clamp(1.875rem,1.6rem+1vw,2.25rem)] leading-[calc(1em+8px)] font-bold tracking-[-0.025em] text-balance';
+---
+
+<section
+  id={id}
+  class="border-t border-border py-[clamp(3.5rem,8vw,6rem)]"
+  aria-labelledby={titleId}
+>
+  {split ? (
+    <div class="page-container grid grid-cols-1 gap-10 split:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] split:gap-16">
+      <div>
+        <h2 id={titleId} class={headingClass}>
+          {title}
+        </h2>
+        <div class="mt-4 max-w-md text-lg text-muted-foreground">
+          <slot name="intro" />
+        </div>
+      </div>
+      <slot />
+    </div>
+  ) : (
+    <div class="page-container">
+      <h2 id={titleId} class={headingClass}>
+        {title}
+      </h2>
+      <slot />
+    </div>
+  )}
+</section>
