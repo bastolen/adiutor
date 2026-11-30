@@ -1,0 +1,106 @@
+---
+title: 'Request numbers and types'
+description: 'The prefix of request numbers, and the request types companies choose from.'
+sidebar:
+  order: 4
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import requestSettingsDark from '../../../assets/screens/settings/request-settings-dark.png';
+import requestSettingsLight from '../../../assets/screens/settings/request-settings-light.png';
+import addRequestTypeDark from '../../../assets/screens/settings/add-request-type-dark.png';
+import addRequestTypeLight from '../../../assets/screens/settings/add-request-type-light.png';
+
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, and the types people choose from when they raise a request.
+
+<GuideScreenshot
+  light={requestSettingsLight}
+  dark={requestSettingsDark}
+  alt="The Requests tab of Settings: the Request numbers card with the prefix AD and the line 'Requests are shown as AD-142.', and the Request types card with Hotfix, Bug, Support and New feature, each with its priority and its Edit, Up, Down and Archive buttons."
+/>
+
+## Request numbers
+
+Every request has a number people can quote. It's shown after a prefix you choose, and it starts as AD.
+
+<Steps>
+
+1. Open **Settings** › **Requests**.
+2. In the **Request numbers** card, type the **Prefix**: one to five letters or digits, starting with a letter. Small letters become capitals, so "help" is saved as "HELP".
+3. Press **Save prefix**. You see "Prefix saved."
+4. The line under the field shows the saved prefix, for example "Requests are shown as AD-142." It changes once you save, not while you type.
+
+</Steps>
+
+If the prefix isn't allowed, you read "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD."
+
+The prefix changes only how numbers are shown. Requests keep their numbers, and the numbers run on as one series across Adiutor, internal requests included. A search ignores the prefix, so people still find a request by an older prefix. The links Adiutor sends hold the number alone (/requests/142), so links in earlier emails keep working. Only an address someone typed with the prefix, such as /requests/AD-142, needs the current one: with an older prefix it leads to the "This page doesn't exist or you don't have access to it." page. A request's browser tab shows its number with the prefix, never its title.
+
+## Request types
+
+The **Request types** card lists what people choose from when they raise a request, in the order they see it. Each row shows the type's name, its priority ("Low priority", "Normal priority" or "High priority"), what it's for, and the buttons **Edit**, **Up**, **Down** and **Archive**. A new install has four types:
+
+| Type        | Starting priority | What it's for                                    |
+| ----------- | ----------------- | ------------------------------------------------ |
+| Hotfix      | High              | Something is broken and needs fixing right away. |
+| Bug         | Normal            | Something doesn’t work as it should.             |
+| Support     | Normal            | A question, or help with something.              |
+| New feature | Low               | Something new, or a change to how things work.   |
+
+A type's starting priority is the priority a new request of that type gets. Only the staff see priorities: people at a company see each type's name and what it's for when they raise a request. When the staff raise one, its **Priority** starts on "Set by the type", with the hint "Only staff see the priority."
+
+### Adding a type
+
+<Steps>
+
+1. Press **Add type**. The **Add a request type** dialog says "It’s offered for new requests right away, at the end of the list."
+2. Fill in **Name** (at most 40 characters), **What it’s for** (at most 200 characters; "Shown with the type when someone raises a request.") and **Starting priority** (Low, Normal or High; it starts as Normal).
+3. Press **Add type**. You see "Type added."
+
+</Steps>
+
+<GuideScreenshot
+  light={addRequestTypeLight}
+  dark={addRequestTypeDark}
+  alt="The Add a request type dialog filled in with the name Account access, the description 'Signing in, passwords and two-step verification.' and the starting priority High, before it is added."
+/>
+
+Names don't have to be unique, but give each type its own. Names with web addresses, line breaks or invisible characters are refused.
+
+### Editing a type
+
+Press **Edit** in the type's row, change the name, what it's for or the starting priority, and press **Save type**. You see "Type saved." The requests that have the type keep it. A new starting priority is for requests raised from now on. If nothing changed, you see "Nothing changed."
+
+### Changing the order
+
+**Up** and **Down** move a type one place. You see "Order saved." The same order is used everywhere people choose a type. Archived types keep their places in the list.
+
+### Archiving and restoring
+
+Press **Archive** in a type's row, then **Archive type** to confirm. "It’s no longer offered for new requests. The requests that have it keep it, and you can restore it later." You see "Account access archived."
+
+An archived type shows an **Archived** badge and a **Restore** button instead of **Archive**. **Restore** offers it again at once, without asking, and you see "Account access restored."
+
+Types are never deleted, so a request never loses its type. You can't archive the last type that isn't archived: "Keep at least one type that isn’t archived, or no request can be raised."
+
+## Example
+
+Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
+
+## Who can do this
+
+Only staff Admins open **Settings**. Everyone else, whether staff in another role or someone at a company, gets the "This page doesn't exist or you don't have access to it." page.
+
+## Good to know
+
+- Nothing here asks you to confirm it's you, and nothing sends an email.
+- Adding, editing, archiving and restoring a type are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
+- The list's type filter and a request's history still name an archived type.
+- A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.
+
+## Related
+
+- [Raising a request](/using/raising-a-request/): what people at a company choose from.
+- [Handling a request](/staff/handling-a-request/): where the staff see the priority.
+- [General](/settings/general/): the name shown to users, the languages and the default time zone.
