@@ -4,8 +4,10 @@
  * email that still bills Alpha's old address, the opening hours on the test
  * site the sample reply links to, a test page that came out blank, and
  * Beta's newsletter form that does nothing. Names and addresses are the
- * test data's own (Adiutor Tests, `adiutor.test`).
+ * those of the seeded data being made (`SeedNames`: the test data's, or the
+ * documentation's).
  */
+import { type SeedNames, seedAddress } from '../seed-names';
 import {
   DAY,
   dayText,
@@ -26,18 +28,19 @@ const FAILED_ORDER = 'AL-48213';
  * "Something went wrong", with the order summary under it.
  *
  * @param at - When the request was raised.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function checkoutError(at: Date): Promise<SampleFile> {
+export async function checkoutError(at: Date, names: SeedNames): Promise<SampleFile> {
   const steps = ['Cart', 'Details', 'Payment', 'Confirmation'];
   const failedAt = new Date(at.getTime() - 25 * MINUTE);
   const bytes = await drawScreenshot(
     <BrowserWindow
-      title="Checkout | Adiutor Tests Alpha"
-      url={`https://alpha.adiutor.test/checkout/complete?order=${FAILED_ORDER}`}
+      title={`Checkout | ${names.companies.alpha.name}`}
+      url={`https://alpha.${names.domain}/checkout/complete?order=${FAILED_ORDER}`}
     >
       <SiteHeader
-        name="Adiutor Tests Alpha"
+        name={names.companies.alpha.name}
         colour={INK.alpha}
         links={['Coffee', 'Tea', 'Equipment', 'Cart (0)']}
       />
@@ -112,7 +115,7 @@ export async function checkoutError(at: Date): Promise<SampleFile> {
               Back to the shop
             </div>
             <div style={{ display: 'flex', fontSize: 16, color: INK.muted }}>
-              Questions? Mail shop@adiutor.test
+              {`Questions? Mail ${seedAddress(names, 'shop')}`}
             </div>
           </div>
         </div>
@@ -127,9 +130,10 @@ export async function checkoutError(at: Date): Promise<SampleFile> {
  * failed per hour, for the eight hours before the note.
  *
  * @param at - When the note was written.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function failedCheckouts(at: Date): Promise<SampleFile> {
+export async function failedCheckouts(at: Date, names: SeedNames): Promise<SampleFile> {
   const failed = [0, 0, 1, 0, 0, 12, 23, 19];
   const scale = 30;
   const chartHeight = 360;
@@ -149,11 +153,13 @@ export async function failedCheckouts(at: Date): Promise<SampleFile> {
   const bytes = await drawScreenshot(
     <BrowserWindow
       title="Checkout | Monitoring"
-      url="https://monitor.adiutor.test/companies/alpha/checkout"
+      url={`https://monitor.${names.domain}/companies/alpha/checkout`}
     >
       <div style={{ display: 'flex', flexDirection: 'column', padding: '28px 48px', gap: 22 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ display: 'flex', fontSize: 28 }}>Adiutor Tests Alpha · checkout</div>
+          <div style={{ display: 'flex', fontSize: 28 }}>
+            {`${names.companies.alpha.name} · checkout`}
+          </div>
           <div style={{ display: 'flex', fontSize: 17, color: INK.muted }}>
             Order confirmations that failed, per hour
           </div>
@@ -246,9 +252,10 @@ export async function failedCheckouts(at: Date): Promise<SampleFile> {
  * itself is right now, but the email still bills the old address.
  *
  * @param at - When the reply was written.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function invoiceEmail(at: Date): Promise<SampleFile> {
+export async function invoiceEmail(at: Date, names: SeedNames): Promise<SampleFile> {
   const sent = new Date(at.getTime() - 2 * DAY);
   const number = `${yearOf(sent)}-1203`;
   const folders = [
@@ -258,7 +265,7 @@ export async function invoiceEmail(at: Date): Promise<SampleFile> {
     { name: 'Archive', count: '' },
   ];
   const bytes = await drawScreenshot(
-    <BrowserWindow title="Inbox | Mail" url="https://mail.adiutor.test/inbox">
+    <BrowserWindow title="Inbox | Mail" url={`https://mail.${names.domain}/inbox`}>
       <div style={{ display: 'flex', flexGrow: 1 }}>
         <div
           style={{
@@ -298,7 +305,7 @@ export async function invoiceEmail(at: Date): Promise<SampleFile> {
           }}
         >
           <div style={{ display: 'flex', fontSize: 26 }}>
-            {`Your invoice ${number} from Adiutor Tests`}
+            {`Your invoice ${number} from ${names.staff}`}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div
@@ -314,11 +321,14 @@ export async function invoiceEmail(at: Date): Promise<SampleFile> {
                 fontSize: 17,
               }}
             >
-              AT
+              {names.staff
+                .split(' ')
+                .map((word) => word.charAt(0))
+                .join('')}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
               <div style={{ display: 'flex', fontSize: 17 }}>
-                Adiutor Tests &lt;billing@adiutor.test&gt;
+                {`${names.staff} <${seedAddress(names, 'billing')}>`}
               </div>
               <div style={{ display: 'flex', fontSize: 15, color: INK.muted }}>to Avery Alpha</div>
             </div>
@@ -350,7 +360,7 @@ export async function invoiceEmail(at: Date): Promise<SampleFile> {
                   background: '#fef08a',
                 }}
               >
-                <div style={{ display: 'flex' }}>Adiutor Tests Alpha</div>
+                <div style={{ display: 'flex' }}>{names.companies.alpha.name}</div>
                 {OLD_ADDRESS.map((line) => (
                   <div key={line} style={{ display: 'flex' }}>
                     {line}
@@ -358,7 +368,7 @@ export async function invoiceEmail(at: Date): Promise<SampleFile> {
                 ))}
               </div>
             </div>
-            <div style={{ display: 'flex' }}>Kind regards, Adiutor Tests</div>
+            <div style={{ display: 'flex' }}>{`Kind regards, ${names.staff}`}</div>
           </div>
           <div
             style={{
@@ -423,9 +433,10 @@ function firstOfNextMonth(date: Date): Date {
  * Alpha's opening hours page on the test site, before it's published.
  *
  * @param at - When the reply was written.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function openingHoursPreview(at: Date): Promise<SampleFile> {
+export async function openingHoursPreview(at: Date, names: SeedNames): Promise<SampleFile> {
   const nextMonth = firstOfNextMonth(at);
   const hours = [
     { day: 'Monday to Thursday', time: '08:30 – 17:30' },
@@ -435,8 +446,8 @@ export async function openingHoursPreview(at: Date): Promise<SampleFile> {
   ];
   const bytes = await drawScreenshot(
     <BrowserWindow
-      title="Opening hours | Adiutor Tests Alpha"
-      url="https://adiutor.dev/preview/opening-hours"
+      title={`Opening hours | ${names.companies.alpha.name}`}
+      url={`https://${names.domain}/preview/opening-hours`}
     >
       <div
         style={{
@@ -451,7 +462,7 @@ export async function openingHoursPreview(at: Date): Promise<SampleFile> {
         Preview · not published yet
       </div>
       <SiteHeader
-        name="Adiutor Tests Alpha"
+        name={names.companies.alpha.name}
         colour={INK.alpha}
         links={['Shop', 'About us', 'Opening hours', 'Contact']}
       />
@@ -487,7 +498,7 @@ export async function openingHoursPreview(at: Date): Promise<SampleFile> {
           ))}
         </div>
         <div style={{ display: 'flex', fontSize: 17, color: INK.muted }}>
-          We’re closed on public holidays. Questions? Mail shop@adiutor.test
+          {`We’re closed on public holidays. Questions? Mail ${seedAddress(names, 'shop')}`}
         </div>
       </div>
     </BrowserWindow>,
@@ -555,13 +566,15 @@ export async function blankTestPage(): Promise<SampleFile> {
  * Beta's home page with its newsletter form filled in and Subscribe
  * pressed, and the browser's console showing why nothing happens.
  *
+ * @param _at - When the request was raised (not used: the page looks the same).
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function signUpForm(): Promise<SampleFile> {
+export async function signUpForm(_at: Date, names: SeedNames): Promise<SampleFile> {
   const bytes = await drawScreenshot(
-    <BrowserWindow title="Adiutor Tests Beta" url="https://beta.adiutor.test/">
+    <BrowserWindow title={names.companies.beta.name} url={`https://beta.${names.domain}/`}>
       <SiteHeader
-        name="Adiutor Tests Beta"
+        name={names.companies.beta.name}
         colour={INK.beta}
         links={['Products', 'Stories', 'About us']}
       />
@@ -577,7 +590,7 @@ export async function signUpForm(): Promise<SampleFile> {
         }}
       >
         <div style={{ display: 'flex', fontSize: 36, letterSpacing: -0.5 }}>
-          News from Adiutor Tests Beta
+          {`News from ${names.companies.beta.name}`}
         </div>
         <div style={{ display: 'flex', fontSize: 19, color: INK.muted }}>
           Once a month, never more. Sign up below.
@@ -609,7 +622,7 @@ export async function signUpForm(): Promise<SampleFile> {
                 fontSize: 18,
               }}
             >
-              multi@adiutor.test
+              {seedAddress(names, 'multi')}
             </div>
             <div
               style={{
@@ -654,7 +667,7 @@ export async function signUpForm(): Promise<SampleFile> {
           <div style={{ display: 'flex' }}>Sources</div>
         </div>
         <div style={{ display: 'flex', padding: '10px 16px 0', color: '#9aa0a6' }}>
-          Navigated to https://beta.adiutor.test/
+          {`Navigated to https://beta.${names.domain}/`}
         </div>
         <div
           style={{

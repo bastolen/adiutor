@@ -117,6 +117,21 @@ no password. Sign in as it with an email link (it arrives in Mailpit) or with Gi
 starts without MFA, so unless your GitHub account has two-factor authentication on, the Security
 page asks you to set it up, as for any staff Admin.
 
+For the pictures in the documentation, `pnpm db:seed --docs --yes` seeds the same people, requests,
+files and history with names that are fine to show in public: the staff is "Adiutor", the companies
+are "Adiutor Alpha", "Adiutor Beta", "Adiutor Gamma" and "Adiutor Delta" (URL names
+`adiutor-alpha` and so on), and every address is on `@adiutor.dev` with the same local part
+(`admin@adiutor.dev`, `alpha.client@adiutor.dev`). The sample requests, errors, invitations and
+files use the same names. The names are in `scripts/seed-names.ts`, with the shared password and
+the authenticator secrets, so a script can sign in as a seeded account. Its invitations are only
+emailed into an outbox (`EMAIL_OUTBOX_DIR`), since `adiutor.dev` receives mail; otherwise their
+links are printed. Unless the
+environment chooses the storage, its files go to `.local/attachments-docs`, so they never replace
+those of your development data (`pnpm db:seed:attachments --docs` attaches them again to data
+seeded this way), and it refuses
+`--admin-mail`: your own account must never appear in a picture. It deletes all data, like the
+default seed, so run it on a scratch database.
+
 ## Debugging in VS Code
 
 Open the Run and Debug panel (⇧⌘D, or Ctrl+Shift+D), choose a configuration and press F5. They're in
@@ -162,30 +177,30 @@ Things that can look like a problem but aren't:
 
 ## Scripts
 
-| Command                    | What it does                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                 | Start the dev server                                                                                        |
-| `pnpm build`               | Build for production                                                                                        |
-| `pnpm start`               | Serve the production build                                                                                  |
-| `pnpm lint`                | Check JS/TS with ESLint and CSS with Stylelint                                                              |
-| `pnpm lint:fix`            | Fix and format JS/TS and CSS where possible                                                                 |
-| `pnpm format`              | Format every file type with Prettier (CSS, JSON, Markdown)                                                  |
-| `pnpm format:check`        | Check formatting without changing files                                                                     |
-| `pnpm typecheck`           | Generate Next.js route types, then type-check with TypeScript                                               |
-| `pnpm test`                | Run the unit and component tests (Vitest)                                                                   |
-| `pnpm test:watch`          | Run the unit tests in watch mode                                                                            |
-| `pnpm test:integration`    | Run the service tests against the test database (Vitest)                                                    |
-| `pnpm test:e2e`            | Run the end-to-end tests (Playwright)                                                                       |
-| `pnpm check:schema`        | Check that Better Auth's tables and the migrations match the config and the schema, as CI does              |
-| `pnpm ci:local`            | Run every check CI runs, one after another (see [CI](ci-and-releases.md))                                   |
-| `pnpm services:up`         | Start PostgreSQL, Mailpit, and an S3 and an SFTP server for the storage tests (Docker)                      |
-| `pnpm services:down`       | Stop them (database data is kept)                                                                           |
-| `pnpm email:dev`           | Preview the email templates at <http://localhost:3001>                                                      |
-| `pnpm db:generate`         | Write a migration for schema changes (drizzle-kit)                                                          |
-| `pnpm db:migrate`          | Apply pending migrations                                                                                    |
-| `pnpm auth:schema`         | Regenerate Better Auth's tables after changing its config                                                   |
-| `pnpm setup:platform`      | First-run setup from the command line (can also recover; see [First run](companies-and-roles.md#first-run)) |
-| `pnpm db:seed --yes`       | Replace all local data with test accounts and companies (`--admin-mail` adds your own staff Admin)          |
-| `pnpm db:seed:attachments` | Attach the sample files to the seeded requests, in the storage chosen now (safe to run again)               |
-| `pnpm jobs:run [job]`      | One tick, or one job now; more `jobs:` commands in [Background jobs](jobs.md#from-the-command-line)         |
-| `pnpm sessions:revoke-all` | End sessions after a leak (see [After a suspected leak](deploying.md#after-a-suspected-leak))               |
+| Command                    | What it does                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                 | Start the dev server                                                                                                                        |
+| `pnpm build`               | Build for production                                                                                                                        |
+| `pnpm start`               | Serve the production build                                                                                                                  |
+| `pnpm lint`                | Check JS/TS with ESLint and CSS with Stylelint                                                                                              |
+| `pnpm lint:fix`            | Fix and format JS/TS and CSS where possible                                                                                                 |
+| `pnpm format`              | Format every file type with Prettier (CSS, JSON, Markdown)                                                                                  |
+| `pnpm format:check`        | Check formatting without changing files                                                                                                     |
+| `pnpm typecheck`           | Generate Next.js route types, then type-check with TypeScript                                                                               |
+| `pnpm test`                | Run the unit and component tests (Vitest)                                                                                                   |
+| `pnpm test:watch`          | Run the unit tests in watch mode                                                                                                            |
+| `pnpm test:integration`    | Run the service tests against the test database (Vitest)                                                                                    |
+| `pnpm test:e2e`            | Run the end-to-end tests (Playwright)                                                                                                       |
+| `pnpm check:schema`        | Check that Better Auth's tables and the migrations match the config and the schema, as CI does                                              |
+| `pnpm ci:local`            | Run every check CI runs, one after another (see [CI](ci-and-releases.md))                                                                   |
+| `pnpm services:up`         | Start PostgreSQL, Mailpit, and an S3 and an SFTP server for the storage tests (Docker)                                                      |
+| `pnpm services:down`       | Stop them (database data is kept)                                                                                                           |
+| `pnpm email:dev`           | Preview the email templates at <http://localhost:3001>                                                                                      |
+| `pnpm db:generate`         | Write a migration for schema changes (drizzle-kit)                                                                                          |
+| `pnpm db:migrate`          | Apply pending migrations                                                                                                                    |
+| `pnpm auth:schema`         | Regenerate Better Auth's tables after changing its config                                                                                   |
+| `pnpm setup:platform`      | First-run setup from the command line (can also recover; see [First run](companies-and-roles.md#first-run))                                 |
+| `pnpm db:seed --yes`       | Replace all local data with test accounts and companies (`--admin-mail` adds your own staff Admin; `--docs` uses the documentation's names) |
+| `pnpm db:seed:attachments` | Attach the sample files to the seeded requests, in the storage chosen now (safe to run again)                                               |
+| `pnpm jobs:run [job]`      | One tick, or one job now; more `jobs:` commands in [Background jobs](jobs.md#from-the-command-line)                                         |
+| `pnpm sessions:revoke-all` | End sessions after a leak (see [After a suspected leak](deploying.md#after-a-suspected-leak))                                               |

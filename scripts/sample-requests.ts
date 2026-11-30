@@ -13,6 +13,7 @@ import {
   FORMATTED_STAFF_REPLY,
 } from '../tests/database/formatted-request';
 import type { SamplePerson, SampleRequest } from '../tests/database/store-requests';
+import { type SeedNames, TEST_SEED_NAMES } from './seed-names';
 
 /** An hour in milliseconds. */
 const HOUR = 60 * 60 * 1000;
@@ -22,11 +23,11 @@ const DAY = 24 * HOUR;
 
 /** The seeded users and companies the samples are about. */
 export interface SampleRequestWorld {
-  /** "Adiutor Tests Alpha". */
+  /** The first company (Alpha). */
   alpha: string;
-  /** "Adiutor Tests Beta". */
+  /** The second company (Beta). */
   beta: string;
-  /** "Adiutor Tests Gamma", which is deactivated: its requests can only be read. */
+  /** The third company (Gamma), which is deactivated: its requests can only be read. */
   gamma: string;
   /** Avery Alpha, Alpha's Admin. */
   alphaAdmin: string;
@@ -46,10 +47,24 @@ export interface SampleRequestWorld {
  * Builds the sample requests, from the last three weeks.
  *
  * @param world - IDs of the seeded companies and users.
+ * @param names - The names of the seeded data, for the names in the texts.
  * @returns The requests, in the order of their numbers.
  */
-export default function sampleRequests(world: SampleRequestWorld): SampleRequest[] {
+export default function sampleRequests(
+  world: SampleRequestWorld,
+  names: SeedNames,
+): SampleRequest[] {
   const now = Date.now();
+  /**
+   * Gives a text of the shared test requests (`tests/database/`) the names of this flavour of the seed.
+   *
+   * @param text - The text, written with the test data's names.
+   * @returns The text with this flavour's staff name and domain.
+   */
+  const named = (text: string) =>
+    text
+      .replaceAll(TEST_SEED_NAMES.staff, names.staff)
+      .replaceAll(TEST_SEED_NAMES.domain, names.domain);
   /**
    * A time before now.
    *
@@ -142,8 +157,7 @@ export default function sampleRequests(world: SampleRequestWorld): SampleRequest
         {
           by: sam,
           at: ago(0, 5),
-          reply:
-            'Done on the test site: https://adiutor.dev/preview\n\nPlease check it, and we’ll publish it.',
+          reply: `Done on the test site: https://${names.domain}/preview\n\nPlease check it, and we’ll publish it.`,
         },
         { by: sam, at: ago(0, 5), change: 'status', from: 'in_progress', to: 'waiting' },
       ],
@@ -237,7 +251,7 @@ export default function sampleRequests(world: SampleRequestWorld): SampleRequest
       // Written in Markdown, with every kind of formatting a request can show.
       companyId: world.alpha,
       title: 'Move the intranet to the new server',
-      description: FORMATTED_DESCRIPTION,
+      description: named(FORMATTED_DESCRIPTION),
       type: 'new_feature',
       priority: 'low',
       status: 'in_progress',
@@ -247,8 +261,8 @@ export default function sampleRequests(world: SampleRequestWorld): SampleRequest
         { by: sam, at: ago(5), change: 'status', from: 'open', to: 'in_progress' },
         { by: sam, at: ago(5), assign: 'assigned', subject: world.support },
         { by: sam, at: ago(5), assign: 'assigned', subject: world.manager },
-        { by: sam, at: ago(4), reply: FORMATTED_STAFF_REPLY },
-        { by: avery, at: ago(3), reply: FORMATTED_CLIENT_REPLY, mentions: [sam] },
+        { by: sam, at: ago(4), reply: named(FORMATTED_STAFF_REPLY) },
+        { by: avery, at: ago(3), reply: named(FORMATTED_CLIENT_REPLY), mentions: [sam] },
       ],
       assignees: [world.support, world.manager],
     },
