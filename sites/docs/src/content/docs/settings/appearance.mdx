@@ -1,0 +1,119 @@
+---
+title: 'Appearance'
+description: 'The logo, the browser tab icon, light and dark mode, and the brand colours.'
+sidebar:
+  order: 2
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import brandColoursDark from '../../../assets/screens/settings/brand-colours-dark.png';
+import brandColoursLight from '../../../assets/screens/settings/brand-colours-light.png';
+import logoIconDark from '../../../assets/screens/settings/logo-icon-dark.png';
+import logoIconLight from '../../../assets/screens/settings/logo-icon-light.png';
+
+This page is for staff Admins. It covers the four appearance cards, which sit on the **General** tab of **Settings**, below the [general cards](/settings/general/): **Logo**, **Browser tab icon**, **Light and dark mode** and **Brand colours**. Together they decide how every page and email looks to users and staff alike.
+
+<GuideScreenshot
+  light={logoIconLight}
+  dark={logoIconDark}
+  alt="The Logo card with Adiutor's logo in the light and dark previews, Choose image and Upload logo, and the Browser tab icon card with Adiutor's icon in a browser tab and on a phone's home screen."
+/>
+
+## Logo
+
+Every page and email shows your logo instead of Adiutor’s, in light and dark mode alike. A logo with a transparent background suits both modes.
+
+<Steps>
+
+1. Under **Logo image**, press **Choose image** and pick the file. The previews show it in **Light mode** and **Dark mode** with the note "The chosen image, not uploaded yet."
+2. Press **Upload logo**. A toast says "Logo uploaded."
+
+</Steps>
+
+Until one is uploaded the previews say "Adiutor’s logo shows until one is uploaded." Once a logo exists, **Remove logo** appears. It asks "Remove the logo?" and then every page and email shows Adiutor’s logo again, and the browser tab icon made from it goes too, unless you uploaded an icon of your own.
+
+The file rules:
+
+- A PNG or JPEG. SVG isn't accepted.
+- At most 1 MB, and at most 4096 pixels wide or high.
+- At least 32 pixels high.
+- At most 8 times as wide as it is high, and at most 2 times as high as it is wide.
+
+The app redraws your upload as a PNG of at most 1024 by 256 pixels (never larger than the original) and drops its metadata. Each Admin can upload 30 logos and icons an hour.
+
+## Browser tab icon
+
+The small picture in a browser tab and on a phone’s home screen. You normally do nothing here: it's made from the logo. The card shows **In a browser tab** and **On a phone’s home screen** previews, and says where the icon comes from:
+
+- "The uploaded icon." when you uploaded one.
+- "Adiutor’s icon, until a logo or an icon is uploaded." when there's neither a logo nor an icon.
+- "Made from the logo, which is about square." A logo is about square when its longer side is at most 1.5 times its shorter side.
+- "The initials of Adiutor Support on the accent colour, as the logo is wide." A logo that isn't about square (a wide or a tall one) doesn't fit a square, so the icon shows the name's initials (up to two letters) on the accent colour. If the name's letters can't be drawn, the logo is fitted into the square instead.
+
+To use your own picture, choose it in **Own icon** and press **Upload icon** ("Icon uploaded."). It must be a PNG or JPEG of at most 1 MB, about square, and from 32 to 4096 pixels wide and high. **Remove uploaded icon** takes it away again ("Remove the uploaded icon?").
+
+## Light and dark mode
+
+Under **Show pages in**, choose what everyone gets:
+
+- **Light and dark mode**: each person chooses with **Theme** in the account menu, or with the button in the corner of the signed-out pages; until then, pages follow their device.
+- **Light mode only**: every page is light, whatever the device prefers, and there's nothing to choose.
+- **Dark mode only**: every page is dark, and there's nothing to choose.
+
+Press **Save**. A toast says "Light and dark mode saved." With one mode forced, the theme choice disappears from the account menu and the signed-out pages. People's own choices are kept and apply again when you go back to **Light and dark mode**. Emails are always light. The logo and colour previews show only the forced mode.
+
+## Brand colours
+
+The colours every page and email shows. They apply to the sign-in pages and error pages too.
+
+<GuideScreenshot
+  light={brandColoursLight}
+  dark={brandColoursDark}
+  alt="The Brand colours card with an example accent and tint typed in but not saved, and its preview in light and dark mode."
+/>
+
+There are three fields, each a text box (six hex digits, the `#` is optional) beside a colour picker:
+
+- **Accent**: buttons, links and focus rings, in dark mode too unless it has an accent of its own.
+- **Accent in dark mode**: follows the accent until you choose a different one for dark mode. Empty it to follow the accent again. It is hidden while light mode only is forced.
+- **Tint**: the hue every grey takes, dark mode’s backgrounds too. A grey gives plain greys.
+
+Adiutor’s own colours are a teal accent (`#0e5655`), a green accent in dark mode (`#25dc89`) and a navy tint (`#0e0e2d`).
+
+<Steps>
+
+1. Type or pick a colour. The **Preview** updates as you type, in **Light mode** and **Dark mode**, with an example request, a link, a button, a badge and a field with focus.
+2. Check the preview. If a line says "Made darker so text on it stays readable: #…" or "Made lighter so it stays readable in dark mode: #…", that is the colour that will be used.
+3. Press **Save colours**. A toast says "Colours saved."
+
+</Steps>
+
+**Use Adiutor’s colours** only fills the three fields with Adiutor's own. Nothing changes until you press **Save colours**.
+
+### When a colour is too light or too dark
+
+Text must stay readable, so the app keeps text at a contrast of at least 4.5 to 1 on every surface and on buttons, and borders of controls and focus rings at 3 to 1. If your accent can't meet that, the app keeps its hue and vividness and moves only its lightness, a small step at a time: darker in light mode, lighter in dark mode, until it does. The text on a button becomes white or the darkest grey, whichever reads better. The preview shows the result, so what you see is what is used. Errors, statuses and code colours keep the theme's colours.
+
+The tint only gives its hue to the greys. It never makes text hard to read.
+
+## Example
+
+Alex Admin wants every page in the staff's own brand colours. They open **Brand colours**, type the orange `#e8590c` as the **Accent** and the warm brown `#433422` as the **Tint**. Under the light mode preview a line says "Made darker so text on it stays readable: #be4708.", and under the dark one "Made lighter so it stays readable in dark mode: #ed5b0d." They like the result, press **Save colours**, and every page and email now uses it. Later they change their mind and press **Use Adiutor’s colours** and **Save colours**.
+
+## Who can do this
+
+Only staff Admins see **Settings**, so only they can change these cards. Everyone else gets the "This page doesn't exist or you don't have access to it." page.
+
+## Good to know
+
+- Nothing here asks you to confirm it's you, and nothing sends an email.
+- Every change is recorded in the audit log: the logo, the icon, the mode and the colours. Staff Admins and Managers can read it, see [Logs](/staff/logs/).
+- Other open tabs follow at their next full page load.
+- The logo and icon are public, so the sign-in pages and mail apps can load them without anyone signing in.
+- Pictures you upload are drawn again by the app. The original file isn't kept.
+
+## Related
+
+- [General](/settings/general/)
+- [Emails](/reference/emails/): the logo and colours in emails
