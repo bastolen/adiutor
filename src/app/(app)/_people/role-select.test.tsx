@@ -199,6 +199,13 @@ describe('RoleSelect', () => {
     await waitFor(() => expect(toasts).toHaveTextContent('Role updated.'));
     expect(screen.queryByRole('status', { name: 'Role updated.' })).not.toBeInTheDocument();
 
+    // The toast can show before the save's transition ends, and until then the select is busy
+    // and doesn't open: pick the next role once it isn't.
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Role of Jane' })).not.toHaveAttribute(
+        'aria-busy',
+      ),
+    );
     await user.click(screen.getByRole('combobox', { name: 'Role of Jane' }));
     await user.click(screen.getByRole('option', { name: 'Client' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('at least one admin');
