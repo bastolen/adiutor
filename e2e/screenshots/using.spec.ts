@@ -28,6 +28,7 @@ import {
   openRequest,
   shotOf,
   take,
+  WIDE,
   write,
 } from './shots';
 
@@ -115,7 +116,7 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       },
       (current) => [current.getByRole('group', { name: 'Lanes' })],
       // The board uses the room of a wider screen: all five lanes show from 1,600 pixels.
-      { width: 1600, margin: 0, maxHeight: 560 },
+      { width: WIDE, margin: 0, maxHeight: 560 },
     ),
     shotOf('request-details', openInvoicesRequest, (current) => [card(current, 'Details')]),
     shotOf('conversation', openInvoicesRequest, (current) => [card(current, 'Conversation')], {

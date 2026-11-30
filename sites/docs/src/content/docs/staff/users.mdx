@@ -1,0 +1,185 @@
+---
+title: 'Users'
+description: "The users list, adding users, a user's page and its tabs, staff access, companies, and resetting two-step verification, signing out, deactivating and deleting accounts."
+sidebar:
+  order: 9
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import userManageDark from '../../../assets/screens/staff/user-manage-dark.png';
+import userManageLight from '../../../assets/screens/staff/user-manage-light.png';
+import userOverviewDark from '../../../assets/screens/staff/user-overview-dark.png';
+import userOverviewLight from '../../../assets/screens/staff/user-overview-light.png';
+import usersListDark from '../../../assets/screens/staff/users-list-dark.png';
+import usersListLight from '../../../assets/screens/staff/users-list-light.png';
+
+This page is for the staff. Every staff role can look people up; staff Admins and Managers add users and manage their companies; staff Admins do most of the rest. It covers the users list, a user's page, and the changes you can make to an account.
+
+## The users list
+
+Open **Users** in the menu. It lists everyone with an account: the staff and the people of each company. The search box ("Name or email") finds people by their name or email address.
+
+<GuideScreenshot
+  light={usersListLight}
+  dark={usersListDark}
+  alt="The users list in a wide window, with the filters and the Companies and MFA columns."
+/>
+
+The filters are **All**, **Staff**, **Not staff**, **Without MFA** and **Deactivated**. The sort menu orders by name (the default), email, last active or joined.
+
+Each row shows:
+
+- the person's name, with small labels: "You", their staff role such as "Staff · Admin", **Deactivated** and **Email not verified**;
+- their email;
+- under **Activity**, when they were last active and when they joined;
+- their companies and an MFA badge: **MFA on**, **No MFA**, or **Needs MFA** for someone whose role requires it and who hasn't set it up. On a screen at least 1536 pixels wide these are the **Companies** and **MFA** columns; on narrower screens they sit under the name.
+
+## Adding a user
+
+Staff Admins and Managers press **Add user**. This creates an account and emails the person a link to choose a password. It doesn't add them to a company or give them staff access: do that on their page afterwards.
+
+<Steps>
+
+1. Enter their **Email** and, if several languages are on, choose the **Email language**.
+2. Press **Add user**.
+3. You see "Account created for newcomer@adiutor.dev. We've emailed them a link to choose a password." Press **Open user** to go on, or **Add another**.
+
+</Steps>
+
+If the address already has an account, you see "newcomer@adiutor.dev already has an account. Nothing was changed." The emailed link works once, for 7 days. To bring someone into a company with an invitation instead, see [Invitations and invite links](/staff/invitations/).
+
+## A user's page
+
+Open a person from the list. The page shows their name, email and picture, with a **Users** link back. A deactivated account says "This account was deactivated on Nov 25, 2026, 9:14 AM. It can't sign in until an Admin reactivates it." On your own page a notice says "This is your own account. Change your sign-in methods on your Security page." (staff Admins also get a link to the staff settings), and there are no account controls.
+
+Which tabs you get depends on your staff role:
+
+| Tab           | Admin                                         | Manager             | Finance   | Support         |
+| ------------- | --------------------------------------------- | ------------------- | --------- | --------------- |
+| **Overview**  | Yes, with **Staff access**                    | Yes                 | Yes       | Yes             |
+| **Companies** | Read and manage                               | Read and manage     | Read only | Read only       |
+| **Activity**  | **Signed-in devices** and **Recent activity** | **Recent activity** | No        | No              |
+| **Manage**    | Sign in as user, account access, delete       | Sign in as user     | No        | Sign in as user |
+
+You never get a **Manage** tab on your own page.
+
+### Overview
+
+The **Account** card shows their email and whether it's verified, their status, when they were last active and when the account was created.
+
+**Sign-in security** says whether their role requires a second sign-in step, and shows:
+
+- their **Status**, the same MFA badge as the list;
+- their two-step verification: "On: authenticator app and email codes", "On: email codes" or "Off";
+- their passkeys, and whether they have a password;
+- each connected provider. Staff Admins see the account's name at the provider; the others see "Connected".
+
+<GuideScreenshot
+  light={userOverviewLight}
+  dark={userOverviewDark}
+  alt="Casey Client's Overview tab with the Account and Sign-in security cards."
+/>
+
+### Staff access
+
+Staff Admins have the **Staff access** card on everyone's Overview but their own. For someone who isn't staff it says "Not staff. Staff work with every company."
+
+<Steps>
+
+1. Press **Make staff**.
+2. Choose the **Staff role**. It starts at Support.
+3. Press **Make staff** in the dialog, after you [confirm it's you](/using/account-security/#confirm-its-you) if the app asks.
+
+</Steps>
+
+They get an email. The dialog warns that staff Admins and Managers must set up a second sign-in step before they continue.
+
+For someone who is staff already, the **Staff role** select changes their role, and **Remove staff access** ends it. Either way they get an email. Removing staff access:
+
+- keeps their account and any company memberships;
+- revokes the open staff invitations to them.
+
+Once someone no longer works on requests (off the staff, or moved to Finance), they're taken off the requests assigned to them.
+
+A few rules guard this:
+
+- Making someone staff, or raising their staff role, needs you to confirm it's you first. Stepping someone down, or moving them between Finance and Support, doesn't.
+- Nobody raises their own role: "You can't give yourself a higher staff role."
+- There's always at least one staff Admin: "There must always be at least one staff Admin. Make someone else an Admin first." When someone becomes a staff Admin, every other staff Admin gets an email.
+- You can change at most 30 roles an hour, company roles included.
+
+### Companies
+
+This tab lists the person's companies, with their role in each and when they joined. Staff Admins and Managers can:
+
+- press **Add to company** and choose the **Company** and a **Role** (it starts at Client): the person becomes a member right away and gets an email;
+- change a role with the role select;
+- press **Remove** to take them out of a company, which emails them too.
+
+Giving a company's Admin role needs you to confirm it's you first. A deactivated account can't be added: "This account is deactivated, so it can't be added to a company. Reactivate it first."
+
+### Activity
+
+For staff Admins, **Signed-in devices** lists the browsers where the account is signed in, each with its IP address and when it signed in, and badges such as **This device**. Press **Sign out everywhere** to end every session: their account stays active, and they get an email.
+
+For staff who may read the audit log, staff Admins and Managers, **Recent activity** shows the latest 25 security events by or about this user, newest first, with the browser and IP address of each.
+
+### Manage
+
+<GuideScreenshot
+  light={userManageLight}
+  dark={userManageDark}
+  alt="A user's Manage tab with the Sign in as user, Account access and Delete account sections."
+/>
+
+**Sign in as user** is explained in [Signing in as a user](/staff/signing-in-as-a-user/). The rest is for staff Admins. Each change in **Account access** is recorded in the audit log, and the user gets an email.
+
+- **Reset two-step verification**: for a lost phone, or a GitHub or Google account that isn't theirs. Press **Reset**, after you confirm it's you if the app asks. If they have passkeys, the dialog has a box such as "Also remove their 2 passkeys"; tick it only when a passkey may be lost or stolen. Press **Reset two-step verification**: their authenticator app and backup codes stop working, GitHub and Google are disconnected, and they're signed out everywhere.
+- **Deactivate account**: press **Deactivate** to sign them out everywhere and block sign-in until they're reactivated. Their memberships and data stay.
+- **Reactivate account**: press **Reactivate** to let them sign in again. You confirm it's you first only when the account kept a staff role or a company's Admin role.
+- **Delete account**: press **Delete**, type their email address to confirm, and press **Delete account**. It permanently removes the account, its sign-in methods and memberships, revokes the open invitations and invite links they sent and the open invitations addressed to them, and emails them at once. This can't be undone.
+
+The only staff Admin, or the only Admin of an active company, can't be deactivated or deleted until someone else is made an Admin.
+
+## Emails users get
+
+The app emails the person when:
+
+- their account is created;
+- they're made staff, their staff role changes, or it's removed;
+- they're added to a company, their role there changes, or they're removed from it;
+- their two-step verification is reset;
+- they're signed out everywhere;
+- their account is deactivated or reactivated;
+- their account is deleted.
+
+## Example
+
+Avery Alpha has lost the phone with their authenticator app. Alex Admin searches for Avery, opens their page, chooses the **Manage** tab and presses **Reset**, then **Reset two-step verification**. Avery is signed out everywhere and gets an email. Because a company's Admins need a strong second step, Avery sets up an authenticator app again when they next sign in.
+
+## Who can do this
+
+|                                    | Admin | Manager | Finance | Support |
+| ---------------------------------- | ----- | ------- | ------- | ------- |
+| See the list and a user's Overview | Yes   | Yes     | Yes     | Yes     |
+| Add a user                         | Yes   | Yes     | No      | No      |
+| Add to, or remove from, a company  | Yes   | Yes     | No      | No      |
+| See **Recent activity**            | Yes   | Yes     | No      | No      |
+| Make staff, change a staff role    | Yes   | No      | No      | No      |
+| See devices, sign out everywhere   | Yes   | No      | No      | No      |
+| Reset two-step verification        | Yes   | No      | No      | No      |
+| Deactivate, reactivate, delete     | Yes   | No      | No      | No      |
+
+## Good to know
+
+- A page or tab you may not open shows "Page not found".
+- Who sees other people's IP addresses and browsers is explained in [The audit log](/staff/logs/#the-audit-log).
+- Account changes are recorded in the audit log.
+
+## Related
+
+- [Companies](/staff/companies/)
+- [Invitations and invite links](/staff/invitations/)
+- [Signing in as a user](/staff/signing-in-as-a-user/)
+- [Roles and permissions](/reference/roles-and-permissions/)
