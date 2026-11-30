@@ -2,8 +2,9 @@
  * @file Integration tests for delivering news to webhooks through the
  * `request-update` job, against a receiver on 127.0.0.1 (which the tests'
  * environment allows): one signed delivery per webhook and request in a tick,
- * with the events in order; the chat format; news a webhook no longer wants,
- * or that's gone, skipped; how each kind of answer is recorded, never as a
+ * with the events in order; the request's priority only for a webhook that
+ * chooses changes of it, on every attempt; the chat format; news a webhook
+ * no longer wants, or that's gone, skipped; how each kind of answer is recorded, never as a
  * failed job; the later attempts when they're due, up to the sixth; turning
  * a webhook off after three days of failures, a `410 Gone` or an address
  * that can't be read, with the staff Admins' email; and an attempt that
@@ -153,6 +154,42 @@ describe('delivering news to a webhook', () => {
     expect(request?.headers['webhook-signature']).toBe(
       signWebhook(TEST_WEBHOOK_SECRET, { id, timestamp, body: request?.body ?? '' }),
     );
+  });
+
+  it('leaves the request’s priority out for a webhook that didn’t choose changes of it', async () => {
+    await storeWebhook(db, { url: receiver.url, events: ['reply', 'status'] });
+    await replyThatMovesTheStatus();
+
+    expect(await runNews()).toEqual(['succeeded']);
+
+    const body = JSON.parse(receiver.received[0]?.body ?? '{}') as {
+      data: { request: Record<string, unknown>; events: { type: string }[] };
+    };
+    expect(body.data.events.map(({ type }) => type)).toEqual(['reply', 'status']);
+    // Priorities are only for the staff, and this webhook may send to a place the company reads.
+    expect(body.data.request).not.toHaveProperty('priority');
+    expect(receiver.received[0]?.body).not.toContain('priority');
+  });
+
+  it('tells the request’s priority only while the webhook chooses changes of it, on every attempt', async () => {
+    receiver.answerWith({ status: 503 });
+    const webhookId = await storeWebhook(db, { url: receiver.url });
+    await replyThatMovesTheStatus();
+    await runNews();
+    // An Admin unticks Title, type and priority before the next attempt.
+    await db
+      .update(webhook)
+      .set({ events: ['reply', 'status'] })
+      .where(eq(webhook.id, webhookId));
+    receiver.answerWith({ status: 202 });
+
+    await runDueAttempts();
+
+    const [first, second] = receiver.received.map(
+      ({ body }) => JSON.parse(body) as { data: { request: Record<string, unknown> } },
+    );
+    expect(first?.data.request.priority).toBe('normal');
+    expect(second?.data.request).not.toHaveProperty('priority');
   });
 
   it('sends a chat message in Adiutor’s default language, beside the people’s emails', async () => {

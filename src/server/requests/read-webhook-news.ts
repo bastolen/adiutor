@@ -9,7 +9,10 @@
  * someone else (decision 0028): a webhook isn't one of the readers who may
  * know. Webhooks are the staff's (decision 0046), so internal notes and
  * priorities are in it, for the webhooks that chose them, and so are internal
- * requests, which have no company (decision 0048).
+ * requests, which have no company (decision 0048). A webhook that didn't
+ * choose changes of priority (`details`) isn't told the request's priority
+ * either: priorities are only for the staff, and such a webhook may send to a
+ * place the company reads.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -186,8 +189,12 @@ export interface WebhookNews {
     status: RequestStatus;
     /** Its type. */
     type: WebhookRequestType;
-    /** Its priority. */
-    priority: RequestPriority;
+    /**
+     * Its priority, only for a webhook that chose changes of priority
+     * (`details`); left out for every other, since priorities are only for
+     * the staff (decision 0046).
+     */
+    priority?: RequestPriority;
     /** Its company; `null` for an internal request, which has none (decision 0048). */
     company: { id: string; name: string } | null;
     /**
@@ -297,17 +304,21 @@ async function loadMentionNames(
  * Reads what a webhook is told about a request, as it is now: the request,
  * and the events of its queued news in the order of the request's history.
  * News that's no longer there is left out: an entry that's gone, or one
- * that isn't the event it was queued as.
+ * that isn't the event it was queued as. The request's priority is told only
+ * to a webhook that chose the event a change of priority is (`details`), the
+ * same webhooks that hear of those changes.
  *
  * @param db - Database client.
  * @param requestId - The request.
  * @param news - The webhook's queued news about it.
+ * @param chosen - The events the webhook chose, as they are now.
  * @returns What to tell, or `null` when the request is gone or nothing is left.
  */
 export async function readWebhookNews(
   db: DatabaseOrTransaction,
   requestId: string,
   news: readonly QueuedWebhookNews[],
+  chosen: readonly WebhookEvent[],
 ): Promise<WebhookNews | null> {
   const found = await loadRequest(db, requestId);
   if (!found || !isRequestStatus(found.status)) {
@@ -435,7 +446,8 @@ export async function readWebhookNews(
       title: found.title,
       status: found.status,
       type: typeOf(found.type),
-      priority: found.priority,
+      // Only for the staff: a webhook gets it only by choosing changes of title, type and priority.
+      ...(chosen.includes(WEBHOOK_EVENT_OF_ENTRY.priority) ? { priority: found.priority } : {}),
       company:
         found.companyId === null || found.companyName === null
           ? null
