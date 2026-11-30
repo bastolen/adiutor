@@ -1,0 +1,79 @@
+---
+title: 'Internal requests'
+description: "Requests without a company, for the staff's own work, that only the staff can read."
+sidebar:
+  order: 7
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import internalDark from '../../../assets/screens/staff/internal-request-dark.png';
+import internalLight from '../../../assets/screens/staff/internal-request-light.png';
+
+This page is for Admins, Managers and Support, who raise and work on internal requests, and for Finance, who reads them. It explains how to raise one and what differs from a company's request.
+
+An internal request has no company. Use it for the staff's own work: renewing a certificate, moving a server, anything nobody at a company asked for. Nobody at a company can see it or find it.
+
+## Raise an internal request
+
+<Steps>
+
+1. In **Requests**, press **New request**.
+2. In **Company**, choose **Internal**. It's the first choice, and the select starts at "Choose a company, or Internal". The form then says "Only the staff see an internal request."
+3. Fill in the **Title**, the **Type**, the **Description** and, if you like, the **Priority**.
+4. Press **Raise request**.
+
+</Steps>
+
+<GuideScreenshot
+  light={internalLight}
+  dark={internalDark}
+  alt="The New request form with Company set to Internal and the notice that only the staff see an internal request."
+/>
+
+**Raise it for** isn't offered: there's nobody at a company to raise it for. Typing @ in the description lists only the staff.
+
+A request's company can't be changed once it's raised, so choose **Company** with care.
+
+## Who reads it
+
+Only the staff: Admins, Managers and Support work on internal requests, and Finance reads them. Who may read one comes from the staff role alone, never from a membership of a company.
+
+## Where it shows
+
+Where a company would show, an internal request says **Internal** with a lock: in the **Company** filter, in the list (under the title, or in the **Company** column on a wide screen), on board cards, in the request's header and **Details**, and in emails after the number. The staff's list and board across companies include internal requests.
+
+## What differs
+
+- There's no solution: **Send as solution** isn't offered, and the request never waits for approval. **Send and wait for the company** is still offered.
+- Only the staff can be subscribed or mentioned.
+- Links to the staff's own pages stay links in its texts, as they do in [internal notes](/staff/internal-notes/).
+- The dialogs for assigning, subscribing and editing the details don't mention the company.
+
+## What stays the same
+
+Internal requests take their numbers from the same series as the companies' requests: AD-11 belongs to Adiutor Alpha, and AD-12 is internal. They have the same types, priorities and statuses, can be assigned, take replies, internal notes and files, and send the same emails to the staff on them.
+
+## Example
+
+Alex Admin presses **New request**, chooses **Internal** as the **Company** and raises "Renew the certificate of the status page", then assigns it to Sam Support. In the list it says **Internal** where a company would be, as "Renew the certificate of the mail server" (AD-12) does. Nobody at any company sees it, and it has no **Send as solution** button. Frankie Finance can read it, but not work on it.
+
+## Who can do this
+
+|                                     | Admin | Manager | Finance | Support |
+| ----------------------------------- | ----- | ------- | ------- | ------- |
+| Read internal requests              | Yes   | Yes     | Yes     | Yes     |
+| Raise and work on internal requests | Yes   | Yes     | No      | Yes     |
+
+## Good to know
+
+- Everything else in this section applies to internal requests too, except what needs a company.
+- An internal request assigned to you counts in the dashboard's **Assigned to you** tile like any other.
+- Internal requests never reach a company's people, not in the lists, the emails or a search.
+
+## Related
+
+- [Handling a request](/staff/handling-a-request/)
+- [Lists and the board](/staff/lists-and-board/)
+- [Internal notes](/staff/internal-notes/)
+- [Raising a request for someone](/staff/raising-for-someone/)

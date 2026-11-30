@@ -1,0 +1,102 @@
+---
+title: 'Assigning and subscribing'
+description: 'Assigning requests to the staff who work on them and subscribing people, so the right people hear about them.'
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import assigneesDark from '../../../assets/screens/staff/change-assignees-dark.png';
+import assigneesLight from '../../../assets/screens/staff/change-assignees-light.png';
+import subscribersDark from '../../../assets/screens/staff/change-subscribers-dark.png';
+import subscribersLight from '../../../assets/screens/staff/change-subscribers-light.png';
+
+This page is for the staff. Assigning is for Admins, Managers and Support; every staff role can subscribe, and those three can also subscribe others. It covers who works on a request and who follows it.
+
+## Assign a request
+
+Only Admins, Managers and Support can be assigned, because they work on requests. Finance can't.
+
+To take a request yourself, press **Assign to me** in the **Details** card. It shows while you aren't assigned. You see "You’re assigned to this request."
+
+To assign others, or change who is:
+
+<Steps>
+
+1. In **Details**, press **Change assignees**.
+2. Under **Staff who work on requests**, tick the people to assign and untick those to take off. You're listed first, such as "Alex Admin (you)".
+3. Press **Save assignees**.
+
+</Steps>
+
+<GuideScreenshot
+  light={assigneesLight}
+  dark={assigneesDark}
+  alt="The Change who’s assigned dialog with the list of staff who work on requests."
+/>
+
+You see "Assignees saved." or "Nothing changed."
+
+### What others see
+
+Everyone on the request sees who's assigned, the company too. The history says, for example, "Assigned Sam Support to this request." or "Assigned themselves to this request.", and "Removed Sam Support from this request." or "Removed themselves from this request."
+
+A colleague you assign is emailed, with your name: "Alex Admin assigned this request to you." Assigning yourself, and taking someone off, email nobody. Someone who is assigned follows the request as its assignee, so they have no **Subscribe** button and aren't listed among the subscribers.
+
+## Subscribe to a request
+
+Subscribers get the emails about a request. Every staff member, Finance too, can press **Subscribe** or **Unsubscribe** in **Details** for themselves: "You’re subscribed to this request." You're also subscribed when you raise a request, reply to it, write an internal note on it or are mentioned in it, and you can unsubscribe again.
+
+Admins, Managers and Support can also subscribe and unsubscribe others:
+
+<Steps>
+
+1. In **Details**, press **Change subscribers**.
+2. Tick the people to follow the request, and untick those who shouldn't. The dialog has two groups: the company's people, such as **People at Adiutor Alpha**, and **Staff**.
+3. Press **Save subscribers**.
+
+</Steps>
+
+<GuideScreenshot
+  light={subscribersLight}
+  dark={subscribersDark}
+  alt="The Change who’s subscribed dialog with its two groups, the people at the company and the staff."
+/>
+
+Anyone active who can read the request can be subscribed: staff of every role, and the company's people, Watchers included. Assignees aren't listed, because they follow already. You see "Subscribers saved." or "Nothing changed." Subscribing leaves no line in the history. Someone you subscribe is emailed, with your name: "Alex Admin subscribed you to this request."
+
+### What the company sees
+
+The company sees which of its own people are subscribed, never which staff members follow the request. Its Admins can subscribe their colleagues too: see [Following a request](/using/following-a-request/#subscribers).
+
+## Internal requests
+
+An [internal request](/staff/internal-requests/) is only for the staff, so its dialogs don't mention a company, and only the staff can be subscribed to it.
+
+## Example
+
+Alex Admin opens "Wrong address on invoices" (AD-3), which nobody is assigned to. They press **Change assignees**, tick Sam Support and press **Save assignees**; Sam is emailed. Alex then presses **Change subscribers** and ticks Wren Watcher under **People at Adiutor Alpha**, so Wren hears about it too. Frankie Finance presses **Subscribe** to follow it.
+
+## Who can do this
+
+|                                   | Admin | Manager | Finance | Support |
+| --------------------------------- | ----- | ------- | ------- | ------- |
+| Be assigned                       | Yes   | Yes     | No      | Yes     |
+| **Assign to me**                  | Yes   | Yes     | No      | Yes     |
+| **Change assignees**              | Yes   | Yes     | No      | Yes     |
+| **Subscribe** and **Unsubscribe** | Yes   | Yes     | Yes     | Yes     |
+| **Change subscribers**            | Yes   | Yes     | No      | Yes     |
+
+## Good to know
+
+- On a deactivated company's request none of this can change: it can only be read.
+- Someone at the company who is mentioned in an internal note isn't subscribed: see [Internal notes](/staff/internal-notes/#mention-a-colleague).
+- A staff member who no longer works on requests, such as one moved to Finance, is taken off the requests assigned to them. Whoever can no longer read a request is unsubscribed from it.
+- To find the requests assigned to you, set **Assignee** to **Me** in [Lists and the board](/staff/lists-and-board/#search-and-filters).
+
+## Related
+
+- [Handling a request](/staff/handling-a-request/)
+- [Internal notes](/staff/internal-notes/)
+- [Following a request](/using/following-a-request/)

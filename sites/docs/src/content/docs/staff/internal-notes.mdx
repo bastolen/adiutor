@@ -1,0 +1,104 @@
+---
+title: 'Internal notes'
+description: 'Notes only the staff read: writing them, mentioning colleagues, and who hears about them.'
+sidebar:
+  order: 5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import noteFormDark from '../../../assets/screens/staff/note-form-dark.png';
+import noteFormLight from '../../../assets/screens/staff/note-form-light.png';
+import noteDark from '../../../assets/screens/staff/note-dark.png';
+import noteLight from '../../../assets/screens/staff/note-light.png';
+
+This page is for every staff role: Admins, Managers and Support write notes, and Finance reads them. It explains how to write an internal note, who is told about it and what a note leaves alone.
+
+An internal note is a text on a request that only the staff can read. Use it for what colleagues need to know and the company shouldn't see: what you tried, what you suspect, who to ask.
+
+## Add a note
+
+<Steps>
+
+1. Open the request.
+2. In the form under the **Conversation**, choose the **Internal note** tab. Its form is amber, with a lock and "Only the staff see internal notes."
+3. Write your text in **Your note**. As in a reply, you can format it, mention people with @ and, while files are on, attach files with **Attach files**.
+4. Press **Add note**. You see "Note added."
+
+</Steps>
+
+<GuideScreenshot
+  light={noteFormLight}
+  dark={noteFormDark}
+  alt="The Internal note tab of the reply form, with its notice that only the staff see internal notes and the Add note button."
+/>
+
+You can add a note to a closed request too. Writing a note subscribes you to the request.
+
+## How a note shows
+
+In the **Conversation** a note is amber and carries an **Internal note** badge, so nobody takes it for a reply. The **Show** menu has **Internal notes**, to show or hide them ([The conversation menus](/staff/handling-a-request/#the-conversation-menus)).
+
+<GuideScreenshot
+  light={noteLight}
+  dark={noteDark}
+  alt="Sam Support's internal note on Checkout shows an error after paying, in amber with its Internal note badge and two files."
+/>
+
+Nobody at the company ever sees a note: it's left out of what they read, of the counts they see and of the emails they get. A link to one of the staff's own pages, such as a user's page, stays a link in a note; in a text the company reads, the app shows it as plain text.
+
+## Edit a note
+
+Whoever wrote a note can press **Edit note** while the request isn't closed and while they still work on requests. Nobody else can edit it. Each edit keeps the text it replaced: the staff read these under **Earlier versions**, newest first, each with a line such as "Sam Support changed this on Nov 30, 2026, 2:05 PM." The note then says **Edited**.
+
+Once the request is done or cancelled, its notes can't be edited, but you can still add new ones.
+
+## Mention a colleague
+
+Type @ in a note to mention someone. You can mention anyone you can mention in a reply.
+
+- A staff member you mention is subscribed to the request and emailed, with a line such as "Sam Support mentioned you in an internal note:" and the note.
+- Someone at the company you mention isn't subscribed, emailed or shown anything. The mention stays in the note, for the staff to read.
+
+See [Writing replies](/using/writing/) for how the editor works.
+
+## Who is emailed
+
+A note is emailed to the staff on the request (those it's assigned to, and the subscribers who may read notes) and to the staff it mentions, but never to you. The email says, for example, "Sam Support wrote an internal note:", followed by the note and "Internal note: only the staff see this."
+
+Nobody at a company is emailed about a note, even when they're subscribed to the request.
+
+## What a note doesn't do
+
+- It doesn't change the status.
+- It doesn't count as the first response: **First response** waits for a reply the company can read.
+- It doesn't move **Last activity**, for the staff or the company.
+
+## Files on a note
+
+Files attached to a note are only for the staff: only those who read notes can open or download them, and the company never sees them. The **Files** card says which note each came from, such as "Internal note by Sam Support, Nov 30, 2026". See [Files](/using/files/).
+
+## Example
+
+Avery Alpha raised "Checkout shows an error after paying" (AD-6), which is **In progress**. Sam Support chooses **Internal note**, writes what the payment provider's logs show and attaches the log and a chart. Avery and Casey Client see nothing new, and the status and **Last activity** stay as they were. Sam then adds a second note that mentions Morgan Manager, to ask them to check the provider's settings: Morgan is subscribed and gets an email. Frankie Finance can read both notes.
+
+## Who can do this
+
+|                           | Admin | Manager | Finance | Support |
+| ------------------------- | ----- | ------- | ------- | ------- |
+| Read internal notes       | Yes   | Yes     | Yes     | Yes     |
+| Add a note                | Yes   | Yes     | No      | Yes     |
+| Edit a note you wrote     | Yes   | Yes     | No      | Yes     |
+| Read **Earlier versions** | Yes   | Yes     | Yes     | Yes     |
+
+## Good to know
+
+- Check the tab before you press the button: **Add note** makes a note, **Send reply** a reply that the company reads.
+- An [internal request](/staff/internal-requests/) is staff-only already, but notes on it work the same.
+
+## Related
+
+- [Handling a request](/staff/handling-a-request/)
+- [Assigning and subscribing](/staff/assigning-and-subscribing/)
+- [Internal requests](/staff/internal-requests/)
+- [Writing replies](/using/writing/)

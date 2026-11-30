@@ -1,0 +1,113 @@
+---
+title: 'Lists and the board'
+description: "Every company's requests and the internal ones as a list or a board, with search, filters, priorities, the assignee filter and moving cards."
+sidebar:
+  order: 1
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import staffListDark from '../../../assets/screens/staff/staff-list-dark.png';
+import staffListLight from '../../../assets/screens/staff/staff-list-light.png';
+import staffBoardDark from '../../../assets/screens/staff/staff-board-dark.png';
+import staffBoardLight from '../../../assets/screens/staff/staff-board-light.png';
+
+This page is for all four staff roles. It covers the list and the board of requests, across every company and on a company's own page, and how to search, filter, sort and move cards.
+
+## The list
+
+**Requests** in the menu shows every company's requests and the staff's own [internal requests](/staff/internal-requests/). The page says "Every company’s requests and the staff’s own, with what still needs something first." The **List** and **Board** switch at the top changes between the two views. A company's **Requests** tab has the same list and board, with only that company's requests.
+
+<GuideScreenshot
+  light={staffListLight}
+  dark={staffListDark}
+  alt="The requests list as the staff see it in a wide window, with the status links, search, the Company, Type, Priority and Assignee filters, the sort menu, and the Company, Priority and Assigned to columns."
+/>
+
+The columns are:
+
+- **Request**: the title, then the number and type. Across companies, the company shows under the title too.
+- **Company**: across companies, on a screen at least 1536 pixels wide, instead of under the title. An internal request says **Internal** with a lock.
+- **Status**, with **Reopened** when it applies.
+- **Priority** and **Assigned to** (avatars, or a dash): only the staff have these columns, not a company's own list.
+- **Last activity**.
+
+### Status links
+
+Above the list, four links choose which requests show:
+
+- **Active**: everything that isn't closed. This is the default.
+- **Waiting**: requests waiting for the company or for approval.
+- **Closed**: **Done** and **Cancelled**.
+- **All**.
+
+Across companies, the requests of a deactivated company drop out of **Active** and **Waiting**. They stay under **Closed** and **All**, and on the company's own page. Internal requests have no company to deactivate, so they stay.
+
+### Search and filters
+
+Type in the search box ("Title or number") and press **Search** to find a request by its title or number. A number search ignores the prefix and matches the start of the number: `3` or `AD-3` finds AD-3, and AD-30 to AD-39 too. A search looks only within the status link you chose.
+
+The filters are:
+
+- **Company**: **All**, **Internal** (the staff's own requests) or one company. It shows across companies, when there's more than one choice.
+- **Type**: **All** or one request type. An archived type is marked, such as "Hotfix (archived)".
+- **Priority**: **All**, **Low**, **Normal** or **High**.
+- **Assignee**: **Anyone**, **Me**, **Not assigned** or one staff member who works on requests. **Me** isn't offered to Finance, who can't be assigned.
+
+The dashboard's **Assigned to you** tile opens the list with **Assignee** set to **Me**. Admins, Managers and Support have it.
+
+### Sorting and pages
+
+The sort menu has **Last activity, most recent first** (the default), **Last activity, least recent first**, **Raised, newest first** and **Raised, oldest first**. The staff also have **Priority, highest first** and **Priority, lowest first**. On a narrow screen the button just says **Sort**. Pages show 25, 50 or 100 requests.
+
+## The board
+
+The board shows the same requests as cards in lanes, one per status. Open it with **Board** in the toggle.
+
+<GuideScreenshot
+  light={staffBoardLight}
+  dark={staffBoardDark}
+  alt="The board in a wide window, with every lane in the staff's words and cards with priority badges."
+/>
+
+The lanes are **Open**, **To do**, **In progress**, a **Waiting** column with **Waiting for the company** above **Waiting for approval**, and a **Closed** column with **Done** above **Cancelled**. A card shows the number and type, the title, a priority badge, the company or **Internal** (across companies), **Reopened**, the assignees and the last activity.
+
+- **Cards per lane** sets how many cards an open lane shows: 25, 50 or 100. **Done** and **Cancelled** show their latest five.
+- A lane with more requests ends in a link such as **See all 32**, which opens the list with only that status, under "Only requests with this status:". **Show every status** goes back to the status links.
+- **Jump to a lane** appears when the lanes don't fit next to each other.
+- The board keeps the list's filters, sort and sort menu, but it has no pages.
+
+### Moving cards
+
+Admins, Managers and Support move a card with its **Move** menu (**Move to** and a lane), or by dragging it, from tablet width up. They can use every lane except **Waiting for approval**: a request waits for approval only once a reply is sent as its solution, so a drop there says "AD-3 waits for approval only once a reply is sent as its solution." See [Sending a solution](/staff/sending-a-solution/).
+
+A move saves at once, such as "AD-3 moved to In progress.", and works like choosing that status on the request ([Change the status](/staff/handling-a-request/#change-the-status)). Two lanes ask first:
+
+- **Done** asks "Mark AD-3 as done?" and says "Everyone on the request is told. It can be reopened later." Press **Mark as done**.
+- **Cancelled** asks "Cancel AD-3?" Press **Cancel request**, or **Keep request** to leave it.
+
+## Example
+
+Morgan Manager opens **Requests** and chooses **Waiting** to see what is stuck. They set **Assignee** to **Not assigned** and find "Update the opening hours on the website" (AD-4), waiting for the company. Then they open the board and drag "Wrong address on invoices" (AD-3), which Avery Alpha reopened, from **Open** to **In progress**: "AD-3 moved to In progress."
+
+## Who can do this
+
+|                                              | Admin | Manager | Finance | Support |
+| -------------------------------------------- | ----- | ------- | ------- | ------- |
+| Read the list and the board, and use filters | Yes   | Yes     | Yes     | Yes     |
+| See priorities and assignees                 | Yes   | Yes     | Yes     | Yes     |
+| Use the **Me** assignee filter               | Yes   | Yes     | No      | Yes     |
+| Move cards                                   | Yes   | Yes     | No      | Yes     |
+| **New request**                              | Yes   | Yes     | No      | Yes     |
+
+## Good to know
+
+- Finance reads only: they get no **Move** menu and no **New request** button.
+- A deactivated company's list and board say "This company is deactivated. Its people have no access until it's reactivated, and its requests can only be read." Its cards can't be moved.
+- Company users never see a priority or an internal request: see [What companies never see](/concepts/#what-companies-never-see).
+
+## Related
+
+- [Handling a request](/staff/handling-a-request/)
+- [Assigning and subscribing](/staff/assigning-and-subscribing/)
+- [Internal requests](/staff/internal-requests/)
+- [Finding your way](/using/finding-your-way/) (the list and board as a company sees them)
