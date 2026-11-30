@@ -447,8 +447,9 @@ the same):
   Downloads share one connection, kept for a minute after its last use, so only the first after a
   quiet spell waits for connecting; an upload has a connection of its own
   ([decision 0059](decisions/0059-one-kept-sftp-connection.md)). At most 64 files are read at
-  once per server process, which stays well under an `sftp-server`'s usual limit on open files;
-  a download past that waits up to 15 seconds for its turn, then answers 503. On a platform that
+  once per server process, 16 of them for one person, which stays well under an `sftp-server`'s
+  usual limit on open files; a download past that waits up to 15 seconds for its turn, then
+  answers 503. On a platform that
   freezes and destroys instances (serverless), set `ClientAliveInterval 30` and
   `ClientAliveCountMax 3` in the SFTP server's `sshd_config`, so it ends connections whose instance
   went away without saying so.

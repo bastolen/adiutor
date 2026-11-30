@@ -98,6 +98,7 @@ afterEach(() => {
  * @param wrap - Changes each connection as it opens, to make one fail.
  * @param limits - The time limits, {@link SHORT} unless a test needs others.
  * @param openReads - How many files it reads at once, the driver's own number unless given.
+ * @param readsEach - How many of them one person's reads may hold, the driver's own unless given.
  * @returns The storage and its connections.
  */
 function watched(
@@ -105,6 +106,7 @@ function watched(
   wrap: (connection: Connection) => Connection = (connection) => connection,
   limits: SftpTimeouts = SHORT,
   openReads?: number,
+  readsEach?: number,
 ) {
   const connections: Connection[] = [];
   const storage = sftpStorage(
@@ -116,6 +118,7 @@ function watched(
       return connection;
     },
     openReads,
+    readsEach,
   );
   made.push(storage);
   return { storage, connections };
@@ -159,10 +162,15 @@ async function storedText(storage: FileStorage, text = 'printer log'): Promise<s
  *
  * @param storage - The storage.
  * @param key - The file's key.
+ * @param reader - Who it's read for.
  * @returns Its stream.
  */
-async function opened(storage: FileStorage, key: string): Promise<ReadableStream<Uint8Array>> {
-  const file = await storage.get(key);
+async function opened(
+  storage: FileStorage,
+  key: string,
+  reader?: string,
+): Promise<ReadableStream<Uint8Array>> {
+  const file = await storage.get(key, reader);
   if (!file) {
     throw new Error('The file isn’t there.');
   }
@@ -405,7 +413,13 @@ describe('sftpStorage on an SFTP server', () => {
   });
 
   it('reads at most its number of files at once, the next once one is read to its end', async () => {
-    const { storage, connections } = watched(await newFolder(), undefined, SHORT, 2);
+    // Kept for longer than the test, so every read must share the one kept connection.
+    const { storage, connections } = watched(
+      await newFolder(),
+      undefined,
+      { ...SHORT, keep: 60_000 },
+      2,
+    );
     const key = await storedText(storage);
     const before = connections.length;
 
@@ -417,8 +431,7 @@ describe('sftpStorage on an SFTP server', () => {
     expect(await textOf(first)).toBe('printer log');
     expect(await textOf(await third)).toBe('printer log');
     expect(await textOf(second)).toBe('printer log');
-    // All on the one kept connection.
-    expect(connections.length - before).toBeLessThanOrEqual(1);
+    expect(connections).toHaveLength(before);
   });
 
   it('fails a read as busy when no file stops being read in time, and keeps the connection', async () => {
@@ -447,13 +460,26 @@ describe('sftpStorage on an SFTP server', () => {
     expect(connections).toHaveLength(before);
   });
 
-  it('frees a read’s slot when its reader stops, and takes none for a file that isn’t there', async () => {
+  it('holds one person to their share of the reads, while someone else’s read at once', async () => {
+    const { storage } = watched(await newFolder(), undefined, SHORT, 4, 1);
+    const key = await storedText(storage);
+    const first = await opened(storage, key, 'ann');
+
+    const again = opened(storage, key, 'ann');
+    expect(await stillWaiting(again, 500)).toBe(true);
+    expect(await textOf(await opened(storage, key, 'pat'))).toBe('printer log');
+
+    expect(await textOf(first)).toBe('printer log');
+    expect(await textOf(await again)).toBe('printer log');
+  });
+
+  it('frees a read’s slot when its reader stops, and at once for a file that isn’t there', async () => {
     const { storage } = watched(await newFolder(), undefined, SHORT, 1);
     const key = await storedText(storage);
     const first = await opened(storage, key);
 
-    expect(await storage.get(attachmentKey(randomUUID()))).toBeNull();
     await first.cancel();
+    expect(await storage.get(attachmentKey(randomUUID()))).toBeNull();
     expect(await textOf(await opened(storage, key))).toBe('printer log');
   });
 

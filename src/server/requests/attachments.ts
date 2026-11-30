@@ -419,6 +419,8 @@ export async function loadAttachment(
   if (!access || (staffOnly && !access.permissions.has('requests:view-internal'))) {
     return null;
   }
+  // Whose reads these are, so a storage that limits its reads holds each person to their share.
+  const reader = actingUserId(actor);
   /**
    * Reads one of the file's keys from the storage.
    *
@@ -429,7 +431,7 @@ export async function loadAttachment(
    */
   const read = async (key: string, missing: string | null): Promise<StoredFile | null> => {
     const storage = ctx.storage ? await ctx.storage() : null;
-    const file = storage ? await storage.get(key) : null;
+    const file = storage ? await storage.get(key, reader) : null;
     if (!file && missing) {
       // A row without its file: a storage that changed, or files not backed up with the database.
       // eslint-disable-next-line no-console -- The ID only: it names no one.
@@ -455,7 +457,9 @@ export async function loadAttachment(
      */
     readFilePart: async (range) => {
       const storage = ctx.storage ? await ctx.storage() : null;
-      const part = storage ? await storage.getPart(attachmentKey(parsed.data), range) : null;
+      const part = storage
+        ? await storage.getPart(attachmentKey(parsed.data), range, reader)
+        : null;
       if (!part) {
         // eslint-disable-next-line no-console -- The ID only: it names no one.
         console.warn('An attachment has no file in the storage:', parsed.data);

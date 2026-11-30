@@ -9,10 +9,10 @@
  * read ends, a session (a job's run) for all of its calls, and once nothing
  * has used it for a minute it closes. A call that finds the kept connection
  * ended meanwhile runs once more on a new one. It reads at most 64 files at
- * once (`read-slots.ts`); a read past that waits its turn. An upload has a
- * connection of its own, as it may take minutes: one that runs out of time
- * ends only that.
- * The calls themselves, on whichever connection they're given, are in
+ * once, 16 of them for one person (`read-slots.ts`); a read past that waits
+ * its turn before it takes the connection. An upload has a connection of its
+ * own, as it may take minutes: one that runs out of time ends only that. The
+ * calls themselves, on whichever connection they're given, are in
  * `sftp-calls.ts`.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -49,9 +49,15 @@ const KEEPALIVE = { interval: 15_000, countMax: 1 };
  * How many files a storage reads at once: each holds a file handle in the
  * kept connection's one `sftp-server` process, whose limit on open files is
  * often 1,024. Past it, a read waits up to a call's time limit for a free
- * slot (`read-slots.ts`).
+ * slot (`read-slots.ts`), and no more reads than this may wait.
  */
 const OPEN_READS = 64;
+
+/**
+ * How many of those one person's reads may hold, and how many of theirs may
+ * wait, so one person can't keep everyone else's files from being read.
+ */
+const READS_EACH = 16;
 
 /**
  * A host key's fingerprint as OpenSSH prints it (`ssh-keygen -lf`): SHA-256,
@@ -220,6 +226,7 @@ export function connectSftp(
  * @param timeouts - The time limits; the tests shorten them.
  * @param connect - Opens a connection; the tests watch it.
  * @param openReads - How many files it reads at once; the tests lower it.
+ * @param readsEach - How many of them one person's reads may hold; the tests lower it.
  * @returns The storage.
  */
 export default function sftpStorage(
@@ -227,9 +234,17 @@ export default function sftpStorage(
   timeouts: SftpTimeouts = TIMEOUTS,
   connect: typeof connectSftp = connectSftp,
   openReads: number = OPEN_READS,
+  readsEach: number = READS_EACH,
 ): FileStorage {
   const kept = sharedConnection(() => connect(config, timeouts), timeouts.keep);
-  const reads = readSlots(openReads);
+  const reads = readSlots(openReads, readsEach);
+
+  /**
+   * Waits for a read slot, for a read that's in the app's own work (a job's session).
+   *
+   * @returns Frees the slot.
+   */
+  const slotForWork = () => reads.take(timeouts.call);
 
   /**
    * Runs one call on the kept connection, holding it for as long as the
@@ -244,11 +259,13 @@ export default function sftpStorage(
    *
    * @param work - The call.
    * @param holds - Whether the call's result holds the connection (a file being read).
+   * @param slot - Gives the read slot for a file the call opens.
    * @returns What the call gives.
    */
   const run = async <T>(
     work: (calls: ReturnType<typeof callsOn>) => Promise<T>,
     holds: (result: T) => boolean = () => false,
+    slot: () => Promise<() => void> = slotForWork,
   ): Promise<T> => {
     /**
      * Runs the call on a use of the connection.
@@ -263,7 +280,7 @@ export default function sftpStorage(
           callsOn(config, timeouts, lease.connection, {
             timedOut: lease.discard,
             readEnded: lease.release,
-            reads,
+            slot,
           }),
         );
         held = holds(result);
@@ -289,6 +306,37 @@ export default function sftpStorage(
     }
   };
 
+  /**
+   * Runs a call that reads a file for someone, in a read slot taken before
+   * the call takes the connection, so a read that waits for its turn holds
+   * no connection meanwhile (and never opens its file on one that was given
+   * up on while it waited). The file takes the slot, freed once it's read; a
+   * call that opens none (nothing there) frees it at once, and a second try
+   * of the call takes another if the first used it up.
+   *
+   * @param reader - Who the read is for, held to their share of the slots.
+   * @param work - The call.
+   * @param holds - Whether the call's result holds the connection (a file being read).
+   * @returns What the call gives.
+   * @throws {StorageError} `busy` when no slot came free in time.
+   */
+  const read = async <T>(
+    reader: string | undefined,
+    work: (calls: ReturnType<typeof callsOn>) => Promise<T>,
+    holds: (result: T) => boolean,
+  ): Promise<T> => {
+    let taken: (() => void) | null = await reads.take(timeouts.call, reader);
+    try {
+      return await run(work, holds, async () => {
+        const mine = taken;
+        taken = null;
+        return mine ?? reads.take(timeouts.call, reader);
+      });
+    } finally {
+      taken?.();
+    }
+  };
+
   /** Nothing: a connection of its own ends with its call, just after it runs out of time. */
   const endsWithTheCall = () => {};
 
@@ -304,7 +352,7 @@ export default function sftpStorage(
     const connection = await connect(config, timeouts);
     try {
       return await work(
-        callsOn(config, timeouts, connection, { timedOut: endsWithTheCall, reads }),
+        callsOn(config, timeouts, connection, { timedOut: endsWithTheCall, slot: slotForWork }),
       );
     } finally {
       connection.end();
@@ -324,26 +372,30 @@ export default function sftpStorage(
     put: (key, bytes) => alone((calls) => calls.put(key, bytes)),
 
     /**
-     * Reads a file; it holds the connection until the read ends.
+     * Reads a file; it holds the connection and a read slot until the read ends.
      *
      * @param key - Where.
+     * @param reader - Who it's for, held to their share of the slots.
      * @returns The file, or `null` when it isn't there.
      */
-    get: (key) =>
-      run(
+    get: (key, reader) =>
+      read(
+        reader,
         (calls) => calls.get(key),
         (file) => file !== null,
       ),
 
     /**
-     * Reads a part of a file; it holds the connection until the read ends.
+     * Reads a part of a file; it holds the connection and a read slot until the read ends.
      *
      * @param key - Where.
      * @param range - The part.
+     * @param reader - Who it's for, held to their share of the slots.
      * @returns The part, or `null` when the file isn't there.
      */
-    getPart: (key, range) =>
-      run(
+    getPart: (key, range, reader) =>
+      read(
+        reader,
         (calls) => calls.getPart(key, range),
         (part) => part !== null && !('unsatisfiable' in part),
       ),
@@ -383,7 +435,7 @@ export default function sftpStorage(
       try {
         const calls = callsOn(config, timeouts, lease.connection, {
           timedOut: lease.discard,
-          reads,
+          slot: slotForWork,
         });
         const shared: FileStorage = {
           driver: 'sftp',

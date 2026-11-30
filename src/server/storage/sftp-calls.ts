@@ -16,7 +16,6 @@ import { StorageError } from './errors';
 import withIdleLimit from './idle-limit';
 import { assertStorageKey } from './keys';
 import { MARKER_FILE } from './local';
-import type { ReadSlots } from './read-slots';
 import type { Connection } from './sftp-connection';
 
 /** The time limits, in milliseconds. */
@@ -161,7 +160,8 @@ async function sizeOf(
  * @param hooks.timedOut - Called when a call on the connection runs out of time.
  * @param hooks.readEnded - Called once a file that's read stops being read (a single call lets go
  *   of the connection then); none for a session's calls, which hold it until the session ends.
- * @param hooks.reads - The storage's read slots: a file is opened only once one is free.
+ * @param hooks.slot - Gives the read slot a file about to be opened takes (`read-slots.ts`):
+ *   one taken for the call before it started, or one it waits for now.
  * @returns The calls.
  */
 export function callsOn(
@@ -171,8 +171,8 @@ export function callsOn(
   {
     timedOut,
     readEnded,
-    reads,
-  }: { timedOut: () => void; readEnded?: () => void; reads: ReadSlots },
+    slot,
+  }: { timedOut: () => void; readEnded?: () => void; slot: () => Promise<() => void> },
 ) {
   const marker = posix.join(config.dir, MARKER_FILE);
 
@@ -196,9 +196,8 @@ export function callsOn(
   };
 
   /**
-   * Opens a file for reading once one of the storage's read slots is free
-   * (waiting at most a call's time limit, else `busy`), and frees the slot
-   * once the read ends, fails, is cancelled or stops being read.
+   * Opens a file for reading in one of the storage's read slots, and frees
+   * the slot once the read ends, fails, is cancelled or stops being read.
    *
    * @param path - The file's path.
    * @param part - The bytes to read; the whole file without one.
@@ -207,7 +206,7 @@ export function callsOn(
    * @returns The file's stream.
    */
   const openRead = async (path: string, part?: { start: number; end: number }) => {
-    const free = await reads.take(timeouts.call);
+    const free = await slot();
     let source: ReadableStream<Uint8Array>;
     try {
       source = Readable.toWeb(

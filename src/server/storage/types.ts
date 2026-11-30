@@ -53,17 +53,20 @@ export interface FileStorage {
    * Reads a file.
    *
    * @param key - Where.
+   * @param reader - Who it's read for (a person's ID), for a storage that shares out how many
+   *   files it reads at once (SFTP); none for the app's own work.
    * @returns The file, or `null` when nothing is stored under the key.
    */
-  get(key: string): Promise<StoredFile | null>;
+  get(key: string, reader?: string): Promise<StoredFile | null>;
   /**
    * Reads a part of a file, as a video that's played asks for one.
    *
    * @param key - Where.
    * @param range - The part (`parseRange`).
+   * @param reader - Who it's read for, as for `get`.
    * @returns The part, or `null` when nothing is stored under the key.
    */
-  getPart(key: string, range: RangeRequest): Promise<StoredPart | null>;
+  getPart(key: string, range: RangeRequest, reader?: string): Promise<StoredPart | null>;
   /**
    * Deletes a file; one that isn't there counts as deleted.
    *
