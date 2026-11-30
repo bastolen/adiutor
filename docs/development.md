@@ -134,19 +134,24 @@ default seed, so run it on a scratch database.
 
 `pnpm sites:screenshots` takes those pictures: the README's and the website's
 (`e2e/screenshots/website.spec.ts`) and the guide's, a spec per section (`using.spec.ts` for "Using
-Adiutor"), with what they share in `shots.ts`, all run by `playwright.screenshots.config.ts`. It
-creates and migrates a database of its own, `adiutor_docs`, on the server `DATABASE_URL` names,
-seeds it with `--docs`, draws the files' previews (`pnpm jobs:run attachment-previews`), starts the
-production build against it on `127.0.0.1:3200` (building first unless the e2e build is current)
-and writes each picture in light and dark: the README's and the website's to
-`sites/shared/screens/`, which both show, and the guide's to
-`sites/docs/src/assets/screens/<section>/`, at twice the screen's pixels. A spec that changes the
-seeded data (sending a solution) is named `*.changes.spec.ts` and runs after all the others, so no
-other picture shows its change. Playwright runs the others in full first even when you name one
-spec (`pnpm sites:screenshots using`), so keep only the pictures you meant to retake. Its emails
-go to `.local/screenshots-outbox`, never to Mailpit, and your development and test databases are
-never touched. Run it when a pictured screen changes, look at every picture before committing it
-(only "Adiutor" names and `@adiutor.dev` addresses), and commit them with the change.
+Adiutor", `staff.spec.ts` for "Working requests"), with what they share in `shots.ts`, all run by
+`playwright.screenshots.config.ts`. It creates and migrates a database of its own, `adiutor_docs`,
+on the server `DATABASE_URL` names, seeds it with `--docs`, draws the files' previews
+(`pnpm jobs:run attachment-previews`), starts the production build against it on `127.0.0.1:3200`
+(building first unless the e2e build is current) and writes each picture in light and dark, at
+twice the screen's pixels: the README's and the website's to `sites/shared/screens/`, which both
+show, and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded
+data (sending a solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the
+others, so no other picture shows its change.
+
+To retake one spec's pictures alone, name its project: `pnpm sites:screenshots --project=pictures
+staff.spec`, or for a spec that changes data `pnpm sites:screenshots --project=pictures-after-changes
+--no-deps staff.changes` (the global setup seeds afresh either way). Without that, naming a spec
+that changes data runs every other spec first and retakes their pictures: keep only the ones you
+meant to change. Its emails go to `.local/screenshots-outbox`, never to Mailpit, and your
+development and test databases are never touched. Run it when a pictured screen changes, look at
+every picture before committing it (only "Adiutor" names and `@adiutor.dev` addresses), and commit
+them with the change.
 
 ## Debugging in VS Code
 
