@@ -1,35 +1,49 @@
 ---
 /**
- * @file "Run it on your own server": the commands that start Adiutor with Docker, what comes
- * after, what's needed, and the way to the deploy guide.
+ * @file "Run it on your own server": the guide's Docker Compose steps with the release's image,
+ * what comes after, what's needed besides, and the way to the deploy guide.
  */
+import { DOCKER_IMAGE } from '@adiutor-sites/shared/version';
+
 import Button from './Button.astro';
 
-/** The commands, with Docker Hub's image (shorter than GitHub's registry, the same image). */
-const commands = [
-  'docker pull bastolen/adiutor:latest',
-  'docker run --rm --env-file .env bastolen/adiutor pnpm db:migrate',
-  'docker run -d --name adiutor --env-file .env -p 127.0.0.1:3000:3000 bastolen/adiutor',
-].join('\n');
+/**
+ * The guide's Compose file (Self-hosting › Docker), which names the image the commands start:
+ * this release's (`DOCKER_IMAGE`), as the site is built from its tag.
+ */
+const composeFileUrl = 'https://docs.adiutor.dev/self-hosting/docker/#run-it-with-docker-compose';
 
-/** What a server needs besides the image. */
+/**
+ * The commands, the guide's "Start it" without its pull step: Compose pulls an image that's missing
+ * by itself, and a pinned tag is missing on a first install. The migration runs in the `app`
+ * service, so it gets the same settings as the app.
+ */
+const commands = ['docker compose run --rm app pnpm db:migrate', 'docker compose up -d'].join('\n');
+
+/** What a server needs besides what the Compose file brings (PostgreSQL, the jobs, a volume). */
 const needs = [
-  'PostgreSQL 18',
+  'Docker with Compose',
+  'An https:// address, with a reverse proxy in front',
   'An SMTP server for email',
-  'A place for files: the server’s disk, an S3-compatible bucket or an SFTP server',
-  'A cron job that runs the background jobs every five minutes',
 ];
 ---
 
 <div>
+  <p class="mb-4 text-muted-foreground">
+    The guide’s <a href={composeFileUrl}>Compose file</a> runs
+    <code class="font-mono text-[0.9375em] text-foreground">{DOCKER_IMAGE}</code> with PostgreSQL 18
+    and the background jobs. Save it in a folder of its own, with your settings in
+    <code class="font-mono text-[0.9375em] text-foreground">.env</code> next to it, then:
+  </p>
   <pre
     class="overflow-x-auto rounded-xl border border-border bg-surface px-6 py-5 font-mono text-sm/[1.625rem]"
     tabindex="0"
     role="region"
-    aria-label="Commands to start Adiutor with Docker"
+    aria-label="Commands to start Adiutor with Docker Compose"
   ><code>{commands}</code></pre>
   <p class="mt-4 text-muted-foreground">
-    Then finish the first-run setup and schedule the background jobs, as the deploy guide explains.
+    Then put a reverse proxy with HTTPS in front and finish the first-run setup, as the deploy guide
+    explains.
   </p>
   <h3 class="mt-8 text-lg font-semibold tracking-[-0.01em]">What you need</h3>
   <ul class="mt-3 grid list-disc gap-2 pl-5 text-muted-foreground marker:text-primary">
