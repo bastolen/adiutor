@@ -79,3 +79,14 @@
   --sl-color-red: var(--danger);
   --sl-color-red-high: var(--danger);
 }
+
+/**
+ * Code in a table, past its first column, breaks where it has to: a long example (an address, a
+ * list) would otherwise widen the table until it scrolls sideways, and a table that scrolls can't be
+ * scrolled with the keyboard. The names in a first column stay whole.
+ */
+@layer components {
+  .sl-markdown-content td:not(:first-child) code {
+    overflow-wrap: anywhere;
+  }
+}
