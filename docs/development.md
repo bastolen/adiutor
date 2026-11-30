@@ -132,6 +132,17 @@ seeded this way), and it refuses
 `--admin-mail`: your own account must never appear in a picture. It deletes all data, like the
 default seed, so run it on a scratch database.
 
+`pnpm sites:screenshots` takes those pictures: the README's and the website's, and later the
+guide's (`e2e/screenshots/`, `playwright.screenshots.config.ts`). It creates and migrates a database
+of its own, `adiutor_docs`, on the server `DATABASE_URL` names, seeds it with `--docs`, draws the
+files' previews (`pnpm jobs:run attachment-previews`), starts the production build against it on
+`127.0.0.1:3200` (building first unless the e2e build is current) and writes each picture in light
+and dark to `sites/shared/screens/`, which the README and the website both show. Its emails go to
+`.local/screenshots-outbox`, never to Mailpit, and your development and test databases are never
+touched. Run it when a pictured screen changes, look
+at every picture before committing it (only "Adiutor" names and `@adiutor.dev` addresses), and
+commit them with the change.
+
 ## Debugging in VS Code
 
 Open the Run and Debug panel (⇧⌘D, or Ctrl+Shift+D), choose a configuration and press F5. They're in
@@ -202,5 +213,6 @@ Things that can look like a problem but aren't:
 | `pnpm setup:platform`      | First-run setup from the command line (can also recover; see [First run](companies-and-roles.md#first-run))                                 |
 | `pnpm db:seed --yes`       | Replace all local data with test accounts and companies (`--admin-mail` adds your own staff Admin; `--docs` uses the documentation's names) |
 | `pnpm db:seed:attachments` | Attach the sample files to the seeded requests, in the storage chosen now (safe to run again)                                               |
+| `pnpm sites:screenshots`   | Take the README's and the website's pictures from the docs seed (see [Test accounts](#test-accounts))                                       |
 | `pnpm jobs:run [job]`      | One tick, or one job now; more `jobs:` commands in [Background jobs](jobs.md#from-the-command-line)                                         |
 | `pnpm sessions:revoke-all` | End sessions after a leak (see [After a suspected leak](deploying.md#after-a-suspected-leak))                                               |

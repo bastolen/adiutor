@@ -15,8 +15,8 @@ staff, without chasing emails. Each request is one conversation, from the first 
 solution the company approves. Your staff see every company's requests; each company sees its own.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-request-dark.png" />
-  <img src="docs/images/readme-request-light.png" width="880" alt="A request in Adiutor: the company's description, then a conversation in which the staff reply that the problem is fixed and mark it done, and the company answers that part of it isn't and reopens the request. Beside it, the details: status, assignee, subscribers, type and priority." />
+  <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/request-dark.png" />
+  <img src="sites/shared/screens/request-light.png" width="880" alt="A request in Adiutor: the company's description with an invoice attached, then a conversation in which the staff reply that the problem is fixed and mark it done, and the company answers, with files, that part of it isn't. Beside it, the details: the reopened status, who it's assigned to, the subscribers, the type and the priority." />
 </picture>
 
 ## Why Adiutor
@@ -37,8 +37,8 @@ solution the company approves. Your staff see every company's requests; each com
 ## Features
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-board-dark.png" />
-  <img src="docs/images/readme-board-light.png" width="880" alt="The requests board in Adiutor, across companies: search, filters and sort above lanes for Open, To do, In progress and Waiting, each card showing a request's number, type, title, company, priority, who it's assigned to and a Move button." />
+  <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/board-dark.png" />
+  <img src="sites/shared/screens/board-light.png" width="880" alt="The requests board in Adiutor, across companies: search, filters and sort above lanes for Open, To do, In progress and Waiting, each card showing a request's number, type, title, company, priority, who it's assigned to and a Move button." />
 </picture>
 
 - **Requests.** Companies raise requests, or the staff raise one for someone who asked by phone,
