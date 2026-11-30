@@ -1,0 +1,23 @@
+---
+/**
+ * @file The footer under every page: Starlight's own (the "Edit page" link, the previous and next
+ * pages), then the licence, the notice about the name and logo, and the fonts' licences, as on
+ * the website. Replaces Starlight's `Footer` component.
+ */
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+import FontLicences from '@adiutor-sites/shared/components/FontLicences.astro';
+
+/** The repository, where the licence and the notice live. */
+const repository = 'https://github.com/bastolen/adiutor';
+---
+
+<Default />
+<div class="mt-8 grid gap-1 border-t border-border pt-4 text-sm text-muted-foreground [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-primary-hover">
+  <p>
+    Adiutor's code is released under the
+    <a href={`${repository}/blob/main/LICENSE`}>MIT License</a>. The Adiutor name and logo aren’t
+    covered by it; see the <a href={`${repository}/blob/main/NOTICE`}>notice</a>.
+  </p>
+  <FontLicences />
+</div>

@@ -10,21 +10,22 @@
 import type * as schema from '../src/db/schema';
 import { referenceFromDigest } from '../src/lib/error-reference';
 import { createReference } from '../src/server/error-reference';
+import type { SeedNames } from './seed-names';
 
 /** An hour in milliseconds. */
 const HOUR = 60 * 60 * 1000;
 
 /** The seeded users the samples name as signed in; any of them may be missing. */
 export interface SampleErrorUsers {
-  /** Alex Admin (`admin@adiutor.test`). */
+  /** Alex Admin (`admin@…`). */
   admin?: string | null;
-  /** Morgan Manager (`manager@adiutor.test`). */
+  /** Morgan Manager (`manager@…`). */
   manager?: string | null;
-  /** Sam Support (`support@adiutor.test`). */
+  /** Sam Support (`support@…`). */
   support?: string | null;
-  /** Avery Alpha (`alpha.admin@adiutor.test`). */
+  /** Avery Alpha (`alpha.admin@…`). */
   alphaAdmin?: string | null;
-  /** Mika Multi (`multi@adiutor.test`). */
+  /** Mika Multi (`multi@…`). */
   multi?: string | null;
 }
 
@@ -46,9 +47,10 @@ const REPEATED_DIGEST = '2828711936';
  * come from their digest, so adding them again stores the same errors again.
  *
  * @param users - IDs of the seeded users to name as signed in (`null` when missing).
+ * @param names - The names of the seeded data (the company's URL name is in an error's path).
  * @returns The rows.
  */
-export function sampleErrors(users: SampleErrorUsers): SampleErrors {
+export function sampleErrors(users: SampleErrorUsers, names: SeedNames): SampleErrors {
   const now = new Date();
   /**
    * A time some hours before `now`.
@@ -79,7 +81,7 @@ export function sampleErrors(users: SampleErrorUsers): SampleErrors {
   const companyPageError = {
     routeType: 'render',
     routePath: '/(app)/companies/[companyId]/page',
-    path: '/companies/adiutor-tests-alpha',
+    path: `/companies/${names.companies.alpha.slug}`,
     name: 'TypeError',
     message: "Cannot read properties of undefined (reading 'name')",
     userId: users.alphaAdmin ?? null,

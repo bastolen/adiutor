@@ -17,9 +17,10 @@ import jsdoc from 'eslint-plugin-jsdoc';
 import prettierPlugin from 'eslint-plugin-prettier';
 
 /**
- * Generated files, and other checkouts of the repository that Claude Code
+ * Generated files, other checkouts of the repository that Claude Code
  * keeps in `.claude/worktrees/` (each with its own files and dependencies),
- * which should never be linted from here.
+ * and the website and the guide in `sites/` (a pnpm workspace of their own, which lints itself
+ * with its own config), which should never be linted from here.
  */
 const ignoreConfig = globalIgnores([
   '.next/**',
@@ -27,6 +28,7 @@ const ignoreConfig = globalIgnores([
   'build/**',
   'next-env.d.ts',
   '.claude/worktrees/**',
+  'sites/**',
 ]);
 
 /**

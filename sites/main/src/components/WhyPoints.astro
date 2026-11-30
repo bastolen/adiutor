@@ -1,0 +1,42 @@
+---
+/**
+ * @file "Why Adiutor": six short points in two columns from 640px, each under a strong rule.
+ */
+
+/** Why companies and their staff would use Adiutor. */
+const points = [
+  {
+    title: 'One conversation per request',
+    text: 'Replies, decisions and status changes stay together, and your staff follow every request on a list or a board.',
+  },
+  {
+    title: 'Companies manage their own users',
+    text: 'Each company’s Admins invite their colleagues as Admin, Client or Watcher, so you don’t have to.',
+  },
+  {
+    title: 'Solutions the company approves',
+    text: 'Send a reply as the solution, and the company approves or denies it on the request or straight from the email.',
+  },
+  {
+    title: 'Secure by default',
+    text: 'Passkeys, two-step verification that every Admin and Manager must use, and an audit log of every change to sign-ins and access.',
+  },
+  {
+    title: 'Accessible, in light and dark',
+    text: 'Built to WCAG 2.2 AA, and everything works with the keyboard alone.',
+  },
+  {
+    title: 'Everyone’s own language and time',
+    text: 'English, Dutch and Spanish, with every time shown in the reader’s own time zone.',
+  },
+];
+---
+
+<ul class="grid gap-x-12 gap-y-8 sm:grid-cols-2">
+  {points.map(({ title, text }) => (
+    <li class="border-t-2 border-foreground pt-5">
+      <h3 class="text-lg font-semibold tracking-[-0.01em]">{title}</h3>
+      <p class="mt-2 text-muted-foreground">{text}</p>
+    </li>
+  ))}
+</ul>

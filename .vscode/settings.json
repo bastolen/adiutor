@@ -13,6 +13,19 @@
     "source.fixAll.stylelint": "explicit"
   },
 
+  /**
+   * The sites (sites/) are a workspace of their own with their own ESLint config and packages:
+   * ESLint runs from the folder whose config covers the file, and checks `.astro` files too.
+   */
+  "eslint.workingDirectories": [".", "sites"],
+  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact", "astro"],
+
+  /** Prettier formats the sites' `.astro` files with their plugin (sites/prettier.config.mjs). */
+  "prettier.documentSelectors": ["**/*.astro"],
+  "[astro]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+
   /** Treat CSS files as Tailwind CSS, so `@theme`, `@utility` and `@apply` are understood. */
   "files.associations": {
     "*.css": "tailwindcss"
@@ -22,8 +35,15 @@
   "stylelint.validate": ["css", "tailwindcss"],
   "css.validate": false,
 
-  /** Tailwind IntelliSense: read the theme and suggest classes inside class-name helpers. */
-  "tailwindCSS.experimental.configFile": "src/app/globals.css",
+  /**
+   * Tailwind IntelliSense: read each part's theme (the app's, the website's and the guide's, all
+   * from the app's tokens) and suggest classes inside class-name helpers.
+   */
+  "tailwindCSS.experimental.configFile": {
+    "src/app/globals.css": "src/**",
+    "sites/main/src/styles/global.css": ["sites/main/**", "sites/shared/**"],
+    "sites/docs/src/styles/global.css": "sites/docs/**"
+  },
   "tailwindCSS.classFunctions": ["clsx", "cn"],
 
   /** Use the project's TypeScript version instead of the one bundled with VS Code. */

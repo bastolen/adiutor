@@ -1,0 +1,28 @@
+---
+/**
+ * @file A link shaped as a button, 44px tall: the main action in the primary colour, the other on
+ * the surface with a strong border.
+ */
+
+/** What a button needs. */
+interface Props {
+  /** Where it leads. */
+  href: string;
+  /** `primary` for the main action, `secondary` for the other. */
+  variant?: 'primary' | 'secondary';
+}
+
+const { href, variant = 'primary' } = Astro.props;
+---
+
+<a
+  class:list={[
+    'inline-flex min-h-11 items-center justify-center rounded-lg border px-5 py-2 text-base font-semibold no-underline transition-colors duration-120 ease-out hover:no-underline',
+    variant === 'primary'
+      ? 'border-transparent bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground'
+      : 'border-border-strong bg-surface text-foreground hover:bg-muted hover:text-foreground',
+  ]}
+  href={href}
+>
+  <slot />
+</a>

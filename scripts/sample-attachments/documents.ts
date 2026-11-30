@@ -3,6 +3,7 @@
  * (Helvetica, which every PDF reader has, so nothing is embedded), and the
  * payment provider's log and the printer's status report as text.
  */
+import { type SeedNames, seedAddress } from '../seed-names';
 import {
   DAY,
   dayText,
@@ -92,12 +93,14 @@ function onePagePdf(texts: readonly PdfText[], lines: readonly number[]): Uint8A
  * @param number - Its number, e.g. "2026-1187".
  * @param date - Its date.
  * @param address - The address it bills.
+ * @param names - The names of the seeded data.
  * @returns The PDF's bytes.
  */
 function invoicePdf(
   number: string,
   date: Date,
   address: readonly string[],
+  names: SeedNames,
 ): Uint8Array<ArrayBuffer> {
   /**
    * A piece of text on the invoice.
@@ -123,8 +126,8 @@ function invoicePdf(
   ] as const;
   return onePagePdf(
     [
-      text(56, 776, 20, 'Adiutor Tests', true),
-      text(56, 760, 10, 'billing@adiutor.test'),
+      text(56, 776, 20, names.staff, true),
+      text(56, 760, 10, seedAddress(names, 'billing')),
       text(400, 776, 24, 'INVOICE', true),
       text(400, 756, 10, 'Invoice number'),
       text(478, 756, 10, number),
@@ -133,7 +136,7 @@ function invoicePdf(
       text(400, 728, 10, 'Due'),
       text(478, 728, 10, dayText(new Date(date.getTime() + 14 * DAY))),
       text(56, 690, 10, 'Bill to', true),
-      text(56, 674, 11, 'Adiutor Tests Alpha'),
+      text(56, 674, 11, names.companies.alpha.name),
       ...address.map((line, place) => text(56, 660 - place * 14, 11, line)),
       text(56, 600, 10, 'Description', true),
       text(330, 600, 10, 'Quantity', true),
@@ -155,7 +158,7 @@ function invoicePdf(
       text(410, 446, 12, 'Total', true),
       text(475, 446, 12, 'EUR 433.79', true),
       text(56, 96, 9, 'Please pay within 14 days of the invoice date.'),
-      text(56, 82, 9, 'Questions about this invoice? Reply to billing@adiutor.test.'),
+      text(56, 82, 9, `Questions about this invoice? Reply to ${seedAddress(names, 'billing')}.`),
     ],
     [616, 590, 504, 460],
   );
@@ -165,12 +168,13 @@ function invoicePdf(
  * The invoice Alpha raised the request about, which bills its old address.
  *
  * @param at - When the request was raised.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function invoiceWithOldAddress(at: Date): Promise<SampleFile> {
+export async function invoiceWithOldAddress(at: Date, names: SeedNames): Promise<SampleFile> {
   const date = new Date(at.getTime() - 3 * DAY);
   const number = `${yearOf(date)}-1187`;
-  return { name: `invoice-${number}.pdf`, bytes: invoicePdf(number, date, OLD_ADDRESS) };
+  return { name: `invoice-${number}.pdf`, bytes: invoicePdf(number, date, OLD_ADDRESS, names) };
 }
 
 /**
@@ -178,12 +182,13 @@ export async function invoiceWithOldAddress(at: Date): Promise<SampleFile> {
  * shows the old one, `invoiceEmail`).
  *
  * @param at - When the reply was written.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function invoiceWithNewAddress(at: Date): Promise<SampleFile> {
+export async function invoiceWithNewAddress(at: Date, names: SeedNames): Promise<SampleFile> {
   const date = new Date(at.getTime() - 2 * DAY);
   const number = `${yearOf(date)}-1203`;
-  return { name: `invoice-${number}.pdf`, bytes: invoicePdf(number, date, NEW_ADDRESS) };
+  return { name: `invoice-${number}.pdf`, bytes: invoicePdf(number, date, NEW_ADDRESS, names) };
 }
 
 /**
@@ -234,15 +239,16 @@ export async function paymentProviderLog(at: Date): Promise<SampleFile> {
  * toner fine, but its drum nearly worn out.
  *
  * @param at - When the request was raised.
+ * @param names - The names of the seeded data.
  * @returns The file.
  */
-export async function printerStatus(at: Date): Promise<SampleFile> {
+export async function printerStatus(at: Date, names: SeedNames): Promise<SampleFile> {
   const report = [
     'PRINTER STATUS REPORT',
     '',
     `Printed:            ${dayText(at)}, ${timeText(at)}`,
     'Name:               FLOOR2-PRINTER (by the lift)',
-    'Network address:    printer-floor2.adiutor.test',
+    `Network address:    printer-floor2.${names.domain}`,
     'Status:             Ready',
     '',
     'Supplies',
