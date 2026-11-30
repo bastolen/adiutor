@@ -1,0 +1,95 @@
+---
+title: 'Approving solutions'
+description: 'Approving or denying a solution the staff sent, on the request or straight from the email.'
+sidebar:
+  order: 7
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import denyDark from '../../../assets/screens/using/deny-solution-dark.png';
+import denyLight from '../../../assets/screens/using/deny-solution-light.png';
+import noticeDark from '../../../assets/screens/using/solution-notice-dark.png';
+import noticeLight from '../../../assets/screens/using/solution-notice-light.png';
+
+This page is for Admins and Clients. When the staff think a request is solved, they propose a solution and you decide whether it is. It covers answering on the request and from the email.
+
+## A proposed solution
+
+The staff send a solution as a reply. The request's status becomes **Waiting for your approval**; Watchers see **Waiting for your company’s approval**. Admins and Clients see a notice above the reply form.
+
+<GuideScreenshot
+  light={noticeLight}
+  dark={noticeDark}
+  alt="The notice 'The staff proposed a solution', with the Approve and Deny buttons, on a request waiting for approval."
+/>
+
+The notice says "Does it solve your request? Approve it to close the request, or say what’s still wrong." A plain reply doesn't answer it; use the buttons. While a solution waits, **Mark as done** isn't offered, but you can still **Cancel request**.
+
+## Approve
+
+Press **Approve**. The request becomes done, you see "You approved the solution. The request is done." and the history says "Approved the solution." Everyone on the request is told.
+
+## Deny
+
+<Steps>
+
+1. Press **Deny**. The dialog "Doesn’t it solve your request?" opens.
+2. In **What’s still wrong?**, say what's missing. It's optional, and you can use Markdown.
+3. Press **Deny solution**, or **Cancel** to go back.
+
+</Steps>
+
+<GuideScreenshot
+  light={denyLight}
+  dark={denyDark}
+  alt="The Deny dialog: 'Doesn’t it solve your request?', the What’s still wrong? field and the Deny solution button."
+/>
+
+The request goes back to the staff, and its status is **In progress**. Your reason is saved as your reply. You see "You didn’t approve the solution. The request is back with the staff." and the history says "Didn’t approve the solution."
+
+## From the email
+
+The email that announces a solution asks "Does this solve your request?" and has **Approve** and **Deny** buttons in place of **Open request**. They work for you only, and only once, for 14 days. You don't need to sign in.
+
+A click usually answers at once. In Safari, in any browser on an iPhone or iPad, and in some mail apps, a page asks you first: "Approve the solution for AD-6?" or "Deny the solution for AD-6?". Press the button on it to answer.
+
+Afterwards a page tells you what happened:
+
+| Page                                          | Meaning                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| You approved the solution                     | The request is done.                                                      |
+| You didn’t approve the solution               | The request is back with the staff. Open it to say what's wrong.          |
+| This link has expired                         | It's older than 14 days. Answer on the request's page.                    |
+| This solution no longer waits for your answer | Someone answered, or the staff took the solution back.                    |
+| You can no longer answer here                 | Your access to the request changed.                                       |
+| This link doesn’t work                        | The whole link wasn't opened. Answer on the request's page.               |
+| This link can’t be used right now             | Too many tries for now. Try again later, or answer on the request's page. |
+
+Each page has one button: **Open request** on the first four, **Go to** the staff's name on the others.
+
+## Example
+
+Morgan Manager sends a solution for "Checkout shows an error after paying" (AD-6). Avery Alpha reads the email and presses **Deny**. On the confirmation page Avery presses **Deny** again. The request returns to the staff, and Avery adds the reason on the request.
+
+## Who can do this
+
+|                           | Admin | Client | Watcher |
+| ------------------------- | ----- | ------ | ------- |
+| See the proposed solution | Yes   | Yes    | Yes     |
+| Approve or deny           | Yes   | Yes    | No      |
+| Answer from the email     | Yes   | Yes    | No      |
+
+## Good to know
+
+- One answer is enough: when one person answers, the others' buttons stop working.
+- Only the email that announces the solution has the buttons; later emails while it waits don't.
+- Denying doesn't close the request, and it can be proposed again.
+- The history of the request records who answered, and when.
+
+## Related
+
+- [Following a request](/using/following-a-request/)
+- [Writing replies](/using/writing/)
+- [Statuses](/reference/statuses/)
+- [Sending a solution (for staff)](/staff/sending-a-solution/)

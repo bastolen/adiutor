@@ -1,0 +1,125 @@
+---
+title: 'Writing replies'
+description: 'Writing in Markdown, mentioning people, and editing your replies and descriptions.'
+sidebar:
+  order: 5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import mentionDark from '../../../assets/screens/using/mention-dark.png';
+import mentionLight from '../../../assets/screens/using/mention-light.png';
+
+This page is for Admins and Clients, who write the description of a request and replies to it. It covers the editor, typing Markdown, links, code, mentions, and editing a text after you sent it. Watchers read requests but don't write.
+
+## The editor
+
+Everything you write on a request, the description and every reply, is written in the same editor. Until the page has loaded the editor, you see a plain text box; you can already type in it.
+
+The toolbar above the text is called **Formatting**. It is one stop for the Tab key: press the arrow keys to move between its buttons.
+
+| Button                                         | What it does                                                                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bold**, **Italic**                           | Makes the selected text bold or italic.                                                                                                |
+| **Strikethrough**                              | Crosses the selected text out.                                                                                                         |
+| **Code**                                       | Shows the selected text as code, in a fixed-width font.                                                                                |
+| **Link**                                       | Turns the selected text into a link (see below).                                                                                       |
+| **Heading**                                    | A menu: **Normal text**, **Heading**, **Subheading** and **Small heading**.                                                            |
+| **Bullet list**, **Numbered list**             | Starts a list.                                                                                                                         |
+| **List of things to do**                       | A list with checkboxes.                                                                                                                |
+| **Nest the list item**, **Lift the list item** | Moves the list item one level in or out. On the keyboard: Ctrl or Cmd with `]` and `[`.                                                |
+| **Quotation**                                  | Quotes the paragraph.                                                                                                                  |
+| **Block of code**                              | A block for several lines of code. While the cursor is in it, a menu at the end of the toolbar picks the language, or **No language**. |
+| **Large view**                                 | Opens the editor in a larger window, for a long text.                                                                                  |
+
+Tab and Shift+Tab never get stuck in the text: they always move on to the next or previous control.
+
+## Typing Markdown
+
+You don't need the buttons. Type Markdown and it becomes formatting as you type.
+
+| You type                    | You get                           |
+| --------------------------- | --------------------------------- |
+| `**bold**`                  | **bold**                          |
+| `*italic*`                  | _italic_                          |
+| `~~crossed out~~`           | ~~crossed out~~                   |
+| `` `code` ``                | `code`                            |
+| `# ` at the start of a line | a heading (`##` for a subheading) |
+| `- ` or `* ` at the start   | a bullet list                     |
+| `1. ` at the start          | a numbered list                   |
+| `- [ ] ` at the start       | a list of things to do            |
+| `> ` at the start           | a quotation                       |
+| ` ``` ` on its own line     | a block of code                   |
+
+Tables and web addresses typed in full also work in the text people read. The editor can't build a table for you, but a table you paste stays. Footnotes aren't supported: one you type in the editor stays plain text. Line breaks are kept as you typed them. The full list is in [Supported Markdown](/reference/markdown/).
+
+## Links
+
+Only whole web addresses that start with `http://` or `https://` become links, and they open in a new tab. To add one, select some text, press **Link**, type the **Web address** and press **Save link**. In an existing link, **Remove link** takes it away again.
+
+Anything else, such as `javascript:` or an address without `https://`, stays text. You can't link to a page for the staff: the company reads your text, so the editor refuses it with "The company reads this text, so it can't link to a page for the staff."
+
+## Code
+
+A block of code keeps its spacing, and every block gets a **Copy code** button for everyone who reads it. When you pick a language, the block is highlighted, and for most languages what it copies starts with a comment naming the request's address and who wrote the text and when.
+
+## Images
+
+Images never load. If your text has an image, readers see its description as a link, such as "Screenshot of the error (image)". To show a picture, attach it as a file instead: see [Files](/using/files/). HTML you type also stays text.
+
+## Mentions
+
+To get someone's attention, type **@** at the start of a line or after a space. A list called **People to mention** opens with up to eight names. Keep typing to narrow it, then pick a name with the arrow keys and Enter, or click it.
+
+<GuideScreenshot
+  light={mentionLight}
+  dark={mentionDark}
+  alt="The reply editor with its Formatting toolbar and the People to mention list open after typing @."
+/>
+
+You can mention your colleagues at your company, whatever their role, and the staff the request already shows you: whoever raised it, replied, changed it, or is or was assigned to it. On a new request you can mention only colleagues. You can't mention yourself, and a text can mention at most 20 people; any more stay plain text.
+
+A mentioned person is **subscribed** to the request and gets an email with your text. If nobody by that name is on the list, you see "Nobody by that name".
+
+## Editing afterwards
+
+Admins and Clients can edit a request's description, whoever wrote it, and their own replies. They can't edit someone else's reply, and Watchers can't edit anything.
+
+<Steps>
+
+1. Open the request. It must still be open: a done or cancelled request can't be edited until it's reopened.
+2. Press the pencil, **Edit description** or **Edit reply**.
+3. Change the text, then press **Save**, or **Cancel**.
+
+</Steps>
+
+A saved text shows "Edited"; hover over it to see when. Editing doesn't add a line to the conversation, doesn't move the request's last activity and emails only the people you newly mention. The staff can see what the text said before; you can't.
+
+If someone else changed the text while you were editing, the save is refused and the current text appears, so you don't overwrite their change.
+
+## Example
+
+Avery Alpha replies on "Wrong address on invoices" (AD-3) and writes `**Please** use the address on https://adiutor.dev`. In the same reply they type `@Mo` and pick Morgan Manager from **People to mention**, so Morgan is subscribed and gets an email with the reply. Later Avery spots a typo in the reply, presses **Edit reply**, fixes it and saves.
+
+## Who can do this
+
+|                                                    | Admin | Client | Watcher |
+| -------------------------------------------------- | ----- | ------ | ------- |
+| Write a description or reply                       | Yes   | Yes    | No      |
+| Mention colleagues and the staff the request shows | Yes   | Yes    | No      |
+| Edit the description                               | Yes   | Yes    | No      |
+| Edit their own replies                             | Yes   | Yes    | No      |
+
+## Good to know
+
+- A text can hold at most 10,000 characters. Over that, the editor says "This text is longer than 10,000 characters. Shorten it before you send it."
+- Texts are shown the same way to everyone who may read them; nothing you type becomes HTML.
+- If the staff signed in as you made an edit, the request says so.
+
+## Related
+
+- [Following a request](/using/following-a-request/)
+- [Raising a request](/using/raising-a-request/)
+- [Files](/using/files/)
+- [Supported Markdown](/reference/markdown/)
+- [Keyboard use](/reference/keyboard/)

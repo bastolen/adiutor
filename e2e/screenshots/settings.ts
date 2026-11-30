@@ -35,6 +35,9 @@ export const SCREENSHOTS_OUTBOX_DIR = resolve('.local/screenshots-outbox');
 /** Where the pictures the README and the website share go (`sites/shared/screens/`). */
 export const SHARED_SCREENS_DIR = resolve('sites/shared/screens');
 
+/** Where the guide's pictures go, a folder per section (`sites/docs/src/assets/screens/<section>/`). */
+export const GUIDE_SCREENS_DIR = resolve('sites/docs/src/assets/screens');
+
 /**
  * Returns the URL of the database the screenshots are taken from: the
  * development database's server (`DATABASE_URL`) with the database named

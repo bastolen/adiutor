@@ -1,0 +1,125 @@
+---
+title: 'Files'
+description: 'Attaching screenshots, logs and documents, the previews and the viewer, and the limits on files.'
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import fileTilesDark from '../../../assets/screens/using/file-tiles-dark.png';
+import fileTilesLight from '../../../assets/screens/using/file-tiles-light.png';
+import fileViewerDark from '../../../assets/screens/using/file-viewer-dark.png';
+import fileViewerLight from '../../../assets/screens/using/file-viewer-light.png';
+
+This page is for everyone who reads a request, and for Admins and Clients who attach files to their descriptions and replies. It covers attaching, the limits, the previews and the viewer.
+
+:::note
+You can attach files only when the staff turned that on and chose where the files are kept. If you see no **Attach files** button, files are off.
+:::
+
+## Attaching files
+
+You can attach files when you raise a request, when you reply, and when you edit the description (whoever wrote it) or one of your own replies.
+
+<Steps>
+
+1. In the editor's form, press **Attach files** and choose the files. Or drop files on the form, where "Drop the files to attach them." appears, or paste them into the text.
+2. Each file uploads at once, three at a time. Its tile says "Waiting to upload" and then "Uploading" with a percentage.
+3. To change your mind, press **Remove** on a tile before sending. The tile goes away, and screen readers announce "screenshot.png won’t be sent."
+4. Send the text. The button waits ("Wait until the files are uploaded to send.") until every upload is done.
+
+</Steps>
+
+A file belongs to the text you sent it with. A text still needs words: files alone aren't enough.
+
+## Limits and types
+
+- At most 10 files in one text.
+- At most 10 MB each, unless another size is set, between 1 and 50 MB. The form's hint shows the limit.
+- Files can't be empty.
+
+You can attach:
+
+- Images: png, jpg or jpeg, gif, webp, heic and heif.
+- PDFs.
+- Text: txt, log, csv, json, xml, yaml or yml, and md.
+- Office and OpenDocument files: docx, xlsx, pptx, odt, ods and odp.
+- Archives: zip, 7z, gz and tgz.
+- Videos, such as screen recordings: mp4 and m4v, mov and webm.
+
+When a file isn't accepted, a message says why:
+
+| Message                                                                                                                | What to do                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| "setup.exe can’t be attached. Attach images, PDFs, text, Office or OpenDocument files, archives or screen recordings." | Pick a file of an allowed type.                |
+| "recording.mov is too large: attach files of at most 10 MB."                                                           | Make it smaller, or split it.                  |
+| "notes.txt is empty."                                                                                                  | Check that you chose the right file.           |
+| "Attach at most 10 files to one text."                                                                                 | Send the rest in another reply.                |
+| "payment.log couldn’t be uploaded. Try again."                                                                         | Attach it again.                               |
+| "That file isn't what its name says it is, so it can't be attached."                                                   | Check that the file's name matches what it is. |
+| "You've attached a lot today. Try again tomorrow."                                                                     | Attach the rest tomorrow.                      |
+
+## Previews and the viewer
+
+Under a text, each file is a tile with a preview, its name and its size. The preview is drawn for most images (not HEIC), the first page of a PDF, Office files that carry a thumbnail and a frame of a video; other files show an icon.
+
+<GuideScreenshot
+  light={fileTilesLight}
+  dark={fileTilesDark}
+  alt="A text's file tiles, each with a preview, a name, a size and a Download button."
+/>
+
+Press a tile to open the viewer. It shows the file's name, "1 of 3", **Previous file** and **Next file** (also the left and right arrow keys) and **Download**. Escape closes it.
+
+<GuideScreenshot
+  light={fileViewerLight}
+  dark={fileViewerDark}
+  alt="The viewer showing a file, with its name, 1 of 3, the Previous file and Next file buttons and Download."
+/>
+
+What the viewer shows depends on the type:
+
+- Images: the whole image (a HEIC photo only where your browser can show it).
+- PDFs: the first page, under the note "The first page. Download the PDF to read all of it."
+- Text files: the first 200 KB. When the file goes on, the viewer says "Showing the start of the file. Download it to read all of it."
+- Videos: they play, if your browser can play them.
+- Office and OpenDocument files: the thumbnail they carry, if they have one.
+- Everything else: its icon, with "This file can’t be shown here. Download it to open it."
+
+## Downloading
+
+Press **Download** on a tile or in the viewer. Files always arrive as a download; the page never opens them itself.
+
+## The Files card
+
+A request with files has a card such as "Files (7)" that lists every file on it, five at first; a button such as "Show all 7 files" shows the rest. Each row says where the file was sent: the description, "Your reply" or "Reply by Morgan Manager", and links to that text. You download from the card, but you can't remove anything there.
+
+## Removing a file
+
+Once a text is sent, only the staff can remove its files. Ask them in a reply. A removed file reads "Removed by Morgan Manager", and nobody can bring it back.
+
+## Example
+
+Avery Alpha replies on "Wrong address on invoices" (AD-3) with `invoice-email.png`, a screenshot of the email, and `invoice-2026-1203.pdf`. The tiles under the reply show a preview of each. Avery opens the screenshot in the viewer and moves on to the PDF with the right arrow key. The Files card lists both, after `invoice-2026-1187.pdf` from the description.
+
+## Who can do this
+
+|                                    | Admin | Client | Watcher |
+| ---------------------------------- | ----- | ------ | ------- |
+| See, open and download files       | Yes   | Yes    | Yes     |
+| Attach files                       | Yes   | Yes    | No      |
+| Remove sent files (only the staff) | No    | No     | No      |
+
+## Good to know
+
+- Emails about a request list the names and sizes of its files. They never attach the files or link to them: open the request.
+- Files on internal notes are never visible to you.
+- Files go with the text you attach them to: you can add them as you write, or when you edit the description (whoever wrote it) or one of your own replies.
+
+## Related
+
+- [Raising a request](/using/raising-a-request/)
+- [Writing replies](/using/writing/)
+- [Following a request](/using/following-a-request/)
+- [Attachment settings for the staff](/settings/attachments/)

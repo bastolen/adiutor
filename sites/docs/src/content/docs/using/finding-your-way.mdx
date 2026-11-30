@@ -1,0 +1,113 @@
+---
+title: 'Finding your way'
+description: "The menu, the dashboard, your company's pages, and your company's requests as a list or a board."
+sidebar:
+  order: 2
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import dashboardDark from '../../../assets/screens/using/dashboard-dark.png';
+import dashboardLight from '../../../assets/screens/using/dashboard-light.png';
+import companyListDark from '../../../assets/screens/using/company-list-dark.png';
+import companyListLight from '../../../assets/screens/using/company-list-light.png';
+
+This page is for everyone at a company: Admins, Clients and Watchers. It shows where things are, from the menu and the dashboard to your company's list and board of requests.
+
+## The menu
+
+The menu has two places: **Dashboard** and **Requests**. The logo at the top also takes you to the dashboard.
+
+At the bottom is the account menu with your name and email. It holds **Account settings**, a **Theme** row (**System**, **Light** or **Dark**) and **Sign out**. If the staff Admins have locked the app to one mode, the **Theme** row isn't there.
+
+On a narrow screen, such as a phone, the menu sits behind **Open menu** in the top bar. It opens as a sheet with the same places.
+
+## The dashboard
+
+The dashboard greets you with **Welcome**, followed by your first name. Below it you'll find:
+
+- A **Protect your account** card, until you dismiss it or add a passkey or two-step verification. It suggests adding one, with a **Set up** button. See [Account security](/using/account-security/).
+- A **Requests** tile that opens the list of requests you can see.
+- A **Your company** card, or **Your companies** if you belong to more than one. It shows each company with its name and your role there. Open one to see its requests.
+
+<GuideScreenshot
+  light={dashboardLight}
+  dark={dashboardDark}
+  alt="Avery Alpha's dashboard: a welcome, the Requests tile, and the Your company card with Adiutor Alpha and the Admin badge."
+/>
+
+:::note
+There is no company switcher. If you belong to more than one company, the **Your companies** card is the way between them.
+:::
+
+## A company's page
+
+A company's page shows its name and your role there, and a **New request** button if you're an Admin or a Client. Admins get two tabs: **Requests** and **Members** (see [Your company](/using/your-company/)). Clients and Watchers see just the list of requests, without tabs.
+
+## The list of requests
+
+**Requests** in the menu lists the requests of every company you belong to. A company's page lists only its own.
+
+<GuideScreenshot
+  light={companyListLight}
+  dark={companyListDark}
+  alt="Adiutor Alpha's request list as Avery sees it: the status links, the search field, the Type filter, Sort, and rows with a status and last activity."
+/>
+
+Above the list are four links that decide which requests show:
+
+- **Active** (the one you start on): requests that aren't finished.
+- **Waiting**: requests waiting for you or your company, for a reply or an approval.
+- **Closed**: requests that are done or cancelled.
+- **All**: everything.
+
+To narrow the list down:
+
+- The search box ("Title or number") looks at the title or the number, such as AD-3.
+- **Type** shows one kind of request. With more than one company you also get a **Company** filter.
+- The sort menu puts the list in order of **Last activity** (the default) or **Raised**, either way round. On a wider screen its button shows the current order, such as "Last activity, most recent first"; on a narrow one it says **Sort**.
+
+Each row shows the request's title, its number and type (and its company, when you belong to more than one), its status, and when something last happened. Statuses are written in your words: a request waiting for your reply says **Waiting for your reply**, and one waiting for your approval says **Waiting for your approval**. Watchers see **Waiting for your company** and **Waiting for your company’s approval** instead.
+
+When there's nothing to show, the list says why. **No active requests** means everything is done; **No requests yet** means nothing was raised; **No matching requests** means your search or filters found nothing.
+
+## The board
+
+The **List** and **Board** toggle switches between the list and a board. The board shows each request as a card in a column for its status: **Open**, **To do**, **In progress**, **Waiting** and **Closed**. **Waiting** holds two lanes, one for requests waiting for your reply and one for those waiting for your approval, and **Closed** holds **Done** above **Cancelled**. A card has its number, type, title, who's assigned and when something last happened, and **Reopened** when it was reopened.
+
+When the window is too narrow for all five columns, the lanes scroll sideways, and the buttons after **Jump to a lane** take you to one. On a phone the columns are stacked instead, each folding away from its heading.
+
+**Cards per lane** sets how many cards an open lane shows: 25, 50 or 100. **Done** and **Cancelled** each show their latest five. A lane with more ends in a link, such as "See all 132", that opens the list.
+
+Admins and Clients can move a card:
+
+1. Open the card's **Move** menu.
+2. Choose where it goes. A request that's still being worked on can go to **Done** or **Cancelled**. A closed one can go back to **Open**.
+3. For **Done** and **Cancelled**, confirm. Everyone on the request is told, and it can be reopened later.
+
+On a tablet or larger you can drag the card instead. Watchers have no **Move** menu. A request waiting for your approval can't go to **Done** from the board: approve or deny its solution on the request. You can still cancel it. The staff alone can move a request to the other lanes.
+
+## Example
+
+Avery Alpha, an Admin at Adiutor Alpha, signs in and lands on the dashboard. They open **Adiutor Alpha** from the **Your company** card, then select **Waiting**. "Update the opening hours on the website" is there, waiting for their reply. They select **Active** again, search for "invoices" and find "Wrong address on invoices" (AD-3).
+
+## Who can do this
+
+|                                   | Admin | Client | Watcher |
+| --------------------------------- | ----- | ------ | ------- |
+| See the dashboard, list and board | Yes   | Yes    | Yes     |
+| Search, filter and sort           | Yes   | Yes    | Yes     |
+| **New request**                   | Yes   | Yes    | No      |
+| Move cards on the board           | Yes   | Yes    | No      |
+| **Members** tab                   | Yes   | No     | No      |
+
+## Good to know
+
+- Your list holds only requests from your own companies. A company that has been deactivated, and its requests, are no longer there for you.
+- A search looks only within the status link you chose: select **All** to search every request.
+
+## Related
+
+- [Raising a request](/using/raising-a-request/)
+- [Following a request](/using/following-a-request/)
+- [Your company](/using/your-company/)
+- [Concepts](/concepts/)

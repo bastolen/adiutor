@@ -1,0 +1,82 @@
+---
+title: 'Your account'
+description: 'Your profile, language and time zone, the emails you get, light or dark mode, your signed-in devices and recent activity, and deactivating your account.'
+sidebar:
+  order: 9
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import preferencesDark from '../../../assets/screens/using/preferences-dark.png';
+import preferencesLight from '../../../assets/screens/using/preferences-light.png';
+
+This page is for everyone at a company. Open **Account settings** from the account menu for your profile, preferences, sign-in methods and activity. It has four tabs: **Profile**, **Preferences**, **Security** and **Activity**. The **Security** tab has its own page, [Account security](/using/account-security/).
+
+## Profile
+
+The **Profile** tab shows:
+
+- **Sign-in security.** A badge says **Protected** or **Password only**, with **Manage** or **Set up** to take you to the **Security** tab.
+- **Email.** Your address and whether it's **Verified** or **Not verified**. If it isn't, press **Send verification email** and open the link in it, which works for 1 hour. Your address can't be changed (see [A new email address](#a-new-email-address)).
+- **Name.** How you're shown to others. Change it and press **Save name**.
+- **Picture.** Your picture comes from a GitHub or Google account you connected, and the app stores no files for it. Choose **Show** a provider's picture or **Initials** and press **Save picture**. Without a connected account, it says to connect one on the **Security** tab.
+
+### A new email address
+
+Nobody can change an email address, not you and not the staff. If you need another one:
+
+- Ask your company's Admin to invite the new address (each company's Admin, if you're in several). If you're the only Admin, invite it yourself and make it an Admin.
+- That makes a new account, without your sign-in methods, settings or subscriptions. Your earlier requests stay as they are.
+- Then ask the staff to deactivate or delete the old account, or deactivate it yourself.
+
+## Preferences
+
+<GuideScreenshot
+  light={preferencesLight}
+  dark={preferencesDark}
+  alt="The Preferences tab: Language, Time zone and Emails about requests."
+/>
+
+- **Language.** It appears when more than one language is on. The pages you see and the emails you get use it. **Default** follows the staff's default language; the other choices are the languages that are on, for example **English (US)**, **Nederlands** and **Español**. Press **Save language**; the page reloads. If you chose a language that has since been turned off, you get the default language until it comes back.
+- **Time zone.** Times show in this zone on every device and in your emails. Pick one from the list, or press **Use this browser’s zone**, and press **Save time zone**. On your first visit, the app saves the browser's zone for you.
+- **Emails about requests.** A badge says **On** or **Off**. **Turn off** stops every email about requests. Unsubscribing from one request stops only that request's emails. Emails about security still reach you.
+
+## Light and dark mode
+
+Open the account menu and choose **Theme**: **System**, **Light** or **Dark**. On the signed-out pages, a button in the corner does the same, together with the language. The choice stays in this browser. Emails are always light. When the staff Admins lock the app to one mode, the choice disappears and every page uses that mode.
+
+## Activity
+
+The **Activity** tab shows where you're signed in and what happened to your account.
+
+**Signed-in devices** lists each device with its **Device**, **IP address** and when you **Signed in**. Badges mark **This device**, **MFA Verified** for a sign-in that passed the second step, and **Email link** for a sign-in from a link in an email about a request. Press **Sign out** on another device's row to end that session; for this device, use **Sign out** in the account menu. **Sign out other devices** asks "Sign out on all other devices?" and ends the rest. Signing a device out also forgets your trusted devices and ends the links in your emails about requests.
+
+**Recent activity** shows your last 20 events, newest first: sign-ins, changes to your account and changes to your role, and when a staff member signed in as you. The device and IP address are shown only for things you did yourself. If you don't recognise something, change your password and sign out your other devices. **Review security** takes you to the **Security** tab.
+
+## Deactivating your account
+
+You can deactivate your own account on the **Security** tab, with **Deactivate** (see [Account security](/using/account-security/#deactivating-your-account)). You can't delete it; only staff Admins can. A deactivated account can't sign in until a staff Admin reactivates it.
+
+## Example
+
+Avery Alpha works in Amsterdam, so on **Preferences** they pick the time zone Amsterdam and the language **Nederlands**. A week later they find an unfamiliar device on **Activity**, press **Sign out** on that row, and change their password on the **Security** tab.
+
+## Who can do this
+
+|                                                       | Admin                                       | Client | Watcher |
+| ----------------------------------------------------- | ------------------------------------------- | ------ | ------- |
+| Change your own name, picture, language and time zone | Yes                                         | Yes    | Yes     |
+| Choose light or dark mode                             | Yes                                         | Yes    | Yes     |
+| See and sign out your devices                         | Yes                                         | Yes    | Yes     |
+| Deactivate your account                               | Yes, unless you're the company's only Admin | Yes    | Yes     |
+
+## Good to know
+
+- Your colleagues see your name and picture; only your company's Admins and the staff see your email address. Requests show people by name only.
+- Turning off emails about requests doesn't unsubscribe you from any request; you can still see them in the app.
+- Times are stored in UTC and shown in your zone, without the zone's name. Emails name the zone.
+
+## Related
+
+- [Signing in](/using/signing-in/)
+- [Account security](/using/account-security/)
+- [Following a request](/using/following-a-request/)

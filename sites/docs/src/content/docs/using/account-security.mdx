@@ -1,0 +1,111 @@
+---
+title: 'Account security'
+description: 'Passkeys, two-step verification with an authenticator app or email codes, connected accounts, your password, sign-ins by staff and the security emails.'
+sidebar:
+  order: 10
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import securityDark from '../../../assets/screens/using/security-dark.png';
+import securityLight from '../../../assets/screens/using/security-light.png';
+
+This page is for everyone at a company. It explains the **Security** tab of your account: how to protect it, and what Admins have to do. Your devices and recent activity are on the **Activity** tab, covered in [Your account](/using/your-account/#activity).
+
+<GuideScreenshot
+  light={securityLight}
+  dark={securityDark}
+  alt="The Security tab: the Passkeys, Two-step verification, Password and Sign-ins by staff cards."
+/>
+
+If your account has no passkey and no two-step verification, the tab recommends adding one, "so a stolen password isn't enough".
+
+## Passkeys
+
+A passkey signs you in with your device's unlock (a fingerprint, a face or a PIN), and it skips the second step.
+
+<Steps>
+
+1. On **Passkeys**, press **Add passkey**.
+2. Give it a **Name**, for example "Work laptop", so you can tell your passkeys apart.
+3. Press **Create passkey** and follow your browser's prompt.
+
+</Steps>
+
+Each passkey says whether it's **Synced across your devices** or **On this device only**. You can **Rename** or **Remove** one. Add more than one, so losing a device doesn't lock you out.
+
+## Two-step verification
+
+Two-step verification asks for a code after your password. A badge shows **On** or **Off**.
+
+- **Use an authenticator app.** An app like 1Password, Google Authenticator or Microsoft Authenticator. Scan the QR code (or enter the key it shows), type the 6-digit code and press **Turn on**. Then save your **backup codes**: press **Copy codes** or **Download**, then **I've saved these codes**. Each backup code works once. Later you can ask for **New backup codes**.
+- **Use email codes.** Press **Send a code to check it works**, then **Turn on**. Email codes aren't offered to Admins of a company, and they stop working once you set up an app.
+
+**Turn off** switches it off after a confirmation. The dialogs ask for your **Current password** when you have one.
+
+## Connected accounts
+
+When the staff have set up GitHub or Google, **Connected accounts** lets you press **Connect** a provider or **Disconnect** it. Their picture can then be your picture. If you sign in with GitHub or Google and the provider has the same verified email address as your account, it's connected automatically, and you get a notice and an email about it. If your account already had a second step, such an account shows **Confirm**, and doesn't count as a second step until you confirm it. Only GitHub can count as strong verification, and only when your GitHub account has two-factor authentication; Google never counts.
+
+## Password
+
+Press **Change password**, enter your **Current password**, a **New password** of at least 12 characters, and repeat it. Changing it signs you out on your other devices. If you sign in without a password, the card says **Set password** instead.
+
+## Sign-ins by staff
+
+The staff can sign in as you to help with your requests, for up to 30 minutes, and only to work on requests. You get an email each time, and your **Recent activity** shows it. This is **On** by default; press **Turn off** if you don't want it, and **Turn on** to allow it again.
+
+## Confirm it's you
+
+When your account has a second step, changing how you sign in needs a confirmation from the last 15 minutes. That covers passkeys (adding and removing, not renaming), connected accounts, two-step verification, backup codes, a first password and deactivating. Press the button and the app sends you to **Confirm it's you**. Use **Confirm with a passkey**, **Confirm with GitHub** (only offered while you have no passkey or authenticator app), or enter a **Code** and press **Confirm**; with email codes, **Email me a code** sends you one. You come back to the same card. Without a second step, you need to have signed in within the last hour; otherwise the app asks you to sign out and in again.
+
+## Who must use two-step verification
+
+Admins of an active company must have a strong second step. These count:
+
+- a passkey;
+- an authenticator app;
+- no password, and only GitHub accounts connected, each with two-factor authentication on (while GitHub sign-in is set up here).
+
+Email codes and trusted devices don't count. Until then, every page except your account pages sends you to the **Security** tab, which says "Your role requires MFA".
+
+When you become an Admin, your sessions that didn't use one of these end, so you sign in again and set it up. The browser you accept an emailed invitation in stays signed in.
+
+Clients and Watchers don't have to, but the dashboard card **Protect your account** suggests it, and email codes count for them.
+
+:::caution
+If you're locked out, for example you lost your phone and your backup codes, ask the staff to reset your two-step verification. A staff Admin can do that. It signs you out everywhere, disconnects GitHub and Google, can remove your passkeys too, and sends you an email. Then you sign in and set it up again.
+:::
+
+## Deactivating your account
+
+Press **Deactivate**, enter your **Current password** if you have one, and press **Deactivate my account**, after confirming it's you. If you're the only Admin of a company, the app asks you to make someone else an Admin first. You can't delete your account yourself.
+
+## The security emails
+
+The app emails you when your password, two-step verification, passkeys or connected accounts change, when your role changes or you're removed from a company, when a staff member signs in as you, and when sign-in is paused after too many wrong attempts. They usually arrive within a few minutes of the change. Press **Review your security settings** if it wasn't you. The device and IP address show only for changes you made yourself.
+
+## Example
+
+Avery Alpha is an Admin at Adiutor Alpha, so their account needs a strong second step. They add a passkey named "Work laptop", set up an authenticator app and save the backup codes. A week later they add a second passkey: since their last confirmation is more than 15 minutes old, the app first asks them to **Confirm it's you**.
+
+## Who can do this
+
+|                                        | Admin                                                     | Client | Watcher |
+| -------------------------------------- | --------------------------------------------------------- | ------ | ------- |
+| Passkeys, password, connected accounts | Yes                                                       | Yes    | Yes     |
+| Authenticator app                      | Yes (required unless you have another strong second step) | Yes    | Yes     |
+| Email codes as two-step verification   | No                                                        | Yes    | Yes     |
+| Turn off sign-ins by staff             | Yes                                                       | Yes    | Yes     |
+
+## Good to know
+
+- Nobody else sees your device or IP address, except staff Admins and Managers: in the audit log and, for staff Admins, in your list of signed-in devices.
+- Renaming a passkey needs no confirmation.
+- A session that began with an email link from a request never counts as a confirmation.
+
+## Related
+
+- [Signing in](/using/signing-in/)
+- [Your account](/using/your-account/)
+- [How Adiutor protects your data](/reference/security/)

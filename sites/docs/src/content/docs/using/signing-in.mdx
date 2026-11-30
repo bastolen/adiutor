@@ -1,0 +1,165 @@
+---
+title: 'Signing in'
+description: 'Signing in with a passkey, a password, an email link or a GitHub or Google account, the second step, and joining a company by invitation or invite link.'
+sidebar:
+  order: 1
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import secondStepDark from '../../../assets/screens/using/second-step-dark.png';
+import secondStepLight from '../../../assets/screens/using/second-step-light.png';
+import signInDark from '../../../assets/screens/using/sign-in-dark.png';
+import signInLight from '../../../assets/screens/using/sign-in-light.png';
+
+This page is for everyone at a company. It covers the ways to sign in, the second step some accounts need, joining a company, and what to do when signing in doesn't work.
+
+## The sign-in page
+
+The sign-in page offers every way of signing in that's set up here; use the one your account has. The heading says **Sign in to** followed by the staff's name.
+
+<GuideScreenshot
+  light={signInLight}
+  dark={signInDark}
+  alt="The sign-in page: a passkey button, then the email and password fields, Sign in, and the link to sign in with an email link instead."
+/>
+
+The methods:
+
+- **Sign in with a passkey.** Press the button and follow your browser's prompt. Passkeys also show up in the suggestions of the **Email** field. A passkey skips the second step.
+- **Email and password.** Fill in **Email** and **Password** and press **Sign in**.
+- **An email link.** Press **Sign in with an email link instead**, enter your address and press **Email me a sign-in link**. Press **Sign in with a password instead** to go back.
+- **Continue with GitHub** or **Continue with Google.** These buttons appear only when the staff have set the provider up. Your account must already be connected to it, or the GitHub or Google account must have the same email address, verified there.
+
+The page shows a **Last used** badge on the method you used last in this browser. The browser remembers it, even after you sign out.
+
+If you're already signed in, the page sends you on. When you sign in, other tabs of the same browser load afresh, so they show you and not the previous person.
+
+## Signing in with an email link
+
+<Steps>
+
+1. On the sign-in page, press **Sign in with an email link instead**.
+2. Enter your email address and press **Email me a sign-in link**.
+3. Open the email "Your sign-in link for" the staff's name and press **Sign in**.
+4. The page **Continue signing in** names the account: check it and press **Continue signing in**.
+
+</Steps>
+
+The page says "If alpha.admin@adiutor.dev has an account, a sign-in link is on its way. Check your inbox.", whether or not the account exists. The link works once and for 5 minutes. The extra page in step 4 is there so mail scanners that open links can't use it up for you.
+
+If someone else is signed in in this browser, the page tells you that continuing switches the browser to your account. If the link is dead, press **Go to sign in** and ask for a new one.
+
+An email link proves no second step. If your account has a passkey or two-step verification, the app then asks you to **Confirm it's you** before you can go on (see [Account security](/using/account-security/)).
+
+## The second step
+
+If your account has two-step verification, signing in with a password is followed by a page called **Confirm it's you**. After an email link, or a GitHub or Google sign-in that can't prove two-factor authentication, an account with a second step confirms it on a page with the same name.
+
+<GuideScreenshot
+  light={secondStepLight}
+  dark={secondStepDark}
+  alt="The second step for an authenticator app: a Code field, the Trust this device checkbox and the Verify and sign in button."
+/>
+
+<Steps>
+
+1. Enter the 6-digit code from your authenticator app in **Code**.
+2. Press **Verify and sign in**.
+
+</Steps>
+
+- **Backup code.** Lost your phone? Press **Use a backup code** and enter one of the codes you saved when you set up the app. Each works once. Press **Use a code instead** to go back.
+- **Email codes.** If your account uses email codes instead of an app, the page sends a code to your address when it opens. It expires after 5 minutes. **Send a new code** counts down and works after two and a half minutes. Once you set up an authenticator app, email codes are no longer accepted.
+- **Trust this device.** The checkbox **Trust this device (until 30 days after your last password sign-in here)** skips this step the next time you sign in on this browser. Don't use it on a shared computer. The app forgets trusted devices when you sign out, sign out your devices, change or reset your password, turn two-step verification off, or when someone else signs in on that browser.
+- **Too many wrong codes.** With an authenticator app, after ten wrong codes in a row, code sign-in pauses for 15 minutes, and you get an email about it.
+
+:::caution
+If you're an Admin of a company, a trusted device and an email code don't count. You go to **Confirm it's you** anyway, and you need a passkey or an authenticator app. See [Account security](/using/account-security/#who-must-use-two-step-verification).
+:::
+
+## Forgot your password
+
+<Steps>
+
+1. On the sign-in page, press **Forgot password?**.
+2. Enter your email address and press **Send reset link**.
+3. Open the email "Reset your password for" the staff's name and press **Choose a new password**. The link works for 1 hour.
+4. Enter a **New password** of at least 12 characters, repeat it in **Confirm new password** and press **Save password**.
+
+</Steps>
+
+The page always says "If alpha.admin@adiutor.dev has an account, a reset link is on its way. Check your inbox.", so it never shows whether an address has an account. When you save a new password, you're signed out on all devices. After ten wrong passwords, password sign-in for your address pauses for up to 15 minutes. You can still sign in with an email link or a passkey meanwhile; resetting your password lifts the pause.
+
+## Accepting an invitation
+
+An invitation email says who invited you to join your company. Its link works once and expires after 7 days. Two days before it expires, you get one reminder with a new link.
+
+<Steps>
+
+1. Press **Accept invitation** in the email.
+2. On **Join** your company, if you don't have an account, fill in **Your name** and **Password** (at least 12 characters) and press **Create account and join**.
+3. If you already have an account, press **Sign in to accept** and sign in. If you're already signed in with the address the invitation is for, press **Accept invitation**.
+
+</Steps>
+
+If you're signed in with a different account, the page says the invitation is for a different account. Sign out and open the link again. If you're signed in and your current role already requires two-step verification you haven't set up, the page asks you to add a passkey or set up an authenticator app first; the link still works afterwards. If the role you're invited to requires it, you join first and the app then asks you to set it up.
+
+## Joining with an invite link
+
+An Admin of your company can give you an invite link, which works once.
+
+<Steps>
+
+1. Open the link, enter your **Email** and press **Continue**. The page then tells you to check your inbox.
+2. Open the email "Confirm your email to join Adiutor Alpha" (with your company's name) and press its button, "Join Adiutor Alpha".
+3. Carry on as for an invitation.
+
+</Steps>
+
+If you're already signed in, the link's page has a **Join** button instead, and you join with the address you're signed in with. When the new role requires two-step verification, joining signs you out: sign in again and set it up.
+
+Ask your Admin for a new link when one is used up or has expired.
+
+## Links in emails about requests
+
+Emails about your requests have buttons and links that sign you in, so you land on the request without a password. They work for 14 days, which is why the email says not to forward it. Anyone with the email can open the request as you.
+
+- A click opens the request and signs you in. When someone else is signed in in this browser, a page called **Open** with the request's number comes first: press **Continue to** that number. In Safari and on an iPhone or iPad you may see that page for a moment before it goes on by itself.
+- That sign-in never counts as a confirmation. Changing sign-in methods asks for the second step, or, without one, asks you to sign out and in again.
+- The links stop early when you sign out your other devices (or one of them) on the Activity tab, when a staff Admin signs you out everywhere, when you change or reset your password or turn two-step verification off, when your account is deactivated, and when you can no longer read the request.
+- In **Signed-in devices** on the Activity tab, such a session is marked **Email link** (see [Your account](/using/your-account/#activity)).
+
+## Deactivated accounts and companies
+
+If your account is deactivated, you can't sign in: the page says "This account is deactivated. Contact an administrator." If your company is deactivated, its pages and requests show "Page not found" and it drops off your list of companies. Ask the staff.
+
+## When signing in fails
+
+If something goes wrong during sign-in, for example with GitHub or Google, you land on **Signing in didn't work**. Press **Sign in again**, or **Go back**. If it keeps happening, press **Copy reference** and send the reference to the staff.
+
+## Example
+
+Avery Alpha, an Admin at Adiutor Alpha, has a passkey on their work laptop: they press **Sign in with a passkey** and are in. On a phone without a passkey, they enter their email and password instead. Their account has an authenticator app, so the next page asks for a **Code**. They enter it and leave the checkbox to trust the device empty: the phone is shared, and as an Admin a trusted device wouldn't spare them the second step anyway.
+
+Wren Watcher forgets their password. They press **Forgot password?**, follow the link in the email and save a new password. Every device they were signed in on is signed out, so they sign in again.
+
+## Who can do this
+
+|                                          | Admin | Client                            | Watcher                           |
+| ---------------------------------------- | ----- | --------------------------------- | --------------------------------- |
+| Sign in with any method the account has  | Yes   | Yes                               | Yes                               |
+| Skip the second step on a trusted device | No    | Yes                               | Yes                               |
+| Use email codes as the second step       | No    | Yes, without an authenticator app | Yes, without an authenticator app |
+| Create an invite link                    | Yes   | No                                | No                                |
+
+## Good to know
+
+- The sign-in page never says whether an address has an account.
+- Your language and theme choice are kept in the browser and stay when you sign out. Signing out removes the app's other cookies and its cached pages.
+
+## Related
+
+- [Your account](/using/your-account/)
+- [Account security](/using/account-security/)
+- [Your company](/using/your-company/)
