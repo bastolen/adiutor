@@ -74,7 +74,7 @@ A webhook hears of the events it chose, for the request types it covers, whoever
 Under the events, the dialog warns: "Every webhook gets the internal requests, and the webhooks that choose them get internal notes and priorities. All three are only for the staff: send them only to a place that the staff alone read."
 :::
 
-Internal requests (the staff's own, without a company) go to every webhook like any other request: its request types and events still apply, and the request has no company. Internal notes go only to webhooks that choose **Internal notes**, and changes of priority only to webhooks that choose **Title, type and priority**. A Signed JSON delivery always names the request's current priority, though, whatever events the webhook chose.
+Internal requests (the staff's own, without a company) go to every webhook like any other request: its request types and events still apply, and the request has no company. Internal notes go only to webhooks that choose **Internal notes**, and priorities only to webhooks that choose **Title, type and priority**: both the changes of priority and, in a Signed JSON delivery, the request's current priority.
 
 ## The signing secret
 
@@ -141,7 +141,7 @@ To turn it on again, fix the receiver, check it with **Send a test**, then press
 
 ## What a Signed JSON delivery holds
 
-A delivery of the type `request.updated` holds the request (its number, reference, title, status, type, priority, company and link) and the events since the last delivery, in order. People appear by name and side only (the company or the staff). An internal request has no company. The fields are listed on [Webhook events](/reference/webhook-events/).
+A delivery of the type `request.updated` holds the request (its number, reference, title, status, type, company and link, and its priority for webhooks that choose **Title, type and priority**) and the events since the last delivery, in order. People appear by name and side only (the company or the staff). An internal request has no company. The fields are listed on [Webhook events](/reference/webhook-events/).
 
 What never goes out: email addresses, user IDs, sign-in links, and who was signed in as whom.
 
