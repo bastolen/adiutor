@@ -81,6 +81,10 @@ export function screenshotsEnvironment(): Record<string, string> {
     // Files go where the seed puts the docs flavour's (`.local/attachments-docs`), even if .env
     // chooses a storage for the development data.
     ATTACHMENTS_STORAGE: '',
+    // The Mail server card shows the form a staff Admin fills in, whatever mail server .env
+    // chooses; every email still goes to the outbox, which comes first.
+    SMTP_URL: '',
+    EMAIL_FROM: '',
     // The pictures show no sign-in buttons for providers, whatever .env configures.
     GITHUB_CLIENT_ID: '',
     GITHUB_CLIENT_SECRET: '',

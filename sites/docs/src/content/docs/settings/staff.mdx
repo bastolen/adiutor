@@ -1,0 +1,149 @@
+---
+title: 'Staff'
+description: 'The staff and their roles, inviting staff members, and stepping down or leaving.'
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import staffInviteDark from '../../../assets/screens/settings/staff-invite-dark.png';
+import staffInviteLight from '../../../assets/screens/settings/staff-invite-light.png';
+import staffPeopleDark from '../../../assets/screens/settings/staff-people-dark.png';
+import staffPeopleLight from '../../../assets/screens/settings/staff-people-light.png';
+
+This page is for staff Admins. It covers the **Staff** tab of **Settings**: the people with staff access and their roles, and the invitations and invite links that bring in new staff. The tab has four cards: **People**, **Invite by email**, **Open invitations** and **Invite links**.
+
+<GuideScreenshot
+  light={staffPeopleLight}
+  dark={staffPeopleDark}
+  alt="The People card listing the seven staff with their roles and activity, Leave on Alex Admin's own row and Remove on the others."
+/>
+
+## The four staff roles
+
+| Role        | What it is for                         | Assigned to requests | Can sign in as a user |
+| ----------- | -------------------------------------- | -------------------- | --------------------- |
+| **Admin**   | Manages staff, companies and settings. | Yes                  | Yes                   |
+| **Manager** | Manages companies and their people.    | Yes                  | Yes                   |
+| **Finance** | Views all companies.                   | No                   | No                    |
+| **Support** | Works on requests.                     | Yes                  | Yes                   |
+
+The full list of what each role may do is in [Roles and permissions](/reference/roles-and-permissions/).
+
+## People
+
+The **People** card says how many people have staff access ("7 people have staff access."). The sort menu orders the table by name, email, last active or joined. Each row shows the person's name (a link to their page, see [Users](/staff/users/)), their email, a **You** badge on your own row, a **Deactivated** badge for someone whose account is deactivated, their **Role** and their activity: when they were last active (such as "3 days ago") and "Joined …". On narrower screens the role and activity move under the name.
+
+### Changing a role
+
+Use the **Role** select on a person's row: **Admin**, **Manager**, **Finance** or **Support**. Choosing a new role saves straight away, and a toast says "Staff role saved."
+
+- **Raising a role needs a confirmation.** Making someone staff or giving them a higher role needs a confirmation with your second step from the last 15 minutes. If yours is older, the select sends you to the **Confirm it's you** page, and nothing is saved until you come back and pick the role again. Lowering a role (yours or someone else's), removing someone, and moving between Finance and Support need no confirmation.
+- **Nobody raises their own role.** "You can't give yourself a higher staff role." You may only step down.
+- **Stepping down.** Pick another role on your own row and a dialog asks "Step down to Manager?" It explains you can't raise your own role again: another staff Admin would have to, and only staff Admins manage the staff, so you go to the dashboard. Press **Step down** to confirm or **Cancel** to put the select back. The dashboard then says "You stepped down from staff Admin. Another staff Admin can give you the role back."
+- **Becoming a Manager or an Admin.** Admins and Managers must use a strong second step: a passkey, an authenticator app, or no password and only GitHub accounts connected, each with two-factor authentication on. Email codes don't count. When someone's role changes to Manager or Admin, their sessions without a strong second step end, and until they have one, every page sends them to their account's **Security** tab. See [Account security](/using/account-security/).
+
+When someone's role changes, what they can no longer do goes with it. Moving to Finance takes them off the requests they were assigned to. They are also unsubscribed from requests they can no longer read. If they can no longer manage the staff, the invitations and invite links they sent for the staff are revoked (see [below](#when-someone-loses-the-right-to-invite)).
+
+### Leave
+
+On your own row, press **Leave**. The dialog "Leave the staff?" says you lose staff access straight away, and only another staff Admin can give it back; your account and company memberships stay. Press **Leave the staff** to confirm. You land on the dashboard, which says "You’re no longer on the staff. Your account stays, and a staff Admin can invite you again."
+
+### Remove
+
+On someone else's row, press **Remove**. The dialog "Remove Morgan Manager from staff?" says they lose staff access, their account stays (with any company memberships), and you can invite them again later. Press **Remove from staff**. A toast says "Morgan Manager was removed from staff." Any open staff invitations to their address are revoked, so they can't come back through an old one.
+
+### The last staff Admin
+
+There must always be at least one active staff Admin. Leaving, being removed or stepping down is refused with "There must always be at least one staff Admin. Make someone else an Admin first." when you are the only one. Deactivating the only staff Admin on the Users pages is refused too.
+
+## Inviting staff
+
+<GuideScreenshot
+  light={staffInviteLight}
+  dark={staffInviteDark}
+  alt="The Invite by email card with Email addresses, Role, Email language and Send invitations, and the Open invitations card with the invitation to newstaff@adiutor.dev as Support."
+/>
+
+An invitation or invite link on this tab always gives a staff role. How they work from the invitee's side is on [Invitations](/staff/invitations/). Someone who already has an account can also be made staff from their page, with **Make staff** in its **Staff access** card (see [Users](/staff/users/)).
+
+### Invite by email
+
+"They'll get an email with a link to join as staff. The link works once and expires in 7 days."
+
+<Steps>
+
+1. In **Email addresses**, type one address per line, or separated by commas, up to 20.
+2. Pick the **Role**. It starts on Support.
+3. Pick the **Email language**: the invitation and its reminder are sent in this language. It starts on your own language, and isn't shown when only one language is offered.
+4. Press **Send invitations**. If you haven't confirmed it's you in the last 15 minutes, the button is replaced by "Giving this role needs you to confirm it’s you first (at most once every 15 minutes)." and a **Confirm it's you** button; after confirming you come back to the same card.
+
+</Steps>
+
+One address gives a toast such as "Invitation sent to newstaff@adiutor.dev." Several addresses give a summary ("Sent 3 invitations.") and a line for each address that wasn't sent. As staff you see the real result for every address, including "They already have an account." and "… is already a member. We've emailed them to let them know." The unsent addresses stay in the box.
+
+Inviting an address that already has an open invitation revokes the old one, so only the newest link works. A reminder is emailed 48 hours before an invitation expires. You can send 30 invitations an hour, and the staff as a whole 60.
+
+### Open invitations
+
+Invitations stay here until they're accepted, with the address, the role, the date it was sent and either "Expires …" or **Expired**. A line "From an invite link" marks an invitation made when someone used an invite link. Sort by email or sent date.
+
+- **Resend** sends a new email with a fresh link; the old link stops working. It needs the same confirmation as a new invitation.
+- **Revoke** asks "Revoke this invitation?", then **Revoke invitation** stops the link.
+
+Expired invitations stay in the list, and you can resend them.
+
+### Invite links
+
+A link is for when you don't have someone's address, or want to hand the invitation over yourself. "Each link works once: the first person to open it enters their email and gets an invitation."
+
+<Steps>
+
+1. Pick a **Role** (it starts on Support) and how long the link is **Valid for**: **1 day**, **7 days** or **30 days**.
+2. Press **Create invite link**. Creating a staff link also needs the recent confirmation.
+3. Press **Copy link** at once. "Link created. Copy it now: for safety it won't be shown again. It works once."
+
+</Steps>
+
+The table shows each link's **Role**, **Status** (**Active**, **Used**, **Expired** or **Revoked**), when it was created and the details ("Expires …", "Used by …"). Press **Revoke** on an active link to stop it: "The link will stop working for anyone who has it."
+
+The person who opens a link enters their email and receives an invitation by email, so they prove the address is theirs. They see the same answer whether or not the address has an account. One network address can use invite links 10 times an hour, and each use counts towards the invitation limits of whoever created the link.
+
+Staff members who are already Finance or Support can't use invite links: if they open one while signed in, or accept the invitation it sent, they're told to ask whoever sent it to invite them by email instead. A link that gives the Finance or Support role works for anyone who isn't on the staff yet.
+
+### When someone loses the right to invite
+
+What someone sent stops working once they can no longer manage what it was for. Each revocation is recorded in the audit log.
+
+- Staff invitations and invite links are revoked when their sender is no longer a staff Admin: they step down, leave or are removed.
+- A company's invitations and invite links stay while their sender still manages that company: as a staff Admin or Manager, or as an Admin of the company. Becoming Finance or Support, or leaving the staff, revokes the rest.
+- Deactivating an account revokes everything it sent.
+
+## Emails
+
+- The person whose role changes gets a security email: "You now have staff access to Adiutor", "Your staff role on Adiutor changed" or "Your staff access to Adiutor was removed".
+- This includes your own changes: stepping down sends you "Your staff role on Adiutor changed", and leaving sends you "Your staff access to Adiutor was removed". The email is the same as when another staff Admin makes the change.
+- When someone becomes a staff Admin (you give the role, or they accept an invitation or use an invite link as Admin, or an Admin's account that kept the role is reactivated), every other active staff Admin gets "Morgan Manager is now a staff Admin on Adiutor", with a button **Open the staff settings**. Whoever made the change doesn't.
+
+## Example
+
+Alex Admin invites newstaff@adiutor.dev as Support. They press **Send invitations**, and since they confirmed with their authenticator app a few minutes ago, the invitation goes straight out and appears under **Open invitations**. An hour later Alex picks Admin in Morgan Manager's **Role** select. Alex's last confirmation is now too old, so the app first sends Alex to **Confirm it's you**; back on the card, Alex picks Admin again. Morgan gets "Your staff role on Adiutor changed", and Gita GitHub, the other staff Admin, gets "Morgan Manager is now a staff Admin on Adiutor".
+
+## Who can do this
+
+Only staff Admins see **Settings** and this tab. Managers, Finance, Support and everyone at a company get the "This page doesn't exist or you don't have access to it." page.
+
+## Good to know
+
+- Every change here is recorded in the audit log, which staff Admins and Managers can read; see [Logs](/staff/logs/).
+- You can make 30 role changes an hour.
+- Changing someone's role, removing them or deactivating their account doesn't delete the account. Deactivating, deleting and signing in as someone are on [Users](/staff/users/) and [Signing in as a user](/staff/signing-in-as-a-user/).
+- A deactivated staff member keeps their role; reactivating an account that kept the Admin role counts as becoming an Admin.
+
+## Related
+
+- [Roles and permissions](/reference/roles-and-permissions/)
+- [Invitations](/staff/invitations/)
+- [Users](/staff/users/)
+- [Account security](/using/account-security/)
