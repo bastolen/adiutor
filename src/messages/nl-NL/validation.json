@@ -87,6 +87,30 @@
     },
     "requestPriority": "Kies een prioriteit.",
     "requestStatus": "Kies een status.",
+    "slaName": {
+      "empty": "Vul een naam in voor de SLA.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van de SLA.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de naam van de SLA.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de naam van de SLA.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van de SLA.",
+      "webAddress": "Haal webadressen uit de naam van de SLA."
+    },
+    "slaCounting": "Kies hoe de tijden worden geteld.",
+    "slaClosedDayName": {
+      "empty": "Vul een naam in voor de sluitingsdag, bijvoorbeeld Eerste kerstdag.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van de sluitingsdag.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de naam van de sluitingsdag.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de naam van de sluitingsdag.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van de sluitingsdag.",
+      "webAddress": "Haal webadressen uit de naam van de sluitingsdag."
+    },
+    "slaClosedDay": "Vul een datum in die bestaat.",
+    "businessHours": {
+      "opensAt": "Vul een openingstijd in.",
+      "closesAt": "Vul een sluitingstijd in.",
+      "closesBeforeOpens": "Kies een sluitingstijd na de openingstijd.",
+      "noWorkingDays": "Kies minstens één werkdag."
+    },
     "requestPrefix": "Gebruik één tot vijf letters of cijfers voor het voorvoegsel, beginnend met een letter, bijvoorbeeld AD.",
     "locale": "Kies een van de talen.",
     "timeZone": "Kies een van de tijdzones.",

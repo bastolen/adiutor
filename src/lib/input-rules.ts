@@ -53,6 +53,18 @@ export const REQUEST_TYPE_NAME_MAX_LENGTH = 40;
  */
 export const REQUEST_TYPE_DESCRIPTION_MAX_LENGTH = 200;
 
+/** The longest name of an SLA (`slaNameSchema`, and its field's `maxLength`). */
+export const SLA_NAME_MAX_LENGTH = 60;
+
+/**
+ * The most request types one save of an SLA's times may send (`setSlaTimes`):
+ * far more than any list of types, and a bound on the work a crafted form makes.
+ */
+export const SLA_TIMES_MAX_TYPES = 500;
+
+/** The longest name of a closed day (`slaClosedDayNameSchema`, and its field's `maxLength`). */
+export const SLA_CLOSED_DAY_NAME_MAX_LENGTH = 60;
+
 /** The longest URL name (`slugSchema`, `slugify`, and the URL name field's `maxLength`). */
 export const SLUG_MAX_LENGTH = 60;
 

@@ -87,6 +87,30 @@
     },
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
+    "slaName": {
+      "empty": "Escribe un nombre para el SLA.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre del SLA.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre del SLA.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre del SLA.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre del SLA.",
+      "webAddress": "Quita las direcciones web del nombre del SLA."
+    },
+    "slaCounting": "Elige cómo se cuentan los tiempos.",
+    "slaClosedDayName": {
+      "empty": "Escribe un nombre para el día de cierre, p. ej. Navidad.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre del día de cierre.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre del día de cierre.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre del día de cierre.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre del día de cierre.",
+      "webAddress": "Quita las direcciones web del nombre del día de cierre."
+    },
+    "slaClosedDay": "Escribe una fecha que exista.",
+    "businessHours": {
+      "opensAt": "Escribe una hora de apertura.",
+      "closesAt": "Escribe una hora de cierre.",
+      "closesBeforeOpens": "Elige una hora de cierre posterior a la de apertura.",
+      "noWorkingDays": "Elige al menos un día laborable."
+    },
     "requestPrefix": "Usa de una a cinco letras o cifras para el prefijo, empezando por una letra, por ejemplo AD.",
     "locale": "Elige uno de los idiomas.",
     "timeZone": "Elige una de las zonas horarias.",

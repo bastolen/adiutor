@@ -87,6 +87,30 @@
     },
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",
+    "slaName": {
+      "empty": "Enter a name for the SLA.",
+      "tooLong": "Use at most {maximum, number} characters for the SLA’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the SLA’s name.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the SLA’s name.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the SLA’s name.",
+      "webAddress": "Remove web addresses from the SLA’s name."
+    },
+    "slaCounting": "Choose how the times are counted.",
+    "slaClosedDayName": {
+      "empty": "Enter a name for the closed day, e.g. Christmas Day.",
+      "tooLong": "Use at most {maximum, number} characters for the closed day’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the closed day’s name.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the closed day’s name.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the closed day’s name.",
+      "webAddress": "Remove web addresses from the closed day’s name."
+    },
+    "slaClosedDay": "Enter a date that exists.",
+    "businessHours": {
+      "opensAt": "Enter an opening time.",
+      "closesAt": "Enter a closing time.",
+      "closesBeforeOpens": "Choose a closing time after the opening time.",
+      "noWorkingDays": "Choose at least one working day."
+    },
     "requestPrefix": "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD.",
     "locale": "Choose one of the languages.",
     "timeZone": "Choose one of the time zones.",

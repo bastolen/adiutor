@@ -12,12 +12,17 @@ import {
   REQUEST_TEXT_MAX_LENGTH,
   REQUEST_TYPE_NAME_MAX_LENGTH,
   REQUEST_TITLE_MAX_LENGTH,
+  SLA_CLOSED_DAY_NAME_MAX_LENGTH,
+  SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
 } from './input-rules';
 import {
   brandColoursSchema,
+  businessHoursFormSchema,
+  businessHoursSchema,
+  calendarDaySchema,
   CHOOSE_COMPANY_ROLE_MESSAGE,
   CHOOSE_STAFF_ROLE_MESSAGE,
   companyNameSchema,
@@ -42,6 +47,9 @@ import {
   requestTypeNameSchema,
   requestTypeSchema,
   roleSchema,
+  slaClosedDayNameSchema,
+  slaCountingSchema,
+  slaNameSchema,
   slugSchema,
   staffNameSchema,
   staffRoleSchema,
@@ -333,6 +341,8 @@ describe('a name far too long', () => {
     ['staffNameSchema', staffNameSchema, 'validation.staffName.tooLong'],
     ['requestTypeNameSchema', requestTypeNameSchema, 'validation.requestTypeName.tooLong'],
     ['webhookNameSchema', webhookNameSchema, 'validation.webhookName.tooLong'],
+    ['slaNameSchema', slaNameSchema, 'validation.slaName.tooLong'],
+    ['slaClosedDayNameSchema', slaClosedDayNameSchema, 'validation.slaClosedDayName.tooLong'],
     ['webhookUrlSchema', webhookUrlSchema(true), 'validation.webhookUrl.tooLong'],
     ['passkeyNameSchema', passkeyNameSchema, 'validation.passkeyName.tooLong'],
     ['requestTitleSchema', requestTitleSchema, 'validation.requestTitle.tooLong'],
@@ -651,6 +661,27 @@ describe('messages', () => {
     expect(issueFor(roleSchema, 'owner')?.message).toBe('validation.role');
   });
 
+  it('name the SLA and the closed day in their messages', () => {
+    expect(issueFor(slaNameSchema, ' ')?.message).toBe('validation.slaName.empty');
+    expect(issueFor(slaNameSchema, 'a'.repeat(SLA_NAME_MAX_LENGTH + 1))).toMatchObject({
+      message: 'validation.slaName.tooLong',
+      maximum: SLA_NAME_MAX_LENGTH,
+    });
+    expect(issueFor(slaNameSchema, 'Gold at adiutor.dev')?.message).toBe(
+      'validation.slaName.webAddress',
+    );
+    expect(issueFor(slaCountingSchema, 'weekdays')?.message).toBe('validation.slaCounting');
+    expect(issueFor(slaClosedDayNameSchema, '')?.message).toBe('validation.slaClosedDayName.empty');
+    expect(
+      issueFor(slaClosedDayNameSchema, 'a'.repeat(SLA_CLOSED_DAY_NAME_MAX_LENGTH + 1)),
+    ).toMatchObject({
+      message: 'validation.slaClosedDayName.tooLong',
+      maximum: SLA_CLOSED_DAY_NAME_MAX_LENGTH,
+    });
+    expect(issueFor(calendarDaySchema, '2026-02-30')?.message).toBe('validation.slaClosedDay');
+    expect(issueFor(calendarDaySchema, ' 2026-12-25 ')).toBeUndefined();
+  });
+
   it('refuse a URL name that looks like an ID, since the company’s address takes both', () => {
     expect(issueFor(slugSchema, '01900000-0000-7000-8000-000000000000')?.message).toBe(
       'validation.slug.looksLikeId',
@@ -924,5 +955,66 @@ describe('brandColoursSchema', () => {
         .safeParse({ accent: '', accentDark: '#ff80a', tint: 'teal' })
         .error?.issues.map((issue) => issue.message),
     ).toEqual(['validation.brandColour.accentDark', 'validation.brandColour.tint']);
+  });
+});
+
+describe('the business hours', () => {
+  /**
+   * The messages of the issues a value gives.
+   *
+   * @param schema - The schema.
+   * @param value - The value.
+   * @returns Each issue's message.
+   */
+  const messagesOf = (schema: z.ZodType, value: unknown) =>
+    schema.safeParse(value).error?.issues.map(({ message }) => message);
+
+  it('are read from the form: two times and the working days, each once and from Monday on', () => {
+    expect(
+      businessHoursFormSchema.parse({
+        opensAt: '08:30',
+        closesAt: '17:00',
+        workingDays: ['5', '1', '3', '1'],
+      }),
+    ).toEqual({ opensAt: 510, closesAt: 1020, workingDays: [1, 3, 5] });
+  });
+
+  it('say which time is missing or not a time', () => {
+    expect(
+      messagesOf(businessHoursFormSchema, { opensAt: '', closesAt: '17:00', workingDays: ['1'] }),
+    ).toEqual(['validation.businessHours.opensAt']);
+    expect(
+      messagesOf(businessHoursFormSchema, {
+        opensAt: '09:00',
+        closesAt: '25:00',
+        workingDays: ['1'],
+      }),
+    ).toEqual(['validation.businessHours.closesAt']);
+  });
+
+  it('refuse a closing time that is not after the opening time, and no working day', () => {
+    expect(
+      messagesOf(businessHoursFormSchema, {
+        opensAt: '17:00',
+        closesAt: '09:00',
+        workingDays: ['1'],
+      }),
+    ).toEqual(['validation.businessHours.closesBeforeOpens']);
+    expect(
+      messagesOf(businessHoursFormSchema, { opensAt: '09:00', closesAt: '17:00', workingDays: [] }),
+    ).toEqual(['validation.businessHours.noWorkingDays']);
+  });
+
+  it('refuse a day that is not one of the week', () => {
+    expect(
+      messagesOf(businessHoursFormSchema, {
+        opensAt: '09:00',
+        closesAt: '17:00',
+        workingDays: ['8'],
+      }),
+    ).toEqual(['validation.checkInput']);
+    expect(
+      businessHoursSchema.safeParse({ opensAt: 540, closesAt: 1020, workingDays: [0] }).success,
+    ).toBe(false);
   });
 });
