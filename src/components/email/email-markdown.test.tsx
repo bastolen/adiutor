@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import renderEmail from '@/emails/render';
 import { storedMentionMarker } from '@/lib/requests';
 
+import LINKED_CASES from '../../../tests/ui/linked-markdown';
 import UNLINKED_CASES from '../../../tests/ui/unlinked-markdown';
 import EmailMarkdown from './email-markdown';
 import { DEFAULT_EMAIL_COLOURS } from './theme';
@@ -194,6 +195,13 @@ describe('EmailMarkdown: links', () => {
     expect(links.every((link) => link.getAttribute('rel') === 'noopener noreferrer nofollow')).toBe(
       true,
     );
+  });
+
+  it.each(LINKED_CASES)('links %s written out by itself', (_what, written, href) => {
+    const container = show(`See ${written} first.`);
+
+    expect(container.querySelector('a')).toHaveAttribute('href', href);
+    expect(container.querySelector('a')).toHaveTextContent(written);
   });
 
   it.each(UNLINKED_CASES)('keeps the text of %s, and links nowhere', (_what, text, shown) => {

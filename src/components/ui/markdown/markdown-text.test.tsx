@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import MarkdownText from './markdown-text';
 
@@ -256,6 +257,13 @@ describe('MarkdownText: links', () => {
     expect(named).toHaveAttribute('href', 'https://adiutor.dev/guide');
     // A tooltip someone else wrote isn't shown.
     expect(named).not.toHaveAttribute('title');
+  });
+
+  it.each(LINKED_CASES)('links %s written out by itself', (_what, written, href) => {
+    const container = show(`See ${written} first.`);
+
+    expect(container.querySelector('a')).toHaveAttribute('href', href);
+    expect(container.querySelector('a')).toHaveTextContent(written);
   });
 
   it.each(UNLINKED_CASES)('links nothing for %s', (_what, text) => {

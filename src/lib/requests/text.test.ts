@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  autolinkTarget,
   cleanMultilineText,
   isStaffPage,
   LINKED_ADDRESS_MAX_LENGTH,
@@ -238,6 +239,44 @@ describe('linkTarget', () => {
     '',
   ])('gives nothing for %s', (address) => {
     expect(linkTarget(address)).toBeNull();
+  });
+});
+
+describe('autolinkTarget', () => {
+  it('links an address that starts with www. to http, as GitHub Flavored Markdown does', () => {
+    expect(autolinkTarget('www.adiutor.dev/docs?page=2')).toBe(
+      'http://www.adiutor.dev/docs?page=2',
+    );
+    expect(autolinkTarget('www.adiutor.dev')).toBe('http://www.adiutor.dev/');
+  });
+
+  it('reads www. in capitals too, as the server’s parser does', () => {
+    expect(autolinkTarget('WWW.Adiutor.dev/Docs')).toBe('http://www.adiutor.dev/Docs');
+  });
+
+  it('gives a whole http or https address as it is', () => {
+    expect(autolinkTarget('https://adiutor.dev/docs')).toBe('https://adiutor.dev/docs');
+    expect(autolinkTarget('http://www.adiutor.dev/docs')).toBe('http://www.adiutor.dev/docs');
+  });
+
+  it('keeps an @ in the path of a www. address', () => {
+    expect(autolinkTarget('www.adiutor.dev/team/@sam')).toBe('http://www.adiutor.dev/team/@sam');
+  });
+
+  it.each([
+    'adiutor.dev',
+    'wwww.adiutor.dev',
+    // An email address to GitHub Flavored Markdown, which never links.
+    'www.sam@adiutor.dev',
+    'www',
+    'docs.adiutor.dev/www.html',
+    'mailto:user@adiutor.dev',
+    // eslint-disable-next-line no-script-url -- An address the rule under test must refuse.
+    'javascript:alert(1)',
+    '/admin/settings/staff',
+    '',
+  ])('gives nothing for %s, which doesn’t link by itself', (address) => {
+    expect(autolinkTarget(address)).toBeNull();
   });
 });
 

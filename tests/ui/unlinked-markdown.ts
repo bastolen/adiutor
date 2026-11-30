@@ -25,6 +25,11 @@ const UNLINKED_CASES: readonly UnlinkedCase[] = [
   ['an address without a scheme', '[click](//adiutor.dev/docs)', 'click'],
   ['an email address behind a text', '[click](mailto:user@adiutor.dev)', 'click'],
   ['an email address', 'Write to user@adiutor.dev today', 'user@adiutor.dev'],
+  [
+    'an email address that starts with www.',
+    'Write to www.sam@adiutor.dev today',
+    'www.sam@adiutor.dev',
+  ],
 ];
 
 export default UNLINKED_CASES;

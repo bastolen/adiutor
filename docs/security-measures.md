@@ -315,8 +315,9 @@ load or mislead in a reader's browser:
   something else through.
 - **Links only for whole `http` and `https` addresses** (`linkTarget`): not a path of Adiutor
   itself, which could send a reader to a page that does something, and not `mailto:`,
-  `javascript:` or `data:`. A link opens in a new tab with `rel="noopener noreferrer nofollow"`,
-  and says so to a screen reader.
+  `javascript:` or `data:`. An address written out that starts with `www.` links to `http://` and
+  the address, as GitHub Flavored Markdown reads it. A link opens in a new tab with
+  `rel="noopener noreferrer nofollow"`, and says so to a screen reader.
 - **No images.** Every reader's browser would fetch an image from its host, which tells that host
   their IP address and when they read the request. An image is a link to it instead; the Content
   Security Policy (`img-src 'self'`) wouldn't load it either.
