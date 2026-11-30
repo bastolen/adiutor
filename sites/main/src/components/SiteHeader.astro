@@ -1,7 +1,8 @@
 ---
 /**
  * @file The site's header: the logo, and the navigation, which moves under the logo on narrow
- * screens and keeps only "Run it yourself" and "GitHub" on phones, so it fits beside the logo.
+ * screens and keeps only "Run it yourself", "Docs" (the guide at docs.adiutor.dev) and "GitHub"
+ * on phones.
  */
 import logoOnDark from '@adiutor-sites/shared/brand/logo-on-dark.svg';
 import logo from '@adiutor-sites/shared/brand/logo.svg';
@@ -19,6 +20,7 @@ const links = [
   { href: '/#why', label: 'Why Adiutor', optional: true },
   { href: '/#features', label: 'Features', optional: true },
   { href: '/#run-it', label: 'Run it yourself', optional: false },
+  { href: 'https://docs.adiutor.dev', label: 'Docs', optional: false },
   { href: 'https://github.com/bastolen/adiutor', label: 'GitHub', optional: false },
 ];
 ---
