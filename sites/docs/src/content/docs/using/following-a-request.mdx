@@ -1,0 +1,116 @@
+---
+title: 'Following a request'
+description: "Reading a request's details and conversation, replying, closing or reopening it, subscribing, and the emails it sends you."
+sidebar:
+  order: 4
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import detailsDark from '../../../assets/screens/using/request-details-dark.png';
+import detailsLight from '../../../assets/screens/using/request-details-light.png';
+import conversationDark from '../../../assets/screens/using/conversation-dark.png';
+import conversationLight from '../../../assets/screens/using/conversation-light.png';
+
+This page is for everyone at a company. It explains a request's page, what its statuses mean, how to reply and close it, and how its emails work.
+
+## The request's page
+
+The header shows the title, the number and the company. The page has these cards:
+
+- **Description**: who raised it, when, and the text. It says **Edited** if the text changed. Staff names carry a badge with the staff's name.
+- **Details**: the **Status**, **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, **Company**, **Raised by**, **Raised**, **First response** and **Last activity**. You'll never see a priority.
+- **Files**, when there are files. See [Files](/using/files/).
+- **Conversation**: replies and changes, with the reply form below them, or above them when you show the newest first.
+
+<GuideScreenshot
+  light={detailsLight}
+  dark={detailsDark}
+  alt="The Details card of Wrong address on invoices as Avery sees it: Status with Reopened, Assigned to, Subscribers, Type, Company and Raised by."
+/>
+
+## Statuses
+
+The statuses are **Open**, **To do**, **In progress**, **Done** and **Cancelled**, plus two that wait for you:
+
+| Status (as the staff see it) | Admins and Clients see        | Watchers see                            |
+| ---------------------------- | ----------------------------- | --------------------------------------- |
+| Waiting for the company      | **Waiting for your reply**    | **Waiting for your company**            |
+| Waiting for approval         | **Waiting for your approval** | **Waiting for your company’s approval** |
+
+**Reopened** shows next to the status of a request that was reopened, until it's closed again.
+
+## Reply
+
+Admins and Clients reply in the form in the **Conversation**: write in **Your reply** and press **Send reply**. You can format your text, and mention colleagues and the staff the request shows you with @. See [Writing replies](/using/writing/). Everyone else on the request is emailed. Watchers don't get a reply form.
+
+If the request was **Waiting for your reply**, your reply moves it to **In progress**. A reply to a closed request doesn't reopen it: use **Reopen**. When a solution waits for you, see [Approving solutions](/using/solutions/).
+
+## Mark as done, cancel and reopen
+
+Admins and Clients have these buttons:
+
+- **Mark as done** closes a request that's finished. It isn't offered while a solution waits for your approval.
+- **Cancel request** asks **Cancel this request?** Press **Cancel request** to confirm, or **Keep request**. Use it when the request is no longer needed.
+- **Reopen** appears on a done or cancelled request and puts it back to **Open**.
+
+Each is recorded in the conversation, and the people on the request are told.
+
+## The conversation
+
+<GuideScreenshot
+  light={conversationLight}
+  dark={conversationDark}
+  alt="Part of the Conversation card: the Show and order menus, replies and status changes, and the reply form."
+/>
+
+The **Show** menu has checkboxes for **Replies**, **Status changes** and **Other changes**, under **Everything**; any mix works. Next to it a menu sets the order, **Oldest first** or **Newest first**. Both choices are saved with your account. If nothing matches, the conversation says so, with a **Show everything** button. Long conversations start with the latest activity; **Show earlier activity** loads earlier entries, 50 at a time.
+
+## Subscribers
+
+Subscribers get emails about the request. The **Subscribers** row in **Details** shows the people from your company who are subscribed, and not which staff follow it.
+
+- **Subscribe** and **Unsubscribe** are for everyone, Watchers too.
+- You're subscribed automatically when you raise the request, reply or are mentioned.
+- Admins also get **Change subscribers**. Pick the people at your company and press **Save subscribers**.
+
+## Emails about a request
+
+You're emailed when someone replies or changes the status, when someone mentions or subscribes you, and when the staff raise a request for you. You aren't emailed about your own actions. Changes close together usually come as one email.
+
+The subject is the number and the title. The email shows the text, the names of any files and the status in your words, with an **Open request** button. Replies to the email aren't read: open the request to answer.
+
+:::caution
+**Open request** and the request number in the email sign you in for 14 days. Don't forward the email.
+:::
+
+If someone else is signed in in your browser, a page asks you to continue first. To stop the emails, unsubscribe from the request, or turn off **Emails about requests** in your account's preferences. See [Your account](/using/your-account/).
+
+## What you never see
+
+Some things on a request, such as its priority and the internal notes, are for the staff only: [What companies never see](/concepts/#what-companies-never-see) lists them.
+
+## Example
+
+Avery Alpha opens "Wrong address on invoices" (AD-3). It was reopened, so **Reopened** shows next to its status. They choose **Replies** in the **Show** menu to read only the answers, write a reply, and press **Send reply**. Everyone else subscribed to the request gets an email about it.
+
+## Who can do this
+
+|                                                  | Admin | Client | Watcher |
+| ------------------------------------------------ | ----- | ------ | ------- |
+| Read the request and its conversation            | Yes   | Yes    | Yes     |
+| Reply                                            | Yes   | Yes    | No      |
+| **Mark as done**, **Cancel request**, **Reopen** | Yes   | Yes    | No      |
+| **Subscribe** and **Unsubscribe**                | Yes   | Yes    | Yes     |
+| **Change subscribers**                           | Yes   | No     | No      |
+
+## Good to know
+
+- You can't see a request of a company you don't belong to, or of one that's been deactivated.
+- Edits to a text happen while a request is open; see [Writing replies](/using/writing/).
+
+## Related
+
+- [Raising a request](/using/raising-a-request/)
+- [Approving solutions](/using/solutions/)
+- [Files](/using/files/)
+- [Your account](/using/your-account/)

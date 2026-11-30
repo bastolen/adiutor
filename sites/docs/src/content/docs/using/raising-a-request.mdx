@@ -1,0 +1,80 @@
+---
+title: 'Raising a request'
+description: 'Raising a request for your company: its title, type, description and files, and what happens next.'
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import newRequestDark from '../../../assets/screens/using/new-request-dark.png';
+import newRequestLight from '../../../assets/screens/using/new-request-light.png';
+
+This page is for Admins and Clients, who raise requests. It covers the form, what happens after you send it, and how to write a request that's easy to work on.
+
+## Raise a request
+
+<Steps>
+
+1. Press **New request**, on your company's page or on the list of requests.
+2. If you can raise requests for more than one company, choose the **Company** the request is for. Otherwise the field isn't there.
+3. Fill in **Title**: one line that says what it's about. It can be up to 150 characters.
+4. Choose a **Type**. Each option says what it's for. The staff set the types, so the list can differ from one Adiutor to another. Pick the closest one.
+5. Write the **Description**: what you need, and what you've tried. It can be up to 10,000 characters. You can format it with the buttons, or type Markdown. See [Writing replies](/using/writing/).
+6. If attaching files is turned on, add them with **Attach files**. See [Files](/using/files/).
+7. Press **Raise request**. **Cancel** leaves the form without sending anything.
+
+</Steps>
+
+<GuideScreenshot
+  light={newRequestLight}
+  dark={newRequestDark}
+  alt="The New request form filled in with a Title, a Type and a Description, above the Raise request button."
+/>
+
+The title, type and description are all required. The form doesn't ask for a priority: the staff decide that.
+
+## What happens next
+
+You land on the request's page, with the message **Request raised.** Then:
+
+- The request gets a number made of a prefix and a counter, such as AD-142. The numbers run in one series across all companies, so yours won't be consecutive.
+- You are subscribed to the request, so you'll hear about replies and status changes.
+- Anyone you mentioned in the description is subscribed and gets an email. You and the staff get no email about a new request; the staff see it in their lists.
+- The staff reply on the request's page. See [Following a request](/using/following-a-request/).
+
+## Tips for a good request
+
+- Put the main point in the title: "Wrong address on invoices" says more than "Problem".
+- Say what you expected and what happened instead.
+- Say what you've already tried.
+- Mention what's urgent and why, in the description.
+- Keep to one subject per request, so each can be finished.
+- Attach a screenshot or a document when it helps, if files are on.
+
+## Example
+
+Avery Alpha, an Admin at Adiutor Alpha, notices that the invoice email still shows the company's old address. They press **New request** on the company's page, title it "The invoice email still shows our old address", pick **Bug** and describe which address is shown and which is right. After **Raise request**, the request opens with the next number, and Avery is subscribed to it.
+
+## Who can do this
+
+|                     | Admin | Client | Watcher |
+| ------------------- | ----- | ------ | ------- |
+| Raise a request     | Yes   | Yes    | No      |
+| See **New request** | Yes   | Yes    | No      |
+
+A Watcher follows requests without taking part, so they don't get the button.
+
+## Good to know
+
+- Only people at a company that is active can raise requests for it.
+- You can't raise a request for someone else, or choose its priority. The staff can raise one for you; you're told by email and subscribed.
+- Archived types aren't offered.
+- After sending, you can still edit the description while the request is open. See [Editing afterwards](/using/writing/#editing-afterwards).
+
+## Related
+
+- [Following a request](/using/following-a-request/)
+- [Writing replies](/using/writing/)
+- [Files](/using/files/)
+- [Finding your way](/using/finding-your-way/)
