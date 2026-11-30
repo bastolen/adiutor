@@ -421,6 +421,19 @@ describe('editing: links to the staff’s pages', () => {
     expect(forClient.description.edit?.markdown).toBe('Ask Sam Support.');
   });
 
+  it('gives the company a text to edit without a link behind repeated slashes', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    // Saved before such links were kept out; Next.js redirects `//admin/…` to the user's page.
+    const description = `Ask [Sam Support](${appUrl}//admin/users/${support.id}).`;
+    const raised = await storeRequest(company.id, { description, descriptionFormat: 'markdown' });
+
+    const forClient = await getRequest(ctx, client, raised.id);
+
+    expect(forClient.description.edit?.markdown).toBe('Ask Sam Support.');
+  });
+
   it('costs a company’s reader little more to read than the staff, however links nest', async () => {
     const company = await createCompany(db);
     const client = await memberActor(db, company.id, 'client');

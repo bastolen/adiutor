@@ -140,6 +140,16 @@ export function linkTarget(address: string): string | null {
 const STAFF_PAGES_PATH = '/admin';
 
 /**
+ * A run of path separators, which a path is read with as one slash: Next.js
+ * answers a path with repeated slashes or a backslash in it with a redirect
+ * to the same path with single slashes (`//admin/users` to `/admin/users`).
+ * The URL parser already reads a backslash as a slash; one decoded from
+ * `%5C` counts as one too (a typed one reaches a rendered link's address
+ * that way).
+ */
+const PATH_SEPARATORS = /[/\\]+/g;
+
+/**
  * A host name as a browser goes to it: without the dot a fully qualified
  * name may end in (`adiutor.dev.` is `adiutor.dev`).
  *
@@ -155,10 +165,12 @@ export function hostOf(hostname: string): string {
  * `http` or `https` address on Adiutor's host, at `/admin` or under it.
  * Whatever its scheme or port, so an `http://` address still counts for an
  * Adiutor on `https://`, and however the path is spelled: in capitals, with
- * its letters percent-encoded (`/%61dmin`), or on the host written with a
- * trailing dot. A path that can't be decoded on Adiutor's host counts as
- * one: it's shown as text rather than risk a link. An address of another
- * site is never one, whatever its path.
+ * its letters percent-encoded (`/%61dmin`), with repeated slashes or
+ * backslashes (`//admin`, which Next.js redirects to `/admin`;
+ * {@link PATH_SEPARATORS}), or on the host written with a trailing dot. A
+ * path that can't be decoded on Adiutor's host counts as one: it's shown as
+ * text rather than risk a link. An address of another site is never one,
+ * whatever its path.
  *
  * @param address - The address, as it was written or pasted.
  * @param appUrl - Adiutor's own address: the app's public URL on the server, the page's in a
@@ -177,7 +189,7 @@ export function isStaffPage(address: string, appUrl: string): boolean {
   }
   let path: string;
   try {
-    path = decodeURIComponent(url.pathname).toLowerCase();
+    path = decodeURIComponent(url.pathname).toLowerCase().replace(PATH_SEPARATORS, '/');
   } catch {
     return true;
   }

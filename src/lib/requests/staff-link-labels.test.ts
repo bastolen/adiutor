@@ -45,6 +45,8 @@ describe('staffLinksAsLabels: links', () => {
     ['with a tab in its scheme', `[Sam](<ht\ttps://adiutor.dev/admin/users/1>)`],
     ['with a tab in its host', `[Sam](<https://adiu\ttor.dev/admin/users/1>)`],
     ['with its letters percent-encoded', '[Sam](https://adiutor.dev/%61dmin/users/1)'],
+    ['with repeated slashes before its path', '[Sam](https://adiutor.dev//admin/users/1)'],
+    ['with a backslash before its path', '[Sam](https://adiutor.dev/\\admin/users/1)'],
     ['on a host with a dot percent-encoded', '[Sam](https://adiutor%2Edev/admin/users/1)'],
     ['on a host in full-width letters', '[Sam](https://ａｄｉｕｔｏｒ.dev/admin/users/1)'],
     ['on the host with a trailing dot', '[Sam](https://adiutor.dev./admin/users/1)'],
