@@ -26,7 +26,9 @@ import { REVERIFY_WRONG_ACCOUNT } from '../src/lib/sign-in/sign-in-refusals';
 import expectAccessible from './support/axe';
 import {
   backdateMfaConfirmation,
+  removeSlas,
   removeWebhooks,
+  storeSla,
   storeWebhookToLookAt,
   findCompanyId,
   findUserId,
@@ -60,6 +62,7 @@ import {
   storageStateFor,
   toasts,
 } from './support/helpers';
+import { inOrder } from './support/sequence';
 import { signedInOnce } from './support/stored-sign-in';
 import { expect, test } from './support/test';
 
@@ -1058,6 +1061,45 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);
+      });
+
+      test('the dialog that edits an SLA, with its times', async ({ page }) => {
+        // Only opened and closed: nothing is saved.
+        const name = 'E2E SLA looked at';
+        try {
+          await storeSla(name);
+          await page.goto('/admin/settings/requests');
+          await page.getByRole('button', { name: `Edit ${name}` }).click();
+          const dialog = page.getByRole('dialog', { name: `Edit ${name}` });
+          await expect(dialog.getByRole('group', { name: 'Hotfix' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+        } finally {
+          await removeSlas([name]);
+        }
+      });
+
+      test('the dialogs that add an SLA and a closed day', async ({ page }) => {
+        // Only opened and closed: nothing is added.
+        await page.goto('/admin/settings/requests');
+        await inOrder(
+          [
+            ['SLAs', 'Add SLA', 'Add an SLA'],
+            ['Closed days', 'Add closed day', 'Add a closed day'],
+          ] as const,
+          async ([card, button, title]) => {
+            await page
+              .getByRole('region', { name: card })
+              .getByRole('button', { name: button })
+              .click();
+            const dialog = page.getByRole('dialog', { name: title });
+            await expect(dialog).toBeVisible();
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(dialog).toHaveCount(0);
+          },
+        );
       });
 
       test('a webhook’s page, turned off, with its deliveries', async ({ page }) => {

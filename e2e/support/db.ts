@@ -1272,3 +1272,62 @@ export async function storeWebhookToLookAt(name: string): Promise<string> {
     return stored.id;
   });
 }
+
+/**
+ * Stores an SLA with times for two types (Hotfix around the clock, Bug in
+ * business hours), for a test that looks at its page or changes it.
+ *
+ * @param name - Its name, unique to the test.
+ * @returns Its ID.
+ */
+export async function storeSla(name: string): Promise<string> {
+  return withTestDatabase(async (db) => {
+    const { id } = firstRow(
+      await db.insert(schema.sla).values({ name }).returning({ id: schema.sla.id }),
+      'the stored SLA',
+    );
+    await db.insert(schema.slaTarget).values([
+      {
+        slaId: id,
+        requestTypeKey: 'hotfix',
+        counting: 'all_days',
+        responseMinutes: 30,
+        resolutionMinutes: 240,
+      },
+      {
+        slaId: id,
+        requestTypeKey: 'bug',
+        counting: 'business_hours',
+        responseMinutes: 240,
+        resolutionMinutes: null,
+      },
+    ]);
+    return id;
+  });
+}
+
+/**
+ * Removes SLAs a test stored or added, with their times.
+ *
+ * @param names - The SLAs' names.
+ */
+export async function removeSlas(names: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.delete(schema.sla).where(inArray(schema.sla.name, [...names]));
+  });
+}
+
+/**
+ * Removes closed days a test added, and puts the business hours back to
+ * their default, so the specs after it count times as they expect.
+ *
+ * @param days - The closed days' dates (`YYYY-MM-DD`).
+ */
+export async function resetSlaCalendar(days: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    if (days.length > 0) {
+      await db.delete(schema.slaClosedDay).where(inArray(schema.slaClosedDay.day, [...days]));
+    }
+    await db.delete(schema.setting).where(eq(schema.setting.key, 'slas.business_hours'));
+  });
+}

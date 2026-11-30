@@ -21,6 +21,8 @@ import {
   choosePictureOf,
   storeAttachment,
   storeOwnRequest,
+  removeSlas,
+  storeSla,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -855,6 +857,50 @@ test.describe('signed in', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(add).toBeFocused();
+  });
+
+  test('the SLA dialog goes type by type, its select closes alone on Escape, and Escape returns focus', async ({
+    page,
+  }) => {
+    const name = 'E2E SLA by keyboard';
+    try {
+      await storeSla(name);
+      await page.goto('/admin/settings/requests');
+      const edit = page.getByRole('button', { name: `Edit ${name}` });
+      await edit.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: `Edit ${name}` });
+      const hotfix = dialog.getByRole('group', { name: 'Hotfix' });
+      const counting = hotfix.getByRole('combobox', { name: 'Counted on' });
+      await counting.focus();
+      // The select opens from the keyboard; Escape closes it, not the dialog, keeping focus.
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('option', { name: 'Working days' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(counting).toBeFocused();
+      await expect(dialog).toBeVisible();
+      const response = hotfix.getByRole('group', { name: 'Response time' });
+      const resolution = hotfix.getByRole('group', { name: 'Resolution time' });
+      await inOrder(
+        [
+          response.getByRole('spinbutton', { name: 'Hours' }),
+          response.getByRole('spinbutton', { name: 'Minutes' }),
+          resolution.getByRole('spinbutton', { name: 'Hours' }),
+          resolution.getByRole('spinbutton', { name: 'Minutes' }),
+          dialog.getByRole('group', { name: 'Bug' }).getByRole('combobox', { name: 'Counted on' }),
+        ],
+        async (field) => {
+          await page.keyboard.press('Tab');
+          await expect(field).toBeFocused();
+        },
+      );
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(edit).toBeFocused();
+    } finally {
+      await removeSlas([name]);
+    }
   });
 
   test('the add-passkey dialog keeps focus inside and returns it on Escape', async ({ page }) => {
