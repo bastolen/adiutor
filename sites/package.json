@@ -18,7 +18,9 @@
     "lint:fix": "eslint . --fix && stylelint \"**/*.css\" --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit && pnpm --filter @adiutor-sites/main typecheck && pnpm --filter @adiutor-sites/docs typecheck"
+    "typecheck": "tsc --noEmit && pnpm --filter @adiutor-sites/main typecheck && pnpm --filter @adiutor-sites/docs typecheck",
+    "check": "playwright test --config checks/playwright.config.ts",
+    "ci:local": "pnpm audit --prod && pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm check"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

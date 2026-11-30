@@ -12,19 +12,23 @@ repository is public, so GitHub's standard runners cost nothing
 ([decision 0043](decisions/0043-every-ci-job-runs-every-time.md)). Its token is read-only, and
 checkout doesn't keep it in `.git`. Each job starts with the same setup, a local action
 (`.github/actions/setup/action.yml`, which the PR title check uses too): pnpm, Node from `.nvmrc`
-with pnpm's store cached, and `pnpm install --frozen-lockfile`.
+with pnpm's store cached, and `pnpm install --frozen-lockfile`. The Sites job is the exception: it
+sets up pnpm and Node the same way, but installs only the sites' workspace (`sites/`), never the
+app's.
 
-| Job                           | What it runs                                                                                        | Database   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------- | ---------- |
-| Static checks                 | the schema checks below, `pnpm audit --prod`, lint, format check and type-check                     | none       |
-| Unit tests                    | `pnpm test`                                                                                         | none       |
-| Integration tests             | `pnpm test:integration`, then the migrations applied to a fresh database                            | PostgreSQL |
-| End-to-end tests (1/2), (2/2) | a production build, then half the specs each (`pnpm test:e2e --shard=1/2`), with a report per shard | PostgreSQL |
-| CI passed                     | passes only when every other job passed; fails when any failed, was cancelled or was skipped        | none       |
+| Job                           | What it runs                                                                                                                                                                                                 | Database   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| Static checks                 | the schema checks below, `pnpm audit --prod`, lint, format check and type-check                                                                                                                              | none       |
+| Unit tests                    | `pnpm test`                                                                                                                                                                                                  | none       |
+| Integration tests             | `pnpm test:integration`, then the migrations applied to a fresh database                                                                                                                                     | PostgreSQL |
+| End-to-end tests (1/2), (2/2) | a production build, then half the specs each (`pnpm test:e2e --shard=1/2`), with a report per shard                                                                                                          | PostgreSQL |
+| Sites                         | in `sites/`: `pnpm audit --prod`, lint, format check, type-check, both builds with their CSP checks, and `pnpm check` (axe and the CSP on every page, light and dark; [sites/README.md](../sites/README.md)) | none       |
+| CI passed                     | passes only when every other job passed; fails when any failed, was cancelled or was skipped                                                                                                                 | none       |
 
 **Locally:** `pnpm ci:local` runs every job's checks one after another, in this order, and stops at
 the first failure: `pnpm check:schema` (the schema checks below), `pnpm audit --prod`, lint, format
-check, type-check, and the unit, integration and end-to-end tests. Run it on a committed tree with
+check, type-check, the unit, integration and end-to-end tests, and then the Sites job's checks
+(`pnpm --dir sites ci:local`, after installing the sites' workspace). Run it on a committed tree with
 `pnpm services:up` running; it takes about 25 to 30 minutes. Only the PR title check stays on
 GitHub. When a job in `ci.yml` changes, change the script in `package.json` too.
 

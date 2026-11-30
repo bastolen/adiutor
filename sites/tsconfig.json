@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["scripts/**/*.mjs"],
+  "include": ["scripts/**/*.mjs", "checks/**/*.ts"],
   "exclude": ["node_modules", "main", "docs", "shared"]
 }

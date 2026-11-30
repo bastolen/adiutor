@@ -99,8 +99,12 @@ The linters and formatters, the JSDoc rule, the editor setup and the Git hooks. 
 
 Opening the project in VS Code prompts you to install the recommended extensions
 (`.vscode/extensions.json`): ESLint, Prettier, Stylelint, Tailwind CSS IntelliSense,
-EditorConfig, Vitest and Playwright Test. The shared settings (`.vscode/settings.json`) format on save with Prettier, apply
-ESLint and Stylelint fixes on save, and use the project's TypeScript version. Debug configurations
+EditorConfig, Vitest, Playwright Test, and Astro and MDX for the sites. The shared settings
+(`.vscode/settings.json`) format on save with Prettier, apply ESLint and Stylelint fixes on save,
+and use the project's TypeScript version. The sites (`sites/`) are a workspace of their own with
+their own linters: ESLint runs from `sites/` for their files and checks `.astro` files too,
+Prettier formats `.astro` files with the sites' plugin, and Tailwind IntelliSense reads the
+website's and the guide's stylesheets for their files. Debug configurations
 for the server, the browser, scripts, email previews and every kind of test are in
 `.vscode/launch.json`, with the task they start first in `.vscode/tasks.json`: see
 [Debugging in VS Code](development.md#debugging-in-vs-code).

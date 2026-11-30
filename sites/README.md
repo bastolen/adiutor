@@ -33,6 +33,7 @@ Run its commands from here, or from the repository root with `pnpm --dir sites <
 | `pnpm build`                         | Builds both sites into `main/dist` and `docs/dist`, then checks each against its CSP |
 | `pnpm build:main`, `pnpm build:docs` | Builds and checks one site                                                           |
 | `pnpm serve main`, `pnpm serve docs` | Serves a build the way nginx will (below)                                            |
+| `pnpm check`                         | Checks every page of both builds with axe and for CSP violations (below)             |
 | `pnpm lint`, `pnpm lint:fix`         | ESLint (scripts, configs and `.astro` files) and Stylelint                           |
 | `pnpm format`, `pnpm format:check`   | Prettier, with the Astro and Tailwind plugins                                        |
 | `pnpm typecheck`                     | `tsc` for the scripts and checks, `astro check` for each site                        |
@@ -74,6 +75,18 @@ the check prints the `script-src` that matches the build: copy it into the site'
 Adding JavaScript to the website later: an Astro `<script>` or an island is bundled into
 `/_astro/*.js`, which needs `script-src 'self'` in `main/nginx/security-headers.conf`, and an
 island also brings Astro's small inline loader, whose hash the check reports.
+
+## Checks
+
+`pnpm check` runs `checks/sites.spec.ts` with Playwright against both builds, served by
+`serve.mjs` with their real headers. Every page in each build's sitemap, and each 404 page, is
+loaded in light and dark mode, and fails on any CSP violation, any console error and any of axe's
+WCAG 2.2 A and AA findings (the rules the app's own pages pass), except those left out on purpose,
+each with its reason (`ACCEPTED_FINDINGS` in `checks/sites.spec.ts`). Build first: the checks read
+the builds, they don't make them.
+
+CI runs the install, the audit, lint, format, typecheck, both builds and these checks on every
+pull request (`../docs/ci-and-releases.md`).
 
 ## Publishing
 
