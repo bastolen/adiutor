@@ -428,7 +428,8 @@ type, whoever made the change.
 - **No links to the staff's pages in a text the company reads.** For the staff a name is a link
   to the user's page, which a browser copies as a whole address with the user's ID in it. A link
   to one of Adiutor's own pages for the staff (`/admin` and under it, on Adiutor's host, however
-  the path is spelled: in capitals, percent-encoded, or on the host with a trailing dot;
+  the path is spelled: in capitals, percent-encoded, with repeated slashes or backslashes
+  (`//admin`, which Next.js redirects to `/admin`), or on the host with a trailing dot;
   `isStaffPage` in `src/lib/requests/text.ts`) is kept out of a description or reply four times
   over; an internal note, and every text of an internal request, which only the staff read, keep
   such links each time:

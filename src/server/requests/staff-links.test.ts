@@ -69,6 +69,8 @@ describe('withoutStaffPageLinks', () => {
     '[Sam](&#104;ttps://adiutor.dev/admin/users/1)',
     '[Sam](https://adiutor.dev&#x2F;admin)',
     '[Sam](https://adiutor.dev/%61dmin/users/1)',
+    '[Sam](https://adiutor.dev//admin/users/1)',
+    '[Sam](https://adiutor.dev/\\admin/users/1)',
     '[Sam](https://adiutor.dev./admin/users/1)',
     '[Sam](HTTP://Adiutor.DEV:8080/Admin)',
     `[Sam](  ${USER_PAGE}  'title')`,

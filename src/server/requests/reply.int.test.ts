@@ -374,6 +374,21 @@ describe('replyToRequest: links to the staff’s pages', () => {
     );
   });
 
+  it('keeps a link to a page for the staff behind repeated slashes as its text', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const colleague = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+
+    // Next.js redirects `//admin/users/…` to `/admin/users/…`, the user's page.
+    await replyToRequest(ctx, support, {
+      request: raised.id,
+      body: `[Sam Support](${appUrl}//admin/users/${colleague.id}) looks at it.`,
+    });
+
+    expect((await history(raised.id))[0]?.body).toBe('Sam Support looks at it.');
+  });
+
   it('keeps only the label of such a link in a reply too costly to read as Markdown', async () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');

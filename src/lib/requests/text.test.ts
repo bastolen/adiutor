@@ -263,8 +263,10 @@ describe('isStaffPage', () => {
     'https://adiutor.dev/requests/AD-142',
     'https://adiutor.dev/administration',
     'https://adiutor.dev/account?from=/admin/users',
+    'https://adiutor.dev/requests//admin',
     'https://help.adiutor.dev/admin/users',
     'https://adiutor.test/admin/users',
+    'https://adiutor.test//admin/users',
     '/admin/users',
     'mailto:admin@adiutor.dev',
     '',
@@ -279,6 +281,12 @@ describe('isStaffPage', () => {
   it.each([
     ['its letters percent-encoded', 'https://adiutor.dev/%61dmin/users/1'],
     ['its slash percent-encoded', 'https://adiutor.dev/admin%2Fusers/1'],
+    ['repeated slashes', 'https://adiutor.dev//admin/users/1'],
+    ['more repeated slashes', 'https://adiutor.dev///admin//users'],
+    ['repeated slashes percent-encoded', 'https://adiutor.dev/%2F%2Fadmin'],
+    ['a backslash', 'https://adiutor.dev/\\admin/users/1'],
+    ['two backslashes after the host', 'https://adiutor.dev\\\\admin'],
+    ['a backslash percent-encoded', 'https://adiutor.dev/%5Cadmin/users/1'],
     ['Adiutor’s host with a trailing dot', 'https://adiutor.dev./admin/users/1'],
     ['a path that can’t be decoded, on Adiutor’s host', 'https://adiutor.dev/%E0%A4%A/admin'],
   ])('takes a page for the staff with %s for one', (_how, address) => {
