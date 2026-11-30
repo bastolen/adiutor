@@ -1,8 +1,9 @@
 /**
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
- * the prefix request numbers are shown with, and the request types companies
- * pick from. Platform Admins only (`staff:manage`). The heading and tabs come
- * from the Settings layout.
+ * the prefix request numbers are shown with, the request types companies
+ * pick from, and SLAs (decision 0061) with the business hours and closed
+ * days their times are counted with. Platform Admins only (`staff:manage`).
+ * The heading and tabs come from the Settings layout.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -10,14 +11,22 @@ import { Suspense } from 'react';
 import Card from '@/components/ui/card';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import ClientMessages from '@/lib/i18n/client-messages';
+import type { SearchParams } from '@/lib/search-params';
+import { createPageUrl } from '@/lib/tables/page-url';
+import { parseTableState } from '@/lib/tables/table-state';
+import { SLA_CLOSED_DAYS_TABLE } from '@/lib/tables/tables';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
 import { listRequestTypes } from '@/server/requests';
+import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
+import BusinessHoursForm from './business-hours-form';
+import ClosedDaysCard from './closed-days-card';
 import RequestPrefixForm from './request-prefix-form';
 import RequestTypesCard from './request-types-card';
+import SlasCard from './slas-card';
 
 /**
  * Page metadata: "Requests · Settings · Adiutor" for those who may see the
@@ -31,23 +40,49 @@ export const generateMetadata = globalPermissionMetadata(
 
 /**
  * Loads and shows the request settings. Its text comes from
- * `admin.settings.requests`, which `RequestPrefixForm` and the request type
- * dialog also get through `ClientMessages`.
+ * `admin.settings.requests`, which the forms and dialogs also get through
+ * `ClientMessages`.
+ *
+ * @param props - Component props.
+ * @param props.searchParams - Query parameters: the closed days table's state.
  */
-async function RequestSettings() {
+async function RequestSettings({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const t = await getTranslations('admin.settings.requests');
   const actor = await requireGlobalPermission('staff:manage');
-  const [settings, types] = await Promise.all([
+  const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, await searchParams);
+  const [settings, types, slas, hours, days] = await Promise.all([
     getStaffSettings(appContext, actor),
     listRequestTypes(appContext, actor),
+    listSlas(appContext, actor),
+    getBusinessHours(appContext, actor),
+    listClosedDays(appContext, actor, requested),
   ]);
+  const url = createPageUrl('/admin/settings/requests', {}, await getTranslations('tables'));
   return (
-    <ClientMessages namespaces={['admin.settings.requests']}>
+    <ClientMessages namespaces={['admin.settings.requests', 'slas']}>
       <Card title={t('requestNumbers.title')} description={t('requestNumbers.description')}>
         <RequestPrefixForm prefix={settings.requestPrefix} />
       </Card>
 
       <RequestTypesCard types={types} />
+
+      <SlasCard
+        slas={slas}
+        types={types.map(({ key, name, archived }) => ({ key, name, archived }))}
+      />
+
+      <Card
+        id="business-hours"
+        title={t('businessHours.title')}
+        description={t('businessHours.description', { zone: hours.timeZone })}
+      >
+        <BusinessHoursForm hours={hours} />
+      </Card>
+
+      <ClosedDaysCard
+        days={days}
+        table={url.table(SLA_CLOSED_DAYS_TABLE, { ...requested, page: days.page })}
+      />
     </ClientMessages>
   );
 }
@@ -55,10 +90,12 @@ async function RequestSettings() {
 /**
  * The Requests tab of Settings.
  */
-export default function RequestSettingsPage() {
+export default function RequestSettingsPage({
+  searchParams,
+}: PageProps<'/admin/settings/requests'>) {
   return (
     <Suspense fallback={<PageSkeleton header={false} />}>
-      <RequestSettings />
+      <RequestSettings searchParams={searchParams} />
     </Suspense>
   );
 }

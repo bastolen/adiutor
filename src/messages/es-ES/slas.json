@@ -1,0 +1,5 @@
+{
+  "slas": {
+    "counting": "{counting, select, all_days {Todos los días} working_days {Días laborables} other {Horario de atención}}"
+  }
+}

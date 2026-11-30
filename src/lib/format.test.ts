@@ -4,12 +4,15 @@
 import { describe, expect, it } from 'vitest';
 
 import formatDate, {
+  formatCalendarDay,
+  formatClockTime,
   formatDateTime,
   formatDuration,
   formatFileSize,
   formatList,
   formatRelative,
   formatTime,
+  formatWeekday,
   isSameDay,
 } from './format';
 
@@ -216,5 +219,27 @@ describe('formatFileSize', () => {
     expect(formatFileSize(1, 'en-US')).toBe('1 byte');
     expect(formatFileSize(14, 'nl-NL')).toBe('14 byte');
     expect(formatFileSize(14, 'es-ES')).toBe('14 bytes');
+  });
+});
+
+describe('formatCalendarDay', () => {
+  it('formats a day of the calendar with its weekday, whatever the zone', () => {
+    expect(formatCalendarDay('2026-12-25', 'en-US')).toBe('Fri, Dec 25, 2026');
+    expect(formatCalendarDay('2026-12-25', 'nl-NL')).toBe('vr 25 dec 2026');
+  });
+});
+
+describe('formatClockTime', () => {
+  it('writes a time of day as the language does', () => {
+    expect(formatClockTime(540, 'en-US')).toBe('9:00 AM');
+    expect(formatClockTime(1020, 'nl-NL')).toBe('17:00');
+  });
+});
+
+describe('formatWeekday', () => {
+  it('names the days from Monday (1) to Sunday (7)', () => {
+    expect(formatWeekday(1, 'en-US')).toBe('Monday');
+    expect(formatWeekday(7, 'en-US')).toBe('Sunday');
+    expect(formatWeekday(3, 'es-ES', 'short')).toBe('mié');
   });
 });

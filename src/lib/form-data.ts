@@ -32,6 +32,26 @@ export function fieldValues(formData: FormData, name: string): string[] {
 }
 
 /**
+ * Reads every text field of a form in one pass, for an action that looks up
+ * many fields by names it builds (`counting.<key>`): `FormData.get` scans
+ * the entries each time, so many lookups in a large form would cost the
+ * square of its size, and a crafted form could hold the server up before
+ * the service checks who sent it.
+ *
+ * @param formData - The submitted form.
+ * @returns Each field's first text value by name; files are left out.
+ */
+export function textFields(formData: FormData): ReadonlyMap<string, string> {
+  const fields = new Map<string, string>();
+  for (const [name, value] of formData) {
+    if (typeof value === 'string' && !fields.has(name)) {
+      fields.set(name, value);
+    }
+  }
+  return fields;
+}
+
+/**
  * Reads a language field (`EmailLanguageField`) from a form.
  *
  * @param formData - The submitted form.

@@ -18,7 +18,9 @@ import { InsideDialog } from './inside-dialog';
 
 /**
  * Classes per size of the dialog's panel. `md` is as wide as a short form
- * and as tall as its content, which scrolls when the window is lower. `large`
+ * and as tall as its content, which scrolls when the window is lower; `wide`
+ * is the same up to 48rem wide, for a form with several fields side by side
+ * (an SLA's times per request type). `large`
  * is for something to write with room: as tall as the window allows and up
  * to 60rem wide, with its content filling the height (the content scrolls
  * what's too tall itself); on a narrow screen it's the whole screen, without
@@ -27,6 +29,7 @@ import { InsideDialog } from './inside-dialog';
  */
 const sizeClasses = {
   md: 'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md gap-5 overflow-y-auto rounded-xl border p-6',
+  wide: 'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl gap-5 overflow-y-auto rounded-xl border p-6',
   large:
     'h-dvh w-full gap-4 p-4 sm:h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-[60rem] sm:rounded-xl sm:border sm:p-6',
   viewer:
@@ -45,7 +48,10 @@ interface ModalProps {
   title: string;
   /** Short explanation below the title. */
   description?: ReactNode;
-  /** The panel's size. Defaults to `md`; `large` and `viewer` fill most of the window. */
+  /**
+   * The panel's size. Defaults to `md`; `wide` is wider for a form with fields side by side;
+   * `large` and `viewer` fill most of the window.
+   */
   size?: keyof typeof sizeClasses;
   /**
    * Takes the focus when the dialog opens, instead of the dialog's first

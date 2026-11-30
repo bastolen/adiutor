@@ -90,6 +90,64 @@ export default function formatDate(date: Date, locale: Locale, timeZone: string)
   return dateTimeFormat('date', locale, timeZone).format(date);
 }
 
+/** Calendar day format: weekday, day, short month, year (e.g. "Fri, Dec 25, 2026"). */
+const CALENDAR_DAY_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...DATE_OPTIONS,
+  weekday: 'short',
+  timeZone: 'UTC',
+};
+
+/** Calendar day formatters, by language. */
+const calendarDayFormats = new Map<Locale, Intl.DateTimeFormat>();
+
+/**
+ * Formats a day of the calendar, which belongs to no zone (a closed day:
+ * "25 December" is the same day for every reader), with its weekday.
+ *
+ * @param day - The day, `YYYY-MM-DD`.
+ * @param locale - The reader's language.
+ * @returns The formatted day, e.g. "Fri, Dec 25, 2026".
+ */
+export function formatCalendarDay(day: string, locale: Locale): string {
+  let format = calendarDayFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, CALENDAR_DAY_OPTIONS);
+    calendarDayFormats.set(locale, format);
+  }
+  return format.format(new Date(`${day}T00:00:00Z`));
+}
+
+/**
+ * Formats a clock time that belongs to no day (business hours), as the
+ * reader's language writes times.
+ *
+ * @param minutes - Minutes after midnight.
+ * @param locale - The reader's language.
+ * @returns The formatted time, e.g. "9:00 AM" or "09:00".
+ */
+export function formatClockTime(minutes: number, locale: Locale): string {
+  return dateTimeFormat('time', locale, 'UTC').format(new Date(Date.UTC(2026, 0, 5, 0, minutes)));
+}
+
+/**
+ * Names a day of the week in the reader's language.
+ *
+ * @param day - The day, numbered from Monday (1) to Sunday (7).
+ * @param locale - The reader's language.
+ * @param width - `long` ("Monday") or `short` ("Mon").
+ * @returns The day's name.
+ */
+export function formatWeekday(
+  day: number,
+  locale: Locale,
+  width: 'long' | 'short' = 'long',
+): string {
+  // 5 January 2026 was a Monday.
+  return new Intl.DateTimeFormat(locale, { weekday: width, timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2026, 0, 4 + day)),
+  );
+}
+
 /**
  * Formats a date and time for display, in the reader's zone.
  *

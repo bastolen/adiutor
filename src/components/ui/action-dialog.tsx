@@ -52,6 +52,11 @@ interface ActionDialogProps {
   tone?: 'danger' | 'primary';
   /** The form's fields (labelled inputs). */
   children?: ReactNode;
+  /**
+   * The dialog's size: `md` (the default) for a short form, `wide` for one with fields side by side
+   * (see `Modal`).
+   */
+  size?: 'md' | 'wide';
   /** Disables the opening button, e.g. when there's nothing to act on. */
   disabled?: boolean;
   /**
@@ -191,6 +196,7 @@ export default function ActionDialog({
   confirmFirst = false,
   allowedWhileSignedInAs = false,
   loadOnSuccess = undefined,
+  size = 'md',
 }: ActionDialogProps) {
   const { askToConfirm } = useRecentConfirmation();
   const buttonState = useChangeButtonState({
@@ -258,7 +264,7 @@ export default function ActionDialog({
       >
         {triggerLabel}
       </Button>
-      <Modal open={open} onOpenChange={setOpen} title={title} description={description}>
+      <Modal open={open} onOpenChange={setOpen} title={title} description={description} size={size}>
         {/* Closing unmounts the form, so each opening starts with a fresh form state. */}
         <ActionDialogForm
           action={run}
