@@ -1,12 +1,135 @@
 ---
 title: 'Emails'
-description: 'Every email Adiutor sends, who gets it and when.'
+description: 'Every email Adiutor sends: who gets it, when, and what its subject says.'
 sidebar:
   order: 5
 ---
 
-:::note[Being written]
-This page is on its way. Until it's here, the
-[developer documentation](https://github.com/bastolen/adiutor/tree/main/docs) covers the same
-ground, in less detail.
-:::
+This page is for everyone who gets email from Adiutor, and for staff Admins who want to know what goes out and why. It lists every email, who it goes to, when it is sent and its subject, then how emails are worded, branded and delivered. The subjects are shown with example values: the staff's name is "Adiutor" unless a staff Admin renamed the staff, and a request is a docs-seed request such as AD-3.
+
+## How emails are written
+
+- **Language.** An email is written in its recipient's language: the one they saved in their account while Adiutor offers it, else the staff's default language, else English (US). The language of whoever caused the email never counts. The emails people ask for themselves follow the language of the page they asked from instead: the sign-in link, the sign-in code, the password reset and the verification email when they have no language saved, and the invite-link confirmation and "Already invited" always. An invitation is written in the language chosen when it was sent, or in the invitee's own if they have an account with a saved language.
+- **Time zone.** A time in an email names its zone, such as "Oct 23, 2026, 4:05 PM CEST". It is the recipient's saved time zone; for an invitation to someone without an account, the time zone of whoever sent it; else the staff's default time zone.
+- **The staff's name, colours and logo.** An email shows the name, the brand colours and the logo a staff Admin chose, so the name in the subject and text is the staff's, never a fixed "Adiutor". Emails have no dark mode. If the logo can't be shown, the mail app shows the staff's name in its place. See [Appearance](/settings/appearance/).
+- **"Powered by Adiutor".** Once the staff have a name of their own, the footer ends with a small line "Powered by Adiutor". With the default name there is no such line.
+- **The footer.** Every email ends with a line saying why you get it ("You're receiving this because someone asked to sign in to Adiutor with this email address…"), and "Sent by" and the staff's name.
+- **Plain text.** Every email also carries a plain-text version. Its first link is the email's main link, and links are written as the text followed by the address.
+- **No attachments.** Images are linked from Adiutor's address, and files on a request are named in an email, never attached or linked.
+- **The sender.** The sender is the address in the `EMAIL_FROM` environment variable when there is one, else the sender saved with the mail server in Settings, else `Adiutor <no-reply@adiutor.dev>`. See [Mail server](/settings/mail-server/) and [Email](/self-hosting/email/).
+- **Waiting for the background jobs.** Some emails are sent as part of the action that causes them. Others are queued and go out when the background jobs next run, which is every 5 minutes, so they can arrive a few minutes late. A queued email that fails is tried again later. See [Background jobs](/self-hosting/background-jobs/).
+- **Straight away.** Two kinds never wait for the queue: the notice to a deleted account's address, because the account is gone by the next run, and the notice that the mail server changed, which goes out through the mail server it replaced (it is queued only when there was none, or it fails). The "a job keeps failing" email is also sent straight away, because the queue may be what is broken.
+
+## Signing in and account emails
+
+| Email                                                 | Sent to                   | When                                                                                                                                                                                       | Subject                               |
+| ----------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| <!-- email: magic-link --> Sign-in link               | The account's own address | Someone asks for a sign-in link. Nothing is sent for an address without an account or a deactivated account, and the page answers the same either way. The link works once, for 5 minutes. | Your sign-in link for Adiutor         |
+| <!-- email: two-factor-code --> Sign-in code          | The account's address     | Someone who uses email codes asks for one: at the code step of a password sign-in, on the page that confirms it's them, or while turning email codes on. The code lasts 5 minutes.         | Your sign-in code for Adiutor         |
+| <!-- email: reset-password --> Password reset link    | The account's address     | Someone asks to reset the password. Nothing is sent for a deactivated account. The link lasts 1 hour.                                                                                      | Reset your password for Adiutor       |
+| <!-- email: verify-email --> Email verification       | The account's address     | The user asks to verify their address on their account page. The link lasts 1 hour.                                                                                                        | Verify your email address for Adiutor |
+| <!-- email: account-created --> Your account is ready | The address of a new user | A staff member adds a user. The email says who created the account and links to choosing a password; the link works once, for 7 days.                                                      | Your account on Adiutor is ready      |
+
+## Invitations and companies
+
+| Email                                                             | Sent to                                        | When                                                                                                                                                                     | Subject                                                    |
+| ----------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| <!-- email: invitation --> Invitation                             | The invited address                            | An invitation is sent or resent. The link works once, for 7 days. An invitation without a company is for the staff; the text then names the staff, not a company.        | Avery Alpha invited you to join Adiutor Alpha on Adiutor   |
+| <!-- email: invitation-reminder --> Invitation reminder           | The invited address                            | 48 hours before an unaccepted invitation expires. It carries a new link, which replaces the one in the earlier email, and shows the expiry in the recipient's time zone. | Reminder: join Adiutor Alpha on Adiutor                    |
+| <!-- email: invite-link-confirmation --> Invite-link confirmation | The address typed after opening an invite link | Someone claims an invite link with an address that isn't a member yet and has no open invitation from a person. They join by confirming the address from this email.     | Confirm your email to join Adiutor Alpha                   |
+| <!-- email: already-member --> Already a member                   | The address that was invited                   | Someone invites, or claims an invite link with, an address that already belongs to the company (or the staff). No action is needed; it links to the company.             | You're already a member of Adiutor Alpha on Adiutor        |
+| <!-- email: already-invited --> Already invited                   | The address typed after opening an invite link | Someone claims an invite link with an address that already has an open invitation from a person. It points to the earlier invitation email and links to Adiutor.         | You already have an invitation to Adiutor Alpha on Adiutor |
+| <!-- email: added-to-company --> Added to a company               | The user a staff member added to a company     | A staff member adds an existing user to a company with a role. Queued.                                                                                                   | You were added to Adiutor Alpha on Adiutor                 |
+
+## Security notices
+
+Security notices tell you about changes to your own account. Every one is queued when the change is saved, so it goes out at the next run of the background jobs, with the time in your zone and a button, **Review your security settings**, to the Security page (except for a deactivated or deleted account, which can't use it). Changes you make yourself also name the device and IP address they were made from; changes made by someone else never do, so nobody learns another person's device. The text ends with advice: for changes you can make yourself, to reset your password if it wasn't you; for changes only an administrator makes, to contact your administrator. See [The security emails](/using/account-security/#the-security-emails).
+
+| Email                                                                                 | Sent to                           | When                                                                                                                                                              | Subject                                                          |
+| ------------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| <!-- email: security-notice/password_changed --> Password changed                     | The user                          | They changed their password. Their other devices are signed out.                                                                                                  | Your password for Adiutor was changed                            |
+| <!-- email: security-notice/password_added --> Password added                         | The user                          | They added a password to an account that had none.                                                                                                                | A password was added to your account on Adiutor                  |
+| <!-- email: security-notice/password_reset --> Password reset                         | The user                          | Their password was reset with a link sent to their address. They are signed out everywhere.                                                                       | Your password for Adiutor was reset                              |
+| <!-- email: security-notice/two_factor_enabled --> Two-step verification on           | The user                          | Two-step verification was turned on.                                                                                                                              | Two-step verification is on for your account on Adiutor          |
+| <!-- email: security-notice/two_factor_disabled --> Two-step verification off         | The user                          | Two-step verification was turned off.                                                                                                                             | Two-step verification was turned off for your account on Adiutor |
+| <!-- email: security-notice/backup_codes_regenerated --> New backup codes             | The user                          | New backup codes were created. The old ones stop working.                                                                                                         | New backup codes for your account on Adiutor                     |
+| <!-- email: security-notice/passkey_added --> Passkey added                           | The user                          | A passkey was added.                                                                                                                                              | A passkey was added to your account on Adiutor                   |
+| <!-- email: security-notice/passkey_removed --> Passkey removed                       | The user                          | A passkey was removed.                                                                                                                                            | A passkey was removed from your account on Adiutor               |
+| <!-- email: security-notice/provider_connected --> Connected account added            | The user                          | A GitHub or Google account was connected.                                                                                                                         | GitHub was connected to your account on Adiutor                  |
+| <!-- email: security-notice/provider_disconnected --> Connected account removed       | The user                          | A GitHub or Google account was disconnected.                                                                                                                      | GitHub was disconnected from your account on Adiutor             |
+| <!-- email: security-notice/mfa_reset --> Two-step verification reset                 | The user                          | A staff Admin turned off their two-step verification, usually after a lost phone. Connected accounts are disconnected and they are signed out everywhere.         | Your two-step verification for Adiutor was reset                 |
+| <!-- email: security-notice/signed_out_everywhere --> Signed out everywhere           | The user                          | A staff Admin signed them out of every device, on their user page, or the server's operator did from the command line.                                            | You were signed out of Adiutor                                   |
+| <!-- email: security-notice/account_deactivated --> Account deactivated               | The user                          | Their account was deactivated, by a staff Admin or by themselves. It has no button, as they can't sign in.                                                        | Your account on Adiutor was deactivated                          |
+| <!-- email: security-notice/account_reactivated --> Account reactivated               | The user                          | A staff Admin reactivated their account.                                                                                                                          | Your account on Adiutor was reactivated                          |
+| <!-- email: security-notice/staff_role_granted --> Made staff                         | The user                          | A staff Admin gave them a staff role.                                                                                                                             | You now have staff access to Adiutor                             |
+| <!-- email: security-notice/staff_role_changed --> Staff role changed                 | The staff member                  | A staff Admin changed their staff role, also their own when they step down.                                                                                       | Your staff role on Adiutor changed                               |
+| <!-- email: security-notice/staff_role_removed --> Staff access removed               | The former staff member           | A staff Admin removed their staff access, also their own. The account and its company memberships stay.                                                           | Your staff access to Adiutor was removed                         |
+| <!-- email: security-notice/password_sign_in_paused --> Password sign-in paused       | The user, if they have a password | Too many wrong passwords were typed for the account, so signing in with a password is paused for a while. At most once a day. It never names a device or address. | Password sign-in to your account on Adiutor is paused            |
+| <!-- email: security-notice/company_role_changed --> Company role changed             | The member                        | Someone else changed their role in a company. You are not told about your own change.                                                                             | Your role in Adiutor Alpha on Adiutor changed                    |
+| <!-- email: security-notice/removed_from_company --> Removed from a company           | The former member                 | Someone else removed them from a company. Their account and other companies stay.                                                                                 | You were removed from Adiutor Alpha on Adiutor                   |
+| <!-- email: security-notice/account_deleted --> Account deleted                       | The deleted account's address     | A staff Admin deleted the account. Sent straight away, once, with no button and no names.                                                                         | Your account on Adiutor was deleted                              |
+| <!-- email: security-notice/two_factor_locked --> Signing in with a code paused       | The user                          | Too many wrong codes were typed, so signing in with a code is paused for 15 minutes. Once for each pause. It never names a device or address.                     | Signing in to your account on Adiutor with a code is paused      |
+| <!-- email: security-notice/impersonation_started --> A staff member signed in as you | The user                          | A staff member signed in as them. Every time. The button goes to **Sign-ins by staff** on the Security page, where they can turn this off.                        | Morgan Manager from Adiutor signed in as you                     |
+
+## Emails to staff Admins
+
+These go to staff Admins only, in their own language. The text never names the staff as "Adiutor" unless that is the staff's name.
+
+| Email                                                       | Sent to                                                                   | When                                                                                                                                                                                                                              | Subject                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| <!-- email: staff-admin-added --> New staff Admin           | Every other active staff Admin, not the new one nor whoever made them one | Someone becomes a staff Admin: given the role, by accepting an invitation or invite link, or by reactivating an account that kept it. It names them and who made it happen, never a device or IP address. Queued.                 | Morgan Manager is now a staff Admin on Adiutor               |
+| <!-- email: smtp-changed --> Mail server changed            | Every active staff Admin, including the one who changed it                | The mail server was changed in Settings. Sent straight away through the previous server; queued when there was none or it fails.                                                                                                  | Adiutor sends email through another mail server              |
+| <!-- email: smtp-test --> Mail server test                  | The staff Admin saving the mail server                                    | They press save on the mail server in Settings. It is a test sent through the new server before it is saved; if the server can't send it, nothing is saved.                                                                       | Adiutor can send email through this mail server              |
+| <!-- email: job-failing --> A background job keeps failing  | Every active staff Admin                                                  | A recurring job failed its last 3 runs in a row, or queued jobs were given up after their last attempt. At most one email a day per job. Sent straight away. It carries an error reference to look up under **Logs**, **Errors**. | Background job invitation-reminders keeps failing on Adiutor |
+| <!-- email: webhook-turned-off --> A webhook was turned off | Every active staff Admin                                                  | Adiutor turned a webhook off: its deliveries failed for 3 days, its receiver answered that it is gone for good, or its address or secret can't be read. It names the webhook, never its address. Queued.                          | The webhook “Support chat” was turned off                    |
+
+## Emails about requests
+
+Emails about a request are the one kind written for people at the company as well as the staff. One email is sent per person and request, whatever happened: several pieces of news close together, from the same run of the background jobs, are one email, in the order they happened.
+
+| Email                                               | Sent to                                       | When                                                                                                         | Subject                         |
+| --------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| <!-- email: request-update --> News about a request | People on the request, as the next table says | Something happened to a request they are on, or they were put on one. Queued, so up to about 5 minutes late. | AD-3: Wrong address on invoices |
+
+The subject is always the request's number and title, the same for every email about the request, so mail apps keep them together.
+
+### What an email about a request tells
+
+| News             | Told to                                                                                                                      | Opening line                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A reply          | Everyone on the request except whoever wrote it                                                                              | "Avery Alpha replied:", with the reply in full                                             |
+| A status change  | Everyone on the request except whoever changed it; includes done, cancelled, reopened and a proposed solution and its answer | "Avery Alpha marked this request as done."                                                 |
+| An internal note | Only the staff on the request and the staff the note mentions, never whoever wrote it                                        | "Morgan Manager wrote an internal note:", marked "Internal note: only the staff see this." |
+| Assigned         | The staff member assigned, unless they did it themselves                                                                     | "Morgan Manager assigned this request to you."                                             |
+| Mentioned        | Whoever a description or reply mentions, and the staff a note mentions, also when an edit adds the mention                   | "Avery Alpha mentioned you in a reply:"                                                    |
+| Subscribed       | Whoever someone else subscribed                                                                                              | "Morgan Manager subscribed you to this request."                                           |
+| Raised for you   | The person at the company a staff member raised a request for                                                                | "Morgan Manager raised this request for you:", with the description                        |
+
+- **Who is on a request** means its assignees and its subscribers. Whoever does something is never told about their own change. A new request emails nobody but the person it was raised for and the people its description mentions. A changed title, type or priority emails nobody.
+- **Notes stay with the staff.** Nobody at a company is ever emailed about an internal note, or a mention in one. See [Internal notes](/staff/internal-notes/).
+- **Checked when sent.** The email is read when it goes out, not when the change was made. Someone who has since been unsubscribed, unassigned, deactivated or lost access to the request gets nothing, and news that is no longer true, such as a taken-back assignment, is left out.
+- **What it shows.** The request's number (as a link) and its company, or "Internal" for an internal request; who did what, by name or by their side, never an address; each reply in full, formatted as on the request's page (see [Supported Markdown](/reference/markdown/)); the names and sizes of attached files; and the status in the reader's own words, such as "Waiting for your reply" for someone at the company. Nothing meant for the staff, such as a priority, reaches a company.
+- **Replies to the email aren't read.** The email says so: open the request to answer.
+- **Turning them off.** The footer says why you get the email and links to your account, where **Emails about requests** turns them off. A subscriber is also told to open the request and choose **Unsubscribe**. See [Emails about a request](/using/following-a-request/#emails-about-a-request).
+
+### The links in an email about a request
+
+The request's number and the **Open request** button are your own link. They sign you in and open the request, at the first piece of news the email tells of, and:
+
+- work for 14 days, as often as you click them, and only while you can read the request; forgetting your trusted devices ends them early;
+- skip the step-up page, even when your role needs two-step verification, but never count as a confirmation: changing sign-in methods, granting access and signing in as a user still ask you to confirm it's you;
+- sign you in only when you click: a mail scanner, or someone else already signed in in that browser, gets a page asking you to continue first;
+- work for anyone who has the email, so the email says not to forward it.
+
+When the email tells someone at the company of a solution they may answer, **Approve** and **Deny** take the place of **Open request**. Each works once, only for the person it was made for, without signing in, and answers the solution: approving closes the request, denying sends it back to the staff. See [Approving solutions](/using/solutions/).
+
+## Related
+
+- [Your account](/using/your-account/)
+- [Following a request](/using/following-a-request/)
+- [Account security](/using/account-security/)
+- [Supported Markdown](/reference/markdown/)
+- [Mail server](/settings/mail-server/)
+- [Appearance](/settings/appearance/)
+- [Email](/self-hosting/email/)
+- [Background jobs](/self-hosting/background-jobs/)
