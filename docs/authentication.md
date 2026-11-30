@@ -236,7 +236,7 @@ language (`src/app/sign-in-error/messages.ts`, never the error code itself), off
 send to an administrator (`ErrorReference`, the box the app's other error pages show too).
 `recordSignInError` (`src/server/auth/sign-in-errors.ts`) records the reference. Staff Admins look
 it up under Logs → Errors (see
-[Looking up an error reference](deploying.md#looking-up-an-error-reference)); what is stored, and
+[Looking up an error reference](https://docs.adiutor.dev/self-hosting/logs-and-errors/#looking-up-an-error-reference) in the guide); what is stored, and
 for how long, is under [Recorded errors](security-measures.md#recorded-errors).
 
 ## How refusals reach the user
@@ -466,7 +466,7 @@ does, to check what isn't working for them. The reasons are in
   - It ends after its 30 minutes, when the staff member's session ends (signing out included), or
     when either person's rights change.
   - The `finished-sign-ins-as-users` job (every 5 minutes) ends and records those nobody came back to (see
-    [Background jobs](deploying.md#background-jobs)).
+    [Background jobs](jobs.md)).
   - Once its 30 minutes are up, the tab loads the page it's on afresh, as the staff member, with a
     toast (`ReloadWhenSignedInAsEnds`, mounted by the banner). Without that, the banner and the
     pages Next kept alive would still show the user, since a navigation within the app doesn't

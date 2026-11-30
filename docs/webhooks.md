@@ -247,13 +247,13 @@ A webhook never reaches Adiutor's own network: an address that is, or resolves t
 loopback, link-local, shared or reserved address is refused when it's saved and on every connection
 (`src/server/webhooks/address-guard.ts`; how, and why, is under
 [Webhooks' addresses](security-measures.md#webhooks-addresses)). An operator can allow a network of
-their own with `WEBHOOK_ALLOWED_NETWORKS` (see [Webhooks](deploying.md#webhooks) in Deploying).
+their own with `WEBHOOK_ALLOWED_NETWORKS` (see [Webhooks to your own network](https://docs.adiutor.dev/self-hosting/overview/#webhooks-to-your-own-network) in the guide).
 
 ## Secrets
 
 The address and the signing secret are sealed with the auth secret (`src/server/sealed-secrets.ts`,
 Better Auth's `symmetricEncrypt` with the versioned secrets), so
-[Rotating the auth secret](deploying.md#rotating-the-auth-secret) holds for them: keep an old
+[Rotating the auth secret](https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#rotating-the-auth-secret) in the guide holds for them: keep an old
 version while webhooks sealed with it are left. One that can't be read any more is turned off,
 until it's given its address again and a new secret.
 

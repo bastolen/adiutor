@@ -47,8 +47,8 @@ const KEEP_ALIVE_AFTER_MS = 10_000;
  * them as start-up parameters, which a pooled connection refuses (PgBouncer
  * only takes the ones it can keep track of, and so does Neon's pooler, which
  * `DATABASE_URL` points at on Vercel), so every connection would fail. Where
- * they're wanted, set them on the database role (see "Before sharing the
- * address" in `docs/deploying.md`).
+ * they're wanted, set them on the database role (see "Before you share the
+ * address" in the guide, https://docs.adiutor.dev/self-hosting/first-run/#before-you-share-the-address).
  */
 const APP_POOL_OPTIONS: PoolOptions = {
   connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
