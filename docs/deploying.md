@@ -61,7 +61,9 @@ fields in the project's dashboard.
   wasn't built yet still is; when that commit isn't in Vercel's shallow clone, the diff fails and the
   commit is built. For `production` it builds only when the branch points at a release commit
   (one whose first line starts with `chore(main): release `), so a stray push to `production` never
-  reaches production. Every other branch is skipped.
+  reaches production. Every other branch is skipped. Vercel refuses a `vercel.json` whose
+  `ignoreCommand` or `buildCommand` is longer than 256 characters, failing the deployment before it
+  starts, so keep both short (`:^sites` is git's short form of `':(exclude)sites'`).
 - **Each build migrates first** (`buildCommand`): for `main` and `production`, `pnpm db:migrate`
   runs before `pnpm build`, through the environment's `DATABASE_URL_UNPOOLED` (Neon's direct
   connection) or else its `DATABASE_URL`. Migrations should use a direct connection, not a pooled
