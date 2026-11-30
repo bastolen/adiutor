@@ -78,14 +78,14 @@ The folders of the repository and what belongs in each. Back to the [documentati
     every setting (key, schema, fallback) and the checks between them, `store.ts` reads and writes
     them. It imports no server-only code: the default language in `src/lib/i18n/` reads it, and
     Better Auth's configuration reads that.
-  - `src/server/storage/`: where attached files are kept (see [Attachments](deploying.md#attachments)):
+  - `src/server/storage/`: where attached files are kept (see [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide):
     a driver per storage (`local.ts`, `s3.ts`, `sftp.ts`, with the connection SFTP keeps in
     `sftp-connection.ts` and its calls on a connection in `sftp-calls.ts`) behind `FileStorage`,
     the keys files are
     kept under, the storage files go to now (`activeStorage`), and the Attachments card of Settings
     (`settings.ts`, with the secrets encrypted by `secrets.ts`). Free of `server-only`, since the
     jobs' command imports it.
-  - `src/server/smtp/`: the Mail server card of Settings (see [Sending email](deploying.md#sending-email)):
+  - `src/server/smtp/`: the Mail server card of Settings (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide):
     reading and saving the mail server (`settings.ts`, tried with a test email first) and telling
     every staff Admin of a change (`notice.ts`). Sending itself is `src/lib/email.ts`, which
     reads the saved mail server through `import()`, so `SMTP_URL` alone never loads the settings.

@@ -1,0 +1,168 @@
+---
+title: 'Upgrading'
+description: 'Moving to a new release: the order of install, build, migrate and restart, and backups.'
+sidebar:
+  order: 12
+---
+
+import { Steps, Tabs, TabItem, Code } from '@astrojs/starlight/components';
+import { DOCKER_IMAGE, VERSION } from '@adiutor-sites/shared/version';
+
+This page is for the operator who moves a running Adiutor to a new release. It covers what to do beforehand, the upgrade on each kind of host, where the release notes are, how to go back, and the backups that make going back possible.
+
+Every release follows the same order: get the new code, bring the database up to what it expects, and only then serve traffic with it.
+
+## Before you upgrade
+
+1. Read the release notes (below) for the releases between yours and the new one. A release that needs more than the usual steps says so there.
+2. Back up the database and the attached files, together (see [Backups](#backups)). Migrations only go forward, so the backup is how you go back.
+3. Choose a quiet moment. The site is briefly unavailable while it restarts.
+
+## Upgrade
+
+<Tabs>
+<TabItem label="Docker">
+
+<Steps>
+
+1. Change the tag of the image in your `compose.yaml` to the new version. Both the `app` and the `jobs` service use the image, so change both lines. The image is `bastolen/adiutor`, tagged with the release:
+
+   <Code lang="yaml" code={`image: ${DOCKER_IMAGE}`} />
+
+2. Pull the new image:
+
+   ```bash
+   docker compose pull
+   ```
+
+3. Migrate the database with a one-off container, before anything serves the new version:
+
+   ```bash
+   docker compose run --rm app pnpm db:migrate
+   ```
+
+4. Start the new version. Compose replaces the `app` and `jobs` containers:
+
+   ```bash
+   docker compose up -d
+   ```
+
+</Steps>
+
+The image never migrates the database by itself, so step 3 is yours every release. If you run the image with `docker run` instead, do the same with the new tag: pull it, run `pnpm db:migrate` in a one-off container, then start the new container. See [Docker](/self-hosting/docker/).
+
+</TabItem>
+<TabItem label="Node.js">
+
+From the app's folder, with the settings the server uses in `.env`. If the app runs as its own user, as on [A plain Node.js server](/self-hosting/node-server/#run-it-as-a-service), put `sudo -u adiutor -H` in front of each command but the restart.
+
+<Steps>
+
+1. Fetch the new release and check out its tag:
+
+   <Code lang="bash" code={`git fetch --tags\ngit checkout v${VERSION}`} />
+
+2. Install the dependencies, with the development ones (the build and the commands need them). `HUSKY=0` skips installing Git hooks, which a server doesn't need:
+
+   ```bash
+   HUSKY=0 pnpm install --frozen-lockfile
+   ```
+
+3. Build:
+
+   ```bash
+   pnpm build
+   ```
+
+4. Migrate the database:
+
+   ```bash
+   NODE_ENV=production pnpm db:migrate
+   ```
+
+5. Restart the app. With the systemd service from [Node.js server](/self-hosting/node-server/#run-it-as-a-service):
+
+   ```bash
+   sudo systemctl restart adiutor
+   ```
+
+</Steps>
+
+The example names this guide's release: use the tag of the release you move to. Do this in a quiet moment: the build replaces the files the running app uses.
+
+</TabItem>
+<TabItem label="Vercel">
+
+Production follows the `production` branch, which you move to the new release's tag. Each build migrates the database first, through the environment's unpooled connection, and when the migration fails the build fails and the previous deployment stays live. [Following releases](/self-hosting/vercel/#following-releases) has the steps.
+
+</TabItem>
+</Tabs>
+
+:::caution
+Don't prune the development dependencies (no `pnpm prune --prod`, and no slimmed-down image). The commands you run on a server need them: `pnpm db:migrate` runs drizzle-kit, and `pnpm setup:platform`, `pnpm jobs:run` and `pnpm sessions:revoke-all` run through tsx. Without them, migrations, the background jobs and signing everyone out after a leak all fail, possibly in the middle of an incident.
+:::
+
+### Why this order
+
+Migrations bring the database to what the new code expects. The new build must therefore never serve traffic on the old schema, which is why you migrate before the restart. Migrate again with every release, even one that looks small.
+
+## Release notes
+
+Every release has notes in two places:
+
+- The [changelog](https://github.com/bastolen/adiutor/blob/main/CHANGELOG.md) in the repository, written for each release by Release Please from the changes in it.
+- The release's page on [GitHub](https://github.com/bastolen/adiutor/releases), where a release that needs more from you than the usual steps says so.
+
+## Rolling back
+
+Migrations only go forward: there are no migrations that undo a change. Going back to an older version therefore means restoring the backup you took before upgrading, database and files together, and then starting the older version. Anything saved after the backup is lost, so decide quickly and tell people.
+
+With the Compose file, stop the app and the jobs, give the database back its state from the dump, put the older tag back in `compose.yaml` and start again:
+
+```bash
+docker compose stop app jobs
+docker compose exec -T db dropdb -U adiutor adiutor
+docker compose exec -T db createdb -U adiutor adiutor
+docker compose exec -T db pg_restore -U adiutor -d adiutor < adiutor.dump
+docker compose up -d
+```
+
+Restore the files from the same moment before the last step.
+
+On Vercel, rolling back to an earlier deployment doesn't undo a migration either: the database keeps the newer schema. See [Rolling back](/self-hosting/vercel/#rolling-back).
+
+## Backups
+
+Back up two things, at the same time, and keep them together:
+
+- **The database.** With `pg_dump`, for example from the Compose database service:
+
+  ```bash
+  docker compose exec -T db pg_dump -U adiutor -Fc adiutor > adiutor.dump
+  ```
+
+  The `-T` matters: without it, Compose gives the command a terminal, which can damage the dump on its way to the file.
+
+  With a hosted database, use its own backups, and take one before each upgrade.
+
+- **The attached files**, wherever they're kept: the folder, the bucket or the SFTP folder. A file is found through its row in the database, so a database and its files only make sense as a pair. See [Backups and moving storage](/self-hosting/file-storage/#backups-and-moving-storage).
+
+Restore both together: the database from the dump, and the files from the same moment. Test a restore somewhere else before you need it.
+
+## Example
+
+Adiutor at `https://adiutor.dev` runs from `/srv/adiutor` on a plain server. On a Sunday evening, the operator reads the changelog for the new release, takes a `pg_dump` and a copy of the files folder, checks out the new tag, installs, builds, migrates and restarts the service. They then open the site, sign in as Alex Admin and check that Logs › **Jobs** shows a recent tick.
+
+## Good to know
+
+- When you skip releases, read the notes of every release in between.
+- The Compose `jobs` service and the cron that runs `pnpm jobs:run` must run the same version as the app, so upgrade them with it.
+- A pinned tag (`0.5.0`) keeps a restart from changing the version by accident. Don't use `latest`.
+
+## Related
+
+- [Docker](/self-hosting/docker/)
+- [Node.js server](/self-hosting/node-server/)
+- [Vercel](/self-hosting/vercel/)
+- [Commands](/self-hosting/commands/)
+- [File storage](/self-hosting/file-storage/)

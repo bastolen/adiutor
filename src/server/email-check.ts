@@ -58,7 +58,7 @@ export function emailDeliveryWarning(
   if (sendsWithoutSettings(settings) || savedServer) {
     return null;
   }
-  return "No mail server is set up (SMTP_URL, or the Integrations tab of Settings), so Adiutor can't send email: sign-in links, password resets, invitations and security notices fail until one is. See docs/deploying.md.";
+  return "No mail server is set up (SMTP_URL, or the Integrations tab of Settings), so Adiutor can't send email: sign-in links, password resets, invitations and security notices fail until one is. See https://docs.adiutor.dev/self-hosting/email/";
 }
 
 /**

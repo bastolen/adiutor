@@ -31,7 +31,7 @@ migrations don't match `drizzle/` (it was migrated from another branch, or befor
 were regenerated), `pnpm db:migrate` can't fix it; the warning says so, and the way out is
 [starting over](#starting-over). The check runs in the background and never stops the server; when
 the database can't be reached it only notes that it couldn't check. Production servers don't run
-it: [deploying](deploying.md#installing-and-upgrading) migrates before every restart.
+it: [upgrading](https://docs.adiutor.dev/self-hosting/upgrading/) migrates before every restart.
 
 ## Background jobs
 
@@ -50,7 +50,7 @@ away, as in production ([The endpoint](jobs.md#the-endpoint)).
 - **A failed call** is logged by its status or error, and the next minute tries again.
 
 `pnpm jobs:run` runs a tick at once, and `pnpm jobs:run <job>` one job. Production servers never
-tick themselves: see [Background jobs](deploying.md#background-jobs) in the deployment docs.
+tick themselves: see [Background jobs](https://docs.adiutor.dev/self-hosting/background-jobs/) in the guide.
 
 ## Attachments
 
@@ -226,4 +226,6 @@ Things that can look like a problem but aren't:
 | `pnpm db:seed:attachments`   | Attach the sample files to the seeded requests, in the storage chosen now (safe to run again)                                               |
 | `pnpm sites:screenshots`     | Take the pictures of the README, the website and the guide from the docs seed (see [Test accounts](#test-accounts))                         |
 | `pnpm jobs:run [job]`        | One tick, or one job now; more `jobs:` commands in [Background jobs](jobs.md#from-the-command-line)                                         |
-| `pnpm sessions:revoke-all`   | End sessions after a leak (see [After a suspected leak](deploying.md#after-a-suspected-leak))                                               |
+| `pnpm sessions:revoke-all`   | End sessions after a leak (see [After a suspected leak][leak] in the guide)                                                                 |
+
+[leak]: https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#after-a-suspected-leak

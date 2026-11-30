@@ -1,0 +1,162 @@
+---
+title: 'A plain Node.js server'
+description: 'Building and running Adiutor on any server with Node.js, as a service with systemd.'
+sidebar:
+  order: 4
+---
+
+import { Steps, Code } from '@astrojs/starlight/components';
+import { VERSION } from '@adiutor-sites/shared/version';
+
+This page is for operators who run Adiutor on a server of their own without containers. It covers what you need, installing a release, why the development dependencies stay, running the app as a service and starting the background jobs.
+
+## What you need
+
+- **Node.js 26.13 or newer**, the current LTS.
+- **pnpm 12.22.0.** Node.js no longer ships Corepack, so install pnpm once with `npm install --global pnpm`. It switches to the version Adiutor names by itself.
+- **PostgreSQL 18**, which you run and back up.
+- **git**, to get a release.
+- **A reverse proxy** in front, with HTTPS: see [Reverse proxy](/self-hosting/reverse-proxy/).
+
+## Install
+
+Install from a release's tag, in the folder the app runs from (here `/srv/adiutor`).
+
+<Steps>
+
+1. Get the release:
+
+   <Code
+     lang="bash"
+     code={`git clone https://github.com/bastolen/adiutor.git /srv/adiutor
+cd /srv/adiutor
+git checkout v${VERSION}`}
+   />
+
+2. Install the dependencies, exactly as the lockfile has them: `HUSKY=0 pnpm install --frozen-lockfile`. `HUSKY=0` skips the Git hooks, which a server doesn't need.
+3. Write the settings in `.env`, based on `.env.example`. At least `DATABASE_URL`, `BETTER_AUTH_URL=https://adiutor.dev`, a `BETTER_AUTH_SECRET` of at least 32 characters (`openssl rand -base64 32`), `CLIENT_IP_HEADERS=x-real-ip` behind the proxy, and a mail server (`SMTP_URL` and `EMAIL_FROM`, or later in Settings). See [Environment variables](/reference/environment-variables/).
+4. Build with those settings in place: `pnpm build`.
+5. Create the tables: `NODE_ENV=production pnpm db:migrate`.
+6. [Run it as a service](#run-it-as-a-service), below. It starts with `pnpm start --hostname 127.0.0.1 --port 3000`, listening only on the loopback address for the reverse proxy, and `pnpm start` reads `.env` by itself.
+7. Put the reverse proxy with HTTPS in front: see [Reverse proxy](/self-hosting/reverse-proxy/).
+8. Open `https://adiutor.dev` and follow [First run](/self-hosting/first-run/) right away. Until then, whoever opens `/setup` first becomes the staff Admin.
+
+</Steps>
+
+Then [start the background jobs](#start-the-background-jobs). To move to a newer release, see [Upgrading](/self-hosting/upgrading/).
+
+## Keep the development dependencies
+
+:::danger
+Never run `pnpm prune --prod`, and don't make a slimmer install without the development dependencies.
+:::
+
+The commands you run on the server need them: `pnpm db:migrate` runs drizzle-kit, and the background jobs, the first-run setup and signing everyone out after a leak run through tsx. Without them, migrations, jobs, setup and that sign-out all fail, possibly in the middle of an incident.
+
+The commands read `.env` from the folder they run in, and should run with `NODE_ENV=production` on a server (the Docker image sets it for you). See [Commands](/self-hosting/commands/).
+
+## Run it as a service
+
+A systemd unit keeps the app running and starts it at boot. Make a user for it and give it the folder, then write the unit.
+
+```bash
+sudo useradd --system --create-home --home-dir /var/lib/adiutor --shell /usr/sbin/nologin adiutor
+sudo chown -R adiutor:adiutor /srv/adiutor
+sudo chmod 600 /srv/adiutor/.env
+command -v pnpm
+```
+
+`command -v pnpm` prints the path to put in `ExecStart` (below it is `/usr/local/bin/pnpm`). The user's home is outside the app's folder, so what pnpm keeps for itself stays out of the checkout.
+
+From now on, run every command in `/srv/adiutor` as that user, with `sudo -u adiutor -H` in front, for example `sudo -u adiutor -H pnpm build`. A checkout or build made as another user leaves files the app can't write, and git refuses to work in a folder another user owns.
+
+```ini title="/etc/systemd/system/adiutor.service"
+[Unit]
+Description=Adiutor
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=adiutor
+WorkingDirectory=/srv/adiutor
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/pnpm start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start it:
+
+```bash
+sudo systemctl enable --now adiutor
+sudo systemctl status adiutor
+```
+
+The logs go to the journal: `journalctl -u adiutor`. See [Logs and errors](/self-hosting/logs-and-errors/).
+
+## Start the background jobs
+
+Adiutor's background work is started by a tick every 5 minutes. On a plain server, run `pnpm jobs:run` on a schedule, with the same user, folder and `NODE_ENV`. A systemd timer:
+
+```ini title="/etc/systemd/system/adiutor-jobs.service"
+[Unit]
+Description=Adiutor background jobs
+
+[Service]
+Type=oneshot
+User=adiutor
+WorkingDirectory=/srv/adiutor
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/pnpm jobs:run
+```
+
+```ini title="/etc/systemd/system/adiutor-jobs.timer"
+[Unit]
+Description=Run Adiutor's background jobs every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now adiutor-jobs.timer
+```
+
+Or cron, in the `adiutor` user's crontab (`sudo crontab -u adiutor -e`). Cron's own `PATH` leaves out `/usr/local/bin`, so the first line sets it. Create the log file for that user first, or the line can't write to it and the tick never starts: `sudo install -o adiutor -g adiutor -m 640 /dev/null /var/log/adiutor-jobs.log`.
+
+```text
+PATH=/usr/local/bin:/usr/bin:/bin
+*/5 * * * * cd /srv/adiutor && NODE_ENV=production pnpm jobs:run >> /var/log/adiutor-jobs.log 2>&1
+```
+
+A run that overlaps the next one does no harm. It exits with 1 when a job failed, so your monitoring can notice. The rest, including checking on the jobs, is in [Background jobs](/self-hosting/background-jobs/).
+
+## Example
+
+On a server for `https://adiutor.dev`, with the app in `/srv/adiutor`:
+
+```bash
+sudo systemctl status adiutor adiutor-jobs.timer
+curl -s http://127.0.0.1:3000/api/health
+```
+
+The second command prints `{"status":"ok"}` when the database answers and every migration is applied.
+
+## Good to know
+
+- Migrate before you restart on a new release; the new build must never run against the old schema.
+- Never run `pnpm db:seed` on a server: it deletes all data.
+- Keep the app's port private: only the reverse proxy reaches `127.0.0.1:3000`.
+
+## Related
+
+- [Reverse proxy](/self-hosting/reverse-proxy/)
+- [Background jobs](/self-hosting/background-jobs/)
+- [Upgrading](/self-hosting/upgrading/)
+- [Docker](/self-hosting/docker/)

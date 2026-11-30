@@ -114,7 +114,7 @@ const envSchema = z
     /**
      * Versioned secrets for rotation, newest first: `"2:new,1:old"`. Optional;
      * see `src/lib/sign-in/auth-secrets.ts` and "Rotating the auth secret" in
-     * `docs/deploying.md`.
+     * the guide (https://docs.adiutor.dev/self-hosting/secrets-and-incidents/#rotating-the-auth-secret).
      */
     BETTER_AUTH_SECRETS: optionalString.superRefine((value, ctx) => {
       try {
@@ -131,7 +131,7 @@ const envSchema = z
     /**
      * The secret the tick's endpoint (`/api/jobs`) asks for, as
      * `Authorization: Bearer <secret>`; at least 32 characters. Unset, the
-     * endpoint is off (see "Background jobs" in `docs/deploying.md`), and so
+     * endpoint is off (see https://docs.adiutor.dev/self-hosting/background-jobs/), and so
      * are the jobs under `next dev`, whose tick calls the endpoint with it
      * (`src/server/jobs/dev-tick.ts`).
      */
@@ -193,8 +193,8 @@ const envSchema = z
      * Request headers to read the client's IP address from, in order, e.g.
      * `x-real-ip` behind nginx or `cf-connecting-ip` behind Cloudflare. Used
      * for rate limits, the audit log and security emails. Defaults to
-     * `x-forwarded-for` (right for Vercel); see "Client IP address" in
-     * `docs/deploying.md`.
+     * `x-forwarded-for` (right for Vercel); see "Reverse proxy and client
+     * IP" in the guide (https://docs.adiutor.dev/self-hosting/reverse-proxy/).
      */
     CLIENT_IP_HEADERS: z.preprocess(
       emptyToUndefined,
@@ -230,8 +230,8 @@ const envSchema = z
     /** `1` on Vercel, which sets it itself: its disk doesn't keep files, and it caps request bodies. */
     VERCEL: optionalString,
     /**
-     * Where attached files are kept (decision 0044, "Attachments" in
-     * `docs/deploying.md`): `local` (a folder, `ATTACHMENTS_DIR`), `s3` (a
+     * Where attached files are kept (decision 0044, "File storage" in
+     * the guide, https://docs.adiutor.dev/self-hosting/file-storage/): `local` (a folder, `ATTACHMENTS_DIR`), `s3` (a
      * bucket, `ATTACHMENTS_S3_*`), `sftp` (a folder on another server,
      * `ATTACHMENTS_SFTP_*`), or `off`. Set, it wins over Settings, which
      * then only shows it; unset, Settings decides.

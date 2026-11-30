@@ -1,6 +1,6 @@
 # CI, releases and dependencies
 
-What CI checks, how `main` is protected, how security advisories and actions are handled, how
+What CI checks, how `main` is protected, how this repository deploys on Vercel, how security advisories and actions are handled, how
 releases are published and how dependencies are kept up to date. Back to the
 [documentation](README.md).
 
@@ -118,10 +118,104 @@ its ID with `gh api repos/bastolen/adiutor/rulesets`, then run
 When a job in CI is renamed, the rules don't change; only renaming **CI passed** or the PR title
 check means updating the file and the ruleset.
 
+## Vercel
+
+How this repository's own deployment on Vercel works. How anyone else deploys Adiutor on Vercel,
+and what differs there, is in the guide:
+[Vercel](https://docs.adiutor.dev/self-hosting/vercel/).
+
+Vercel runs two environments from two branches:
+
+- **Production** follows releases: its branch is `production`, which only moves when a release is
+  published.
+- **Preview** follows `main`: every commit on `main` is a preview deployment, at an address of its
+  own.
+
+Every other branch of this repository is skipped by `vercel.json`, so its pull requests get no
+preview deployments. Pull requests from forks are held by Vercel's Git Fork Protection, which must
+stay on (Project Settings → Git): a fork brings its own `vercel.json`, so the guard can't stop its
+builds, and never authorise a deployment of a fork's pull request, since it would run with the
+Preview environment's secrets.
+
+`vercel.json` sets how Vercel builds and runs Adiutor. It's strict JSON, so it can't carry
+comments; this section explains it instead. Its build settings take precedence over the same
+fields in the project's dashboard.
+
+- **What's built** (`ignoreCommand`): Vercel builds a commit when the command exits with 1. It does
+  for every commit on `main` except one that changes only the website and the guide (`sites/`,
+  which Vercel doesn't serve): `git diff` against the last commit Vercel deployed from `main`
+  (`VERCEL_GIT_PREVIOUS_SHA`, else the commit before), so an app change in an earlier commit that
+  wasn't built yet still is; when that commit isn't in Vercel's shallow clone, the diff fails and the
+  commit is built. For `production` it builds only when the branch points at a release commit
+  (one whose first line starts with `chore(main): release `), so a stray push to `production` never
+  reaches production. Every other branch is skipped. Vercel refuses a `vercel.json` whose
+  `ignoreCommand` or `buildCommand` is longer than 256 characters, failing the deployment before it
+  starts, so keep both short (`:^sites` is git's short form of `':(exclude)sites'`).
+- **Each build migrates first** (`buildCommand`): for `main` and `production`, `pnpm db:migrate`
+  runs before `pnpm build`, through the environment's `DATABASE_URL_UNPOOLED` (Neon's direct
+  connection) or else its `DATABASE_URL`. Migrations should use a direct connection, not a pooled
+  one. When migrating fails, the build fails and the previous deployment stays live, so new code
+  never runs against the old schema.
+- **A tick every 15 minutes** (`schedules`): a Vercel schedule (`jobs-tick`, Vercel Schedules, in
+  beta) calls `GET /api/jobs` every 15 minutes (on the Hobby plan, somewhere within each 15
+  minutes), with `Authorization: Bearer <CRON_SECRET>` when the environment has `CRON_SECRET`.
+  `requestMethod` makes it a `GET`, since Schedules send `POST` by default. It's the fallback for the
+  external cron service below, so the jobs still run if that service stops. Preview's copy of the
+  schedule starts inactive: leave it so, as the external service ticks Preview. On the Pro plan,
+  change it to `*/5 * * * *` and the external service becomes optional. Don't also add Vercel's
+  older cron jobs (`crons`) for the same path, or the tick runs twice.
+
+**Moving production** (`.github/workflows/production-branch.yml`): when Release Please publishes a
+release, this workflow moves `production` to the release's commit, creating the branch the first
+time. It does so as Release Please's app, the one account besides repository admins that
+[Protecting production](#protecting-production) allows. It only moves forward (a fast-forward), so
+an older release can't replace a newer one; to roll back, use Vercel's Instant Rollback. Run it by
+hand (Actions → Production branch → Run workflow, with a tag such as `v0.2.0`) to move production to
+an existing release.
+
+**Each environment needs its own settings** (Settings → Environment Variables):
+
+- **A separate database for Preview.** Preview migrates on every commit to `main`. If it shared
+  production's database, each migration would reach production before its release, and the live
+  release would run against a schema it doesn't know. Either turn on the Neon integration's branch
+  for preview deployments, or connect the integration to Production only, create a `preview` branch
+  in Neon and set `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` for Preview yourself. Check
+  that Preview's database host differs from Production's.
+- **`BETTER_AUTH_URL`:** each environment's own address, or sign-in links and redirects point at the
+  other one. GitHub and Google sign-in need Preview's address as a callback URL too; otherwise leave
+  their settings unset in Preview.
+- **`CRON_SECRET`:** a different random secret per environment (at least 32 characters, e.g.
+  `openssl rand -base64 32`), for the background jobs' endpoint.
+
+**One-time setup, in this order:**
+
+1. Give Preview its own database and settings, as above.
+2. In Settings → Environments → Production, set the branch to `production`. Until it exists,
+   production keeps its current deployment.
+3. In Settings → Domains, give `main` a fixed address: a domain with **Git Branch** set to `main`
+   always shows the latest commit.
+4. Publish a release (see [Releases](#releases)): the workflow creates `production` at it, and
+   Vercel deploys it as production.
+5. Start the background jobs every 5 minutes with an external cron service (such as
+   [cron-job.org](https://cron-job.org)), one entry per environment:
+   - `GET https://<the environment's address>/api/jobs`, every 5 minutes;
+   - the header `Authorization: Bearer <that environment's CRON_SECRET>`;
+   - for Preview, if Deployment Protection is on, also the header
+     `x-vercel-protection-bypass` with the project's secret from Settings → Deployment Protection →
+     Protection Bypass for Automation. Generating that secret also gives deployments
+     `VERCEL_AUTOMATION_BYPASS_SECRET`, which the endpoint sends when it continues a tick on itself
+     (see [The endpoint](jobs.md#the-endpoint)), so a backlog on Preview doesn't wait for the next
+     tick;
+   - have the service warn you when the answer isn't 200: a 500 means a job failed (see
+     [Background jobs](jobs.md)).
+
+   Logs → Jobs then shows a recent tick. When none has run for 45 minutes, the dashboard and the
+   Jobs page warn staff Admins and Managers that background jobs aren't running.
+
 ## Protecting production
 
 `.github/rulesets/production.json` holds the rules for the `production` branch, which Vercel
-deploys as production (see [Vercel](deploying.md#vercel)), and the ruleset on GitHub is made from
+deploys as production (see [Vercel](#vercel)), and the ruleset on GitHub is made from
 it. It's strict JSON in the same format as `main.json`, so this section explains it:
 
 - Nobody can create, update, delete or force-push `production` (`creation`, `update`, `deletion`
@@ -143,7 +237,7 @@ If the import doesn't recognise the bypass entries, add **Repository admin** and
 file, update the ruleset with `PUT`, as for `main`.
 
 `vercel.json` also refuses to build `production` unless it points at a release commit (see
-[Vercel](deploying.md#vercel)).
+[Vercel](#vercel)).
 
 ## Security advisories
 
@@ -167,7 +261,7 @@ draft (`draft-pull-request` in `release-please-config.json`), which GitHub won't
 is released by accident. CI runs every job on it after each update, like on any pull request. To
 release, mark it ready for review (`gh pr ready <number>`) and merge it once **CI passed** is
 green; that publishes a GitHub release, and `.github/workflows/production-branch.yml` moves the
-`production` branch to it, which Vercel deploys as production (see [Vercel](deploying.md#vercel)).
+`production` branch to it, which Vercel deploys as production (see [Vercel](#vercel)).
 It works as a small GitHub App instead of the workflow's own token (which gets no access at all),
 so the repository doesn't have to let GitHub Actions create and approve pull requests, and CI runs
 on the release pull request. To set it up once:
@@ -219,7 +313,7 @@ both files.
 ### Docker image
 
 Every release also publishes the Docker image (`.github/workflows/docker.yml`, built from the
-`Dockerfile`; see [Docker](deploying.md#docker)) to Docker Hub as `bastolen/adiutor` and to GitHub's
+`Dockerfile`; see [Docker](https://docs.adiutor.dev/self-hosting/docker/) in the guide) to Docker Hub as `bastolen/adiutor` and to GitHub's
 container registry as `ghcr.io/bastolen/adiutor`. Release Please publishes releases with its app's
 token, so they start this workflow (events made with the built-in token don't start workflows).
 

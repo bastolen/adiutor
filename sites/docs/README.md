@@ -61,7 +61,15 @@ Every page follows the same shape, so readers know where to look:
 
 The app's wording applies: the staff and companies, "requests", the roles Admin, Client and
 Watcher. Docker examples use Docker Hub's `bastolen/adiutor`, pinned to the release the guide
-describes.
+describes. A fenced code block can't hold a variable, so a command or file that names the image is
+Starlight's `Code` component with `DOCKER_IMAGE` from `../shared/version.ts`:
+
+```mdx
+import { Code } from '@astrojs/starlight/components';
+import { DOCKER_IMAGE } from '@adiutor-sites/shared/version';
+
+<Code lang="bash" code={`docker pull ${DOCKER_IMAGE}`} />
+```
 
 **Components** in an MDX page come from Starlight (`Steps`, `Tabs` and `TabItem`, `Aside`,
 `Card`, `CardGrid`, `LinkCard`) or from `../shared/components/`. Starlight's asides also work in
