@@ -727,7 +727,9 @@ async function seedAttachmentStorage(tx: DatabaseTransaction, names: SeedNames):
   }
   const config = { driver: 'local', dir: seedAttachmentsDir(names) } as const;
   await mkdir(config.dir, { recursive: true });
-  await storageFor(config).setUp();
+  const storage = storageFor(config);
+  await storage.setUp();
+  storage.close();
   await writeSettings(tx, { 'attachments.storage': await sealStorage(config) });
 }
 
