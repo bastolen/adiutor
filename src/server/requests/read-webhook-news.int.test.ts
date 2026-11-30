@@ -3,6 +3,7 @@
  * kind of event as it's read when it's sent, in the order of the request's
  * history, people by the names the page gives them (their side's once an
  * account is gone), mentions by name, and nothing that's no longer there.
+ * The request's priority only for a webhook that chose changes of it.
  * Never an email address, a user ID or who did something while signed in as
  * someone else.
  */
@@ -11,6 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { requestMention, user } from '@/db/schema';
 import { storedMentionMarker } from '@/lib/requests';
+import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 
 import { createCompany, createStaffSettings, createUser } from '../../../tests/integration/helpers';
 import { readWebhookNews } from './read-webhook-news';
@@ -38,7 +40,12 @@ describe('readWebhookNews', () => {
       priority: 'high',
     });
 
-    const news = await readWebhookNews(db, raised.id, [{ event: 'raised', entryId: null }]);
+    const news = await readWebhookNews(
+      db,
+      raised.id,
+      [{ event: 'raised', entryId: null }],
+      WEBHOOK_EVENTS,
+    );
 
     expect(news).toEqual({
       request: {
@@ -69,12 +76,30 @@ describe('readWebhookNews', () => {
   it('tells of an internal request, which has no company (decision 0048)', async () => {
     const raised = await storeRequest(null, { title: 'Renew the certificates', createdBy: sam });
 
-    const news = await readWebhookNews(db, raised.id, [{ event: 'raised', entryId: null }]);
+    const news = await readWebhookNews(
+      db,
+      raised.id,
+      [{ event: 'raised', entryId: null }],
+      WEBHOOK_EVENTS,
+    );
 
     expect(news?.request.company).toBeNull();
     expect(news?.events).toEqual([
       expect.objectContaining({ type: 'raised', by: { name: 'Sam Support', side: 'staff' } }),
     ]);
+  });
+
+  it('tells the request’s priority only to a webhook that chose changes of it (decision 0046)', async () => {
+    const { id } = await storeRequest(company.id, { createdBy: pat, priority: 'high' });
+    const raised = [{ event: 'raised' as const, entryId: null }];
+
+    const withoutDetails = await readWebhookNews(db, id, raised, ['raised', 'reply', 'note']);
+    const withDetails = await readWebhookNews(db, id, raised, ['raised', 'details']);
+
+    // Priorities are only for the staff: a webhook that didn't choose them may send to a company.
+    expect(withoutDetails?.request).not.toHaveProperty('priority');
+    expect(JSON.stringify(withoutDetails)).not.toContain('priority');
+    expect(withDetails?.request.priority).toBe('high');
   });
 
   it('tells each event in the order of the history, opening the page at the first', async () => {
@@ -127,15 +152,20 @@ describe('readWebhookNews', () => {
     });
 
     // Queued in another order than they happened in.
-    const news = await readWebhookNews(db, id, [
-      { event: 'details', entryId: priority.id },
-      { event: 'reply', entryId: reply.id },
-      { event: 'status', entryId: status.id },
-      { event: 'note', entryId: note.id },
-      { event: 'assignee', entryId: assigned.id },
-      { event: 'details', entryId: title.id },
-      { event: 'details', entryId: type.id },
-    ]);
+    const news = await readWebhookNews(
+      db,
+      id,
+      [
+        { event: 'details', entryId: priority.id },
+        { event: 'reply', entryId: reply.id },
+        { event: 'status', entryId: status.id },
+        { event: 'note', entryId: note.id },
+        { event: 'assignee', entryId: assigned.id },
+        { event: 'details', entryId: title.id },
+        { event: 'details', entryId: type.id },
+      ],
+      WEBHOOK_EVENTS,
+    );
 
     const staff = { name: 'Sam Support', side: 'staff' };
     expect(news?.request.path).toBe(`/requests/${number}?entry=${status.id}#entry-${status.id}`);
@@ -223,10 +253,15 @@ describe('readWebhookNews', () => {
     });
     await db.delete(user).where(eq(user.id, gone));
 
-    const news = await readWebhookNews(db, id, [
-      { event: 'reply', entryId: reply.id },
-      { event: 'assignee', entryId: unassigned.id },
-    ]);
+    const news = await readWebhookNews(
+      db,
+      id,
+      [
+        { event: 'reply', entryId: reply.id },
+        { event: 'assignee', entryId: unassigned.id },
+      ],
+      WEBHOOK_EVENTS,
+    );
 
     expect(news?.events).toEqual([
       expect.objectContaining({
@@ -251,10 +286,15 @@ describe('readWebhookNews', () => {
       signedInAsStaffId: sam,
     });
 
-    const news = await readWebhookNews(db, id, [
-      { event: 'raised', entryId: null },
-      { event: 'reply', entryId: reply.id },
-    ]);
+    const news = await readWebhookNews(
+      db,
+      id,
+      [
+        { event: 'raised', entryId: null },
+        { event: 'reply', entryId: reply.id },
+      ],
+      WEBHOOK_EVENTS,
+    );
 
     const json = JSON.stringify(news);
     expect(json).not.toContain('@adiutor.test');
@@ -272,15 +312,23 @@ describe('readWebhookNews', () => {
 
     // A reply queued as a status change, and another request's entry, aren't this news.
     expect(
-      await readWebhookNews(db, id, [
-        { event: 'status', entryId: reply.id },
-        { event: 'reply', entryId: elsewhere.id },
-      ]),
+      await readWebhookNews(
+        db,
+        id,
+        [
+          { event: 'status', entryId: reply.id },
+          { event: 'reply', entryId: elsewhere.id },
+        ],
+        WEBHOOK_EVENTS,
+      ),
     ).toBeNull();
     expect(
-      await readWebhookNews(db, '019abcde-0000-7000-8000-000000000000', [
-        { event: 'raised', entryId: null },
-      ]),
+      await readWebhookNews(
+        db,
+        '019abcde-0000-7000-8000-000000000000',
+        [{ event: 'raised', entryId: null }],
+        WEBHOOK_EVENTS,
+      ),
     ).toBeNull();
   });
 });
