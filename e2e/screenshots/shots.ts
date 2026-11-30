@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { Browser, Locator, Page } from '@playwright/test';
 
 import {
+  ADMIN_TOTP_SECRET,
   ALPHA_ADMIN_TOTP_SECRET,
   DOCS_SEED_NAMES,
   MANAGER_TOTP_SECRET,
@@ -38,6 +39,13 @@ export const AVERY = {
   totpSecret: ALPHA_ADMIN_TOTP_SECRET,
 };
 
+/** Alex Admin, a staff Admin, with an authenticator app: the one who sees Settings. */
+export const ALEX = {
+  email: seedAddress(DOCS_SEED_NAMES, 'admin'),
+  password: SEED_PASSWORD,
+  totpSecret: ADMIN_TOTP_SECRET,
+};
+
 /** Morgan Manager, a staff Manager, with an authenticator app. */
 export const MORGAN = {
   email: seedAddress(DOCS_SEED_NAMES, 'manager'),
@@ -59,12 +67,14 @@ export interface Shot {
   margin?: number;
   /** A wider window than the laptop's, for a page that uses the room (the board). */
   width?: number;
+  /** A taller window than the laptop's, for a dialog taller than it (adding a webhook). */
+  height?: number;
   /** Whether the focus stays where `open` left it (an open mention list needs it). */
   keepFocus?: boolean;
 }
 
 /** How a shot is taken, beyond what it opens and shows. */
-export type ShotOptions = Pick<Shot, 'maxHeight' | 'margin' | 'width' | 'keepFocus'>;
+export type ShotOptions = Pick<Shot, 'maxHeight' | 'margin' | 'width' | 'height' | 'keepFocus'>;
 
 /**
  * A picture ({@link Shot}), from its parts.
@@ -150,7 +160,7 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
   await inOrder(shots, async (shot) => {
     await page.setViewportSize({
       width: shot.width ?? WINDOW.viewport.width,
-      height: WINDOW.viewport.height,
+      height: shot.height ?? WINDOW.viewport.height,
     });
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await shot.open(page);
@@ -162,7 +172,10 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
       });
     }
     // Nothing hovered: the pointer waits in the window's corner, away from every control.
-    await page.mouse.move((shot.width ?? WINDOW.viewport.width) - 1, WINDOW.viewport.height - 1);
+    await page.mouse.move(
+      (shot.width ?? WINDOW.viewport.width) - 1,
+      (shot.height ?? WINDOW.viewport.height) - 1,
+    );
     await inOrder(MODES, async (colorScheme) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.evaluate(async () => {
