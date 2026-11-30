@@ -37,6 +37,9 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
 
 - Internal notes and priorities leave Adiutor wherever a staff Admin points a webhook that chose
   them; the form says so.
+- **2026-11-30:** a JSON delivery names the request's priority only to a webhook that chose
+  changes of title, type and priority, like the changes themselves; before, every JSON delivery
+  named it, whatever the webhook chose.
 - New news for webhooks is queued in `tellWebhooks`; a new kind of entry decides its event in
   `src/lib/webhooks.ts`.
 - Delivery is at least once: receivers drop duplicates by `webhook-id` or an event's ID.
