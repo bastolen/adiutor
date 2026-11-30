@@ -130,7 +130,16 @@
 - A module that outgrows one file (around 500 lines, or several jobs) becomes a folder whose `index.ts` is its public API: files inside import each other directly, code outside imports only the folder (add it to `FOLDER_MODULES` in `eslint.config.mjs`, which enforces this), and its tests sit next to its files with shared helpers in the folder's `test-helpers.ts`.
 - New server and lib files go in the topic folder they belong to (`src/server/auth/`, `src/server/people/`, `src/lib/sign-in/`, `src/lib/tables/`, `src/lib/request/`, `src/lib/i18n/`, `src/lib/authz/`), with their tests next to them; code shared by every topic stays at the root of `src/server` or `src/lib`. Shared e2e helpers go in `e2e/support/`.
 
+## Website and guide
+
+- adiutor.dev (`sites/main`) and the guide at docs.adiutor.dev (`sites/docs`, Starlight) are a pnpm workspace of their own in `sites/` (decision 0060, `sites/README.md`): run their commands with `pnpm --dir sites <command>`, and never add their dependencies to the app's `package.json` or the app's to theirs. The app's tooling skips `sites/` (Tailwind too: `@source not` in `src/app/globals.css`); its own lint, format, typecheck, `build` and `check` must pass, like the app's.
+- Both sites take their colours, fonts and dark mode from the app's `src/styles/theme.css` through Tailwind: use the semantic tokens, never fixed colours, and add a colour only the sites need to `sites/shared/styles/site.css` as a `light-dark()` pair. Every page passes `pnpm --dir sites check` (axe in light and dark, the CSP and the console); a finding left out goes in `ACCEPTED_FINDINGS` with its reason.
+- Each site's Content Security Policy is its `nginx/security-headers.conf`, and `pnpm build` checks every page against it: no `<style>` element or `style` attribute the policy refuses, no `on…=` handlers, and a new inline script's hash goes in the policy only once its code is read (the check shows both).
+- Once a feature's guide page is written, a change people can see, or operators need, updates that page in the same change. Pages name every label exactly as the en-US catalogue has it, use the docs seed's people (below) in their examples, and show Docker Hub's `bastolen/adiutor`, never the `ghcr.io` address.
+- A change to a pictured screen takes its pictures again with `pnpm sites:screenshots` (the README's and the website's, and the guide's as its sections add them; light and dark), and each new picture is looked at before it's committed.
+
 ## Example and test data
 
 - Examples, placeholders, defaults and docs use the company "Adiutor", the domain `adiutor.dev` and emails like `user@adiutor.dev`.
 - Test data (unit, integration, end-to-end, local test accounts) uses the company "Adiutor Tests" and emails like `user@adiutor.test`. Never use example.com or made-up company names.
+- Pictures for the README, the website and the guide come from the docs flavour of the development seed (`pnpm db:seed --docs`, names in `scripts/seed-names.ts`): staff "Adiutor", companies "Adiutor Alpha" to "Adiutor Delta", emails like `admin@adiutor.dev`. Never picture your own account or anyone real.

@@ -9,3 +9,6 @@ CHANGELOG.md
 .release-please-manifest.json
 # Written by drizzle-kit on every `pnpm db:generate`.
 drizzle/meta/
+# The website and the guide: a pnpm workspace of their own, formatted with their own Prettier
+# config and plugins (sites/README.md).
+sites/

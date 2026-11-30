@@ -36,6 +36,8 @@ const reuseBuild = isCI || (!process.env.E2E_REBUILD && buildIsCurrent());
 
 export default defineConfig({
   testDir: './e2e',
+  /** The documentation's screenshots have their own configuration (`playwright.screenshots.config.ts`). */
+  testIgnore: 'screenshots/**',
   globalSetup: './e2e/support/global-setup.ts',
   /** Tests share one database, so they run one at a time. */
   fullyParallel: false,

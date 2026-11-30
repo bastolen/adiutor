@@ -1,0 +1,48 @@
+---
+/**
+ * @file "Run it on your own server": the commands that start Adiutor with Docker, what comes
+ * after, what's needed, and the way to the deploy guide.
+ */
+import Button from './Button.astro';
+
+/** The commands, with Docker Hub's image (shorter than GitHub's registry, the same image). */
+const commands = [
+  'docker pull bastolen/adiutor:latest',
+  'docker run --rm --env-file .env bastolen/adiutor pnpm db:migrate',
+  'docker run -d --name adiutor --env-file .env -p 127.0.0.1:3000:3000 bastolen/adiutor',
+].join('\n');
+
+/** What a server needs besides the image. */
+const needs = [
+  'PostgreSQL 18',
+  'An SMTP server for email',
+  'A place for files: the server’s disk, an S3-compatible bucket or an SFTP server',
+  'A cron job that runs the background jobs every five minutes',
+];
+---
+
+<div>
+  <pre
+    class="overflow-x-auto rounded-xl border border-border bg-surface px-6 py-5 font-mono text-sm/[1.625rem]"
+    tabindex="0"
+    role="region"
+    aria-label="Commands to start Adiutor with Docker"
+  ><code>{commands}</code></pre>
+  <p class="mt-4 text-muted-foreground">
+    Then finish the first-run setup and schedule the background jobs, as the deploy guide explains.
+  </p>
+  <h3 class="mt-8 text-lg font-semibold tracking-[-0.01em]">What you need</h3>
+  <ul class="mt-3 grid list-disc gap-2 pl-5 text-muted-foreground marker:text-primary">
+    {needs.map((need) => (
+      <li>{need}</li>
+    ))}
+  </ul>
+  <div class="mt-8 flex flex-wrap gap-3">
+    <Button href="https://github.com/bastolen/adiutor/blob/main/docs/deploying.md">
+      Read the deploy guide
+    </Button>
+    <Button href="https://github.com/bastolen/adiutor" variant="secondary">
+      View on GitHub
+    </Button>
+  </div>
+</div>

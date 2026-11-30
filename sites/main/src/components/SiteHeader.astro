@@ -1,0 +1,51 @@
+---
+/**
+ * @file The site's header: the logo, and the navigation, which moves under the logo on narrow
+ * screens and keeps only "Run it yourself" and "GitHub" on phones, so it fits beside the logo.
+ */
+import logoOnDark from '@adiutor-sites/shared/brand/logo-on-dark.svg';
+import logo from '@adiutor-sites/shared/brand/logo.svg';
+
+/** What the header shows. */
+interface Props {
+  /** Shows the navigation; without it, only the logo (the 404 page). */
+  nav?: boolean;
+}
+
+const { nav = true } = Astro.props;
+
+/** The navigation's links; `optional` ones hide on phones. */
+const links = [
+  { href: '/#why', label: 'Why Adiutor', optional: true },
+  { href: '/#features', label: 'Features', optional: true },
+  { href: '/#run-it', label: 'Run it yourself', optional: false },
+  { href: 'https://github.com/bastolen/adiutor', label: 'GitHub', optional: false },
+];
+---
+
+<header>
+  <div class="page-container flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 max-sm:gap-x-4">
+    <a class="inline-block rounded" href="/">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset={logoOnDark.src} />
+        <img src={logo.src} alt="Adiutor" width="140" height="32" />
+      </picture>
+    </a>
+    {nav && (
+      <nav aria-label="Main">
+        <ul class="flex flex-wrap gap-x-6 gap-y-1 max-sm:gap-x-4">
+          {links.map(({ href, label, optional }) => (
+            <li class:list={[optional && 'max-sm:hidden']}>
+              <a
+                class="inline-block py-2 text-[0.9375rem] font-medium text-foreground no-underline hover:text-primary hover:underline hover:decoration-2"
+                href={href}
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</header>

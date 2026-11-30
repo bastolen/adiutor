@@ -1,8 +1,9 @@
 /**
  * @file Creates the test database if it doesn't exist, then applies all
  * migrations to it. Shared by the integration test setup
- * (`tests/integration/global-setup.ts`) and the end-to-end one
- * (`e2e/support/global-setup.ts`).
+ * (`tests/integration/global-setup.ts`), the end-to-end one
+ * (`e2e/support/global-setup.ts`) and the screenshots' one, for their own
+ * database (`e2e/screenshots/global-setup.ts`).
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';

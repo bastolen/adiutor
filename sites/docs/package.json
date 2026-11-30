@@ -1,0 +1,21 @@
+{
+  "name": "@adiutor-sites/docs",
+  "private": true,
+  "description": "The guide at docs.adiutor.dev.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@adiutor-sites/shared": "workspace:*",
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight-tailwind": "^5.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
+    "starlight-links-validator": "^0.27.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

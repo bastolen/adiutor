@@ -1,0 +1,64 @@
+---
+/**
+ * @file A screenshot of the app in light and dark, for both sites.
+ *
+ * Both are WebP in several widths, with the light file's width and height, so the page doesn't
+ * shift while they load. The app's `dark:` variant picks one: the site's theme when it sets one
+ * (the guide's theme picker), the system setting otherwise (the website). Browsers don't fetch a
+ * lazy image that isn't shown, so a reader loads only one of the two.
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+
+/** What a screenshot needs. */
+interface Props {
+  /** The screenshot in light mode. */
+  light: ImageMetadata;
+  /** The same screen in dark mode. */
+  dark: ImageMetadata;
+  /** What the screenshot shows, for people who can't see it. */
+  alt: string;
+  /** How wide the image shows on the page, for the browser's choice of width (`sizes`). */
+  sizes?: string;
+  /** Classes for both images, e.g. a border. */
+  class?: string;
+}
+
+const {
+  light,
+  dark,
+  alt,
+  sizes = '(min-width: 76rem) 72rem, 100vw',
+  class: className,
+} = Astro.props;
+
+/** The widths offered, no wider than the screenshot itself. */
+const widths = [800, 1200, 1600].filter((width) => width <= light.width);
+
+const [lightImage, darkImage] = await Promise.all(
+  [light, dark].map((src) => getImage({ src, widths, sizes, format: 'webp' })),
+);
+---
+
+<img
+  class:list={['dark:hidden', className]}
+  src={lightImage?.src}
+  srcset={lightImage?.srcSet.attribute}
+  sizes={sizes}
+  width={light.width}
+  height={light.height}
+  alt={alt}
+  loading="lazy"
+  decoding="async"
+/>
+<img
+  class:list={['hidden dark:block', className]}
+  src={darkImage?.src}
+  srcset={darkImage?.srcSet.attribute}
+  sizes={sizes}
+  width={light.width}
+  height={light.height}
+  alt={alt}
+  loading="lazy"
+  decoding="async"
+/>
