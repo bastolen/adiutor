@@ -3,7 +3,8 @@
  * @file A screenshot of the app in light and dark, for both sites.
  *
  * Both are WebP in several widths, with the light file's width and height, so the page doesn't
- * shift while they load. The app's `dark:` variant picks one: the site's theme when it sets one
+ * shift while they load. A screenshot taken at a higher pixel density (`density`, the guide's 2)
+ * shows at its width divided by that, the size the app itself shows it at. The app's `dark:` variant picks one: the site's theme when it sets one
  * (the guide's theme picker), the system setting otherwise (the website). Browsers don't fetch a
  * lazy image that isn't shown, so a reader loads only one of the two.
  */
@@ -20,20 +21,30 @@ interface Props {
   alt: string;
   /** How wide the image shows on the page, for the browser's choice of width (`sizes`). */
   sizes?: string;
+  /**
+   * Device pixels per CSS pixel the screenshot was taken at (1 when left out). It shows at its
+   * width divided by this, and is never wider than that.
+   */
+  density?: number;
   /** Classes for both images, e.g. a border. */
   class?: string;
 }
 
-const {
-  light,
-  dark,
-  alt,
-  sizes = '(min-width: 76rem) 72rem, 100vw',
-  class: className,
-} = Astro.props;
+const { light, dark, alt, density = 1, class: className } = Astro.props;
 
-/** The widths offered, no wider than the screenshot itself. */
-const widths = [800, 1200, 1600].filter((width) => width <= light.width);
+/** The size the screenshot shows at, in CSS pixels. */
+const shown = {
+  width: Math.round(light.width / density),
+  height: Math.round(light.height / density),
+};
+
+/** How wide it shows: as given, else no wider than its own size (or the website's content). */
+const sizes =
+  Astro.props.sizes ??
+  (density === 1 ? '(min-width: 76rem) 72rem, 100vw' : `min(${shown.width}px, 100vw)`);
+
+/** The widths offered: the usual steps below the screenshot's own width, and that width itself. */
+const widths = [...[800, 1200, 1600].filter((width) => width < light.width), light.width];
 
 const [lightImage, darkImage] = await Promise.all(
   [light, dark].map((src) => getImage({ src, widths, sizes, format: 'webp' })),
@@ -45,8 +56,8 @@ const [lightImage, darkImage] = await Promise.all(
   src={lightImage?.src}
   srcset={lightImage?.srcSet.attribute}
   sizes={sizes}
-  width={light.width}
-  height={light.height}
+  width={shown.width}
+  height={shown.height}
   alt={alt}
   loading="lazy"
   decoding="async"
@@ -56,8 +67,8 @@ const [lightImage, darkImage] = await Promise.all(
   src={darkImage?.src}
   srcset={darkImage?.srcSet.attribute}
   sizes={sizes}
-  width={light.width}
-  height={light.height}
+  width={shown.width}
+  height={shown.height}
   alt={alt}
   loading="lazy"
   decoding="async"

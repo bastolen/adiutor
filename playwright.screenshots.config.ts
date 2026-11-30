@@ -38,6 +38,19 @@ export default defineConfig({
     locale: 'en-US',
     timezoneId: 'Europe/Amsterdam',
   },
+  /**
+   * Two runs, one after the other: first every spec that only looks, then the ones that change
+   * the seeded data (`*.changes.spec.ts`, such as sending a solution), so no picture shows what
+   * another spec changed.
+   */
+  projects: [
+    { name: 'pictures', testIgnore: /\.changes\.spec\.ts$/ },
+    {
+      name: 'pictures-after-changes',
+      testMatch: /\.changes\.spec\.ts$/,
+      dependencies: ['pictures'],
+    },
+  ],
   webServer: {
     /** Only on the loopback address: the seeded accounts' passwords are in the repository. */
     command: reuseBuild

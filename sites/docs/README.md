@@ -73,19 +73,20 @@ checked when the guide builds (`starlight-links-validator`): a link to a page or
 doesn't exist fails the build.
 
 **Screenshots** go in `src/assets/screens/`, a light and a dark file per screen, taken with
-`pnpm sites:screenshots` from the repository root by a spec the section adds to `e2e/screenshots/`
-(today's specs take only the README's and the website's), and are shown with `Screenshot`:
+`pnpm sites:screenshots` from the repository root by the section's spec in `e2e/screenshots/`
+(`using.spec.ts` for "Using Adiutor", in `src/assets/screens/using/`), at twice the screen's
+pixels, and are shown with `GuideScreenshot` (`src/components/`):
 
 ```mdx
-import Screenshot from '@adiutor-sites/shared/components/Screenshot.astro';
-import requestDark from '../../../assets/screens/request-dark.png';
-import requestLight from '../../../assets/screens/request-light.png';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import requestDark from '../../../assets/screens/using/request-details-dark.png';
+import requestLight from '../../../assets/screens/using/request-details-light.png';
 
-<Screenshot light={requestLight} dark={requestDark} alt="A request with its replies and files" />
+<GuideScreenshot light={requestLight} dark={requestDark} alt="A request's Details card." />
 ```
 
-`Screenshot` makes each picture into WebP in several widths and shows the one that matches the
-reader's mode. Its `alt` says what the picture shows, as a sentence's worth of text.
+`GuideScreenshot` shows each picture at the size the app shows it (the shared `Screenshot` with
+`density={2}`), as WebP in several widths, framed by a thin border, and in the reader's mode.
 
 ## The theme and the header
 
