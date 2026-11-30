@@ -72,6 +72,14 @@ Astro island; it brings scripts the Content Security Policy has to allow (`../RE
 checked when the guide builds (`starlight-links-validator`): a link to a page or heading that
 doesn't exist fails the build.
 
+**Three reference pages are checked against the code** by `pnpm sites:check-reference` (from the
+repository root; CI's static checks run it, `../../scripts/check-reference.ts`), so keep their
+format: on **Environment variables**, every variable is a row of a table headed `Variable`, its
+first cell the name as code (`` `SMTP_URL` ``); on **Webhook events**, every event is a row of the
+table headed `Event`, its first cell the event's key as code; on **Emails**, every email's row
+starts with its key as an HTML comment, `<!-- email: magic-link -->` (the template's file name, and
+`security-notice/<kind>` for each kind of security notice), which is why that page stays Markdown.
+
 **Screenshots** go in `src/assets/screens/`, a light and a dark file per screen, taken with
 `pnpm sites:screenshots` from the repository root by the section's spec in `e2e/screenshots/`
 (`using.spec.ts` for "Using Adiutor", in `src/assets/screens/using/`), at twice the screen's

@@ -76,6 +76,12 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
+      # The guide's Environment variables, Webhook events and Emails pages must name exactly the
+      # variables, events and emails the code has (scripts/check-reference.ts), so a change to one
+      # updates its page. Like the steps above, it needs no database.
+      - name: Check the guide's reference pages match the code
+        run: pnpm sites:check-reference
+
   unit:
     name: Unit tests
     runs-on: ubuntu-latest

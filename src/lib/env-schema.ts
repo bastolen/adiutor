@@ -7,7 +7,9 @@
  * an email outbox, an `http://` app URL and SMTP without TLS (both allowed on
  * this computer, where the end-to-end tests run a production build). It
  * always checks a storage for attachments the environment chooses: what its
- * driver needs, and where it may run (`src/lib/storage.ts`).
+ * driver needs, and where it may run (`src/lib/storage.ts`). The variables'
+ * names are exported too, for the guide's check that its Environment
+ * variables page lists them all (`scripts/check-reference.ts`).
  */
 import { z } from 'zod';
 
@@ -395,6 +397,13 @@ const envSchema = z
 
 /** Validated environment variables. */
 export type Env = z.infer<typeof envSchema>;
+
+/**
+ * The name of every variable the schema reads, in its order. The guide's
+ * check (`pnpm sites:check-reference`, `scripts/check-reference.ts`) compares
+ * them with the variables its Environment variables page lists.
+ */
+export const ENV_VARIABLES: readonly string[] = Object.keys(envSchema.shape);
 
 /**
  * Parses and validates environment variables.

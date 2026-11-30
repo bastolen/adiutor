@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { parseEnv } from './env-schema';
+import { ENV_VARIABLES, parseEnv } from './env-schema';
 
 /** The minimum set of valid variables. */
 const validEnv = {
@@ -301,5 +301,15 @@ describe('parseEnv', () => {
         'smtp://smtp.adiutor.dev:587',
       );
     });
+  });
+});
+
+describe('ENV_VARIABLES', () => {
+  it('names every variable parseEnv reads, optional ones included', () => {
+    const env = parseEnv({ ...validEnv, SMTP_URL: 'smtp://localhost:1025' });
+    expect(ENV_VARIABLES).toEqual(expect.arrayContaining(Object.keys(env)));
+    expect(ENV_VARIABLES).toEqual(
+      expect.arrayContaining(['WEBHOOK_ALLOWED_NETWORKS', 'ATTACHMENTS_STORAGE', 'NODE_ENV']),
+    );
   });
 });
