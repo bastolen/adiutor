@@ -1,0 +1,81 @@
+/**
+ * @file The guide's stylesheet: Starlight with Tailwind, and the app's own theme, so the guide's
+ * colours, fonts and dark mode match the app and the website (`src/styles/theme.css`).
+ *
+ * Starlight picks light or dark with its theme picker (`data-theme` on `<html>`), which the app's
+ * theme turns into the page's colour scheme; its `light-dark()` colours follow, and so do the
+ * Starlight colours set from them below. Without a script, both follow the system setting.
+ */
+@layer base, starlight, theme, components, utilities;
+
+@import '@astrojs/starlight-tailwind';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '../../../../src/styles/theme.css';
+@import '@adiutor-sites/shared/styles/site.css';
+
+/** The shared components' classes (`Screenshot`). */
+@source '../../../shared/components';
+
+/**
+ * Starlight's colours from the app's tokens. Starlight names a contrast scale (`white` the
+ * strongest text, `gray-1` to `gray-7` towards the page, `black` the page itself) and swaps it per
+ * theme; the app's tokens already switch with the scheme, so one definition covers both. Every
+ * step Starlight uses for text is a text token that meets WCAG AA; the paler steps are only ever
+ * borders and fills.
+ */
+:root,
+::backdrop {
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-mono);
+
+  /** Text: headings and body in the app's foreground, quieter text in its muted foreground. */
+  --sl-color-white: var(--foreground);
+  --sl-color-gray-1: var(--foreground);
+  --sl-color-gray-2: var(--foreground);
+  --sl-color-gray-3: var(--muted-foreground);
+  --sl-color-text: var(--foreground);
+
+  /** Borders and fills, from strong to subtle, then the page. */
+  --sl-color-gray-4: var(--border-strong);
+  --sl-color-gray-5: var(--border);
+  --sl-color-gray-6: var(--muted);
+  --sl-color-gray-7: var(--surface);
+  --sl-color-black: var(--background);
+  --sl-color-bg: var(--background);
+  --sl-color-bg-nav: var(--background);
+  --sl-color-bg-sidebar: var(--background);
+  --sl-color-bg-inline-code: var(--muted);
+  --sl-color-hairline-light: var(--border);
+  --sl-color-hairline: var(--border);
+  --sl-color-hairline-shade: var(--border);
+  --sl-color-backdrop-overlay: var(--overlay);
+
+  /** The accent: links, the current page and buttons in the app's primary colour. */
+  --sl-color-accent-low: var(--progress-soft);
+  --sl-color-accent: var(--primary);
+  --sl-color-accent-high: var(--primary-hover);
+  --sl-color-text-accent: var(--primary);
+  --sl-color-bg-accent: var(--primary);
+  --sl-color-text-invert: var(--primary-foreground);
+
+  /**
+   * Notes, tips, cautions and dangers (Starlight's blue, purple, orange and red asides) in the
+   * app's colours for the same meanings; green stands for success, as in the app.
+   */
+  --sl-color-blue-low: var(--progress-soft);
+  --sl-color-blue: var(--progress);
+  --sl-color-blue-high: var(--progress);
+  --sl-color-purple-low: var(--success-soft);
+  --sl-color-purple: var(--success);
+  --sl-color-purple-high: var(--success);
+  --sl-color-green-low: var(--success-soft);
+  --sl-color-green: var(--success);
+  --sl-color-green-high: var(--success);
+  --sl-color-orange-low: var(--warning-soft);
+  --sl-color-orange: var(--warning);
+  --sl-color-orange-high: var(--warning);
+  --sl-color-red-low: var(--danger-soft);
+  --sl-color-red: var(--danger);
+  --sl-color-red-high: var(--danger);
+}

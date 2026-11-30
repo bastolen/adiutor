@@ -23,6 +23,7 @@ import { firstRow } from '../../src/lib/defined';
 import { attachmentTypeOf, WRITTEN_TEXT_FORMAT } from '../../src/lib/requests';
 import { type StorageEnvironment, storageFromEnvironment } from '../../src/lib/storage';
 import { attachmentKey, type FileStorage } from '../../src/server/storage';
+import { type SeedNames, seedAddress } from '../seed-names';
 import {
   invoiceWithNewAddress,
   invoiceWithOldAddress,
@@ -80,59 +81,68 @@ const NOTE_AFTER = 30 * MINUTE;
 /** How many characters of a note find it again, so a note edited later still counts. */
 const NOTE_KEY_LENGTH = 48;
 
-/** Which texts get which files. */
-const SAMPLE_ATTACHMENTS: readonly SampleAttachments[] = [
-  {
-    company: 'Adiutor Tests Alpha',
-    title: 'Checkout shows an error after paying',
-    text: { kind: 'description' },
-    files: [checkoutError],
-  },
-  {
-    company: 'Adiutor Tests Alpha',
-    title: 'Checkout shows an error after paying',
-    text: {
-      kind: 'note',
-      by: 'support@adiutor.test',
-      body: 'Logs from the payment provider: every payment goes through, but since this morning their status call times out after 10 seconds, so our confirmation page gives up. The chart shows the failed confirmations per hour. I’ve asked the provider whether they changed anything.',
+/**
+ * Which texts get which files.
+ *
+ * @param names - The names of the seeded data, which the companies and writers are found by.
+ * @returns The samples.
+ */
+function sampleAttachments(names: SeedNames): readonly SampleAttachments[] {
+  const { alpha, beta } = names.companies;
+  const support = seedAddress(names, 'support');
+  return [
+    {
+      company: alpha.name,
+      title: 'Checkout shows an error after paying',
+      text: { kind: 'description' },
+      files: [checkoutError],
     },
-    files: [paymentProviderLog, failedCheckouts],
-  },
-  {
-    company: 'Adiutor Tests Alpha',
-    title: 'Wrong address on invoices',
-    text: { kind: 'description' },
-    files: [invoiceWithOldAddress],
-  },
-  {
-    company: 'Adiutor Tests Alpha',
-    title: 'Wrong address on invoices',
-    text: {
-      kind: 'reply',
-      by: 'alpha.admin@adiutor.test',
-      startsWith: 'The PDF is right now',
+    {
+      company: alpha.name,
+      title: 'Checkout shows an error after paying',
+      text: {
+        kind: 'note',
+        by: support,
+        body: 'Logs from the payment provider: every payment goes through, but since this morning their status call times out after 10 seconds, so our confirmation page gives up. The chart shows the failed confirmations per hour. I’ve asked the provider whether they changed anything.',
+      },
+      files: [paymentProviderLog, failedCheckouts],
     },
-    files: [invoiceEmail, invoiceWithNewAddress],
-  },
-  {
-    company: 'Adiutor Tests Alpha',
-    title: 'The printer on floor 2 prints blank pages',
-    text: { kind: 'description' },
-    files: [blankTestPage, printerStatus],
-  },
-  {
-    company: 'Adiutor Tests Alpha',
-    title: 'Update the opening hours on the website',
-    text: { kind: 'reply', by: 'support@adiutor.test', startsWith: 'Done on the test site' },
-    files: [openingHoursPreview],
-  },
-  {
-    company: 'Adiutor Tests Beta',
-    title: 'The newsletter sign-up form is broken',
-    text: { kind: 'description' },
-    files: [signUpForm],
-  },
-];
+    {
+      company: alpha.name,
+      title: 'Wrong address on invoices',
+      text: { kind: 'description' },
+      files: [invoiceWithOldAddress],
+    },
+    {
+      company: alpha.name,
+      title: 'Wrong address on invoices',
+      text: {
+        kind: 'reply',
+        by: seedAddress(names, 'alpha.admin'),
+        startsWith: 'The PDF is right now',
+      },
+      files: [invoiceEmail, invoiceWithNewAddress],
+    },
+    {
+      company: alpha.name,
+      title: 'The printer on floor 2 prints blank pages',
+      text: { kind: 'description' },
+      files: [blankTestPage, printerStatus],
+    },
+    {
+      company: alpha.name,
+      title: 'Update the opening hours on the website',
+      text: { kind: 'reply', by: support, startsWith: 'Done on the test site' },
+      files: [openingHoursPreview],
+    },
+    {
+      company: beta.name,
+      title: 'The newsletter sign-up form is broken',
+      text: { kind: 'description' },
+      files: [signUpForm],
+    },
+  ];
+}
 
 /** A text that was found, as its files need it. */
 interface FoundText {
@@ -361,7 +371,7 @@ async function attachFile(
  * Describes a sample's text, for the summary.
  *
  * @param sample - The sample.
- * @returns E.g. `"Wrong address on invoices" (Adiutor Tests Alpha), a reply`.
+ * @returns E.g. `"Wrong address on invoices" (Adiutor Alpha), a reply`.
  */
 function textLabel(sample: SampleAttachments): string {
   const what = { description: 'its description', reply: 'a reply', note: 'a note' }[
@@ -376,6 +386,7 @@ function textLabel(sample: SampleAttachments): string {
  *
  * @param db - Database client (not a transaction: each file's row must be there before its bytes).
  * @param storage - The storage files go to.
+ * @param names - The names of the seeded data.
  * @returns What it did.
  * @throws {StorageError} When the storage fails; the files stored before that stay, and the
  *   one that failed is left to the cleanup job.
@@ -383,6 +394,7 @@ function textLabel(sample: SampleAttachments): string {
 export default async function attachSampleFiles(
   db: Database,
   storage: FileStorage,
+  names: SeedNames,
 ): Promise<SampleAttachmentsSummary> {
   const summary: SampleAttachmentsSummary = {
     added: 0,
@@ -392,7 +404,7 @@ export default async function attachSampleFiles(
   };
   await storage.session(async (session) => {
     // One after another: a text's files keep their order, and the note is added once.
-    for (const sample of SAMPLE_ATTACHMENTS) {
+    for (const sample of sampleAttachments(names)) {
       // eslint-disable-next-line no-await-in-loop -- One at a time, in order (see above).
       const text = await findText(db, sample);
       if (!text) {
@@ -400,7 +412,7 @@ export default async function attachSampleFiles(
       } else {
         for (const make of sample.files) {
           // eslint-disable-next-line no-await-in-loop -- Same.
-          const result = await attachFile(db, session, text, await make(text.at));
+          const result = await attachFile(db, session, text, await make(text.at, names));
           summary[result] += 1;
         }
       }

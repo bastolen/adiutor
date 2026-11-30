@@ -55,9 +55,15 @@ comments; this section explains it instead. Its build settings take precedence o
 fields in the project's dashboard.
 
 - **What's built** (`ignoreCommand`): Vercel builds a commit when the command exits with 1. It does
-  for every commit on `main`, and for `production` only when the branch points at a release commit
+  for every commit on `main` except one that changes only the website and the guide (`sites/`,
+  which Vercel doesn't serve): `git diff` against the last commit Vercel deployed from `main`
+  (`VERCEL_GIT_PREVIOUS_SHA`, else the commit before), so an app change in an earlier commit that
+  wasn't built yet still is; when that commit isn't in Vercel's shallow clone, the diff fails and the
+  commit is built. For `production` it builds only when the branch points at a release commit
   (one whose first line starts with `chore(main): release `), so a stray push to `production` never
-  reaches production. Every other branch is skipped.
+  reaches production. Every other branch is skipped. Vercel refuses a `vercel.json` whose
+  `ignoreCommand` or `buildCommand` is longer than 256 characters, failing the deployment before it
+  starts, so keep both short (`:^sites` is git's short form of `':(exclude)sites'`).
 - **Each build migrates first** (`buildCommand`): for `main` and `production`, `pnpm db:migrate`
   runs before `pnpm build`, through the environment's `DATABASE_URL_UNPOOLED` (Neon's direct
   connection) or else its `DATABASE_URL`. Migrations should use a direct connection, not a pooled
@@ -131,7 +137,7 @@ docker build -t adiutor .
 ```
 
 `.dockerignore` keeps your `node_modules`, builds, test output, database files, `.env` files,
-Claude Security scan reports (`CLAUDE-SECURITY-*`) and other checkouts of the repository
+Claude Security scan reports (`CLAUDE-SECURITY-*`), the website and the guide (`sites/`) and other checkouts of the repository
 (`.claude/`, which have their own `.env` files) out of the image, wherever they are in the folder; the build uses placeholder settings and connects to nothing. Give the real settings when
 you run it, never at build time, so they don't end up in the image:
 

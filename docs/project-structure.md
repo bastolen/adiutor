@@ -139,6 +139,16 @@ The folders of the repository and what belongs in each. Back to the [documentati
   (see [Languages](i18n.md)).
 - `e2e/support/`: what the Playwright specs in `e2e/` share (fixtures, database, seed, outbox, axe,
   TOTP and global setup).
+- `e2e/screenshots/`: the specs that take the pictures in the README and on the website, and the
+  guide's as its sections are written (`pnpm sites:screenshots`,
+  `playwright.screenshots.config.ts`), from the docs flavour of the development seed; the e2e run
+  skips them.
+- `scripts/`: the commands in `package.json` that aren't the app (seeding, jobs, schema); those
+  that use the database run through `runScript`. The development seed's names and sign-in values for both flavours are in
+  `seed-names.ts`, which runs nothing, so the seed and the screenshots share them.
+- `sites/`: adiutor.dev (`main/`) and the guide (`docs/`), with what both use in `shared/`: a pnpm
+  workspace of its own, built with Astro on the app's theme and skipped by the app's tooling (see
+  [sites/README.md](../sites/README.md)).
 - `tests/`: helpers the test runners share: `auth/` (authenticator-app codes and storing an
   authenticator), `database/` (which database the tests use, and preparing it), `integration/` (the
   integration tests' setup, which points `@/db` at the test database, and helpers), `i18n/`
