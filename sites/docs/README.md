@@ -11,7 +11,7 @@ repository's `docs/`. How the sites are built, previewed, checked and published:
 
 | Path                          | What it is                                                                                                                                              |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/content/docs/`           | The pages: `index.mdx` (Welcome), `concepts.md`, and a folder per section                                                                               |
+| `src/content/docs/`           | The pages: `index.mdx` (Welcome), `concepts.mdx`, and a folder per section                                                                              |
 | `src/components/`             | Starlight components replaced with the guide's own: `HeaderLinks` (the version, the website, GitHub) and `Footer` (the licence and the fonts' licences) |
 | `src/styles/global.css`       | Tailwind, the app's `theme.css` and `../shared/styles/site.css`, with Starlight's colours set from the app's tokens                                     |
 | `src/content.config.ts`       | The pages' collection and front matter (Starlight's)                                                                                                    |

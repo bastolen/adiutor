@@ -1,0 +1,141 @@
+---
+title: Concepts and glossary
+description: 'The words this guide uses: the staff and their name, companies and their roles, requests, their statuses, and who sees what.'
+---
+
+import GuideScreenshot from '../../components/GuideScreenshot.astro';
+import boardLanesDark from '../../assets/screens/using/board-lanes-dark.png';
+import boardLanesLight from '../../assets/screens/using/board-lanes-light.png';
+
+Adiutor brings two sides together: **the staff**, who help, and the **companies** they help. People
+at a company raise **requests**, and both sides work each one through on its own page, in one
+conversation. This page explains the words the rest of the guide uses.
+
+## The staff
+
+The staff are the people who run Adiutor and work on the requests. A staff Admin chooses the name
+everyone sees for them, the **Name shown to users** in Settings. Every page and email uses that
+name where it talks about the staff: if the staff call themselves "Adiutor Support", you'll see
+"Sign in to Adiutor Support" and "Tell Adiutor Support what you need". Any name other than Adiutor adds a
+small "Powered by Adiutor". In this guide's pictures the staff are simply called Adiutor.
+
+Every staff member has one of four roles:
+
+| Role    | What it's for                          |
+| ------- | -------------------------------------- |
+| Admin   | Manages staff, companies and settings. |
+| Manager | Manages companies and their people.    |
+| Finance | Views all companies.                   |
+| Support | Works on requests.                     |
+
+The staff's side of Adiutor is described in [Working requests](/staff/lists-and-board/) and
+[Settings](/settings/general/).
+
+## Companies and their people
+
+A company is one of the businesses the staff support. Its people have an account each, and a
+**role** in the company. Someone can belong to several companies, with a role in each: an Admin in
+one, a Watcher in another. There's no public sign-up: people join through an invitation or an
+invite link from the staff or one of the company's Admins, or the staff add them to the company.
+
+| Role    | What it's for                                              | What they can do                                                                                                                                                                              |
+| ------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin   | Raises requests and manages who in the company has access. | Everything a Client can, plus subscribing colleagues to a request and managing the company's members and invitations.                                                                         |
+| Client  | Raises requests, comments on them and approves work.       | Raising requests, replying, editing the description and their own replies, marking a request done, cancelling and reopening it, approving or denying a solution, and subscribing to requests. |
+| Watcher | Follows requests without taking part.                      | Reading the company's requests and subscribing to them.                                                                                                                                       |
+
+Nobody can give themselves a higher role. Admins of a company must protect their account with a strong
+second step, such as a passkey or an authenticator app ([Account security](/using/account-security/)).
+
+## Requests
+
+A request is something a company asks of the staff: a question, a problem, a change. You **raise**
+it, and from then on it has its own page with:
+
+- a **number**, such as AD-3: a prefix the staff choose, then the next number in one series shared
+  by every company;
+- a **title**, one line that says what it's about;
+- a **type**, chosen from the types the staff set up, such as Bug, Support or New feature;
+- a **description**, written in [Markdown](/using/writing/), with any [files](/using/files/) you
+  attach;
+- a **status**, which says where it stands;
+- a **conversation**: the replies of both sides and every change, in order.
+
+## Statuses
+
+Every request is in one of seven statuses. Five read the same for everyone. The two that wait for
+the company are worded for whoever reads them: the staff see what they're waiting for, the company
+sees what it needs to do.
+
+| Status (as the staff see it) | Admins and Clients see    | Watchers see                        | What it means                                                                |
+| ---------------------------- | ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
+| Open                         | Open                      | Open                                | Raised, or reopened, and not picked up yet.                                  |
+| To do                        | To do                     | To do                               | The staff have planned it.                                                   |
+| In progress                  | In progress               | In progress                         | Someone is working on it.                                                    |
+| Waiting for the company      | Waiting for your reply    | Waiting for your company            | The staff need something from the company first.                             |
+| Waiting for approval         | Waiting for your approval | Waiting for your company’s approval | The staff sent a solution, and the company decides if it solves the request. |
+| Done                         | Done                      | Done                                | Finished. Closed.                                                            |
+| Cancelled                    | Cancelled                 | Cancelled                           | No longer needed. Closed.                                                    |
+
+Done and Cancelled are the closed statuses; a closed request can be reopened, and then shows
+**Reopened** until it's closed again. When the company replies to a request that waits for its
+reply, the request moves back to In progress by itself.
+
+The board shows the statuses as lanes, each in your own words:
+
+<GuideScreenshot
+  light={boardLanesLight}
+  dark={boardLanesDark}
+  alt="The board's lanes as a company Admin sees them: Open, To do, In progress, Waiting and Closed, with request cards."
+/>
+
+## The people on a request
+
+- **Who raised it.** The person who raised the request. The staff can also raise one for an Admin
+  or a Client at the company, who then shows as having raised it.
+- **Assignees.** The staff members who work on it. A request can have several, or none yet: then
+  it says **Not assigned yet**.
+- **Subscribers.** Everyone who follows the request and gets an email when someone replies or
+  changes its status. You're subscribed when you raise a request, reply to it or are mentioned in it, and you can
+  subscribe or unsubscribe yourself at any time.
+- **Mentions.** Typing @ and a name in a text points it at someone: they get an email and are
+  subscribed.
+
+## Solutions
+
+When the staff think a request is solved, they can send their reply **as the solution**. The
+request then waits for the company's approval: an Admin or a Client approves it, which closes the
+request as Done, or denies it, which sends it back to the staff, optionally saying what's still
+wrong.
+[Approving solutions](/using/solutions/) has the details.
+
+## What companies never see
+
+Some things on a request are for the staff only, and never reach anyone at a company, on a page or
+in an email:
+
+- the request's **priority** (Low, Normal or High), and every change to it;
+- **internal notes**, the staff's notes to each other on a request, and their files;
+- **internal requests**, the staff's own requests, which belong to no company;
+- which staff members follow a request;
+- earlier versions of an edited description or reply.
+
+A request shows people by name only, never by email address.
+
+## Glossary
+
+- **Admin**: A company role that manages the company's members, or the staff role that manages staff, companies and settings.
+- **Assignee**: A staff member who works on a request.
+- **Board**: The requests shown as lanes, one per status. See [Finding your way](/using/finding-your-way/).
+- **Client**: A company role that raises requests, comments on them and approves work.
+- **Company**: One of the businesses the staff support. Its people raise requests.
+- **Internal note**: A note the staff write on a request for each other. Companies never see it.
+- **Internal request**: A request the staff raise for their own work, without a company. Companies never see it.
+- **Mention**: A person named in a text with @. They get an email and are subscribed.
+- **Priority**: How urgent the staff consider a request: Low, Normal or High. Only the staff see it.
+- **Request**: Something a company asks of the staff, with its own page and conversation.
+- **Request type**: The kind of request, such as Bug or Support. The staff set up the types.
+- **Solution**: A staff reply sent as the answer to a request, which the company approves or denies.
+- **Staff**: The people who run Adiutor and work on requests, shown under the name their Admin chose.
+- **Subscriber**: Someone who follows a request and gets its emails.
+- **Watcher**: A company role that follows requests without taking part.
