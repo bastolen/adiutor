@@ -5,7 +5,7 @@
  * menu, the busy state, the error of a failed save, the controls being off
  * while signed in as the reader, and the "Show everything" button.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -283,11 +283,15 @@ describe('ShowEverythingButton', () => {
     await user.click(button);
     expect(saveActivityViewAction).toHaveBeenCalledWith({ groups: null });
 
-    rerender(
-      <ActivityViewProvider view={EVERYTHING} offered={STAFF}>
-        {null}
-      </ActivityViewProvider>,
-    );
+    // Everything arrives and takes the button away. React may render that with the save, which
+    // it waits for, so the button goes once the save is done: the act is awaited until then.
+    await act(async () => {
+      rerender(
+        <ActivityViewProvider view={EVERYTHING} offered={STAFF}>
+          {null}
+        </ActivityViewProvider>,
+      );
+    });
     expect(restoreFocusIfLost).toHaveBeenCalledWith(button);
   });
 });
