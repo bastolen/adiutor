@@ -118,6 +118,8 @@ security.
 - **Tooling:** pnpm, Docker Compose, ESLint (Airbnb style), Prettier, Stylelint, Husky and
   commitlint
 - **Automation:** GitHub Actions, Release Please, Renovate and Dependabot
+- **Website and guide:** [Astro](https://astro.build) and, for the guide,
+  [Starlight](https://starlight.astro.build), styled with Tailwind on the app's own theme
 
 ## Quick start
 
@@ -179,6 +181,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, formatting, checks               |
 | [Deploying and running](docs/deploying.md)                | Install and upgrade, Vercel, Docker, server setup, client IP, jobs, webhooks, logs, leaks |
 | [Decision records](docs/decisions/README.md)              | Why Adiutor works the way it does, one decision per page                                  |
+| [The website and the guide](sites/README.md)              | adiutor.dev and the guide: building, previewing, checking and publishing them             |
 
 ## Contributing
 
