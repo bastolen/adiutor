@@ -1,0 +1,10 @@
+# The sites' own pnpm workspace, apart from the app's (sites/README.md): pnpm uses the nearest
+# pnpm-workspace.yaml, so installs here have their own lockfile and never touch the app's.
+packages:
+  - main
+  - docs
+  - shared
+
+# Wait 3 days (in minutes) after a release before installing it, as the app does
+# (../pnpm-workspace.yaml): settings there don't reach this workspace.
+minimumReleaseAge: 4320

@@ -118,6 +118,10 @@ being committed:
 - CSS: `stylelint --fix` (same, for styles)
 - JSON, Markdown and YAML: `prettier --write`
 
+Files in `sites/` go through the sites' own `sites/lint-staged.config.mjs` instead (lint-staged uses
+the config closest to each file): ESLint for scripts and `.astro` files, Stylelint for CSS, and
+Prettier for JSON, Markdown, MDX and YAML.
+
 Only staged changes are touched: unstaged edits in the same file are set aside while the hook runs.
 Fixes are added to the commit; errors that can't be fixed automatically stop the commit.
 

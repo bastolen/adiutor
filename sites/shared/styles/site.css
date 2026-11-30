@@ -1,0 +1,48 @@
+/**
+ * @file What both sites add to the app's theme (`src/styles/theme.css`, imported before this
+ * file): the fonts, served from the site itself, the font variables the app's theme expects, and
+ * the few colours only the sites use.
+ *
+ * Each colour is a `light-dark()` pair like the app's, so it follows the system setting without a
+ * script and meets WCAG AA in both modes.
+ */
+
+/** Inter, the brand's text face (variable, latin), served from the site itself. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin.woff2') format('woff2');
+}
+
+/** JetBrains Mono, for request numbers and code, as in the app (variable, latin). */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../fonts/jetbrains-mono-latin.woff2') format('woff2');
+}
+
+:root {
+  /** The app's theme starts its font stacks with these; the app sets them with `next/font`. */
+  --font-inter: 'Inter';
+  --font-jetbrains-mono: 'JetBrains Mono';
+
+  /** The "In progress" status and the pill in its colours: a teal that reads in both modes. */
+  --progress: light-dark(#0e5655, #5fe0cf);
+  --progress-soft: light-dark(#e2efee, #12333a);
+  --progress-border: light-dark(#b9d6d3, #1f4f57);
+
+  /** The one shadow, under a card that stands out from the page. */
+  --shadow: light-dark(rgb(14 14 45 / 14%), rgb(0 0 0 / 45%));
+}
+
+/** Tailwind classes for the colours above (`bg-progress-soft`, `text-progress`, ...). */
+@theme inline {
+  --color-progress: var(--progress);
+  --color-progress-soft: var(--progress-soft);
+  --color-progress-border: var(--progress-border);
+  --color-shadow: var(--shadow);
+}
