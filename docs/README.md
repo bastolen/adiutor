@@ -45,10 +45,10 @@ detail, one topic each.
 
 ## Running it
 
-- [Deploying and running Adiutor](deploying.md): installing and upgrading, deploying on Vercel, the
-  Docker image and health check, what to set up on a server, the client IP address, background jobs,
-  where attached files are kept, webhooks, logs, rotating the auth secret, and what to do after a
-  suspected leak.
+- [Self-hosting](https://docs.adiutor.dev/self-hosting/overview/), in the guide: running Adiutor on
+  Docker, a plain Node.js server or Vercel, the first run, upgrades, background jobs, email, file
+  storage, sign-in providers, the client IP address, secrets, logs and the commands.
+  [Deploying and running Adiutor](deploying.md) points to its pages from the old headings.
 
 ## The project
 

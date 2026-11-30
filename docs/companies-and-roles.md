@@ -153,12 +153,12 @@ Admins and Managers who aren't members can still add themselves with any role, a
   - **Integrations** (`/admin/settings/integrations`): what Adiutor works with outside itself.
     First the mail server emails go out through and their sender (`#mail-server`), tried with a
     test email to the staff Admin before it's saved; only shown when the server's environment
-    names it (`SMTP_URL`, `EMAIL_FROM`; see [Sending email](deploying.md#sending-email)). A change
+    names it (`SMTP_URL`, `EMAIL_FROM`; see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). A change
     is in the audit log, and every staff Admin is emailed about it. Then the Attachments card
     (`#attachments`), in three parts with a button each: whether people can attach files (only
     once there's a storage), the largest file anyone may attach, and where attached files are
     kept, tried before it's saved; each only shown when the server's environment chooses it (see
-    [Attachments](deploying.md#attachments)). Changing the storage is
+    [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide). Changing the storage is
     in the audit log. Saving the mail server or the storage needs the staff Admin's second step
     from the last 15 minutes. Last, the webhooks that send what happens to requests to the
     staff's own systems and chat channels (`#webhooks`), each with whether it's on, its format,
@@ -175,7 +175,7 @@ Admins and Managers who aren't members can still add themselves with any role, a
   days, from midnight to midnight in their time zone, both days included; `parseDayRange`). Admins (`errors:view`) also get an **Errors** tab (`/admin/logs/errors`): look up
   the reference an error page showed, typed in any case, with or without the dash, and see the
   errors of the last 7 days, newest first (see [Looking up an error
-  reference](deploying.md#looking-up-an-error-reference)). Admins and Managers (`jobs:view`) also get
+  reference](https://docs.adiutor.dev/self-hosting/logs-and-errors/#looking-up-an-error-reference) in the guide). Admins and Managers (`jobs:view`) also get
   a **Jobs** tab (`/admin/logs/jobs`), where Admins (`jobs:manage`) also run, pause and retry jobs
   (see [Background jobs](jobs.md#for-staff)). The errors page is "not found" for Managers.
 - **Users page** (`/admin/users`, `users:view`): every account in a table, sorted by name
@@ -311,7 +311,8 @@ any account exists, `/setup` shows the not-found page, so it can never promote a
 The command refuses once set up; if `setup.completed_at` were ever lost, it can make an existing
 (active) account the Admin again, to recover, recorded in the audit log. Saving a setting in
 Settings never counts as setting up: only setup writes `setup.completed_at`. A fresh setup
-itself isn't recorded in the audit log.
+records the new Admin's account in the audit log (`account_created`, by and about them, with
+`setup: true`), like every new account.
 
 ### Invitations
 

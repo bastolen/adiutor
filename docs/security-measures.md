@@ -130,7 +130,7 @@ What a limit does beyond refusing, and why:
 ## Recorded errors
 
 Errors are recorded for admins, who look them up by the reference the error page shows (see
-[Looking up an error reference](deploying.md#looking-up-an-error-reference) in Deploying):
+[Looking up an error reference](https://docs.adiutor.dev/self-hosting/logs-and-errors/#looking-up-an-error-reference) in the guide):
 
 - **`sign_in_error`** (`src/server/auth/sign-in-errors.ts`): sign-in errors that end on the
   sign-in error page, with Better Auth's code and description.
@@ -164,14 +164,14 @@ no results or "not found" instead of an error.
 Better Auth and the app read the client's IP address the same way
 (`src/lib/request/request-info.ts`), from `CLIENT_IP_HEADERS` (default `x-forwarded-for`), reading a
 forwarded chain from the right past `TRUSTED_PROXIES`. Configure both for your hosting; see
-[Client IP address](deploying.md#client-ip-address) in Deploying.
+[Reverse proxy and client IP](https://docs.adiutor.dev/self-hosting/reverse-proxy/) in the guide.
 
 ## Auth endpoints
 
 Only the endpoints the browser uses under `/api/auth` are open; the rest answer 404, while
 server code can still call them (`disabledPaths`, listed in `src/lib/sign-in/auth-endpoints.ts`, with a
 test that fails when Better Auth adds one that's in neither list). The other API routes open
-signed out are the health check (`/api/health`, see [Docker](deploying.md#docker)), which answers
+signed out are the health check (`/api/health`, see [The health check](https://docs.adiutor.dev/self-hosting/docker/#the-health-check) in the guide), which answers
 only whether the app is up, and the background jobs' tick (`/api/jobs`, see
 [Background jobs](jobs.md#the-endpoint)), which runs only with `Authorization: Bearer <CRON_SECRET>`
 (compared in constant time) and answers with counts only; without `CRON_SECRET` it's off. When it
@@ -565,7 +565,7 @@ or not, so only what Adiutor made itself is ever served:
 ## Where email goes
 
 A staff Admin sets the mail server on the Integrations tab of Settings, unless the server's environment
-names it (see [Sending email](deploying.md#sending-email) and
+names it (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide and
 [decision 0045](decisions/0045-mail-server-in-settings.md)). Whoever controls the mail server can
 read every sign-in link, password reset link and emailed code Adiutor sends, so:
 
@@ -594,7 +594,7 @@ read every sign-in link, password reset link and emailed code Adiutor sends, so:
 ## Where attached files are kept
 
 A staff Admin chooses the storage on the Integrations tab of Settings, unless the server's
-environment does (see [Attachments](deploying.md#attachments) and
+environment does (see [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide and
 [decision 0044](decisions/0044-attachments.md)):
 
 - **Secrets are encrypted** (the S3 secret key, the SFTP password or private key) with Better
@@ -637,7 +637,7 @@ network, or the cloud's metadata service and the credentials it hands out. So
   name that resolves to a public address for one look-up and an internal one for the next can't slip
   through. An IP address in the URL, which is never looked up, is checked before connecting, as the
   URL parser writes it (so `http://2130706433/` is `127.0.0.1`). Refused, unless the operator
-  allowed the network (`WEBHOOK_ALLOWED_NETWORKS`, see [Webhooks](deploying.md#webhooks)): private,
+  allowed the network (`WEBHOOK_ALLOWED_NETWORKS`, see [Webhooks to your own network](https://docs.adiutor.dev/self-hosting/overview/#webhooks-to-your-own-network) in the guide): private,
   loopback, link-local, shared (CGNAT), multicast, reserved, documentation and benchmarking ranges,
   in IPv4 and IPv6 (unique local and link-local addresses included), and an IPv4 address written
   inside IPv6 (`::ffff:…`, NAT64's `64:ff9b::…`) is judged as the IPv4 it holds, never by an

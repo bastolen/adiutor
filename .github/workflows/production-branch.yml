@@ -1,5 +1,5 @@
 # Production branch: moves the `production` branch to every published release, so Vercel deploys
-# the release as production (vercel.json and "Vercel" in docs/deploying.md). `main` is Vercel's
+# the release as production (vercel.json and "Vercel" in docs/ci-and-releases.md). `main` is Vercel's
 # preview branch; only releases reach `production`.
 #
 # Release Please publishes releases with its app's token, and only events made with the built-in
