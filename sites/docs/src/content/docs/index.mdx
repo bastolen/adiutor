@@ -1,0 +1,40 @@
+---
+title: The Adiutor guide
+description: 'How to use and run Adiutor, the shared service desk: for the companies that raise requests, the staff who work them, the Admins who set it up and the people who host it.'
+sidebar:
+  label: Welcome
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Adiutor is a shared service desk. The companies you support raise their requests in one place,
+and your staff work them through with them: each request is one conversation, from the first
+question to the solution the company approves.
+
+This guide explains every part of it, with examples. Start where your work starts:
+
+<CardGrid>
+  <LinkCard
+    title="Using Adiutor"
+    description="For people at a company: raising requests, following them and approving solutions."
+    href="/using/signing-in/"
+  />
+  <LinkCard
+    title="Working requests"
+    description="For the staff: the lists and the board, statuses, solutions, notes, companies and users."
+    href="/staff/lists-and-board/"
+  />
+  <LinkCard
+    title="Settings"
+    description="For staff Admins: the name and look, languages, request types, email, files and webhooks."
+    href="/settings/general/"
+  />
+  <LinkCard
+    title="Self-hosting"
+    description="For the people who run it: Docker or a plain server, the database, jobs, email and storage."
+    href="/self-hosting/overview/"
+  />
+</CardGrid>
+
+New to the words Adiutor uses, such as staff, companies and Watchers? [Concepts and glossary](/concepts/)
+explains them.

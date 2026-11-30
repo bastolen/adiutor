@@ -96,5 +96,16 @@
       matchPackageNames: ['next', 'react', 'react-dom', '@types/react', '@types/react-dom'],
       groupName: 'Next.js and React',
     },
+    {
+      /**
+       * The website and the guide (`sites/`) are a pnpm workspace of their own with its own
+       * lockfile, built apart from the app: their packages, Astro, Starlight and Tailwind included,
+       * update together in a PR of their own, so they never ride along with the app's. Listed
+       * last, so it takes them from the groups above.
+       */
+      matchFileNames: ['sites/**'],
+      groupName: 'the sites',
+      groupSlug: 'sites',
+    },
   ],
 }

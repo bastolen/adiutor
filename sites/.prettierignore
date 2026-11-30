@@ -1,0 +1,6 @@
+# What Prettier leaves alone in the sites. It reads only this folder's ignore files, never the
+# repository's .gitignore, so the builds and generated files are listed here too.
+pnpm-lock.yaml
+**/dist/
+**/.astro/
+checks/results/

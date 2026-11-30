@@ -1,0 +1,5 @@
+# Every page of adiutor.dev may be indexed.
+User-agent: *
+Allow: /
+
+Sitemap: https://adiutor.dev/sitemap-index.xml

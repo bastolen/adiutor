@@ -1,0 +1,23 @@
+---
+/**
+ * @file The header's links: the release the guide describes, the website, and Starlight's own
+ * social links (GitHub). Replaces Starlight's `SocialIcons` component.
+ */
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+
+import { SHORT_VERSION, VERSION } from '@adiutor-sites/shared/version';
+---
+
+<span
+  class="rounded-md border border-border px-1.5 font-mono text-xs leading-5 text-muted-foreground"
+  title={`This guide describes Adiutor ${VERSION}.`}
+>
+  <span class="sr-only">This guide describes Adiutor </span>v{SHORT_VERSION}
+</span>
+<a
+  class="text-sm font-medium text-foreground no-underline hover:text-primary hover:underline"
+  href="https://adiutor.dev"
+>
+  adiutor.dev
+</a>
+<Default />
