@@ -13,7 +13,8 @@
       "time": "Time",
       "activity": "Last activity",
       "raised": "Raised",
-      "priority": "Priority"
+      "priority": "Priority",
+      "date": "Date"
     },
     "directions": {
       "aToZ": "A to Z",
@@ -23,7 +24,9 @@
       "mostRecentFirst": "most recent first",
       "leastRecentFirst": "least recent first",
       "highestFirst": "highest first",
-      "lowestFirst": "lowest first"
+      "lowestFirst": "lowest first",
+      "latestFirst": "latest first",
+      "earliestFirst": "earliest first"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, sorted by {sort}, {direction}",

@@ -48,6 +48,8 @@ import {
   inviteLink,
   membership,
   requestEntry,
+  sla,
+  slaClosedDay,
   user,
   webhookDelivery,
 } from '@/db/schema';
@@ -198,6 +200,18 @@ import {
   uploadAttachment,
 } from './requests';
 import { signedInAsWork } from './signed-in-as';
+import {
+  addClosedDay,
+  addSla,
+  archiveSla,
+  getBusinessHours,
+  listClosedDays,
+  listSlas,
+  removeClosedDay,
+  restoreSla,
+  setBusinessHours,
+  updateSla,
+} from './slas';
 import { getSmtpSettings, saveSmtpSettings } from './smtp';
 import {
   getAttachmentSettings,
@@ -310,6 +324,8 @@ interface World {
   webhooks: { kept: string; failed: string; off: string; removable: string };
   /** The key of each company's Admin, to raise a request for (`listRaisableFor`). */
   raiseFor: { own: string; other: string };
+  /** An SLA to edit, archive and restore, and a closed day to remove. */
+  slas: { kept: string; closedDay: string };
 }
 
 /**
@@ -721,6 +737,44 @@ function listOperations(): Operation[] {
     ['move request type', (w) => moveRequestType(ctx, w.actor, { type: 'bug', direction: 'up' })],
     ['archive request type', (w) => archiveRequestType(ctx, w.actor, { type: 'new_feature' })],
     ['restore request type', (w) => restoreRequestType(ctx, w.actor, { type: 'new_feature' })],
+    ['list SLAs', (w) => listSlas(ctx, w.actor)],
+    ['add SLA', (w) => addSla(ctx, w.actor, { name: 'Gold', times: [] })],
+    [
+      'edit SLA',
+      (w) =>
+        updateSla(ctx, w.actor, {
+          sla: w.slas.kept,
+          name: 'Silver',
+          times: [
+            {
+              type: 'bug',
+              counting: 'business_hours',
+              responseHours: '4',
+              responseMinutes: '',
+              resolutionHours: '40',
+              resolutionMinutes: '',
+            },
+          ],
+        }),
+    ],
+    ['archive SLA', (w) => archiveSla(ctx, w.actor, { sla: w.slas.kept })],
+    ['restore SLA', (w) => restoreSla(ctx, w.actor, { sla: w.slas.kept })],
+    ['view business hours', (w) => getBusinessHours(ctx, w.actor)],
+    [
+      'set business hours',
+      (w) =>
+        setBusinessHours(ctx, w.actor, {
+          opensAt: '08:00',
+          closesAt: '16:00',
+          workingDays: ['1', '2', '3', '4', '5'],
+        }),
+    ],
+    ['list closed days', (w) => listClosedDays(ctx, w.actor)],
+    [
+      'add closed day',
+      (w) => addClosedDay(ctx, w.actor, { day: '2026-12-26', name: 'Boxing Day' }),
+    ],
+    ['remove closed day', (w) => removeClosedDay(ctx, w.actor, { closedDay: w.slas.closedDay })],
     ['list webhooks', (w) => listWebhooks(ctx, w.actor)],
     ['view webhook', (w) => getWebhook(ctx, w.actor, { webhook: w.webhooks.kept })],
     [
@@ -1123,6 +1177,9 @@ const OPERATIONS = new Map(listOperations());
  * something is refused unless it's listed here.
  */
 const READS: ReadonlySet<string> = new Set([
+  'list SLAs',
+  'view business hours',
+  'list closed days',
   'list members (own)',
   'list members (other)',
   'list invitations (own)',
@@ -1390,6 +1447,17 @@ const EXPECTED: Record<string, string> = {
   'move request type': 'FFFFFFA',
   'archive request type': 'FFFFFFA',
   'restore request type': 'FFFFFFA',
+  // SLAs, the business hours and the closed days are staff settings, like the request types.
+  'list SLAs': 'FFFFFFA',
+  'add SLA': 'FFFFFFA',
+  'edit SLA': 'FFFFFFA',
+  'archive SLA': 'FFFFFFA',
+  'restore SLA': 'FFFFFFA',
+  'view business hours': 'FFFFFFA',
+  'set business hours': 'FFFFFFA',
+  'list closed days': 'FFFFFFA',
+  'add closed day': 'FFFFFFA',
+  'remove closed day': 'FFFFFFA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.
   'list webhooks': 'FFFFFFA',
   'view webhook': 'FFFFFFA',
@@ -1614,6 +1682,23 @@ async function storeMatrixWebhooks(): Promise<World['webhooks']> {
 }
 
 /**
+ * Stores the SLA a world is given, and a closed day.
+ *
+ * @returns Their IDs.
+ */
+async function storeMatrixSlas(): Promise<World['slas']> {
+  const [kept] = await db.insert(sla).values({ name: 'Standard' }).returning({ id: sla.id });
+  const [closedDay] = await db
+    .insert(slaClosedDay)
+    .values({ day: '2026-12-25', name: 'Christmas Day' })
+    .returning({ id: slaClosedDay.id });
+  return {
+    kept: defined(kept, 'the SLA').id,
+    closedDay: defined(closedDay, 'the closed day').id,
+  };
+}
+
+/**
  * Creates the world for one role.
  *
  * @param role - The role to act as.
@@ -1741,6 +1826,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       removable: await storeAttachment(db, storage, { requestId: ownRequest.id }),
     },
     webhooks: await storeMatrixWebhooks(),
+    slas: await storeMatrixSlas(),
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),
