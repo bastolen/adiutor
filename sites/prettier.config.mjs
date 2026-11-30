@@ -2,7 +2,7 @@
  * @file Prettier configuration for the sites (sites/README.md).
  *
  * The app's options (`../prettier.config.mjs`), plus Astro's plugin for `.astro` files and
- * Tailwind's class sorting with the website's stylesheet, so classes sort the way the app's do.
+ * Tailwind's class sorting with each site's own stylesheet, so classes sort the way the app's do.
  * @see https://prettier.io/docs/options
  */
 
@@ -34,6 +34,11 @@ const config = {
       /** `.astro` files go through Astro's parser. */
       files: '*.astro',
       options: { parser: 'astro' },
+    },
+    {
+      /** The guide's classes sort against the guide's own stylesheet. */
+      files: 'docs/**/*',
+      options: { tailwindStylesheet: './docs/src/styles/global.css' },
     },
   ],
 };
