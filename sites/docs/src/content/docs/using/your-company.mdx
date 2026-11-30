@@ -1,0 +1,115 @@
+---
+title: 'Your company'
+description: "For your company's Admins: inviting colleagues, invite links, roles and removing people; and what Clients and Watchers see."
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import inviteLinksDark from '../../../assets/screens/using/invite-links-dark.png';
+import inviteLinksLight from '../../../assets/screens/using/invite-links-light.png';
+import membersDark from '../../../assets/screens/using/members-dark.png';
+import membersLight from '../../../assets/screens/using/members-light.png';
+
+This page is for your company's Admins, who decide who at the company has access, and for Clients and Watchers, who want to know what they see of it. Company Admins have no company settings: the staff manage the company's name and its web address.
+
+## What Clients and Watchers see
+
+You see your company's requests, and your own role beside its name. You don't see a **Members** tab. To change your role or to be removed, ask an Admin of your company. You can't leave the company yourself.
+
+## The Members page
+
+Admins have two tabs on the company's page: **Requests** and **Members**. The **Members** card says how many people have access to your company. The sort menu orders it by name, email, last active or joined; on a wider screen its button shows the current order, such as "Name, A to Z", and on a narrow one it says **Sort**. Each row shows the person's name and email ("You" marks your own), their **Role**, their activity ("Last active …" and "Joined …") and the **Actions** you may take.
+
+<GuideScreenshot
+  light={membersLight}
+  dark={membersDark}
+  alt="Adiutor Alpha's Members card, with each person's name, role, activity and actions."
+/>
+
+### Changing a role
+
+Use the select in the **Role** column: **Admin**, **Client** or **Watcher**. The person gets an email about the change, and you see "Role updated."
+
+- **Giving the Admin role** needs you to confirm it's you first: "Giving this role needs you to confirm it’s you first (at most once every 15 minutes)." Use **Confirm it's you**, with your second step.
+- **Your own role:** you can step down. "Change your own role to Client?" asks you to confirm with **Change my role**, because only Admins manage the members. Nobody can give themselves a higher role.
+- **The last Admin:** "A company needs at least one admin. Make someone else an admin first."
+
+### Removing a person
+
+Press **Remove** in their row, then **Remove member**. They lose access to your company, but their account stays and you can invite them again. They get an email.
+
+### Leaving
+
+On your own row, press **Leave**, then **Leave company**. You can leave only while another Admin remains. Your account stays, and an Admin can invite you again. Clients and Watchers can't do this: they ask an Admin.
+
+## Inviting by email
+
+Below the members, **Invite by email** sends an invitation. "They’ll get an email with a link to join. The link works once and expires in 7 days."
+
+<Steps>
+
+1. Fill in **Email addresses**: one per line or separated by commas, up to 20.
+2. Choose a **Role**. It starts as Watcher.
+3. If several languages are on, choose the **Email language**.
+4. Press **Send invitations**.
+
+</Steps>
+
+You see "Sent 3 invitations." If some failed, "Sent 2 of 3 invitations. Check the addresses below." Inviting someone as an Admin needs the same confirmation as giving the role (see [Changing a role](#changing-a-role)).
+
+Nothing shows whether an address already has an account, or is already a member. Everyone who is invited, new or not, is handled the same way for you. Someone who is already a member gets an email telling them so.
+
+## Open invitations
+
+**Open invitations** lists each invitation's email, role, when it was sent and its status: "Expires Dec 7, 2026", "Expired", or "From an invite link". **Resend** sends it again. **Revoke** cancels it, after you confirm with **Revoke invitation**; the link then stops working.
+
+## Invite links
+
+When you want to invite people without typing their addresses, make an invite link. "Each link works once: the first person to open it enters their email and gets an invitation."
+
+<Steps>
+
+1. In the **Invite links** card, choose a **Role** and how long it's **Valid for**: 1, 7 or 30 days.
+2. Press **Create invite link**.
+3. Copy it with **Copy link**. The card says "Link created. Copy it now: for safety it won't be shown again. It works once."
+4. Send it to the person.
+
+</Steps>
+
+A link for the Admin role needs the same confirmation too.
+
+<GuideScreenshot
+  light={inviteLinksLight}
+  dark={inviteLinksDark}
+  alt="The Invite links card: Role, Valid for, Create invite link, and a list of links with their statuses."
+/>
+
+The list shows each link as Active, Used (with who used it), Expired or Revoked. **Revoke** stops an active one.
+
+## Example
+
+Avery Alpha, an Admin at Adiutor Alpha, opens **Members**, sees Casey Client and Wren Watcher, and invites a colleague as a Client by email. Later Casey asks Avery to make Wren a Client; Avery changes Wren's role in the **Role** column.
+
+## Who can do this
+
+|                                    | Admin | Client           | Watcher          |
+| ---------------------------------- | ----- | ---------------- | ---------------- |
+| See the Members page               | Yes   | No               | No               |
+| Change roles, remove people        | Yes   | No               | No               |
+| Invite by email, make invite links | Yes   | No               | No               |
+| Leave the company                  | Yes   | No: ask an Admin | No: ask an Admin |
+
+## Good to know
+
+- Admins must have a passkey or an authenticator app; email codes don't count. The app asks you to set one up.
+- If a company is deactivated by the staff, its people lose access until it's reactivated.
+- When an Admin is removed or steps down, the invitations and links they sent stop working.
+
+## Related
+
+- [Finding your way](/using/finding-your-way/)
+- [Account security](/using/account-security/)
+- [Roles and permissions](/reference/roles-and-permissions/)
+- [Invitations and invite links for the staff](/staff/invitations/)
