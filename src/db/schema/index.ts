@@ -9,4 +9,5 @@ export * from './requests';
 export * from './security';
 export * from './settings';
 export * from './sign-in-links';
+export * from './slas';
 export * from './webhooks';
