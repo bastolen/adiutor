@@ -31,7 +31,7 @@ Each event is a choice of its own in the webhook's **Send** list:
 Edits to a description or a reply, subscribers, and files don't send an event.
 
 :::caution
-Every webhook gets the internal requests, every JSON delivery carries the request's priority, and a webhook that chooses **Internal notes** or **Title, type and priority** sends notes and priority changes too. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
+Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, and one that chooses **Title, type and priority** sends priorities: their changes, and the request's priority in each JSON delivery. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
 :::
 
 ## How news arrives
@@ -99,7 +99,7 @@ The `data.request` object describes the request as it is when the delivery is se
 | `title`          | The title.                                                                                                                                         |
 | `status`         | One of `open`, `todo`, `in_progress`, `waiting`, `proposed`, `done`, `cancelled`. See the table below.                                             |
 | `type`           | The request type as an object: its `key`, which never changes, and its `name`.                                                                     |
-| `priority`       | `low`, `normal` or `high`.                                                                                                                         |
+| `priority`       | `low`, `normal` or `high`, only for a webhook that chooses **Title, type and priority**. For every other webhook, the field is left out.           |
 | `company`        | An object with the company's `id` and `name`, or `null` for an internal request.                                                                   |
 | `url`            | The address of the request's page, opened at the first event that has a place there. It never signs anyone in: whoever opens it signs in as usual. |
 | `raisedAt`       | When it was raised, as an ISO 8601 time in UTC.                                                                                                    |
