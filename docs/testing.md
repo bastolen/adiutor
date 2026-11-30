@@ -84,7 +84,10 @@ configurations in VS Code, which turn the time limit off (see
   (`mailDown`) and a deadline no test reaches (`later`): use them rather than a copy.
 - **End-to-end tests** use [Playwright](https://playwright.dev), in `e2e/` (`playwright.config.ts`).
   They build and start their own server on port 3100 (or the port `E2E_PORT` names) against the seeded test database, and read
-  emails from `e2e/.outbox`; your dev server and database aren't touched. Before reading, the email
+  emails from `e2e/.outbox`; your dev server and database aren't touched. That server is a
+  production build that writes its emails to the outbox (`EMAIL_OUTBOX_DIR`) instead of sending
+  them, which production refuses unless `E2E_TESTS=1`; `playwright.config.ts` sets both, so leave
+  them unset in development and production. Before reading, the email
   helpers (`e2e/support/outbox.ts`) start the [background jobs](jobs.md)' tick on that server
   (`/api/jobs`, with the test `CRON_SECRET`), so emails waiting in the queue go out first. They include the
   accessibility and keyboard checks described under

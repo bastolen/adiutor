@@ -18,7 +18,7 @@ app's.
 
 | Job                           | What it runs                                                                                                                                                                                                 | Database   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Static checks                 | the schema checks below, `pnpm audit --prod`, lint, format check and type-check                                                                                                                              | none       |
+| Static checks                 | the schema checks below, `pnpm audit --prod`, lint, format check, type-check and `pnpm sites:check-reference` (below)                                                                                        | none       |
 | Unit tests                    | `pnpm test`                                                                                                                                                                                                  | none       |
 | Integration tests             | `pnpm test:integration`, then the migrations applied to a fresh database                                                                                                                                     | PostgreSQL |
 | End-to-end tests (1/2), (2/2) | a production build, then half the specs each (`pnpm test:e2e --shard=1/2`), with a report per shard                                                                                                          | PostgreSQL |
@@ -27,10 +27,11 @@ app's.
 
 **Locally:** `pnpm ci:local` runs every job's checks one after another, in this order, and stops at
 the first failure: `pnpm check:schema` (the schema checks below), `pnpm audit --prod`, lint, format
-check, type-check, the unit, integration and end-to-end tests, and then the Sites job's checks
-(`pnpm --dir sites ci:local`, after installing the sites' workspace). Run it on a committed tree with
-`pnpm services:up` running; it takes about 25 to 30 minutes. Only the PR title check stays on
-GitHub. When a job in `ci.yml` changes, change the script in `package.json` too.
+check, type-check, `pnpm sites:check-reference`, the unit, integration and end-to-end tests, and
+then the Sites job's checks (`pnpm --dir sites ci:local`, after installing the sites' workspace).
+Run it on a committed tree with `pnpm services:up` running; it takes about 25 to 30 minutes. Only
+the PR title check stays on GitHub. When a job in `ci.yml` changes, change the script in
+`package.json` too.
 
 **CI passed** is the one check protecting `main` requires (see [Protecting main](#protecting-main)),
 so jobs and shards can change without touching the rules. Each job has its own time limit (15 to 30
@@ -69,6 +70,20 @@ would pass CI and never reach the database. If either fails, run the same comman
 (`pnpm auth:schema` first after changing Better Auth's config, then `pnpm db:generate`) and
 commit what they change. drizzle-kit asks about ambiguous renames, which CI can't answer, so
 generate such a migration locally.
+
+They end with `pnpm sites:check-reference` (`scripts/check-reference.ts`), which keeps three of the
+guide's reference pages (`sites/docs/src/content/docs/reference/`) naming exactly what the code
+has:
+
+- **Environment variables:** every variable in `src/lib/env-schema.ts` and `.env.example`, plus
+  `PORT` and `DATABASE_URL_UNPOOLED`, which only Next.js and Vercel's build read, in tables headed
+  "Variable". The four only for development and tests stay in `docs/testing.md`.
+- **Webhook events:** every event in `WEBHOOK_EVENTS`, in the table headed "Event".
+- **Emails:** every template in `src/emails/`, with each kind of security notice as an email of its
+  own, keyed by an `<!-- email: … -->` comment at the start of its row.
+
+A new, renamed or removed variable, event or email fails it until its page says so; the pages'
+format is in `sites/docs/README.md`. Like the other static checks, it needs no database.
 
 ## Protecting main
 

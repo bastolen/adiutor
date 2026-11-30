@@ -88,6 +88,10 @@ the builds, they don't make them.
 CI runs the install, the audit, lint, format, typecheck, both builds and these checks on every
 pull request (`../docs/ci-and-releases.md`).
 
+The app's own static checks run one more, from the repository root: `pnpm sites:check-reference`
+fails when the guide's Environment variables, Webhook events or Emails page misses a variable,
+event or email the code has, or names one it no longer has (`docs/README.md`).
+
 ## Publishing
 
 Both sites describe a release, so they're built from the latest release's tag and uploaded by
