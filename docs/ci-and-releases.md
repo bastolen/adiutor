@@ -172,6 +172,10 @@ Until then, the workflow is skipped.
 the last released version (Release Please updates it with every release; it starts empty). Both are
 strict JSON, so they can't carry comments; this section explains them instead.
 
+A commit that changes only the website and the guide (`sites/`, `exclude-paths`) neither moves the
+version nor shows in the changelog: they're published apart from the app (`sites/README.md`). A
+commit that also changes the app counts as usual.
+
 Adiutor stays below 1.0.0 until it's ready for real use. The first release is 0.1.0
 (`initial-version`), and after that:
 
@@ -255,7 +259,8 @@ Weekly on Monday morning, a few days after a release at the earliest:
   `minimumReleaseAgeExclude` until it's old enough.
 - Renovate's pull requests come in groups: all other minor and patch updates together, and
   Next.js, React and their types together, in a pull request of their own for every kind of
-  update (decision 0043).
+  update (decision 0043). The website's and the guide's packages (`sites/`, a pnpm workspace
+  with its own lockfile) come in a group of their own, so they never ride along with the app's.
 - Each other major update arrives in a pull request of its own. A major often waits on the tools
   around it (typescript-eslint for TypeScript, plugins for ESLint): its pull request stays open,
   and runs CI again on each update, until they're ready. Closing a pull request makes Renovate
