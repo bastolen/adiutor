@@ -129,16 +129,23 @@ describe('CopyButton', () => {
   });
 
   it('stops its timer when it goes', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    // Its own timer, watched by itself: React schedules timers of its own as the button goes, so a
+    // count of every timer depends on what the tests before this one left React doing.
+    const setTimer = vi.spyOn(window, 'setTimeout');
+    const clearTimer = vi.spyOn(window, 'clearTimeout');
+    const user = userEvent.setup();
     const { unmount } = render(<CopyButton value="1234-5678" label="Copy codes" />);
 
     await user.click(screen.getByRole('button', { name: 'Copy codes' }));
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
-    const pending = vi.getTimerCount();
+    // The timer that takes "Copied" away again after 2 seconds.
+    const started = setTimer.mock.calls.findIndex(([, ms]) => ms === 2000);
+    const feedback = setTimer.mock.results[started];
+    expect(feedback?.type).toBe('return');
+    expect(clearTimer).not.toHaveBeenCalledWith(feedback?.value);
     unmount();
 
-    expect(vi.getTimerCount()).toBe(pending - 1);
+    expect(clearTimer).toHaveBeenCalledWith(feedback?.value);
   });
 
   it('has forgotten its message when its page is shown again', async () => {
