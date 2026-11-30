@@ -62,6 +62,25 @@ function stubFetch(reply: (request: Request) => Promise<Response> | Response): R
 }
 
 /**
+ * A reply that never comes, failing as `fetch` does once its request is
+ * aborted: at once when it already is. The driver signs a request before it
+ * sends it, and a short time limit can run out meanwhile; waiting for an
+ * `abort` event alone would then wait forever.
+ *
+ * @param request - The request.
+ * @returns The reply that fails once the request is aborted.
+ */
+function noReply(request: Request): Promise<Response> {
+  return new Promise((_, reject) => {
+    if (request.signal.aborted) {
+      reject(request.signal.reason);
+      return;
+    }
+    request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true });
+  });
+}
+
+/**
  * Starts a server on this computer that answers like Cloudflare R2 about an
  * upload's length: one sent without `Content-Length` (in chunks) is refused
  * with 411 Length Required, any other request succeeds.
@@ -344,13 +363,15 @@ describe('bucketStorage', () => {
   });
 
   it('gives up on a reply that takes too long', async () => {
-    stubFetch(
-      (request) =>
-        new Promise((_, reject) => {
-          request.signal.addEventListener('abort', () => reject(request.signal.reason));
-        }),
-    );
+    stubFetch(noReply);
     const storage = bucketStorage(config, quick);
+    await expect(storage.get(attachmentKey(ID))).rejects.toMatchObject({ failure: 'timed_out' });
+    await expect(storage.delete(attachmentKey(ID))).rejects.toMatchObject({ failure: 'timed_out' });
+  });
+
+  it('gives up when the time limit runs out before the request is even sent', async () => {
+    stubFetch(noReply);
+    const storage = bucketStorage(config, { ...quick, firstByte: 0, delete: 0 });
     await expect(storage.get(attachmentKey(ID))).rejects.toMatchObject({ failure: 'timed_out' });
     await expect(storage.delete(attachmentKey(ID))).rejects.toMatchObject({ failure: 'timed_out' });
   });
