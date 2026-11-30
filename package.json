@@ -11,7 +11,7 @@
   "engines": {
     "node": ">=26.13"
   },
-  "packageManager": "pnpm@12.22.0",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -47,7 +47,7 @@
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
     "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.1",
-    "@better-auth/passkey": "1.7.27",
+    "@better-auth/passkey": "1.7.28",
     "@embedpdf/pdfium": "^2.15.1",
     "@formatjs/intl-localematcher": "^0.10.1",
     "@tiptap/extension-code-block-lowlight": "^3.34.0",
@@ -62,7 +62,7 @@
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.12",
     "clsx": "^2.1.1",
-    "cron-parser": "5.10.6",
+    "cron-parser": "5.10.7",
     "drizzle-orm": "^0.45.4",
     "hast-util-to-jsx-runtime": "^2.3.7",
     "highlight.js": "~11.11.2",
@@ -78,7 +78,7 @@
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-email": "6.11.16",
+    "react-email": "6.11.17",
     "rehype-highlight": "^7.0.2",
     "rehype-sanitize": "^6.0.0",
     "remark-breaks": "^4.0.0",
@@ -102,7 +102,7 @@
     "@eslint/js": "^9.39.5",
     "@lingual/i18n-check": "^0.9.5",
     "@playwright/test": "^1.64.1",
-    "@react-email/ui": "6.11.16",
+    "@react-email/ui": "6.11.17",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
