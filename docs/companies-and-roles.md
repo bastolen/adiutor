@@ -149,7 +149,8 @@ Admins and Managers who aren't members can still add themselves with any role, a
     links have no company (`company_id` is null) and give a platform role; a database check keeps
     staff rows on platform roles and company rows on company roles.
   - **Requests** (`/admin/settings/requests`): the prefix of request numbers and the request types
-    (see [Requests](requests.md#types-and-priorities)).
+    (see [Requests](requests.md#types-and-priorities)), then the SLAs, the business hours and the
+    closed days (see [SLAs](slas.md)).
   - **Integrations** (`/admin/settings/integrations`): what Adiutor works with outside itself.
     First the mail server emails go out through and their sender (`#mail-server`), tried with a
     test email to the staff Admin before it's saved; only shown when the server's environment

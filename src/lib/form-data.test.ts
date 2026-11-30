@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import field, { fieldValues, localeField } from './form-data';
+import field, { fieldValues, localeField, textFields } from './form-data';
 
 describe('field', () => {
   it('returns a text value unchanged, without trimming', () => {
@@ -20,6 +20,21 @@ describe('field', () => {
     const formData = new FormData();
     formData.set('avatar', new File(['content'], 'avatar.txt', { type: 'text/plain' }));
     expect(field(formData, 'avatar')).toBe('');
+  });
+});
+
+describe('textFields', () => {
+  it('reads each field’s first text value by name in one pass, leaving files out', () => {
+    const formData = new FormData();
+    formData.append('types', 'bug');
+    formData.append('counting.bug', 'all_days');
+    formData.append('types', 'hotfix');
+    formData.append('file', new File(['x'], 'x.txt'));
+
+    expect(Object.fromEntries(textFields(formData))).toEqual({
+      types: 'bug',
+      'counting.bug': 'all_days',
+    });
   });
 });
 

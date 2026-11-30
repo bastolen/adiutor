@@ -13,7 +13,8 @@
       "time": "Tijd",
       "activity": "Laatste activiteit",
       "raised": "Ingediend",
-      "priority": "Prioriteit"
+      "priority": "Prioriteit",
+      "date": "Datum"
     },
     "directions": {
       "aToZ": "A tot Z",
@@ -23,7 +24,9 @@
       "mostRecentFirst": "meest recent eerst",
       "leastRecentFirst": "minst recent eerst",
       "highestFirst": "hoogste eerst",
-      "lowestFirst": "laagste eerst"
+      "lowestFirst": "laagste eerst",
+      "latestFirst": "laatste eerst",
+      "earliestFirst": "vroegste eerst"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, gesorteerd op {sort}, {direction}",

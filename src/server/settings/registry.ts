@@ -9,10 +9,12 @@ import { z } from 'zod';
 import { type Locale, LOCALES } from '@/lib/i18n/locales';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
+import { DEFAULT_BUSINESS_HOURS } from '@/lib/slas';
 import type { SmtpConfig } from '@/lib/smtp';
 import { DEFAULT_MAX_FILE_MB, MAX_FILE_MB, type StorageConfig } from '@/lib/storage';
 import {
   brandColourSchema,
+  businessHoursSchema,
   forcedThemeSchema,
   localeSchema,
   maxFileMbSchema,
@@ -76,6 +78,14 @@ export const SETTINGS = {
    * with it.
    */
   'requests.prefix': defineSetting(requestPrefixSchema, DEFAULT_REQUEST_PREFIX as string),
+  /**
+   * The staff's business hours and working days (decision 0061), set on the
+   * Requests tab of Settings: SLA times counted in business hours count only
+   * these hours of these days, and those counted on working days these days
+   * whole, both in the default time zone and without closed days. 09:00 to
+   * 17:00, Monday to Friday, until a staff Admin sets others.
+   */
+  'slas.business_hours': defineSetting(businessHoursSchema, DEFAULT_BUSINESS_HOURS),
   /**
    * The brand colours (decision 0049), set on the General tab of Settings
    * and worked out into the palette every page and email uses

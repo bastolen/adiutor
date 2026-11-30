@@ -32,6 +32,8 @@ detail, one topic each.
 - [Security measures](security-measures.md): the audit log, rate limits, the client IP, tokens,
   the name checks, the logo and icon anyone may fetch, webhooks' addresses, the lock order of
   concurrent changes, security headers and the Content Security Policy.
+- [SLAs](slas.md): the response and resolution times the staff promise companies per request
+  type, how they're counted, the business hours and the closed days.
 - [Webhooks](webhooks.md): who sets them up, what a webhook has, how news reaches it, retries and
   turning off, tests and sending again, what's sent (JSON and chat), why its changes are security changes, its address and
   secret, and verifying a delivery.

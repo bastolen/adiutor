@@ -1,5 +1,5 @@
 /**
- * @file Tests for the modal dialog: its name and description, its sizes,
+ * @file Tests for the modal dialog: its name and description, its sizes (wide too),
  * where the focus goes when it opens and closes, and that an error it shows
  * stays inline, without a toast above the dialog, so one Escape closes it.
  */
@@ -104,6 +104,18 @@ describe('Modal', () => {
     const dialog = screen.getByRole('dialog', { name: 'Your reply' });
     expect(dialog).toHaveClass('h-dvh', 'w-full', 'sm:max-w-[60rem]');
     expect(dialog).not.toHaveClass('max-w-md');
+  });
+
+  it('is wider for a form with fields side by side, still as tall as its content', () => {
+    render(
+      <Modal open onOpenChange={() => {}} title="Edit Standard" size="wide">
+        <button type="button">First control</button>
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Edit Standard' });
+    expect(dialog).toHaveClass('max-w-3xl', 'overflow-y-auto');
+    expect(dialog).not.toHaveClass('max-w-md', 'h-dvh');
   });
 
   it('gives the focus to what it’s told to, when it opens and when it closes', async () => {

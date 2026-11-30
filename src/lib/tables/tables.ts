@@ -45,6 +45,9 @@ export type FailedJobSort = 'time';
 /** How a webhook's deliveries can be sorted: by when they were made. */
 export type WebhookDeliverySort = 'time';
 
+/** How the closed days for SLAs can be sorted: by their date. */
+export type SlaClosedDaySort = 'date';
+
 /** How a list of requests can be sorted by everyone who sees it. */
 export type RequestSort = 'activity' | 'raised';
 
@@ -160,6 +163,16 @@ export const WEBHOOK_DELIVERIES_TABLE: TableDefinition<WebhookDeliverySort> = {
   prefix: '',
   defaultSort: 'time',
   sorts: { time: dateSort('time') },
+};
+
+/**
+ * The closed days for SLAs, on the Requests tab of Settings (`/admin/settings/requests`), its
+ * only table: the latest first, so the days still to come lead.
+ */
+export const SLA_CLOSED_DAYS_TABLE: TableDefinition<SlaClosedDaySort> = {
+  prefix: '',
+  defaultSort: 'date',
+  sorts: { date: dateSort('date', { desc: 'latestFirst', asc: 'earliestFirst' }) },
 };
 
 /** The runs of background jobs in the last 30 days (`/admin/logs/jobs`), newest first. */

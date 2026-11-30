@@ -29,6 +29,8 @@ import {
   REQUEST_TITLE_MAX_LENGTH,
   REQUEST_TYPE_DESCRIPTION_MAX_LENGTH,
   REQUEST_TYPE_NAME_MAX_LENGTH,
+  SLA_CLOSED_DAY_NAME_MAX_LENGTH,
+  SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
@@ -42,6 +44,14 @@ import {
   REQUEST_STATUSES,
   REQUEST_TYPE_KEY_PATTERN,
 } from './requests';
+import {
+  businessHoursProblem,
+  isCalendarDay,
+  MINUTES_PER_DAY,
+  minutesOfClockTime,
+  SLA_COUNTINGS,
+  WEEKDAYS,
+} from './slas';
 import { DEFAULT_SMTP_PORTS, SMTP_FIELD_MAX_LENGTH, SMTP_SECURITIES } from './smtp';
 import {
   DEFAULT_S3_REGION,
@@ -305,6 +315,8 @@ type NameField =
   | 'requestTitle'
   | 'requestTypeName'
   | 'requestTypeDescription'
+  | 'slaName'
+  | 'slaClosedDayName'
   | 'webhookName';
 
 /**
@@ -583,6 +595,108 @@ export const requestTypeDescriptionSchema = withCharacterSafety(
   }),
   'requestTypeDescription',
 );
+
+/** An SLA's name, which the staff choose: one text for every language, shown to companies. */
+export const slaNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: SLA_NAME_MAX_LENGTH,
+    tooShort: 'validation.slaName.empty',
+    tooLong: 'validation.slaName.tooLong',
+  }),
+  'slaName',
+);
+
+/** How an SLA's times for a request type are counted (`SLA_COUNTINGS`). */
+export const slaCountingSchema = z.enum(SLA_COUNTINGS, {
+  error: 'validation.slaCounting' satisfies ValidationMessageKey,
+});
+
+/** What a closed day is, e.g. "Christmas Day": a name, since companies read it with their SLA. */
+export const slaClosedDayNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: SLA_CLOSED_DAY_NAME_MAX_LENGTH,
+    tooShort: 'validation.slaClosedDayName.empty',
+    tooLong: 'validation.slaClosedDayName.tooLong',
+  }),
+  'slaClosedDayName',
+);
+
+/** A day of the calendar as a date field sends it (`2026-12-25`), one that exists. */
+export const calendarDaySchema = z
+  .string()
+  .trim()
+  .refine((text) => isCalendarDay(text), {
+    error: 'validation.slaClosedDay' satisfies ValidationMessageKey,
+  });
+
+/** A moment of the day in minutes after midnight, as business hours keep it. */
+const minuteOfDaySchema = z
+  .int()
+  .min(0)
+  .max(MINUTES_PER_DAY - 1);
+
+/**
+ * Business hours as Settings keeps them (`slas.business_hours`): an opening
+ * and a closing time in minutes after midnight and the working days, each
+ * once and from Monday on. The closing time is after the opening time, and
+ * there's at least one working day (`businessHoursProblem`).
+ */
+export const businessHoursSchema = z
+  .object({
+    opensAt: minuteOfDaySchema,
+    closesAt: minuteOfDaySchema,
+    workingDays: z
+      .array(z.literal(WEEKDAYS, { error: 'validation.checkInput' satisfies ValidationMessageKey }))
+      .max(WEEKDAYS.length * 2, { error: 'validation.checkInput' satisfies ValidationMessageKey }),
+  })
+  .transform(({ workingDays, ...hours }) => ({
+    ...hours,
+    workingDays: [...new Set(workingDays)].sort((a, b) => a - b),
+  }))
+  .refine((hours) => businessHoursProblem(hours) !== 'closes_before_opens', {
+    error: 'validation.businessHours.closesBeforeOpens' satisfies ValidationMessageKey,
+  })
+  .refine((hours) => businessHoursProblem(hours) !== 'no_working_days', {
+    error: 'validation.businessHours.noWorkingDays' satisfies ValidationMessageKey,
+  });
+
+/**
+ * A clock time as a time field sends it (`09:30`), read as minutes after
+ * midnight.
+ *
+ * @param message - What to say when it isn't a time.
+ * @returns The schema.
+ */
+function clockTimeSchema(message: ValidationMessageKey) {
+  return z
+    .string()
+    .max(10, { error: message, abort: true })
+    .transform((text, issues) => {
+      const minutes = minutesOfClockTime(text);
+      if (minutes === null) {
+        issues.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      }
+      return minutes;
+    });
+}
+
+/**
+ * The business hours form as it's sent: two times and the working days'
+ * numbers (from Monday, 1), read into what Settings keeps
+ * ({@link businessHoursSchema}).
+ */
+export const businessHoursFormSchema = z
+  .object({
+    opensAt: clockTimeSchema('validation.businessHours.opensAt'),
+    closesAt: clockTimeSchema('validation.businessHours.closesAt'),
+    workingDays: z
+      .array(z.coerce.number({ error: 'validation.checkInput' satisfies ValidationMessageKey }))
+      .max(WEEKDAYS.length * 2, { error: 'validation.checkInput' satisfies ValidationMessageKey }),
+  })
+  .pipe(businessHoursSchema);
 
 /** A request's priority, which only staff choose. */
 export const requestPrioritySchema = z.enum(REQUEST_PRIORITIES, {

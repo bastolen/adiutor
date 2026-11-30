@@ -61,6 +61,9 @@
  * storage, unless `ATTACHMENTS_STORAGE` in `.env` chooses one (or `off`: then
  * no files). "People can attach files" stays off, as on a
  * new install; turn it on in Settings › Integrations to try uploading.
+ * Two SLAs, Standard and Priority, have times for the built-in request types,
+ * and three closed days around the new year are added (`seedSlas`); the
+ * business hours keep their default.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -84,7 +87,7 @@ import { db, type DatabaseTransaction } from '../src/db';
 import * as schema from '../src/db/schema';
 import { type InvitationEmailProps, invitationEmail } from '../src/emails/invitation';
 import type { CompanyRole, PlatformRole, Role } from '../src/lib/authz/roles';
-import { firstRow } from '../src/lib/defined';
+import { defined, firstRow } from '../src/lib/defined';
 import devSeedRefusal from '../src/lib/dev-seed-guard';
 import { sendEmail } from '../src/lib/email';
 import { appUrl, env } from '../src/lib/env';
@@ -733,6 +736,70 @@ async function seedAttachmentStorage(tx: DatabaseTransaction, names: SeedNames):
   await writeSettings(tx, { 'attachments.storage': await sealStorage(config) });
 }
 
+/** The SLAs the seed adds: a name and, per built-in request type, its counting and times in minutes. */
+const SEED_SLAS: readonly {
+  name: string;
+  targets: readonly {
+    type: string;
+    counting: 'all_days' | 'working_days' | 'business_hours';
+    response: number | null;
+    resolution: number | null;
+  }[];
+}[] = [
+  {
+    name: 'Standard',
+    targets: [
+      { type: 'hotfix', counting: 'business_hours', response: 60, resolution: 8 * 60 },
+      { type: 'bug', counting: 'business_hours', response: 4 * 60, resolution: 40 * 60 },
+      { type: 'support', counting: 'business_hours', response: 8 * 60, resolution: 24 * 60 },
+      { type: 'new_feature', counting: 'working_days', response: 24 * 60, resolution: null },
+    ],
+  },
+  {
+    name: 'Priority',
+    targets: [
+      { type: 'hotfix', counting: 'all_days', response: 30, resolution: 4 * 60 },
+      { type: 'bug', counting: 'all_days', response: 60, resolution: 24 * 60 },
+      { type: 'support', counting: 'business_hours', response: 2 * 60, resolution: 8 * 60 },
+      { type: 'new_feature', counting: 'working_days', response: 8 * 60, resolution: null },
+    ],
+  },
+];
+
+/** The closed days the seed adds. */
+const SEED_CLOSED_DAYS = [
+  { day: '2026-12-25', name: 'Christmas Day' },
+  { day: '2026-12-26', name: 'Boxing Day' },
+  { day: '2027-01-01', name: 'New Year’s Day' },
+] as const;
+
+/**
+ * Adds two SLAs with times for the built-in request types, and a few
+ * closed days (decision 0061). The business hours keep their default,
+ * 09:00 to 17:00 on weekdays.
+ *
+ * @param tx - The seeding transaction.
+ */
+async function seedSlas(tx: DatabaseTransaction): Promise<void> {
+  const slas = await tx
+    .insert(schema.sla)
+    .values(SEED_SLAS.map(({ name }) => ({ name })))
+    .returning({ id: schema.sla.id, name: schema.sla.name });
+  const idOf = new Map(slas.map(({ id, name }) => [name, id]));
+  await tx.insert(schema.slaTarget).values(
+    SEED_SLAS.flatMap(({ name, targets }) =>
+      targets.map(({ type, counting, response, resolution }) => ({
+        slaId: defined(idOf.get(name), 'the seeded SLA'),
+        requestTypeKey: type,
+        counting,
+        responseMinutes: response,
+        resolutionMinutes: resolution,
+      })),
+    ),
+  );
+  await tx.insert(schema.slaClosedDay).values([...SEED_CLOSED_DAYS]);
+}
+
 /**
  * Attaches the sample files once the data is saved, in the storage
  * attachments go to now. A failing storage doesn't undo the seeding: the
@@ -1018,6 +1085,7 @@ async function main(): Promise<number> {
     const people = { ...staff, ...(await seedMembers(seeding, companies, staff)) };
     await seedHistory(tx, companies, people, names);
     await seedAttachmentStorage(tx, names);
+    await seedSlas(tx);
     return seedInvites(tx, companies, people, names);
   });
 

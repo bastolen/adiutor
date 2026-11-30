@@ -1,6 +1,6 @@
 ---
-title: 'Request numbers and types'
-description: 'The prefix of request numbers, and the request types companies choose from.'
+title: 'Request numbers, types and SLAs'
+description: 'The prefix of request numbers, the request types companies choose from, and the SLAs with their business hours and closed days.'
 sidebar:
   order: 4
 ---
@@ -12,7 +12,7 @@ import requestSettingsLight from '../../../assets/screens/settings/request-setti
 import addRequestTypeDark from '../../../assets/screens/settings/add-request-type-dark.png';
 import addRequestTypeLight from '../../../assets/screens/settings/add-request-type-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, and the types people choose from when they raise a request.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, and the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with.
 
 <GuideScreenshot
   light={requestSettingsLight}
@@ -84,6 +84,40 @@ An archived type shows an **Archived** badge and a **Restore** button instead of
 
 Types are never deleted, so a request never loses its type. You can't archive the last type that isn't archived: "Keep at least one type that isn’t archived, or no request can be raised."
 
+## SLAs
+
+An SLA writes down the times you promise companies, per request type: a **Response time** (to the first response) and a **Resolution time**. The **SLAs** card lists each SLA with how many request types it has times for, for example "Times for 3 request types", and the buttons **Edit** and **Archive**.
+
+### Adding an SLA
+
+<Steps>
+
+1. Press **Add SLA**. The **Add an SLA** dialog has the **Name** (at most 60 characters, for example Standard or Priority) and a group per request type.
+2. In each type's group, choose how its times are counted in **Counted on**:
+   - **All days**: every hour of every day.
+   - **Working days**: every hour of the working days.
+   - **Business hours**: only the business hours of the working days.
+3. Fill in the **Hours** and **Minutes** of the **Response time** and the **Resolution time**, from 1 minute up to 999 hours and 59 minutes. Leave both fields of a time empty for no deadline; one empty field counts as nothing, so 2 hours and no minutes is 2 hours.
+4. Press **Add SLA**. You see "SLA added."
+
+</Steps>
+
+Two SLAs can't share a name, whatever their capitals: "Another SLA already has that name. Choose another one." A time that isn't one names its type, for example "Check the response time for Bug: use whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute in all, or leave both empty."
+
+### Editing, archiving and restoring
+
+**Edit** opens the same dialog with what was saved. Change the name or the times and press **Save SLA**: you see "SLA saved.", or "Nothing changed." A request type added later has no times in any SLA until you fill them in.
+
+Press **Archive**, then **Archive SLA** to confirm. An archived SLA can't be given to another company, and its times stay as they are: its dialog shows them with the fields off, and only its name can change. **Restore** makes it available again. SLAs are never deleted.
+
+### Business hours
+
+The **Business hours** card holds one **Opens at** and one **Closes at** time, and the **Working days** (Monday to Friday unless you change them). It starts as 09:00 to 17:00. Times counted in business hours count only these hours of the working days; times counted on working days count those days whole. Both follow the default time zone (see [General](/settings/general/)) and leave out the closed days. Press **Save business hours** to save. The closing time must be after the opening time, and at least one day must be a working day.
+
+### Closed days
+
+The **Closed days** card lists days such as public holidays, the latest first. Press **Add closed day**, fill in the **Date** and the **Name** (for example Christmas Day) and press **Add day**. **Remove** asks first and then counts the day as a working day again. Past days stay in the list, since requests raised before them are counted without them. A day can be closed once: "That day is a closed day already."
+
 ## Example
 
 Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
@@ -96,6 +130,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - Nothing here asks you to confirm it's you, and nothing sends an email.
 - Adding, editing, archiving and restoring a type are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
+- Every change to an SLA, the business hours and the closed days is recorded in the audit log too.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.
 
@@ -103,4 +138,4 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - [Raising a request](/using/raising-a-request/): what people at a company choose from.
 - [Handling a request](/staff/handling-a-request/): where the staff see the priority.
-- [General](/settings/general/): the name shown to users, the languages and the default time zone.
+- [General](/settings/general/): the name shown to users, the languages and the default time zone, which SLA times follow.

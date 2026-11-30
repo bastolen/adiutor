@@ -23,6 +23,7 @@ const FALLBACKS: SettingValues = {
   'staff.offered_locales': LOCALES,
   'staff.default_time_zone': 'UTC',
   'requests.prefix': 'AD',
+  'slas.business_hours': { opensAt: 540, closesAt: 1020, workingDays: [1, 2, 3, 4, 5] },
   'brand.accent': null,
   'brand.accent_dark': null,
   'brand.tint': null,
@@ -50,6 +51,10 @@ describe('the settings', () => {
     ['staff.offered_locales', ['en-US', 'fr-FR']],
     ['staff.default_time_zone', 'Mars/Olympus_Mons'],
     ['requests.prefix', '1AD'],
+    ['slas.business_hours', { opensAt: 1020, closesAt: 540, workingDays: [1] }],
+    ['slas.business_hours', { opensAt: 540, closesAt: 1020, workingDays: [] }],
+    ['slas.business_hours', { opensAt: 540, closesAt: 1440, workingDays: [1] }],
+    ['slas.business_hours', { opensAt: 540, closesAt: 1020, workingDays: [0] }],
     ['brand.accent', 'teal'],
     ['brand.accent_dark', '#12345'],
     ['brand.tint', '#0e5655;}body{color:red'],
@@ -75,6 +80,7 @@ describe('the settings', () => {
     ['brand.forced_theme', 'system'],
     ['brand.forced_theme', 'DARK'],
     ['requests.last_number', '142'],
+    ['slas.business_hours', { opensAt: '09:00', closesAt: '17:00', workingDays: [1] }],
     ['jobs.last_tick', 1_795_000_000_000],
     ['attachments.storage', { driver: 's3', endpoint: 'not an address' }],
     ['attachments.max_file_mb', 'ten'],
@@ -88,6 +94,9 @@ describe('the settings', () => {
     expect(settingValue('brand.tint', '#2E7D32')).toBe('#2e7d32');
     expect(settingValue('brand.accent_dark', null)).toBeNull();
     expect(settingValue('staff.offered_locales', ['nl-NL'])).toEqual(['nl-NL']);
+    expect(
+      settingValue('slas.business_hours', { opensAt: 480, closesAt: 960, workingDays: [5, 1, 5] }),
+    ).toEqual({ opensAt: 480, closesAt: 960, workingDays: [1, 5] });
   });
 
   it('store a moment as its ISO string, and read it back as the same moment', () => {
