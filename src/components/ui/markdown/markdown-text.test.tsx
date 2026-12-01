@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import REFERENCE_CASES from '../../../../tests/ui/references';
@@ -282,6 +283,18 @@ describe('MarkdownText: links', () => {
   it.each(REFERENCE_CASES)('shows a text with %s as the editor reads it', (_what, text, shown) => {
     expect(show(text).textContent).toContain(shown);
   });
+
+  it.each(LINE_START_CASES)(
+    'shows a line that starts like a block as text: %s, also as the editor writes it',
+    (_what, markdown, written, shown) => {
+      [markdown, written].forEach((text) => {
+        const container = show(text);
+
+        expect(container.querySelector('h1, h2, h3, h4, h5, h6, hr, pre, ol')).toBeNull();
+        expect(container.textContent).toContain(shown);
+      });
+    },
+  );
 
   it.each(UNLINKED_CASES)('links nothing for %s', (_what, text) => {
     const container = show(text);

@@ -61,6 +61,7 @@ const MARKDOWN_EDITOR = [
   '@tiptap/extension-code-block-lowlight',
   '@tiptap/extension-link',
   '@tiptap/extension-list',
+  '@tiptap/extension-paragraph',
   '@tiptap/extension-table',
   '@tiptap/suggestion',
   'lowlight',
