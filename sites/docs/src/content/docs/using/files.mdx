@@ -82,10 +82,10 @@ What the viewer shows depends on the type:
 
 - Images: the whole image (a HEIC photo only where your browser can show it).
 - PDFs: the first page, under the note "The first page. Download the PDF to read all of it."
-- Text files: the first 200 KB. When the file goes on, the viewer says "Showing the start of the file. Download it to read all of it."
-- Videos: they play, if your browser can play them.
+- Text files: the first 200 KB. While it loads, the viewer says "Loading the text…". When the file goes on, it says "Showing the start of the file. Download it to read all of it." If the text can't be read, you see "The text couldn’t be loaded. Download the file to read it."
+- Videos: they play, if your browser can play them. If it can't, you see "This video can’t play in your browser. Download it to watch it."
 - Office and OpenDocument files: the thumbnail they carry, if they have one.
-- Everything else: its icon, with "This file can’t be shown here. Download it to open it."
+- Everything else, an image your browser can't show, and a PDF whose first page couldn't be drawn: its icon, with "This file can’t be shown here. Download it to open it."
 
 ## Downloading
 
@@ -93,7 +93,9 @@ Press **Download** on a tile or in the viewer. Files always arrive as a download
 
 ## The Files card
 
-A request with files has a card such as "Files (7)" that lists every file on it, five at first; a button such as "Show all 7 files" shows the rest. Each row says where the file was sent: the description, "Your reply" or "Reply by Morgan Manager", and links to that text. You download from the card, but you can't remove anything there.
+A request with files has a card such as "Files (7)" under its **Details** card: beside the description and the conversation on a wide screen, and between them on a narrow one. It lists every file on the request, five at first; a button such as "Show all 7 files" shows the rest. Each row says where the file was sent, "Description", "Your reply, Nov 30, 2026" or "Reply by Morgan Manager, Nov 30, 2026", and links to that text. Press a row to open the file in the viewer. You download from the card, but you can't remove anything there. A removed file isn't listed: its place in its text says who removed it.
+
+The staff also see the files on internal notes in the card, in rows such as "Internal note by Sam Support, Nov 30, 2026" or "Your internal note, Nov 30, 2026". People at a company never see those rows.
 
 ## Removing a file
 
