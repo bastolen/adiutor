@@ -1,0 +1,160 @@
+/**
+ * @file Integration tests for SLA reports: met deadlines counted in the month
+ * of their decision and missed ones in the month they passed, per month and
+ * per type; narrowed to one type; and who may read which report (a company's
+ * for whoever reads its SLA tab, every company's for the staff).
+ */
+import { eq, sql } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+
+import { request, requestDeadline, requestEntry } from '@/db/schema';
+
+import {
+  createCompany,
+  memberActor,
+  setupTestContext,
+  staffActor,
+} from '../../../tests/integration/helpers';
+import { raiseRequest, replyToRequest } from '../requests';
+import { setCompanySla } from './company-sla';
+import { addSla } from './manage';
+import { getSlaReport } from './report';
+
+const { ctx, db } = setupTestContext();
+
+/**
+ * A company with an SLA whose Bug has a 4-hour response on all days, its
+ * Client, a Support member of the staff, and another company's Client.
+ *
+ * @returns The company and the people.
+ */
+async function setUp() {
+  const admin = await staffActor(db, 'platform_admin');
+  const support = await staffActor(db, 'support');
+  const company = await createCompany(db);
+  const client = await memberActor(db, company.id, 'client');
+  const other = await createCompany(db);
+  const outsider = await memberActor(db, other.id, 'client');
+  const { id: sla } = await addSla(ctx, admin, {
+    name: 'Standard',
+    times: [
+      {
+        type: 'bug',
+        counting: 'all_days',
+        responseHours: '4',
+        responseMinutes: '',
+        resolutionHours: '',
+        resolutionMinutes: '',
+      },
+    ],
+  });
+  await setCompanySla(ctx, admin, { company: company.id, sla });
+  return { company, client, support, other, outsider };
+}
+
+/**
+ * Raises a bug as raised that many hours ago, with its deadlines worked out then.
+ *
+ * @param companyId - The company.
+ * @param client - Who raises it.
+ * @param hoursAgo - How long ago.
+ * @returns The request's ID.
+ */
+async function raiseEarlier(
+  companyId: string,
+  client: Awaited<ReturnType<typeof memberActor>>,
+  hoursAgo: number,
+): Promise<string> {
+  const { id } = await raiseRequest(ctx, client, {
+    companyId,
+    title: 'The printer is broken',
+    description: 'It prints blank pages.',
+    type: 'bug',
+  });
+  const back = sql`make_interval(hours => ${hoursAgo})`;
+  await db
+    .update(request)
+    .set({ createdAt: sql`${request.createdAt} - ${back}` })
+    .where(eq(request.id, id));
+  await db
+    .update(requestEntry)
+    .set({ createdAt: sql`${requestEntry.createdAt} - ${back}` })
+    .where(eq(requestEntry.requestId, id));
+  await db
+    .update(requestDeadline)
+    .set({
+      appliesFrom: sql`${requestDeadline.appliesFrom} - ${back}`,
+      dueAt: sql`${requestDeadline.dueAt} - ${back}`,
+      soonAt: sql`${requestDeadline.soonAt} - ${back}`,
+    })
+    .where(eq(requestDeadline.requestId, id));
+  return id;
+}
+
+describe('an SLA report', () => {
+  it('counts a met response in its decision’s month and a missed one in the month it passed', async () => {
+    const { company, client, support } = await setUp();
+    const inTime = await raiseEarlier(company.id, client, 1);
+    const late = await raiseEarlier(company.id, client, 6);
+    await replyToRequest(ctx, support, { request: inTime, body: 'On it.' });
+    await replyToRequest(ctx, support, { request: late, body: 'Sorry for the wait.' });
+    // A third one runs past due without a reply: missed too, while it's still open.
+    await raiseEarlier(company.id, client, 5);
+
+    const report = await getSlaReport(ctx, support, { company: company.slug });
+
+    expect(report.company).toMatchObject({ id: company.id });
+    expect(report.months).toHaveLength(12);
+    expect(report.months[0]?.month).toMatch(/^\d{4}-\d{2}$/);
+    // Within the last six hours: this month, or the one before it just after a new month began.
+    /**
+     * A count over every month.
+     *
+     * @param kind - Which deadline.
+     * @param result - Met or missed.
+     * @returns The total.
+     */
+    const total = (kind: 'response' | 'resolution', result: 'met' | 'missed') =>
+      report.months.reduce((sum, month) => sum + month[kind][result], 0);
+    expect(total('response', 'met')).toBe(1);
+    expect(total('response', 'missed')).toBe(2);
+    expect(total('resolution', 'met') + total('resolution', 'missed')).toBe(0);
+    expect(report.months[0]?.response.met).toBe(1);
+    expect(report.types).toEqual([
+      {
+        key: 'bug',
+        name: expect.any(String),
+        response: { met: 1, missed: 2 },
+        resolution: { met: 0, missed: 0 },
+      },
+    ]);
+  });
+
+  it('narrows to one type', async () => {
+    const { company, client, support } = await setUp();
+    await raiseEarlier(company.id, client, 5);
+
+    const report = await getSlaReport(ctx, support, { company: company.id, type: 'support' });
+
+    expect(report.type).toBe('support');
+    expect(report.months[0]).toMatchObject({ response: { met: 0, missed: 0 } });
+    expect(report.types).toEqual([]);
+  });
+
+  it('is for whoever reads the company’s SLA tab, and every company’s for the staff', async () => {
+    const { company, client, support, other, outsider } = await setUp();
+
+    await expect(getSlaReport(ctx, client, { company: company.id })).resolves.toMatchObject({
+      company: { id: company.id },
+    });
+    await expect(getSlaReport(ctx, support, {})).resolves.toMatchObject({ company: null });
+    await expect(getSlaReport(ctx, outsider, { company: company.id })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    // A company without an SLA shows its people no tab, so no report either.
+    await expect(getSlaReport(ctx, outsider, { company: other.id })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(getSlaReport(ctx, client, {})).rejects.toMatchObject({ code: 'forbidden' });
+  });
+});
