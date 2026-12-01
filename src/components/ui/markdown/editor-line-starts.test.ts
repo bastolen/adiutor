@@ -1,9 +1,10 @@
 /**
- * @file Tests for writing a paragraph's line starts so they stay text.
+ * @file Tests for writing a paragraph's lines so they stay text and one
+ * paragraph: their starts, the lines hard breaks leave empty, and their ends.
  */
 import { describe, expect, it } from 'vitest';
 
-import { withLineStartsEscaped } from './editor-line-starts';
+import { withLineEndsTrimmed, withLineStartsEscaped } from './editor-line-starts';
 
 describe('withLineStartsEscaped', () => {
   it.each([
@@ -58,5 +59,75 @@ describe('withLineStartsEscaped', () => {
     ['three spaces', '   three'],
   ])('leaves %s as it is', (_what, line) => {
     expect(withLineStartsEscaped(line)).toBe(line);
+  });
+});
+
+describe('withLineStartsEscaped and the lines hard breaks leave empty', () => {
+  it.each([
+    ['two hard breaks in a row', 'One  \n  \nTwo', 'One  \n\\\nTwo'],
+    ['three in a row', 'One  \n  \n  \nTwo', 'One  \n\\\n\\\nTwo'],
+    ['one at the start', '  \nOne', '\\\nOne'],
+    ['a line of spaces and a tab', 'One  \n \t  \nTwo', 'One  \n\\\nTwo'],
+  ])('writes the empty line of %s as a backslash', (_what, paragraph, written) => {
+    expect(withLineStartsEscaped(paragraph)).toBe(written);
+  });
+
+  it('keeps a line of a no-break space, which is a word', () => {
+    expect(withLineStartsEscaped('One  \n\u00a0  \nTwo')).toBe('One  \n\u00a0  \nTwo');
+  });
+});
+
+describe('withLineEndsTrimmed', () => {
+  /** A line break. */
+  const BREAK = { type: 'hardBreak' };
+  /** Bold. */
+  const BOLD = [{ type: 'bold' }];
+
+  it('takes the spaces before a hard break out of the words, in bold too', () => {
+    expect(
+      withLineEndsTrimmed([
+        { type: 'text', text: 'three \t', marks: BOLD },
+        { ...BREAK, marks: BOLD },
+        { type: 'text', text: 'two', marks: BOLD },
+      ]),
+    ).toEqual([
+      { type: 'text', text: 'three', marks: BOLD },
+      { ...BREAK, marks: BOLD },
+      { type: 'text', text: 'two', marks: BOLD },
+    ]);
+  });
+
+  it('drops words of only spaces between hard breaks', () => {
+    expect(
+      withLineEndsTrimmed([
+        { type: 'text', text: 'One' },
+        BREAK,
+        { type: 'text', text: ' ' },
+        BREAK,
+        { type: 'text', text: 'Two' },
+      ]),
+    ).toEqual([{ type: 'text', text: 'One' }, BREAK, BREAK, { type: 'text', text: 'Two' }]);
+  });
+
+  it('drops the hard breaks and spaces at the end', () => {
+    expect(
+      withLineEndsTrimmed([
+        { type: 'text', text: 'One' },
+        BREAK,
+        BREAK,
+        { type: 'text', text: ' \t' },
+      ]),
+    ).toEqual([{ type: 'text', text: 'One' }]);
+  });
+
+  it('keeps the spaces before words and a no-break space at the end', () => {
+    const content = [
+      BREAK,
+      { type: 'text', text: '  One' },
+      BREAK,
+      { type: 'text', text: 'Two\u00a0' },
+    ];
+
+    expect(withLineEndsTrimmed(content)).toEqual(content);
   });
 });

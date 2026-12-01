@@ -28,8 +28,15 @@ import { ListItem, ListKeymap, TaskItem, TaskList } from '@tiptap/extension-list
 import { Paragraph } from '@tiptap/extension-paragraph';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
-import { type MarkType, Slice } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { type Mark, type MarkType, type Node as ProseMirrorNode, Slice } from '@tiptap/pm/model';
+import {
+  type EditorState,
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state';
+import { Transform } from '@tiptap/pm/transform';
 import {
   combineTransactionSteps,
   decodeHtmlEntities,
@@ -66,7 +73,7 @@ import {
   withAddressMarksHidden,
 } from './editor-address-ends';
 import editorCodeBlock from './editor-code-block';
-import { withLineStartsEscaped } from './editor-line-starts';
+import { withLineEndsTrimmed, withLineStartsEscaped } from './editor-line-starts';
 import {
   addressAsRead,
   linksBothWays,
@@ -77,6 +84,7 @@ import {
 } from './editor-link-addresses';
 import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
+import { ONE_LINE_BLOCKS, onOneLine, TABLE_CELLS, withBlocksOnOneLine } from './editor-one-line';
 import { asNumericReferences, referenceAt, withReferencesRead } from './editor-references';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
@@ -153,12 +161,15 @@ function nestingShortcuts(
 /**
  * A paragraph, written as Markdown with each line's start kept as text
  * ({@link withLineStartsEscaped}): a line that starts like a heading, a list
- * or a rule stays the words it is once the text is saved. It's the paragraph
- * everywhere, in lists, quotes and tables too.
+ * or a rule stays the words it is once the text is saved, and a line that
+ * hard breaks leave empty stays a line. It's the paragraph everywhere, in
+ * lists, quotes and tables too.
  */
 const EditorParagraph = Paragraph.extend({
   /**
-   * Writes the paragraph as Tiptap does, its line starts kept as text.
+   * Writes the paragraph as Tiptap does, its line starts kept as text, and
+   * without what the server never shows at a line's end
+   * ({@link withLineEndsTrimmed}).
    *
    * @param node - The paragraph.
    * @param helpers - The Markdown writer's helpers.
@@ -166,7 +177,9 @@ const EditorParagraph = Paragraph.extend({
    * @returns The paragraph as Markdown.
    */
   renderMarkdown(node, helpers, context) {
-    const written = defined(this.parent, "the paragraph's writer")(node, helpers, context);
+    const kept =
+      node.content === undefined ? node : { ...node, content: withLineEndsTrimmed(node.content) };
+    const written = defined(this.parent, "the paragraph's writer")(kept, helpers, context);
     return withLineStartsEscaped(written);
   },
 });
@@ -218,6 +231,330 @@ const EditorTable = Table.extend({
     return withoutTab(this.parent?.() ?? {});
   },
 });
+
+/**
+ * Whether the selection is inside one of some kinds of block.
+ *
+ * @param state - The editor's state.
+ * @param names - The kinds of block.
+ * @returns Whether either end of the selection is inside one.
+ */
+function selectionInside(state: EditorState, names: ReadonlySet<string>): boolean {
+  const { $from, $to } = state.selection;
+  return [$from, $to].some(($position) => {
+    for (let { depth } = $position; depth > 0; depth -= 1) {
+      if (names.has($position.node(depth).type.name)) {
+        return true;
+      }
+    }
+    return false;
+  });
+}
+
+/**
+ * Whether a table's cell holds anything but one paragraph, which Markdown
+ * can't write on its line.
+ *
+ * @param block - The heading or cell.
+ * @returns Whether it's a cell that does.
+ */
+function holdsBlocks(block: ProseMirrorNode): boolean {
+  const only = block.firstChild;
+  return (
+    TABLE_CELLS.has(block.type.name) &&
+    (block.childCount !== 1 || only === null || only.type.name !== 'paragraph')
+  );
+}
+
+/**
+ * Whether a table's cell holds paragraphs only, which can be joined in place.
+ *
+ * @param block - The heading or cell.
+ * @returns Whether it's a cell of paragraphs.
+ */
+function holdsParagraphsOnly(block: ProseMirrorNode): boolean {
+  let paragraphs = true;
+  block.forEach((child) => {
+    paragraphs &&= child.type.name === 'paragraph';
+  });
+  return TABLE_CELLS.has(block.type.name) && paragraphs;
+}
+
+/** A line break in a heading or a cell: a hard break, or a line's end in a text. */
+interface PlacedLineBreak {
+  /** Where it is in the document. */
+  place: number;
+  /** The formatting it has, for the space in its place. */
+  marks: readonly Mark[];
+}
+
+/**
+ * The line breaks in a heading or a cell: its hard breaks, and the line ends
+ * in its texts (a block of code pasted into a sentence leaves them).
+ *
+ * @param block - The heading or cell.
+ * @param position - Where it starts in the document.
+ * @returns Each line break, in order.
+ */
+function lineBreaksIn(block: ProseMirrorNode, position: number): PlacedLineBreak[] {
+  const found: PlacedLineBreak[] = [];
+  block.descendants((node, at) => {
+    if (node.type.name === 'hardBreak') {
+      found.push({ place: position + 1 + at, marks: node.marks });
+    } else if (node.isText) {
+      [...(node.text ?? '')].forEach((character, index) => {
+        if (character === '\n') {
+          found.push({ place: position + 1 + at + index, marks: node.marks });
+        }
+      });
+    }
+    return true;
+  });
+  return found;
+}
+
+/**
+ * Where a place inside a table's cell falls once its blocks are joined into
+ * one paragraph ({@link onOneLine}): how far into that paragraph. Each line
+ * keeps its length (a hard break or a line of code's end is a space), and a
+ * space joins it to the line before; an empty line is left out.
+ *
+ * @param cell - The cell.
+ * @param position - Where the cell starts in the document.
+ * @param place - The place inside it.
+ * @returns How far into the joined paragraph it falls.
+ */
+function placeOnOneLine(cell: ProseMirrorNode, position: number, place: number): number {
+  let offset = 0;
+  let lines = 0;
+  let found: number | null = null;
+  cell.descendants((node, at) => {
+    if (found !== null || !node.isTextblock) {
+      return found === null;
+    }
+    const start = position + 2 + at;
+    const { size } = node.content;
+    if (size > 0 && lines > 0) {
+      offset += 1;
+    }
+    if (place >= start && place <= start + size) {
+      found = offset + place - start;
+    }
+    if (size > 0) {
+      offset += size;
+      lines += 1;
+    }
+    return false;
+  });
+  return found ?? offset;
+}
+
+/** What Tiptap keeps of a block's shortcut (an input rule) that just acted, to undo it. */
+interface ShortcutUsed {
+  /** The shortcut's steps, and the documents they were taken on. */
+  transform: Transform;
+  /** Where the typed text that set it off starts. */
+  from: number;
+  /** Where the text it replaced ends. */
+  to: number;
+  /** The typed text, which the shortcut kept out of the document. */
+  text: string;
+}
+
+/**
+ * Whether what Tiptap keeps of an input rule is what's needed to undo it.
+ *
+ * @param kept - What it keeps.
+ * @returns Whether it holds the rule's steps, its place and its text.
+ */
+function isShortcutUsed(kept: unknown): kept is ShortcutUsed {
+  return (
+    typeof kept === 'object' &&
+    kept !== null &&
+    'transform' in kept &&
+    kept.transform instanceof Transform &&
+    'from' in kept &&
+    typeof kept.from === 'number' &&
+    'to' in kept &&
+    typeof kept.to === 'number' &&
+    'text' in kept &&
+    typeof kept.text === 'string'
+  );
+}
+
+/**
+ * The block's shortcut that acted in a table's cell in the last change, as
+ * Tiptap keeps it: typed (`- `, `1. `, `> `, `# `, `[ ] `, three backticks,
+ * `---`), at the end of a word put in by a keyboard that composes, or with
+ * Enter. Only when the cell held one paragraph before it (so the shortcut
+ * made its blocks) and nothing changed the document after it, so its steps
+ * can still be undone.
+ *
+ * @param transactions - The changes just made.
+ * @param state - The editor's state after them.
+ * @returns The shortcut, or nothing when none acted in a cell.
+ */
+function shortcutInCell(
+  transactions: readonly Transaction[],
+  state: EditorState,
+): ShortcutUsed | null {
+  const rules = state.plugins.filter((plugin) => plugin.spec.isInputRules === true);
+  const last = transactions.findLastIndex((transaction) => transaction.docChanged);
+  const transaction = transactions[last];
+  if (transaction === undefined) {
+    return null;
+  }
+  const kept: unknown = rules
+    .map((rule): unknown => transaction.getMeta(rule))
+    .find((meta) => meta !== undefined);
+  if (!isShortcutUsed(kept)) {
+    return null;
+  }
+  const before = kept.transform.docs[0];
+  if (before === undefined || kept.from > before.content.size) {
+    return null;
+  }
+  const $from = before.resolve(kept.from);
+  for (let { depth } = $from; depth > 0; depth -= 1) {
+    const cell = $from.node(depth);
+    if (TABLE_CELLS.has(cell.type.name)) {
+      // Only a shortcut that made the cell's blocks: it held one paragraph before.
+      return holdsBlocks(cell) ? null : kept;
+    }
+  }
+  return null;
+}
+
+/**
+ * An editor plugin that keeps headings and table cells on one line, as
+ * Markdown writes them ({@link onOneLine}), in the same step as each change:
+ *
+ * - A block's shortcut that acts in a cell (`- ` typed at its start, say)
+ *   is undone as Backspace undoes it, so the typed text stays text: a cell
+ *   can't hold a list, a quote, a heading, code or a rule.
+ * - A line break that came into a heading or a cell (pasted or dropped) is
+ *   swapped for a space where it is.
+ * - A cell's paragraphs are joined into one, with a space between them, in
+ *   place; a cell with a list or code in it is put on one line as a whole,
+ *   the cursor back at its place on the line.
+ *
+ * The cursor keeps its place in the words. Only the blocks around what
+ * changed are looked at.
+ *
+ * @returns The plugin.
+ */
+function oneLineBlocks(): Plugin {
+  return new Plugin({
+    key: new PluginKey('oneLineBlocks'),
+    /**
+     * Puts the headings and cells that changed on one line.
+     *
+     * @param transactions - The changes just made.
+     * @param before - The editor's state before them.
+     * @param state - Its state after them.
+     * @returns The step that does, or nothing when they are on one line.
+     */
+    appendTransaction: (transactions, before, state) => {
+      if (!transactions.some((transaction) => transaction.docChanged)) {
+        return null;
+      }
+      const blocks = new Map<number, ProseMirrorNode>();
+      const transform = combineTransactionSteps(before.doc, [...transactions]);
+      getChangedRanges(transform).forEach(({ newRange }) => {
+        state.doc.nodesBetween(newRange.from, newRange.to, (node, position) => {
+          if (!ONE_LINE_BLOCKS.has(node.type.name)) {
+            return true;
+          }
+          if (holdsBlocks(node) || lineBreaksIn(node, position).length > 0) {
+            blocks.set(position, node);
+          }
+          return false;
+        });
+      });
+      if (blocks.size === 0) {
+        return null;
+      }
+      const { tr } = state;
+      const shortcut = shortcutInCell(transactions, state);
+      if (shortcut !== null && [...blocks.values()].some(holdsBlocks)) {
+        // As Tiptap's own undoInputRule does it, so the typed text goes in as text.
+        const { steps, docs } = shortcut.transform;
+        for (let index = steps.length - 1; index >= 0; index -= 1) {
+          const step = steps[index];
+          const doc = docs[index];
+          if (step !== undefined && doc !== undefined) {
+            tr.step(step.invert(doc));
+          }
+        }
+        if (shortcut.text !== '') {
+          const marks = tr.doc.resolve(shortcut.from).marks();
+          tr.replaceWith(shortcut.from, shortcut.to, state.schema.text(shortcut.text, marks));
+        }
+        return tr;
+      }
+      const { selection } = state;
+      // Where the selection's ends go once a cell is put on one line as a whole, and the step
+      // after which that place holds.
+      const placed: { anchor?: [number, number]; head?: [number, number] } = {};
+      // From the last to the first, so the blocks before keep their places.
+      [...blocks.entries()]
+        .sort(([first], [second]) => second - first)
+        .forEach(([position, block]) => {
+          if (holdsParagraphsOnly(block) && block.childCount > 1) {
+            // Join the paragraphs where they meet, from the last, with a space between two
+            // that hold words: the steps keep every place in them, for the cursor and for redo.
+            let boundary = position + block.nodeSize - 1;
+            for (let index = block.childCount - 1; index > 0; index -= 1) {
+              const after = block.child(index);
+              const previous = block.child(index - 1);
+              boundary -= after.nodeSize;
+              tr.join(boundary);
+              if (previous.content.size > 0 && after.content.size > 0) {
+                tr.insert(boundary - 1, state.schema.text(' '));
+              }
+            }
+          } else if (holdsBlocks(block)) {
+            const end = position + block.nodeSize;
+            const oneLine = state.schema.nodeFromJSON(onOneLine(block.toJSON()));
+            const ends = { anchor: selection.anchor, head: selection.head };
+            tr.replaceWith(position + 1, end - 1, oneLine.content);
+            const paragraphSize = oneLine.firstChild?.content.size ?? 0;
+            (['anchor', 'head'] as const).forEach((side) => {
+              if (selection instanceof TextSelection && ends[side] > position && ends[side] < end) {
+                const offset = Math.min(placeOnOneLine(block, position, ends[side]), paragraphSize);
+                placed[side] = [position + 2 + offset, tr.steps.length];
+              }
+            });
+          }
+          const joined = tr.doc.nodeAt(position);
+          if (joined !== null) {
+            lineBreaksIn(joined, position)
+              .reverse()
+              .forEach(({ place, marks }) => {
+                tr.replaceWith(place, place + 1, state.schema.text(' ', marks));
+              });
+          }
+        });
+      if (placed.anchor !== undefined || placed.head !== undefined) {
+        /**
+         * Where one end of the selection goes: its place on a cell's line,
+         * carried past the steps after it, or wherever the steps take it.
+         *
+         * @param side - The end.
+         * @returns Its place in the changed document.
+         */
+        const placeOf = (side: 'anchor' | 'head') => {
+          const found = placed[side];
+          return found === undefined
+            ? tr.mapping.map(selection[side])
+            : tr.mapping.slice(found[1]).map(found[0]);
+        };
+        tr.setSelection(TextSelection.create(tr.doc, placeOf('anchor'), placeOf('head')));
+      }
+      return tr.docChanged ? tr : null;
+    },
+  });
+}
 
 /** A part of a line as the Markdown reader hands it over: its text, and the parts inside it. */
 interface InlineToken {
@@ -844,6 +1181,56 @@ const MentionTrigger = Extension.create<{ list: MentionList | null }>({
   },
 });
 
+/**
+ * Keeps headings and table cells on one line, as Markdown writes them: the
+ * server can't show a line break in them, so the editor makes none.
+ * Shift+Enter (and Mod+Enter) in a heading or a cell does nothing, and so
+ * does Enter in a cell; the list at "@" has these keys first, so Enter still
+ * picks someone there. A block's shortcut in a cell is undone, so what's
+ * typed stays text, and what comes in another way is put on one line
+ * ({@link oneLineBlocks}).
+ * Listed before the list at "@" and after the editor's other formatting
+ * (the hard break's shortcuts among them), so its keys come after the
+ * list's and before theirs.
+ */
+const OneLineBlocks = Extension.create({
+  name: 'oneLineBlocks',
+  /**
+   * The keys that would break a heading's or a cell's line.
+   *
+   * @returns Shift+Enter and Mod+Enter, taken in a heading or a cell, and
+   *   Enter, taken in a cell.
+   */
+  addKeyboardShortcuts() {
+    const { editor } = this;
+    /**
+     * Takes a key that makes a hard break where there can be none.
+     *
+     * @returns Whether it's taken (and does nothing).
+     */
+    const noHardBreak = () => selectionInside(editor.state, ONE_LINE_BLOCKS);
+    return {
+      'Shift-Enter': noHardBreak,
+      'Mod-Enter': noHardBreak,
+      /**
+       * Takes Enter in a table's cell, where it would start a new paragraph.
+       *
+       * @returns Whether it's taken (and does nothing).
+       */
+      Enter: () => selectionInside(editor.state, TABLE_CELLS),
+    };
+  },
+  /**
+   * The plugin that undoes a block's shortcut in a cell and puts what comes
+   * in another way on one line.
+   *
+   * @returns The plugin.
+   */
+  addProseMirrorPlugins() {
+    return [oneLineBlocks()];
+  },
+});
+
 /** Whether the Markdown reader was given the editor's rules (once is enough: all editors share it). */
 let readerIsSetUp = false;
 
@@ -1363,13 +1750,21 @@ const SURROUNDING_SPACE = /^[\t\n\r ]+|[\t\n\r ]+$/g;
 /**
  * The editor's content as Markdown, without the blank lines and spaces
  * around it. A no-break space stays (a JavaScript `trim` would take it, and
- * `&nbsp;# x` would then be written as a heading).
+ * `&nbsp;# x` would then be written as a heading). Headings and table cells
+ * are written on one line ({@link withBlocksOnOneLine}), whatever the editor
+ * holds: the editor keeps them so ({@link OneLineBlocks}), and the server
+ * can't show a line break in them.
  *
  * @param editor - The editor.
  * @returns The Markdown; nothing for an editor without text.
  */
 export function writeMarkdown(editor: Editor): string {
-  return editor.isEmpty ? '' : editor.getMarkdown().replace(SURROUNDING_SPACE, '');
+  if (editor.isEmpty || !editor.markdown) {
+    return '';
+  }
+  return editor.markdown
+    .serialize(withBlocksOnOneLine(editor.getJSON()))
+    .replace(SURROUNDING_SPACE, '');
 }
 
 /**
@@ -1620,6 +2015,7 @@ export function editorExtensions(
     }),
     TableKit.configure({ table: false }),
     EditorTable.configure({ HTMLAttributes: { class: markdownStyles.table } }),
+    OneLineBlocks,
     WrittenLink.configure({
       // A link in a text being written isn't followed; it's edited.
       openOnClick: false,
