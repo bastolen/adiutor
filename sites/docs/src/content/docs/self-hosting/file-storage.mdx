@@ -72,7 +72,7 @@ Adiutor connects only to the server whose key has the fingerprint in `ATTACHMENT
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-`ssh-keyscan <host> | ssh-keygen -lf -` prints one too, but a scan can't tell an impostor from the real server, so compare it with the server's own.
+`ssh-keyscan -p <port> <host> | ssh-keygen -lf -` prints them too (with the port in `ATTACHMENTS_SFTP_PORT`, 22 when it isn't set), a line for each type of key the server has: the line that counts is the ED25519 one, else ECDSA, else RSA, the key Adiutor is given. A scan can't tell an impostor from the real server, so compare that line with the server's own.
 
 How it connects:
 
