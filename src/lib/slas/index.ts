@@ -9,6 +9,19 @@
  * the services and client components can all import it.
  */
 export {
+  DEADLINE_KINDS,
+  type DeadlineFacts,
+  type DeadlineKind,
+  deadlineStatus,
+  type DeadlineStatus,
+  type DeadlineTarget,
+  DUE_SOON_SHARE,
+  PAUSING_STATUSES,
+  pausedStretches,
+  workOutDeadline,
+  type WorkedOutDeadline,
+} from './deadlines';
+export {
   type BusinessHours,
   businessHoursProblem,
   type BusinessHoursProblem,
