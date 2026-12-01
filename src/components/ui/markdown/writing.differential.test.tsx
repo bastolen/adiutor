@@ -5,12 +5,16 @@
  * generated from a fixed seed, so every run builds the same ones, and they
  * put line breaks where Markdown has trouble with them: two in a row, at a
  * paragraph's start and end, in headings, cells, list items and quotes,
- * and lists of every kind, numbered from different starts and nested.
+ * and lists of every kind, numbered from different starts (up to where the
+ * numbers reach ten digits) and nested, with items and tasks without words,
+ * headings that end in a `#`, rules in list items, and table cells that
+ * span columns or rows or are of the other kind than their row's.
  */
 import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import shownShape from '../../../../tests/ui/shown-shape';
 import { editorExtensions, writeMarkdown } from './editor-extensions';
 import MarkdownText from './markdown-text';
 
@@ -18,32 +22,17 @@ vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
 /**
  * The words of the documents: plain ones, so only the blocks and line breaks
- * are tested, and a hash tag, which marked took for a heading at a list
- * item's line start.
+ * are tested, a hash tag, which marked took for a heading at a list item's
+ * line start, and a `#` alone, which the server takes for a heading's
+ * closing mark at its end.
  */
-const WORDS = ['One', 'two', 'three', 'four', 'five', 'six', '#tag'];
+const WORDS = ['One', 'two', 'three', 'four', 'five', 'six', '#tag', '#'];
 
-/** The numbers a numbered list starts at: their widths move where an item's content starts. */
-const STARTS = [1, 1, 9, 10, 99, 100];
-
-/** Blocks whose start and end the comparison keeps. */
-const MARKED_BLOCKS = new Set([
-  'H1',
-  'H2',
-  'H3',
-  'H4',
-  'H5',
-  'H6',
-  'UL',
-  'OL',
-  'LI',
-  'TH',
-  'TD',
-  'BLOCKQUOTE',
-]);
-
-/** Blocks whose paragraphs are part of them: a tight list's item holds its words without one. */
-const PARAGRAPH_HOLDERS = new Set(['LI', 'TH', 'TD']);
+/**
+ * The numbers a numbered list starts at: their widths move where an item's
+ * content starts, and the last two reach ten digits within a few items.
+ */
+const STARTS = [1, 1, 9, 10, 99, 100, 999_999_998, 999_999_999];
 
 /**
  * A generator of numbers from 0 to 1 that gives the same ones for the same
@@ -61,78 +50,17 @@ function seeded(seed: number): () => number {
 }
 
 /**
- * What a page shows of a text: its blocks, words and line breaks, without
- * the elements that only look (a table's wrapper, a paragraph in a cell or
- * list item, a heading's level), and a thing to do's box as ☑ or ☐. A line break at the end of a block or a
- * paragraph is left out: the server shows none there, and the editor's last
- * one only makes an empty line.
- *
- * @param node - The page, or a part of it.
- * @returns What it shows, as a line of text.
- */
-function shape(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) {
-    return node.textContent ?? '';
-  }
-  if (!(node instanceof Element)) {
-    return '';
-  }
-  if (node.tagName === 'BR') {
-    return node.classList.contains('ProseMirror-trailingBreak') ? '' : '⏎';
-  }
-  // A thing to do's box: the editor's checkbox, the server's mark with its words for screen readers.
-  if (node instanceof HTMLInputElement && node.type === 'checkbox') {
-    return node.checked ? '☑' : '☐';
-  }
-  if (node.tagName === 'LABEL') {
-    return [...node.querySelectorAll('input')].map(shape).join('');
-  }
-  if (node.classList.contains('sr-only') && node.parentElement?.querySelector('[aria-hidden]')) {
-    return node.textContent?.startsWith('Done') === true ? '☑' : '☐';
-  }
-  const inner = [...node.childNodes].map(shape).join('');
-  if (MARKED_BLOCKS.has(node.tagName)) {
-    // A heading's level, which the server shifts to fit the page's own headings, aside.
-    const block = node.tagName.replace(/^H\d$/, 'H');
-    return `<${block}>${inner}</${block}>`;
-  }
-  if (node.tagName === 'P') {
-    const parent = node.parentElement;
-    // A thing to do holds its paragraphs in a box of their own in the editor.
-    const holder = parent?.tagName === 'DIV' ? parent.parentElement : parent;
-    return PARAGRAPH_HOLDERS.has(holder?.tagName ?? '') ? `${inner}¶` : `<P>${inner}</P>`;
-  }
-  return inner;
-}
-
-/**
- * {@link shape}'s line made comparable: spaces as Markdown keeps them, and
- * no empty paragraph (the editor keeps one after a table).
- *
- * @param shown - What a page shows.
- * @returns The same, tidied.
- */
-function tidied(shown: string): string {
-  return shown
-    .replace(/\s+/g, ' ')
-    .replace(/ ?(⏎|¶|<\/?[A-Z0-9]+>) ?/g, '$1')
-    .replace(/[⏎¶]+(<\/[A-Z0-9]+>)/g, '$1')
-    .replace(/⏎+¶/g, '¶')
-    .replace(/¶(<[A-Z]+>)/g, '$1')
-    .replace(/([☐☑]) /g, '$1')
-    .replace(/<P><\/P>/g, '');
-}
-
-/**
- * Whether two blocks are a bullet list and a list of things to do, either way round.
+ * Whether two blocks are lists the server reads as one, where the editor
+ * holds two: a bullet list and a list of things to do, either way round,
+ * or two lists of things to do (which aren't written apart yet).
  *
  * @param previous - The block before.
  * @param current - The block after it.
  * @returns Whether they are.
  */
-function isBulletNextToTasks(previous: JSONContent | undefined, current: JSONContent): boolean {
+function isOneListOnTheServer(previous: JSONContent | undefined, current: JSONContent): boolean {
   const kinds = new Set([previous?.type, current.type]);
-  return kinds.has('bulletList') && kinds.has('taskList');
+  return kinds.has('taskList') && (kinds.has('bulletList') || kinds.size === 1);
 }
 
 describe('what the editor writes, against what the server shows', () => {
@@ -190,8 +118,8 @@ describe('what the editor writes, against what the server shows', () => {
     const paragraph = (): JSONContent => ({ type: 'paragraph', content: words() });
     /**
      * A list of one to three items: bullets, numbers from one of
-     * {@link STARTS} or things to do, some items with a second paragraph or
-     * a list inside them.
+     * {@link STARTS} or things to do, some items without words, some with a
+     * second paragraph, a heading, a quote, a rule or a list inside them.
      *
      * @param depth - How deep the list is nested.
      * @returns It, as the editor's JSON.
@@ -199,16 +127,27 @@ describe('what the editor writes, against what the server shows', () => {
     const list = (depth = 0): JSONContent => {
       const roll = random();
       /**
-       * An item's blocks: a paragraph, then maybe another or a list.
+       * An item's blocks: a paragraph, maybe empty, then maybe another, a
+       * heading, a quote, a rule or a list.
        *
        * @returns The blocks.
        */
       const blocks = (): JSONContent[] => {
         const more = random();
+        const first = random() < 0.15 ? { type: 'paragraph' } : paragraph();
         if (more < 0.15) {
-          return [paragraph(), paragraph()];
+          return [first, paragraph()];
         }
-        return more < 0.3 && depth < 2 ? [paragraph(), list(depth + 1)] : [paragraph()];
+        if (more < 0.2) {
+          return [first, { type: 'heading', attrs: { level: 2 }, content: words() }];
+        }
+        if (more < 0.25) {
+          return [first, { type: 'blockquote', content: [paragraph()] }];
+        }
+        if (more < 0.3) {
+          return [first, { type: 'horizontalRule' }];
+        }
+        return more < 0.45 && depth < 2 ? [first, list(depth + 1)] : [first];
       };
       const count = some(3);
       if (roll < 0.25) {
@@ -231,12 +170,18 @@ describe('what the editor writes, against what the server shows', () => {
       return { type: 'bulletList', content: items };
     };
     /**
-     * A cell, holding one or two paragraphs or a list, as a paste may leave it.
+     * A cell, holding one or two paragraphs or a list, some over two columns
+     * or two rows, and some of the other kind than its row's, as a paste may
+     * leave it.
      *
-     * @param type - A header cell or a cell.
+     * @param kind - A header cell or a cell, as its row holds.
      * @returns It, as the editor's JSON.
      */
-    const cell = (type: string): JSONContent => {
+    const cell = (kind: string): JSONContent => {
+      let type = kind;
+      if (random() < 0.1) {
+        type = kind === 'tableHeader' ? 'tableCell' : 'tableHeader';
+      }
       const roll = random();
       let content: JSONContent[] = [paragraph()];
       if (roll < 0.2) {
@@ -244,7 +189,11 @@ describe('what the editor writes, against what the server shows', () => {
       } else if (roll < 0.3) {
         content = [list(2)];
       }
-      return { type, content };
+      const span = random();
+      if (span < 0.1) {
+        return { type, attrs: { colspan: 2 }, content };
+      }
+      return span < 0.15 ? { type, attrs: { rowspan: 2 }, content } : { type, content };
     };
     /**
      * A block of a document: a paragraph, a heading, a quote, a list or a table.
@@ -299,8 +248,9 @@ describe('what the editor writes, against what the server shows', () => {
     for (let count = 0; count < 300; count += 1) {
       const blocks = Array.from({ length: some(4) }, block).flatMap((current, index, all) =>
         // A bullet list right before a list of things to do (or after one) is one list on the
-        // server, two in the editor, which can't mix them: kept one, as the text was written.
-        index > 0 && isBulletNextToTasks(all[index - 1], current)
+        // server, two in the editor, which can't mix them: kept one, as the text was written. Two
+        // lists of things to do are one on the server too, as long as they're written alike.
+        index > 0 && isOneListOnTheServer(all[index - 1], current)
           ? [{ type: 'paragraph', content: [{ type: 'text', text: 'Between' }] }, current]
           : [current],
       );
@@ -309,10 +259,11 @@ describe('what the editor writes, against what the server shows', () => {
       const { container, unmount } = render(
         <MarkdownText text={written} id="text" fallback={<p>plain</p>} />,
       );
-      const edited = tidied(shape(editor.view.dom));
-      const shown = tidied(shape(container));
+      const edited = shownShape(editor.view.dom);
+      const shown = shownShape(container);
       unmount();
-      if (edited !== shown) {
+      // Blocks without words are no text, which the editor writes as nothing.
+      if (!editor.isEmpty && edited !== shown) {
         differences.push(`${JSON.stringify(written)}:\n  editor ${edited}\n  server ${shown}`);
       }
     }

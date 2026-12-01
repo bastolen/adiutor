@@ -2,16 +2,20 @@
  * @file Tests for what the editor knows of Markdown: what it reads and
  * writes back, and that it stays in step with how the server renders a text.
  */
-import { Editor } from '@tiptap/react';
+import { render } from '@testing-library/react';
+import { Editor, type JSONContent } from '@tiptap/react';
+import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
+import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
 import REFERENCE_CASES from '../../../../tests/ui/references';
+import shownShape from '../../../../tests/ui/shown-shape';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import {
   editorExtensions,
@@ -22,6 +26,10 @@ import {
   writeMarkdown,
 } from './editor-extensions';
 import type { MentionList } from './editor-mentions';
+import MarkdownText from './markdown-text';
+
+// What the server shows is compared with Adiutor's own address, whose staff pages a text doesn't link to.
+vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
 /** The editors made by a test, to take down after it. */
 const editors: Editor[] = [];
@@ -1449,6 +1457,500 @@ describe('blocks of code', () => {
 
     expect(writeMarkdown(editor)).toBe('`````md\na\n````\nb\n`````');
     expect(codeIn(editorWith(writeMarkdown(editor)))).toEqual(['a\n````\nb']);
+  });
+});
+
+describe('saving keeps what the editor shows', () => {
+  it.each(SAVING_CASES)(
+    'writes %s so readers get what it shows',
+    (_what, markdown, written, shown) => {
+      const editor = editorWith(markdown);
+
+      expect(shownShape(editor.view.dom)).toBe(shown);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(shownShape(editorWith(written).view.dom)).toBe(shown);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  /**
+   * An editor that holds a document built as the editor's JSON, as the
+   * editor's own commands and pastes build it.
+   *
+   * @param content - The document's blocks.
+   * @returns The editor.
+   */
+  const editorHolding = (content: JSONContent[]) => {
+    const editor = editorWith();
+    editor.commands.setContent({ type: 'doc', content });
+    return editor;
+  };
+
+  /**
+   * A paragraph.
+   *
+   * @param text - Its words, or nothing for an empty one.
+   * @returns It, as the editor's JSON.
+   */
+  const paragraph = (text?: string): JSONContent =>
+    text === undefined
+      ? { type: 'paragraph' }
+      : { type: 'paragraph', content: [{ type: 'text', text }] };
+
+  it.each([
+    ['Step #', '## Step \\#'],
+    ['Step ##', '## Step #\\#'],
+    ['#', '## \\#'],
+    ['# #', '## # \\#'],
+    ['C#', '## C#'],
+    ['#tag', '## #tag'],
+  ])('writes a heading typed as "%s" so it keeps its end', (text, written) => {
+    const editor = editorHolding([
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(editorWith(written).view.dom.querySelector('h2')).toHaveTextContent(text);
+  });
+
+  it('writes a heading that ends in a # before more text with its end kept', () => {
+    const editor = editorHolding([
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Step # ' }] },
+      paragraph('Open the page.'),
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('## Step \\# \n\nOpen the page.');
+    expect(editorWith(writeMarkdown(editor)).view.dom.querySelector('h2')).toHaveTextContent(
+      'Step #',
+    );
+  });
+
+  it('keeps the heading’s look, and its words on one line', () => {
+    const editor = editorWith('## Steps');
+    putCursorIn(editor, 'Steps');
+
+    expect(editor.view.dom.querySelector('h2')).toHaveClass('font-semibold');
+    editor.commands.setHardBreak();
+    expect(writeMarkdown(editor)).toBe('## S teps');
+  });
+
+  it('writes a task the editor made without words with a no-break space, and reads it back without words', () => {
+    const editor = editorHolding([
+      {
+        type: 'taskList',
+        content: [
+          { type: 'taskItem', attrs: { checked: false }, content: [paragraph()] },
+          { type: 'taskItem', attrs: { checked: true }, content: [paragraph('Call back')] },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- [ ] &nbsp;\n- [x] Call back');
+    const read: JSONContent = editorWith(written).getJSON();
+    expect(read.content?.[0]?.content?.[0]?.content).toEqual([{ type: 'paragraph' }]);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('writes an item without words before a paragraph with a no-break space, so the paragraph stays in it', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [paragraph(), paragraph('Call back')] }],
+      },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('- &nbsp;\n\n  Call back');
+    expect(editorWith(writeMarkdown(editor)).view.dom.querySelectorAll('li p')).toHaveLength(2);
+  });
+
+  it.each([
+    [
+      'a list',
+      { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph('b')] }] },
+      '-\n  - b',
+    ],
+    ['a quote', { type: 'blockquote', content: [paragraph('b')] }, '-\n  > b'],
+    ['code', { type: 'codeBlock', content: [{ type: 'text', text: 'b' }] }, '-\n  ```\n  b\n  ```'],
+    ['a rule', { type: 'horizontalRule' }, '-\n  ***'],
+  ])(
+    'writes an item without words that starts with %s with its marker alone',
+    (_what, block, written) => {
+      const editor = editorHolding([
+        { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph(), block] }] },
+      ]);
+
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  /**
+   * What the server shows of a text, as `shownShape` has it.
+   *
+   * @param markdown - The text.
+   * @returns What it shows.
+   */
+  const serverShows = (markdown: string) => {
+    const { container, unmount } = render(
+      createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+    );
+    const shown = shownShape(container);
+    unmount();
+    return shown;
+  };
+
+  it.each([
+    ['only a space', [{ type: 'text', text: ' ' }]],
+    ['only a line break', [{ type: 'hardBreak' }]],
+    ['a no-break space typed alone', [{ type: 'text', text: '\u00a0' }]],
+    ['two no-break spaces', [{ type: 'text', text: '\u00a0\u00a0' }]],
+  ])(
+    'writes an item whose first paragraph holds %s so the paragraph after it stays in it',
+    (_what, words) => {
+      const editor = editorHolding([
+        {
+          type: 'bulletList',
+          content: [
+            { type: 'listItem', content: [{ type: 'paragraph', content: words }, paragraph('b')] },
+          ],
+        },
+      ]);
+      const written = writeMarkdown(editor);
+
+      expect(written).toBe('- &nbsp;\n\n  b');
+      expect(serverShows(written)).toBe('<UL><LI>¶b</LI></UL>');
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['a no-break space typed alone', [{ type: 'text', text: '\u00a0' }], '- [x] &nbsp;'],
+    ['only a line break', [{ type: 'hardBreak' }], '- [x] &nbsp;'],
+  ])(
+    'writes a task whose words are %s with a no-break space after its box',
+    (_what, words, written) => {
+      const editor = editorHolding([
+        {
+          type: 'taskList',
+          content: [
+            {
+              type: 'taskItem',
+              attrs: { checked: true },
+              content: [{ type: 'paragraph', content: words }],
+            },
+            { type: 'taskItem', attrs: { checked: false }, content: [paragraph('b')] },
+          ],
+        },
+      ]);
+
+      expect(writeMarkdown(editor)).toBe(`${written}\n- [ ] b`);
+      expect(serverShows(writeMarkdown(editor))).toBe('<UL><LI>☑</LI><LI>☐b</LI></UL>');
+    },
+  );
+
+  it('writes a nested item whose first paragraph is a no-break space with a reference, as an empty one', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              paragraph('One'),
+              {
+                type: 'bulletList',
+                content: [
+                  { type: 'listItem', content: [paragraph('\u00a0')] },
+                  { type: 'listItem', content: [paragraph('Two')] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('- One\n  - &nbsp;\n  - Two');
+  });
+
+  it('keeps a line break after a no-break space at the start of an item', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              {
+                type: 'paragraph',
+                content: [
+                  { type: 'text', text: '\u00a0' },
+                  { type: 'hardBreak' },
+                  { type: 'text', text: 'more' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(serverShows(written)).toBe(shownShape(editor.view.dom));
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    [
+      'a bullet item',
+      { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph('a')] }] },
+      '- a\n  ***',
+    ],
+    [
+      'a numbered item',
+      { type: 'orderedList', content: [{ type: 'listItem', content: [paragraph('a')] }] },
+      '1. a\n   ***',
+    ],
+    [
+      'a task',
+      {
+        type: 'taskList',
+        content: [{ type: 'taskItem', attrs: { checked: false }, content: [paragraph('a')] }],
+      },
+      '- [ ] a\n  ***',
+    ],
+  ])('writes a rule under the words of %s so they stay words', (_what, list, written) => {
+    const [item] = list.content;
+    const editor = editorHolding([
+      {
+        ...list,
+        content: [{ ...item, content: [...(item?.content ?? []), { type: 'horizontalRule' }] }],
+      },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(serverShows(written)).toBe(shownShape(editor.view.dom));
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('writes a rule in a nested item so the words above it stay words', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              paragraph('One'),
+              {
+                type: 'bulletList',
+                content: [
+                  { type: 'listItem', content: [paragraph('a'), { type: 'horizontalRule' }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- One\n  - a\n    ***');
+    expect(serverShows(written)).toBe(shownShape(editor.view.dom));
+  });
+
+  it.each([
+    [
+      'among tasks',
+      '- [ ] Call\n- [x] \n- [ ] back',
+      '- [ ] Call\n\n- \\[x\\]\n\n- [ ] back',
+      '<UL><LI>☐Call</LI><LI>[x]</LI><LI>☐back</LI></UL>',
+    ],
+    [
+      'after a task and before a bullet item, all one list on the server',
+      '- [ ] Call\n- [x] \n- back',
+      '- [ ] Call\n\n- \\[x\\]\n- back',
+      '<UL><LI>☐Call</LI><LI>[x]</LI><LI>back</LI></UL>',
+    ],
+    [
+      'at the end of its line before a task',
+      '- [x]\n- [ ] Call back',
+      '- \\[x\\]\n\n- [ ] Call back',
+      '<UL><LI>[x]</LI><LI>☐Call back</LI></UL>',
+    ],
+    [
+      'at the end of its line between tasks',
+      '- [ ] Call\n- [x]\n- [ ] back',
+      '- [ ] Call\n\n- \\[x\\]\n\n- [ ] back',
+      '<UL><LI>☐Call</LI><LI>[x]</LI><LI>☐back</LI></UL>',
+    ],
+    [
+      'at the end of its line with a task in it, before a task',
+      '- [x]\n  - [ ] Call\n- [ ] back',
+      '- \\[x\\]\n  - [ ] Call\n\n- [ ] back',
+      '<UL><LI>[x]<UL><LI>☐Call</LI></UL></LI><LI>☐back</LI></UL>',
+    ],
+    [
+      'before a task and an item, which marked reads as one list',
+      '- [ ]\n- [x] Call\n- back',
+      '- \\[ \\]\n\n- [x] Call\n\n- back',
+      '<UL><LI>[ ]</LI><LI>☑Call</LI><LI>back</LI></UL>',
+    ],
+  ])(
+    'reads a box with no words %s as its text, and keeps the tasks’ boxes',
+    (_what, markdown, written, shown) => {
+      const editor = editorWith(markdown);
+
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(serverShows(markdown)).toBe(shown);
+      expect(serverShows(written)).toBe(shown);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    [
+      'a no-break space right after the box',
+      '- [x]\u00a0Call back',
+      '<UL><LI>[x] Call back</LI></UL>',
+    ],
+    ['words on the next line', '- [x] \n  Call back', '<UL><LI>☑Call back</LI></UL>'],
+    ['a no-break space after a space', '- [x] \u00a0', '<UL><LI>☑</LI></UL>'],
+  ])('reads a box with %s as the server does', (_what, markdown, shown) => {
+    expect(serverShows(markdown)).toBe(shown);
+    const editor = editorWith(markdown);
+    if (shown === '<UL><LI>☑</LI></UL>') {
+      // A task of only a no-break space is no words, which a text of only that is.
+      expect(editor.view.dom.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
+    } else {
+      expect(shownShape(editor.view.dom)).toBe(shown);
+    }
+  });
+
+  it('makes a long table with cells over two rows the grid readers get, in one step', () => {
+    const rows = Array.from(
+      { length: 200 },
+      (_unused, index) =>
+        `<tr>${index % 2 === 0 ? '<td rowspan="2">r</td>' : ''}<td>a</td><td>b</td></tr>`,
+    ).join('');
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, {
+      'text/html': `<table><tr><th>A</th><th>B</th><th>C</th></tr>${rows}</table>`,
+      'text/plain': 'A',
+    });
+
+    const tableRows = [...editor.view.dom.querySelectorAll('tr')];
+    expect(tableRows).toHaveLength(201);
+    expect(tableRows.every((row) => row.children.length === 3)).toBe(true);
+    expect(editor.view.dom.querySelector('[rowspan], [colspan]')).toBeNull();
+    expect(editor.can().undo()).toBe(true);
+    editor.commands.undo();
+    expect(editor.view.dom.querySelector('table')).toBeNull();
+  });
+
+  it('reads an item of only a no-break space as an item without words', () => {
+    const editor = editorWith('- One\n  - &nbsp;\n  - Two');
+
+    expect(editor.view.dom.querySelectorAll('li li')).toHaveLength(2);
+    expect(editor.view.dom.querySelector('li li p')?.textContent).toBe('');
+    expect(writeMarkdown(editor)).toBe('- One\n  - &nbsp;\n  - Two');
+  });
+
+  it('writes a numbered list near the highest number with no number of ten digits, its blocks under each', () => {
+    const editor = editorHolding([
+      {
+        type: 'orderedList',
+        attrs: { start: 999_999_998 },
+        content: [
+          { type: 'listItem', content: [paragraph('One')] },
+          { type: 'listItem', content: [paragraph('Two')] },
+          {
+            type: 'listItem',
+            content: [
+              paragraph('Three'),
+              { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph('a')] }] },
+              paragraph('b'),
+            ],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe(
+      '999999998. One\n999999999. Two\n999999999. Three\n           - a\n\n           b',
+    );
+    expect(written).not.toMatch(/\d{10}/);
+    const read = editorWith(written);
+    expect(read.view.dom.querySelector('ol')).toHaveAttribute('start', '999999998');
+    expect(read.view.dom.querySelectorAll('ol > li')).toHaveLength(3);
+  });
+
+  it('writes a pasted numbered list from the highest number with that number for each item', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, {
+      'text/html': '<ol start="999999999"><li>One</li><li>Two</li></ol>',
+      'text/plain': 'One\nTwo',
+    });
+
+    expect(writeMarkdown(editor)).toBe('999999999. One\n999999999. Two');
+  });
+
+  it.each(PASTED_TABLE_CASES)(
+    'makes a table pasted with %s the grid readers get',
+    (_what, html, written, shown) => {
+      const editor = editorWith('');
+      editor.commands.focus('end');
+
+      pasteIn(editor, { 'text/html': html, 'text/plain': 'Table' });
+
+      expect(editor.view.dom.querySelector('[colspan], [rowspan]')).toBeNull();
+      expect(shownShape(editor.view.dom)).toBe(shown);
+      expect(writeMarkdown(editor)).toBe(written);
+    },
+  );
+
+  it('keeps the cursor at the end of a table pasted with cells that span', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, {
+      'text/html':
+        '<table><tr><th colspan="2">Steps</th></tr><tr><td>Open</td><td>Close</td></tr></table>',
+      'text/plain': 'Steps',
+    });
+
+    const { $head } = editor.state.selection;
+    expect({ text: $head.parent.textContent, offset: $head.parentOffset }).toEqual({
+      text: 'Close',
+      offset: 5,
+    });
+  });
+
+  it('keeps the cursor in its place when the cell it’s in comes to span', () => {
+    const editor = editorWith('| Step | Who |\n| --- | --- |\n| Open | Sam |');
+    putCursorIn(editor, 'Open');
+    editor.commands.setTextSelection(editor.state.selection.from + 1);
+    const cell = editor.state.selection.$head.before(-1);
+
+    // As prosemirror-tables merges cells: the cell's markup is set anew.
+    const node = editor.state.doc.nodeAt(cell);
+    editor.view.dispatch(
+      editor.state.tr.setNodeMarkup(cell, undefined, { ...node?.attrs, colspan: 2 }),
+    );
+
+    expect(editor.view.dom.querySelector('[colspan]')).toBeNull();
+    const { $head } = editor.state.selection;
+    expect({ text: $head.parent.textContent, offset: $head.parentOffset }).toEqual({
+      text: 'Open',
+      offset: 2,
+    });
+    expect(editor.view.dom.querySelectorAll('tr')[1]?.querySelectorAll('td')).toHaveLength(3);
   });
 });
 

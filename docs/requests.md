@@ -712,9 +712,8 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   things to do aren't: the editor reads two with different markers as one, and holds a list that
   mixes tasks and bullets (one list on the server) as two, which stay one list on the server. Tests
   read and write the shared cases in `tests/ui/lists.ts`, and the writing test
-  (`writing.differential.test.tsx`) generates lists of every kind, numbered from 1, 9, 10, 99 and
-  100 and nested. Left: a pasted list that starts at 999,999,999 writes its second item with ten
-  digits.
+  (`writing.differential.test.tsx`) generates lists of every kind, numbered from 1, 9, 10, 99, 100,
+  999,999,998 and 999,999,999 and nested.
 - **A block of code is read and written as the server reads it** (`editor-code-fences.ts`, through
   the editor's block of code in `editor-code-block.tsx`). Every block marked reads is kept, also one
   whose fence is indented by up to three spaces (Tiptap's own reading dropped it, and saving deleted
@@ -730,6 +729,62 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   micromark (one followed by more fence marks, one with a tab after it, one on a paragraph's last
   line), so the editor shows them, and saves them, as it reads them; indented code with a tab keeps
   it.
+- **Saving keeps what the editor shows,** also where Markdown has no way of its own to write it
+  (`editor-extensions.ts`, `editor-line-starts.ts`, `editor-lists.ts`):
+  - **A heading that ends in a `#`** after a space or a tab (`Step #`), or is only `#`, is written
+    with a backslash before its last `#` (`## Step \#`, `## \#`; `withHeadingEndAsText`, through
+    the editor's heading, `EditorHeading`): the server took it for the heading's closing mark and
+    dropped it, and so did the editor once it read the text again. `C#` stays as it is.
+  - **A task without words** (left empty in the editor, or whose words show nothing: spaces, a line
+    break, a no-break space typed alone) is written with a no-break space as its words
+    (`- [x] &nbsp;`): with nothing after its box, the server showed the text "[x]". **A list item
+    whose first line shows nothing** is written the same way (`- &nbsp;`; `withItemsFirstLine`,
+    decided by what's written after the marker, not by the item being empty) in a nested list,
+    where an empty item can't start a list, and when the block after its first paragraph wouldn't
+    stay in the item after a marker alone: a paragraph or a table, which come after a blank line
+    (an item that starts with two empty lines ends there, so the paragraph showed outside the
+    list), a numbered list from another number than 1, which does too, and a heading, which the
+    editor's reader took for the item's words. Before a list, a quote, code or a rule the marker
+    stays alone (`1.⏎   - b`), which both read as the editor holds it. Words of only a no-break
+    space are read back as no words (`withNoWordsRead`, as Tiptap reads a paragraph of only one),
+    so saving again writes the same text. A text of only an empty task is no text, as one of only
+    empty blocks always was.
+  - **A box with nothing after it is text,** as on the server (`EditorTaskList`, which reads lists
+    of tasks with Tiptap's own `parseIndentedBlocks`, by the server's line of a task: a space or a
+    tab after the box and words after that, or the line's end with words on the next line, which
+    start there): `- [x] ` is a bullet list's item whose words are "[x]", written `- \[x\]`, where
+    the editor showed a box that a save made real. It stays in the list it stands in: bullet lists
+    the reader made of one list are joined again (`withBoxListsJoined`, from the notes each list
+    takes of where it came from), so `- [x] ⏎- a` stays one list and isn't written apart. Among
+    tasks, such an item is a bullet list of its own between them (the editor can't mix kinds of
+    item), written one after the other, so the server still shows one list and the tasks keep their
+    boxes. Tasks that marked reads in a bullet list without Tiptap's reader of task lists taking
+    them are their boxes as text, as in a numbered list (`withBoxAsText`); the list item read them
+    as words outside a paragraph.
+  - **A rule in a list item** (bullet, numbered or task, also nested) is written `***`: Tiptap wrote
+    `---` right under the words before it, which made them a heading and lost the rule.
+  - **A table is kept as the grid Markdown writes** (`asMarkdownGrid` in `editor-tables.ts`, run by
+    `oneLineBlocks` for each table a change reached past one cell's words): a cell that spans
+    columns or rows (pasted from a document or a page) is split into one cell for each place it
+    covers, its words in the first and the others empty with its look; a span of 0 or less counts
+    as 1, as in a browser, and short rows are filled out; the first row is the header and every
+    other row holds plain cells. A Markdown table has none of these: Tiptap wrote a cell over two
+    columns with an extra empty column, the rows under one over two rows with their cells moved one
+    column to the left, a header cell outside the first row as a plain cell, and a table without
+    header cells with an empty header row above it. The table is read once and changed with a step
+    for each cell added or changed, from the last to the first, so the cursor keeps its place and a
+    long table costs no more than its cells.
+  - **No item of a numbered list is written with ten digits** (`writtenItemNumber`): from
+    999,999,999 on, each item is written with that number, its later blocks indented to fit. The
+    server reads a number of ten digits as words of the item above, and only the first item's
+    number says where a list starts, so the numbers readers see run on as in the editor.
+
+  Tests read and write the shared cases in `tests/ui/kept-on-saving.ts` in the editor and on the
+  server, compared by what each shows (`tests/ui/shown-shape.ts`), and the writing test generates
+  headings that end in a `#`, items and tasks without words, lists from near 999,999,999 and cells
+  that span. Left: a tab in fenced code inside a list item comes back as four spaces, and writing
+  a text with very long runs of spaces and tabs takes long.
+
 - **A link's address is read, checked and written as the server reads and renders it**
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
   links to, also after it's saved:
