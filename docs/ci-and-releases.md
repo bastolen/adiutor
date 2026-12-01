@@ -171,7 +171,8 @@ time. It does so as Release Please's app, the one account besides repository adm
 [Protecting production](#protecting-production) allows. It only moves forward (a fast-forward), so
 an older release can't replace a newer one; to roll back, use Vercel's Instant Rollback. Run it by
 hand (Actions → Production branch → Run workflow, with a tag such as `v0.2.0`) to move production to
-an existing release.
+an existing release. The one-line install reads `install.sh` from this branch too
+([Versions](#versions)), so keep it following releases even without Vercel.
 
 **Each environment needs its own settings** (Settings → Environment Variables):
 
@@ -309,6 +310,14 @@ git commit --allow-empty -m "chore: release 1.0.0" -m "Release-As: 1.0.0"
 Tags are `v0.1.0`, `v0.2.0` and so on, without the package name (`include-component-in-tag`). The
 workflow leaves out the action's `release-type` input on purpose: with it set, the action ignores
 both files.
+
+The release pull request also sets the version in `install.sh`, the one-line install
+(`extra-files`): its `ADIUTOR_VERSION` line ends in `# x-release-please-version`, so the release's
+copy names the release's image. Keep that comment on the line. The install takes the script from
+the `production` branch, which moves to each release
+(`https://raw.githubusercontent.com/bastolen/adiutor/production/install.sh`, decision 0062): a
+release asset can't be used, since releases are immutable once published. For the few minutes
+while a new release's image is still being pushed, the script says so and stops.
 
 ### Docker image
 
