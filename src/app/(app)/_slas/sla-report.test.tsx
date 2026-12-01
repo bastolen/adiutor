@@ -81,7 +81,7 @@ describe('SlaReportCard', () => {
       }),
     ).toHaveAttribute(
       'href',
-      '/requests?company=adiutor-tests&status=all&type=bug&outcome=response-met',
+      '/requests?status=all&company=adiutor-tests&type=bug&outcome=response-met',
     );
   });
 

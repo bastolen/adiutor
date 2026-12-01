@@ -355,7 +355,8 @@ export interface RequestListFilters {
   deadline?: string;
   /**
    * A report's outcome (`REPORT_OUTCOMES`, e.g. `response-missed`), for
-   * everyone: the requests a number in an SLA report counts.
+   * everyone: the requests a number in an SLA report counts. With it, `type`
+   * is the deadline's type, as the report counted it.
    */
   outcome?: string;
   /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
@@ -420,7 +421,10 @@ export async function requestListCondition(
   if (statuses) {
     conditions.push(inArray(request.status, [...statuses]));
   }
-  if (isRequestTypeKey(type)) {
+  const reportOutcome = isReportOutcome(outcome) ? outcome : null;
+  // With a report's outcome, the type is the deadline's (as the report counted it, which a later
+  // change of the request's type doesn't move), so it narrows the outcome below instead.
+  if (isRequestTypeKey(type) && !reportOutcome) {
     // A key no type has shows every type, as anything else does.
     conditions.push(
       or(
@@ -438,12 +442,13 @@ export async function requestListCondition(
   if (scope.internal && isDeadlineFilter(deadline)) {
     conditions.push(OVERDUE);
   }
-  if (isReportOutcome(outcome)) {
+  if (reportOutcome) {
     // What a number in an SLA report counts, which everyone who reads the report may list.
-    const { kind, result } = outcomeParts(outcome);
+    const { kind, result } = outcomeParts(reportOutcome);
     const zone = await reportTimeZone(ctx);
+    const ofType = isRequestTypeKey(type) ? sql` and ${requestDeadline.typeKey} = ${type}` : sql``;
     conditions.push(
-      sql`exists (select 1 from ${requestDeadline} where ${requestDeadline.requestId} = ${request.id} and ${requestDeadline.kind} = ${kind} and ${outcomeCondition(result, zone, isReportMonth(month) ? month : null)})`,
+      sql`exists (select 1 from ${requestDeadline} where ${requestDeadline.requestId} = ${request.id} and ${requestDeadline.kind} = ${kind}${ofType} and ${outcomeCondition(result, zone, isReportMonth(month) ? month : null)})`,
     );
   }
   const term = search.trim();

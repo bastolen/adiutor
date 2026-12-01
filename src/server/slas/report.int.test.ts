@@ -16,7 +16,7 @@ import {
   setupTestContext,
   staffActor,
 } from '../../../tests/integration/helpers';
-import { listRequests, raiseRequest, replyToRequest } from '../requests';
+import { listRequests, raiseRequest, replyToRequest, updateRequestDetails } from '../requests';
 import { setCompanySla } from './company-sla';
 import { addSla } from './manage';
 import { getSlaReport } from './report';
@@ -156,6 +156,41 @@ describe('an SLA report', () => {
     expect(await listed({ outcome: 'response-missed', month: missedIn })).toEqual([late]);
     expect(await listed({ outcome: 'resolution-met' })).toEqual([]);
     expect(await listed({ outcome: 'response-missed', month: '2020-01' })).toEqual([]);
+  });
+
+  it('counts a decided deadline under the type it had, and its link lists it there', async () => {
+    const { company, client, support } = await setUp();
+    const id = await raiseEarlier(company.id, client, 1);
+    await replyToRequest(ctx, support, { request: id, body: 'On it.' });
+    // The staff file it under another type once the response is met.
+    await updateRequestDetails(ctx, support, {
+      request: id,
+      title: 'The printer is broken',
+      type: 'support',
+      priority: 'normal',
+      was: { title: 'The printer is broken', type: 'bug', priority: 'normal' },
+    });
+
+    const report = await getSlaReport(ctx, support, { company: company.id });
+    expect(report.types.map(({ key, response }) => [key, response.met])).toEqual([['bug', 1]]);
+    const listed = await listRequests(ctx, support, {
+      company: company.id,
+      status: 'all',
+      type: 'bug',
+      outcome: 'response-met',
+    });
+    expect(listed.items.map((item) => item.id)).toEqual([id]);
+  });
+
+  it('lists nothing of another company for someone who follows a report link', async () => {
+    const { company, client, support, outsider } = await setUp();
+    const id = await raiseEarlier(company.id, client, 1);
+    await replyToRequest(ctx, support, { request: id, body: 'On it.' });
+
+    const listed = await listRequests(ctx, outsider, { status: 'all', outcome: 'response-met' });
+
+    expect(listed.items.map((item) => item.id)).not.toContain(id);
+    expect(listed.total).toBe(0);
   });
 
   it('narrows to one type', async () => {

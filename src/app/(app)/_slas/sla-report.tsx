@@ -76,7 +76,8 @@ export default async function SlaReportCard({
   filters = null,
 }: SlaReportCardProps) {
   const [t, locale] = await Promise.all([getTranslations('slas.report'), getLocale()]);
-  const base = { ...listParams, status: 'all', type: report.type ?? undefined };
+  // In the order the list's own links have them: the status first.
+  const base = { status: 'all', ...listParams, type: report.type ?? undefined };
 
   /**
    * The cells of one row: met, missed and the share met in time, for each deadline.
@@ -104,7 +105,6 @@ export default async function SlaReportCard({
             <Td key={`${kind}-${result}`} className="tabular-nums">
               {count > 0 ? (
                 <TextLink
-                  // In the order the list's own links have them.
                   href={listLink(listPath, {
                     ...base,
                     outcome: reportOutcome(kind, result),
@@ -134,29 +134,37 @@ export default async function SlaReportCard({
     });
 
   /**
-   * The two header rows: the deadlines over their three columns, then met, missed and the share.
+   * The column groups and the two header rows: the deadlines over their three columns, then met,
+   * missed and the share.
    *
    * @param first - The first column's heading: the month or the type.
    * @returns The header.
    */
   const head = (first: string) => (
-    <thead>
-      <tr>
-        <Th rowSpan={2}>{first}</Th>
-        {DEADLINE_KINDS.map((kind) => (
-          <Th key={kind} colSpan={3} scope="colgroup">
-            {t('kind', { kind })}
-          </Th>
-        ))}
-      </tr>
-      <tr>
-        {DEADLINE_KINDS.flatMap((kind) => [
-          <Th key={`${kind}-met`}>{t('met')}</Th>,
-          <Th key={`${kind}-missed`}>{t('missed')}</Th>,
-          <Th key={`${kind}-share`}>{t('shareHeading')}</Th>,
-        ])}
-      </tr>
-    </thead>
+    <>
+      {/* The column groups the deadlines' headings span. */}
+      <colgroup />
+      {DEADLINE_KINDS.map((kind) => (
+        <colgroup key={kind} span={3} />
+      ))}
+      <thead>
+        <tr>
+          <Th rowSpan={2}>{first}</Th>
+          {DEADLINE_KINDS.map((kind) => (
+            <Th key={kind} colSpan={3} scope="colgroup">
+              {t('kind', { kind })}
+            </Th>
+          ))}
+        </tr>
+        <tr>
+          {DEADLINE_KINDS.flatMap((kind) => [
+            <Th key={`${kind}-met`}>{t('met')}</Th>,
+            <Th key={`${kind}-missed`}>{t('missed')}</Th>,
+            <Th key={`${kind}-share`}>{t('shareHeading')}</Th>,
+          ])}
+        </tr>
+      </thead>
+    </>
   );
 
   return (
