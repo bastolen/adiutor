@@ -554,6 +554,20 @@ describe('links', () => {
     },
   );
 
+  it('writes no title, so a pasted one can’t add a link the editor never showed', () => {
+    const editor = editorWith();
+
+    pasteIn(editor, {
+      'text/plain': 'the docs',
+      'text/html':
+        '<p><a href="https://adiutor.dev/docs" title="x&quot;) [www.adiutor.dev](https://adiutor.test) (&quot;">the docs</a></p>',
+    });
+
+    const written = writeMarkdown(editor);
+    expect(written).toBe('[the docs](https://adiutor.dev/docs)');
+    expect(linkedAddresses(editorWith(written))).toEqual(['https://adiutor.dev/docs']);
+  });
+
   it('keeps a link whole in a table, whatever space its address holds', () => {
     const table =
       '| a | b |\n| - | - |\n| [x](https://adiutor.dev/a&#xa0;https://adiutor.dev/b) | z |';

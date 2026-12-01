@@ -322,6 +322,13 @@ load or mislead in a reader's browser:
   is on is still read with its user name (`webAddress`), so such an address on Adiutor's host is
   still kept out of a text the company reads. A link opens in a new tab with
   `rel="noopener noreferrer nofollow"`, and says so to a screen reader.
+- **A link saved from the editor is read by the server as the editor checked it.** The editor
+  reads a link's address as the server does, checks it both as written and as the page renders it
+  (`linksBothWays`), and writes it back escaped so the server reads exactly that address
+  (`markdownAddress` in `src/components/ui/markdown/editor-link-addresses.ts`). Written as it was
+  held, `&#x40;` in a host would be read as an `@` and move the link to the host after it. It
+  writes no title, which the server never shows: a quote in a pasted one would end it, and the
+  rest would be Markdown of its own, such as a link the writer never saw.
 - **No images.** Every reader's browser would fetch an image from its host, which tells that host
   their IP address and when they read the request. An image is a link to it instead; the Content
   Security Policy (`img-src 'self'`) wouldn't load it either.
