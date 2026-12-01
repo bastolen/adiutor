@@ -10,6 +10,9 @@ import appPackage from '../../package.json' with { type: 'json' };
 /** The release, e.g. `0.5.0`. */
 export const VERSION: string = appPackage.version;
 
+/** The pnpm version the release names (`packageManager`), e.g. `12.22.0`, for installing it. */
+export const PNPM_VERSION: string = appPackage.packageManager.split('@').at(-1) ?? '';
+
 /** The release's major and minor version, e.g. `0.5`, for short labels. */
 export const SHORT_VERSION = VERSION.split('.').slice(0, 2).join('.');
 

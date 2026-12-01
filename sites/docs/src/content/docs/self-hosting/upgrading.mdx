@@ -6,7 +6,7 @@ sidebar:
 ---
 
 import { Steps, Tabs, TabItem, Code } from '@astrojs/starlight/components';
-import { DOCKER_IMAGE, VERSION } from '@adiutor-sites/shared/version';
+import { DOCKER_IMAGE, PNPM_VERSION, VERSION } from '@adiutor-sites/shared/version';
 
 This page is for the operator who moves a running Adiutor to a new release. It covers what to do beforehand, the upgrade on each kind of host, where the release notes are, how to go back, and the backups that make going back possible.
 
@@ -54,41 +54,58 @@ The image never migrates the database by itself, so step 3 is yours every releas
 </TabItem>
 <TabItem label="Node.js">
 
-From the app's folder, with the settings the server uses in `.env`. If the app runs as its own user, as on [A plain Node.js server](/self-hosting/node-server/#run-it-as-a-service), put `sudo -u adiutor -H` in front of each command but the restart.
+From the app's folder, with the settings the server uses in `.env`. As on [A plain Node.js server](/self-hosting/node-server/#run-it-as-a-service), the steps that change the code run as root (for example after `sudo -i`, with `umask 022`), and the migration as the app's user. The app and its jobs stop while you build: a build starts from a fresh `.next`, and root never builds on top of the one the app's user owns.
 
 <Steps>
 
-1. Fetch the new release and check out its tag:
+1. Stop the app and its jobs, a run under way included (the systemd units from [A plain Node.js server](/self-hosting/node-server/#run-it-as-a-service)). With cron instead of the timer, comment out its line in `crontab -u adiutor -e` and stop only the app:
+
+   ```bash
+   systemctl stop adiutor adiutor-jobs.timer adiutor-jobs.service
+   ```
+
+2. Fetch the new release and check out its tag:
 
    <Code lang="bash" code={`git fetch --tags\ngit checkout v${VERSION}`} />
 
-2. Install the dependencies, with the development ones (the build and the commands need them). `HUSKY=0` skips installing Git hooks, which a server doesn't need:
+3. Install the pnpm version the release names. It takes a moment when you have that version already, and keeps the app's user from downloading one of its own:
+
+   <Code lang="bash" code={`npm install --global pnpm@${PNPM_VERSION}`} />
+
+4. Install the dependencies, with the development ones (the build and the commands need them). `HUSKY=0` skips installing Git hooks, which a server doesn't need:
 
    ```bash
    HUSKY=0 pnpm install --frozen-lockfile
    ```
 
-3. Build:
+5. Build from a fresh `.next`, then give the app its one folder back:
 
    ```bash
+   rm -rf .next
    pnpm build
+   rm -rf .next/cache/turbopack
+   chown -R adiutor:adiutor .next
    ```
 
-4. Migrate the database:
+6. Migrate the database, as the app's user:
 
    ```bash
-   NODE_ENV=production pnpm db:migrate
+   sudo -u adiutor -H env NODE_ENV=production pnpm db:migrate
    ```
 
-5. Restart the app. With the systemd service from [Node.js server](/self-hosting/node-server/#run-it-as-a-service):
+7. Start the app and its jobs again. With cron, start only `adiutor` and put the cron line back:
 
    ```bash
-   sudo systemctl restart adiutor
+   systemctl start adiutor adiutor-jobs.timer
    ```
 
 </Steps>
 
-The example names this guide's release: use the tag of the release you move to. Do this in a quiet moment: the build replaces the files the running app uses.
+:::note[Set up while the app's user owned the folder?]
+Earlier instructions gave the whole folder to `adiutor`, and git as root refuses a folder another user owns. Before your first upgrade with these steps, give it back to root once, after step 1: `chown -R root:root /srv/adiutor && chown root:adiutor /srv/adiutor/.env && chmod 640 /srv/adiutor/.env`, and the home: `chown root:root /var/lib/adiutor && chmod 755 /var/lib/adiutor`. An attachments folder inside either one goes back to `adiutor` afterwards (`chown -R adiutor:adiutor` on that folder).
+:::
+
+The example names this guide's release: use the tag of the release you move to. The app is down from step 1 to step 7, so choose a quiet moment.
 
 </TabItem>
 <TabItem label="Vercel">
