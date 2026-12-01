@@ -593,6 +593,36 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   reference, so one just before a `www.` counts as its `;` (`&eacute;www.adiutor.dev` links); and
   it never links a `www.` address with a user name before its host (`www.sam:secret@adiutor.dev`),
   which the server does.
+- **A link's address is read, checked and written as the server reads and renders it**
+  (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
+  links to, also after it's saved:
+  - **Reading.** The address of a link or an image written `[text](address)` is taken as it was
+    written and its backslash escapes and character references read in one go with micromark's
+    own `decodeString` (`addressAsRead`): `[x](https://sam&#x40;adiutor.dev/admin/users/1)` is
+    the staff's page it stands for, and in a text the company reads it's no link (or image) in the
+    editor either. A link defined below the text, whose escapes marked reads itself, has only its
+    references read (`withReferencesRead`). An address written out, also between angle brackets,
+    keeps them as written, on the server too. A mention's marker counts only as it's stored,
+    `[@Name](mention:key)`, as the server matches it (`markerKey`): behind a reference, between
+    angle brackets or with a title, it's the text of a link.
+  - **Checking.** An address links only when it starts with `http:` or `https:` in small letters
+    (the server's sanitizer keeps no other, so `HTTPS://adiutor.dev` is text) and the rule allows
+    it both ways the server reads it (`linksBothWays`): as written, as the check when a text is
+    saved reads it, and as rendered (`renderedAddress`, micromark's `normalizeUri`), as the page
+    reads it. A `\` is `%5C` there, where a browser reads a `/`, so
+    `https://evil.com&bsol;@adiutor.dev/admin` is the staff's page; and `/100%`, which the check on
+    saving can't read, is taken for one, so the editor shows no link that saving would take away.
+    An address written out is checked the same two ways.
+  - **Writing.** A link is written back (`markdownAddress`) with `&` as `&amp;`, a backslash
+    before `\`, `(`, `)`, `<` and `>`, whitespace as a reference (`&#x20;`, which a table cell and
+    marked's trimming keep) and any other control character percent-encoded. Tiptap wrote an
+    address as it was: `&#x40;` became an `@`, a `)` or a space ended the link, and a space in a
+    table cell split it in two.
+
+  One rare text still reads differently until it's sent: a link defined below the text with a
+  backslash inside or just before a reference in its address (`\&amp;`, `&sol\;`), which marked
+  hands over without its backslash.
+
 - **Pasting with formatting** (copied from the editor, or from a text where it's read) keeps the
   formatting, by the same rules: a pasted link stays one only for a whole `http` or `https`
   address, and nothing pasted loads. Mentions and images stay what they are, because their

@@ -5,6 +5,7 @@
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import {
@@ -538,6 +539,66 @@ describe('links', () => {
     expect(writeMarkdown(editor)).toBe('Read the docs first.');
   });
 
+  it.each(LINK_ADDRESS_CASES)(
+    'reads an address with %s as the server does, and writes it so it reads back the same',
+    (_what, markdown, href, written) => {
+      const editor = editorWith(markdown);
+
+      expect(linkedAddresses(editor)).toEqual([href]);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(linkedAddresses(editorWith(written))).toEqual([href]);
+    },
+  );
+
+  it('keeps a link whole in a table, whatever space its address holds', () => {
+    const table =
+      '| a | b |\n| - | - |\n| [x](https://adiutor.dev/a&#xa0;https://adiutor.dev/b) | z |';
+    const editor = editorWith(table);
+
+    const written = writeMarkdown(editor);
+    expect(written).toContain('(https://adiutor.dev/a&#xa0;https://adiutor.dev/b)');
+    expect(linkedAddresses(editorWith(written))).toEqual(linkedAddresses(editor));
+    expect(linkedAddresses(editor)).toHaveLength(1);
+  });
+
+  it('keeps space at the end of an address through every save', () => {
+    const editor = editorWith('[the docs](https://adiutor.dev/a&nbsp;)');
+    const again = editorWith(writeMarkdown(editor));
+
+    expect(writeMarkdown(again)).toBe('[the docs](https://adiutor.dev/a&#xa0;)');
+    expect(linkedAddresses(again)).toEqual(['https://adiutor.dev/a%C2%A0']);
+  });
+
+  it('writes a line break in an address so the server reads it back', () => {
+    const editor = editorWith('[the docs](https://adiutor.dev/&#10;a)');
+
+    expect(writeMarkdown(editor)).toBe('[the docs](https://adiutor.dev/&#xa;a)');
+  });
+
+  it('reads a backslash inside a reference in an address as the server does', () => {
+    const editor = editorWith('[the docs](https://adiutor.dev/a&sol\\;b)');
+
+    expect(writeMarkdown(editor)).toBe('[the docs](https://adiutor.dev/a&amp;sol;b)');
+  });
+
+  it('links no address with its scheme in capitals, which the server shows as text', () => {
+    const read = editorWith('See [the docs](HTTPS://adiutor.dev/a) and HTTPS://adiutor.dev/b now.');
+    const typed = editorWith();
+
+    insertAsTyped(typed, 'See HTTPS://adiutor.dev/c now.');
+
+    [read, typed].forEach((editor) => {
+      expect(editor.view.dom.querySelector('a')).toBeNull();
+    });
+  });
+
+  it('links a backslash in an address where the server links it, read as the server renders it', () => {
+    // The server renders a `\` as `%5C`, so this links to evil.com there: a browser would read `/`.
+    const editor = editorWith('[the docs](https://adiutor.dev\\\\admin\\\\@evil.com)');
+
+    expect(editor.view.dom.querySelector('a')).not.toBeNull();
+  });
+
   it.each(UNLINKED_CASES)(
     'links nothing for %s, as the server doesn’t either',
     (_what, markdown, shown) => {
@@ -568,6 +629,17 @@ describe('mentions', () => {
       type: 'writtenMention',
       attrs: { key: SAM, name: 'Sam Support' },
     });
+  });
+
+  it.each([
+    ['behind a character reference', `[@Sam Support](mention&#58;${SAM})`],
+    ['between angle brackets', `[@Sam Support](<mention:${SAM}>)`],
+    ['with a title', `[@Sam Support](mention:${SAM} "Sam")`],
+  ])('takes no marker for a mention with its key %s, as the server', (_what, marker) => {
+    const editor = editorWith(`Ask ${marker} about it.`);
+
+    expect(editor.view.dom.querySelector('[data-mention]')).toBeNull();
+    expect(editor.getText()).toBe('Ask @Sam Support about it.');
   });
 
   it('writes a mention back as the marker the server takes for one', () => {
@@ -979,6 +1051,46 @@ describe('links to the staff’s pages', () => {
 
     expect(editor.getText()).toBe(`Ask ${USER_PAGE} about it.`);
     expect(editor.view.dom.querySelector('a')).toBeNull();
+  });
+
+  it('never links such a page hidden by a character reference in a link’s address', () => {
+    const editor = fieldEditor(
+      'https://adiutor.dev',
+      'See [the user](https://sam&#x40;adiutor.dev/admin/users/1) now.',
+    );
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.getText()).toBe('See the user now.');
+  });
+
+  it('never links such a page that only a browser would read past a backslash', () => {
+    // The server renders the `\` as `%5C`, which leaves `evil.com%5C` as a user name before Adiutor.
+    const editor = fieldEditor(
+      'https://adiutor.dev',
+      'See [the user](https://evil.com&bsol;@adiutor.dev/admin/users/1) now.',
+    );
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+  });
+
+  it('links no address that saving or showing the text would take for such a page', () => {
+    // Saving can't read `/100%` and takes it for one; the page renders `\` as `%5C`, a user name.
+    const editor = fieldEditor(
+      'https://adiutor.dev',
+      'See [the total](https://adiutor.dev/100%) and https://evil.com\\@adiutor.dev/admin now.',
+    );
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+  });
+
+  it('shows no image of such a page hidden by a character reference', () => {
+    const editor = fieldEditor(
+      'https://adiutor.dev',
+      'See ![the user](https://sam&#x40;adiutor.dev/admin/users/1) now.',
+    );
+
+    expect(editor.view.dom.querySelector('[data-markdown]')).toBeNull();
+    expect(editor.getText()).toBe('See the user now.');
   });
 
   it('never links a www. address of such a page, typed or read, on an Adiutor at www.', () => {
