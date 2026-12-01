@@ -61,9 +61,10 @@
  * storage, unless `ATTACHMENTS_STORAGE` in `.env` chooses one (or `off`: then
  * no files). "People can attach files" stays off, as on a
  * new install; turn it on in Settings › Integrations to try uploading.
- * Two SLAs, Standard and Priority, have times for the built-in request types,
- * and three closed days around the new year are added (`seedSlas`); the
- * business hours keep their default.
+ * Two SLAs, Standard and Priority, have times for the built-in request types;
+ * Alpha and Gamma have Standard, Beta Priority and Delta none, and three
+ * closed days around the new year are added (`seedSlas`); the business hours
+ * keep their default.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -774,13 +775,16 @@ const SEED_CLOSED_DAYS = [
 ] as const;
 
 /**
- * Adds two SLAs with times for the built-in request types, and a few
- * closed days (decision 0061). The business hours keep their default,
- * 09:00 to 17:00 on weekdays.
+ * Adds two SLAs with times for the built-in request types, gives Alpha and
+ * Gamma (deactivated, so its period counts as inactive) Standard and Beta
+ * Priority, leaving Delta without one, and adds a few closed days
+ * (decision 0061). The business hours keep their default, 09:00 to 17:00 on
+ * weekdays.
  *
  * @param tx - The seeding transaction.
+ * @param companies - The seeded companies.
  */
-async function seedSlas(tx: DatabaseTransaction): Promise<void> {
+async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Promise<void> {
   const slas = await tx
     .insert(schema.sla)
     .values(SEED_SLAS.map(({ name }) => ({ name })))
@@ -797,6 +801,21 @@ async function seedSlas(tx: DatabaseTransaction): Promise<void> {
       })),
     ),
   );
+  const standard = defined(idOf.get('Standard'), 'the Standard SLA');
+  await tx.insert(schema.companySla).values([
+    { companyId: companies.alpha, slaId: standard },
+    { companyId: companies.beta, slaId: defined(idOf.get('Priority'), 'the Priority SLA') },
+    { companyId: companies.gamma, slaId: standard },
+  ]);
+  // Gamma is deactivated, as setCompanyActive would have recorded it.
+  const [gamma] = await tx
+    .select({ deactivatedAt: schema.company.deactivatedAt })
+    .from(schema.company)
+    .where(eq(schema.company.id, companies.gamma));
+  await tx.insert(schema.companyInactivePeriod).values({
+    companyId: companies.gamma,
+    startedAt: defined(gamma?.deactivatedAt, 'when Gamma was deactivated'),
+  });
   await tx.insert(schema.slaClosedDay).values([...SEED_CLOSED_DAYS]);
 }
 
@@ -1085,7 +1104,7 @@ async function main(): Promise<number> {
     const people = { ...staff, ...(await seedMembers(seeding, companies, staff)) };
     await seedHistory(tx, companies, people, names);
     await seedAttachmentStorage(tx, names);
-    await seedSlas(tx);
+    await seedSlas(tx, companies);
     return seedInvites(tx, companies, people, names);
   });
 
