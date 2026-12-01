@@ -175,7 +175,7 @@
       },
       "accountAccess": {
         "title": "Accounttoegang",
-        "description": "Elke wijziging wordt vastgelegd in het activiteitenlogboek en de gebruiker krijgt een e-mail.",
+        "description": "Elke wijziging wordt vastgelegd in het auditlog en de gebruiker krijgt een e-mail.",
         "reset": {
           "title": "Verificatie in twee stappen resetten",
           "descriptionAvailable": "Voor een kwijtgeraakte telefoon, of een GitHub- of Google-account dat niet van diegene is: zet verificatie in twee stappen uit en ontkoppelt GitHub en Google, zodat diegene kan inloggen en het opnieuw kan instellen.",
@@ -223,7 +223,7 @@
       "signInAs": {
         "title": "Inloggen als gebruiker",
         "description": "{minutes, plural, one {Bekijk hooguit # minuut wat {name} ziet, om te controleren wat er voor die persoon niet werkt.} other {Bekijk hooguit # minuten wat {name} ziet, om te controleren wat er voor die persoon niet werkt.}}",
-        "allowed": "Wijzigen staat uit terwijl je als {name} bent ingelogd, en die persoon krijgt een e-mail dat je dat deed.",
+        "allowed": "Terwijl je als {name} bent ingelogd, kun je aan de verzoeken van die persoon werken en verder niets. Die persoon krijgt een e-mail dat je als die persoon bent ingelogd.",
         "label": "Inloggen als gebruiker",
         "dialogTitle": "Inloggen als {name}?",
         "dialogDescription": "{minutes, plural, one {Je ziet hooguit # minuut wat {name} ziet, daarna ben je terug in je eigen account. Je kunt aan de verzoeken van die persoon werken, en die ziet dat jij het was; verder kun je niets wijzigen. Die persoon krijgt een e-mail met jouw naam.} other {Je ziet hooguit # minuten wat {name} ziet, daarna ben je terug in je eigen account. Je kunt aan de verzoeken van die persoon werken, en die ziet dat jij het was; verder kun je niets wijzigen. Die persoon krijgt een e-mail met jouw naam.}}",
@@ -781,7 +781,7 @@
           "noneWarning": "Er is nog geen mailserver ingesteld: tot er een is, krijgt niemand inloglinks, links om een wachtwoord te herstellen of uitnodigingen.",
           "unreadable": "De omgeving van de server kiest de mailserver, maar het adres ervan is niet te lezen.",
           "host": "Server",
-          "hostHint": "De hostnaam van de mailserver, bijv. smtp.jouwdomein.nl.",
+          "hostHint": "De hostnaam van de mailserver, bijv. smtp.adiutor.dev.",
           "security": "Beveiliging",
           "securities": {
             "tls": "TLS",

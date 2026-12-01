@@ -233,7 +233,7 @@
       "unsubscribe": "Cancelar suscripción",
       "changeSubscribers": "Cambiar suscriptores",
       "subscribersTitle": "Cambiar quién tiene suscripción",
-      "subscribersDescription": "{scope, select, internal {Los suscriptores siguen esta solicitud y recibirán los correos sobre ella cuando se envíen. Solo se puede suscribir al personal.} everyone {Los suscriptores siguen esta solicitud y recibirán los correos sobre ella cuando se envíen. La empresa ve quién de los suyos tiene suscripción, no qué miembros del personal.} other {Los suscriptores siguen esta solicitud y recibirán los correos sobre ella cuando se envíen. Todas las personas de tu empresa ven quién tiene suscripción.}}",
+      "subscribersDescription": "{scope, select, internal {Los suscriptores siguen esta solicitud y reciben un correo cuando alguien responde o cambia su estado. Solo se puede suscribir al personal.} everyone {Los suscriptores siguen esta solicitud y reciben un correo cuando alguien responde o cambia su estado. La empresa ve quién de los suyos tiene suscripción, no qué miembros del personal.} other {Los suscriptores siguen esta solicitud y reciben un correo cuando alguien responde o cambia su estado. Todas las personas de tu empresa ven quién tiene suscripción.}}",
       "subscribersCompany": "Personas de {company}",
       "subscribersStaff": "Personal",
       "saveSubscribers": "Guardar suscriptores"

@@ -97,7 +97,7 @@ describe('ChangeSubscribers', () => {
     // The viewer is marked as themselves.
     expect(within(staff).getByRole('checkbox', { name: 'Sam Support (you)' })).not.toBeChecked();
     expect(dialog).toHaveTextContent(
-      'The company sees which of its own people are subscribed, not which staff.',
+      'Subscribers follow this request and get an email when someone replies to it or changes its status. The company sees which of its own people are subscribed, not which staff.',
     );
   });
 

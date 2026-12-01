@@ -71,6 +71,11 @@ describe('SignInAsCard', () => {
     renderCard();
 
     expect(screen.getByRole('heading', { name: 'Sign in as user' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "While you're signed in as Jane Doe, you can work on their requests and nothing else. They get an email saying you signed in as them.",
+      ),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sign in as user' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Sign in as Jane Doe?' });
