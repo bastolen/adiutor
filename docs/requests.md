@@ -422,7 +422,8 @@ type, whoever made the change.
   (`WRITTEN_TEXT_FORMAT`, which the services write and the columns default to), `plain` for the
   texts stored before it. A text is never read as a format it wasn't written in.
 - **A plain text is shown as it was written:** line breaks are kept, and web addresses (`http://`
-  and `https://`) become links. A link ends before the punctuation of the sentence around it
+  and `https://`) become links, but never one with a user name or password before its host
+  (`linkTarget`). A link ends before the punctuation of the sentence around it
   (`splitLinks` in `src/lib/requests/text.ts`): full stops, commas, question and exclamation
   marks, the ellipsis, the full-width marks of Chinese and Japanese, closing quotation marks (”,
   ’, », ›), and a closing bracket the address didn't open itself. Brackets are counted, so
@@ -443,6 +444,13 @@ type, whoever made the change.
   a word (`wwww.adiutor.dev` and `xhttps://adiutor.dev` stay text). A link's own address must be
   whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev` is an email
   address, which never links.
+- **No link has a user name or password before its host**
+  ([decision 0065](decisions/0065-links-never-carry-a-user-name.md)):
+  `https://adiutor.dev@docs.adiutor.dev` names one host and goes to the other, and
+  `www.sam:secret@adiutor.dev`, which GitHub Flavored Markdown links, would hand every reader a
+  password. Such an address shows as text, and the Link dialog refuses it with its own message.
+  Which host an address is on is still read with the user name (`webAddress`), so one on
+  Adiutor's host still counts as a page for the staff below.
 - **No links to the staff's pages in a text the company reads.** For the staff a name is a link
   to the user's page, which a browser copies as a whole address with the user's ID in it. A link
   to one of Adiutor's own pages for the staff (`/admin` and under it, on Adiutor's host, however
@@ -598,8 +606,7 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (`www.intranet`, `www.adiutor.test`) isn't linked while it's typed (with an `@` after it,
   linkify takes it for an email address, which stays text); marked ends an address by rules of
   its own, so in rare texts it links less (`[www.adiutor.dev]`, a `www.` inside an `ftp://`
-  address) or a shorter address (`www.!www.adiutor.dev`); and it never links a `www.` address
-  with a user name before its host (`www.sam:secret@adiutor.dev`), which the server does.
+  address) or a shorter address (`www.!www.adiutor.dev`).
 - **Character references in a text's words are read as the server reads them** (the reader
   extension `characterReference`, `editor-references.ts`): every HTML named reference
   (`&eacute;` is "é", `&copy;` "©") and numbers by micromark's rule (`&#128;` is "�", where HTML
@@ -640,6 +647,9 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     reads it. A `\` is `%5C` there, where a browser reads a `/`, so
     `https://evil.com&bsol;@adiutor.dev/admin` is the staff's page; and `/100%`, which the check on
     saving can't read, is taken for one, so the editor shows no link that saving would take away.
+    Read that way, a `\` before an `@` leaves a user name before the host, so a link set to
+    `http://www.adiutor.dev\@docs.adiutor.dev`, where a browser would stay on `www.adiutor.dev`,
+    is no link (no link has a user name, [decision 0065](decisions/0065-links-never-carry-a-user-name.md)).
     An address written out is checked the same two ways.
   - **Writing.** A link is written back (`markdownAddress`) with `&` as `&amp;`, a backslash
     before `\`, `(`, `)`, `<` and `>`, whitespace as a reference (`&#x20;`, which a table cell and

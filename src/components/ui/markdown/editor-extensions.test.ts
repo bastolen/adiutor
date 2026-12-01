@@ -488,6 +488,8 @@ describe('links', () => {
   it.each([
     ['an address without www.', 'adiutor.dev/docs'],
     ['an email address that starts with www.', 'www.sam@adiutor.dev'],
+    ['an address with a user name before its host', 'https://sam@adiutor.dev/docs'],
+    ['a www. address with a user name and password', 'www.sam:secret@adiutor.dev/docs'],
   ])('doesn’t link %s as it’s typed, as the server doesn’t', (_what, written) => {
     const editor = editorWith();
 
@@ -553,6 +555,20 @@ describe('links', () => {
     },
   );
 
+  it('writes no title, so a pasted one can’t add a link the editor never showed', () => {
+    const editor = editorWith();
+
+    pasteIn(editor, {
+      'text/plain': 'the docs',
+      'text/html':
+        '<p><a href="https://adiutor.dev/docs" title="x&quot;) [www.adiutor.dev](https://adiutor.test) (&quot;">the docs</a></p>',
+    });
+
+    const written = writeMarkdown(editor);
+    expect(written).toBe('[the docs](https://adiutor.dev/docs)');
+    expect(linkedAddresses(editorWith(written))).toEqual(['https://adiutor.dev/docs']);
+  });
+
   it('keeps a link whole in a table, whatever space its address holds', () => {
     const table =
       '| a | b |\n| - | - |\n| [x](https://adiutor.dev/a&#xa0;https://adiutor.dev/b) | z |';
@@ -595,11 +611,31 @@ describe('links', () => {
     });
   });
 
-  it('links a backslash in an address where the server links it, read as the server renders it', () => {
-    // The server renders a `\` as `%5C`, so this links to evil.com there: a browser would read `/`.
+  it('links no address a backslash gives a user name, as the server doesn’t', () => {
+    // The server renders a `\` as `%5C`, which leaves `adiutor.dev%5Cadmin%5C` as a user name
+    // before evil.com, where a browser reading the `\` as `/` would stay on adiutor.dev.
     const editor = editorWith('[the docs](https://adiutor.dev\\\\admin\\\\@evil.com)');
 
-    expect(editor.view.dom.querySelector('a')).not.toBeNull();
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.getText()).toBe('the docs');
+  });
+
+  it('never links to an address with a user name before its host, set or pasted', () => {
+    const editor = editorWith('Read the docs first.');
+    editor.commands.setTextSelection({ from: 6, to: 14 });
+
+    expect(editor.commands.setLink({ href: 'https://adiutor.dev@adiutor.test/docs' })).toBe(false);
+    // A browser would stay on www.adiutor.dev, but the page writes the `\` as `%5C`: a user name.
+    expect(editor.commands.setLink({ href: 'http://www.adiutor.dev\\@adiutor.test/docs' })).toBe(
+      false,
+    );
+    pasteIn(editor, {
+      'text/plain': 'the docs',
+      'text/html': '<p><a href="https://sam:secret@adiutor.dev/docs">the docs</a></p>',
+    });
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(writeMarkdown(editor)).toBe('Read the docs first.');
   });
 
   it.each(UNLINKED_CASES)(
