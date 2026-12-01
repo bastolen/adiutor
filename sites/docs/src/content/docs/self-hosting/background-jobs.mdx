@@ -33,6 +33,7 @@ Scheduled jobs run on their own schedule, in UTC:
 | `invitation-reminders`       | hourly, at :10  | Emails a reminder 48 hours before an invitation expires; what doesn't fit goes in the next run                                                           |
 | `attachment-files`           | hourly, at :25  | Purges files uploaded but never sent with a text (after 25 hours), unfinished uploads (after an hour), and deletes removed files the storage still holds |
 | `attachment-previews`        | every 5 minutes | Draws the previews of sent files that have none, such as files attached before previews existed                                                          |
+| `missed-deadlines`           | every 5 minutes | Notes the SLA deadlines that passed: a line in the request's conversation, and news for the webhooks that chose it. It emails nobody                     |
 | `retention`                  | daily, at 03:15 | Deletes audit events after a year, errors after 7 days, and the history of job runs, finished queued jobs and deliveries to webhooks after 30 days       |
 
 The attachment jobs do nothing while no file storage is chosen or its folder isn't set up. They also run from a jobs container, so that container needs the same storage as the app: the same volume, for a folder on disk. See [File storage](/self-hosting/file-storage/).

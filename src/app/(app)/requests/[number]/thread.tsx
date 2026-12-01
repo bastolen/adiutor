@@ -8,7 +8,16 @@
  * signed in as its author. What was asked is the page's Description, above
  * it. Its text comes from the `requests` namespace.
  */
-import { CircleDot, Flag, Lock, type LucideIcon, Pencil, Tag, UserRound } from 'lucide-react';
+import {
+  CircleDot,
+  Clock,
+  Flag,
+  Lock,
+  type LucideIcon,
+  Pencil,
+  Tag,
+  UserRound,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -52,6 +61,7 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   type: Tag,
   priority: Flag,
   assignee: UserRound,
+  deadline: Clock,
 };
 
 /**
@@ -64,7 +74,8 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
  * @param props - Component props.
  * @param props.id - The entry's ID.
  * @param props.leading - What stands in front: the person's avatar, or a change's icon.
- * @param props.person - Who wrote or changed it.
+ * @param props.person - Who wrote or changed it; `null` for what happened by itself (a deadline
+ *   that passed), which shows only when.
  * @param props.names - The names of the two sides.
  * @param props.at - When.
  * @param props.afterTime - What follows the time: a note's badge, the mark of work done while
@@ -82,7 +93,7 @@ function Entry({
 }: {
   id: string;
   leading: ReactNode;
-  person: RequestPerson;
+  person: RequestPerson | null;
   names: SideNames;
   at: Date;
   afterTime?: ReactNode;
@@ -101,12 +112,18 @@ function Entry({
     >
       {leading}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <PersonLine person={person} names={names}>
-          <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+        {person ? (
+          <PersonLine person={person} names={names}>
+            <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+              <RelativeTime date={at} />
+              {afterTime}
+            </span>
+          </PersonLine>
+        ) : (
+          <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <RelativeTime date={at} />
-            {afterTime}
           </span>
-        </PersonLine>
+        )}
         {children}
       </div>
     </li>
@@ -118,8 +135,9 @@ function Entry({
  * line names who made it): "Changed the status from Open to In progress."
  * Closing and reopening a request have sentences of their own, and so does
  * someone who assigned or removed themselves. Someone assigned or removed
- * whose account is gone is "a staff member". A value this version doesn't
- * know is shown as it was stored.
+ * whose account is gone is "a staff member". A deadline that passed is said
+ * without anyone ("The response deadline was missed."). A value this
+ * version doesn't know is shown as it was stored.
  *
  * @param props - Component props.
  * @param props.entry - The change.
@@ -162,6 +180,8 @@ function ChangeText({ entry, audience }: { entry: RequestEntryView; audience: Re
         known: entry.subject?.name ? 'yes' : 'no',
         name: entry.subject?.name ?? '',
       });
+    case 'deadline':
+      return t('entry.deadline', { deadline: to });
     default:
       return t('entry.title', { from, to });
   }
@@ -314,7 +334,8 @@ export default function Thread({
                 <Icon aria-hidden="true" className="size-4" />
               </span>
             }
-            person={entry.author}
+            // A deadline passes by itself: nobody did it.
+            person={entry.kind === 'deadline' ? null : entry.author}
             names={names}
             at={entry.createdAt}
             afterTime={

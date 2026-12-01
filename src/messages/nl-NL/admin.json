@@ -469,7 +469,8 @@
           "note": "Interne notities",
           "status": "Statuswijzigingen",
           "assignee": "Toegewezen medewerkers",
-          "details": "Titel, type en prioriteit"
+          "details": "Titel, type en prioriteit",
+          "deadline": "Gemiste deadlines"
         },
         "summary": "Naar {host} · {types}",
         "fields": {

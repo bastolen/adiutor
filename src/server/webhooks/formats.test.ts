@@ -105,6 +105,19 @@ describe('jsonBody', () => {
     });
   });
 
+  it('tells of a deadline that passed by itself, without anyone', () => {
+    const body = JSON.parse(
+      jsonBody(newsWith({ type: 'deadline', id: 'e3', at: AT, deadline: 'response' }), {
+        baseUrl: 'https://adiutor.dev',
+        now: NOW,
+      }),
+    ) as { data: { events: unknown[] } };
+
+    expect(body.data.events).toEqual([
+      { type: 'deadline', id: 'e3', at: '2026-11-25T10:00:00.000Z', deadline: 'response' },
+    ]);
+  });
+
   it('makes a test of its own type', () => {
     expect(JSON.parse(testJsonBody({ name: 'Procurement', now: NOW }))).toEqual({
       type: 'webhook.test',
@@ -171,6 +184,17 @@ describe('chatBody', () => {
     );
 
     expect(text).toContain('Ann Admin heeft de status gewijzigd van Te doen naar In behandeling.');
+  });
+
+  it('says a deadline was missed without naming anyone, in each language', () => {
+    const news = newsWith({ type: 'deadline', id: 'e1', at: AT, deadline: 'resolution' });
+
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'en-US' }))).toContain(
+      'This request missed its resolution deadline.',
+    );
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
+      'Esta solicitud incumplió su plazo de resolución.',
+    );
   });
 
   it('keeps what someone wrote from forming markup, pinging anyone or loading an image', () => {

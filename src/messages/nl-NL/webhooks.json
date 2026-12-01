@@ -11,6 +11,7 @@
       "title": "{name} heeft de titel gewijzigd van ‘{from}’ naar ‘{to}’.",
       "type": "{name} heeft het type gewijzigd van {from} naar {to}.",
       "priority": "{name} heeft de prioriteit gewijzigd van {from} naar {to}.",
+      "deadline": "{deadline, select, response {Dit verzoek heeft de reactiedeadline gemist.} other {Dit verzoek heeft de oplossingsdeadline gemist.}}",
       "more": "{count, plural, one {En nog # wijziging.} other {En nog # wijzigingen.}}",
       "test": "Dit is een testbericht van {staff} voor de webhook ‘{name}’. Het werkt."
     }

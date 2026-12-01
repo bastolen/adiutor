@@ -56,6 +56,8 @@ test('a staff Admin adds a webhook, sees its secret once, and finds it listed by
   await dialog.getByRole('radio', { name: 'Chosen types' }).check();
   await dialog.getByRole('checkbox', { name: 'Bug' }).check();
   await dialog.getByRole('checkbox', { name: 'Internal notes' }).check();
+  // Missed deadlines are news a webhook chooses, never one it gets unasked.
+  await expect(dialog.getByRole('checkbox', { name: 'Missed deadlines' })).not.toBeChecked();
   await dialog.getByRole('button', { name: 'Add webhook' }).click();
 
   const secret = dialog.getByRole('textbox', { name: 'Signing secret' });

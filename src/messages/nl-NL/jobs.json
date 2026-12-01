@@ -7,6 +7,7 @@
       "invitation-reminders": "Herinnert mensen eenmalig aan uitnodigingen die ze nog niet hebben geaccepteerd, twee dagen voordat ze verlopen.",
       "attachment-files": "Verwijdert bestanden die zijn geüpload om toe te voegen maar nooit zijn verstuurd, na een dag, en uploads die nooit zijn afgerond.",
       "attachment-previews": "Maakt de voorbeelden van bijgevoegde bestanden die er nog geen hebben, zoals bestanden die zijn bijgevoegd voordat er voorbeelden waren.",
+      "missed-deadlines": "Legt de SLA-deadlines vast die verstreken zijn: een regel in het gesprek van het verzoek, en nieuws voor de webhooks die erom vroegen.",
       "retention": "Verwijdert auditgebeurtenissen na een jaar, fouten na 7 dagen en de geschiedenis van taken en de leveringen aan webhooks na 30 dagen.",
       "security-notice": "Laat mensen weten wanneer er iets aan de beveiliging van hun account verandert.",
       "added-to-company": "Laat mensen weten dat medewerkers ze aan een bedrijf hebben toegevoegd.",
@@ -38,7 +39,8 @@
       "unsentFiles": "{count, plural, one {# niet-verstuurd bestand verwijderd} other {# niet-verstuurde bestanden verwijderd}}",
       "removedFiles": "{count, plural, one {# verwijderd bestand gewist} other {# verwijderde bestanden gewist}}",
       "previews": "{count, plural, one {# voorbeeld gemaakt} other {# voorbeelden gemaakt}}",
-      "withoutPreview": "{count, plural, one {# bestand zonder voorbeeld} other {# bestanden zonder voorbeeld}}"
+      "withoutPreview": "{count, plural, one {# bestand zonder voorbeeld} other {# bestanden zonder voorbeeld}}",
+      "noted": "{count, plural, one {# gemiste deadline vastgelegd} other {# gemiste deadlines vastgelegd}}"
     }
   }
 }

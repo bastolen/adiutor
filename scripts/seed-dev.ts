@@ -65,7 +65,8 @@
  * Alpha and Gamma have Standard, Beta Priority and Delta none, and three
  * closed days around the new year are added (`seedSlas`); the business hours
  * keep their default. The sample requests get the deadlines their history
- * gives them: met, missed, paused, overdue or ended.
+ * gives them (met, missed, paused, overdue or ended), and a line in their
+ * conversation for each miss, as the job would have noted it.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -83,7 +84,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { hashPassword, symmetricEncrypt } from 'better-auth/crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
 
 import { db, type DatabaseTransaction } from '../src/db';
 import * as schema from '../src/db/schema';
@@ -781,8 +782,8 @@ const SEED_CLOSED_DAYS = [
  * Gamma (deactivated, so its period counts as inactive) Standard and Beta
  * Priority, leaving Delta without one, 90 days ago, and adds a few closed
  * days (decision 0061); then works out the sample requests' deadlines from
- * their history. The business hours keep their default, 09:00 to 17:00 on
- * weekdays.
+ * their history, with a line for each miss where it happened. The business
+ * hours keep their default, 09:00 to 17:00 on weekdays.
  *
  * @param tx - The seeding transaction.
  * @param companies - The seeded companies.
@@ -834,6 +835,40 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
   for (const { id } of requests) {
     // eslint-disable-next-line no-await-in-loop -- One transaction: each request after the other.
     await syncDeadlines(tx, id);
+  }
+  // The misses the job would have noted as they happened: each line in its place in the history
+  // (an ID from the moment it passed), so the job doesn't note them all now.
+  const passed = await tx
+    .select({
+      id: schema.requestDeadline.id,
+      requestId: schema.requestDeadline.requestId,
+      kind: schema.requestDeadline.kind,
+      passedAt: schema.requestDeadline.passedAt,
+    })
+    .from(schema.requestDeadline)
+    .where(
+      and(
+        isNotNull(schema.requestDeadline.passedAt),
+        lte(schema.requestDeadline.passedAt, sql`now()`),
+        ne(schema.requestDeadline.state, 'ended'),
+      ),
+    );
+  for (const { id, requestId, kind, passedAt } of passed) {
+    const at = defined(passedAt, 'when the deadline passed');
+    // eslint-disable-next-line no-await-in-loop -- Same.
+    await tx.insert(schema.requestEntry).values({
+      id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`,
+      requestId,
+      kind: 'deadline',
+      authorSide: 'staff',
+      toValue: kind,
+      createdAt: at,
+    });
+    // eslint-disable-next-line no-await-in-loop -- Same.
+    await tx
+      .update(schema.requestDeadline)
+      .set({ missedNotedAt: at })
+      .where(eq(schema.requestDeadline.id, id));
   }
 }
 

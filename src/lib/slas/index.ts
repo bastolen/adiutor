@@ -20,6 +20,7 @@ export {
   type DeadlineStatus,
   type DeadlineTarget,
   DUE_SOON_SHARE,
+  isDeadlineKind,
   PAUSING_STATUSES,
   pausedStretches,
   workOutDeadline,

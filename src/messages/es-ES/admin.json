@@ -469,7 +469,8 @@
           "note": "Notas internas",
           "status": "Cambios de estado",
           "assignee": "Personal asignado",
-          "details": "Título, tipo y prioridad"
+          "details": "Título, tipo y prioridad",
+          "deadline": "Plazos incumplidos"
         },
         "summary": "A {host} · {types}",
         "fields": {

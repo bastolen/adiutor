@@ -135,6 +135,31 @@ is, `deadlineStatus`, so it never lags behind the clock):
   paused under its title ("Response overdue", "Resolution paused"; at most two,
   `deadlineLabels`), at every width.
 
+## Missed deadlines
+
+When a deadline passes, the `missed-deadlines` job (every five minutes,
+`src/server/jobs/recurring/missed-deadlines.ts`, which runs `noteMissedDeadlines` in
+`src/server/requests/missed-deadlines.ts`) notes it, whether its time ran out or a change made it
+late (a late reply, a close after it passed, times made shorter):
+
+- **A line in the conversation**, by nobody and for everyone who reads the request: "The response
+  deadline was missed." (a `deadline` entry, whose value is which deadline; its own check keeps it
+  without an author, on the staff's side for the column's sake). It's in the **Other changes**
+  group, never moves the request's last activity, and emails nobody. A deadline gets its line once
+  (`missed_noted_at`, and a unique index on the request and the deadline over its `deadline`
+  entries), and the line stays if a later change undoes the miss.
+- **News for webhooks** that chose **Missed deadlines** (the `deadline` event; the webhooks from
+  before it don't hear of it until they choose it): `{ "type": "deadline", "deadline":
+"response" }`, without a `by`, and in chat "This request missed its response deadline." See
+  [Webhooks](webhooks.md).
+
+The job takes the deadlines that haven't been noted and were passed or past due when they were
+last worked out, a request at a time (up to 200 requests a run, until the run's deadline). Each
+request is locked as a change locks it and its deadlines worked out again first, so a deadline a
+change met or moved meanwhile gets no line; two runs at once take turns on the lock, and the
+second finds it noted. The deadlines that had passed when the job came (migration 0037) count as noted,
+without a line: an upgrade doesn't add lines for misses from before it.
+
 ## The business hours
 
 One setting for all the staff, `slas.business_hours` (`src/server/settings/registry.ts`), set in
@@ -163,9 +188,10 @@ passed: requests raised before a closed day are counted without it.
   `request_deadline`; `company_inactive_period` is in `src/db/schema/companies.ts`.
 - `src/server/slas/`: managing SLAs (`manage.ts`), a company's SLA (`company-sla.ts`) and the
   calendar (`calendar.ts`, with `loadWorkCalendar`), who may (`access.ts`).
-- `src/server/requests/deadlines.ts` (`syncDeadlines`) and `deadline-view.ts` (how readers see
-  them); the `request-deadlines` job in `src/server/jobs/queued/` (queued through
-  `src/server/queue/request-deadlines.ts`).
+- `src/server/requests/deadlines.ts` (`syncDeadlines`), `deadline-view.ts` (how readers see
+  them) and `missed-deadlines.ts` (noting them); the `request-deadlines` job in
+  `src/server/jobs/queued/` (queued through `src/server/queue/request-deadlines.ts`) and the
+  `missed-deadlines` job in `src/server/jobs/recurring/`.
 - `src/app/(app)/admin/settings/requests/`: the SLAs card and its dialog (`sla-dialog.tsx`), the
   Business hours card and the Closed days card; `src/app/(app)/companies/[companyId]/sla/`: a
   company's SLA tab; `src/app/(app)/requests/[number]/deadline-value.tsx`: a deadline's row in a

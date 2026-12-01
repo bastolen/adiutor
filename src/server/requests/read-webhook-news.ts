@@ -32,6 +32,7 @@ import {
   type RequestStatus,
   type RequestTextFormat,
 } from '@/lib/requests';
+import { type DeadlineKind, isDeadlineKind } from '@/lib/slas';
 import { WEBHOOK_EVENT_OF_ENTRY, type WebhookEvent } from '@/lib/webhooks';
 
 import getRequestPrefix from '../people/request-prefix';
@@ -171,6 +172,16 @@ export type WebhookNewsEvent =
       from: RequestPriority;
       /** The priority it got. */
       to: RequestPriority;
+    }
+  | {
+      /** One of the request's SLA deadlines passed (decision 0061): nobody did it, so no `by`. */
+      type: 'deadline';
+      /** The entry's ID. */
+      id: string;
+      /** When it was noted. */
+      at: Date;
+      /** Which deadline. */
+      deadline: DeadlineKind;
     };
 
 /** What a webhook is told about a request. */
@@ -428,6 +439,10 @@ export async function readWebhookNews(
         case 'priority':
           return isRequestPriority(from) && isRequestPriority(to)
             ? [{ ...base, type: 'details', field: 'priority', from, to }]
+            : [];
+        case 'deadline':
+          return isDeadlineKind(to)
+            ? [{ type: 'deadline', id: entry.id, at: entry.createdAt, deadline: to }]
             : [];
         default:
           return [];

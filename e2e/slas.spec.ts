@@ -3,7 +3,8 @@
  * with times per request type in its dialog, edits it, archives and restores
  * it, and sets the business hours and a closed day; a company is given one,
  * and a request raised there gets deadlines that its page, the list and the
- * board show to the company and the staff. What they add is removed after the tests,
+ * board show to the company and the staff, and a line in its conversation
+ * once one is missed. What they add is removed after the tests,
  * and the business hours go back to their default, so later specs count
  * times as they expect.
  */
@@ -245,4 +246,20 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
     .filter({ hasText: `AD-${number}` });
   await expect(card).toContainText('Response missed');
   await expect(card).toContainText('Resolution paused');
+  await signOut(page);
+
+  // The job notes the miss: a line in the conversation, by nobody, which the company reads too.
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/logs/jobs');
+  await page.getByRole('button', { name: 'Run now: missed-deadlines' }).click();
+  await expect(toasts(page).getByText('missed-deadlines ran.')).toBeVisible();
+  await signOut(page);
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/requests/${number}`);
+  const line = page
+    .getByRole('region', { name: 'Conversation' })
+    .getByRole('listitem')
+    .filter({ hasText: 'The response deadline was missed.' });
+  await expect(line).toHaveCount(1);
+  await expect(line).not.toContainText(SUPPORT_STAFF.name);
 });

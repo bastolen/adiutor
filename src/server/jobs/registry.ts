@@ -17,6 +17,7 @@ import expiredSignInData from './recurring/expired-sign-in-data';
 import finishedSignInsAsUsers from './recurring/finished-sign-ins-as-users';
 import invitationReminders from './recurring/invitation-reminders';
 import leftoverProviderTokens from './recurring/leftover-provider-tokens';
+import missedDeadlines from './recurring/missed-deadlines';
 import retention from './recurring/retention';
 
 /** The recurring jobs, in the order the tick runs them when several are due. */
@@ -27,6 +28,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   invitationReminders,
   attachmentFiles,
   attachmentPreviews,
+  missedDeadlines,
   retention,
 ];
 
