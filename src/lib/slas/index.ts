@@ -12,6 +12,8 @@ export {
   DEADLINE_KINDS,
   type DeadlineFacts,
   type DeadlineKind,
+  type DeadlineState,
+  DEADLINE_STATES,
   deadlineStatus,
   type DeadlineStatus,
   type DeadlineTarget,

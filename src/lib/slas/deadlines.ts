@@ -19,6 +19,15 @@ export const DEADLINE_KINDS = ['response', 'resolution'] as const;
 /** One of a request's deadlines (see {@link DEADLINE_KINDS}). */
 export type DeadlineKind = (typeof DEADLINE_KINDS)[number];
 
+/**
+ * The states a deadline is stored in: counting, standing still, met, missed,
+ * or ended without an outcome.
+ */
+export const DEADLINE_STATES = ['running', 'paused', 'met', 'missed', 'ended'] as const;
+
+/** A deadline's stored state (see {@link DEADLINE_STATES}). */
+export type DeadlineState = (typeof DEADLINE_STATES)[number];
+
 /** The statuses that stop the clock: the request waits for the company. */
 export const PAUSING_STATUSES: readonly RequestStatus[] = ['waiting', 'proposed'];
 

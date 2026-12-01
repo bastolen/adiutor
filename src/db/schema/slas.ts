@@ -1,7 +1,8 @@
 /**
  * @file Drizzle schema for SLAs (decision 0061): the response and resolution
  * times the staff promise companies, per request type, the SLA each company
- * has, and the closed days that don't count. The business hours are a setting (`slas.business_hours`
+ * has, the closed days that don't count, and each request's deadlines as
+ * last worked out. The business hours are a setting (`slas.business_hours`
  * in `src/server/settings/`), and the values of the counting column live in
  * `src/lib/slas`.
  *
@@ -12,10 +13,16 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
-import { SLA_COUNTINGS, SLA_MAX_MINUTES, SLA_MIN_MINUTES } from '../../lib/slas';
+import {
+  DEADLINE_KINDS,
+  DEADLINE_STATES,
+  SLA_COUNTINGS,
+  SLA_MAX_MINUTES,
+  SLA_MIN_MINUTES,
+} from '../../lib/slas';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
-import { requestType } from './requests';
+import { request, requestType } from './requests';
 
 /**
  * An SLA the staff offer companies: a name, and per request type the times
@@ -130,5 +137,82 @@ export const companySla = pgTable(
     /** One SLA per company; also serves the company foreign key. */
     uniqueIndex('company_sla_company_idx').on(table.companyId),
     index('company_sla_sla_idx').on(table.slaId),
+  ],
+);
+
+/**
+ * One of a request's deadlines (`DEADLINE_KINDS`), as last worked out from
+ * its history (`workOutDeadline` in `src/lib/slas/`): a store the lists sort
+ * and filter on and the job that notes missed deadlines reads, never the
+ * truth, which is worked out again under the request's lock before anything
+ * is done with it. Only a company's request with an SLA that has a time for
+ * its type has one. A decided deadline (met, missed, ended) stays as it was.
+ */
+export const requestDeadline = pgTable(
+  'request_deadline',
+  {
+    id: id(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** Which deadline (`DEADLINE_KINDS`). */
+    kind: text('kind', { enum: DEADLINE_KINDS }).notNull(),
+    /** The request's company, for the reports, which never changes. */
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => company.id, { onDelete: 'cascade' }),
+    /** The SLA it was worked out with. */
+    slaId: uuid('sla_id')
+      .notNull()
+      .references(() => sla.id, { onDelete: 'restrict' }),
+    /** The request's type then, for the reports' split by type. */
+    typeKey: text('type_key')
+      .notNull()
+      .references(() => requestType.key),
+    /** How its time is counted (`SLA_COUNTINGS`). */
+    counting: text('counting', { enum: SLA_COUNTINGS }).notNull(),
+    /** How much time it has, in counted minutes. */
+    targetMinutes: integer('target_minutes').notNull(),
+    /** When the request got it (raised, or its company given an SLA): earlier decisions end it. */
+    appliesFrom: timestampTz('applies_from').notNull(),
+    /** Its state (`DEADLINE_STATES`). */
+    state: text('state', { enum: DEADLINE_STATES }).notNull(),
+    /** When it's due, while it runs (`null` when the calendar never counts that much). */
+    dueAt: timestampTz('due_at'),
+    /** When it's due soon (its last quarter starts), while it runs. */
+    soonAt: timestampTz('soon_at'),
+    /** The counted time left while it stands still, in seconds; below zero once it passed. */
+    remainingSeconds: integer('remaining_seconds'),
+    /** When its time ran out, once it has (the report counts a miss in that month). */
+    passedAt: timestampTz('passed_at'),
+    /** When it was decided: the first staff reply or the first close. */
+    decidedAt: timestampTz('decided_at'),
+    /** When the job noted that it passed (its line in the conversation and its webhook), once. */
+    missedNotedAt: timestampTz('missed_noted_at'),
+    /** When it was last worked out. */
+    computedAt: timestampTz('computed_at').defaultNow().notNull(),
+  },
+  (table) => [
+    /** One of each kind per request; also serves the request foreign key. */
+    uniqueIndex('request_deadline_request_kind_idx').on(table.requestId, table.kind),
+    /** A company's decided deadlines, for its report; also serves the company foreign key. */
+    index('request_deadline_company_idx').on(table.companyId, table.decidedAt),
+    index('request_deadline_sla_idx').on(table.slaId),
+    index('request_deadline_type_idx').on(table.typeKey),
+    /** The running deadlines by when they're due: the Due first sort and the Overdue filter. */
+    index('request_deadline_due_idx')
+      .on(table.dueAt)
+      .where(sql`${table.state} = 'running'`),
+    /** The passed deadlines the job hasn't noted yet. */
+    index('request_deadline_unnoted_idx')
+      .on(table.passedAt)
+      .where(sql`${table.missedNotedAt} is null and ${table.passedAt} is not null`),
+    oneOf('request_deadline_kind_valid', table.kind, DEADLINE_KINDS),
+    oneOf('request_deadline_counting_valid', table.counting, SLA_COUNTINGS),
+    oneOf('request_deadline_state_valid', table.state, DEADLINE_STATES),
+    check(
+      'request_deadline_target_range',
+      sql`${table.targetMinutes} between ${sql.raw(String(SLA_MIN_MINUTES))} and ${sql.raw(String(SLA_MAX_MINUTES))}`,
+    ),
   ],
 );
