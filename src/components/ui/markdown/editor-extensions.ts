@@ -6,6 +6,9 @@
  * - HTML is never read: a tag stays the text it was typed as.
  * - Only whole `http` and `https` addresses are links, and in a text the
  *   company reads never one of the staff's pages: such a link is its text.
+ *   An address typed or pasted links by itself as GitHub Flavored Markdown
+ *   links it where the text is read: one that starts with `www.` goes to
+ *   `http://` and the address (`autolinkTarget`).
  * - An image is kept as it was written and shown by its description; it's
  *   never loaded.
  * - A mention is the marker of someone picked from the list at "@": a link
@@ -22,7 +25,7 @@ import { Link, type LinkOptions } from '@tiptap/extension-link';
 import { ListItem, ListKeymap, TaskItem, TaskList } from '@tiptap/extension-list';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
-import { Slice } from '@tiptap/pm/model';
+import { type MarkType, Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import {
   type Editor,
@@ -36,6 +39,7 @@ import { exitSuggestion, Suggestion } from '@tiptap/suggestion';
 
 import { defined } from '@/lib/defined';
 import {
+  autolinkTarget,
   isMentionKey,
   isStaffPage,
   linkTarget,
@@ -199,10 +203,60 @@ interface WrittenLinkOptions extends LinkOptions {
 }
 
 /**
- * A link. When Markdown is read or HTML is pasted, an address that may not
- * be a link here (`mayLink`: one that isn't a whole `http` or `https`
- * address, and in a text the company reads one of the staff's pages) gives
- * no link, only its text: what the server does too.
+ * An editor plugin that keeps every link in the text to a whole `http` or
+ * `https` address ({@link linkTarget}): after each change, a link to any
+ * other address is taken out again, in the same step, so it's never shown or
+ * written. Tiptap's autolinker and paste rules check an address as it was
+ * written but store the address linkify gives it, which for some addresses
+ * with an `@` on a domain linkify doesn't know (`www.intranet/@adiutor.dev`)
+ * is an email address, `mailto:`: the address stays text. Every other way
+ * in checks the address itself; this holds if one ever doesn't.
+ *
+ * Only the address is checked here, not whether the text's readers may
+ * follow it (a page for the staff): a link that's already written stays
+ * when they change, as the editor promises (`editorExtensions`).
+ *
+ * @param link - The link's mark.
+ * @returns The plugin.
+ */
+function wholeLinksOnly(link: MarkType): Plugin {
+  return new Plugin({
+    key: new PluginKey('wholeLinksOnly'),
+    /**
+     * Takes out the links to anything but a whole address.
+     *
+     * @param transactions - The changes just made.
+     * @param _before - The editor's state before them.
+     * @param state - Its state after them.
+     * @returns The step that takes them out, or nothing when there are none.
+     */
+    appendTransaction: (transactions, _before, state) => {
+      if (!transactions.some((transaction) => transaction.docChanged)) {
+        return null;
+      }
+      const { tr } = state;
+      state.doc.descendants((node, position) => {
+        node.marks.forEach((mark) => {
+          const { href } = mark.attrs;
+          if (mark.type === link && linkTarget(typeof href === 'string' ? href : '') === null) {
+            tr.removeMark(position, position + node.nodeSize, mark);
+          }
+        });
+      });
+      // The autolinker would otherwise look at the text again and link the same address.
+      return tr.docChanged ? tr.setMeta('preventAutolink', true) : null;
+    },
+  });
+}
+
+/**
+ * A link. When Markdown is read or HTML is pasted, and when a link is set,
+ * an address that may not be a link here (`mayLink`: one that isn't a whole
+ * `http` or `https` address, and in a text the company reads one of the
+ * staff's pages) gives no link, only its text: what the server does too.
+ * An address written out, typed, pasted or read from Markdown, links by
+ * itself by the rule the editor gives as `shouldAutoLink` (and
+ * `isAllowedUri`, which Tiptap asks of a typed address too).
  * The marker of a mention is the exception: a link whose text starts with
  * "@" and whose address is someone's key becomes the mention of them
  * ({@link WrittenMention}).
@@ -211,7 +265,8 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
   /**
    * The link's options.
    *
-   * @returns The link's own, and links to whole `http` and `https` addresses, until told otherwise.
+   * @returns The link's own, links to whole `http` and `https` addresses, and addresses written
+   *   out that link where the server links them, until told otherwise.
    */
   addOptions() {
     return {
@@ -223,7 +278,55 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
        * @returns Whether it's a whole `http` or `https` address.
        */
       mayLink: (address: string) => linkTarget(address) !== null,
+      /**
+       * Whether an address written out links by itself.
+       *
+       * @param written - The address as it was written.
+       * @returns Whether the server links it ({@link autolinkTarget}).
+       */
+      shouldAutoLink: (written: string) => autolinkTarget(written) !== null,
     };
+  },
+  /**
+   * The link's commands, with the address of a link that's set held to
+   * `mayLink`, as when Markdown is read: Tiptap checks it by `isAllowedUri`,
+   * the rule for an address as it was typed, which takes `www.` without a
+   * scheme. Taking a link away needs no address.
+   *
+   * @returns The link's own commands, with `setLink` and `toggleLink` checked.
+   */
+  addCommands() {
+    const commands = defined(this.parent, "the link's commands")();
+    const setLink = defined(commands.setLink, 'setting a link');
+    const toggleLink = defined(commands.toggleLink, 'toggling a link');
+    const { mayLink } = this.options;
+    return {
+      ...commands,
+      /**
+       * Links the selection, when the address may be a link.
+       *
+       * @param attributes - The link's attributes, with its address.
+       * @returns The command.
+       */
+      setLink: (attributes) => (props) => mayLink(attributes.href) && setLink(attributes)(props),
+      /**
+       * Links the selection or takes its link away, when the address (if any) may be a link.
+       *
+       * @param attributes - The link's attributes, with its address, or nothing.
+       * @returns The command.
+       */
+      toggleLink: (attributes) => (props) =>
+        (!attributes?.href || mayLink(attributes.href)) && toggleLink(attributes)(props),
+    };
+  },
+  /**
+   * The link's editor plugins, with one that keeps every link to a whole
+   * address ({@link wholeLinksOnly}).
+   *
+   * @returns The plugins.
+   */
+  addProseMirrorPlugins() {
+    return [...(this.parent?.() ?? []), wholeLinksOnly(this.type)];
   },
   /**
    * Which elements of pasted HTML are links: an `<a>` whose address may be
@@ -250,7 +353,11 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
     ];
   },
   /**
-   * Reads a link from Markdown.
+   * Reads a link from Markdown. An address written out (the parser's link
+   * is the address as it was written, with nothing around it) links by the
+   * rule for one that's typed (`shouldAutoLink`), so `www.sam@adiutor.dev`,
+   * an email address to the server, stays text here too; any other link
+   * only to an address that may be a link (`mayLink`).
    *
    * @param token - The parser's link.
    * @param helpers - The Markdown reader's helpers.
@@ -264,9 +371,11 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
       return { type: 'writtenMention', attrs: { key, name: label.slice(1) } };
     }
     const text = helpers.parseInline(token.tokens ?? []);
-    return this.options.mayLink(address)
-      ? helpers.applyMark('link', text, { href: address })
-      : text;
+    const writtenOut = typeof token.raw === 'string' && token.raw === token.text;
+    const links = writtenOut
+      ? this.options.shouldAutoLink(token.raw ?? '')
+      : this.options.mayLink(address);
+    return links ? helpers.applyMark('link', text, { href: address }) : text;
   },
 });
 
@@ -892,6 +1001,19 @@ export function editorExtensions(
    *   text the company reads.
    */
   const mayLink = (address: string) => textLinkTarget(address, ownAddress()) !== null;
+  /**
+   * Whether an address written out, as it's typed or pasted, may link here
+   * by itself: where the server links it ({@link autolinkTarget}, so
+   * `www.adiutor.dev` counts as `http://www.adiutor.dev`), by the same rule
+   * as {@link mayLink}.
+   *
+   * @param written - The address as it was written.
+   * @returns Whether it links by itself in this text.
+   */
+  const mayLinkAsWritten = (written: string) => {
+    const target = autolinkTarget(written);
+    return target !== null && mayLink(target);
+  };
   return [
     StarterKit.configure({
       // These come in their own form below; Markdown has no underline.
@@ -931,11 +1053,16 @@ export function editorExtensions(
       // A link in a text being written isn't followed; it's edited.
       openOnClick: false,
       autolink: true,
-      // One rule for every way an address can become a link: a link that's set, what's pasted or
-      // typed, and an address typed or pasted over a selection that becomes one by itself.
+      // A typed or pasted `www.` address links to `http://` and the address, as GFM gives it.
+      defaultProtocol: 'http',
+      // A link read from Markdown or pasted HTML: only a whole address, as the server takes it.
       mayLink,
-      isAllowedUri: mayLink,
-      shouldAutoLink: mayLink,
+      // An address typed or pasted, and one typed or pasted over a selection, links by itself where
+      // the server links it. Tiptap asks this rule of the address as it was written (`www.` and
+      // all), before it adds the scheme; every address the editor links to is whole (the scheme
+      // added, or the link dialog's).
+      isAllowedUri: mayLinkAsWritten,
+      shouldAutoLink: mayLinkAsWritten,
       HTMLAttributes: { class: writtenLinkClasses, rel: 'noopener noreferrer nofollow' },
     }),
     WrittenImage.configure({

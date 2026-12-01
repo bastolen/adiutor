@@ -1357,8 +1357,10 @@ test('a reply formats itself while it’s typed, and reads the same once it’s 
   await editor.click();
   await page.keyboard.type('# The plan');
   await page.keyboard.press('Enter');
+  // An address that starts with www. links by itself, to http as the server links it. (Its domain
+  // is a public one: the editor only finds www. addresses on those, and .test isn't.)
   await page.keyboard.type(
-    'It is **urgent**, see `config.yml` and https://adiutor.test/plan first.',
+    'It is **urgent**, see `config.yml`, https://adiutor.test/plan and www.adiutor.dev/manual first.',
   );
   await page.keyboard.press('Enter');
   await page.keyboard.type('- order the part');
@@ -1368,6 +1370,10 @@ test('a reply formats itself while it’s typed, and reads the same once it’s 
   await expect(editor.locator('strong')).toHaveText('urgent');
   await expect(editor.locator('code')).toHaveText('config.yml');
   await expect(editor.getByRole('link', { name: 'https://adiutor.test/plan' })).toBeVisible();
+  await expect(editor.getByRole('link', { name: 'www.adiutor.dev/manual' })).toHaveAttribute(
+    'href',
+    'http://www.adiutor.dev/manual',
+  );
   await expect(editor.getByRole('listitem')).toHaveText(['order the part', 'fit it']);
   // The marks themselves are gone from the text.
   await expect(editor).not.toContainText('**');
@@ -1383,6 +1389,10 @@ test('a reply formats itself while it’s typed, and reads the same once it’s 
   await expect(
     thread.getByRole('link', { name: /^https:\/\/adiutor\.test\/plan/ }),
   ).toHaveAttribute('target', '_blank');
+  await expect(thread.getByRole('link', { name: /^www\.adiutor\.dev\/manual/ })).toHaveAttribute(
+    'href',
+    'http://www.adiutor.dev/manual',
+  );
   await expect(thread.locator('ul > li')).toHaveText(['order the part', 'fit it']);
   await expect(await markdownEditor(page, 'Your reply')).toHaveText('');
 });

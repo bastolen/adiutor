@@ -1,8 +1,9 @@
 /**
  * @file The text of a request: cleaning what people type into a description
  * or a reply, knowing the addresses of the staff's pages (which a text the
- * company reads never links to), and finding the web addresses in a plain
- * text so they can be shown as links. A plain text is stored as typed, and
+ * company reads never links to), finding the web addresses in a plain
+ * text so they can be shown as links, and where an address written out in a
+ * Markdown text links to by itself. A plain text is stored as typed, and
  * shown with its line breaks. Taking links to the staff's pages out of a
  * text that's saved reads its Markdown, so it's on the server
  * (`src/server/requests/staff-links.ts`); where a text is too costly to read
@@ -130,6 +131,40 @@ export function linkTarget(address: string): string | null {
     return null;
   }
   return url.href;
+}
+
+/**
+ * The start of an address that GitHub Flavored Markdown links without a
+ * scheme: `www.`, in capitals or not, as the server's parser reads it.
+ */
+const WWW_ADDRESS = /^www\./i;
+
+/**
+ * Where an address written out in a Markdown text links to by itself, as
+ * the server reads it (GitHub Flavored Markdown's autolinks): one that
+ * starts with `www.` links to `http://` and the address, as GFM gives it,
+ * and any other only when it's a whole `http` or `https` address
+ * ({@link linkTarget}). A `www.` address with an `@` before its path
+ * doesn't link: GFM reads `www.sam@adiutor.dev` as an email address
+ * (`mailto:`), and a user name before the host (`www.sam:secret@adiutor.dev`,
+ * which GFM does link) would only hide where the link goes. The editor links
+ * an address typed or pasted by this rule, so it shows the link the text will
+ * have once it's sent.
+ *
+ * Only for an address written out in Markdown: a link's own address must
+ * be whole (`[text](www.adiutor.dev)` is no link), and a plain text links
+ * only what was spelled out with `http` or `https` ({@link splitLinks}).
+ *
+ * @param address - The address as it was written, such as `www.adiutor.dev/docs`.
+ * @returns The address it links to, or `null` when it doesn't link by itself.
+ */
+export function autolinkTarget(address: string): string | null {
+  if (!WWW_ADDRESS.test(address)) {
+    return linkTarget(address);
+  }
+  const target = linkTarget(`http://${address}`);
+  // An `@` before the path makes the part before it a user name, as a browser reads it.
+  return target !== null && new URL(target).username === '' ? target : null;
 }
 
 /**

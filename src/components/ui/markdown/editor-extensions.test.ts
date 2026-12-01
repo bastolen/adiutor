@@ -5,6 +5,7 @@
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import {
   editorExtensions,
@@ -138,6 +139,31 @@ function pasteIn(editor: Editor, data: Record<string, string>) {
 }
 
 /**
+ * Puts text in an editor where its cursor is, one character per step, as
+ * typing does (without a page, no key is pressed): an address links once the
+ * space after it comes in.
+ *
+ * @param editor - The editor.
+ * @param text - The text.
+ */
+function insertAsTyped(editor: Editor, text: string) {
+  [...text].forEach((character) => {
+    editor.view.dispatch(editor.state.tr.insertText(character));
+  });
+}
+
+/**
+ * The addresses an editor's links go to, as a browser reads them.
+ *
+ * @param editor - The editor.
+ * @returns Each link's address, in order.
+ */
+const linkedAddresses = (editor: Editor) =>
+  [...editor.view.dom.querySelectorAll('a')].map(
+    (link) => new URL(link.getAttribute('href') ?? '').href,
+  );
+
+/**
  * Puts the cursor inside a word of an editor's text.
  *
  * @param editor - The editor.
@@ -269,6 +295,127 @@ describe('links', () => {
       'https://adiutor.dev/x',
     ]);
     expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+  });
+
+  it.each(LINKED_CASES)(
+    'links %s as it’s typed, where the server links it',
+    (_what, written, href) => {
+      const editor = editorWith();
+
+      insertAsTyped(editor, `See ${written} first.`);
+
+      expect(linkedAddresses(editor)).toEqual([href]);
+      expect(editor.view.dom.querySelector('a')).toHaveTextContent(written);
+    },
+  );
+
+  it('writes a typed www. address as a link to it with http, as the server reads it', () => {
+    const editor = editorWith();
+
+    insertAsTyped(editor, 'See www.adiutor.dev/docs first.');
+
+    expect(writeMarkdown(editor)).toBe(
+      'See [www.adiutor.dev/docs](http://www.adiutor.dev/docs) first.',
+    );
+  });
+
+  it('reads a www. address written out as the link the server shows', () => {
+    const editor = editorWith('See www.adiutor.dev/docs first.');
+
+    expect(linkedAddresses(editor)).toEqual(['http://www.adiutor.dev/docs']);
+  });
+
+  it('links an address written out in pasted formatted text, a www. one too', () => {
+    const editor = editorWith();
+
+    pasteIn(editor, {
+      'text/plain': 'See www.adiutor.dev/docs and https://adiutor.dev/guide',
+      'text/html': '<p>See www.adiutor.dev/docs and https://adiutor.dev/guide</p>',
+    });
+
+    expect(linkedAddresses(editor)).toEqual([
+      'http://www.adiutor.dev/docs',
+      'https://adiutor.dev/guide',
+    ]);
+  });
+
+  it('takes a pasted link to a www. address without http as its text, as the server does', () => {
+    const editor = editorWith();
+
+    pasteIn(editor, {
+      'text/plain': 'the docs',
+      'text/html': '<p><a href="www.adiutor.dev/docs">the docs</a></p>',
+    });
+
+    expect(writeMarkdown(editor)).toBe('the docs');
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+  });
+
+  it('links the selection to a www. address pasted over it', () => {
+    const editor = editorWith('Read the docs first.');
+    // "the docs", after the paragraph's start and "Read ".
+    editor.commands.setTextSelection({ from: 6, to: 14 });
+
+    pasteIn(editor, { 'text/plain': 'www.adiutor.dev/docs' });
+
+    expect(writeMarkdown(editor)).toBe('Read [the docs](http://www.adiutor.dev/docs) first.');
+  });
+
+  it.each([
+    ['an address without www.', 'adiutor.dev/docs'],
+    ['an email address that starts with www.', 'www.sam@adiutor.dev'],
+  ])('doesn’t link %s as it’s typed, as the server doesn’t', (_what, written) => {
+    const editor = editorWith();
+
+    insertAsTyped(editor, `See ${written} first.`);
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.getText()).toBe(`See ${written} first.`);
+  });
+
+  it('keeps an address linkify reads as an email address as text, typed or pasted', () => {
+    // Linkify takes this for an email address, since `www.intranet` isn't a domain it knows, and
+    // gives it a `mailto:` address: no link here.
+    const written = 'www.intranet/@adiutor.dev';
+    const typed = editorWith();
+    const pasted = editorWith('Read the docs first.');
+    pasted.commands.setTextSelection({ from: 6, to: 14 });
+
+    insertAsTyped(typed, `See ${written} now.`);
+    pasteIn(pasted, {
+      'text/plain': `See ${written} now.`,
+      'text/html': `<p>See ${written} now.</p>`,
+    });
+
+    expect(typed.getText()).toBe(`See ${written} now.`);
+    expect(writeMarkdown(pasted)).toBe(`Read See ${written} now. first.`);
+    [typed, pasted].forEach((editor) => {
+      expect(editor.view.dom.querySelector('a')).toBeNull();
+    });
+  });
+
+  it('never links a selection to an address linkify reads as an email address', () => {
+    const editor = editorWith('Read the docs first.');
+    editor.commands.setTextSelection({ from: 6, to: 14 });
+
+    pasteIn(editor, { 'text/plain': 'www.intranet/@adiutor.dev' });
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(writeMarkdown(editor)).not.toContain('mailto:');
+  });
+
+  it('sets a link only to a whole address, though a typed www. address links', () => {
+    const editor = editorWith('Read the docs first.');
+    editor.commands.setTextSelection({ from: 6, to: 14 });
+
+    expect(editor.commands.setLink({ href: 'www.adiutor.dev/docs' })).toBe(false);
+    expect(editor.commands.toggleLink({ href: 'www.adiutor.dev/docs' })).toBe(false);
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.commands.setLink({ href: 'http://www.adiutor.dev/docs' })).toBe(true);
+    expect(writeMarkdown(editor)).toBe('Read [the docs](http://www.adiutor.dev/docs) first.');
+    // Taking the link away needs no address.
+    expect(editor.commands.toggleLink()).toBe(true);
+    expect(writeMarkdown(editor)).toBe('Read the docs first.');
   });
 
   it.each(UNLINKED_CASES)(
@@ -712,6 +859,17 @@ describe('links to the staff’s pages', () => {
 
     expect(editor.getText()).toBe(`Ask ${USER_PAGE} about it.`);
     expect(editor.view.dom.querySelector('a')).toBeNull();
+  });
+
+  it('never links a www. address of such a page, typed or read, on an Adiutor at www.', () => {
+    const text = 'See www.adiutor.dev/admin/users and www.adiutor.dev/requests/AD-142 now.';
+    const typed = fieldEditor('https://www.adiutor.dev');
+    const read = fieldEditor('https://www.adiutor.dev', text);
+
+    insertAsTyped(typed, text);
+
+    expect(linkedAddresses(typed)).toEqual(['http://www.adiutor.dev/requests/AD-142']);
+    expect(linkedAddresses(read)).toEqual(['http://www.adiutor.dev/requests/AD-142']);
   });
 
   it('keeps such a link in an internal note, which only the staff read', () => {
