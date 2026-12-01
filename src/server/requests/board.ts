@@ -106,9 +106,10 @@ async function pickCards(
 
 /**
  * The lanes the reader may move a card to: `statusChoices` with their
- * permissions in its company (an internal request's: their staff role's),
- * and none while the company is deactivated (its requests can only be read,
- * also by the staff, who keep their rights there).
+ * permissions in its company (an internal request's: their staff role's,
+ * never to waiting for the company), and none while the company is
+ * deactivated (its requests can only be read, also by the staff, who keep
+ * their rights there).
  *
  * @param actor - The reader.
  * @param row - The card's request, as selected.
@@ -122,7 +123,7 @@ function movesOf(actor: Actor, row: RequestListRow): RequestStatus[] {
     actor,
     row.company && { id: row.company.id, deactivatedAt: row.companyDeactivatedAt },
   );
-  return statusChoices(permissions, row.status);
+  return statusChoices(permissions, row.status, row.company ? 'company' : 'internal');
 }
 
 /**

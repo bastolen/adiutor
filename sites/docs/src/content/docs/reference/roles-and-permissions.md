@@ -149,13 +149,13 @@ Until a required account meets this, every page except the account pages sends t
 
 An internal request belongs to no company. Only the staff read it, and only their staff role counts: no membership, invitation or invite link reaches one, and to anyone at a company it doesn't exist.
 
-| Ability                  | Admin | Manager | Finance | Support |
-| ------------------------ | ----- | ------- | ------- | ------- |
-| Read an internal request | Yes   | Yes     | Yes     | Yes     |
-| Raise one and work on it | Yes   | Yes     | No      | Yes     |
-| Send it a solution       | No    | No      | No      | No      |
+| Ability                                     | Admin | Manager | Finance | Support |
+| ------------------------------------------- | ----- | ------- | ------- | ------- |
+| Read an internal request                    | Yes   | Yes     | Yes     | Yes     |
+| Raise one and work on it                    | Yes   | Yes     | No      | Yes     |
+| Send it a solution, or wait for the company | No    | No      | No      | No      |
 
-An internal request never waits for approval, because nobody could give it. See [Internal requests](/staff/internal-requests/).
+An internal request never waits for approval or for the company, because there's no company to answer it. See [Internal requests](/staff/internal-requests/).
 
 ## Signing in as a user
 

@@ -77,7 +77,8 @@ for a request that isn't needed anymore (`REQUEST_STATUSES` in `src/lib/requests
 and Cancelled are the closed statuses.
 
 - **The staff** who work on requests set any status on any request, with the status select on the
-  request's page, except Waiting for approval (see [Solutions](#solutions)). It saves when a status
+  request's page, except Waiting for approval (see [Solutions](#solutions)) and, on an internal
+  request, Waiting for the company (see [Internal requests](#internal-requests)). It saves when a status
   is picked, never while moving through the list. On the board, moving a card to another lane
   changes its status the same way, for everyone who may (see [The board](#the-board)).
 - **Company Admins and Clients** have three buttons instead: **Mark as done**, **Cancel request**
@@ -88,7 +89,9 @@ and Cancelled are the closed statuses.
   (`statusAfterReply`). No other reply changes the status: a reply to a closed request doesn't
   reopen it.
 - **Send and wait for the company:** the staff can send a reply that makes the request wait for
-  the company, on a request that's still worked on and doesn't wait already (`mayWaitWithReply`).
+  the company, on a company's request that's still worked on and doesn't wait already
+  (`mayWaitWithReply`). An internal request has no company to wait for, so it never offers it
+  ([decision 0063](decisions/0063-internal-requests-never-wait-for-a-company.md)).
   The page offers it by that rule and the service applies it too (`mayReplyWithStatus`), so it
   never reopens a closed request either. Nobody writes on a deactivated company's requests
   (`mayContribute`).
@@ -116,7 +119,8 @@ The staff can say a request is fixed without closing it, for the company to conf
 
 - **Sending one:** the reply form has a third button for the staff who work on requests, **Send
   as solution** (`mayProposeSolution`: a company's request that's still worked on and doesn't wait
-  for an approval already). An internal request never gets one, since nobody could answer it. It sends the reply and sets **Waiting for approval** (`proposed`) in one
+  for an approval already). An internal request never gets one, since nobody could answer it. It
+  sends the reply and sets **Waiting for approval** (`proposed`) in one
   change and one email (`replyToRequest` with `status: 'proposed'`). The status select never
   offers it, and `changeRequestStatus` refuses it, so a proposal always has its text.
 - **Its words:** "Waiting for approval" (the staff), "Waiting for your approval" (Admins and
@@ -876,8 +880,10 @@ Adiutor itself ([decision 0048](decisions/0048-internal-requests-have-no-company
   aren't in, also on the lists, where a company user's requests are those of their companies
   (`visibleRequests`). A staff member who is also in a company reads it as the staff, whatever
   their role there.
-- **Like a company's request for the staff:** the same numbers, types, priorities, statuses
-  (Waiting for the company and its words too), assignees, subscribers, mentions, internal notes,
+- **Like a company's request for the staff:** the same numbers, types, priorities, statuses (but
+  the two that wait for the company: Waiting for the company and Waiting for approval, which
+  `maySetStatus` refuses for an internal request, decision 0063; one that already waits keeps its
+  status until the staff move it), assignees, subscribers, mentions, internal notes,
   history and emails. Who can be mentioned or subscribed is the staff who read requests, named
   by keys made for the internal requests (`mentionKey` without a company), so a key made in a
   company stands for nobody there.
@@ -1126,7 +1132,8 @@ no Move menu.
 - **Moving cards:** each card the reader may move has a Move menu ("Move AD-142" to screen readers)
   with the lanes it may go to: `moves`, which `listBoard` gives each card (`statusChoices` with the
   reader's permissions in its company, none in a deactivated company), so the browser never gets
-  permissions. The staff who work on requests move a card to any lane but Waiting for approval; a
+  permissions. The staff who work on requests move a card to any lane but Waiting for approval
+  (and, for an internal request, Waiting for the company); a
   company's Admins and Clients move one that's still worked on to Done (not while it waits for
   their approval, which they give on the request) or Cancelled, and a closed one back to Open.
   Watchers, Finance and anyone in a deactivated company only read, and get no menu. Done and
@@ -1162,8 +1169,9 @@ no Move menu.
   is open. A drop on a lane it may go to takes the
   Move menu's path (moved at once, the same action, Done and Cancelled ask first, focus on its
   Move button); a drop on a lane it can't go to sends nothing and says why, above the lanes and
-  as a toast (`moveRefusal`: the reader only reads, Waiting for approval comes with a solution, a
-  solution is approved on the request, only the staff set that status, or not from here); a drop
+  as a toast (`moveRefusal`: the reader only reads, Waiting for approval comes with a solution, an
+  internal request has no company to wait for, a solution is approved on the request, only the
+  staff set that status, or not from here); a drop
   on its own lane, between lanes, or a drag given up leaves it where it was. The lanes' row scrolls
   sideways by itself while a card is dragged near its edges (auto-scroll).
 - **Layout:** from tablet width the columns sit side by side, at least 14rem each, in a row that

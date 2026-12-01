@@ -74,7 +74,7 @@
       "dragOver": "{state, select, allowed {Boven {lane}: laat los om {reference} daarheen te verplaatsen.} refused {Boven {lane}: {reference} kan hier niet heen.} other {Boven {lane}, waar {reference} nu staat.}}",
       "dropped": "{reference} losgelaten boven {lane}.",
       "putBack": "{reference} blijft waar het was.",
-      "refused": "{reason, select, readOnly {{reference} blijft waar het is: je kunt het alleen lezen.} proposedComesWithReply {{reference} wacht pas op goedkeuring als er een reactie als oplossing is verstuurd.} approveOnRequest {Keur de oplossing van {reference} goed of af op het verzoek zelf om het af te ronden.} staffSetsThat {Alleen {staff} kan {reference} naar die kolom verplaatsen.} other {{reference} kan vanaf hier niet naar die kolom.}}",
+      "refused": "{reason, select, readOnly {{reference} blijft waar het is: je kunt het alleen lezen.} proposedComesWithReply {{reference} wacht pas op goedkeuring als er een reactie als oplossing is verstuurd.} internalNeverWaits {{reference} is intern: er is geen bedrijf om op te wachten.} approveOnRequest {Keur de oplossing van {reference} goed of af op het verzoek zelf om het af te ronden.} staffSetsThat {Alleen {staff} kan {reference} naar die kolom verplaatsen.} other {{reference} kan vanaf hier niet naar die kolom.}}",
       "dropHere": "{status, select, done {Laat los om het als afgerond te markeren} cancelled {Laat los om het te annuleren} other {Laat los om het hierheen te verplaatsen}}"
     },
     "new": {

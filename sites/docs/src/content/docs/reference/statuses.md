@@ -33,7 +33,7 @@ A request is always in one of these, in the order a request usually moves throug
 | Open                    | Yes                                                  | Only to reopen a done or cancelled request                 | No       |
 | To do                   | Yes                                                  | No                                                         | No       |
 | In progress             | Yes                                                  | No                                                         | No       |
-| Waiting for the company | Yes                                                  | No                                                         | No       |
+| Waiting for the company | Yes, on a company's request                          | No                                                         | No       |
 | Waiting for approval    | Only by sending a reply as the solution              | No                                                         | No       |
 | Done                    | Yes                                                  | Yes, from an active status except Waiting for approval     | No       |
 | Cancelled               | Yes                                                  | Yes, from any active status, Waiting for approval included | No       |
@@ -48,7 +48,7 @@ A request is always in one of these, in the order a request usually moves throug
 
 - A reply from the company to a request that is **Waiting for your reply** moves it to In progress by itself.
 - Every other reply leaves the status alone, including a reply to a closed request: a reply never reopens one. A plain reply doesn't answer a solution either.
-- The staff can choose the status with the reply. **Send and wait for the company** sends the reply and sets Waiting for the company, on a request that's still worked on and isn't waiting for the company already. **Send as solution** sends it and sets Waiting for approval (see below). **Send reply** changes nothing.
+- The staff can choose the status with the reply. **Send and wait for the company** sends the reply and sets Waiting for the company, on a company's request that's still worked on and isn't waiting for the company already. An internal request has no company to wait for: one that already waits keeps that status until the staff move it on. **Send as solution** sends it and sets Waiting for approval (see below). **Send reply** changes nothing.
 
 ## Solutions
 
@@ -98,7 +98,7 @@ The board shows the same requests as the list, in a lane per status, with the li
 
 ## Internal requests
 
-An internal request, one that the staff raise for their own work, has the same statuses and the same words for the staff, including **Waiting for the company**, but no solutions: it never has Waiting for approval. See [Roles and permissions](/reference/roles-and-permissions/#internal-requests) for who reads and works on them.
+An internal request, one that the staff raise for their own work, has the same statuses and the same words for the staff, except the two that wait for a company: it never gets **Waiting for the company** or Waiting for approval, since it has no company to answer. One that already waits for the company keeps that status until the staff move it on. See [Roles and permissions](/reference/roles-and-permissions/#internal-requests) for who reads and works on them.
 
 ## Related
 

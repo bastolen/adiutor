@@ -46,11 +46,13 @@ describe('a refused drop', () => {
     status: 'in_progress' as const,
     moves: ['open', 'todo', 'waiting', 'done', 'cancelled'] as const,
     audience: 'staff' as const,
+    internal: false,
   };
   const clientCard = {
     status: 'proposed' as const,
     moves: ['cancelled'] as const,
     audience: 'contributor' as const,
+    internal: false,
   };
 
   it('isn’t one when the card may go there, or stays where it is', () => {
@@ -61,6 +63,9 @@ describe('a refused drop', () => {
   it('says why the card can’t go there', () => {
     expect(moveRefusal({ ...staffCard, moves: [] }, 'done')).toBe('readOnly');
     expect(moveRefusal(staffCard, 'proposed')).toBe('proposedComesWithReply');
+    expect(
+      moveRefusal({ ...staffCard, internal: true, moves: ['open', 'todo', 'done'] }, 'waiting'),
+    ).toBe('internalNeverWaits');
     expect(moveRefusal(clientCard, 'done')).toBe('approveOnRequest');
     expect(moveRefusal(clientCard, 'in_progress')).toBe('staffSetsThat');
     expect(moveRefusal({ ...staffCard, status: 'open', moves: ['todo'] }, 'waiting')).toBe(
