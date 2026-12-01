@@ -426,8 +426,9 @@ type, whoever made the change.
   as; only whole `http` and `https` addresses become links (`linkTarget`), which open in a new
   tab; and an image is a link to it, named by its description, and is never loaded. An address
   written out that starts with `www.` (in capitals or not) links by itself, as GitHub Flavored
-  Markdown reads it: `www.adiutor.dev` goes to `http://www.adiutor.dev`. A link's own address must
-  be whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev` is an email
+  Markdown reads it: `www.adiutor.dev` goes to `http://www.adiutor.dev`, though never from inside
+  a word (`wwww.adiutor.dev` and `xhttps://adiutor.dev` stay text). A link's own address must be
+  whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev` is an email
   address, which never links.
 - **No links to the staff's pages in a text the company reads.** For the staff a name is a link
   to the user's page, which a browser copies as a whole address with the user's ID in it. A link
@@ -567,16 +568,24 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   `www.adiutor.dev` links to `http://www.adiutor.dev` while it's written, as it will once it's sent.
   A link that's set (the Link dialog, `setLink`) still takes only a whole address, and whatever
   puts a link in the text, the editor takes out a link to anything else in the same step
-  (`wholeLinksOnly`). The editor reads with parsers of its own, so a few rare addresses differ
-  until the text is sent, where the server's reading counts
+  (`wholeLinksOnly`). Read from Markdown, an address links only where the server lets it start
+  (`autolinksAfter`): a `www.` (in capitals or not) at the start of a text or after a space, a
+  punctuation mark or a symbol, so never inside a word (`wwww.adiutor.dev`, `1www.adiutor.dev`),
+  and an `http://` or `https://` anywhere but after a letter from a to z
+  (`xhttps://adiutor.dev`). The editor's Markdown reader (marked) would link both anywhere, and
+  an edit saved from the editor would write the link in; the editor gives it this rule once, as a
+  reader extension of its own (`setUpReader`), not through Tiptap, which adds its reader
+  extensions again for every editor that's made. The editor reads with parsers of its own, so a
+  few rare addresses still differ until the text is sent, where the server's reading counts
   ([decision 0021](decisions/0021-markdown-for-request-text.md)): it finds a typed address with
   linkify, which knows only public top-level domains, so a `www.` address on any other
   (`www.intranet`, `www.adiutor.test`) isn't linked while it's typed (with an `@` after it,
-  linkify takes it for an email address, which stays text); its Markdown reader (marked) leaves a
-  bare `WWW.` in capitals as text, and links a `www.` that follows a letter or a `/`
-  (`wwww.adiutor.dev`, `docs.adiutor.dev/www.html`), which the server leaves as text, so an edit
-  saved from the editor keeps that link; and it never links a `www.` address with a user name
-  before its host (`www.sam:secret@adiutor.dev`), which the server does.
+  linkify takes it for an email address, which stays text); marked ends an address by rules of
+  its own, so in rare texts it links less (`[www.adiutor.dev]`, a `www.` inside an `ftp://`
+  address) or a shorter address (`www.!www.adiutor.dev`); it doesn't read a named character
+  reference, so one just before a `www.` counts as its `;` (`&eacute;www.adiutor.dev` links); and
+  it never links a `www.` address with a user name before its host (`www.sam:secret@adiutor.dev`),
+  which the server does.
 - **Pasting with formatting** (copied from the editor, or from a text where it's read) keeps the
   formatting, by the same rules: a pasted link stays one only for a whole `http` or `https`
   address, and nothing pasted loads. Mentions and images stay what they are, because their

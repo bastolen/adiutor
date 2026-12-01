@@ -123,6 +123,7 @@ export {
 } from './board';
 export type { BoardColumn, BoardColumnKey, BoardLaneState, MoveRefusal } from './board';
 export {
+  autolinksAfter,
   autolinkTarget,
   cleanMultilineText,
   isStaffPage,

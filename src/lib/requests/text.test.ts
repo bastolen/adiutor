@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  autolinksAfter,
   autolinkTarget,
   cleanMultilineText,
   isStaffPage,
@@ -277,6 +278,79 @@ describe('autolinkTarget', () => {
     '',
   ])('gives nothing for %s, which doesn’t link by itself', (address) => {
     expect(autolinkTarget(address)).toBeNull();
+  });
+});
+
+describe('autolinksAfter', () => {
+  it.each([
+    ['the start of a text', ''],
+    ['a space', 'See '],
+    ['a tab', 'See\t'],
+    ['a line break', 'See\n'],
+    ['a no-break space', 'See '],
+    ['a full stop', 'a.'],
+    ['a slash', 'docs.adiutor.dev/'],
+    ['a bracket', '('],
+    ['an asterisk', '**'],
+    ['a symbol', '$'],
+  ])('lets a www. address start after %s, as the server does', (_what, before) => {
+    expect(autolinksAfter(before, 'www.adiutor.dev')).toBe(true);
+    expect(autolinksAfter(before, 'WWW.adiutor.dev')).toBe(true);
+  });
+
+  it.each([
+    ['a letter', 'w'],
+    ['a capital', 'A'],
+    ['a digit', '1'],
+    ['a letter with an accent', 'é'],
+    ['a letter with an accent of its own', 'é'],
+    ['a digit of another script', '٣'],
+    ['an emoji', '😀'],
+  ])('keeps a www. address from starting after %s, as the server does', (_what, before) => {
+    expect(autolinksAfter(before, 'www.adiutor.dev')).toBe(false);
+    expect(autolinksAfter(before, 'wWw.adiutor.dev')).toBe(false);
+  });
+
+  it.each([
+    ['the start of a text', ''],
+    ['a space', 'See '],
+    ['a digit', '1'],
+    ['a letter with an accent', 'é'],
+    ['an emoji', '😀'],
+    ['an underscore', '_'],
+  ])('lets an address with a scheme start after %s, as the server does', (_what, before) => {
+    expect(autolinksAfter(before, 'https://adiutor.dev')).toBe(true);
+    expect(autolinksAfter(before, 'HTTP://adiutor.dev')).toBe(true);
+  });
+
+  it('keeps an address with a scheme from starting after a letter from a to z', () => {
+    expect(autolinksAfter('x', 'https://adiutor.dev')).toBe(false);
+    expect(autolinksAfter('X', 'HTTPS://adiutor.dev')).toBe(false);
+    expect(autolinksAfter('See x', 'http://adiutor.dev')).toBe(false);
+  });
+
+  it('reads a numeric character reference before a www. address as its character', () => {
+    expect(autolinksAfter('&#65;', 'www.adiutor.dev')).toBe(false);
+    expect(autolinksAfter('&#x41;', 'www.adiutor.dev')).toBe(false);
+    expect(autolinksAfter('&#38;', 'www.adiutor.dev')).toBe(true);
+    // Not a character, or a control character: the replacement character, a symbol.
+    expect(autolinksAfter('&#xD800;', 'www.adiutor.dev')).toBe(true);
+    expect(autolinksAfter('&#0;', 'www.adiutor.dev')).toBe(true);
+    expect(autolinksAfter('&#127;', 'www.adiutor.dev')).toBe(true);
+    expect(autolinksAfter('&#xFDD0;', 'www.adiutor.dev')).toBe(true);
+    expect(autolinksAfter('a&#1234567;', 'www.adiutor.dev')).toBe(true);
+    // Too long to be a reference: its `;`.
+    expect(autolinksAfter('&#12345678;', 'www.adiutor.dev')).toBe(true);
+    // A tab and a line break stay what they are.
+    expect(autolinksAfter('&#9;', 'www.adiutor.dev')).toBe(true);
+    expect(autolinksAfter('&#x10FFFD;', 'www.adiutor.dev')).toBe(false);
+    // An address with a scheme only minds the reference's `;`, as the server does.
+    expect(autolinksAfter('&#65;', 'https://adiutor.dev')).toBe(true);
+  });
+
+  it('says nothing against any other text, which isn’t an address that starts there', () => {
+    expect(autolinksAfter('w', 'ww.adiutor.dev')).toBe(true);
+    expect(autolinksAfter('x', 'ftp://adiutor.dev')).toBe(true);
   });
 });
 

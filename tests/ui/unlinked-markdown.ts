@@ -30,6 +30,12 @@ const UNLINKED_CASES: readonly UnlinkedCase[] = [
     'Write to www.sam@adiutor.dev today',
     'www.sam@adiutor.dev',
   ],
+  ['a www. address inside a word', 'See wwww.adiutor.dev today', 'wwww.adiutor.dev'],
+  [
+    'an address with a scheme after a letter',
+    'See xhttps://adiutor.dev today',
+    'xhttps://adiutor.dev',
+  ],
 ];
 
 export default UNLINKED_CASES;
