@@ -345,6 +345,18 @@
         "fromReply": "{own, select, yes {Your reply, {date}} other {Reply by {name}, {date}}}",
         "fromNote": "{own, select, yes {Your internal note, {date}} other {Internal note by {name}, {date}}}"
       }
+    },
+    "deadline": {
+      "sla": "SLA",
+      "kind": "{kind, select, response {Response} other {Resolution}}",
+      "label": "{kind, select, response {{status, select, due_soon {Response due soon} overdue {Response overdue} missed {Response missed} other {Response paused}}} other {{status, select, due_soon {Resolution due soon} overdue {Resolution overdue} missed {Resolution missed} other {Resolution paused}}}}",
+      "status": "{status, select, due_soon {Due soon} overdue {Overdue} missed {Missed} other {Paused}}",
+      "due": "Due {at}",
+      "noDue": "Not due within five years",
+      "left": "{time} left",
+      "over": "{time} over",
+      "met": "Met in {time}",
+      "ended": "No longer applies"
     }
   }
 }

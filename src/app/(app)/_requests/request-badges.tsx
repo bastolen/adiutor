@@ -1,6 +1,6 @@
 /**
- * @file The labels of a request: its status, that it was reopened, its type
- * and its priority. Every screen shows them with these components, so each
+ * @file The labels of a request: its status, that it was reopened, its type,
+ * its priority and its SLA deadlines that ask for attention. Every screen shows them with these components, so each
  * one keeps one tone and one wording wherever a request appears. Their text
  * comes from the `requests` namespace; a type's name is the staff's own.
  */
@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import Badge, { type BadgeTone } from '@/components/ui/badge';
 import type { RequestAudience, RequestPriority, RequestStatus } from '@/lib/requests';
+import type { DeadlineLabel } from '@/lib/slas';
 
 /**
  * The tone of each status: a request that waits for the company asks for
@@ -21,6 +22,17 @@ const STATUS_TONES: Record<RequestStatus, BadgeTone> = {
   proposed: 'warning',
   done: 'success',
   cancelled: 'neutral',
+};
+
+/**
+ * The tone of each deadline label: one that's due soon asks for attention, an
+ * overdue or missed one is late, and a paused one is just where it is.
+ */
+export const DEADLINE_TONES: Record<DeadlineLabel['status'], BadgeTone> = {
+  due_soon: 'warning',
+  overdue: 'danger',
+  missed: 'danger',
+  paused: 'neutral',
 };
 
 /** The tone of each priority: only a high one stands out. */
@@ -95,6 +107,27 @@ export function PriorityBadge({
   return (
     <Badge tone={PRIORITY_TONES[priority]}>
       {short ? t('priority', { priority }) : t('priorityBadge', { priority })}
+    </Badge>
+  );
+}
+
+/**
+ * One of a request's SLA deadlines that asks for attention or stands still,
+ * for everyone who reads the request (decision 0061). On its own it names the
+ * deadline ("Response overdue"); in the deadline's own row, `short` leaves
+ * that out ("Overdue").
+ *
+ * @param props - Component props.
+ * @param props.label - Which deadline, and how it stands.
+ * @param props.short - Leave the deadline's name out of the label.
+ */
+export function DeadlineBadge({ label, short = false }: { label: DeadlineLabel; short?: boolean }) {
+  const t = useTranslations('requests');
+  return (
+    <Badge tone={DEADLINE_TONES[label.status]}>
+      {short
+        ? t('deadline.status', { status: label.status })
+        : t('deadline.label', { kind: label.kind, status: label.status })}
     </Badge>
   );
 }

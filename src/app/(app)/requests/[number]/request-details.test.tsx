@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RequestDetail } from '@/server/requests';
+import type { RequestDeadlineView, RequestDetail } from '@/server/requests';
 
 import { testLocale } from '../../../../../tests/i18n/next-intl-mocks';
 import RequestDetails from './request-details';
@@ -46,6 +46,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     subscribed: false,
     createdAt: new Date('2026-11-13T09:00:00Z'),
     firstResponseAt: null,
+    deadlines: { slaName: null, deadlines: [] },
     lastActivityAt: new Date('2026-11-13T11:55:00Z'),
     company: {
       id: 'company',
@@ -419,5 +420,87 @@ describe('RequestDetails', () => {
     expect(valueOf(raisedBy)).toHaveTextContent('Casey Client');
     expect(valueOf(firstResponse)).toHaveTextContent(after);
     expect(valueOf(subscribers)).toHaveTextContent(nobody);
+  });
+});
+
+describe('the deadlines in RequestDetails', () => {
+  /** A deadline as the service gives it: a 4-hour response on all days, running. */
+  const RESPONSE: RequestDeadlineView = {
+    kind: 'response',
+    status: 'on_track',
+    dueAt: new Date('2026-11-13T13:00:00Z'),
+    remainingSeconds: null,
+    targetMinutes: 240,
+    counting: 'all_days',
+    decidedAt: null,
+  };
+
+  it('names the SLA and says when a running deadline is due, with a label once it gets close', async () => {
+    await renderDetails({
+      detail: detailOf({
+        deadlines: {
+          slaName: 'Standard',
+          deadlines: [
+            RESPONSE,
+            {
+              ...RESPONSE,
+              kind: 'resolution',
+              status: 'due_soon',
+              dueAt: new Date('2026-11-13T14:00:00Z'),
+            },
+          ],
+        },
+      }),
+    });
+
+    expect(valueOf('SLA')).toHaveTextContent('Standard');
+    expect(valueOf('Response')).toHaveTextContent('Due Nov 13, 2026, 1:00 PM');
+    expect(valueOf('Response')).not.toHaveTextContent('Due soon');
+    expect(valueOf('Resolution')).toHaveTextContent('Due soonDue Nov 13, 2026, 2:00 PM');
+  });
+
+  it('says how much counted time a paused deadline has left or is over, and how met and missed ones went', async () => {
+    await renderDetails({
+      detail: detailOf({
+        deadlines: {
+          slaName: 'Standard',
+          deadlines: [
+            { ...RESPONSE, status: 'met', dueAt: null, remainingSeconds: 2 * 3600 + 40 * 60 },
+            {
+              ...RESPONSE,
+              kind: 'resolution',
+              status: 'paused',
+              dueAt: null,
+              remainingSeconds: 90 * 60,
+            },
+          ],
+        },
+      }),
+    });
+    expect(valueOf('Response')).toHaveTextContent('Met in 1 h 20 min');
+    expect(valueOf('Resolution')).toHaveTextContent('Paused1 h 30 min left');
+  });
+
+  it('says how far over a missed or paused deadline went, and when one no longer applies', async () => {
+    await renderDetails({
+      detail: detailOf({
+        deadlines: {
+          slaName: 'Standard',
+          deadlines: [
+            { ...RESPONSE, status: 'missed', dueAt: null, remainingSeconds: -45 * 60 },
+            { ...RESPONSE, kind: 'resolution', status: 'ended', dueAt: null },
+          ],
+        },
+      }),
+    });
+    expect(valueOf('Response')).toHaveTextContent('Missed45 min over');
+    expect(valueOf('Resolution')).toHaveTextContent('No longer applies');
+  });
+
+  it('shows no SLA or deadline rows for a request without deadlines', async () => {
+    await renderDetails({ detail: detailOf() });
+
+    expect(screen.queryByText('SLA', { selector: 'dt' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Response', { selector: 'dt' })).not.toBeInTheDocument();
   });
 });

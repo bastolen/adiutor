@@ -192,7 +192,7 @@ export default async function syncDeadlines(
       targetMinutes: minutes,
       dueAt: at(worked.state === 'running' ? worked.dueAt : null),
       soonAt: at(worked.state === 'running' ? worked.soonAt : null),
-      remainingSeconds: worked.state === 'paused' ? Math.round(worked.remainingMs / 1000) : null,
+      remainingSeconds: 'remainingMs' in worked ? Math.round(worked.remainingMs / 1000) : null,
       passedAt: at('passedAt' in worked ? worked.passedAt : null),
       decidedAt: at('decidedAt' in worked ? worked.decidedAt : null),
       computedAt: new Date(now),

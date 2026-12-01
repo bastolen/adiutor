@@ -39,7 +39,7 @@ import Board from './board';
 import type { BoardCardView } from './board-card';
 import InternalLabel from './internal-label';
 import loadRequestFilters from './load-request-filters';
-import { PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
+import { DeadlineBadge, PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
 import { RequestFilterBar, viewParams } from './request-filters';
 import { PeopleAvatars, personName, type SideNames } from './request-person';
 import RequestViewToggle, {
@@ -56,6 +56,7 @@ const WORDED_STATUSES: readonly RequestStatus[] = ['waiting', 'proposed'];
  * stretched over the card, so the whole card opens the request), its
  * company when the reader sees several, and the labels that apply: the
  * priority (the staff only: the service gives no one else one), Reopened,
+ * its SLA deadlines that ask for attention or stand still (for every reader),
  * and its status in its own words when they differ from its lane's (someone
  * who is a Client of one company and a Watcher of another reads "Waiting
  * for your company" on the second's cards in "Waiting for your reply").
@@ -103,11 +104,14 @@ function CardBody({
           {card.company ? card.company.name : <InternalLabel />}
         </span>
       )}
-      {(card.priority || card.reopened || ownWords) && (
+      {(card.priority || card.reopened || ownWords || card.deadlineLabels.length > 0) && (
         <span className="flex flex-wrap items-center gap-1.5">
           {card.priority && <PriorityBadge priority={card.priority} />}
           {card.reopened && <ReopenedBadge />}
           {ownWords && <StatusBadge status={card.status} audience={card.audience} wrap />}
+          {card.deadlineLabels.map((label) => (
+            <DeadlineBadge key={label.kind} label={label} />
+          ))}
         </span>
       )}
     </div>

@@ -8,7 +8,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RequestStatus } from '../requests';
-import { deadlineStatus, type DeadlineFacts, pausedStretches, workOutDeadline } from './deadlines';
+import {
+  deadlineLabels,
+  deadlineStatus,
+  type DeadlineFacts,
+  pausedStretches,
+  workOutDeadline,
+} from './deadlines';
 import { DEFAULT_BUSINESS_HOURS } from './values';
 import type { WorkCalendar } from './work-calendar';
 
@@ -155,7 +161,7 @@ describe('deciding a deadline', () => {
         FOUR_HOURS,
         CALENDAR,
       ),
-    ).toEqual({ state: 'met', decidedAt: RAISED + HOUR });
+    ).toEqual({ state: 'met', decidedAt: RAISED + HOUR, remainingMs: 3 * HOUR });
     expect(
       workOutDeadline(
         'response',
@@ -163,7 +169,12 @@ describe('deciding a deadline', () => {
         FOUR_HOURS,
         CALENDAR,
       ),
-    ).toEqual({ state: 'missed', decidedAt: RAISED + 5 * HOUR, passedAt: RAISED + 4 * HOUR });
+    ).toEqual({
+      state: 'missed',
+      decidedAt: RAISED + 5 * HOUR,
+      passedAt: RAISED + 4 * HOUR,
+      remainingMs: -HOUR,
+    });
   });
 
   it('meets the resolution with Done in time, and keeps it after a reopening', () => {
@@ -174,6 +185,7 @@ describe('deciding a deadline', () => {
     expect(workOutDeadline('resolution', facts, FOUR_HOURS, CALENDAR)).toEqual({
       state: 'met',
       decidedAt: RAISED + 2 * HOUR,
+      remainingMs: 2 * HOUR,
     });
   });
 
@@ -239,5 +251,35 @@ describe('deadlineStatus', () => {
   it('reads every other state as itself', () => {
     expect(deadlineStatus({ state: 'paused', dueAt: null, soonAt: null }, 0)).toBe('paused');
     expect(deadlineStatus({ state: 'missed', dueAt: null, soonAt: null }, 0)).toBe('missed');
+  });
+});
+
+describe('deadlineLabels', () => {
+  it('labels the deadlines that ask for attention or are paused, the response first', () => {
+    expect(
+      deadlineLabels([
+        { kind: 'resolution', status: 'due_soon' },
+        { kind: 'response', status: 'overdue' },
+      ]),
+    ).toEqual([
+      { kind: 'response', status: 'overdue' },
+      { kind: 'resolution', status: 'due_soon' },
+    ]);
+    expect(deadlineLabels([{ kind: 'resolution', status: 'paused' }])).toEqual([
+      { kind: 'resolution', status: 'paused' },
+    ]);
+    expect(deadlineLabels([{ kind: 'response', status: 'missed' }])).toEqual([
+      { kind: 'response', status: 'missed' },
+    ]);
+  });
+
+  it('leaves out a deadline on track, met or ended', () => {
+    expect(
+      deadlineLabels([
+        { kind: 'response', status: 'met' },
+        { kind: 'resolution', status: 'on_track' },
+      ]),
+    ).toEqual([]);
+    expect(deadlineLabels([{ kind: 'resolution', status: 'ended' }])).toEqual([]);
   });
 });

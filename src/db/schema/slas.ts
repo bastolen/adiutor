@@ -181,7 +181,10 @@ export const requestDeadline = pgTable(
     dueAt: timestampTz('due_at'),
     /** When it's due soon (its last quarter starts), while it runs. */
     soonAt: timestampTz('soon_at'),
-    /** The counted time left while it stands still, in seconds; below zero once it passed. */
+    /**
+     * The counted time left while it stands still, and when it was met or
+     * missed, in seconds; below zero once it passed.
+     */
     remainingSeconds: integer('remaining_seconds'),
     /** When its time ran out, once it has (the report counts a miss in that month). */
     passedAt: timestampTz('passed_at'),

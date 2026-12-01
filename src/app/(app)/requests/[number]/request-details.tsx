@@ -2,9 +2,9 @@
  * @file The details of a request next to its conversation: its status, who
  * it's assigned to, who is subscribed to it, its type and (for the staff)
  * priority, its company, who raised it (and the staff member who raised it
- * for them) and when, when the staff first replied and when it last had
- * activity, with the controls its viewer may use. Its text comes from
- * `requests.detail`.
+ * for them) and when, when the staff first replied, its SLA and deadlines,
+ * and when it last had activity, with the controls its viewer may use. Its
+ * text comes from `requests.detail` and `requests.deadline`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -29,6 +29,11 @@ import PersonLine, {
   PersonAvatar,
   requestSideNames,
 } from '../../_requests/request-person';
+import DeadlineValue from './deadline-value';
+
+// i18n-check doesn't follow `tDeadline`, so these name the keys the deadline rows use:
+// i18n-check t('requests.deadline.sla')
+// i18n-check t('requests.deadline.kind')
 
 /** The most subscribers shown as an avatar; a block after them says how many more there are. */
 const MAX_SUBSCRIBER_AVATARS = 4;
@@ -66,7 +71,9 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * (`subscriberControls`). Readers who don't
  * get the priority see no row for it. The first response is how long the staff took to reply
  * for the first time, with the moment itself on hover; a request the staff
- * raised themselves has none to wait for.
+ * raised themselves has none to wait for. Under it are the request's SLA and
+ * how each of its deadlines stands (`DeadlineValue`), for every reader, while
+ * it has any.
  *
  * In one column next to the conversation on a wide screen, and in two
  * columns above it otherwise, in one on a phone.
@@ -92,8 +99,9 @@ export default async function RequestDetails({
   subscriberControls?: ReactNode;
   controls?: ReactNode;
 }) {
-  const [t, locale, timeZone] = await Promise.all([
+  const [t, tDeadline, locale, timeZone] = await Promise.all([
     getTranslations('requests.detail'),
+    getTranslations('requests.deadline'),
     getLocale(),
     getTimeZone(),
   ]);
@@ -223,6 +231,14 @@ export default async function RequestDetails({
             )}
           </Detail>
         )}
+        {detail.deadlines.slaName && (
+          <Detail term={tDeadline('sla')}>{detail.deadlines.slaName}</Detail>
+        )}
+        {detail.deadlines.deadlines.map((deadline) => (
+          <Detail key={deadline.kind} term={tDeadline('kind', { kind: deadline.kind })}>
+            <DeadlineValue deadline={deadline} locale={locale} timeZone={timeZone} />
+          </Detail>
+        ))}
         <Detail term={t('lastActivity')}>
           <RelativeTime date={detail.lastActivityAt} />
         </Detail>

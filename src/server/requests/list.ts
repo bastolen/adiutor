@@ -25,6 +25,7 @@ import {
   type RequestStatusFilter,
   statusesOfFilter,
 } from '@/lib/requests';
+import { type DeadlineLabel, deadlineLabels } from '@/lib/slas';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { REQUESTS_TABLE, STAFF_REQUESTS_TABLE, type StaffRequestSort } from '@/lib/tables/tables';
 import { idSchema } from '@/lib/validation';
@@ -46,6 +47,7 @@ import {
   requestScope,
   visibleRequests,
 } from './access';
+import { loadRequestDeadlines } from './deadline-view';
 import { ASSIGNED } from './participants';
 
 /** A company whose requests someone sees. */
@@ -149,6 +151,11 @@ export interface RequestListItem {
   assignees: RequestPerson[];
   /** When it was raised, replied to or changed last. */
   lastActivityAt: Date;
+  /**
+   * Its SLA deadlines that are due soon, overdue, missed or paused, for every
+   * reader (decision 0061): the labels under its title.
+   */
+  deadlineLabels: DeadlineLabel[];
   /**
    * How to address the reader about it: as the staff, as someone who takes
    * part in its company, or as a follower there. The same as on the
@@ -397,7 +404,10 @@ export const requestListColumns = {
 };
 
 /** A request as {@link requestListColumns} selects it. */
-export type RequestListRow = Omit<RequestListItem, 'assignees' | 'reopened' | 'audience'> & {
+export type RequestListRow = Omit<
+  RequestListItem,
+  'assignees' | 'reopened' | 'audience' | 'deadlineLabels'
+> & {
   /** When it was reopened, or `null`. */
   reopenedAt: Date | null;
   /** When its company was deactivated, or `null` (also for an internal request). */
@@ -406,8 +416,8 @@ export type RequestListRow = Omit<RequestListItem, 'assignees' | 'reopened' | 'a
 
 /**
  * Turns selected request rows into what a list shows: who each is assigned
- * to (with pictures), how to address the reader per company, and no priority
- * for readers who don't see priorities.
+ * to (with pictures), how to address the reader per company, the labels of
+ * its deadlines, and no priority for readers who don't see priorities.
  *
  * @param ctx - Service context.
  * @param actor - The reader.
@@ -420,14 +430,15 @@ export async function loadRequestListItems(
   rows: RequestListRow[],
 ): Promise<RequestListItem[]> {
   const { internal } = requestScope(actor);
-  const assigned = await assigneesOf(
-    ctx,
-    actor,
-    rows.map(({ id }) => id),
-  );
+  const ids = rows.map(({ id }) => id);
+  const [assigned, deadlines] = await Promise.all([
+    assigneesOf(ctx, actor, ids),
+    loadRequestDeadlines(ctx.db, ids),
+  ]);
   return rows.map(({ reopenedAt, companyDeactivatedAt, ...row }) => ({
     ...row,
     assignees: assigned.get(row.id) ?? [],
+    deadlineLabels: deadlineLabels(deadlines.get(row.id)?.deadlines ?? []),
     reopened: reopenedAt !== null,
     priority: internal ? row.priority : null,
     // Per company: someone can take part in one and only follow another.

@@ -65,6 +65,7 @@ function card(values: Partial<BoardCard> & { number: number; title: string }): B
     company: { id: 'company-1', name: 'Adiutor Tests', slug: 'adiutor-tests' },
     assignees: [],
     lastActivityAt: new Date(),
+    deadlineLabels: [],
     audience: 'contributor',
     moves: ['done', 'cancelled'],
     ...values,
@@ -204,6 +205,21 @@ describe('the board of requests', () => {
 
     const internal = within(lane('Open')).getByText('Order new laptops').closest('li');
     expect(internal).toHaveTextContent('Internal');
+  });
+
+  it('labels a card’s deadlines that ask for attention or stand still, for a company user too', async () => {
+    boardOf([
+      card({
+        number: 4,
+        title: 'Slow printer',
+        deadlineLabels: [{ kind: 'resolution', status: 'paused' }],
+      }),
+    ]);
+
+    await renderBoard();
+
+    const slow = within(lane('Open')).getByText('Slow printer').closest('li');
+    expect(slow).toHaveTextContent('Resolution paused');
   });
 
   it('shows the staff each card’s priority and who it’s assigned to', async () => {

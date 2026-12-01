@@ -3,9 +3,10 @@
  * changes: raised with its company's SLA, the staff's first reply meeting
  * the response, waiting for the company standing the clock still, Done
  * meeting the resolution, a new type without times, a company without an
- * SLA, and a request the staff raised themselves.
+ * SLA, and a request the staff raised themselves; and how every reader sees
+ * them, on the request's page and as labels in the list.
  */
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { requestDeadline } from '@/db/schema';
@@ -17,7 +18,9 @@ import {
   staffActor,
 } from '../../../tests/integration/helpers';
 import { addSla, setCompanySla } from '../slas';
+import { getRequest } from './detail';
 import updateRequestDetails from './details';
+import { listRequests } from './list';
 import raiseRequest from './raise';
 import replyToRequest from './reply';
 import changeRequestStatus from './status';
@@ -136,5 +139,40 @@ describe('a request’s deadlines', () => {
     const raised = await raiseRequest(ctx, support, { companyId: company.id, ...BUG });
 
     expect(Object.keys(await deadlinesOf(raised.id))).toEqual(['resolution']);
+  });
+});
+
+describe('how a request’s deadlines show', () => {
+  it('gives every reader its SLA and how each deadline stands, on its page', async () => {
+    const { company, client, support } = await setUp();
+    const raised = await raiseRequest(ctx, client, { companyId: company.id, ...BUG });
+    await replyToRequest(ctx, support, { request: raised.id, body: 'We’re on it.' });
+
+    const seen = await getRequest(ctx, client, raised.id);
+
+    expect(seen.deadlines.slaName).toBe('Standard');
+    expect(seen.deadlines.deadlines).toMatchObject([
+      { kind: 'response', status: 'met', targetMinutes: 240, dueAt: null },
+      { kind: 'resolution', status: 'on_track', targetMinutes: 480 },
+    ]);
+    expect(seen.deadlines.deadlines[1]?.dueAt).toBeInstanceOf(Date);
+  });
+
+  it('labels an overdue deadline in the list, for the company and the staff', async () => {
+    const { company, client, support } = await setUp();
+    const raised = await raiseRequest(ctx, client, { companyId: company.id, ...BUG });
+    const hourAgo = new Date(Date.now() - 60 * 60_000);
+    await db
+      .update(requestDeadline)
+      .set({ dueAt: hourAgo, soonAt: new Date(hourAgo.getTime() - 60_000) })
+      .where(and(eq(requestDeadline.requestId, raised.id), eq(requestDeadline.kind, 'response')));
+
+    for (const reader of [client, support]) {
+      // eslint-disable-next-line no-await-in-loop -- Two readers, one after the other.
+      const { items } = await listRequests(ctx, reader, { company: company.id });
+      expect(items.find(({ id }) => id === raised.id)?.deadlineLabels).toEqual([
+        { kind: 'response', status: 'overdue' },
+      ]);
+    }
   });
 });

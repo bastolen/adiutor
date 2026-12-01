@@ -66,10 +66,10 @@ export type WorkedOutDeadline =
   | { state: 'running'; dueAt: number | null; soonAt: number | null; passedAt: number | null }
   /** Standing still, with the counted time left (below zero once it passed). */
   | { state: 'paused'; remainingMs: number; passedAt: number | null }
-  /** Decided in time. */
-  | { state: 'met'; decidedAt: number }
-  /** Decided late, or closed after it passed. */
-  | { state: 'missed'; decidedAt: number; passedAt: number }
+  /** Decided in time, with the counted time that was left then. */
+  | { state: 'met'; decidedAt: number; remainingMs: number }
+  /** Decided late, or closed after it passed, with the counted time over then (below zero). */
+  | { state: 'missed'; decidedAt: number; passedAt: number; remainingMs: number }
   /** Decided without an outcome: cancelled, closed before the first reply, or before it applied. */
   | { state: 'ended'; decidedAt: number };
 
@@ -220,19 +220,20 @@ export function workOutDeadline(
     if (decidedAt < facts.appliesFrom) {
       return { state: 'ended', decidedAt };
     }
-    const passedAt = reach(
+    const { at: passedAt, counted } = reach(
       calendar,
       target.counting,
       runningStretches(facts.raisedAt, decidedAt, paused),
       amount,
-    ).at;
+    );
+    const remainingMs = amount - counted;
     const late = passedAt !== null && passedAt < decidedAt;
     if (late) {
-      return { state: 'missed', decidedAt, passedAt };
+      return { state: 'missed', decidedAt, passedAt, remainingMs };
     }
     // A reply meets the response; Done meets the resolution. Anything else just ends it.
     const met = kind === 'response' ? reply === decidedAt : close?.to === 'done';
-    return met ? { state: 'met', decidedAt } : { state: 'ended', decidedAt };
+    return met ? { state: 'met', decidedAt, remainingMs } : { state: 'ended', decidedAt };
   }
 
   const { now } = facts;
@@ -287,4 +288,34 @@ export function deadlineStatus(
     return 'due_soon';
   }
   return 'on_track';
+}
+
+/** The statuses a list shows a label for: the ones that ask for attention, or say why not. */
+const LABELLED_STATUSES: readonly DeadlineStatus[] = ['due_soon', 'overdue', 'missed', 'paused'];
+
+/** A label a list shows under a request's title: which deadline, and how it stands. */
+export interface DeadlineLabel {
+  /** Which deadline. */
+  kind: DeadlineKind;
+  /** How it stands. */
+  status: 'due_soon' | 'overdue' | 'missed' | 'paused';
+}
+
+/**
+ * The labels a list shows for a request's deadlines: one per deadline that's
+ * due soon, overdue, missed or paused, the response first. A deadline on
+ * track, met or ended needs none.
+ *
+ * @param deadlines - The request's deadlines and how each stands.
+ * @returns The labels, at most two.
+ */
+export function deadlineLabels(
+  deadlines: readonly { kind: DeadlineKind; status: DeadlineStatus }[],
+): DeadlineLabel[] {
+  return DEADLINE_KINDS.flatMap((kind) => {
+    const status = deadlines.find((deadline) => deadline.kind === kind)?.status;
+    return status && LABELLED_STATUSES.includes(status)
+      ? [{ kind, status: status as DeadlineLabel['status'] }]
+      : [];
+  });
 }
