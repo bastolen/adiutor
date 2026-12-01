@@ -9,7 +9,7 @@ import { render } from '@testing-library/react';
 import { Editor } from '@tiptap/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { editorExtensions, readMarkdown } from './editor-extensions';
+import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
 import { renderedAddress } from './editor-link-addresses';
 import MarkdownText from './markdown-text';
 
@@ -206,5 +206,69 @@ describe('addresses written out, the editor against the server', () => {
     expect(
       differences.filter((difference) => !KNOWN.some((known) => difference.includes(known))),
     ).toEqual([]);
+  }, 120_000);
+});
+
+/** What's typed before an address: the sentences' own, and the characters the editor writes as references. */
+const TYPED_BEFORE = [...BEFORE.filter((before) => !before.includes('&')), '<', '&', '>'];
+
+/** What's typed right after an address, with the same characters. */
+const TYPED_AFTER = [...AFTER.filter((after) => !after.includes('&')), '>', '&', '<b', '&x', '>.'];
+
+describe('addresses typed, the editor against the server once saved', () => {
+  it('link the same addresses after a few hundred generated sentences are typed and saved', () => {
+    const random = seeded(20261202);
+    /**
+     * One of a list's entries, at random.
+     *
+     * @param list - The list.
+     * @returns The entry.
+     */
+    const pick = (list: readonly string[]) => list[Math.floor(random() * list.length)] ?? '';
+    const differences: string[] = [];
+    let linked = 0;
+    for (let count = 0; count < 300; count += 1) {
+      const sentence = `${pick(TYPED_BEFORE)}${pick(STARTS)}${pick(DOMAINS)}${pick(PATHS)}${pick(TYPED_AFTER)}${pick(TAIL)} `;
+      const editor = new Editor({
+        element: document.createElement('div'),
+        extensions: editorExtensions({
+          /**
+           * Labels an image.
+           *
+           * @returns The label.
+           */
+          image: () => 'Image',
+          /**
+           * Names a task's checkbox.
+           *
+           * @returns The name.
+           */
+          task: () => 'Task',
+          code: 'Code',
+        }),
+      });
+      // One character at a time, as typing puts them in.
+      [...sentence].forEach((character) => {
+        editor.view.dispatch(editor.state.tr.insertText(character));
+      });
+      const written = writeMarkdown(editor);
+      const { container, unmount } = render(
+        <MarkdownText text={written} id="text" fallback={<p>plain</p>} />,
+      );
+      const typed = addressesIn(editor.view.dom);
+      const shown = addressesIn(container);
+      linked += typed.length > 0 ? 1 : 0;
+      unmount();
+      editor.destroy();
+      if (typed.join(' ') !== shown.join(' ')) {
+        differences.push(
+          `${JSON.stringify(sentence)}: editor ${typed.join(' ') || '-'}, saved ${JSON.stringify(written)}, server ${shown.join(' ') || '-'}`,
+        );
+      }
+    }
+
+    expect(differences).toEqual([]);
+    // Most sentences hold an address that links: the test compares links, not their absence.
+    expect(linked).toBeGreaterThan(150);
   }, 120_000);
 });
