@@ -1,13 +1,29 @@
 /**
  * @file End-to-end tests for SLAs (decision 0061): a staff Admin adds one
  * with times per request type in its dialog, edits it, archives and restores
- * it, and sets the business hours and a closed day. What they add is removed after the tests,
+ * it, and sets the business hours and a closed day; a company is given one,
+ * and a request raised there gets deadlines that its page, the list and the
+ * board show to the company and the staff. What they add is removed after the tests,
  * and the business hours go back to their default, so later specs count
  * times as they expect.
  */
-import { removeSlas, resetSlaCalendar, storeSla } from './support/db';
-import { CLIENT_WATCHER, COMPANY_SLUG, PLATFORM_ADMIN } from './support/fixtures';
-import { signIn, toasts } from './support/helpers';
+import type { Page } from '@playwright/test';
+
+import {
+  backdateRequest,
+  giveCompanySla,
+  removeSlas,
+  resetSlaCalendar,
+  storeSla,
+} from './support/db';
+import {
+  CLIENT_WATCHER,
+  COMPANY_SLUG,
+  PLATFORM_ADMIN,
+  REQUESTS_CLIENT,
+  SUPPORT_STAFF,
+} from './support/fixtures';
+import { markdownEditor, signIn, signOut, toasts } from './support/helpers';
 import { expect, test } from './support/test';
 
 /** The name of the SLA these tests add. */
@@ -16,11 +32,14 @@ const SLA = 'E2E Gold';
 /** The name of the SLA these tests give the seeded company. */
 const GIVEN = 'E2E Given';
 
+/** The name of the SLA the request with deadlines is worked out with. */
+const DEADLINES = 'E2E Deadlines';
+
 /** The closed day these tests add, far enough ahead that nothing else counts with it. */
 const CLOSED_DAY = '2031-12-25';
 
 test.afterAll(async () => {
-  await removeSlas([SLA, GIVEN]);
+  await removeSlas([SLA, GIVEN, DEADLINES]);
   await resetSlaCalendar([CLOSED_DAY]);
 });
 
@@ -160,4 +179,70 @@ test('a staff Admin gives a company an SLA, whose people then find it on its SLA
   } finally {
     await watcher.close();
   }
+});
+
+/**
+ * The value of one of the rows in a request's Details.
+ *
+ * @param page - The browser page, on a request.
+ * @param term - The row's name, e.g. "Response".
+ * @returns The row's value.
+ */
+const detail = (page: Page, term: string) =>
+  page
+    .getByRole('region', { name: 'Details' })
+    .locator('dt', { hasText: new RegExp(`^${term}$`) })
+    .locator('xpath=following-sibling::dd[1]');
+
+test('a request gets deadlines from its company’s SLA, which its page and the list show', async ({
+  page,
+}) => {
+  // Hotfix: a 30-minute response and a 4-hour resolution, counted on all days.
+  await giveCompanySla(COMPANY_SLUG, await storeSla(DEADLINES));
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto('/requests/new');
+  await page.getByRole('textbox', { name: 'Title' }).fill('The payment page is down');
+  await (await markdownEditor(page, 'Description')).fill('Nobody can pay since this morning.');
+  await page.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: /^Hotfix/ }).click();
+  await page.getByRole('button', { name: 'Raise request' }).click();
+  await expect(toasts(page)).toContainText('Request raised.');
+  const number = Number(new URL(page.url()).pathname.split('/').pop());
+  await expect(detail(page, 'SLA')).toHaveText(DEADLINES);
+  await expect(detail(page, 'Response')).toContainText('Due ');
+  await expect(detail(page, 'Resolution')).toContainText('Due ');
+
+  // Two hours later, the response is overdue, and the list says so under its title.
+  await backdateRequest(number, 120);
+  await page.goto('/requests');
+  const row = page
+    .getByRole('main')
+    .getByRole('row')
+    .filter({ hasText: `AD-${number}` });
+  await expect(row).toContainText('Response overdue');
+  await expect(row).not.toContainText('Resolution');
+  await signOut(page);
+
+  // The staff's late reply decides it: missed, by the counted time over.
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/requests/${number}`);
+  await expect(detail(page, 'Response')).toContainText('Overdue');
+  await (await markdownEditor(page, 'Your reply')).fill('We’re looking into it.');
+  await page.getByRole('button', { name: 'Send reply' }).click();
+  await expect(toasts(page)).toContainText('Reply sent.');
+  await expect(detail(page, 'Response')).toContainText(/^Missed1 h 3\d min over$/);
+  await expect(detail(page, 'Resolution')).toContainText('Due ');
+
+  // Waiting for the company stands the resolution's clock still, on the board too.
+  await page.getByRole('combobox', { name: 'Status' }).click();
+  await page.getByRole('option', { name: 'Waiting for the company' }).click();
+  await expect(toasts(page)).toContainText('Status saved.');
+  await expect(detail(page, 'Resolution')).toContainText(/^Paused.+ left$/);
+  await page.goto('/requests/board');
+  const card = page
+    .getByRole('main')
+    .getByRole('listitem')
+    .filter({ hasText: `AD-${number}` });
+  await expect(card).toContainText('Response missed');
+  await expect(card).toContainText('Resolution paused');
 });

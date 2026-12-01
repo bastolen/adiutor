@@ -258,17 +258,22 @@ export default async function seedTestDatabase(): Promise<void> {
       'the owned company',
     );
     await addPerson(COMPANY_OWNER, { companyId: ownedCompany.id, role: 'admin' });
+    const closedAt = new Date();
     const closedCompany = firstRow(
       await db
         .insert(schema.company)
         .values({
           name: CLOSED_COMPANY_NAME,
           slug: CLOSED_COMPANY_SLUG,
-          deactivatedAt: new Date(),
+          deactivatedAt: closedAt,
         })
         .returning({ id: schema.company.id }),
       'the closed company',
     );
+    // Deactivated, as setCompanyActive records it: its requests' deadlines stand still.
+    await db
+      .insert(schema.companyInactivePeriod)
+      .values({ companyId: closedCompany.id, startedAt: closedAt });
     const closedCompanyAdmin = await addPerson(CLOSED_COMPANY_ADMIN, {
       companyId: closedCompany.id,
       role: 'admin',

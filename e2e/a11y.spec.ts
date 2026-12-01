@@ -38,6 +38,7 @@ import {
   storeAuditEvent,
   storeInvitation,
   storeInviteLink,
+  storeLateDeadlines,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1088,6 +1089,31 @@ test.describe('in forced-colours mode', () => {
           await page.goto(`/companies/${COMPANY_SLUG}/sla`);
           await expect(page.getByRole('combobox', { name: 'SLA' })).toHaveText(name);
           await expect(page.getByRole('list', { name: 'Times by request type' })).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await removeSlas([name]);
+        }
+      });
+
+      test('a request’s deadlines in its details, and their labels in the list', async ({
+        page,
+      }) => {
+        const name = 'E2E SLA deadlines';
+        try {
+          const number = await storeOwnRequest({ title: 'A request with late deadlines' });
+          await storeLateDeadlines(number, await storeSla(name));
+          await page.goto(`/requests/${number}`);
+          const details = page.getByRole('region', { name: 'Details' });
+          await expect(details).toContainText('Overdue');
+          await expect(details).toContainText('Paused');
+          await expectAccessible(page);
+          await page.goto('/requests');
+          await expect(
+            page
+              .getByRole('main')
+              .getByRole('row')
+              .filter({ hasText: `AD-${number}` }),
+          ).toContainText('Response overdue');
           await expectAccessible(page);
         } finally {
           await removeSlas([name]);
