@@ -5,25 +5,43 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 
+import { focusRing } from './styles';
+
 /**
  * Props for {@link Table}.
  */
 interface TableProps {
   /** Describes the table for screen readers. */
   caption: string;
+  /**
+   * Whether it's wide enough to scroll sideways on a phone with nothing in it
+   * to focus (a report's table of numbers): its scroll area then takes focus
+   * itself, so the keyboard can scroll it, named by the caption.
+   */
+  wide?: boolean;
   /** `<thead>` and `<tbody>` content. */
   children: ReactNode;
 }
 
 /**
  * A full-width table that scrolls sideways on narrow screens instead of
- * breaking the layout. The caption names it for screen readers.
+ * breaking the layout. The caption names it for screen readers. A `wide`
+ * table's scroll area is a focusable region, so it can be scrolled with the
+ * keyboard alone.
  */
-export function Table({ caption, children }: TableProps) {
+export function Table({ caption, wide = false, children }: TableProps) {
   return (
     // `relative` keeps visually hidden text (absolutely positioned) inside the scroll area;
     // otherwise it escapes and makes the whole page scroll sideways on small screens.
-    <div className="relative overflow-x-auto">
+    <div
+      className={cn('relative overflow-x-auto', wide && cn('rounded-md', focusRing))}
+      {...(wide && {
+        role: 'region',
+        'aria-label': caption,
+        // Focusable, so the keyboard reaches a scroll area that may hold no link.
+        tabIndex: 0,
+      })}
+    >
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         {children}

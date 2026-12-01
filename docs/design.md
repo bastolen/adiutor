@@ -92,7 +92,10 @@ keyboard support.
     and priority of requests): a button that names the filter and, once one is chosen, the choice
     ("Type: Bug"), with the choices as links in a menu, "All" first. It keeps focus like the Sort
     menu does. It needs JavaScript, unlike the search and the status links.
-  - **Widths:** no table scrolls sideways. The content area stops growing at 1280px (`xl`,
+  - **Widths:** no table of records scrolls sideways. (A table of numbers, like an SLA report's,
+    may on a phone: `Table`'s `wide` makes its scroll area a focusable region named by its
+    caption, so the keyboard can scroll it when it holds no link.) The content area stops growing
+    at 1280px (`xl`,
     `max-w-5xl` in the app layout), so a table gets no more columns past that, unless its page is
     wide (`WidePage`, see "Layout" below): a wide page has its full 1200px from 1536px of screen
     (`2xl`), where what sits under the name may get a column of its own (`hidden 2xl:table-cell`,

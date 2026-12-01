@@ -25,6 +25,27 @@
       "closedDaysTitle": "Próximos días de cierre",
       "closedDay": "{date}: {name}",
       "noClosedDays": "No hay próximos días de cierre."
+    },
+    "report": {
+      "title": "Informe",
+      "description": "Cuántos plazos se cumplieron y se incumplieron este mes y los 11 meses anteriores, cada uno contado en el mes en que se cumplió o venció ({zone}).",
+      "monthsCaption": "Plazos por mes",
+      "typesTitle": "Totales por tipo de solicitud",
+      "month": "Mes",
+      "type": "Tipo",
+      "kind": "{kind, select, response {Respuesta} other {Resolución}}",
+      "met": "Cumplidos",
+      "missed": "Incumplidos",
+      "shareHeading": "Cumplidos a tiempo",
+      "count": "{count, number}",
+      "share": "{share, number, percent}",
+      "noShare": "Sin plazos",
+      "noTypes": "Ningún plazo se cumplió ni se incumplió en estos meses.",
+      "countInMonth": "{kind, select, response {{result, select, met {{count, plural, one {# plazo de respuesta cumplido en {month}: ver la solicitud} other {# plazos de respuesta cumplidos en {month}: ver las solicitudes}}} other {{count, plural, one {# plazo de respuesta incumplido en {month}: ver la solicitud} other {# plazos de respuesta incumplidos en {month}: ver las solicitudes}}}}} other {{result, select, met {{count, plural, one {# plazo de resolución cumplido en {month}: ver la solicitud} other {# plazos de resolución cumplidos en {month}: ver las solicitudes}}} other {{count, plural, one {# plazo de resolución incumplido en {month}: ver la solicitud} other {# plazos de resolución incumplidos en {month}: ver las solicitudes}}}}}}",
+      "countForType": "{kind, select, response {{result, select, met {{count, plural, one {# plazo de respuesta cumplido ({type}): ver la solicitud} other {# plazos de respuesta cumplidos ({type}): ver las solicitudes}}} other {{count, plural, one {# plazo de respuesta incumplido ({type}): ver la solicitud} other {# plazos de respuesta incumplidos ({type}): ver las solicitudes}}}}} other {{result, select, met {{count, plural, one {# plazo de resolución cumplido ({type}): ver la solicitud} other {# plazos de resolución cumplidos ({type}): ver las solicitudes}}} other {{count, plural, one {# plazo de resolución incumplido ({type}): ver la solicitud} other {# plazos de resolución incumplidos ({type}): ver las solicitudes}}}}}}",
+      "typeFilter": "Tipo",
+      "typeMenu": "Filtrar por tipo",
+      "allTypes": "Todos los tipos"
     }
   }
 }
