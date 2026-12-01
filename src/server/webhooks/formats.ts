@@ -196,6 +196,10 @@ export function excerptOf(text: string, format: 'markdown' | 'plain'): string {
 function chatLine(event: WebhookNewsEvent, locale: Locale): string {
   const t = translator(locale, 'webhooks.chat');
   const tRequests = translator(locale, 'requests');
+  // A deadline passes by itself: nobody to name.
+  if (event.type === 'deadline') {
+    return t('deadline', { deadline: event.deadline });
+  }
   const name = chatSafe(event.by.name);
   switch (event.type) {
     case 'raised':

@@ -267,6 +267,29 @@ describe('Thread', () => {
     expect(changed).toHaveTextContent(sentence);
   });
 
+  it('says a deadline was missed by itself, with its time and no one’s name', () => {
+    render(
+      <Thread
+        address={ADDRESS}
+        detail={detailOf({
+          entries: [
+            entryOf('1', {
+              kind: 'deadline',
+              author: { userId: null, name: null, side: 'staff', isViewer: false, picture: null },
+              to: 'response',
+            }),
+          ],
+        })}
+        earlierHref={null}
+      />,
+    );
+
+    const [missed] = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(missed).toHaveTextContent('The response deadline was missed.');
+    expect(missed).not.toHaveTextContent('Adiutor Tests');
+    expect(missed?.querySelector('time')).not.toBeNull();
+  });
+
   it('names the side of someone without a name or whose account is gone', () => {
     render(
       <Thread

@@ -20,6 +20,17 @@ export const DEADLINE_KINDS = ['response', 'resolution'] as const;
 export type DeadlineKind = (typeof DEADLINE_KINDS)[number];
 
 /**
+ * Whether a value is one of a request's deadlines, as a `deadline` entry
+ * stores it.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link DEADLINE_KINDS}.
+ */
+export function isDeadlineKind(value: unknown): value is DeadlineKind {
+  return (DEADLINE_KINDS as readonly unknown[]).includes(value);
+}
+
+/**
  * The states a deadline is stored in: counting, standing still, met, missed,
  * or ended without an outcome.
  */

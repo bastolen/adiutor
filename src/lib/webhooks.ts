@@ -14,10 +14,20 @@ import type { RequestEntryKind } from './requests';
  * What a webhook can be told about a request, each a choice of its own: the
  * request was raised (`raised`), someone replied (`reply`, a solution
  * included), wrote an internal note (`note`), changed its status
- * (`status`), assigned or removed a staff member (`assignee`), or changed
- * its title, type or priority (`details`).
+ * (`status`), assigned or removed a staff member (`assignee`), changed
+ * its title, type or priority (`details`), or one of its SLA deadlines
+ * passed (`deadline`, decision 0061). A webhook hears of an event only when
+ * it chose it, so one added later reaches only the webhooks that choose it.
  */
-export const WEBHOOK_EVENTS = ['raised', 'reply', 'note', 'status', 'assignee', 'details'] as const;
+export const WEBHOOK_EVENTS = [
+  'raised',
+  'reply',
+  'note',
+  'status',
+  'assignee',
+  'details',
+  'deadline',
+] as const;
 
 /** One kind of news a webhook can be told. */
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
@@ -35,6 +45,7 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   type: 'details',
   priority: 'details',
   assignee: 'assignee',
+  deadline: 'deadline',
 } as const satisfies Record<RequestEntryKind, WebhookEvent>;
 
 /** What decides whether a webhook hears of a piece of news. */

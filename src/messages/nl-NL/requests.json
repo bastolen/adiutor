@@ -147,7 +147,8 @@
       "title": "Titel gewijzigd van “{from}” naar “{to}”.",
       "type": "Type gewijzigd van {from} naar {to}.",
       "priority": "Prioriteit gewijzigd van {from} naar {to}.",
-      "assignee": "{change, select, assigned {{self, select, yes {Zichzelf aan dit verzoek toegewezen.} other {{known, select, yes {{name} aan dit verzoek toegewezen.} other {Een medewerker aan dit verzoek toegewezen.}}}}} other {{self, select, yes {Zichzelf van dit verzoek gehaald.} other {{known, select, yes {{name} van dit verzoek gehaald.} other {Een medewerker van dit verzoek gehaald.}}}}}}"
+      "assignee": "{change, select, assigned {{self, select, yes {Zichzelf aan dit verzoek toegewezen.} other {{known, select, yes {{name} aan dit verzoek toegewezen.} other {Een medewerker aan dit verzoek toegewezen.}}}}} other {{self, select, yes {Zichzelf van dit verzoek gehaald.} other {{known, select, yes {{name} van dit verzoek gehaald.} other {Een medewerker van dit verzoek gehaald.}}}}}}",
+      "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}"
     },
     "codeNote": {
       "source": "Bron: {url}",

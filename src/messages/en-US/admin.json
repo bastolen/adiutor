@@ -469,7 +469,8 @@
           "note": "Internal notes",
           "status": "Status changes",
           "assignee": "Assignees",
-          "details": "Title, type and priority"
+          "details": "Title, type and priority",
+          "deadline": "Missed deadlines"
         },
         "summary": "To {host} · {types}",
         "fields": {

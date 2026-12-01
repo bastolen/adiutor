@@ -147,8 +147,9 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
 /**
  * The kinds of entry in a request's history: a comment (a reply), an
  * internal note only the staff read (`note`), a change of its status,
- * title, type or priority, or someone assigned to it or removed from it
- * (`assignee`).
+ * title, type or priority, someone assigned to it or removed from it
+ * (`assignee`), or one of its SLA deadlines passing (`deadline`, by nobody:
+ * its value is which deadline, `DEADLINE_KINDS` in `src/lib/slas/`).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -158,6 +159,7 @@ export const REQUEST_ENTRY_KINDS = [
   'type',
   'priority',
   'assignee',
+  'deadline',
 ] as const;
 
 /** One kind of history entry. */

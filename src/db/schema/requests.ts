@@ -38,12 +38,16 @@ import {
   WRITTEN_ENTRY_KINDS,
   WRITTEN_TEXT_FORMAT,
 } from '../../lib/requests';
+import { DEADLINE_KINDS } from '../../lib/slas';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
 
 /** The kinds of entry that hold a text, as a list for a check constraint. */
 const WRITTEN_KINDS = WRITTEN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', ');
+
+/** The deadlines a `deadline` entry can name, as a list for a check constraint. */
+const DEADLINES = DEADLINE_KINDS.map((kind) => `'${kind}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -360,6 +364,18 @@ export const requestEntry = pgTable(
       'request_entry_signed_in_as_fits',
       sql`${table.signedInAsStaffId} is null or ${table.signedInAs}`,
     ),
+    /**
+     * A deadline that passed is by nobody, on the staff's side (the column
+     * needs one), and names which deadline (`DEADLINE_KINDS`).
+     */
+    check(
+      'request_entry_deadline_fits_values',
+      sql`${table.kind} <> 'deadline' or (${table.toValue} in (${sql.raw(DEADLINES)}) and ${table.fromValue} is null and ${table.authorId} is null and ${table.authorSide} = 'staff' and not ${table.signedInAs})`,
+    ),
+    /** Each deadline of a request passes once in its history, however often it's worked out again. */
+    uniqueIndex('request_entry_deadline_idx')
+      .on(table.requestId, table.toValue)
+      .where(sql`${table.kind} = 'deadline'`),
   ],
 );
 
