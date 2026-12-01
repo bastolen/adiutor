@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
+import REFERENCE_CASES from '../../../../tests/ui/references';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import {
   editorExtensions,
@@ -435,7 +436,8 @@ describe('links', () => {
 
     const reader = editor.markdown?.instance.defaults.extensions;
     expect(reader?.block).toHaveLength(3);
-    expect(reader?.inline).toHaveLength(1);
+    // The editor's own two: addresses written out and character references.
+    expect(reader?.inline).toHaveLength(2);
     readMarkdown(
       editor,
       '- [ ] Call Sam\n\n1. First\n\n| a |\n| - |\n| b |\n\nSee wwww.adiutor.dev',
@@ -611,6 +613,72 @@ describe('links', () => {
   );
 });
 
+describe('character references', () => {
+  it.each(REFERENCE_CASES)(
+    'reads a text with %s as the server shows it',
+    (_what, markdown, shown) => {
+      expect(editorWith(markdown).getText()).toBe(shown);
+    },
+  );
+
+  it.each(REFERENCE_CASES)(
+    'writes a text with %s back so the server shows the same',
+    (_what, markdown, shown) => {
+      expect(editorWith(writeMarkdown(editorWith(markdown))).getText()).toBe(shown);
+    },
+  );
+
+  it('writes a reference back as its character', () => {
+    expect(roundTrip('Caf&eacute; &copy; Adiutor')).toBe('Café © Adiutor');
+  });
+
+  it('keeps a reference in code, and in an address written out, as written', () => {
+    const text =
+      'Run `caf&eacute;` at www.adiutor.dev/a&eacute;b, https://adiutor.dev/?a=1&amp;b=2 and <https://adiutor.dev/?c=3&amp;d=4> now.';
+
+    expect(editorWith(text).getText()).toBe(
+      'Run caf&eacute; at www.adiutor.dev/a&eacute;b, https://adiutor.dev/?a=1&amp;b=2 and https://adiutor.dev/?c=3&amp;d=4 now.',
+    );
+  });
+
+  it('shows a name with an & in a mention as it is', () => {
+    const editor = editorWith('Ask [@Tom \\&amp; Jerry](mention:Tom0000000000000000000) about it.');
+
+    expect(editor.view.dom.querySelector('[data-mention]')).toHaveTextContent('@Tom &amp; Jerry');
+  });
+
+  it('reads a reference in an image’s description', () => {
+    const editor = editorWith('See ![Caf&eacute;](https://adiutor.dev/cafe.png) now.');
+
+    expect(editor.view.dom.textContent).toContain('Café (image)');
+    expect(writeMarkdown(editor)).toBe('See ![Caf&eacute;](https://adiutor.dev/cafe.png) now.');
+  });
+
+  it('reads a reference just before a www. as its character, which keeps the address from starting', () => {
+    expect(
+      editorWith('See caf&eacute;www.adiutor.dev now.').view.dom.querySelector('a'),
+    ).toBeNull();
+    expect(editorWith('See &amp;www.adiutor.dev now.').view.dom.querySelector('a')).not.toBeNull();
+  });
+
+  it('reads a reference in a mention’s name', () => {
+    const editor = editorWith('Ask [@Ren&eacute;e](mention:Ren0000000000000000000) about it.');
+
+    expect(editor.view.dom.querySelector('[data-mention]')).toHaveTextContent('@Renée');
+  });
+
+  it('reads a long text full of ampersands quickly', () => {
+    const text = 'A &amp; B &adiutor; & C &#x40; '.repeat(4000);
+    const started = performance.now();
+
+    editorWith(text);
+
+    // Two and a half seconds is far more than this takes; a reading that grew with the square of
+    // the text's length would take many seconds.
+    expect(performance.now() - started).toBeLessThan(2500);
+  });
+});
+
 describe('mentions', () => {
   /** The key of someone picked from the list. */
   const SAM = 'Sam0000000000000000000';
@@ -635,6 +703,8 @@ describe('mentions', () => {
     ['behind a character reference', `[@Sam Support](mention&#58;${SAM})`],
     ['between angle brackets', `[@Sam Support](<mention:${SAM}>)`],
     ['with a title', `[@Sam Support](mention:${SAM} "Sam")`],
+    ['after an @ written as a reference', `[&#64;Sam Support](mention:${SAM})`],
+    ['after an escaped @', `[\\@Sam Support](mention:${SAM})`],
   ])('takes no marker for a mention with its key %s, as the server', (_what, marker) => {
     const editor = editorWith(`Ask ${marker} about it.`);
 

@@ -38,6 +38,13 @@ describe('a mention in a text that’s being written', () => {
     expect(writtenMentionMarker('Sam\n Support', SAM)).toBe(`[@Sam Support](mention:${SAM})`);
   });
 
+  it('keeps an & in a name from starting a character reference', () => {
+    const marker = writtenMentionMarker('Tom &amp; Jerry', SAM);
+
+    expect(marker).toBe(`[@Tom \\&amp; Jerry](mention:${SAM})`);
+    expect(writtenMentionKeys(marker)).toEqual([SAM]);
+  });
+
   it('reads the key from a marker’s address, and nothing from any other address', () => {
     expect(writtenMentionKey(`mention:${SAM}`)).toBe(SAM);
     expect(writtenMentionKey(`mention:${SAM}0`)).toBeNull();

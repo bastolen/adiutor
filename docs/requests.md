@@ -589,10 +589,22 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (`www.intranet`, `www.adiutor.test`) isn't linked while it's typed (with an `@` after it,
   linkify takes it for an email address, which stays text); marked ends an address by rules of
   its own, so in rare texts it links less (`[www.adiutor.dev]`, a `www.` inside an `ftp://`
-  address) or a shorter address (`www.!www.adiutor.dev`); it doesn't read a named character
-  reference, so one just before a `www.` counts as its `;` (`&eacute;www.adiutor.dev` links); and
-  it never links a `www.` address with a user name before its host (`www.sam:secret@adiutor.dev`),
-  which the server does.
+  address) or a shorter address (`www.!www.adiutor.dev`); and it never links a `www.` address
+  with a user name before its host (`www.sam:secret@adiutor.dev`), which the server does.
+- **Character references in a text's words are read as the server reads them** (the reader
+  extension `characterReference`, `editor-references.ts`): every HTML named reference
+  (`&eacute;` is "é", `&copy;` "©") and numbers by micromark's rule (`&#128;` is "�", where HTML
+  reads "€"). Tiptap read only `&lt;`, `&gt;`, `&quot;`, `&amp;` and numbers, and wrote the `&`
+  of any other reference back as `&amp;`, so a save turned "café" written `caf&eacute;` into the
+  text "caf&eacute;". A reference is written back as its character. One in code or in an address
+  written out (in its address and its words) stays as written, as on the server, and one just
+  before a `www.` counts as its character (`caf&eacute;www.adiutor.dev` doesn't link). A
+  mention's name and an image's description read theirs too; the `@` of a mention's marker counts
+  only as it's typed (`[&#64;Sam](mention:…)` is no mention, on the server neither), and a name
+  with an `&` is written into a marker with a backslash before it (`writtenMentionMarker`). Left
+  to do: a reference (or a backslash) that keeps a character Markdown reads at the start of a line
+  from being read (`&num; Heading`, `1&period; item`) is written back as the character, so it's
+  that formatting after a save; the editor doesn't escape what starts a line.
 - **A link's address is read, checked and written as the server reads and renders it**
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
   links to, also after it's saved:
