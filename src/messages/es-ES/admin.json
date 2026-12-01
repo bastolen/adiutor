@@ -854,6 +854,10 @@
         "open": "Abrir la empresa"
       }
     },
+    "reports": {
+      "title": "Informes",
+      "description": "Cómo se cumplen los plazos de respuesta y de resolución de los SLA: en todas las empresas o en una."
+    },
     "logs": {
       "title": "Registro de auditoría",
       "header": {

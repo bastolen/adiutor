@@ -45,7 +45,10 @@
       "countForType": "{kind, select, response {{result, select, met {{count, plural, one {# response deadline met ({type}): show the request} other {# response deadlines met ({type}): show the requests}}} other {{count, plural, one {# response deadline missed ({type}): show the request} other {# response deadlines missed ({type}): show the requests}}}}} other {{result, select, met {{count, plural, one {# resolution deadline met ({type}): show the request} other {# resolution deadlines met ({type}): show the requests}}} other {{count, plural, one {# resolution deadline missed ({type}): show the request} other {# resolution deadlines missed ({type}): show the requests}}}}}}",
       "typeFilter": "Type",
       "typeMenu": "Filter by type",
-      "allTypes": "All types"
+      "allTypes": "All types",
+      "companyFilter": "Company",
+      "companyMenu": "Filter by company",
+      "allCompanies": "All companies"
     }
   }
 }

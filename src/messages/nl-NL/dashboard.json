@@ -38,6 +38,10 @@
         "title": "Bedrijven",
         "description": "Bekijk en beheer elk bedrijf."
       },
+      "reports": {
+        "title": "Rapporten",
+        "description": "Bekijk hoe de deadlines van de SLA’s worden gehaald, per maand en per type verzoek."
+      },
       "settings": {
         "title": "Instellingen",
         "description": "Beheer de medewerkers, talen, tijdzone, verzoektypes en webhooks."

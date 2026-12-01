@@ -38,6 +38,10 @@
         "title": "Companies",
         "description": "View and manage every company."
       },
+      "reports": {
+        "title": "Reports",
+        "description": "See how the SLAs' deadlines are met, per month and per request type."
+      },
       "settings": {
         "title": "Settings",
         "description": "Manage the staff, languages, time zone, request types and webhooks."

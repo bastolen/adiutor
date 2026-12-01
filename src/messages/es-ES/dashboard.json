@@ -38,6 +38,10 @@
         "title": "Empresas",
         "description": "Consulta y gestiona todas las empresas."
       },
+      "reports": {
+        "title": "Informes",
+        "description": "Consulta cómo se cumplen los plazos de los SLA, por mes y por tipo de solicitud."
+      },
       "settings": {
         "title": "Ajustes",
         "description": "Gestiona el personal, los idiomas, la zona horaria, los tipos de solicitud y los webhooks."

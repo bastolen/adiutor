@@ -52,6 +52,7 @@ export default function NavLinks({ sections, onNavigate = undefined }: NavLinksP
     requests: t('items.requests'),
     users: t('items.users'),
     companies: t('items.companies'),
+    reports: t('items.reports'),
     settings: t('items.settings'),
     logs: t('items.logs'),
   };

@@ -45,7 +45,10 @@
       "countForType": "{kind, select, response {{result, select, met {{count, plural, one {# reactiedeadline gehaald ({type}): toon het verzoek} other {# reactiedeadlines gehaald ({type}): toon de verzoeken}}} other {{count, plural, one {# reactiedeadline gemist ({type}): toon het verzoek} other {# reactiedeadlines gemist ({type}): toon de verzoeken}}}}} other {{result, select, met {{count, plural, one {# oplossingsdeadline gehaald ({type}): toon het verzoek} other {# oplossingsdeadlines gehaald ({type}): toon de verzoeken}}} other {{count, plural, one {# oplossingsdeadline gemist ({type}): toon het verzoek} other {# oplossingsdeadlines gemist ({type}): toon de verzoeken}}}}}}",
       "typeFilter": "Type",
       "typeMenu": "Filteren op type",
-      "allTypes": "Alle typen"
+      "allTypes": "Alle typen",
+      "companyFilter": "Bedrijf",
+      "companyMenu": "Filteren op bedrijf",
+      "allCompanies": "Alle bedrijven"
     }
   }
 }

@@ -45,7 +45,10 @@
       "countForType": "{kind, select, response {{result, select, met {{count, plural, one {# plazo de respuesta cumplido ({type}): ver la solicitud} other {# plazos de respuesta cumplidos ({type}): ver las solicitudes}}} other {{count, plural, one {# plazo de respuesta incumplido ({type}): ver la solicitud} other {# plazos de respuesta incumplidos ({type}): ver las solicitudes}}}}} other {{result, select, met {{count, plural, one {# plazo de resolución cumplido ({type}): ver la solicitud} other {# plazos de resolución cumplidos ({type}): ver las solicitudes}}} other {{count, plural, one {# plazo de resolución incumplido ({type}): ver la solicitud} other {# plazos de resolución incumplidos ({type}): ver las solicitudes}}}}}}",
       "typeFilter": "Tipo",
       "typeMenu": "Filtrar por tipo",
-      "allTypes": "Todos los tipos"
+      "allTypes": "Todos los tipos",
+      "companyFilter": "Empresa",
+      "companyMenu": "Filtrar por empresa",
+      "allCompanies": "Todas las empresas"
     }
   }
 }

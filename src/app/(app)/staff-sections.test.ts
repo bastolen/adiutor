@@ -22,10 +22,10 @@ function permissionsOf(platformRole: PlatformRole | null) {
 
 describe('staffSectionKeys', () => {
   it.each<[PlatformRole | null, string[]]>([
-    ['platform_admin', ['users', 'companies', 'settings', 'logs']],
-    ['manager', ['users', 'companies', 'logs']],
-    ['finance', ['users', 'companies']],
-    ['support', ['users', 'companies']],
+    ['platform_admin', ['users', 'companies', 'reports', 'settings', 'logs']],
+    ['manager', ['users', 'companies', 'reports', 'logs']],
+    ['finance', ['users', 'companies', 'reports']],
+    ['support', ['users', 'companies', 'reports']],
     [null, []],
   ])('gives %s the right sections', (role, expected) => {
     expect(staffSectionKeys(permissionsOf(role))).toEqual(expected);

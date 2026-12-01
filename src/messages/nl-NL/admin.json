@@ -854,6 +854,10 @@
         "open": "Het bedrijf openen"
       }
     },
+    "reports": {
+      "title": "Rapporten",
+      "description": "Hoe de reactie- en oplossingsdeadlines van de SLA’s worden gehaald: voor alle bedrijven, of voor één."
+    },
     "logs": {
       "title": "Auditlog",
       "header": {
