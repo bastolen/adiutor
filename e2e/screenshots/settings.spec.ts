@@ -4,9 +4,9 @@
  * crop of the part a page explains, at twice the screen's pixels, in light and dark, written to
  * `sites/docs/src/assets/screens/settings/<name>-<mode>.png` (`shots.ts`).
  *
- * Nothing here is saved: forms that show an example (brand colours, a request type, a storage)
- * are filled in and left. The pictures that need something saved (a mail server, a webhook) are
- * in `settings.changes.spec.ts`, which runs after every other spec.
+ * Nothing here is saved: forms that show an example (brand colours, a request type, an SLA, a
+ * storage) are filled in and left. The pictures that need something saved (a mail server, a
+ * webhook) are in `settings.changes.spec.ts`, which runs after every other spec.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -101,6 +101,38 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       },
       (current) => [current.getByRole('dialog', { name: 'Add a request type' })],
       DIALOG,
+    ),
+    shotOf(
+      'slas',
+      (current) => openTab(current, '/admin/settings/requests', 'SLAs'),
+      (current) => [card(current, 'SLAs')],
+    ),
+    shotOf(
+      // One type's times filled in, the others left empty, as an Admin would before adding it.
+      'add-sla',
+      async (current) => {
+        await openTab(current, '/admin/settings/requests', 'SLAs');
+        await card(current, 'SLAs').getByRole('button', { name: 'Add SLA' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Add an SLA' });
+        await dialog.getByRole('textbox', { name: 'Name' }).fill('Weekend cover');
+        const hotfix = dialog.getByRole('group', { name: 'Hotfix' });
+        await hotfix
+          .getByRole('group', { name: 'Response time' })
+          .getByRole('spinbutton', { name: 'Hours' })
+          .fill('1');
+        await hotfix
+          .getByRole('group', { name: 'Resolution time' })
+          .getByRole('spinbutton', { name: 'Hours' })
+          .fill('8');
+        await expect(hotfix.getByRole('combobox', { name: 'Counted on' })).toHaveText('All days');
+      },
+      (current) => [current.getByRole('dialog', { name: 'Add an SLA' })],
+      { ...DIALOG, height: 1100 },
+    ),
+    shotOf(
+      'business-hours-and-closed-days',
+      (current) => openTab(current, '/admin/settings/requests', 'Closed days'),
+      (current) => [card(current, 'Business hours'), card(current, 'Closed days')],
     ),
     shotOf(
       // The seeded storage is a folder on this computer, whose path must never show: the picture
