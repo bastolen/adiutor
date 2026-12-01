@@ -67,7 +67,11 @@
       "requestEmailsTurnOff": "Turn off",
       "requestEmailsTurnOn": "Turn on",
       "requestEmailsTurnedOff": "Emails about requests turned off.",
-      "requestEmailsTurnedOn": "Emails about requests turned on."
+      "requestEmailsTurnedOn": "Emails about requests turned on.",
+      "newRequestEmailsTitle": "Emails about new requests",
+      "newRequestEmailsDescription": "An email about each new request someone else raises, at any company or internal, so you can pick it up. Turning off emails about requests stops these too.",
+      "newRequestEmailsTurnedOff": "Emails about new requests turned off.",
+      "newRequestEmailsTurnedOn": "Emails about new requests turned on."
     },
     "preferences": {
       "title": "Preferences · Account"

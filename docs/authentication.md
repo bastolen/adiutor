@@ -502,7 +502,8 @@ or this browser's, which set it the first time; see [Time zones](i18n.md#time-zo
 reloads the page at its card, saying it's saved (`?language=saved#language`,
 `?timeZone=saved#time-zone`). Turn **Emails about requests** off or on (`#request-emails`, which
 those emails' footers link to; `setOwnRequestEmails` in `src/server/people/request-emails.ts`, see
-[Emails](requests.md#emails)).
+[Emails](requests.md#emails)), and, for the staff who work on requests, **Emails about new
+requests** (`#new-request-emails`, `setOwnNewRequestEmails`).
 
 ### Security (`/account/security`)
 

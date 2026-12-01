@@ -305,9 +305,17 @@ written and sent is in [Email](email.md), and the jobs that send them in
   one a reply brings, and done, cancelled and reopened), and being put on the request: assigned to it, mentioned in one of its texts,
   subscribed by someone else, or having it raised for them by a staff member (`raised`, with its
   description; see [Raising a request for someone](#raising-a-request-for-someone)). A new
-  request emails nobody but whoever it was raised for and the people its description mentions: it
-  shows in the list and on the dashboard. A changed title, type or priority, an
+  request is told to whoever it was raised for, the people its description mentions, the staff who
+  chose emails about new requests (`new`, with its description) and, as a confirmation, whoever
+  raised it at a company themselves (`received`; [decision 0064](decisions/0064-emails-about-new-requests.md)).
+  A changed title, type or priority, an
   edited text (unless the edit adds a mention) and being taken off a request email nobody.
+- **Emails about new requests:** a staff member whose role works on requests (`mayBeAssigned`)
+  turns them on for themselves on the account's Preferences page (`user.new_request_emails`, off
+  by default; `setOwnNewRequestEmails`). Every request someone else raises then emails them: a
+  company's, one raised for someone, and an internal one (`tellStaffOfNewRequest`). Someone who
+  isn't on the request is told only that, and only while they still choose it and their role works
+  on requests (`newsReader`); its footer links to their switch (`#new-request-emails`).
 - **Who is told** (`src/server/requests/tell-people.ts`, the one place that decides it): a reply and
   a status change go to everyone on the request, its assignees and its subscribers
   (`tellPeopleOnRequest`, from `loadPeopleOn`), except whoever did it. Being put on a request goes
@@ -355,7 +363,8 @@ written and sent is in [Email](email.md), and the jobs that send them in
   email says so, and not to forward it.
 - **Only who is still on the request is told:** when the email is sent, someone whose account is
   deactivated, who can no longer read the request, or who is no longer on it (unsubscribed,
-  unassigned) gets nothing, and their jobs are skipped. News that's no longer true is left out
+  unassigned) gets nothing, and their jobs are skipped. The one exception is a staff member told of
+  a new request (`new`), who needn't be on it, but still has to choose it and work on requests. News that's no longer true is left out
   too: an assignment that was taken back, a mention an edit removed.
 - **Turning them off:** Unsubscribe on a request's page stops that request's emails. **Emails
   about requests** on the account's Preferences page (`user.request_emails`, on by default;
@@ -608,10 +617,17 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   before a `www.` counts as its character (`caf&eacute;www.adiutor.dev` doesn't link). A
   mention's name and an image's description read theirs too; the `@` of a mention's marker counts
   only as it's typed (`[&#64;Sam](mention:…)` is no mention, on the server neither), and a name
-  with an `&` is written into a marker with a backslash before it (`writtenMentionMarker`). Left
-  to do: a reference (or a backslash) that keeps a character Markdown reads at the start of a line
-  from being read (`&num; Heading`, `1&period; item`) is written back as the character, so it's
-  that formatting after a save; the editor doesn't escape what starts a line.
+  with an `&` is written into a marker with a backslash before it (`writtenMentionMarker`).
+- **A line that starts like a block stays text when it's written** (`withLineStartsEscaped` in
+  `editor-line-starts.ts`, through the editor's paragraph): Tiptap escapes only ``\ ` * _ [ ] ~``,
+  so `\# Heading`, `&num; Heading` or a `# ` left after undoing a heading became a heading once
+  the text was saved. On the first line of a paragraph and after each line break, the editor puts
+  a backslash before a start Markdown reads as a block, after any spaces or tabs before it (`#` to
+  `######`, `-` or `+`, a number with `.` or `)`, each followed by a space or the line's end; a
+  line of only `=`, or of `-` with or without spaces between them; a table's delimiter row such as
+  `--- | ---`) and writes four spaces or a tab at a paragraph's start as a reference (`&#x20;`,
+  `&#x9;`), which isn't code. A no-break space around a text stays when it's saved. Nothing else changes: `#tag`,
+  `5-3` or `C#` stay as they are.
 - **A link's address is read, checked and written as the server reads and renders it**
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
   links to, also after it's saved:

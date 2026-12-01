@@ -25,6 +25,7 @@
  */
 import { Link, type LinkOptions } from '@tiptap/extension-link';
 import { ListItem, ListKeymap, TaskItem, TaskList } from '@tiptap/extension-list';
+import { Paragraph } from '@tiptap/extension-paragraph';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
 import { type MarkType, Slice } from '@tiptap/pm/model';
@@ -54,6 +55,7 @@ import {
 
 import { writtenLinkClasses } from '../external-link';
 import editorCodeBlock from './editor-code-block';
+import { withLineStartsEscaped } from './editor-line-starts';
 import {
   addressAsRead,
   linksBothWays,
@@ -136,6 +138,27 @@ function nestingShortcuts(
     'Mod-[': () => editor.commands.liftListItem(name),
   };
 }
+
+/**
+ * A paragraph, written as Markdown with each line's start kept as text
+ * ({@link withLineStartsEscaped}): a line that starts like a heading, a list
+ * or a rule stays the words it is once the text is saved. It's the paragraph
+ * everywhere, in lists, quotes and tables too.
+ */
+const EditorParagraph = Paragraph.extend({
+  /**
+   * Writes the paragraph as Tiptap does, its line starts kept as text.
+   *
+   * @param node - The paragraph.
+   * @param helpers - The Markdown writer's helpers.
+   * @param context - Where the paragraph stands among its neighbours.
+   * @returns The paragraph as Markdown.
+   */
+  renderMarkdown(node, helpers, context) {
+    const written = defined(this.parent, "the paragraph's writer")(node, helpers, context);
+    return withLineStartsEscaped(written);
+  },
+});
 
 /** A list item, which nests with the square brackets ({@link nestingShortcuts}). */
 const EditorListItem = ListItem.extend({
@@ -1023,14 +1046,19 @@ export function readMarkdown(editor: Editor, markdown: string) {
     .run();
 }
 
+/** The blank lines and spaces around a text, but not a no-break space, which is text. */
+const SURROUNDING_SPACE = /^[\t\n\r ]+|[\t\n\r ]+$/g;
+
 /**
- * The editor's content as Markdown.
+ * The editor's content as Markdown, without the blank lines and spaces
+ * around it. A no-break space stays (a JavaScript `trim` would take it, and
+ * `&nbsp;# x` would then be written as a heading).
  *
  * @param editor - The editor.
  * @returns The Markdown; nothing for an editor without text.
  */
 export function writeMarkdown(editor: Editor): string {
-  return editor.isEmpty ? '' : editor.getMarkdown().trim();
+  return editor.isEmpty ? '' : editor.getMarkdown().replace(SURROUNDING_SPACE, '');
 }
 
 /**
@@ -1251,6 +1279,7 @@ export function editorExtensions(
       link: false,
       listItem: false,
       listKeymap: false,
+      paragraph: false,
       underline: false,
       heading: { HTMLAttributes: { class: markdownStyles.heading } },
       bulletList: { HTMLAttributes: { class: markdownStyles.bulletList } },
@@ -1259,6 +1288,7 @@ export function editorExtensions(
       code: { HTMLAttributes: { class: markdownStyles.inlineCode } },
       horizontalRule: { HTMLAttributes: { class: markdownStyles.rule } },
     }),
+    EditorParagraph,
     editorCodeBlock(labels.code),
     EditorListItem.configure({ HTMLAttributes: { class: markdownStyles.listItem } }),
     EditorListKeymap,

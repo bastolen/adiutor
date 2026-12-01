@@ -563,6 +563,12 @@ export const auth = betterAuth({
        */
       requestEmails: { type: 'boolean', required: true, defaultValue: true, input: false },
       /**
+       * Whether a staff member who works on requests gets an email about each
+       * new request someone else raises; off until they turn it on, on their
+       * account's Preferences page (`setOwnNewRequestEmails`, decision 0064).
+       */
+      newRequestEmails: { type: 'boolean', required: true, defaultValue: false, input: false },
+      /**
        * The order the user reads a request's activity in
        * (`ACTIVITY_ORDERS`); empty for the oldest entry first. Never set
        * through Better Auth's endpoints (`setActivityView`).

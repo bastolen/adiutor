@@ -19,7 +19,10 @@ import { defineQueuedKind } from './define';
  * changed its status (`status`), or put them on the request: assigned it to
  * them (`assigned`), mentioned them in one of its texts (`mentioned`),
  * subscribed them to it (`subscribed`) or raised it for them (`raised`, for
- * a request a staff member raised for someone at the company).
+ * a request a staff member raised for someone at the company), someone else
+ * raised it (`new`, for a staff member who chose emails about new requests),
+ * or the staff received the request they raised themselves (`received`, the
+ * confirmation for someone at a company; decision 0064).
  */
 const REQUEST_UPDATE_EVENTS = [
   'reply',
@@ -29,6 +32,8 @@ const REQUEST_UPDATE_EVENTS = [
   'mentioned',
   'subscribed',
   'raised',
+  'new',
+  'received',
 ] as const;
 
 /** One kind of news about a request. */
@@ -54,8 +59,8 @@ const personNews = z.object({
   entryId: z.uuid().nullable(),
   /**
    * Who did it, where no entry says so: who wrote the mention into the
-   * description, subscribed them, or raised the request for them. `null`
-   * otherwise.
+   * description, subscribed them, raised the request for them, or raised a
+   * new request (whoever the request says raised it). `null` otherwise.
    */
   byUserId: z.uuid().nullable(),
 });
