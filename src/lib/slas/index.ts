@@ -28,3 +28,12 @@ export {
   type Weekday,
   WEEKDAYS,
 } from './values';
+export {
+  afterCounted,
+  countedBetween,
+  countedStretches,
+  localDate,
+  momentOf,
+  type Stretch,
+  type WorkCalendar,
+} from './work-calendar';
