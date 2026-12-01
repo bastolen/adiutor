@@ -419,12 +419,30 @@ describe('links', () => {
     expect(linkedAddresses(editor)).toEqual(['http://www.adiutor.dev/b']);
   });
 
-  it('gives the shared Markdown reader its rule once, however many editors are made', () => {
+  it('keeps one copy of each reader extension, however many editors are made', () => {
     const editor = editorWith('See www.adiutor.dev first.');
     editorWith('See www.adiutor.dev first.');
-    editorWith('See www.adiutor.dev first.');
+    // A field keeps its extensions and makes a new editor with them when its page is shown again.
+    [1, 2].forEach(() => {
+      editors.push(
+        new Editor({
+          element: document.createElement('div'),
+          extensions: editor.options.extensions,
+        }),
+      );
+    });
 
-    expect(editor.markdown?.instance.defaults.extensions?.inline).toHaveLength(1);
+    const reader = editor.markdown?.instance.defaults.extensions;
+    expect(reader?.block).toHaveLength(3);
+    expect(reader?.inline).toHaveLength(1);
+    readMarkdown(
+      editor,
+      '- [ ] Call Sam\n\n1. First\n\n| a |\n| - |\n| b |\n\nSee wwww.adiutor.dev',
+    );
+    expect(editor.view.dom.querySelector('ul[data-type="taskList"]')).not.toBeNull();
+    expect(editor.view.dom.querySelector('ol')).not.toBeNull();
+    expect(editor.view.dom.querySelector('table')).not.toBeNull();
+    expect(editor.view.dom.querySelector('a')).toBeNull();
   });
 
   it('links an address written out in pasted formatted text, a www. one too', () => {

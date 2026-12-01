@@ -53,6 +53,7 @@ import {
 
 import { writtenLinkClasses } from '../external-link';
 import editorCodeBlock from './editor-code-block';
+import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
@@ -691,9 +692,11 @@ function refusedAddressText(src: string, start: string): string {
  * - A `www.` in capitals (`WWW.adiutor.dev`), which marked reads as text,
  *   links as on the server.
  *
- * The rules go straight to marked, once, rather than through Tiptap's own
- * reader extensions, which it adds to the shared reader again for every
- * editor that's made.
+ * They're given once each time this file is loaded, straight to the shared
+ * reader ({@link sharedMarked}): the tokenizers that leave HTML alone would
+ * wrap marked's own again with every call, and past {@link editorMarked}'s
+ * check by name a changed reader extension takes over when the file is
+ * loaded anew in development.
  *
  * @param editor - An editor with the Markdown extension.
  */
@@ -701,7 +704,7 @@ function setUpReader(editor: Editor) {
   if (readerIsSetUp || !editor.markdown) {
     return;
   }
-  editor.markdown.instance.use({
+  sharedMarked.use({
     tokenizer: {
       /**
        * A block of HTML: never one.
@@ -1232,7 +1235,8 @@ export function editorExtensions(
     WrittenMention,
     MentionTrigger.configure({ list: mentions }),
     MarkdownPaste,
-    // GitHub Flavored Markdown, with every line break kept: as the server reads it.
-    Markdown.configure({ markedOptions: { gfm: true, breaks: true } }),
+    // GitHub Flavored Markdown, with every line break kept: as the server reads it. Read with the
+    // shared reader that takes Tiptap's reader extensions once, not again for every editor.
+    Markdown.configure({ marked: editorMarked, markedOptions: { gfm: true, breaks: true } }),
   ];
 }
