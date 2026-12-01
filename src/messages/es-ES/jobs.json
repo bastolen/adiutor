@@ -14,7 +14,8 @@
       "smtp-changed": "Avisa a los administradores del personal de que ha cambiado el servidor de correo.",
       "request-update": "Avisa a las personas de una solicitud, y a los webhooks que lo quieren, de lo que ha pasado con ella.",
       "webhook-delivery": "Vuelve a intentar un envío a un webhook cuando un intento anterior falló.",
-      "webhook-turned-off": "Avisa a los administradores del personal de que se desactivó un webhook porque seguía fallando."
+      "webhook-turned-off": "Avisa a los administradores del personal de que se desactivó un webhook porque seguía fallando.",
+      "request-deadlines": "Vuelve a calcular los plazos de SLA de las solicitudes abiertas tras un cambio en un SLA, el SLA de una empresa, el horario de atención, los días de cierre o la zona horaria predeterminada."
     },
     "summary": {
       "done": "{count, plural, one {# hecha} other {# hechas}}",

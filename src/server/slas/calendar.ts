@@ -23,6 +23,7 @@ import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation, notFoundError, parseId, ServiceError } from '../errors';
 import { orderTerms, paginate } from '../pagination';
+import { queueJob, requestDeadlinesJob } from '../queue';
 import { readSettings, writeSettings } from '../settings';
 import { assertManagesSlas, assertReadsSlaSettings } from './access';
 
@@ -111,6 +112,8 @@ export async function setBusinessHours(
     if (sameHours(before, hours)) {
       return { changed: false };
     }
+    // Every open request with an SLA follows the calendar.
+    await queueJob(tx, requestDeadlinesJob, { companyId: null, slaId: null, after: null });
     await recordEvent(
       ctx,
       {
@@ -181,6 +184,8 @@ export async function addClosedDay(
         await tx.insert(slaClosedDay).values({ day, name }).returning({ id: slaClosedDay.id }),
         'the new closed day',
       );
+      // Every open request with an SLA follows the calendar.
+      await queueJob(tx, requestDeadlinesJob, { companyId: null, slaId: null, after: null });
       await recordEvent(
         ctx,
         { action: 'sla_closed_day_added', actorUserId: actor.id, details: { day, name } },
@@ -222,6 +227,8 @@ export async function removeClosedDay(
     if (!removed) {
       throw notFoundError();
     }
+    // Every open request with an SLA follows the calendar.
+    await queueJob(tx, requestDeadlinesJob, { companyId: null, slaId: null, after: null });
     await recordEvent(
       ctx,
       { action: 'sla_closed_day_removed', actorUserId: actor.id, details: removed },

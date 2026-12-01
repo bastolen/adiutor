@@ -18,6 +18,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation, notFoundError, parseId, ServiceError } from '../errors';
+import { queueJob, requestDeadlinesJob } from '../queue';
 import { assertManagesSlas, assertReadsSlaSettings } from './access';
 
 /** What an SLA promises for one request type. */
@@ -452,6 +453,10 @@ export async function updateSla(
         .set({ name, updatedAt: sql`now()` })
         .where(eq(sla.id, id));
       await writeTimes(tx, id, changes);
+      // The open requests of the companies that have it follow new times.
+      if (changes.length > 0) {
+        await queueJob(tx, requestDeadlinesJob, { companyId: null, slaId: id, after: null });
+      }
       await recordEvent(
         ctx,
         {

@@ -91,3 +91,4 @@ export {
   uploadAttachment,
 } from './attachments';
 export { default as setVideoFrame } from './attachment-frames';
+export { default as syncDeadlines } from './deadlines';

@@ -1318,7 +1318,9 @@ export async function removeSlas(names: readonly string[]): Promise<void> {
       .select({ id: schema.sla.id })
       .from(schema.sla)
       .where(inArray(schema.sla.name, [...names]));
-    // The companies that have them lose them first: an SLA a company has can't be deleted.
+    // The companies that have them, and the requests' deadlines worked out with them, lose them
+    // first: an SLA in use can't be deleted.
+    await db.delete(schema.requestDeadline).where(inArray(schema.requestDeadline.slaId, slas));
     await db.delete(schema.companySla).where(inArray(schema.companySla.slaId, slas));
     await db.delete(schema.sla).where(inArray(schema.sla.name, [...names]));
   });

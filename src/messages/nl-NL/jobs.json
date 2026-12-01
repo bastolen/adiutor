@@ -14,7 +14,8 @@
       "smtp-changed": "Laat de beheerders van de medewerkers weten dat de mailserver is gewijzigd.",
       "request-update": "Laat de mensen bij een verzoek, en de webhooks die het willen, weten wat ermee gebeurd is.",
       "webhook-delivery": "Probeert een levering aan een webhook opnieuw, als een eerdere poging mislukte.",
-      "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken."
+      "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken.",
+      "request-deadlines": "Rekent de SLA-deadlines van open verzoeken opnieuw uit na een wijziging van een SLA, de SLA van een bedrijf, de openingstijden, de sluitingsdagen of de standaardtijdzone."
     },
     "summary": {
       "done": "{count, number} klaar",
