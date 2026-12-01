@@ -19,6 +19,7 @@ import { companyDeactivatedError, notFoundError, ServiceError } from '../errors'
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { actingUserId, signedInAsWork } from '../signed-in-as';
 import { getRequestAccess, type RequestAccess, type RequestRow } from './access';
+import syncDeadlines from './deadlines';
 
 /**
  * The moment a change is made, in the database's clock. Not `now()`, which
@@ -302,5 +303,7 @@ export async function recordStatusChange(
     'the status change',
   );
   await tx.update(request).set(statusChange(locked.status, to)).where(eq(request.id, locked.id));
+  // A status can stop or start the SLA clock, or decide a deadline.
+  await syncDeadlines(tx, locked.id);
   return entry.id;
 }

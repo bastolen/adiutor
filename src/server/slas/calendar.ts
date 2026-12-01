@@ -6,9 +6,10 @@
  */
 import { eq } from 'drizzle-orm';
 
+import type { DatabaseOrTransaction } from '@/db';
 import { slaClosedDay } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
-import { type BusinessHours, DEFAULT_BUSINESS_HOURS } from '@/lib/slas';
+import { type BusinessHours, DEFAULT_BUSINESS_HOURS, type WorkCalendar } from '@/lib/slas';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { SLA_CLOSED_DAYS_TABLE, type SlaClosedDaySort } from '@/lib/tables/tables';
 import {
@@ -228,4 +229,24 @@ export async function removeClosedDay(
     );
     return removed;
   });
+}
+
+/**
+ * The calendar SLA time is counted with, as it is now: the business hours,
+ * the default time zone and every closed day (a short list). For working
+ * out deadlines, which anyone's change may need, so it checks no one.
+ *
+ * @param db - The database, or the change's transaction.
+ * @returns The calendar.
+ */
+export async function loadWorkCalendar(db: DatabaseOrTransaction): Promise<WorkCalendar> {
+  const [settings, days] = await Promise.all([
+    readSettings(db, ['slas.business_hours', 'staff.default_time_zone']),
+    db.select({ day: slaClosedDay.day }).from(slaClosedDay),
+  ]);
+  return {
+    timeZone: settings['staff.default_time_zone'],
+    hours: settings['slas.business_hours'],
+    closedDays: new Set(days.map(({ day }) => day)),
+  };
 }

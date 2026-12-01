@@ -13,6 +13,7 @@ export {
   type ClosedDayView,
   getBusinessHours,
   listClosedDays,
+  loadWorkCalendar,
   removeClosedDay,
   setBusinessHours,
 } from './calendar';

@@ -30,6 +30,7 @@ import {
   requestToChange,
   workingPermission,
 } from './change';
+import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
 import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
@@ -128,6 +129,10 @@ export default async function replyToRequest(
         .update(request)
         .set({ lastActivityAt: CHANGE_MOMENT })
         .where(eq(request.id, locked.id));
+      // The staff's first reply decides the response deadline.
+      if (side === 'staff') {
+        await syncDeadlines(tx, locked.id);
+      }
       await tellPeopleOnRequest(tx, told, [{ event: 'reply', entryId: reply.id }], mentioned);
       await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, [
         { event: 'reply', entryId: reply.id },
