@@ -412,7 +412,8 @@ change members' roles and remove them; staff Admins do the same for the staff in
   the change has committed and without the device or IP address (they'd be whoever made the
   change). Nobody is emailed about a change they made to themselves in a company (stepping down,
   leaving), or about a role they already had. Staff role changes send `staff_role_granted`,
-  `staff_role_changed` or `staff_role_removed`, also without the device or IP address.
+  `staff_role_changed` or `staff_role_removed`, also without the device or IP address, and
+  likewise never to a staff Admin who stepped down or left the staff themselves (`setStaffRole`).
 - **Limit on role changes:** each person may change roles 30 times an hour, company and staff
   roles together, making someone staff included (`assertRoleChangeLimit` in
   `src/server/rate-limit.ts`, counted before the change's transaction). Past it, the change is

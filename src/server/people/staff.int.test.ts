@@ -366,6 +366,24 @@ describe('granting staff access', () => {
       code: 'not_found',
     });
   });
+
+  it('emails nobody about their own change, stepping down or leaving, but records it', async () => {
+    // Other active Admins, so neither change hits the last-Admin rule.
+    const stepsDown = await staffActor(db, 'platform_admin');
+    const leaves = await staffActor(db, 'platform_admin');
+
+    await changeStaffRole(ctx, stepsDown, { userId: stepsDown.id, role: 'support' });
+    await removeFromStaff(ctx, leaves, leaves.id);
+    expect(await platformRoleOf(stepsDown.id)).toBe('support');
+    expect(await platformRoleOf(leaves.id)).toBeNull();
+
+    await sendQueuedEmails(ctx);
+    expect(sent).toEqual([]);
+    const steppedDown = await auditEvents(db, { targetUserId: stepsDown.id, fields: ['action'] });
+    expect(steppedDown.map(({ action }) => action)).toEqual(['role_changed']);
+    const left = await auditEvents(db, { targetUserId: leaves.id, fields: ['action'] });
+    expect(left.map(({ action }) => action)).toEqual(['member_removed']);
+  });
 });
 
 describe('the limit on staff role changes', () => {

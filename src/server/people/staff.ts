@@ -299,7 +299,8 @@ const STAFF_NOTICES = {
  * longer manage are revoked, and taking them off the staff also revokes the
  * open staff invitations addressed to them (`revokeInvitationsTo`), so they
  * can't come back through one, perhaps with a higher role. The person gets a
- * security email once the change has committed. A role change (making
+ * security email once the change has committed, unless they made it themselves
+ * (stepping down or leaving the staff), as with company roles. A role change (making
  * someone staff included, not a removal) counts against the actor's limit
  * (`assertRoleChangeLimit`) before the transaction starts.
  *
@@ -434,7 +435,10 @@ async function setStaffRole(
   });
 
   if (change) {
-    await queueSecurityNotice(ctx.db, id, STAFF_NOTICES[change.kind], { role: newRole });
+    // Nobody is told about their own change (they made it): its email says an administrator did.
+    if (id !== actor.id) {
+      await queueSecurityNotice(ctx.db, id, STAFF_NOTICES[change.kind], { role: newRole });
+    }
     // The other staff Admins hear about a new one (not the actor, who made the change).
     if (change.becameAdmin) {
       await notifyStaffAdminAdded(ctx, { newAdminId: id, how: 'role', byUserId: actor.id });
