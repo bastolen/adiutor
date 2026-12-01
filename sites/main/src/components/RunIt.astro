@@ -1,24 +1,36 @@
 ---
 /**
- * @file "Run it on your own server": the guide's Docker Compose steps with the release's image,
- * what comes after, what's needed besides, and the way to the deploy guide.
+ * @file "Run it on your own server": the one-line install, then the two commands that start
+ * Adiutor with Docker Compose, what comes after, what's needed besides, and the way to the deploy
+ * guide.
  */
 import { DOCKER_IMAGE } from '@adiutor-sites/shared/version';
 
 import Button from './Button.astro';
 
 /**
- * The guide's Compose file (Self-hosting › Docker), which names the image the commands start:
- * this release's (`DOCKER_IMAGE`), as the site is built from its tag.
+ * The guide's Compose file (Self-hosting › Docker), which the install script writes: it names
+ * this release's image (`DOCKER_IMAGE`), as the site is built from its tag.
  */
 const composeFileUrl = 'https://docs.adiutor.dev/self-hosting/docker/#run-it-with-docker-compose';
 
 /**
- * The commands, the guide's "Start it" without its pull step: Compose pulls an image that's missing
- * by itself, and a pinned tag is missing on a first install. The migration runs in the `app`
- * service, so it gets the same settings as the app.
+ * The install script on GitHub, to read before running it: on the `production` branch, which
+ * follows releases, the very file the first command runs (decision 0062).
  */
-const commands = ['docker compose run --rm app pnpm db:migrate', 'docker compose up -d'].join('\n');
+const scriptUrl = 'https://github.com/bastolen/adiutor/blob/production/install.sh';
+
+/**
+ * The commands: the install script, which asks for the address and where PostgreSQL runs and
+ * writes `compose.yaml` and `.env`, then the guide's "Start it" without its pull step. Compose pulls an image that's
+ * missing by itself, and a pinned tag is missing on a first install. The migration runs in the
+ * `app` service, so it gets the same settings as the app.
+ */
+const commands = [
+  'curl -fsSL https://raw.githubusercontent.com/bastolen/adiutor/production/install.sh | sh',
+  'docker compose run --rm app pnpm db:migrate',
+  'docker compose up -d',
+];
 
 /** What a server needs besides what the Compose file brings (PostgreSQL, the jobs, a volume). */
 const needs = [
@@ -30,20 +42,23 @@ const needs = [
 
 <div>
   <p class="mb-4 text-muted-foreground">
-    The guide’s <a href={composeFileUrl}>Compose file</a> runs
-    <code class="font-mono text-[0.9375em] text-foreground">{DOCKER_IMAGE}</code> with PostgreSQL 18
-    and the background jobs. Save it in a folder of its own, with your settings in
-    <code class="font-mono text-[0.9375em] text-foreground">.env</code> next to it, then:
+    Run these in an empty folder of its own, such as
+    <code class="font-mono text-[0.9375em] text-foreground">/srv/adiutor</code>. The first line asks
+    for your address and whether PostgreSQL 18 runs in Docker or is your own, then writes the
+    guide’s <a href={composeFileUrl}>Compose file</a>, which runs
+    <code class="font-mono text-[0.9375em] text-foreground">{DOCKER_IMAGE}</code> with the
+    background jobs, and a <code class="font-mono text-[0.9375em] text-foreground">.env</code> with
+    fresh secrets. The other two create the tables and start Adiutor.
   </p>
-  <pre
-    class="overflow-x-auto rounded-xl border border-border bg-surface px-6 py-5 font-mono text-sm/[1.625rem]"
-    tabindex="0"
-    role="region"
-    aria-label="Commands to start Adiutor with Docker Compose"
-  ><code>{commands}</code></pre>
+  {/*
+   * Long lines wrap, so the whole install line shows at any width, and each command's own lines
+   * hang under its first: a block per command, so a copy still has one line each.
+   */}
+  <pre class="rounded-xl border border-border bg-surface px-6 py-5 font-mono text-sm/[1.625rem] whitespace-pre-wrap wrap-anywhere"><code>{commands.map((command) => <span class="block pl-[2ch] -indent-[2ch]">{command}</span>)}</code></pre>
   <p class="mt-4 text-muted-foreground">
-    Then put a reverse proxy with HTTPS in front and finish the first-run setup, as the deploy guide
-    explains.
+    <a href={scriptUrl}>Read the script</a> first if you like: it writes those two files and nothing
+    else. Then put a reverse proxy with HTTPS in front and finish the first-run setup, as the deploy
+    guide explains.
   </p>
   <h3 class="mt-8 text-lg font-semibold tracking-[-0.01em]">What you need</h3>
   <ul class="mt-3 grid list-disc gap-2 pl-5 text-muted-foreground marker:text-primary">
