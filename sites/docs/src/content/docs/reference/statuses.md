@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-This page is for everyone who works with requests, at a company or on the staff. It lists the seven statuses and what each means, who may set which one, what a reply does to the status, how solutions work, and how the lists and the board use statuses. [Concepts and glossary](/concepts/#statuses) has the short version.
+This page is for everyone who works with requests, at a company or on the staff. It lists the seven statuses and what each means, who may set which one, what a reply does to the status, how solutions work, how statuses pause SLA deadlines, and how the lists and the board use statuses. [Concepts and glossary](/concepts/#statuses) has the short version.
 
 ## The seven statuses
 
@@ -65,6 +65,22 @@ When the staff think a request is solved, they send their reply as the solution,
 - **Company Admins and Clients** press **Reopen** on a done or cancelled request. It becomes Open, shows **Reopened**, and the people on the request are told.
 - **The staff** reopen a request by giving it any status that isn't closed. It shows **Reopened** as well.
 - A reply to a closed request never reopens it, and the texts of a closed request can't be edited.
+
+## Statuses and deadlines
+
+When the request's company has an SLA with times for its type, the request has a deadline for each time its type has there, **Response** and **Resolution**; one the staff raised themselves has only the resolution, and an internal request has none (see [Deadlines](/using/following-a-request/#deadlines)). The status decides whether their clock runs:
+
+| Status                                        | The deadlines                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Open, To do, In progress                      | Run.                                                                                                                                  |
+| Waiting for the company, Waiting for approval | Are paused: the request's **Details** show **Paused** with the time left or over, and the clock runs again once the request moves on. |
+| Done                                          | The first close decides the resolution: met in time, missed if late.                                                                  |
+| Cancelled                                     | The first close ends the resolution without an outcome ("No longer applies"), unless it had passed already: then it's missed.         |
+
+- **The response** is decided by the staff's first reply, whatever button sends it, not by a status. An internal note isn't a reply. Closing a request before that reply ends the response without an outcome, or misses it if it had passed.
+- **Reopening** brings no deadline back: the first close decided it for good.
+- **A deactivated company.** While a company is deactivated, its requests' deadlines are paused too, whatever their status.
+- **Overdue** means a running deadline has passed. A paused deadline doesn't count, even once it's over its time: the staff's **Deadline** filter and the dashboard's **Overdue** tile leave it out.
 
 ## Filters on the lists
 
