@@ -120,8 +120,12 @@ every company; `src/server/jobs/queued/request-deadlines.ts`), which works the o
 deadlines out again 50 at a time, each in a transaction of its own with its row locked, and queues
 itself for the rest. A change made while a sweep of the same requests (or of every company's) is
 queued and hasn't started queues none: that sweep reads it when it starts. Each deadline is worked
-out on the database's clock, the one its request's history is timed with. A decided deadline stays as it was decided; an undecided one goes when the request no longer
-has a time for it (its company lost its SLA, or its type has none).
+out on the database's clock, the one its request's history is timed with. A decided deadline
+stays as it was decided. An undecided one goes when the request no longer has a time for it (its
+company lost its SLA, or its type has none), unless it has passed already: then it's decided as
+missed at that moment, with the counted time it was over (`retireUndecided`), so no change hides a
+miss from the reports, and the `missed-deadlines` job notes it if it hadn't. Decided, it stays
+so, with the type and the time it was missed under, even if the request later gets times again.
 
 **Who sees them:** everyone who reads the request, the company's people too (`getRequest` gives
 them as `deadlines`, `src/server/requests/deadline-view.ts`; how each stands is read when the page

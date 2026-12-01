@@ -34,7 +34,9 @@ How it works is in [SLAs](../slas.md). The choices behind it:
 ## Consequences
 
 - The times are data: a change applies to the open requests too, unlike a type's starting
-  priority. Decided outcomes stay as they were.
+  priority. Decided outcomes stay as they were, and a deadline that passed stays missed when its
+  request loses its SLA time (a new type without times, or its company without an SLA), so no
+  change hides a miss.
 - Counting in a zone with working days, business hours and daylight saving time is our own code
   (`src/lib/slas/`), on `Intl`, until TypeScript has types for `Temporal`.
 - A request's deadlines are stored (`request_deadline`) as a cache of its history, worked out
