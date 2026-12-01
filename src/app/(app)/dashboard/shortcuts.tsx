@@ -1,10 +1,10 @@
 /**
  * @file The shortcuts on the dashboard: a tile for Requests, which everyone
  * gets (`requests-section.ts`), one for the requests assigned to the staff
- * who work on them, then one for each staff section the user may see
- * (`staff-sections.ts`).
+ * who work on them, one for the overdue requests for the staff, then one for
+ * each staff section the user may see (`staff-sections.ts`).
  */
-import { ArrowRight, UserRound } from 'lucide-react';
+import { AlarmClock, ArrowRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -21,8 +21,25 @@ import { type StaffSectionKey, staffSections } from '../staff-sections';
  */
 const ASSIGNED_TILE = { key: 'assigned', href: '/requests?assignee=me', icon: UserRound } as const;
 
-/** A tile's section: Requests, the requests assigned to the viewer, or a staff section. */
-type ShortcutKey = typeof REQUESTS_SECTION.key | typeof ASSIGNED_TILE.key | StaffSectionKey;
+/**
+ * The tile of the requests with an overdue SLA deadline (decision 0061): the
+ * Requests list with its deadline filter on "Overdue".
+ */
+const OVERDUE_TILE = {
+  key: 'overdue',
+  href: '/requests?deadline=overdue',
+  icon: AlarmClock,
+} as const;
+
+/**
+ * A tile's section: Requests, the requests assigned to the viewer, the overdue
+ * requests, or a staff section.
+ */
+type ShortcutKey =
+  | typeof REQUESTS_SECTION.key
+  | typeof ASSIGNED_TILE.key
+  | typeof OVERDUE_TILE.key
+  | StaffSectionKey;
 
 /**
  * Props for {@link Shortcuts}.
@@ -36,6 +53,12 @@ interface ShortcutsProps {
    * everyone else, who get no tile for it.
    */
   assigned?: number | null;
+  /**
+   * How many requests still worked on have an overdue SLA deadline, for the
+   * staff (`countOverdueRequests`); `null` or left out for everyone else, who
+   * get no tile for it.
+   */
+  overdue?: number | null;
 }
 
 /**
@@ -45,7 +68,7 @@ interface ShortcutsProps {
  * single Requests tile of a company user. Its text comes from the `dashboard`
  * namespace.
  */
-export default function Shortcuts({ sections, assigned = null }: ShortcutsProps) {
+export default function Shortcuts({ sections, assigned = null, overdue = null }: ShortcutsProps) {
   const t = useTranslations('dashboard');
   const text: Record<ShortcutKey, { title: string; description: string }> = {
     requests: {
@@ -55,6 +78,10 @@ export default function Shortcuts({ sections, assigned = null }: ShortcutsProps)
     assigned: {
       title: t('shortcuts.assigned.title'),
       description: t('shortcuts.assigned.description', { count: assigned ?? 0 }),
+    },
+    overdue: {
+      title: t('shortcuts.overdue.title'),
+      description: t('shortcuts.overdue.description', { count: overdue ?? 0 }),
     },
     users: { title: t('shortcuts.users.title'), description: t('shortcuts.users.description') },
     companies: {
@@ -73,6 +100,7 @@ export default function Shortcuts({ sections, assigned = null }: ShortcutsProps)
       {[
         REQUESTS_SECTION,
         ...(assigned === null ? [] : [ASSIGNED_TILE]),
+        ...(overdue === null ? [] : [OVERDUE_TILE]),
         ...staffSections(sections),
       ].map(({ key, href, icon }) => (
         <li key={href}>

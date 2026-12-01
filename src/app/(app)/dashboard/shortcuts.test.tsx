@@ -1,6 +1,7 @@
 /**
  * @file Tests for the shortcuts on the dashboard: a tile for Requests, one
- * for the requests assigned to the staff who work on them, then one for each
+ * for the requests assigned to the staff who work on them, one for the overdue
+ * requests for the staff, then one for each
  * of the user's staff sections, named by its title and followed by its
  * description (which sections each role gets is tested in
  * `staff-sections.test.ts`).
@@ -60,6 +61,28 @@ describe('Shortcuts', () => {
     render(<Shortcuts sections={[]} assigned={assigned} />);
 
     expect(screen.getByRole('link', { name: /^Assigned to you/ })).toHaveTextContent(description);
+  });
+
+  it('shows the staff how many requests are overdue, linking to them, after Assigned to you', () => {
+    render(<Shortcuts sections={['users']} assigned={3} overdue={2} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/requests',
+      '/requests?assignee=me',
+      '/requests?deadline=overdue',
+      '/admin/users',
+    ]);
+    expect(screen.getByRole('link', { name: /^Overdue/ })).toHaveTextContent(
+      '2 requests have a deadline that has passed.',
+    );
+  });
+
+  it('says so when nothing is overdue', () => {
+    render(<Shortcuts sections={[]} overdue={0} />);
+
+    expect(screen.getByRole('link', { name: /^Overdue/ })).toHaveTextContent(
+      'No requests are overdue.',
+    );
   });
 
   it('leaves out the sections the user may not see', () => {

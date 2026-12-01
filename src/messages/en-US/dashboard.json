@@ -26,6 +26,10 @@
         "title": "Assigned to you",
         "description": "{count, plural, =0 {Nothing is assigned to you right now.} one {# active request is assigned to you.} other {# active requests are assigned to you.}}"
       },
+      "overdue": {
+        "title": "Overdue",
+        "description": "{count, plural, =0 {No requests are overdue.} one {# request has a deadline that has passed.} other {# requests have a deadline that has passed.}}"
+      },
       "users": {
         "title": "Users",
         "description": "Staff and the people of each company."
