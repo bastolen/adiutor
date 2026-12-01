@@ -3,8 +3,9 @@
  * changes: raised with its company's SLA, the staff's first reply meeting
  * the response, waiting for the company standing the clock still, Done
  * meeting the resolution, a new type without times, a company without an
- * SLA, and a request the staff raised themselves; and how every reader sees
- * them, on the request's page and as labels in the list.
+ * SLA, and a request the staff raised themselves; how every reader sees
+ * them, on the request's page and as labels in the list; and the staff's sort
+ * by the next deadline, their Overdue filter and the count of overdue requests.
  */
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +21,7 @@ import {
 import { addSla, setCompanySla } from '../slas';
 import { getRequest } from './detail';
 import updateRequestDetails from './details';
-import { listRequests } from './list';
+import { countOverdueRequests, listRequests } from './list';
 import raiseRequest from './raise';
 import replyToRequest from './reply';
 import changeRequestStatus from './status';
@@ -174,5 +175,71 @@ describe('how a request’s deadlines show', () => {
         { kind: 'response', status: 'overdue' },
       ]);
     }
+  });
+});
+
+describe('the staff’s views of deadlines', () => {
+  it('sort by the next deadline, filter by overdue ones and count them; a company user gets none of it', async () => {
+    const { company, client, support } = await setUp();
+    /**
+     * Raises one of the company's requests.
+     *
+     * @param title - Its title.
+     * @param type - Its type.
+     * @returns The request.
+     */
+    const raise = (title: string, type = 'bug') =>
+      raiseRequest(ctx, client, { companyId: company.id, ...BUG, title, type });
+    const soon = await raise('Due in an hour');
+    const late = await raise('An hour late');
+    const none = await raise('No deadlines', 'support');
+    /**
+     * Moves a request's response deadline.
+     *
+     * @param id - The request.
+     * @param minutes - When it's due, from now.
+     * @returns When it's moved.
+     */
+    const dueIn = (id: string, minutes: number) =>
+      db
+        .update(requestDeadline)
+        .set({ dueAt: new Date(Date.now() + minutes * 60_000) })
+        .where(and(eq(requestDeadline.requestId, id), eq(requestDeadline.kind, 'response')));
+    await dueIn(soon.id, 60);
+    const before = await countOverdueRequests(ctx, support);
+    await dueIn(late.id, -60);
+
+    /**
+     * The titles of the company's requests as a reader lists them.
+     *
+     * @param reader - Who reads them.
+     * @param options - The sort, direction and filter.
+     * @returns The titles, in order.
+     */
+    const titles = async (reader: typeof support, options: Parameters<typeof listRequests>[2]) =>
+      (await listRequests(ctx, reader, { company: company.id, ...options })).items.map(
+        ({ title }) => title,
+      );
+    expect(await titles(support, { sort: 'due', dir: 'asc' })).toEqual([
+      'An hour late',
+      'Due in an hour',
+      'No deadlines',
+    ]);
+    expect(await titles(support, { sort: 'due', dir: 'desc' })).toEqual([
+      'Due in an hour',
+      'An hour late',
+      'No deadlines',
+    ]);
+    expect(await titles(support, { deadline: 'overdue' })).toEqual(['An hour late']);
+    expect(await countOverdueRequests(ctx, support)).toBe(before + 1);
+
+    // For someone at the company: the latest activity first, and everything.
+    expect(await titles(client, { sort: 'due', deadline: 'overdue' })).toEqual([
+      'No deadlines',
+      'An hour late',
+      'Due in an hour',
+    ]);
+    expect(await countOverdueRequests(ctx, client)).toBe(0);
+    expect(none.id).toBeTruthy();
   });
 });

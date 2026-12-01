@@ -174,6 +174,7 @@ import {
   changeRequestStatus,
   changeSubscribers,
   countAssignedRequests,
+  countOverdueRequests,
   editReply,
   editRequestDescription,
   findRequest,
@@ -1141,6 +1142,7 @@ function listOperations(): Operation[] {
       (w) => listMentionable(ctx, w.actor, { company: w.other.id }),
     ],
     ['count own assigned requests', (w) => countAssignedRequests(ctx, w.actor)],
+    ['count overdue requests', (w) => countOverdueRequests(ctx, w.actor)],
     ['subscribe to request (own)', (w) => subscribe(ctx, w.actor, { request: w.requests.own })],
     ['subscribe to request (other)', (w) => subscribe(ctx, w.actor, { request: w.requests.other })],
     [
@@ -1253,6 +1255,7 @@ const READS: ReadonlySet<string> = new Set([
   'list who can be mentioned in a new request (own)',
   'list who can be mentioned in a new request (other)',
   'count own assigned requests',
+  'count overdue requests',
   'list who can be subscribed to a request (own)',
   'list who can be subscribed to a request (other)',
 ]);
@@ -1579,6 +1582,8 @@ const EXPECTED: Record<string, string> = {
   'list who can be mentioned in a new request (other)': 'NNNAFAA',
   // Everyone counts what's assigned to them (the dashboard): nothing, for whoever can't be.
   'count own assigned requests': 'AAAAAAA',
+  // Everyone may ask; anyone but the staff gets 0.
+  'count overdue requests': 'AAAAAAA',
   // Everyone who reads a request follows it if they like, also who can't reply to it.
   'subscribe to request (own)': 'AAAAAAA',
   'subscribe to request (other)': 'NNNAAAA',

@@ -158,6 +158,7 @@ export default async function RequestList({
     type: filters.type,
     priority: filters.priority,
     assignee: filters.assignee,
+    deadline: filters.deadline,
     ...requested,
   });
 

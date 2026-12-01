@@ -7,9 +7,17 @@
  */
 import { and, count, eq, ilike, inArray, isNull, like, not, or, type SQL, sql } from 'drizzle-orm';
 
-import { company, request, requestParticipant, requestType, user } from '@/db/schema';
+import {
+  company,
+  request,
+  requestDeadline,
+  requestParticipant,
+  requestType,
+  user,
+} from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import {
+  ACTIVE_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
   INTERNAL_CHOICE,
   isRequestPriority,
@@ -25,7 +33,7 @@ import {
   type RequestStatusFilter,
   statusesOfFilter,
 } from '@/lib/requests';
-import { type DeadlineLabel, deadlineLabels } from '@/lib/slas';
+import { type DeadlineLabel, deadlineLabels, isDeadlineFilter } from '@/lib/slas';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { REQUESTS_TABLE, STAFF_REQUESTS_TABLE, type StaffRequestSort } from '@/lib/tables/tables';
 import { idSchema } from '@/lib/validation';
@@ -125,6 +133,11 @@ export interface ListRequestsOptions extends Partial<TableState<StaffRequestSort
    * everyone else, and when it's none of these.
    */
   assignee?: string;
+  /**
+   * The requests with an overdue SLA deadline (`overdue`), for the staff;
+   * ignored for everyone else, and when it's anything else.
+   */
+  deadline?: string;
 }
 
 /** A request in a list. */
@@ -170,6 +183,12 @@ const PRIORITY_RANK = sql`case ${request.priority} ${sql.join(
   sql` `,
 )} end`;
 
+/** When a request's next SLA deadline is due: the soonest of those that run; `null` without one. */
+const NEXT_DUE = sql`(select min(${requestDeadline.dueAt}) from ${requestDeadline} where ${requestDeadline.requestId} = ${request.id} and ${requestDeadline.state} = 'running')`;
+
+/** Whether a request has an SLA deadline that's overdue: running, and past due. */
+const OVERDUE = sql`exists (select 1 from ${requestDeadline} where ${requestDeadline.requestId} = ${request.id} and ${requestDeadline.state} = 'running' and ${requestDeadline.dueAt} <= now())`;
+
 /**
  * The ORDER BY terms of a request list, and of a lane of the board, which
  * keeps the list's sort.
@@ -183,6 +202,12 @@ export function requestListOrder(state: TableState<StaffRequestSort>): SQL[] {
       return orderTerms(state.dir, request.createdAt, request.id);
     case 'priority':
       return orderTerms(state.dir, PRIORITY_RANK, request.id);
+    case 'due':
+      // A request without a running deadline comes last, whichever way.
+      return [
+        state.dir === 'asc' ? sql`${NEXT_DUE} asc nulls last` : sql`${NEXT_DUE} desc nulls last`,
+        ...orderTerms(state.dir, request.id),
+      ];
     default:
       return orderTerms(state.dir, request.lastActivityAt, request.id);
   }
@@ -206,7 +231,7 @@ export function requestTableState(
     ? resolveTableState(STAFF_REQUESTS_TABLE, table)
     : resolveTableState(REQUESTS_TABLE, {
         ...table,
-        sort: table.sort === 'priority' ? undefined : table.sort,
+        sort: table.sort === 'priority' || table.sort === 'due' ? undefined : table.sort,
       });
 }
 
@@ -314,6 +339,8 @@ export interface RequestListFilters {
   priority?: string;
   /** `me`, a staff member's user ID or `none`, for the staff; ignored otherwise. */
   assignee?: string;
+  /** `overdue` (`DEADLINE_FILTERS`), for the staff; ignored otherwise. */
+  deadline?: string;
 }
 
 /**
@@ -326,8 +353,8 @@ export interface RequestListFilters {
  * Across companies, the requests of a deactivated company are left out when
  * every status asked for is still worked on (they're in the other lists and
  * in the company's own); an internal request has no company to be
- * deactivated, so it stays. Priority and assignee only narrow the list for
- * readers with `requests:view-internal`.
+ * deactivated, so it stays. Priority, assignee and deadline only narrow the
+ * list for readers with `requests:view-internal`.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -342,7 +369,15 @@ export async function requestListCondition(
   filters: RequestListFilters,
 ): Promise<SQL | undefined> {
   const scope = requestScope(actor);
-  const { search = '', statuses, company: companyRef, type, priority, assignee } = filters;
+  const {
+    search = '',
+    statuses,
+    company: companyRef,
+    type,
+    priority,
+    assignee,
+    deadline,
+  } = filters;
   const conditions: (SQL | undefined)[] = [visibleRequests(scope)];
   if (companyRef === INTERNAL_CHOICE) {
     // Only the staff read internal requests: for anyone else they're like a company they can't see.
@@ -377,6 +412,9 @@ export async function requestListCondition(
   }
   if (scope.internal && assignee) {
     conditions.push(assignedTo(assignee, actor));
+  }
+  if (scope.internal && isDeadlineFilter(deadline)) {
+    conditions.push(OVERDUE);
   }
   const term = search.trim();
   if (term) {
@@ -461,7 +499,8 @@ export async function loadRequestListItems(
  * on them. They're in the other lists and in the company's own.
  *
  * Readers who don't see priorities get none, and can't filter or sort by
- * them: asking for it changes nothing. Only the staff filter by assignee;
+ * them: asking for it changes nothing. Only the staff filter by assignee and
+ * by an overdue deadline, and sort by the next deadline (decision 0061);
  * everyone sees who each request is assigned to, as on its page.
  *
  * @param ctx - Service context.
@@ -476,7 +515,17 @@ export async function listRequests(
   actor: Actor,
   options: ListRequestsOptions = {},
 ): Promise<Paged<RequestListItem>> {
-  const { search, status, only, company: companyRef, type, priority, assignee, ...table } = options;
+  const {
+    search,
+    status,
+    only,
+    company: companyRef,
+    type,
+    priority,
+    assignee,
+    deadline,
+    ...table
+  } = options;
   const state = requestTableState(actor, table);
   const filter: RequestStatusFilter = isRequestStatusFilter(status)
     ? status
@@ -488,6 +537,7 @@ export async function listRequests(
     type,
     priority,
     assignee,
+    deadline,
   });
   const order = requestListOrder(state);
 
@@ -529,4 +579,31 @@ export async function getRequestSettings(
 ): Promise<{ prefix: string; staffName: string }> {
   const [prefix, staffName] = await Promise.all([getRequestPrefix(ctx.db), getStaffName(ctx.db)]);
   return { prefix, staffName };
+}
+
+/**
+ * Counts the requests still worked on that have an overdue SLA deadline
+ * (decision 0061), of those the reader may see, for the staff's Overdue tile.
+ * A deactivated company's deadlines stand still, so its requests never count.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @returns How many; 0 for anyone who doesn't see internal details (company users).
+ */
+export async function countOverdueRequests(ctx: ServiceContext, actor: Actor): Promise<number> {
+  if (!requestScope(actor).internal) {
+    return 0;
+  }
+  const where = await requestListCondition(ctx, actor, {
+    statuses: ACTIVE_REQUEST_STATUSES,
+    deadline: 'overdue',
+  });
+  return firstRow(
+    await ctx.db
+      .select({ total: count() })
+      .from(request)
+      .leftJoin(company, eq(request.companyId, company.id))
+      .where(where),
+    'the overdue request count',
+  ).total;
 }

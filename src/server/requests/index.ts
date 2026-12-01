@@ -17,7 +17,12 @@
  */
 export type { RequestPerson } from './access';
 export { setActivityView } from './activity-view';
-export { getRequestSettings, listRequestCompanies, listRequests } from './list';
+export {
+  countOverdueRequests,
+  getRequestSettings,
+  listRequestCompanies,
+  listRequests,
+} from './list';
 export { listBoard } from './board';
 export type { BoardCard, BoardLane, ListBoardOptions } from './board';
 export type { ListRequestsOptions, RequestCompany, RequestListItem } from './list';

@@ -155,9 +155,9 @@ export async function listBoard(
   actor: Actor,
   options: ListBoardOptions = {},
 ): Promise<{ lanes: BoardLane[]; size: number }> {
-  const { search, company: companyRef, type, priority, assignee, ...table } = options;
+  const { search, company: companyRef, type, priority, assignee, deadline, ...table } = options;
   const state = requestTableState(actor, table);
-  const filters = { search, company: companyRef, type, priority, assignee };
+  const filters = { search, company: companyRef, type, priority, assignee, deadline };
   const [whereOpen, whereClosed] = await Promise.all([
     requestListCondition(ctx, actor, { ...filters, statuses: ACTIVE_REQUEST_STATUSES }),
     requestListCondition(ctx, actor, { ...filters, statuses: CLOSED_REQUEST_STATUSES }),

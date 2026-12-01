@@ -9,6 +9,8 @@
  * the services and client components can all import it.
  */
 export {
+  type DeadlineFilter,
+  DEADLINE_FILTERS,
   DEADLINE_KINDS,
   type DeadlineFacts,
   type DeadlineLabel,
@@ -20,6 +22,7 @@ export {
   type DeadlineStatus,
   type DeadlineTarget,
   DUE_SOON_SHARE,
+  isDeadlineFilter,
   isDeadlineKind,
   PAUSING_STATUSES,
   pausedStretches,
