@@ -319,10 +319,112 @@ describe('links', () => {
     );
   });
 
-  it('reads a www. address written out as the link the server shows', () => {
-    const editor = editorWith('See www.adiutor.dev/docs first.');
+  it.each(LINKED_CASES)(
+    'reads %s written out as the link the server shows',
+    (_what, written, href) => {
+      const editor = editorWith(`See ${written} first.`);
 
-    expect(linkedAddresses(editor)).toEqual(['http://www.adiutor.dev/docs']);
+      expect(linkedAddresses(editor)).toEqual([href]);
+      expect(editor.view.dom.querySelector('a')).toHaveTextContent(written);
+    },
+  );
+
+  it('writes a WWW. address read from Markdown as a link to it with http, as the server reads it', () => {
+    const editor = editorWith('See WWW.Adiutor.dev/Docs first.');
+
+    expect(writeMarkdown(editor)).toBe(
+      'See [WWW.Adiutor.dev/Docs](http://WWW.Adiutor.dev/Docs) first.',
+    );
+  });
+
+  it.each([
+    ['a www. address inside a word', 'wwww.adiutor.dev/docs'],
+    ['a www. address after a digit', '1www.adiutor.dev/docs'],
+    ['a www. address after a letter with an accent', 'éwww.adiutor.dev/docs'],
+    ['a WWW. address inside a word', 'aWWW.adiutor.dev/docs'],
+    ['an address with a scheme after a letter', 'xhttps://adiutor.dev/docs'],
+  ])('reads %s as text and writes it back as it was, as the server shows it', (_what, written) => {
+    const editor = editorWith(`See ${written} first.`);
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(writeMarkdown(editor)).toBe(`See ${written} first.`);
+  });
+
+  it('reads a www. address after a letter written as a character reference as text', () => {
+    const editor = editorWith('See &#65;www.adiutor.dev/docs first.');
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.getText()).toBe('See Awww.adiutor.dev/docs first.');
+  });
+
+  it('links a www. later in the same word, where the server links it', () => {
+    const editor = editorWith(
+      'See wwww.www.adiutor.dev/a, xhttps://www.adiutor.dev/b and docs.adiutor.dev/www.adiutor.dev/c',
+    );
+
+    expect(linkedAddresses(editor)).toEqual([
+      'http://www.adiutor.dev/a',
+      'http://www.adiutor.dev/b',
+      'http://www.adiutor.dev/c',
+    ]);
+  });
+
+  it('links an address after a punctuation mark, a symbol or a digit, where the server links it', () => {
+    const editor = editorWith(
+      '(www.adiutor.dev/a) "www.adiutor.dev/b" $www.adiutor.dev/c 1https://adiutor.dev/d',
+    );
+
+    expect(linkedAddresses(editor)).toEqual([
+      'http://www.adiutor.dev/a',
+      'http://www.adiutor.dev/b',
+      'http://www.adiutor.dev/c',
+      'https://adiutor.dev/d',
+    ]);
+  });
+
+  it('links a WWW. address after a colon or an @, as the server does', () => {
+    const editor = editorWith(
+      'Note: WWW.adiutor.dev/a, a:WWW.adiutor.dev/b and a @ WWW.adiutor.dev/c',
+    );
+
+    expect(linkedAddresses(editor)).toEqual([
+      'http://www.adiutor.dev/a',
+      'http://www.adiutor.dev/b',
+      'http://www.adiutor.dev/c',
+    ]);
+  });
+
+  it('reads underscores in an address inside a word as the server does, not as emphasis', () => {
+    const editor = editorWith('See xhttps://adiutor.dev/a_b_c and awww.adiutor.dev/d_e_f first.');
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.view.dom.querySelector('em')).toBeNull();
+    expect(editor.getText()).toBe(
+      'See xhttps://adiutor.dev/a_b_c and awww.adiutor.dev/d_e_f first.',
+    );
+  });
+
+  it('keeps a WWW. address in a link’s own text part of that link', () => {
+    const editor = editorWith('[see WWW.adiutor.dev](https://adiutor.dev/docs)');
+
+    expect(linkedAddresses(editor)).toEqual(['https://adiutor.dev/docs']);
+    expect(writeMarkdown(editor)).toBe('[see WWW.adiutor.dev](https://adiutor.dev/docs)');
+  });
+
+  it('reads pasted plain text by the same rule', () => {
+    const editor = editorWith();
+
+    pasteIn(editor, { 'text/plain': 'See wwww.adiutor.dev/a and WWW.adiutor.dev/b' });
+
+    expect(linkedAddresses(editor)).toEqual(['http://www.adiutor.dev/b']);
+  });
+
+  it('gives the shared Markdown reader its rule once, however many editors are made', () => {
+    const editor = editorWith('See www.adiutor.dev first.');
+    editorWith('See www.adiutor.dev first.');
+    editorWith('See www.adiutor.dev first.');
+
+    expect(editor.markdown?.instance.defaults.extensions?.inline).toHaveLength(1);
   });
 
   it('links an address written out in pasted formatted text, a www. one too', () => {

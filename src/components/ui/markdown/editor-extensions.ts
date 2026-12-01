@@ -8,7 +8,9 @@
  *   company reads never one of the staff's pages: such a link is its text.
  *   An address typed or pasted links by itself as GitHub Flavored Markdown
  *   links it where the text is read: one that starts with `www.` goes to
- *   `http://` and the address (`autolinkTarget`).
+ *   `http://` and the address (`autolinkTarget`). Read from Markdown, it
+ *   links only where the server lets it start, so never inside a word
+ *   (`autolinksAfter`).
  * - An image is kept as it was written and shown by its description; it's
  *   never loaded.
  * - A mention is the marker of someone picked from the list at "@": a link
@@ -39,6 +41,7 @@ import { exitSuggestion, Suggestion } from '@tiptap/suggestion';
 
 import { defined } from '@/lib/defined';
 import {
+  autolinksAfter,
   autolinkTarget,
   isMentionKey,
   isStaffPage,
@@ -597,18 +600,105 @@ const MentionTrigger = Extension.create<{ list: MentionList | null }>({
   },
 });
 
-/** Whether the Markdown reader was told to leave HTML alone (once is enough: all editors share it). */
-let htmlIsOff = false;
+/** Whether the Markdown reader was given the editor's rules (once is enough: all editors share it). */
+let readerIsSetUp = false;
+
+/** The start of an address the Markdown reader links by itself: `www.` or `http://` and `https://`. */
+const WRITTEN_ADDRESS_START = /^(?:www\.|https?:\/\/)/i;
 
 /**
- * Stops the editor's Markdown reader from reading HTML, so a tag stays the
- * text it was typed as. Left on, it would turn `<b>` into bold and drop a
- * tag it doesn't know together with everything in it.
+ * A `www.` in capitals (any of its letters) that marked links once it's
+ * written in small letters: one with a letter, a digit or a `-` after it.
+ */
+const CAPITAL_WWW_ADDRESS = /^(?!www\.)[wW]{3}\.[A-Za-z0-9-]/;
+
+/** Where an address written out ends at the latest: marked reads one up to a space or a `<`. */
+const ADDRESS_END = /[\s<]/;
+
+/**
+ * The word an address written out is read from: the text up to the next
+ * space or `<`, where marked ends an address anyway.
+ *
+ * @param src - The text from the address on.
+ * @returns The word.
+ */
+function addressWord(src: string): string {
+  const end = src.search(ADDRESS_END);
+  return end === -1 ? src : src.slice(0, end);
+}
+
+/**
+ * Where a run of text is cut so that an address after it can be read (the
+ * first group): before the next `www.`, which marked's own text reads past in
+ * capitals, and before a `:` or an `@`, which it also reads past unless an
+ * address with a scheme or an email address starts there. The search ends
+ * at the first of these, or at a character that always ends marked's text
+ * (a mark of formatting, an escape, a link, code or a line break), so it
+ * never looks further than the run goes.
+ */
+const NEXT_RUN_CUT = /([wW][wW][wW]\.|[:@])|[\\<![`*~_\n]/;
+
+/**
+ * Where marked could next read something of its own after an address that
+ * may not start where it's written: the start of another address, a space,
+ * or a character it reads itself (a mark of formatting, an escape, a link or
+ * code).
+ */
+const NEXT_READ_POINT = /[wW][wW][wW]\.|[hH][tT][tT][pP][sS]?:\/\/|[\s\\<![`*~_]/;
+
+/** The marks of emphasis and strikethrough, which marked reads by the character before them. */
+const EMPHASIS_MARKS: ReadonlySet<string> = new Set(['*', '_', '~']);
+
+/**
+ * The text an address that may not start where it's written is read as: up
+ * to where marked could next read something of its own ({@link
+ * NEXT_READ_POINT}), so a `www.` later in the same word is weighed again
+ * (`xhttps://www.adiutor.dev` links its `www.`, as on the server), and one
+ * read of a long word is all it takes. Marked reads a mark of emphasis by the
+ * character before it, which it knows only from text it read itself, so the
+ * character before one is left to it (`xhttps://adiutor.dev/a_b_c` stays
+ * free of emphasis).
+ *
+ * @param src - The text from the address on.
+ * @param start - How the address starts: `www.` or its scheme.
+ * @returns The text to read as text.
+ */
+function refusedAddressText(src: string, start: string): string {
+  const next = NEXT_READ_POINT.exec(src.slice(start.length));
+  if (next === null) {
+    return src;
+  }
+  const end = start.length + next.index;
+  return EMPHASIS_MARKS.has(next[0]) && end > start.length
+    ? src.slice(0, end - 1)
+    : src.slice(0, end);
+}
+
+/**
+ * Gives the editor's Markdown reader (marked, shared by every editor) the
+ * rules that keep it in step with how the server reads a text:
+ *
+ * - It never reads HTML, so a tag stays the text it was typed as. Left on, it
+ *   would turn `<b>` into bold and drop a tag it doesn't know together with
+ *   everything in it.
+ * - An address written out links only where it may start on the server
+ *   (`autolinksAfter`): marked links a `www.` or an `http://` wherever it
+ *   finds one, so `wwww.adiutor.dev` and `xhttps://adiutor.dev` would become
+ *   links the server never makes, and an edit saved from the editor would
+ *   write them in (`w[www.adiutor.dev](http://www.adiutor.dev)`). Such an
+ *   address is read as text instead, up to where a `www.` later in the same
+ *   word may still link as on the server (`xhttps://www.adiutor.dev`).
+ * - A `www.` in capitals (`WWW.adiutor.dev`), which marked reads as text,
+ *   links as on the server.
+ *
+ * The rules go straight to marked, once, rather than through Tiptap's own
+ * reader extensions, which it adds to the shared reader again for every
+ * editor that's made.
  *
  * @param editor - An editor with the Markdown extension.
  */
-function turnHtmlOff(editor: Editor) {
-  if (htmlIsOff || !editor.markdown) {
+function setUpReader(editor: Editor) {
+  if (readerIsSetUp || !editor.markdown) {
     return;
   }
   editor.markdown.instance.use({
@@ -626,8 +716,69 @@ function turnHtmlOff(editor: Editor) {
        */
       tag: () => undefined,
     },
+    extensions: [
+      {
+        name: 'addressWrittenOut',
+        level: 'inline',
+        /**
+         * Where a run of text is to end so that an address may be read after
+         * it ({@link NEXT_RUN_CUT}).
+         *
+         * @param src - The text after the run's first character.
+         * @returns Where to end the run, or -1 when it may go on.
+         */
+        start: (src) => {
+          const next = NEXT_RUN_CUT.exec(src);
+          return next?.[1] === undefined ? -1 : next.index;
+        },
+        /**
+         * Reads an address written out by the server's rules where it starts
+         * ({@link autolinksAfter}), never inside a link's own text. Where it
+         * may start, marked's own rule says where it ends; a `www.` in
+         * capitals is read as marked reads one in small letters. Every address
+         * start ends in a piece of its own, link or text, so the text before
+         * the next one stays short to look at, also in a long word.
+         *
+         * @param src - The text from here on.
+         * @param tokens - What was read before it in the same run of formatting.
+         * @returns The address's link, the address as text where it doesn't link
+         *   ({@link refusedAddressText}), or nothing to leave the text to marked.
+         */
+        tokenizer(src, tokens) {
+          const start = WRITTEN_ADDRESS_START.exec(src);
+          const reader = this.lexer.options.tokenizer;
+          if (this.lexer.state.inLink || start === null || !reader) {
+            return undefined;
+          }
+          if (autolinksAfter(tokens.at(-1)?.raw ?? '', src)) {
+            if (!CAPITAL_WWW_ADDRESS.test(src)) {
+              const link = reader.url(src);
+              if (link !== undefined) {
+                return link;
+              }
+            } else {
+              // A link to the whole word, as with `www.`: it ends where marked would end that.
+              const word = addressWord(src);
+              const link = reader.url(`www.${word.slice(4)}`);
+              if (link !== undefined) {
+                const written = word.slice(0, link.raw.length);
+                return {
+                  type: 'link',
+                  raw: written,
+                  text: written,
+                  href: `http://${written}`,
+                  tokens: [{ type: 'text', raw: written, text: written }],
+                };
+              }
+            }
+          }
+          const text = refusedAddressText(src, start[0]);
+          return { type: 'text', raw: text, text };
+        },
+      },
+    ],
   });
-  htmlIsOff = true;
+  readerIsSetUp = true;
 }
 
 /**
@@ -648,7 +799,7 @@ function pastedImage(
   if (!editor?.markdown || !written || written.includes('\n')) {
     return false;
   }
-  turnHtmlOff(editor);
+  setUpReader(editor);
   // A lone image is read as the text's only node, anything more inside a paragraph.
   const read = editor.markdown.parse(written).content ?? [];
   const [first] = read;
@@ -789,7 +940,7 @@ const WrittenImage = Node.create<
  * @param markdown - The text.
  */
 export function readMarkdown(editor: Editor, markdown: string) {
-  turnHtmlOff(editor);
+  setUpReader(editor);
   editor
     .chain()
     .setMeta('addToHistory', false)
@@ -825,7 +976,7 @@ export function pasteMarkdown(editor: Editor, event: ClipboardEvent): boolean {
   if (!editor.markdown) {
     return false;
   }
-  turnHtmlOff(editor);
+  setUpReader(editor);
   const pasted = editor.schema.nodeFromJSON(editor.markdown.parse(text));
   editor.view.dispatch(
     editor.state.tr.replaceSelection(Slice.maxOpen(pasted.content)).scrollIntoView(),

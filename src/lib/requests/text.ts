@@ -3,7 +3,7 @@
  * or a reply, knowing the addresses of the staff's pages (which a text the
  * company reads never links to), finding the web addresses in a plain
  * text so they can be shown as links, and where an address written out in a
- * Markdown text links to by itself. A plain text is stored as typed, and
+ * Markdown text may start and links to by itself. A plain text is stored as typed, and
  * shown with its line breaks. Taking links to the staff's pages out of a
  * text that's saved reads its Markdown, so it's on the server
  * (`src/server/requests/staff-links.ts`); where a text is too costly to read
@@ -165,6 +165,99 @@ export function autolinkTarget(address: string): string | null {
   const target = linkTarget(`http://${address}`);
   // An `@` before the path makes the part before it a user name, as a browser reads it.
   return target !== null && new URL(target).username === '' ? target : null;
+}
+
+/** The start of an address with a scheme that GitHub Flavored Markdown links by itself. */
+const SCHEME_ADDRESS = /^https?:\/\//i;
+
+/** What a `www.` address may follow: a space, a punctuation mark or a symbol. */
+const BEFORE_WWW_ADDRESS = /[\s\p{P}\p{S}]/u;
+
+/** What an address with a scheme may not follow: a letter from a to z. */
+const ASCII_LETTER = /[A-Za-z]/;
+
+/** A numeric character reference at the end of a text (`&#65;`, `&#x41;`), as Markdown reads one. */
+const TRAILING_NUMERIC_REFERENCE = /&#(?:(\d{1,7})|[xX]([\dA-Fa-f]{1,6}));$/;
+
+/** The length of the longest numeric character reference Markdown reads (`&#1234567;`, `&#x10FFFF;`). */
+const NUMERIC_REFERENCE_MAX_LENGTH = 10;
+
+/**
+ * The character a numeric character reference stands for, as Markdown reads
+ * it (micromark's rule): a control character other than a tab or a line
+ * ending, half of a surrogate pair, a noncharacter and a number past the last
+ * code point stand for the replacement character.
+ *
+ * @param code - The number the reference was written with.
+ * @returns The character, one or two UTF-16 units.
+ */
+function referencedCharacter(code: number): string {
+  const isCharacter =
+    code >= 0x09 &&
+    code !== 0x0b &&
+    (code <= 0x0d || code >= 0x20) &&
+    (code <= 0x7e || code >= 0xa0) &&
+    (code < 0xd800 || code > 0xdfff) &&
+    (code < 0xfdd0 || code > 0xfdef) &&
+    code % 0x10000 < 0xfffe &&
+    code <= 0x10ffff;
+  return isCharacter ? String.fromCodePoint(code) : '�';
+}
+
+/**
+ * The last character of a text as it's read, one UTF-16 unit: a numeric
+ * character reference at its end counts as the character it stands for
+ * ({@link referencedCharacter}). A named one (`&eacute;`) still counts as its
+ * `;`: the editor doesn't read named references yet. Only the text's end is
+ * looked at, so a long text costs no more than a short one.
+ *
+ * @param text - The text as it was written.
+ * @returns Its last character, or an empty string for an empty text.
+ */
+function lastCharacterRead(text: string): string {
+  const reference = text.endsWith(';')
+    ? TRAILING_NUMERIC_REFERENCE.exec(text.slice(-NUMERIC_REFERENCE_MAX_LENGTH))
+    : null;
+  if (reference === null) {
+    return text.slice(-1);
+  }
+  const [, decimal, hexadecimal] = reference;
+  const code = decimal === undefined ? Number.parseInt(hexadecimal ?? '', 16) : Number(decimal);
+  return referencedCharacter(code).slice(-1);
+}
+
+/**
+ * Whether an address written out in a Markdown text may link by itself where
+ * it starts, after the text just before it, as the server's parser decides
+ * (GitHub Flavored Markdown's autolinks, and remark's own look through the
+ * text for the ones they missed): one that starts with `www.` only at the
+ * start of a text or after a space, a punctuation mark or a symbol, so never
+ * inside a word (`wwww.adiutor.dev`, `1www.adiutor.dev`, `éwww.adiutor.dev`),
+ * though after a `.` or a `/` it does (`docs.adiutor.dev/www.html` links
+ * `www.html`); one with `http://` or `https://` anywhere but after a letter
+ * from a to z (`xhttps://adiutor.dev`). Like the server, it compares one
+ * UTF-16 unit, so an emoji before a `www.` counts as neither. Before a
+ * `www.` a numeric character reference counts as the character it stands for
+ * (`&#65;www.adiutor.dev` is inside a word), and before an address with a
+ * scheme as its `;`, as the server reads each.
+ *
+ * Only where the address starts: where it links to, if anywhere, is
+ * {@link autolinkTarget}'s to say. The editor reads Markdown by this rule, so
+ * an edit saved from it never links what the server leaves as text.
+ *
+ * @param before - The text written just before the address (empty at the start of a text).
+ * @param written - The text from the address on, such as `www.adiutor.dev/docs today`.
+ * @returns Whether an address may start there.
+ */
+export function autolinksAfter(before: string, written: string): boolean {
+  if (WWW_ADDRESS.test(written)) {
+    const previous = lastCharacterRead(before);
+    return previous === '' || BEFORE_WWW_ADDRESS.test(previous);
+  }
+  if (SCHEME_ADDRESS.test(written)) {
+    return !ASCII_LETTER.test(before.slice(-1));
+  }
+  return true;
 }
 
 /**
