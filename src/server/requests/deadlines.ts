@@ -5,9 +5,10 @@
  * a new type; and when its company's SLA or the calendar changes. The rules
  * are in `src/lib/slas/` (`workOutDeadline`); this reads the request's
  * history for them. A decided deadline stays as it was; an undecided one
- * goes when the request no longer has an SLA time for it.
+ * goes when the request no longer has an SLA time for it, unless it has
+ * passed already: then it's decided as missed, so no change hides a miss.
  */
-import { and, asc, eq, inArray, min, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, min, notInArray, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@/db/schema';
 import { isRequestStatus, type RequestStatus } from '@/lib/requests';
 import {
+  countedBetween,
   DEADLINE_KINDS,
   type DeadlineFacts,
   type DeadlineKind,
@@ -33,30 +35,81 @@ import { loadWorkCalendar } from '../slas';
 const UNDECIDED: readonly DeadlineState[] = ['running', 'paused'];
 
 /**
- * Removes a request's undecided deadlines of some kinds: it no longer has an
- * SLA time for them.
+ * Retires a request's undecided deadlines of some kinds: it no longer has an
+ * SLA time for them (its type has none, or its company no SLA). One that
+ * hasn't passed goes; one that has passed is decided as missed at that
+ * moment, with the counted time it was over, so a change never hides a miss
+ * from the reports (the `missed-deadlines` job then notes it, if it hadn't).
  *
  * @param tx - The change's transaction.
  * @param requestId - The request.
  * @param kinds - Which deadlines.
+ * @param now - Now, in milliseconds.
  */
-async function dropUndecided(
+async function retireUndecided(
   tx: DatabaseTransaction,
   requestId: string,
   kinds: readonly DeadlineKind[],
+  now: number,
 ): Promise<void> {
   if (kinds.length === 0) {
     return;
   }
-  await tx
-    .delete(requestDeadline)
-    .where(
-      and(
-        eq(requestDeadline.requestId, requestId),
-        inArray(requestDeadline.kind, [...kinds]),
-        inArray(requestDeadline.state, [...UNDECIDED]),
-      ),
-    );
+  const ofKinds = and(
+    eq(requestDeadline.requestId, requestId),
+    inArray(requestDeadline.kind, [...kinds]),
+    inArray(requestDeadline.state, [...UNDECIDED]),
+  );
+  const rows = await tx
+    .select({
+      id: requestDeadline.id,
+      state: requestDeadline.state,
+      counting: requestDeadline.counting,
+      dueAt: requestDeadline.dueAt,
+      passedAt: requestDeadline.passedAt,
+      remainingSeconds: requestDeadline.remainingSeconds,
+    })
+    .from(requestDeadline)
+    .where(ofKinds);
+  // Passed: worked out as passed, or running past its due moment since it was last worked out.
+  const passed = rows.flatMap((row) => {
+    const at = row.passedAt ?? (row.state === 'running' && row.dueAt !== null ? row.dueAt : null);
+    return at !== null && at.getTime() <= now ? [{ ...row, at }] : [];
+  });
+  // A running deadline counted on since it passed, with no pause since (a pause works it out).
+  const calendar = passed.some(({ state }) => state === 'running')
+    ? await loadWorkCalendar(tx)
+    : null;
+  for (const row of passed) {
+    const over =
+      row.state === 'running' && calendar
+        ? -Math.round(countedBetween(calendar, row.counting, row.at.getTime(), now) / 1000)
+        : row.remainingSeconds;
+    // eslint-disable-next-line no-await-in-loop -- At most two rows, in one transaction.
+    await tx
+      .update(requestDeadline)
+      .set({
+        state: 'missed',
+        decidedAt: new Date(now),
+        passedAt: row.at,
+        dueAt: null,
+        soonAt: null,
+        remainingSeconds: over,
+        computedAt: new Date(now),
+      })
+      .where(eq(requestDeadline.id, row.id));
+  }
+  await tx.delete(requestDeadline).where(
+    and(
+      ofKinds,
+      passed.length > 0
+        ? notInArray(
+            requestDeadline.id,
+            passed.map(({ id }) => id),
+          )
+        : undefined,
+    ),
+  );
 }
 
 /**
@@ -91,7 +144,7 @@ export default async function syncDeadlines(
   }
   const now = givenNow ?? found.clock.getTime();
   if (found.companyId === null) {
-    await dropUndecided(tx, requestId, DEADLINE_KINDS);
+    await retireUndecided(tx, requestId, DEADLINE_KINDS, now);
     return;
   }
   const [given] = await tx
@@ -109,7 +162,7 @@ export default async function syncDeadlines(
     )
     .where(eq(companySla.companyId, found.companyId));
   if (!given?.counting) {
-    await dropUndecided(tx, requestId, DEADLINE_KINDS);
+    await retireUndecided(tx, requestId, DEADLINE_KINDS, now);
     return;
   }
   const { counting } = given;
@@ -215,5 +268,5 @@ export default async function syncDeadlines(
         set: values,
       });
   }
-  await dropUndecided(tx, requestId, gone);
+  await retireUndecided(tx, requestId, gone, now);
 }
