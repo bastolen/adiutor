@@ -108,6 +108,9 @@ Admins and Managers who aren't members can still add themselves with any role, a
 - **Staff who work on requests** (Admin, Manager, Support) also get an **Assigned to you** tile
   after Requests: how many active requests are assigned to them, linking to the list with its
   Assignee filter on Me (`/requests?assignee=me`; see [Assigning](requests.md#assigning)).
+- **Staff** (every role) also get an **Overdue** tile after it: how many requests still worked on
+  have an SLA deadline that passed, linking to the list with its Deadline filter on Overdue
+  (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)).
 - **Staff:** the menu also has Users and Companies, and the dashboard a tile for each. Admins
   (`staff:manage`) also get **Settings** in the menu and as a tile on the dashboard, which opens
   its General tab. Admins and Managers (`audit:view`) also get **Logs**, last in the menu and as a tile

@@ -1036,8 +1036,9 @@ says so with a "Show everything" button.
   the company (when there's more than one; for the staff, "Internal" counts as one, see
   [Internal requests](#internal-requests)), the type and, for the staff, the priority
   (`FilterMenu`, a sibling of `SortMenu`). It sorts by last activity or the day it was raised,
-  and for the staff by priority, and pages like every table (see
-  [Design and accessibility](design.md#tables)). The staff also filter by
+  and for the staff by priority and by the next deadline (see [SLAs](slas.md#the-staffs-views)),
+  and pages like every table (see
+  [Design and accessibility](design.md#tables)). The staff also filter by an overdue deadline and by
   assignee and see who each request is assigned to (see [Assigning](#assigning)). From tablet
   width the status, the priority, the assignees and the last activity have columns of their own;
   a long status ("Waiting for the company"), a long row of avatars and the last activity wrap in

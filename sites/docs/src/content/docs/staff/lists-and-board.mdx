@@ -20,7 +20,7 @@ This page is for all four staff roles. It covers the list and the board of reque
 <GuideScreenshot
   light={staffListLight}
   dark={staffListDark}
-  alt="The requests list as the staff see it in a wide window, with the status links, search, the Company, Type, Priority and Assignee filters, the sort menu, and the Company, Priority and Assigned to columns."
+  alt="The requests list as the staff see it in a wide window, with the status links, search, the Company, Type, Priority, Assignee and Deadline filters, the sort menu, the Company, Priority and Assigned to columns, and deadline labels such as Response overdue under some titles."
 />
 
 The columns are:
@@ -52,12 +52,13 @@ The filters are:
 - **Type**: **All** or one request type. An archived type is marked, such as "Hotfix (archived)".
 - **Priority**: **All**, **Low**, **Normal** or **High**.
 - **Assignee**: **Anyone**, **Me**, **Not assigned** or one staff member who works on requests. **Me** isn't offered to Finance, who can't be assigned.
+- **Deadline**: **Any**, or **Overdue**: the requests with an SLA deadline that has passed while its clock ran. A paused deadline doesn't count. See [Deadlines](/using/following-a-request/#deadlines).
 
-The dashboard's **Assigned to you** tile opens the list with **Assignee** set to **Me**. Admins, Managers and Support have it.
+The dashboard's **Assigned to you** tile opens the list with **Assignee** set to **Me**. Admins, Managers and Support have it. The **Overdue** tile, which every staff role has, says how many requests still worked on are overdue and opens the list with **Deadline** set to **Overdue**.
 
 ### Sorting and pages
 
-The sort menu has **Last activity, most recent first** (the default), **Last activity, least recent first**, **Raised, newest first** and **Raised, oldest first**. The staff also have **Priority, highest first** and **Priority, lowest first**. On a narrow screen the button just says **Sort**. Pages show 25, 50 or 100 requests.
+The sort menu has **Last activity, most recent first** (the default), **Last activity, least recent first**, **Raised, newest first** and **Raised, oldest first**. The staff also have **Priority, highest first** and **Priority, lowest first**, and **Next deadline, soonest first** and **Next deadline, latest first**, which put the requests without a running deadline last. On a narrow screen the button just says **Sort**. Pages show 25, 50 or 100 requests.
 
 ## The board
 
@@ -66,7 +67,7 @@ The board shows the same requests as cards in lanes, one per status. Open it wit
 <GuideScreenshot
   light={staffBoardLight}
   dark={staffBoardDark}
-  alt="The board in a wide window, with every lane in the staff's words and cards with priority badges."
+  alt="The board in a wide window, with every lane in the staff's words and cards with priority badges and deadline labels."
 />
 
 The lanes are **Open**, **To do**, **In progress**, a **Waiting** column with **Waiting for the company** above **Waiting for approval**, and a **Closed** column with **Done** above **Cancelled**. A card shows the number and type, the title, a priority badge, the company or **Internal** (across companies), **Reopened**, the assignees and the last activity.

@@ -25,6 +25,7 @@ test('an Admin opens Settings from the dashboard and the menu', async ({ page })
   await expect(main.getByRole('listitem').getByRole('link')).toHaveText([
     /^Requests/,
     /^Assigned to you/,
+    /^Overdue/,
     /^Users/,
     /^Companies/,
     /^Settings/,
@@ -51,7 +52,13 @@ test("staff who can't manage the staff get no Settings tile or menu item", async
   await page.goto('/dashboard');
 
   const tiles = page.getByRole('main').getByRole('listitem').getByRole('link');
-  await expect(tiles).toHaveText([/^Requests/, /^Assigned to you/, /^Users/, /^Companies/]);
+  await expect(tiles).toHaveText([
+    /^Requests/,
+    /^Assigned to you/,
+    /^Overdue/,
+    /^Users/,
+    /^Companies/,
+  ]);
   // Support works on requests: the tile leads to the ones assigned to them.
   await expect(tiles.filter({ hasText: /^Assigned to you/ })).toHaveAttribute(
     'href',
