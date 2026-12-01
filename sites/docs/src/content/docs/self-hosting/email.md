@@ -24,7 +24,9 @@ Saving a mail server in Settings is protected: it needs the staff Admin's second
 
 Set the sender to an address on a domain you control, such as `Adiutor <no-reply@adiutor.dev>`, in `EMAIL_FROM` or in the **Sender name** and **Sender address** fields in Settings.
 
-Without one, emails come from an address on `adiutor.dev`. That isn't yours, and mail providers that check who a sender is reject it. Ask your mail provider how to authorise your domain (SPF and DKIM records are the usual way) so that the emails reach inboxes.
+Without one, emails come from an address on `adiutor.dev`. That isn't yours, and mail providers that check who a sender is reject it. Ask your mail provider how to authorise your domain (SPF and DKIM records are the usual way) so that the emails reach inboxes. A DMARC record then tells the receiving servers what to do with an email that fails those checks.
+
+To see whether they pass, send yourself an email from Adiutor, such as a sign-in link, and look at its headers: `Authentication-Results` should say `spf=pass`, `dkim=pass` and `dmarc=pass`.
 
 ## Use TLS
 
