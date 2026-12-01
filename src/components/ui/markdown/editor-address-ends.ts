@@ -373,10 +373,11 @@ function readWord(word: string): { text: string; ends: number[] } {
  * address is the one read (`&amp;` is `&` in it).
  *
  * @param text - The piece of text remark looks through, from the address on.
+ * @param literal - Whether the text is literal (typed), with nothing in it to read.
  * @returns The address as found, or `null`.
  */
-function remarkAddress(text: string): FoundAddress | null {
-  const { text: read, ends } = readWord(text);
+function remarkAddress(text: string, literal = false): FoundAddress | null {
+  const { text: read, ends } = literal ? { text, ends: null } : readWord(text);
   const match = REMARK_ADDRESS.exec(read);
   if (match === null) {
     return null;
@@ -388,7 +389,8 @@ function remarkAddress(text: string): FoundAddress | null {
     return null;
   }
   const shown = (www ? '' : start) + splitAddress(domain + path);
-  const end = ends[shown.length - 1];
+  // Typed text is read as it is: each character ends where it stands.
+  const end = ends === null ? shown.length : ends[shown.length - 1];
   return end === undefined ? null : { end, href: www ? `http://${shown}` : shown, text: shown };
 }
 
@@ -539,4 +541,119 @@ export function withAddressMarksHidden(
     }
   }
   return masked + text.slice(copied);
+}
+
+/** An address the server links in a stretch of text, and where it is in it. */
+export interface PlacedAddress extends FoundAddress {
+  /** Where it starts in the text. */
+  start: number;
+}
+
+/** The characters the editor writes as references (`&amp;`, `&lt;`, `&gt;`), and how. */
+const WRITTEN_AS_REFERENCE: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+};
+
+/** The stand-in Tiptap gives an inline node (a mention, a line break) in a text: a boundary. */
+const LEAF = /\uFFFC/g;
+
+/**
+ * A literal text as the editor writes it, for micromark's reading: `&`, `<`
+ * and `>` as references (micromark leaves a final `&gt;` out of an address),
+ * with, for each place in it, the place in the literal text it comes from.
+ *
+ * @param text - The literal text.
+ * @returns The text as written, and the literal place of each of its places (and its end).
+ */
+function asWritten(text: string): { written: string; literalAt: number[] } {
+  let written = '';
+  const literalAt: number[] = [];
+  for (let at = 0; at < text.length; at += 1) {
+    const character = text.charAt(at);
+    const asIs = WRITTEN_AS_REFERENCE[character] ?? character;
+    written += asIs;
+    for (let unit = 0; unit < asIs.length; unit += 1) {
+      literalAt.push(at);
+    }
+  }
+  literalAt.push(text.length);
+  return { written, literalAt };
+}
+
+/**
+ * Remark's own pass on a literal text that starts with an address, where
+ * micromark took none: after nothing, whitespace, punctuation or a symbol,
+ * with its domain checked before anything else (typed text has no emphasis
+ * to end it).
+ *
+ * @param literal - The text from the address on, as typed.
+ * @param before - The character before it, as typed.
+ * @param mayStart - Whether an address may start after the text before it.
+ * @returns The address's length, or `null`.
+ */
+function literalRemarkAddress(
+  literal: string,
+  before: string,
+  mayStart: (before: string, written: string) => boolean,
+): { end: number } | null {
+  if (!mayStart(before, literal) || !BEFORE_REMARK_ADDRESS.test(before)) {
+    return null;
+  }
+  const written = REMARK_DOMAIN.exec(literal.slice(0, DOMAIN_LIMIT + 8));
+  const [, start = '', rest = ''] = written ?? [];
+  const domain = /^w/i.test(start) ? start + rest : rest;
+  if (written === null || PUNCTUATION.test(domain.charAt(0)) || !isCorrectDomain(domain)) {
+    return null;
+  }
+  const address = remarkAddress(wordAt(literal), true);
+  return address === null ? null : { end: address.end };
+}
+
+/**
+ * Every address the server links in a stretch of literal text, as typed or
+ * pasted, once the editor has written it back: micromark's literal autolinks
+ * read on the text as written (`&`, `<` and `>` as references; an inline node
+ * a boundary), remark's own pass on the text as typed (its other characters
+ * are escaped, so it reads them as they are, and no `[` opens a link's text).
+ * Each address that may start ({@link autolinksAfter}, given as `mayStart`)
+ * links what was typed, and the next is looked for after it.
+ *
+ * @param typed - The text, as typed.
+ * @param mayStart - Whether an address may start after the text before it (`autolinksAfter`).
+ * @returns The addresses, in order.
+ */
+export function serverAddresses(
+  typed: string,
+  mayStart: (before: string, written: string) => boolean,
+): PlacedAddress[] {
+  const text = typed.replace(LEAF, ' ');
+  const { written, literalAt } = asWritten(text);
+  const found: PlacedAddress[] = [];
+  let next = 0;
+  for (const match of written.matchAll(ADDRESS_STARTS)) {
+    const at = match.index;
+    const start = literalAt[at] ?? 0;
+    if (start >= next) {
+      const src = written.slice(at);
+      const before = written.charAt(at - 1);
+      const literal = text.slice(start);
+      const literalBefore = text.charAt(start - 1);
+      const micromark = mayStart(before, src) ? micromarkAddress(src, before, false) : null;
+      const end =
+        micromark === null ? null : (literalAt[at + micromark.end] ?? text.length) - start;
+      const address =
+        end === null
+          ? literalRemarkAddress(literal, literalBefore, mayStart)
+          : { end, text: literal.slice(0, end), href: '' };
+      if (address !== null && address.end > 0) {
+        const shown = literal.slice(0, address.end);
+        const href = WWW_PREFIX.test(shown) ? `http://${shown}` : shown;
+        found.push({ start, end: address.end, text: shown, href });
+        next = start + address.end;
+      }
+    }
+  }
+  return found;
 }

@@ -601,11 +601,19 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (`editorMarked` in `editor-marked.ts`); left to pile up, they made reading a text slower with
   every editor. The editor reads with parsers of its own, so a
   few rare addresses still differ until the text is sent, where the server's reading counts
-  ([decision 0021](decisions/0021-markdown-for-request-text.md)): it finds a typed address with
-  linkify, which knows only public top-level domains, so a `www.` address on any other
-  (`www.intranet`, `www.adiutor.test`) isn't linked while it's typed (with an `@` after it,
-  linkify takes it for an email address, which stays text); and a `www.` inside an `ftp://`
+  ([decision 0021](decisions/0021-markdown-for-request-text.md)): a `www.` inside an `ftp://`
   address isn't linked.
+- **A typed or pasted address links as it will for readers:** the editor finds it by the server's
+  rules (`serverAddresses` in `editor-address-ends.ts`), not Tiptap's linkify, which knew only
+  public top-level domains (`www.intranet` and `www.adiutor.test` weren't linked until the text
+  was sent, and `www.intranet/@adiutor.dev` was taken for an email address). As a word is
+  finished with a space (`typedAddresses`), in pasted text (the link's paste rule) and pasted over
+  a selection (`addressPastedOverSelection`, only a whole address), the text is read as the editor
+  will write it (`&`, `<` and `>` as references, so `<https://adiutor.dev/docs>` links without its
+  `>`; a mention or a line break ends an address), and an address that links is saved as a link to
+  what was typed. A test types a few hundred generated sentences, saves them, and finds the server
+  linking what the editor showed. Left: an address typed right after formatting without a space
+  (`**b**www.intranet`) isn't linked while it's typed, though the server links it once sent.
 - **An address written out ends where the server ends it** (`serverAddress` in
   `editor-address-ends.ts`), not by marked's rule: the reader copies micromark's literal autolinks
   (the domain, a path up to whitespace, a trail of punctuation left out, a `)` kept only when the
