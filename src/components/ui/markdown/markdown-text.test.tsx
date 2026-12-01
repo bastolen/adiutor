@@ -7,12 +7,14 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
+import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
 import REFERENCE_CASES from '../../../../tests/ui/references';
+import shownShape from '../../../../tests/ui/shown-shape';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import MarkdownText from './markdown-text';
 
@@ -343,6 +345,20 @@ describe('MarkdownText: links', () => {
         // A block of code's element ends with the line's end, as HTML writes it.
         expect(container.querySelector('pre code')?.textContent).toBe(`${code}\n`);
       });
+    },
+  );
+
+  it.each(SAVING_CASES)(
+    'shows %s as the editor shows it, once the editor wrote it',
+    (_what, _markdown, written, shown) => {
+      expect(shownShape(show(written))).toBe(shown);
+    },
+  );
+
+  it.each(PASTED_TABLE_CASES)(
+    'shows a table pasted with %s in the editor’s grid, once the editor wrote it',
+    (_what, _html, written, shown) => {
+      expect(shownShape(show(written))).toBe(shown);
     },
   );
 

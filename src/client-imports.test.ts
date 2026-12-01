@@ -59,6 +59,7 @@ const MARKDOWN_EDITOR = [
   'micromark-util-decode-string',
   'micromark-util-sanitize-uri',
   '@tiptap/extension-code-block-lowlight',
+  '@tiptap/extension-heading',
   '@tiptap/extension-link',
   '@tiptap/extension-list',
   '@tiptap/extension-paragraph',

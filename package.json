@@ -53,6 +53,7 @@
     "@embedpdf/pdfium": "^2.15.1",
     "@formatjs/intl-localematcher": "^0.10.1",
     "@tiptap/extension-code-block-lowlight": "^3.34.0",
+    "@tiptap/extension-heading": "^3.35.0",
     "@tiptap/extension-link": "^3.34.0",
     "@tiptap/extension-list": "^3.34.0",
     "@tiptap/extension-paragraph": "^3.35.0",

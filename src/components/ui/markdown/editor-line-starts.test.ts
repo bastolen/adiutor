@@ -1,10 +1,15 @@
 /**
  * @file Tests for writing a paragraph's lines so they stay text and one
- * paragraph: their starts, the lines hard breaks leave empty, and their ends.
+ * paragraph: their starts, the lines hard breaks leave empty, and their ends;
+ * and a heading's end.
  */
 import { describe, expect, it } from 'vitest';
 
-import { withLineEndsTrimmed, withLineStartsEscaped } from './editor-line-starts';
+import {
+  withHeadingEndAsText,
+  withLineEndsTrimmed,
+  withLineStartsEscaped,
+} from './editor-line-starts';
 
 describe('withLineStartsEscaped', () => {
   it.each([
@@ -140,5 +145,31 @@ describe('withLineEndsTrimmed', () => {
     ];
 
     expect(withLineEndsTrimmed(content)).toEqual(content);
+  });
+});
+
+describe('withHeadingEndAsText', () => {
+  it.each([
+    ['a # after a space', '## Step #', '## Step \\#'],
+    ['two # after a space', '## Step ##', '## Step #\\#'],
+    ['a # after a tab', '## Step\t#', '## Step\t\\#'],
+    ['a # and spaces after it', '## Step #  ', '## Step \\#  '],
+    ['only a #', '## #', '## \\#'],
+    ['only two #', '# ##', '# #\\#'],
+    ['a # after another', '###### # #', '###### # \\#'],
+  ])('keeps %s at the end as text', (_what, heading, written) => {
+    expect(withHeadingEndAsText(heading)).toBe(written);
+  });
+
+  it.each([
+    ['a # in a word', '## Written in C#'],
+    ['a # after an escaped backslash', '## a \\\\#'],
+    ['a # in bold', '## **Step #**'],
+    ['a # after a no-break space', '## Step\u00a0#'],
+    ['a # before more words', '## # Step'],
+    ['no words', '## '],
+    ['nothing', ''],
+  ])('leaves a heading with %s as it is', (_what, heading) => {
+    expect(withHeadingEndAsText(heading)).toBe(heading);
   });
 });

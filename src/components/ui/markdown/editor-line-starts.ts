@@ -8,6 +8,8 @@
  * became a heading once it was saved. A line left empty by a line break
  * (two in a row, or one at the paragraph's start) is written as a backslash,
  * Markdown's other line break, since an empty line would end the paragraph.
+ * A heading's end is kept as text too: a `#` at its end after a space would
+ * be read as its closing mark, and dropped.
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
 import type { JSONContent } from '@tiptap/react';
@@ -93,6 +95,31 @@ export function withLineStartsEscaped(markdown: string): string {
       index < lines.length - 1 && BLANK_LINE.test(line) ? '\\' : lineAsText(line, index === 0),
     )
     .join('\n');
+}
+
+/** A heading's opening as Tiptap writes it: one to six `#` and a space. */
+const HEADING_OPENING = /^#{1,6} /;
+
+/**
+ * A heading's closing mark, as CommonMark reads it: a run of `#` at the end
+ * of its words, after a space or a tab or as all of them, and only spaces or
+ * tabs after it.
+ */
+const CLOSING_MARK = /(^|[ \t])(#*)#([ \t]*)$/;
+
+/**
+ * A heading as Markdown with its end kept as text: a run of `#` at the end
+ * of its words, after a space or a tab (`Step #`) or as all of them (`#`),
+ * gets a backslash before its last `#` (`## Step \#`, `## \#`), or the
+ * server would take it for the heading's closing mark and drop it (and so
+ * would the editor, once the text was read again). `C#` stays as it is.
+ *
+ * @param heading - The heading as Tiptap wrote it, its opening and its words.
+ * @returns The heading, its end kept as text.
+ */
+export function withHeadingEndAsText(heading: string): string {
+  const opening = HEADING_OPENING.exec(heading)?.[0] ?? '';
+  return opening + heading.slice(opening.length).replace(CLOSING_MARK, '$1$2\\#$3');
 }
 
 /**

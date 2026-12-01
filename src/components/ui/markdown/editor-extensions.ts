@@ -23,12 +23,26 @@
  *   person's page.
  * - Tab and Shift+Tab are never taken: they leave the editor, like any field.
  */
+import { Heading } from '@tiptap/extension-heading';
 import { Link, type LinkOptions } from '@tiptap/extension-link';
-import { ListItem, ListKeymap, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
+import {
+  BulletList,
+  ListItem,
+  ListKeymap,
+  OrderedList,
+  TaskItem,
+  TaskList,
+} from '@tiptap/extension-list';
 import { Paragraph } from '@tiptap/extension-paragraph';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
-import { type Mark, type MarkType, type Node as ProseMirrorNode, Slice } from '@tiptap/pm/model';
+import {
+  type Mark,
+  type MarkType,
+  type Node as ProseMirrorNode,
+  type ResolvedPos,
+  Slice,
+} from '@tiptap/pm/model';
 import {
   type EditorState,
   Plugin,
@@ -46,12 +60,16 @@ import {
   getChangedRanges,
   InputRule,
   type JSONContent,
+  type BlockParserConfig,
+  type MarkdownLexerConfiguration,
+  type MarkdownParseResult,
   type MarkdownRendererHelpers,
   type MarkdownToken,
   markPasteRule,
   type Extensions,
   type KeyboardShortcutCommand,
   Node,
+  parseIndentedBlocks,
   type RenderContext,
 } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -78,7 +96,11 @@ import {
   withAddressMarksHidden,
 } from './editor-address-ends';
 import editorCodeBlock from './editor-code-block';
-import { withLineEndsTrimmed, withLineStartsEscaped } from './editor-line-starts';
+import {
+  withHeadingEndAsText,
+  withLineEndsTrimmed,
+  withLineStartsEscaped,
+} from './editor-line-starts';
 import {
   addressAsRead,
   linksBothWays,
@@ -87,11 +109,22 @@ import {
   renderedAddress,
   startsAsKeptLink,
 } from './editor-link-addresses';
-import { isListApart, withListsApart, withOtherMarker } from './editor-lists';
+import {
+  isListApart,
+  type ListSource,
+  startsAtOtherNumber,
+  withBoxListsJoined,
+  withItemsFirstLine,
+  withListsApart,
+  withNoWordsRead,
+  withOtherMarker,
+  withTasksFirstLine,
+} from './editor-lists';
 import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
 import { ONE_LINE_BLOCKS, onOneLine, TABLE_CELLS, withBlocksOnOneLine } from './editor-one-line';
 import { asNumericReferences, referenceAt, withReferencesRead } from './editor-references';
+import asMarkdownGrid from './editor-tables';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
 
@@ -191,6 +224,27 @@ const EditorParagraph = Paragraph.extend({
 });
 
 /**
+ * A heading, written as Markdown with its end kept as text
+ * ({@link withHeadingEndAsText}): a heading that ends in a `#` after a
+ * space (`Step #`), or is only `#`, keeps it once the text is saved.
+ */
+const EditorHeading = Heading.extend({
+  /**
+   * Writes the heading as Tiptap does, its end kept as text.
+   *
+   * @param node - The heading.
+   * @param helpers - The Markdown writer's helpers.
+   * @param context - Where the heading stands among its neighbours.
+   * @returns The heading as Markdown.
+   */
+  renderMarkdown(node, helpers, context) {
+    return withHeadingEndAsText(
+      defined(this.parent, "the heading's writer")(node, helpers, context),
+    );
+  },
+});
+
+/**
  * The number a numbered list starts at.
  *
  * @param list - The list's attributes, as the writer hands them to its items.
@@ -206,18 +260,57 @@ function listStart(list: unknown): number {
     : 1;
 }
 
+/** The highest number a numbered list may start at: the server reads nine digits. */
+const HIGHEST_LIST_START = 999_999_999;
+
+/**
+ * The number a numbered list's item is written with: the list's start and
+ * the item's place, but never more than nine digits ({@link
+ * HIGHEST_LIST_START}), since the server reads an item numbered with ten as
+ * words of the item above it. Only the first item's number says where a
+ * list starts, so a later item written with a lower one keeps its number.
+ *
+ * @param context - Where the item stands: in which list, and at which place.
+ * @returns The number.
+ */
+function writtenItemNumber(context: RenderContext): number {
+  return Math.min(listStart(context.meta?.parentAttrs) + context.index, HIGHEST_LIST_START);
+}
+
 /**
  * How far a list item's content is indented in Markdown: the width of its
- * marker and the space after it (`- `, or the number, `10. `), as Tiptap
- * writes it.
+ * marker and the space after it (`- `, or the number as it's written
+ * ({@link writtenItemNumber}), `10. `), as Tiptap writes it.
  *
  * @param context - Where the item stands: in which list, and at which place.
  * @returns The width.
  */
 function itemContentWidth(context: RenderContext): number {
-  return context.parentType === 'orderedList'
-    ? `${listStart(context.meta?.parentAttrs) + context.index}. `.length
-    : 2;
+  return context.parentType === 'orderedList' ? `${writtenItemNumber(context)}. `.length : 2;
+}
+
+/**
+ * Where a list item stands, as Tiptap's writer of the item is to see it:
+ * in a numbered list, from a start that numbers the item as it's written
+ * ({@link writtenItemNumber}), so the marker and the indentation of the
+ * item's later blocks fit the number.
+ *
+ * @param context - Where the item stands.
+ * @returns The same, numbered as it's written.
+ */
+function numberedAsWritten(context: RenderContext): RenderContext {
+  const list: unknown = context.meta?.parentAttrs;
+  const start = listStart(list);
+  const number = writtenItemNumber(context);
+  // A list from 0 is numbered by the item itself, since Tiptap numbers it from 1.
+  if (context.parentType !== 'orderedList' || start === 0 || number === start + context.index) {
+    return context;
+  }
+  const attrs = typeof list === 'object' && list !== null ? list : {};
+  return {
+    ...context,
+    meta: { ...context.meta, parentAttrs: { ...attrs, start: number - context.index } },
+  };
 }
 
 /**
@@ -239,7 +332,7 @@ function asItemsFirstParagraph(paragraph: string, width: number): string {
         return ' '.repeat(width) + line;
       }
       const first = line.charAt(0);
-      return first === ' ' || first === '\t'
+      return first === ' ' || first === '\t' || first === '\u00a0'
         ? `&#x${first.charCodeAt(0).toString(16)};${line.slice(1)}`
         : line;
     })
@@ -247,24 +340,22 @@ function asItemsFirstParagraph(paragraph: string, width: number): string {
 }
 
 /**
- * Whether a block is a numbered list that starts at another number than 1
- * (0 too), which Markdown doesn't let start right under a paragraph (`99. x`
- * there is more of the paragraph's words), so it needs a blank line before it.
- *
- * @param block - The block.
- * @returns Whether it is.
+ * A paragraph as written that shows nothing: empty, or only spaces, tabs and
+ * no-break spaces (a no-break space typed alone, which marked takes for an
+ * empty line at an item's start).
  */
-function startsAtOtherNumber(block: JSONContent): boolean {
-  const start: unknown = block.attrs?.start;
-  return block.type === 'orderedList' && typeof start === 'number' && start !== 1;
-}
+const SHOWS_NOTHING = /^[ \t\u00a0]*$/;
 
 /**
  * Tiptap's writer helpers for a list item's blocks: its first paragraph as
  * it goes after the marker, when the item is written with its lines inside
- * it ({@link asItemsFirstParagraph}), and a blank line before a numbered
- * list in it that starts at another number than 1 ({@link startsAtOtherNumber}),
- * which Tiptap would write right under the item's words.
+ * it ({@link asItemsFirstParagraph}), and as nothing when it shows nothing
+ * ({@link SHOWS_NOTHING}, so the item's writer decides what its first line
+ * holds: `withItemsFirstLine`, `withTasksFirstLine`), a blank line before a numbered list in
+ * it that starts at another number than 1 ({@link startsAtOtherNumber}),
+ * which Tiptap would write right under the item's words, and a rule as
+ * `***`: Tiptap writes it right under the words before it, where `---` is
+ * their heading's underline.
  *
  * @param node - The item.
  * @param helpers - The writer's helpers.
@@ -286,7 +377,14 @@ function itemHelpers(
    */
   const inItem = (block: JSONContent, written: string) => {
     if (block === first) {
+      if (SHOWS_NOTHING.test(written)) {
+        // No words to the server: the item's writer decides what its first line holds.
+        return '';
+      }
       return width === null ? written : asItemsFirstParagraph(written, width);
+    }
+    if (block.type === 'horizontalRule') {
+      return '***';
     }
     return startsAtOtherNumber(block) ? `\n${written}` : written;
   };
@@ -320,9 +418,62 @@ function itemHelpers(
 }
 
 /**
+ * A list item or a task as Tiptap read it, its first paragraph empty when
+ * it holds only a no-break space ({@link withNoWordsRead}).
+ *
+ * @param read - The item as Tiptap read it.
+ * @returns The same, without words where it had only the no-break space.
+ */
+function itemWithNoWordsRead(read: MarkdownParseResult): MarkdownParseResult {
+  return Array.isArray(read) || 'mark' in read ? read : withNoWordsRead(read);
+}
+
+/**
+ * A list item as marked read it, with a task's box (`1. [ ] a`) as the text
+ * it was written as: the editor has no tasks in a numbered list, nor among
+ * a bullet list's items (marked reads a list of tasks there when Tiptap's
+ * reader of task lists doesn't take it, `- [ ]⏎- [x] b`), and the list item
+ * would lose the box or hold its words outside a paragraph. The item is
+ * written with the box as text (`1. \[ \] a`), which the server shows as
+ * the editor does.
+ *
+ * @param item - The item.
+ * @returns The item, its box as text.
+ */
+function withBoxAsText(item: MarkdownToken): MarkdownToken {
+  if (item.task !== true) {
+    return item;
+  }
+  const tokens = item.tokens ?? [];
+  const checkbox =
+    tokens.find((token) => token.type === 'checkbox') ??
+    tokens[0]?.tokens?.find((token) => token.type === 'checkbox');
+  const box = checkbox?.raw ?? (item.checked === true ? '[x] ' : '[ ] ');
+  const boxText: MarkdownToken = { type: 'text', raw: box, text: box };
+  const [first, ...rest] = tokens.filter((token) => token.type !== 'checkbox');
+  if (first?.tokens === undefined) {
+    // Nothing of words to put the box in front of (code, say): the box is words of its own.
+    const words: MarkdownToken = { type: 'text', raw: box, text: box, tokens: [boxText] };
+    return {
+      ...item,
+      task: false,
+      tokens: [words, ...(first === undefined ? [] : [first]), ...rest],
+    };
+  }
+  const words = first.tokens.filter((token) => token.type !== 'checkbox');
+  return {
+    ...item,
+    task: false,
+    tokens: [{ ...first, text: `${box}${first.text ?? ''}`, tokens: [boxText, ...words] }, ...rest],
+  };
+}
+
+/**
  * A list item, which nests with the square brackets ({@link nestingShortcuts})
  * and is written with its first paragraph's lines inside it
- * ({@link asItemsFirstParagraph}).
+ * ({@link asItemsFirstParagraph}), and with a no-break space as its words
+ * when its first line shows nothing and what follows wouldn't stay in it
+ * otherwise ({@link withItemsFirstLine}), which it reads back as no words.
  */
 const EditorListItem = ListItem.extend({
   /**
@@ -338,24 +489,29 @@ const EditorListItem = ListItem.extend({
    * first when the item's words start on the line after its marker
    * (`1.⏎   a`): Tiptap read that as an empty paragraph, and the words after
    * it as raw text, without their formatting or references, which each save
-   * then escaped again.
+   * then escaped again. Words of only a no-break space are no words
+   * ({@link withNoWordsRead}), and a task's box in a bullet list is its text
+   * ({@link withBoxAsText}).
    *
    * @param token - The item as marked read it.
    * @param helpers - The Markdown reader's helpers.
    * @returns The item.
    */
   parseMarkdown(token, helpers) {
-    const tokens = token.tokens ?? [];
+    const item = withBoxAsText(token);
+    const tokens = item.tokens ?? [];
     let first = 0;
     while (tokens[first]?.type === 'space') {
       first += 1;
     }
-    const read = first === 0 ? token : { ...token, tokens: tokens.slice(first) };
-    return defined(this.parent, "the list item's reader")(read, helpers);
+    const read = first === 0 ? item : { ...item, tokens: tokens.slice(first) };
+    return itemWithNoWordsRead(defined(this.parent, "the list item's reader")(read, helpers));
   },
   /**
    * Writes the item as Tiptap does, its first paragraph's lines inside it,
-   * and with the other marker where its list follows another ({@link withListsApart}).
+   * its number within nine digits ({@link writtenItemNumber}), with the
+   * other marker where its list follows another ({@link withListsApart}),
+   * and its first line decided by what it shows ({@link withItemsFirstLine}).
    *
    * @param node - The item.
    * @param helpers - The Markdown writer's helpers.
@@ -367,50 +523,19 @@ const EditorListItem = ListItem.extend({
     let written = defined(this.parent, "the list item's writer")(
       node,
       itemHelpers(node, helpers, itemContentWidth(context)),
-      context,
+      numberedAsWritten(context),
     );
     if (context.parentType === 'orderedList' && listStart(list) === 0) {
       // Tiptap numbers a list that starts at 0 from 1.
       written = written.replace(/^\d+/, String(context.index));
     }
-    // A marker with nothing after it on its line, which every reader takes for an item.
-    written = written.replace(/^([-*+]|\d{1,9}[.)]) (?=\n|$)/, '$1');
+    written = withItemsFirstLine(written, node, context.level > 1);
     return isListApart(list) ? withOtherMarker(written) : written;
   },
 });
 
-/**
- * A numbered list's item as marked read it, with a task's box (`1. [ ] a`)
- * as the text it was written as: the editor has no tasks in a numbered list,
- * and the list item would lose the box. The item is written with the box as
- * text (`1. \[ \] a`), which the server shows as the editor does.
- *
- * @param item - The item.
- * @returns The item, its box as text.
- */
-function withBoxAsText(item: MarkdownToken): MarkdownToken {
-  if (item.task !== true) {
-    return item;
-  }
-  const box = item.checked === true ? '[x] ' : '[ ] ';
-  const boxText: MarkdownToken = { type: 'text', raw: box, text: box };
-  const [first, ...rest] = (item.tokens ?? []).filter((token) => token.type !== 'checkbox');
-  if (first?.tokens === undefined) {
-    return item;
-  }
-  const words = first.tokens.filter((token) => token.type !== 'checkbox');
-  return {
-    ...item,
-    task: false,
-    tokens: [{ ...first, text: `${box}${first.text ?? ''}`, tokens: [boxText, ...words] }, ...rest],
-  };
-}
-
 /** A number that starts a numbered list as it's typed: one to nine digits, as the server reads it. */
 const NUMBERED_LIST_START = /^(\d{1,9})\.\s$/;
-
-/** The highest number a numbered list may start at: the server reads nine digits. */
-const HIGHEST_LIST_START = 999_999_999;
 
 /**
  * A numbered list, read and written as the server reads it: by marked's
@@ -504,6 +629,9 @@ const EditorOrderedList = OrderedList.extend({
 /**
  * A thing to do, with a checkbox. It nests like a list item, and is written
  * with the other marker in a list right after another ({@link withListsApart}).
+ * A task without words is written with a no-break space as its words, which
+ * it reads back as no words: the server takes a box with nothing after it
+ * (`- [x] `) for the text "[x]".
  */
 const EditorTaskItem = TaskItem.extend({
   /**
@@ -515,7 +643,20 @@ const EditorTaskItem = TaskItem.extend({
     return nestingShortcuts(this.editor, this.name, this.parent?.() ?? {});
   },
   /**
-   * Writes the task as Tiptap does, with the other marker where its list follows another.
+   * Reads the task as Tiptap does, words of only a no-break space as no
+   * words ({@link withNoWordsRead}).
+   *
+   * @param token - The task as Tiptap's reader of task lists read it.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns The task.
+   */
+  parseMarkdown(token, helpers) {
+    return itemWithNoWordsRead(defined(this.parent, "the task's reader")(token, helpers));
+  },
+  /**
+   * Writes the task as Tiptap does, with the other marker where its list
+   * follows another, and with a no-break space as its words when its first
+   * line shows nothing after the box ({@link withTasksFirstLine}).
    *
    * @param node - The task.
    * @param helpers - The Markdown writer's helpers.
@@ -524,12 +665,238 @@ const EditorTaskItem = TaskItem.extend({
    */
   renderMarkdown(node, helpers, context) {
     // Tiptap writes a task's own lines inside it already.
-    const written = defined(this.parent, "the task's writer")(
+    let written = defined(this.parent, "the task's writer")(
       node,
       itemHelpers(node, helpers, null),
       context,
     );
+    written = withTasksFirstLine(written);
     return isListApart(context.meta?.parentAttrs) ? withOtherMarker(written) : written;
+  },
+});
+
+/**
+ * A task's line as the server reads one: its marker, the box, and then a
+ * space or a tab and its words, or the line's end (its words may follow on
+ * the next line); a no-break space or anything else right after the box
+ * makes it text. Tiptap's own took any whitespace after the box, and not the
+ * line's end.
+ */
+const TASK_LINE = /^(\s*)([-+*])\s+\[([ xX])\](?:[ \t]+(.*))?$/;
+
+/** Where a list of tasks starts, by {@link TASK_LINE}. */
+const TASK_LIST_START = /^\s*[-+*]\s+\[[ xX]\](?:[ \t]|\n|$)/;
+
+/** A task's words that the server takes for none: only spaces, tabs and line ends. */
+const NO_WORDS_AFTER_THE_BOX = /^[ \t\n]*$/;
+
+/** The rest of a task's line when its words start on the next one. */
+const EMPTY_BOX_LINE = /^[ \t]*\n/;
+
+/** What a task's line holds ({@link TASK_LINE}). */
+interface TaskLine {
+  /** Its words, with the lines that go on from them. */
+  mainContent: string;
+  /** How far its marker is indented. */
+  indentLevel: number;
+  /** Whether its box is ticked. */
+  checked: boolean;
+  /** Its box as written, `[ ]`, `[x]` or `[X]`. */
+  box: string;
+  /** Its marker, `-`, `*` or `+`. */
+  marker: string;
+}
+
+/**
+ * Reads a list of tasks as Tiptap's own reader does (`parseIndentedBlocks`,
+ * nested lists of tasks too), by the server's line of a task
+ * ({@link TASK_LINE}), noting each task's box as written and whether it has
+ * words the server counts ({@link NO_WORDS_AFTER_THE_BOX}): a box with
+ * nothing after it is text to the server.
+ *
+ * @param src - The text from here on.
+ * @param lexer - The Markdown reader, for the tasks' words and what's nested in them.
+ * @returns The list, or nothing where none starts.
+ */
+function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownToken | undefined {
+  const reading: BlockParserConfig = {
+    itemPattern: TASK_LINE,
+    /**
+     * What a task's line holds.
+     *
+     * @param match - The line, matched by {@link TASK_LINE}.
+     * @returns Its indentation, words, box as written and whether it's ticked.
+     */
+    extractItemData: (match): TaskLine => {
+      const mark = match[3] ?? ' ';
+      return {
+        indentLevel: match[1]?.length ?? 0,
+        mainContent: match[4] ?? '',
+        checked: mark !== ' ',
+        box: `[${mark}]`,
+        marker: match[2] ?? '-',
+      };
+    },
+    /**
+     * A task as Tiptap's reader of a task makes it, with its box as written
+     * and whether it has no words. Words that start on the line after the
+     * box start there, as on the server, without a line break before them.
+     *
+     * @param data - What its line holds, its words with the lines that go on from it.
+     * @param nestedTokens - What's nested in it.
+     * @returns The task.
+     */
+    createToken: (data: TaskLine, nestedTokens) => {
+      const words = data.mainContent.replace(EMPTY_BOX_LINE, '');
+      return {
+        type: 'taskItem',
+        raw: '',
+        mainContent: words,
+        indentLevel: data.indentLevel,
+        checked: data.checked,
+        box: data.box,
+        marker: data.marker,
+        noWords: NO_WORDS_AFTER_THE_BOX.test(words),
+        text: words,
+        tokens: lexer.inlineTokens(words),
+        nestedTokens,
+      };
+    },
+    /**
+     * Reads what's nested in a task: a list of tasks first, as Tiptap does.
+     *
+     * @param content - The nested lines, their indentation taken off.
+     * @returns What they are.
+     */
+    customNestedParser: (content) => {
+      const nested = parseIndentedBlocks(content, reading, lexer);
+      if (nested === undefined) {
+        return lexer.blockTokens(content);
+      }
+      const list: MarkdownToken = {
+        type: 'taskList',
+        raw: nested.raw,
+        items: nested.items,
+        marker: nested.items[0]?.marker,
+      };
+      const rest = content.slice(nested.raw.length);
+      return rest.trim() ? [list, ...lexer.blockTokens(rest)] : [list];
+    },
+  };
+  const read = parseIndentedBlocks(src, reading, lexer);
+  return read === undefined
+    ? undefined
+    : { type: 'taskList', raw: read.raw, items: read.items, marker: read.items[0]?.marker };
+}
+
+/**
+ * A list of things to do, read by the server's rule for a task: a box
+ * with no words after it (`- [x] `) is the text "[x]" to the server, so
+ * such an item is a bullet list's item whose words are the box as written,
+ * which the editor writes with the box as text (`- \[x\]`). The editor
+ * can't mix kinds of item, so a list with such items among its tasks is
+ * several lists, one for each run of a kind; they're written one after the
+ * other, as one list on the server, where the tasks keep their boxes.
+ */
+const EditorTaskList = TaskList.extend({
+  markdownTokenizer: {
+    name: 'taskList',
+    level: 'block',
+    /**
+     * Where a list of tasks may start in a run of text.
+     *
+     * @param src - The text.
+     * @returns Here, or nowhere.
+     */
+    start: (src) => (TASK_LIST_START.test(src) ? 0 : -1),
+    /**
+     * Reads a list of tasks ({@link readTaskList}).
+     *
+     * @param src - The text from here on.
+     * @param _tokens - What was read before.
+     * @param lexer - The Markdown reader.
+     * @returns The list, or nothing where none starts.
+     */
+    tokenize: (src, _tokens, lexer) => readTaskList(src, lexer),
+  },
+  /**
+   * Makes the list, or lists, from what was read: tasks, and a box without
+   * words as a bullet list's item that holds the box as text, each run of a
+   * kind a list of its own. Tasks that Tiptap took out of a list marked read
+   * (`- c⏎- [x] b`) have no note of their words, which are then looked at
+   * here. Each list notes the list it came from ({@link ListSource}), so a
+   * bullet list of boxes is joined again with the bullet items around it in
+   * the same list ({@link withBoxListsJoined}).
+   *
+   * @param token - The list as read.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns The list, or the lists one after the other.
+   */
+  parseMarkdown(token, helpers) {
+    const lists: (JSONContent & ListSource)[] = [];
+    (token.items ?? []).forEach((item) => {
+      const words = typeof item.mainContent === 'string' ? item.mainContent : '';
+      const asText =
+        typeof item.noWords === 'boolean' ? item.noWords : NO_WORDS_AFTER_THE_BOX.test(words);
+      let box = item.checked === true ? '[x]' : '[ ]';
+      if (typeof item.box === 'string') {
+        box = item.box;
+      }
+      const block: JSONContent[] = asText
+        ? [
+            {
+              type: 'listItem',
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: box }] },
+                ...(item.nestedTokens === undefined
+                  ? []
+                  : helpers.parseChildren(item.nestedTokens)),
+              ],
+            },
+          ]
+        : helpers.parseChildren([item]);
+      const type = asText ? 'bulletList' : 'taskList';
+      const last = lists.at(-1);
+      if (last?.type === type) {
+        last.content = [...(last.content ?? []), ...block];
+      } else {
+        lists.push({ type, content: block, listSource: token.raw });
+      }
+    });
+    const last = lists.at(-1);
+    // A list of tasks read here ends where a bullet item may go on with the same list.
+    if (last?.type === 'bulletList' && typeof token.marker === 'string') {
+      last.joinsNextWith = token.marker;
+    }
+    return lists.length === 1 ? (lists[0] ?? []) : lists;
+  },
+});
+
+/**
+ * A bullet list, which notes the list it was read from ({@link ListSource}):
+ * Tiptap splits a list that mixes tasks and bullets into lists of each kind,
+ * and the bullet lists among them are joined again where a box with no
+ * words, a bullet item, was split off with the tasks ({@link withBoxListsJoined}).
+ */
+const EditorBulletList = BulletList.extend({
+  /**
+   * Reads the list as Tiptap does, noting where it came from.
+   *
+   * @param token - The list as marked read it, or Tiptap's run of its bullet items.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns The list.
+   */
+  parseMarkdown(token, helpers) {
+    const read = defined(this.parent, "the bullet list's reader")(token, helpers);
+    if (Array.isArray(read) || 'mark' in read) {
+      return read;
+    }
+    const noted: JSONContent & ListSource = {
+      ...read,
+      listSource: token.raw,
+      listMarker: token.raw?.trimStart().charAt(0),
+    };
+    return noted;
   },
 });
 
@@ -603,6 +970,35 @@ function holdsParagraphsOnly(block: ProseMirrorNode): boolean {
     paragraphs &&= child.type.name === 'paragraph';
   });
   return TABLE_CELLS.has(block.type.name) && paragraphs;
+}
+
+/**
+ * Where the table's cell is that a place in the document is in.
+ *
+ * @param $position - The place, resolved.
+ * @returns Where the innermost cell around it starts, or nothing outside a cell.
+ */
+function cellAround($position: ResolvedPos): number | null {
+  for (let { depth } = $position; depth > 0; depth -= 1) {
+    if (TABLE_CELLS.has($position.node(depth).type.name)) {
+      return $position.before(depth);
+    }
+  }
+  return null;
+}
+
+/**
+ * Whether a change may have changed a table's grid: whether it reaches
+ * past one cell's content (typing in a cell can't).
+ *
+ * @param doc - The document after the change.
+ * @param from - Where the change starts.
+ * @param to - Where it ends.
+ * @returns Whether it does.
+ */
+function reachesPastACell(doc: ProseMirrorNode, from: number, to: number): boolean {
+  const cell = cellAround(doc.resolve(from));
+  return cell === null || cell !== cellAround(doc.resolve(to));
 }
 
 /** A line break in a heading or a cell: a hard break, or a line's end in a text. */
@@ -752,7 +1148,8 @@ function shortcutInCell(
 
 /**
  * An editor plugin that keeps headings and table cells on one line, as
- * Markdown writes them ({@link onOneLine}), in the same step as each change:
+ * Markdown writes them ({@link onOneLine}), and tables the grid it writes,
+ * in the same step as each change:
  *
  * - A block's shortcut that acts in a cell (`- ` typed at its start, say)
  *   is undone as Backspace undoes it, so the typed text stays text: a cell
@@ -762,6 +1159,10 @@ function shortcutInCell(
  * - A cell's paragraphs are joined into one, with a space between them, in
  *   place; a cell with a list or code in it is put on one line as a whole,
  *   the cursor back at its place on the line.
+ * - A table whose grid changed (pasted from a document or a page, say) is
+ *   made the grid Markdown writes ({@link asMarkdownGrid}): no cell spans,
+ *   every row is as long, the first row is the header and the others hold
+ *   plain cells.
  *
  * The cursor keeps its place in the words. Only the blocks around what
  * changed are looked at.
@@ -772,21 +1173,29 @@ function oneLineBlocks(): Plugin {
   return new Plugin({
     key: new PluginKey('oneLineBlocks'),
     /**
-     * Puts the headings and cells that changed on one line.
+     * Puts the headings and cells that changed on one line, and makes the
+     * tables whose grid may have changed the grid Markdown writes.
      *
      * @param transactions - The changes just made.
      * @param before - The editor's state before them.
      * @param state - Its state after them.
-     * @returns The step that does, or nothing when they are on one line.
+     * @returns The step that does, or nothing when they are on one line and tables are grids.
      */
     appendTransaction: (transactions, before, state) => {
       if (!transactions.some((transaction) => transaction.docChanged)) {
         return null;
       }
       const blocks = new Map<number, ProseMirrorNode>();
+      const tables = new Set<number>();
       const transform = combineTransactionSteps(before.doc, [...transactions]);
       getChangedRanges(transform).forEach(({ newRange }) => {
         state.doc.nodesBetween(newRange.from, newRange.to, (node, position) => {
+          if (
+            node.type.name === 'table' &&
+            reachesPastACell(state.doc, newRange.from, newRange.to)
+          ) {
+            tables.add(position);
+          }
           if (!ONE_LINE_BLOCKS.has(node.type.name)) {
             return true;
           }
@@ -796,7 +1205,7 @@ function oneLineBlocks(): Plugin {
           return false;
         });
       });
-      if (blocks.size === 0) {
+      if (blocks.size === 0 && tables.size === 0) {
         return null;
       }
       const { tr } = state;
@@ -876,6 +1285,13 @@ function oneLineBlocks(): Plugin {
         };
         tr.setSelection(TextSelection.create(tr.doc, placeOf('anchor'), placeOf('head')));
       }
+      // From the last to the first, so each leaves the places of the tables before it; the
+      // selection follows the steps.
+      [...tables]
+        .sort((first, second) => second - first)
+        .forEach((position) => {
+          asMarkdownGrid(tr, tr.mapping.map(position));
+        });
       return tr.docChanged ? tr : null;
     },
   });
@@ -2143,17 +2559,21 @@ const WrittenImage = Node.create<
 /**
  * Puts a Markdown text in the editor, in place of what it holds. It's where
  * the editor starts from, not something its writer did: undoing never takes
- * it out again.
+ * it out again. Bullet lists the reader made of one list are joined again
+ * ({@link withBoxListsJoined}).
  *
  * @param editor - The editor.
  * @param markdown - The text.
  */
 export function readMarkdown(editor: Editor, markdown: string) {
   setUpReader(editor);
+  if (!editor.markdown) {
+    return;
+  }
   editor
     .chain()
     .setMeta('addToHistory', false)
-    .setContent(markdown, { contentType: 'markdown', emitUpdate: false })
+    .setContent(withBoxListsJoined(editor.markdown.parse(markdown)), { emitUpdate: false })
     .run();
 }
 
@@ -2201,7 +2621,7 @@ export function pasteMarkdown(editor: Editor, event: ClipboardEvent): boolean {
     return false;
   }
   setUpReader(editor);
-  const pasted = editor.schema.nodeFromJSON(editor.markdown.parse(text));
+  const pasted = editor.schema.nodeFromJSON(withBoxListsJoined(editor.markdown.parse(text)));
   editor.view.dispatch(
     editor.state.tr.replaceSelection(Slice.maxOpen(pasted.content)).scrollIntoView(),
   );
@@ -2402,19 +2822,21 @@ export function editorExtensions(
       listKeymap: false,
       paragraph: false,
       underline: false,
-      heading: { HTMLAttributes: { class: markdownStyles.heading } },
-      bulletList: { HTMLAttributes: { class: markdownStyles.bulletList } },
+      heading: false,
+      bulletList: false,
       orderedList: false,
       blockquote: { HTMLAttributes: { class: markdownStyles.quote } },
       code: { HTMLAttributes: { class: markdownStyles.inlineCode } },
       horizontalRule: { HTMLAttributes: { class: markdownStyles.rule } },
     }),
     EditorParagraph,
+    EditorHeading.configure({ HTMLAttributes: { class: markdownStyles.heading } }),
     editorCodeBlock(labels.code),
+    EditorBulletList.configure({ HTMLAttributes: { class: markdownStyles.bulletList } }),
     EditorOrderedList.configure({ HTMLAttributes: { class: markdownStyles.orderedList } }),
     EditorListItem.configure({ HTMLAttributes: { class: markdownStyles.listItem } }),
     EditorListKeymap,
-    TaskList.configure({ HTMLAttributes: { class: markdownStyles.taskList } }),
+    EditorTaskList.configure({ HTMLAttributes: { class: markdownStyles.taskList } }),
     EditorTaskItem.configure({
       nested: true,
       HTMLAttributes: { class: markdownStyles.editorTaskItem },
