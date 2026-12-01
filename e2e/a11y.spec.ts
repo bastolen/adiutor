@@ -26,6 +26,7 @@ import { REVERIFY_WRONG_ACCOUNT } from '../src/lib/sign-in/sign-in-refusals';
 import expectAccessible from './support/axe';
 import {
   backdateMfaConfirmation,
+  giveCompanySla,
   removeSlas,
   removeWebhooks,
   storeSla,
@@ -1080,6 +1081,19 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
+      test('a company’s SLA tab, with its times and the SLA choice', async ({ page }) => {
+        const name = 'E2E SLA tab, staff';
+        try {
+          await giveCompanySla(COMPANY_SLUG, await storeSla(name));
+          await page.goto(`/companies/${COMPANY_SLUG}/sla`);
+          await expect(page.getByRole('combobox', { name: 'SLA' })).toHaveText(name);
+          await expect(page.getByRole('list', { name: 'Times by request type' })).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await removeSlas([name]);
+        }
+      });
+
       test('the dialogs that add an SLA and a closed day', async ({ page }) => {
         // Only opened and closed: nothing is added.
         await page.goto('/admin/settings/requests');
@@ -1213,6 +1227,19 @@ test.describe('in forced-colours mode', () => {
     });
 
     test.describe('signed in as someone at a company', () => {
+      test('their company’s SLA tab, as a Client', async ({ context, page }) => {
+        const name = 'E2E SLA tab, company';
+        try {
+          await giveCompanySla(COMPANY_SLUG, await storeSla(name));
+          await context.addCookies(clientState.cookies);
+          await page.goto(`/companies/${COMPANY_SLUG}/sla`);
+          await expect(page.getByRole('region', { name: 'SLA' })).toContainText(name);
+          await expectAccessible(page);
+        } finally {
+          await removeSlas([name]);
+        }
+      });
+
       CLIENT_PATHS.forEach((path) => {
         test(`${path} as a Client`, async ({ context, page }) => {
           await context.addCookies(clientState.cookies);
