@@ -5,7 +5,8 @@
  * and a request raised there gets deadlines that its page, the list and the
  * board show to the company and the staff, and a line in its conversation
  * once one is missed; the staff find overdue requests from the dashboard and
- * sort by the next deadline. What they add is removed after the tests,
+ * sort by the next deadline; and the company's report links to the requests
+ * it counts, which the staff's Reports page shows too. What they add is removed after the tests,
  * and the business hours go back to their default, so later specs count
  * times as they expect.
  */
@@ -42,11 +43,14 @@ const DEADLINES = 'E2E Deadlines';
 /** The name of the SLA the overdue request's deadlines are worked out with. */
 const OVERDUE = 'E2E Overdue';
 
+/** The name of the SLA the report's test gives the seeded company. */
+const REPORTED = 'E2E Reported';
+
 /** The closed day these tests add, far enough ahead that nothing else counts with it. */
 const CLOSED_DAY = '2031-12-25';
 
 test.afterAll(async () => {
-  await removeSlas([SLA, GIVEN, DEADLINES, OVERDUE]);
+  await removeSlas([SLA, GIVEN, DEADLINES, OVERDUE, REPORTED]);
   await resetSlaCalendar([CLOSED_DAY]);
 });
 
@@ -292,4 +296,46 @@ test('the staff find overdue requests from the dashboard, and sort by the next d
   await page.getByRole('menuitemradio', { name: 'Next deadline, soonest first' }).click();
   await expect(page).toHaveURL(/\/requests\?sort=due/);
   await expect(rows.first()).toContainText(`AD-${number}`);
+});
+
+test('the company’s report links to the requests it counts, and the staff see it under Reports', async ({
+  page,
+}) => {
+  const slaId = await storeSla(REPORTED);
+  await giveCompanySla(COMPANY_SLUG, slaId);
+  const number = await storeOwnRequest({ title: 'A request whose response was missed' });
+  await storeLateDeadlines(number, slaId);
+
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/companies/${COMPANY_SLUG}/sla`);
+  const report = page.getByRole('region', { name: 'Report' });
+  await expect(report.getByRole('table', { name: 'Deadlines by month' })).toBeVisible();
+  await report
+    .getByRole('table', { name: 'Deadlines by month' })
+    .getByRole('link', { name: /response deadlines? missed in / })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/outcome=response-missed/);
+  await expect(page.getByRole('main')).toContainText(
+    /Requests whose response deadline was missed in /,
+  );
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('row')
+      .filter({ hasText: `AD-${number}` }),
+  ).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto('/dashboard');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Reports/ })
+    .click();
+  await expect(page).toHaveURL('/admin/reports');
+  await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Report' })).toContainText(
+    'Totals by request type',
+  );
 });

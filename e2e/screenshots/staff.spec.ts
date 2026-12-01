@@ -112,6 +112,15 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       (current) => [current.getByRole('group', { name: 'Lanes' })],
       { width: WIDE, margin: 0, maxHeight: 600 },
     ),
+    shotOf(
+      'reports',
+      async (current) => {
+        await current.goto('/admin/reports');
+        await expect(current.getByRole('table', { name: 'Deadlines by month' })).toBeVisible();
+      },
+      (current) => [current.getByRole('region', { name: 'Report' })],
+      { maxHeight: 1200 },
+    ),
     shotOf('reply-buttons', openCheckoutRequest, (current) => writing(current, 'Send reply')),
     shotOf(
       'note-form',

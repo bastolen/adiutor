@@ -854,6 +854,10 @@
         "open": "Open the company"
       }
     },
+    "reports": {
+      "title": "Reports",
+      "description": "How the SLAs' response and resolution deadlines are met: across every company, or for one."
+    },
     "logs": {
       "title": "Audit log",
       "header": {

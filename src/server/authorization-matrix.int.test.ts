@@ -208,6 +208,7 @@ import {
   archiveSla,
   getBusinessHours,
   getCompanySla,
+  getSlaReport,
   listClosedDays,
   listSlas,
   removeClosedDay,
@@ -781,6 +782,9 @@ function listOperations(): Operation[] {
     ['remove closed day', (w) => removeClosedDay(ctx, w.actor, { closedDay: w.slas.closedDay })],
     ['view company SLA (own)', (w) => getCompanySla(ctx, w.actor, { company: w.own.id })],
     ['view company SLA (other)', (w) => getCompanySla(ctx, w.actor, { company: w.other.id })],
+    ['view SLA report (own)', (w) => getSlaReport(ctx, w.actor, { company: w.own.id })],
+    ['view SLA report (other)', (w) => getSlaReport(ctx, w.actor, { company: w.other.id })],
+    ['view SLA report (every company)', (w) => getSlaReport(ctx, w.actor)],
     [
       'set company SLA (own)',
       (w) => setCompanySla(ctx, w.actor, { company: w.own.id, sla: w.slas.kept }),
@@ -1196,6 +1200,9 @@ const READS: ReadonlySet<string> = new Set([
   'view business hours',
   'view company SLA (own)',
   'view company SLA (other)',
+  'view SLA report (own)',
+  'view SLA report (other)',
+  'view SLA report (every company)',
   'list closed days',
   'list members (own)',
   'list members (other)',
@@ -1480,6 +1487,10 @@ const EXPECTED: Record<string, string> = {
   // the staff who edit companies.
   'view company SLA (own)': 'AAAAAAA',
   'view company SLA (other)': 'NNNAAAA',
+  // Whoever reads the company's SLA tab; every company's for every staff role (`reports:view`).
+  'view SLA report (own)': 'AAAAAAA',
+  'view SLA report (other)': 'NNNAAAA',
+  'view SLA report (every company)': 'FFFAAAA',
   'set company SLA (own)': 'FFFFFAA',
   'set company SLA (other)': 'NNNFFAA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.

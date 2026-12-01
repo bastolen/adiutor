@@ -1092,6 +1092,8 @@ says so with a "Show everything" button.
   a column of its own rather than a place under the title. Under each title, at every width, are
   the labels of its deadlines that are due soon, overdue, missed or paused (see
   [SLAs](slas.md#a-requests-deadlines)).
+  A report's number links here with `outcome` and `month` (see [SLAs](slas.md#reports)), for
+  everyone who reads the report: the list then says what it shows, with **Show every request**.
   `?only=<status>` shows the requests of one status instead of a link's group (`ONLY_STATUS_PARAM`;
   its own parameter, since `waiting` is both a group and a status): no status link is current
   then, and a line names the status in the reader's words, with a link back to every status.

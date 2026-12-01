@@ -25,6 +25,30 @@
       "closedDaysTitle": "Closed days to come",
       "closedDay": "{date}: {name}",
       "noClosedDays": "No closed days to come."
+    },
+    "report": {
+      "title": "Report",
+      "description": "How many deadlines were met and missed this month and in the 11 months before, each counted in the month it was met or passed ({zone}).",
+      "monthsCaption": "Deadlines by month",
+      "typesTitle": "Totals by request type",
+      "month": "Month",
+      "type": "Type",
+      "kind": "{kind, select, response {Response} other {Resolution}}",
+      "met": "Met",
+      "missed": "Missed",
+      "shareHeading": "Met in time",
+      "count": "{count, number}",
+      "share": "{share, number, percent}",
+      "noShare": "No deadlines",
+      "noTypes": "No deadline was met or missed in these months.",
+      "countInMonth": "{kind, select, response {{result, select, met {{count, plural, one {# response deadline met in {month}: show the request} other {# response deadlines met in {month}: show the requests}}} other {{count, plural, one {# response deadline missed in {month}: show the request} other {# response deadlines missed in {month}: show the requests}}}}} other {{result, select, met {{count, plural, one {# resolution deadline met in {month}: show the request} other {# resolution deadlines met in {month}: show the requests}}} other {{count, plural, one {# resolution deadline missed in {month}: show the request} other {# resolution deadlines missed in {month}: show the requests}}}}}}",
+      "countForType": "{kind, select, response {{result, select, met {{count, plural, one {# response deadline met ({type}): show the request} other {# response deadlines met ({type}): show the requests}}} other {{count, plural, one {# response deadline missed ({type}): show the request} other {# response deadlines missed ({type}): show the requests}}}}} other {{result, select, met {{count, plural, one {# resolution deadline met ({type}): show the request} other {# resolution deadlines met ({type}): show the requests}}} other {{count, plural, one {# resolution deadline missed ({type}): show the request} other {# resolution deadlines missed ({type}): show the requests}}}}}}",
+      "typeFilter": "Type",
+      "typeMenu": "Filter by type",
+      "allTypes": "All types",
+      "companyFilter": "Company",
+      "companyMenu": "Filter by company",
+      "allCompanies": "All companies"
     }
   }
 }

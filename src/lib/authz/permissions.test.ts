@@ -50,6 +50,7 @@ describe('staff permissions outside any company', () => {
         'errors:view',
         'jobs:manage',
         'jobs:view',
+        'reports:view',
         'staff:manage',
         'users:create',
         'users:delete',
@@ -59,10 +60,18 @@ describe('staff permissions outside any company', () => {
     ],
     [
       'manager',
-      ['audit:view', 'company:create', 'company:view', 'jobs:view', 'users:create', 'users:view'],
+      [
+        'audit:view',
+        'company:create',
+        'company:view',
+        'jobs:view',
+        'reports:view',
+        'users:create',
+        'users:view',
+      ],
     ],
-    ['finance', ['billing:manage', 'billing:view', 'company:view', 'users:view']],
-    ['support', ['company:view', 'users:view']],
+    ['finance', ['billing:manage', 'billing:view', 'company:view', 'reports:view', 'users:view']],
+    ['support', ['company:view', 'reports:view', 'users:view']],
   ])('%s', (role, expected) => {
     expect(
       sorted(getPermissions({ platformRole: role, companyRole: null, company: null })),

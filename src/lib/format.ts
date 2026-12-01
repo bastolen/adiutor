@@ -129,6 +129,26 @@ export function formatClockTime(minutes: number, locale: Locale): string {
   return dateTimeFormat('time', locale, 'UTC').format(new Date(Date.UTC(2026, 0, 5, 0, minutes)));
 }
 
+/** Month formats by locale, made once each. */
+const monthFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Names a month that belongs to no zone (an SLA report's, already in the
+ * default time zone), as the reader's language writes it.
+ *
+ * @param month - The month, `YYYY-MM`.
+ * @param locale - The reader's language.
+ * @returns The month, e.g. "November 2026".
+ */
+export function formatMonth(month: string, locale: Locale): string {
+  let format = monthFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    monthFormats.set(locale, format);
+  }
+  return format.format(new Date(`${month}-01T00:00:00Z`));
+}
+
 /**
  * Names a day of the week in the reader's language.
  *

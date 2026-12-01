@@ -29,3 +29,11 @@ export {
   type SlaView,
   updateSla,
 } from './manage';
+export {
+  getSlaReport,
+  outcomeCondition,
+  type ReportCount,
+  type ReportRow,
+  reportTimeZone,
+  type SlaReport,
+} from './report';

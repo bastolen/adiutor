@@ -1294,6 +1294,24 @@ test.describe('tables', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('a report’s table of numbers is reached and scrolled with the keyboard on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto('/admin/reports');
+    const months = page.getByRole('region', { name: 'Deadlines by month' });
+    expect(await months.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+      true,
+    );
+
+    // Tab reaches its scroll area from the report's Type menu, and the arrow keys scroll it.
+    await page.getByRole('button', { name: /^Type/ }).focus();
+    await page.keyboard.press('Tab');
+    await expect(months).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => months.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  });
+
   test('the pagination keeps focus when the control used goes away', async ({ page }) => {
     await page.goto(pagingMembersPath);
     const pages = page.getByRole('navigation', { name: 'Pages of members' });

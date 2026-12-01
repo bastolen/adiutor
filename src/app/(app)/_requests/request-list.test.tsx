@@ -548,6 +548,25 @@ describe('a request list for the staff', () => {
     expect(listAssignableStaff).not.toHaveBeenCalled();
   });
 
+  it('says what a report’s number counts, with the way back to every request', async () => {
+    vi.mocked(listRequests).mockResolvedValue({ items: [], total: 0, page: 1, size: 25 });
+
+    await renderForStaff({ status: 'all', outcome: 'response-missed', month: '2026-11' });
+
+    expect(
+      screen.getByText('Requests whose response deadline was missed in November 2026.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Show every request' })).toHaveAttribute(
+      'href',
+      '/requests?status=all',
+    );
+    expect(listRequests).toHaveBeenCalledWith(
+      expect.anything(),
+      sam,
+      expect.objectContaining({ outcome: 'response-missed', month: '2026-11' }),
+    );
+  });
+
   it('lets the staff filter by an overdue deadline, which the list is loaded with', async () => {
     vi.mocked(listRequests).mockResolvedValue({ items: [], total: 0, page: 1, size: 25 });
 

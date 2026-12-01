@@ -1,7 +1,8 @@
 /**
  * @file A company's SLA tab, served at `/companies/[companyId]/sla`
- * (decision 0061): the SLA's name, its times per request type, and the
- * business hours and closed days they're counted with. The staff always see
+ * (decision 0061): the SLA's name, its times per request type, the business
+ * hours and closed days they're counted with, and its report (deadlines met
+ * and missed per month and per type, `?type=` narrowing it). The staff always see
  * it, and those who edit companies (`company:update`) choose the SLA here;
  * the company's people see it once the company has an SLA (`getCompanySla`
  * gives everyone else the 404 page).
@@ -15,14 +16,17 @@ import Card from '@/components/ui/card';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { formatCalendarDay, formatClockTime, formatList, formatWeekday } from '@/lib/format';
 import ClientMessages from '@/lib/i18n/client-messages';
+import { type SearchParams, searchParam } from '@/lib/search-params';
 import { hoursAndMinutes } from '@/lib/slas';
 import appContext from '@/server/app-context';
 import { requireCompanyAccess } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { companyPermissionMetadata } from '@/server/page-metadata';
 import { listRequestTypes } from '@/server/requests';
-import { type CompanySlaView, getCompanySla } from '@/server/slas';
+import { type CompanySlaView, getCompanySla, getSlaReport } from '@/server/slas';
 
+import ReportTypeMenu from '../../../_slas/report-type-menu';
+import SlaReportCard from '../../../_slas/sla-report';
 import SlaChoiceForm from './sla-choice-form';
 
 /**
@@ -53,13 +57,20 @@ async function orNotFound(lookup: Promise<CompanySlaView>): Promise<CompanySlaVi
 }
 
 /**
- * Loads and shows the company's SLA.
+ * Loads and shows the company's SLA and its report.
  *
  * @param props - Component props.
  * @param props.params - Route parameters.
+ * @param props.searchParams - The page's query parameters: the report's `type`.
  */
-async function CompanySla({ params }: { params: Promise<{ companyId: string }> }) {
-  const { companyId } = await params;
+async function CompanySla({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ companyId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ companyId }, query] = await Promise.all([params, searchParams]);
   const { actor, company, permissions } = await requireCompanyAccess(companyId, 'requests:view');
   const [view, types, t, tSlas, locale] = await Promise.all([
     orNotFound(getCompanySla(appContext, actor, { company: company.id })),
@@ -68,6 +79,10 @@ async function CompanySla({ params }: { params: Promise<{ companyId: string }> }
     getTranslations('slas'),
     getLocale(),
   ]);
+  // The report narrowed to a type only when it's one of the types.
+  const reportType = types.find(({ key }) => key === searchParam(query.type))?.key ?? null;
+  const report = await getSlaReport(appContext, actor, { company: company.id, type: reportType });
+  const tabPath = `/companies/${encodeURIComponent(company.slug)}/sla`;
   const staff = permissions.has('requests:view-internal');
   /**
    * A time as the reader's language writes it, e.g. "1 h 30 min".
@@ -171,6 +186,21 @@ async function CompanySla({ params }: { params: Promise<{ companyId: string }> }
           </div>
         </div>
       </Card>
+
+      <SlaReportCard
+        id="sla-report"
+        report={report}
+        listPath={`/companies/${encodeURIComponent(company.slug)}`}
+        filters={
+          <ReportTypeMenu
+            types={types}
+            chosen={reportType}
+            hrefFor={(type) =>
+              `${tabPath}${type ? `?${new URLSearchParams({ type }).toString()}` : ''}#sla-report`
+            }
+          />
+        }
+      />
     </>
   );
 }
@@ -178,10 +208,13 @@ async function CompanySla({ params }: { params: Promise<{ companyId: string }> }
 /**
  * A company's SLA tab.
  */
-export default function CompanySlaPage({ params }: PageProps<'/companies/[companyId]/sla'>) {
+export default function CompanySlaPage({
+  params,
+  searchParams,
+}: PageProps<'/companies/[companyId]/sla'>) {
   return (
     <Suspense fallback={<PageSkeleton header={false} />}>
-      <CompanySla params={params} />
+      <CompanySla params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

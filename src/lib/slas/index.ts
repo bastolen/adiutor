@@ -58,3 +58,14 @@ export {
   type Stretch,
   type WorkCalendar,
 } from './work-calendar';
+export {
+  isReportMonth,
+  isReportOutcome,
+  metShare,
+  outcomeParts,
+  REPORT_MONTHS,
+  REPORT_OUTCOMES,
+  type ReportOutcome,
+  reportOutcome,
+  type ReportResult,
+} from './report';

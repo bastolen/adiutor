@@ -88,6 +88,10 @@ export default function Shortcuts({ sections, assigned = null, overdue = null }:
       title: t('shortcuts.companies.title'),
       description: t('shortcuts.companies.description'),
     },
+    reports: {
+      title: t('shortcuts.reports.title'),
+      description: t('shortcuts.reports.description'),
+    },
     settings: {
       title: t('shortcuts.settings.title'),
       description: t('shortcuts.settings.description'),

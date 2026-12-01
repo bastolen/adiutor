@@ -33,7 +33,14 @@ import {
   type RequestStatusFilter,
   statusesOfFilter,
 } from '@/lib/requests';
-import { type DeadlineLabel, deadlineLabels, isDeadlineFilter } from '@/lib/slas';
+import {
+  type DeadlineLabel,
+  deadlineLabels,
+  isDeadlineFilter,
+  isReportMonth,
+  isReportOutcome,
+  outcomeParts,
+} from '@/lib/slas';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { REQUESTS_TABLE, STAFF_REQUESTS_TABLE, type StaffRequestSort } from '@/lib/tables/tables';
 import { idSchema } from '@/lib/validation';
@@ -47,6 +54,7 @@ import { loadPictures } from '../people/pictures';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
 import containsPattern from '../search';
+import { outcomeCondition, reportTimeZone } from '../slas';
 import {
   permissionsIn,
   requestAudienceIn,
@@ -138,6 +146,10 @@ export interface ListRequestsOptions extends Partial<TableState<StaffRequestSort
    * ignored for everyone else, and when it's anything else.
    */
   deadline?: string;
+  /** A report's outcome (`REPORT_OUTCOMES`), for everyone: what one of its numbers counts. */
+  outcome?: string;
+  /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
+  month?: string;
 }
 
 /** A request in a list. */
@@ -341,6 +353,14 @@ export interface RequestListFilters {
   assignee?: string;
   /** `overdue` (`DEADLINE_FILTERS`), for the staff; ignored otherwise. */
   deadline?: string;
+  /**
+   * A report's outcome (`REPORT_OUTCOMES`, e.g. `response-missed`), for
+   * everyone: the requests a number in an SLA report counts. With it, `type`
+   * is the deadline's type, as the report counted it.
+   */
+  outcome?: string;
+  /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
+  month?: string;
 }
 
 /**
@@ -354,7 +374,8 @@ export interface RequestListFilters {
  * every status asked for is still worked on (they're in the other lists and
  * in the company's own); an internal request has no company to be
  * deactivated, so it stays. Priority, assignee and deadline only narrow the
- * list for readers with `requests:view-internal`.
+ * list for readers with `requests:view-internal`; a report's outcome narrows
+ * it for everyone, to the requests they see.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -377,6 +398,8 @@ export async function requestListCondition(
     priority,
     assignee,
     deadline,
+    outcome,
+    month,
   } = filters;
   const conditions: (SQL | undefined)[] = [visibleRequests(scope)];
   if (companyRef === INTERNAL_CHOICE) {
@@ -398,7 +421,10 @@ export async function requestListCondition(
   if (statuses) {
     conditions.push(inArray(request.status, [...statuses]));
   }
-  if (isRequestTypeKey(type)) {
+  const reportOutcome = isReportOutcome(outcome) ? outcome : null;
+  // With a report's outcome, the type is the deadline's (as the report counted it, which a later
+  // change of the request's type doesn't move), so it narrows the outcome below instead.
+  if (isRequestTypeKey(type) && !reportOutcome) {
     // A key no type has shows every type, as anything else does.
     conditions.push(
       or(
@@ -415,6 +441,15 @@ export async function requestListCondition(
   }
   if (scope.internal && isDeadlineFilter(deadline)) {
     conditions.push(OVERDUE);
+  }
+  if (reportOutcome) {
+    // What a number in an SLA report counts, which everyone who reads the report may list.
+    const { kind, result } = outcomeParts(reportOutcome);
+    const zone = await reportTimeZone(ctx);
+    const ofType = isRequestTypeKey(type) ? sql` and ${requestDeadline.typeKey} = ${type}` : sql``;
+    conditions.push(
+      sql`exists (select 1 from ${requestDeadline} where ${requestDeadline.requestId} = ${request.id} and ${requestDeadline.kind} = ${kind}${ofType} and ${outcomeCondition(result, zone, isReportMonth(month) ? month : null)})`,
+    );
   }
   const term = search.trim();
   if (term) {
@@ -524,6 +559,8 @@ export async function listRequests(
     priority,
     assignee,
     deadline,
+    outcome,
+    month,
     ...table
   } = options;
   const state = requestTableState(actor, table);
@@ -538,6 +575,8 @@ export async function listRequests(
     priority,
     assignee,
     deadline,
+    outcome,
+    month,
   });
   const order = requestListOrder(state);
 
