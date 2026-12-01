@@ -12,6 +12,7 @@ import {
   linkTarget,
   splitLinks,
   textLinkTarget,
+  webAddress,
 } from './text';
 
 describe('cleanMultilineText', () => {
@@ -161,6 +162,12 @@ describe('splitLinks', () => {
     expect(splitLinks(text)).toEqual([{ text, href: null }]);
   });
 
+  it('leaves an address with a user name or password before its host as text', () => {
+    const text =
+      'See https://adiutor.dev@adiutor.test/docs or https://sam:secret@adiutor.dev/docs.';
+    expect(splitLinks(text)).toEqual([{ text, href: null }]);
+  });
+
   it('leaves an address without a host as text', () => {
     expect(splitLinks('https:// and https://.')).toEqual([
       { text: 'https:// and https://.', href: null },
@@ -241,6 +248,30 @@ describe('linkTarget', () => {
   ])('gives nothing for %s', (address) => {
     expect(linkTarget(address)).toBeNull();
   });
+
+  it.each([
+    ['a user name', 'https://sam@adiutor.dev/docs'],
+    ['a user name and a password', 'https://sam:secret@adiutor.dev/docs'],
+    ['a password alone', 'https://:secret@adiutor.dev/docs'],
+    ['a user name that looks like a host', 'https://adiutor.dev@adiutor.test/docs'],
+    ['a user name after a backslash read as a slash', 'https:\\\\adiutor.dev@adiutor.test/docs'],
+  ])('gives nothing for an address with %s before its host', (_what, address) => {
+    expect(linkTarget(address)).toBeNull();
+  });
+});
+
+describe('webAddress', () => {
+  it('reads a whole http or https address as a browser does, with a user name too', () => {
+    expect(webAddress('HTTPS://Adiutor.dev/docs')?.href).toBe('https://adiutor.dev/docs');
+    expect(webAddress('https://adiutor.dev@adiutor.test/docs')?.hostname).toBe('adiutor.test');
+  });
+
+  it.each(['mailto:user@adiutor.dev', '/admin/users', 'adiutor.dev', 'https://', ''])(
+    'gives nothing for %s',
+    (address) => {
+      expect(webAddress(address)).toBeNull();
+    },
+  );
 });
 
 describe('autolinkTarget', () => {
@@ -269,6 +300,9 @@ describe('autolinkTarget', () => {
     'wwww.adiutor.dev',
     // An email address to GitHub Flavored Markdown, which never links.
     'www.sam@adiutor.dev',
+    // GitHub Flavored Markdown links it, but to the host after the user name and password.
+    'www.sam:secret@adiutor.dev',
+    'https://adiutor.dev@adiutor.test/docs',
     'www',
     'docs.adiutor.dev/www.html',
     'mailto:user@adiutor.dev',
@@ -368,6 +402,9 @@ describe('isStaffPage', () => {
     'http://adiutor.dev/admin/logs',
     'https://ADIUTOR.dev:8443/Admin/users',
     'https://adiutor.dev/requests/../admin/users',
+    // Never a link, but still kept out of a text where pages for the staff are.
+    'https://sam@adiutor.dev/admin/users/1',
+    'https://sam:secret@adiutor.dev/admin',
   ])('takes %s for a page for the staff', (address) => {
     expect(isStaffPage(address, APP)).toBe(true);
   });
@@ -380,6 +417,7 @@ describe('isStaffPage', () => {
     'https://help.adiutor.dev/admin/users',
     'https://adiutor.test/admin/users',
     'https://adiutor.test//admin/users',
+    'https://adiutor.dev@adiutor.test/admin/users',
     '/admin/users',
     'mailto:admin@adiutor.dev',
     '',
@@ -426,5 +464,6 @@ describe('textLinkTarget', () => {
     );
     expect(textLinkTarget('/admin/users/1', APP)).toBeNull();
     expect(textLinkTarget('mailto:user@adiutor.dev', null)).toBeNull();
+    expect(textLinkTarget('https://adiutor.dev@adiutor.test/docs', null)).toBeNull();
   });
 });

@@ -288,6 +288,28 @@ describe('FormattingToolbar: the link dialog', () => {
     expect(onCommand).not.toHaveBeenCalled();
   });
 
+  it.each([
+    'https://adiutor.dev@adiutor.test/docs',
+    'https://sam:secret@adiutor.dev/docs',
+    'https://:secret@adiutor.dev/docs',
+  ])(
+    'refuses "%s", with a user name or password before its host, and says why',
+    async (address) => {
+      const user = userEvent.setup();
+      const onCommand = renderToolbar();
+
+      await user.click(screen.getByRole('button', { name: 'Link' }));
+      const dialog = screen.getByRole('dialog', { name: 'Link' });
+      await user.type(within(dialog).getByRole('textbox', { name: 'Web address' }), address);
+      await user.click(within(dialog).getByRole('button', { name: 'Save link' }));
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        "Remove the user name and password from the address: a link can't include them.",
+      );
+      expect(onCommand).not.toHaveBeenCalled();
+    },
+  );
+
   it('starts from the address of the link at the cursor, which can be removed', async () => {
     const user = userEvent.setup();
     const onCommand = renderToolbar({ ...PLAIN, link: 'https://adiutor.dev/old' });

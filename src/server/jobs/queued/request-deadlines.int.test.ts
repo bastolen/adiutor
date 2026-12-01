@@ -1,14 +1,14 @@
 /**
  * @file Integration tests for the job that works open requests' SLA
  * deadlines out again: queued when a company's SLA changes, giving its open
- * requests deadlines and taking them away, going on in chunks, keeping a
- * deadline decided under an SLA the company no longer has, and queued once
- * for several changes in a row.
+ * requests deadlines and taking them away (keeping one that passed already
+ * as missed), going on in chunks, keeping a deadline decided under an SLA the
+ * company no longer has, and queued once for several changes in a row.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { queuedJob, requestDeadline } from '@/db/schema';
+import { queuedJob, request, requestDeadline } from '@/db/schema';
 
 import {
   createCompany,
@@ -79,6 +79,52 @@ describe('working open requests’ deadlines out again', () => {
     await setCompanySla(ctx, admin, { company: company.id, sla: '' });
     await workOutOpenDeadlines(ctx, { companyId: company.id, slaId: null, after: null });
     expect(await deadlines()).toEqual({});
+  });
+});
+
+describe('a company losing its SLA', () => {
+  it('keeps a deadline that passed already as missed, and drops one that hadn’t', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const { id: sla } = await addSla(ctx, admin, {
+      name: 'Hours',
+      times: [
+        {
+          type: 'bug',
+          counting: 'all_days',
+          responseHours: '1',
+          responseMinutes: '',
+          resolutionHours: '48',
+          resolutionMinutes: '',
+        },
+      ],
+    });
+    await setCompanySla(ctx, admin, { company: company.id, sla });
+    const raised = await raiseRequest(ctx, client, {
+      companyId: company.id,
+      title: 'The printer is broken',
+      description: 'It prints blank pages.',
+      type: 'bug',
+    });
+    // Raised two hours ago: the response passed an hour ago.
+    await db
+      .update(request)
+      .set({ createdAt: sql`${request.createdAt} - interval '2 hours'` })
+      .where(eq(request.id, raised.id));
+    await db
+      .update(requestDeadline)
+      .set({ dueAt: sql`${requestDeadline.dueAt} - interval '2 hours'` })
+      .where(eq(requestDeadline.requestId, raised.id));
+
+    await setCompanySla(ctx, admin, { company: company.id, sla: '' });
+    await workOutOpenDeadlines(ctx, { companyId: company.id, slaId: null, after: null });
+
+    const rows = await db
+      .select({ kind: requestDeadline.kind, state: requestDeadline.state })
+      .from(requestDeadline)
+      .where(eq(requestDeadline.requestId, raised.id));
+    expect(rows).toEqual([{ kind: 'response', state: 'missed' }]);
   });
 });
 

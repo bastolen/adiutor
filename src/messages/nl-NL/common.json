@@ -197,6 +197,7 @@
         "save": "Link opslaan",
         "remove": "Link verwijderen",
         "invalid": "Vul een volledig webadres in dat begint met http:// of https://.",
+        "userName": "Haal de gebruikersnaam en het wachtwoord uit het adres: een link kan ze niet bevatten.",
         "staffPage": "Het bedrijf leest deze tekst, dus die kan niet naar een pagina voor medewerkers linken."
       }
     },
