@@ -47,6 +47,7 @@ import {
   invitation,
   inviteLink,
   membership,
+  companySla,
   requestEntry,
   sla,
   slaClosedDay,
@@ -205,11 +206,13 @@ import {
   addSla,
   archiveSla,
   getBusinessHours,
+  getCompanySla,
   listClosedDays,
   listSlas,
   removeClosedDay,
   restoreSla,
   setBusinessHours,
+  setCompanySla,
   updateSla,
 } from './slas';
 import { getSmtpSettings, saveSmtpSettings } from './smtp';
@@ -775,6 +778,16 @@ function listOperations(): Operation[] {
       (w) => addClosedDay(ctx, w.actor, { day: '2026-12-26', name: 'Boxing Day' }),
     ],
     ['remove closed day', (w) => removeClosedDay(ctx, w.actor, { closedDay: w.slas.closedDay })],
+    ['view company SLA (own)', (w) => getCompanySla(ctx, w.actor, { company: w.own.id })],
+    ['view company SLA (other)', (w) => getCompanySla(ctx, w.actor, { company: w.other.id })],
+    [
+      'set company SLA (own)',
+      (w) => setCompanySla(ctx, w.actor, { company: w.own.id, sla: w.slas.kept }),
+    ],
+    [
+      'set company SLA (other)',
+      (w) => setCompanySla(ctx, w.actor, { company: w.other.id, sla: '' }),
+    ],
     ['list webhooks', (w) => listWebhooks(ctx, w.actor)],
     ['view webhook', (w) => getWebhook(ctx, w.actor, { webhook: w.webhooks.kept })],
     [
@@ -1179,6 +1192,8 @@ const OPERATIONS = new Map(listOperations());
 const READS: ReadonlySet<string> = new Set([
   'list SLAs',
   'view business hours',
+  'view company SLA (own)',
+  'view company SLA (other)',
   'list closed days',
   'list members (own)',
   'list members (other)',
@@ -1458,6 +1473,12 @@ const EXPECTED: Record<string, string> = {
   'list closed days': 'FFFFFFA',
   'add closed day': 'FFFFFFA',
   'remove closed day': 'FFFFFFA',
+  // A company's SLA is read by everyone who reads its requests (company A has one), and given by
+  // the staff who edit companies.
+  'view company SLA (own)': 'AAAAAAA',
+  'view company SLA (other)': 'NNNAAAA',
+  'set company SLA (own)': 'FFFFFAA',
+  'set company SLA (other)': 'NNNFFAA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.
   'list webhooks': 'FFFFFFA',
   'view webhook': 'FFFFFFA',
@@ -1682,12 +1703,14 @@ async function storeMatrixWebhooks(): Promise<World['webhooks']> {
 }
 
 /**
- * Stores the SLA a world is given, and a closed day.
+ * Stores the SLA a world is given (company A has it), and a closed day.
  *
+ * @param companyId - Company A's ID.
  * @returns Their IDs.
  */
-async function storeMatrixSlas(): Promise<World['slas']> {
+async function storeMatrixSlas(companyId: string): Promise<World['slas']> {
   const [kept] = await db.insert(sla).values({ name: 'Standard' }).returning({ id: sla.id });
+  await db.insert(companySla).values({ companyId, slaId: defined(kept, 'the SLA').id });
   const [closedDay] = await db
     .insert(slaClosedDay)
     .values({ day: '2026-12-25', name: 'Christmas Day' })
@@ -1826,7 +1849,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       removable: await storeAttachment(db, storage, { requestId: ownRequest.id }),
     },
     webhooks: await storeMatrixWebhooks(),
-    slas: await storeMatrixSlas(),
+    slas: await storeMatrixSlas(own.id),
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),

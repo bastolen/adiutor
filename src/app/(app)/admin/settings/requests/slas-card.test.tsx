@@ -36,8 +36,15 @@ describe('SlasCard', () => {
                 resolutionMinutes: null,
               },
             ],
+            companies: 2,
           },
-          { id: '019abcde-0000-7000-8000-000000000002', name: 'Old', archived: true, targets: [] },
+          {
+            id: '019abcde-0000-7000-8000-000000000002',
+            name: 'Old',
+            archived: true,
+            targets: [],
+            companies: 0,
+          },
         ]}
         types={TYPES}
       />,
@@ -47,8 +54,8 @@ describe('SlasCard', () => {
     expect(within(card).getByRole('button', { name: 'Add SLA' })).toBeInTheDocument();
     const items = within(within(card).getByRole('list', { name: 'SLAs' })).getAllByRole('listitem');
     expect(items.map((item) => item.querySelector('div')?.textContent)).toEqual([
-      'PriorityTimes for 1 request type',
-      'OldArchivedNo times yet',
+      'PriorityTimes for 1 request typeGiven to 2 companies',
+      'OldArchivedNo times yetNot given to any company',
     ]);
     expect(within(card).getByRole('button', { name: 'Edit Priority' })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Archive Priority' })).toBeInTheDocument();

@@ -376,6 +376,7 @@
           "listLabel": "SLA",
           "archived": "Archivado",
           "summary": "{count, plural, =0 {Aún sin tiempos} one {Tiempos para # tipo de solicitud} other {Tiempos para # tipos de solicitud}}",
+          "usedBy": "{count, plural, =0 {No asignado a ninguna empresa} one {Asignado a # empresa} other {Asignado a # empresas}}",
           "emptyTitle": "Aún no hay ningún SLA",
           "emptyDescription": "Añade uno para dejar por escrito los tiempos de respuesta y de resolución que prometes a las empresas.",
           "add": "Añadir SLA",

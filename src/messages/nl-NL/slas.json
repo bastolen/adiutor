@@ -1,5 +1,30 @@
 {
   "slas": {
-    "counting": "{counting, select, all_days {Alle dagen} working_days {Werkdagen} other {Openingstijden}}"
+    "counting": "{counting, select, all_days {Alle dagen} working_days {Werkdagen} other {Openingstijden}}",
+    "duration": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} u} other {{hours, number} u {minutes, number} min}}}}",
+    "company": {
+      "title": "SLA",
+      "descriptionStaff": "De reactie- en oplostijden die aan {company} zijn beloofd, per verzoektype.",
+      "description": "De reactie- en oplostijden die aan je bedrijf zijn beloofd, per verzoektype.",
+      "archived": "Gearchiveerd",
+      "none": "{company} heeft nog geen SLA, dus de verzoeken hebben geen deadlines.",
+      "choose": "SLA",
+      "noSla": "Geen SLA",
+      "save": "SLA opslaan",
+      "saved": "{changed, select, yes {SLA opgeslagen.} other {Er is niets gewijzigd.}}",
+      "timesTitle": "Tijden per verzoektype",
+      "otherTypes": "Verzoektypen die er niet bij staan, hebben geen deadlines.",
+      "noTimes": "Deze SLA heeft nog geen tijden.",
+      "response": "Reactie binnen {time}",
+      "resolution": "Oplossing binnen {time}",
+      "noResponse": "Geen deadline voor de reactie",
+      "noResolution": "Geen deadline voor de oplossing",
+      "calendarTitle": "Openingstijden",
+      "calendarHint": "Tijden die op werkdagen tellen, tellen die dagen helemaal, en tijden die in openingstijden tellen alleen deze uren. Sluitingsdagen tellen voor geen van beide.",
+      "hours": "{days}, {opens} tot {closes} ({zone}).",
+      "closedDaysTitle": "Komende sluitingsdagen",
+      "closedDay": "{date}: {name}",
+      "noClosedDays": "Geen komende sluitingsdagen."
+    }
   }
 }

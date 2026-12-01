@@ -106,6 +106,7 @@
     "slas": {
       "nameTaken": "Een andere SLA heeft die naam al. Kies een andere.",
       "archived": "Deze SLA is gearchiveerd, dus de tijden blijven zoals ze zijn. Zet hem terug om ze te wijzigen.",
+      "archivedChoice": "Die SLA is gearchiveerd, dus hij kan niet meer aan een bedrijf worden gegeven. Kies een andere.",
       "time": "Controleer de {time, select, response {reactietijd} other {oplostijd}} voor {type}: gebruik hele uren van 0 tot 999 en minuten van 0 tot 59, in totaal minstens 1 minuut, of laat beide leeg.",
       "closedDayTaken": "Die dag is al een sluitingsdag."
     },

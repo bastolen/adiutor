@@ -117,6 +117,9 @@ Admins and Managers who aren't members can still add themselves with any role, a
   each active company they're in, with their role, linking to the company's page. The menu lists
   no companies, so the card is their way to a company and from one company to another. Someone
   who is in no company gets no card.
+- **A company's tabs:** **Requests** (its list and board), **SLA** (its SLA: for the staff always,
+  for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`)
+  and **Settings** (`company:update`); one tab alone shows no tabs.
 - **Company addresses:** a company's pages are at `/companies/<URL name>` (its `slug`, e.g.
   `/companies/adiutor/members`), and its ID works there too (`getCompanyAccess` takes either; a
   company the user can't see is "not found" either way). The app's links use the URL name; emails

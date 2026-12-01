@@ -148,7 +148,7 @@ describe('the list of SLAs', () => {
     await archiveSla(ctx, admin, { sla: old });
 
     expect(await listSlas(ctx, admin)).toEqual([
-      { id: basic, name: 'Basic', archived: false, targets: [] },
+      { id: basic, name: 'Basic', archived: false, targets: [], companies: 0 },
       {
         id: priority,
         name: 'priority',
@@ -156,8 +156,9 @@ describe('the list of SLAs', () => {
         targets: [
           { type: 'hotfix', counting: 'all_days', responseMinutes: 60, resolutionMinutes: null },
         ],
+        companies: 0,
       },
-      { id: old, name: 'Archived one', archived: true, targets: [] },
+      { id: old, name: 'Archived one', archived: true, targets: [], companies: 0 },
     ]);
   });
 });
