@@ -611,7 +611,8 @@ changes; the kinds, and what they say, are listed in [Email](email.md#templates)
 - **Device and IP address:** only for a user's own changes. A notice names them only when it's given
   the change's audit event (`auditEventId`) and the user is both that event's actor and its target,
   so an email can't show someone else's. Changes someone else makes are emailed without them.
-- **Not emailed:** a company role change or a removal, to the person who made it themselves (see
+- **Not emailed:** a company role change or a removal, and a staff Admin stepping down or leaving
+  the staff (`setStaffRole`), to the person who made it themselves (see
   [Changing roles and removing people](companies-and-roles.md#changing-roles-and-removing-people)).
 - **Paused sign-ins:** users are told when wrong passwords pause their password sign-in (see
   [Rate limits](security-measures.md#rate-limits)), at most once a day, and when wrong codes at
