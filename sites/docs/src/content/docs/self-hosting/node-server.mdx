@@ -6,25 +6,32 @@ sidebar:
 ---
 
 import { Steps, Code } from '@astrojs/starlight/components';
-import { VERSION } from '@adiutor-sites/shared/version';
+import { PNPM_VERSION, VERSION } from '@adiutor-sites/shared/version';
 
 This page is for operators who run Adiutor on a server of their own without containers. It covers what you need, installing a release, why the development dependencies stay, running the app as a service and starting the background jobs.
 
 ## What you need
 
 - **Node.js 26.13 or newer**, the current LTS.
-- **pnpm 12.22.0.** Node.js no longer ships Corepack, so install pnpm once with `npm install --global pnpm`. It switches to the version Adiutor names by itself.
+- **pnpm {PNPM_VERSION}**, the version Adiutor names. Node.js no longer ships Corepack, so install exactly that version for every user: <code>npm install --global pnpm@{PNPM_VERSION}</code>. Every user then runs the same pnpm, which root owns, instead of downloading one of their own.
 - **PostgreSQL 18**, which you run and back up.
 - **git**, to get a release.
 - **A reverse proxy** in front, with HTTPS: see [Reverse proxy](/self-hosting/reverse-proxy/).
 
 ## Install
 
-Install from a release's tag, in the folder the app runs from (here `/srv/adiutor`).
+Install from a release's tag, in the folder the app runs from (here `/srv/adiutor`). Run these steps as root, for example after `sudo -i`, and start with `umask 022`, so the app's user can read what root makes even where the server's umask is stricter. Root owns the code, and the app runs as a user of its own that can't change it, as in the Docker image.
 
 <Steps>
 
-1. Get the release:
+1. Make the user the app runs as, with a home outside the app's folder that it can read but not write:
+
+   ```bash
+   useradd --system --home-dir /var/lib/adiutor --shell /usr/sbin/nologin adiutor
+   install -d -o root -g root -m 755 /var/lib/adiutor
+   ```
+
+2. Get the release:
 
    <Code
      lang="bash"
@@ -33,17 +40,27 @@ cd /srv/adiutor
 git checkout v${VERSION}`}
    />
 
-2. Install the dependencies, exactly as the lockfile has them: `HUSKY=0 pnpm install --frozen-lockfile`. `HUSKY=0` skips the Git hooks, which a server doesn't need.
-3. Write the settings in `.env`, based on `.env.example`. At least `DATABASE_URL`, `BETTER_AUTH_URL=https://adiutor.dev`, a `BETTER_AUTH_SECRET` of at least 32 characters (`openssl rand -base64 32`), `CLIENT_IP_HEADERS=x-real-ip` behind the proxy, and a mail server (`SMTP_URL` and `EMAIL_FROM`, or later in Settings). See [Environment variables](/reference/environment-variables/).
-4. Build with those settings in place: `pnpm build`.
-5. Create the tables: `NODE_ENV=production pnpm db:migrate`.
-6. [Run it as a service](#run-it-as-a-service), below. It starts with `pnpm start --hostname 127.0.0.1 --port 3000`, listening only on the loopback address for the reverse proxy, and `pnpm start` reads `.env` by itself.
-7. Put the reverse proxy with HTTPS in front: see [Reverse proxy](/self-hosting/reverse-proxy/).
-8. Open `https://adiutor.dev` and follow [First run](/self-hosting/first-run/) right away. Until then, whoever opens `/setup` first becomes the staff Admin.
+3. Install the dependencies, exactly as the lockfile has them: `HUSKY=0 pnpm install --frozen-lockfile`. `HUSKY=0` skips the Git hooks, which a server doesn't need.
+4. Write the settings in `.env`, based on `.env.example`. At least `DATABASE_URL`, `BETTER_AUTH_URL=https://adiutor.dev`, a `BETTER_AUTH_SECRET` of at least 32 characters (`openssl rand -base64 32`), `CLIENT_IP_HEADERS=x-real-ip` behind the proxy, and a mail server (`SMTP_URL` and `EMAIL_FROM`, or later in Settings). See [Environment variables](/reference/environment-variables/). Then let the app's user read it, and nobody else: `chown root:adiutor .env && chmod 640 .env`.
+5. Build with those settings in place, from a fresh `.next`, then give the app the one folder it writes to:
+
+   ```bash
+   rm -rf .next
+   pnpm build
+   rm -rf .next/cache/turbopack
+   chown -R adiutor:adiutor .next
+   ```
+
+   Every build starts like this. Once the app's user owns `.next`, a build as root must never read or follow anything it left there, and `rm -rf` follows no links.
+
+6. Create the tables, as the app's user: `sudo -u adiutor -H env NODE_ENV=production pnpm db:migrate`.
+7. [Run it as a service](#run-it-as-a-service), below. It starts with `pnpm start --hostname 127.0.0.1 --port 3000`, listening only on the loopback address for the reverse proxy, and `pnpm start` reads `.env` by itself.
+8. Put the reverse proxy with HTTPS in front: see [Reverse proxy](/self-hosting/reverse-proxy/).
+9. Open `https://adiutor.dev` and follow [First run](/self-hosting/first-run/) right away. Until then, whoever opens `/setup` first becomes the staff Admin.
 
 </Steps>
 
-Then [start the background jobs](#start-the-background-jobs). To move to a newer release, see [Upgrading](/self-hosting/upgrading/).
+Then [start the background jobs](#start-the-background-jobs). If attached files go to a folder on this server, create it for the app's user, as in [File storage](/self-hosting/file-storage/#example). To move to a newer release, see [Upgrading](/self-hosting/upgrading/).
 
 ## Keep the development dependencies
 
@@ -57,18 +74,16 @@ The commands read `.env` from the folder they run in, and should run with `NODE_
 
 ## Run it as a service
 
-A systemd unit keeps the app running and starts it at boot. Make a user for it and give it the folder, then write the unit.
+A systemd unit keeps the app running and starts it at boot, as the `adiutor` user from the first step. `command -v pnpm` prints the path to put in `ExecStart` (below it is `/usr/local/bin/pnpm`).
 
-```bash
-sudo useradd --system --create-home --home-dir /var/lib/adiutor --shell /usr/sbin/nologin adiutor
-sudo chown -R adiutor:adiutor /srv/adiutor
-sudo chmod 600 /srv/adiutor/.env
-command -v pnpm
-```
+The code and the app's home belong to root, so a flaw that lets the app write files can't change its code, its dependencies, or the pnpm that starts it and the settings pnpm reads from that home. The app writes only to `.next` (Next.js's image and data caches), which every build replaces, and, with attached files on this server, to their folder. From now on:
 
-`command -v pnpm` prints the path to put in `ExecStart` (below it is `/usr/local/bin/pnpm`). The user's home is outside the app's folder, so what pnpm keeps for itself stays out of the checkout.
+- Commands that change the code (`git`, `pnpm install`, a build) run as root, with the app stopped, and a build always starts from a fresh `.next` as in step 5. [Upgrading](/self-hosting/upgrading/) has the steps.
+- Commands that only use it (`pnpm db:migrate`, `pnpm jobs:run` and the others in [Commands](/self-hosting/commands/)) run as the app's user, which can read `.env`: for example `sudo -u adiutor -H env NODE_ENV=production pnpm db:migrate`.
 
-From now on, run every command in `/srv/adiutor` as that user, with `sudo -u adiutor -H` in front, for example `sudo -u adiutor -H pnpm build`. A checkout or build made as another user leaves files the app can't write, and git refuses to work in a folder another user owns.
+:::note
+Where `sudo` keeps its own path and leaves out `/usr/local/bin` (Red Hat Enterprise Linux and its relatives), `sudo -u adiutor` can't find pnpm or Node.js. Add the path after `env`: `sudo -u adiutor -H env PATH=/usr/local/bin:/usr/bin:/bin NODE_ENV=production pnpm db:migrate`.
+:::
 
 ```ini title="/etc/systemd/system/adiutor.service"
 [Unit]
@@ -80,6 +95,7 @@ Wants=network-online.target
 User=adiutor
 WorkingDirectory=/srv/adiutor
 Environment=NODE_ENV=production
+PrivateTmp=yes
 ExecStart=/usr/local/bin/pnpm start --hostname 127.0.0.1 --port 3000
 Restart=on-failure
 
@@ -109,6 +125,7 @@ Type=oneshot
 User=adiutor
 WorkingDirectory=/srv/adiutor
 Environment=NODE_ENV=production
+PrivateTmp=yes
 ExecStart=/usr/local/bin/pnpm jobs:run
 ```
 

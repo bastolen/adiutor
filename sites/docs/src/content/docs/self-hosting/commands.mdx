@@ -32,10 +32,10 @@ The image sets `NODE_ENV=production` itself. A command that touches files on dis
 </TabItem>
 <TabItem label="Node.js">
 
-From the app's folder, with `NODE_ENV=production`. The commands read `.env` in the folder they run in:
+From the app's folder, as the user the app runs as, with `NODE_ENV=production`. The commands read `.env` in the folder they run in, which only that user and root can read on [A plain Node.js server](/self-hosting/node-server/#run-it-as-a-service):
 
 ```bash
-NODE_ENV=production pnpm <command>
+sudo -u adiutor -H env NODE_ENV=production pnpm <command>
 ```
 
 </TabItem>

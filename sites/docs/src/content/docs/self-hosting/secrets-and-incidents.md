@@ -20,7 +20,7 @@ This page is for operators who look after the secrets of an Adiutor server. It c
 | The file storage's keys              | `ATTACHMENTS_*`, or Settings                                                   | Reading and writing every attached file                                                                                                                                                          | At the storage (S3 keys, SFTP key or password) |
 | The database's password              | `DATABASE_URL`                                                                 | All of Adiutor's data                                                                                                                                                                            | In PostgreSQL                                  |
 
-Keep secrets out of images and repositories. Make `.env` readable only by the user the app runs as (`chmod 600 .env`), and give each environment its own secrets.
+Keep secrets out of images and repositories. Make `.env` readable only by the user the app runs as: `chmod 600 .env` when that user owns it, or, on [A plain Node.js server](/self-hosting/node-server/#install), where root owns it, `chown root:adiutor .env && chmod 640 .env`. Give each environment its own secrets.
 
 ## Rotating the auth secret
 

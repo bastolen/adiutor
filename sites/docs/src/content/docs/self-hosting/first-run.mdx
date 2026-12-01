@@ -55,10 +55,10 @@ Or with `docker run`, giving the same `.env` file the server uses:
 </TabItem>
 <TabItem label="Node.js">
 
-From the app's folder, with the same settings the server uses (the command reads `.env`):
+From the app's folder, as the user the app runs as, with the same settings the server uses (the command reads `.env`):
 
 ```bash
-NODE_ENV=production pnpm setup:platform --staff-name "Adiutor" --email admin@adiutor.dev --name "Alex Admin"
+sudo -u adiutor -H env NODE_ENV=production pnpm setup:platform --staff-name "Adiutor" --email admin@adiutor.dev --name "Alex Admin"
 ```
 
 </TabItem>
