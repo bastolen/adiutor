@@ -1,5 +1,30 @@
 {
   "slas": {
-    "counting": "{counting, select, all_days {All days} working_days {Working days} other {Business hours}}"
+    "counting": "{counting, select, all_days {All days} working_days {Working days} other {Business hours}}",
+    "duration": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} h} other {{hours, number} h {minutes, number} min}}}}",
+    "company": {
+      "title": "SLA",
+      "descriptionStaff": "The response and resolution times promised to {company}, per request type.",
+      "description": "The response and resolution times promised to your company, per request type.",
+      "archived": "Archived",
+      "none": "{company} has no SLA yet, so its requests have no deadlines.",
+      "choose": "SLA",
+      "noSla": "No SLA",
+      "save": "Save SLA",
+      "saved": "{changed, select, yes {SLA saved.} other {Nothing changed.}}",
+      "timesTitle": "Times by request type",
+      "otherTypes": "Request types that aren’t listed have no deadlines.",
+      "noTimes": "This SLA has no times yet.",
+      "response": "Response within {time}",
+      "resolution": "Resolution within {time}",
+      "noResponse": "No response deadline",
+      "noResolution": "No resolution deadline",
+      "calendarTitle": "Business hours",
+      "calendarHint": "Times counted on working days count those days whole, and times counted in business hours only these hours. Closed days count for neither.",
+      "hours": "{days}, {opens} to {closes} ({zone}).",
+      "closedDaysTitle": "Closed days to come",
+      "closedDay": "{date}: {name}",
+      "noClosedDays": "No closed days to come."
+    }
   }
 }

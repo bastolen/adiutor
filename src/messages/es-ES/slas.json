@@ -1,5 +1,30 @@
 {
   "slas": {
-    "counting": "{counting, select, all_days {Todos los días} working_days {Días laborables} other {Horario de atención}}"
+    "counting": "{counting, select, all_days {Todos los días} working_days {Días laborables} other {Horario de atención}}",
+    "duration": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} h} other {{hours, number} h {minutes, number} min}}}}",
+    "company": {
+      "title": "SLA",
+      "descriptionStaff": "Los tiempos de respuesta y de resolución prometidos a {company}, por tipo de solicitud.",
+      "description": "Los tiempos de respuesta y de resolución prometidos a tu empresa, por tipo de solicitud.",
+      "archived": "Archivado",
+      "none": "{company} aún no tiene SLA, así que sus solicitudes no tienen plazos.",
+      "choose": "SLA",
+      "noSla": "Sin SLA",
+      "save": "Guardar SLA",
+      "saved": "{changed, select, yes {SLA guardado.} other {No ha cambiado nada.}}",
+      "timesTitle": "Tiempos por tipo de solicitud",
+      "otherTypes": "Los tipos de solicitud que no aparecen no tienen plazos.",
+      "noTimes": "Este SLA aún no tiene tiempos.",
+      "response": "Respuesta en {time}",
+      "resolution": "Resolución en {time}",
+      "noResponse": "Sin plazo de respuesta",
+      "noResolution": "Sin plazo de resolución",
+      "calendarTitle": "Horario de atención",
+      "calendarHint": "Los tiempos que cuentan en días laborables cuentan esos días enteros, y los que cuentan en horario de atención solo estas horas. Los días de cierre no cuentan para ninguno.",
+      "hours": "{days}, de {opens} a {closes} ({zone}).",
+      "closedDaysTitle": "Próximos días de cierre",
+      "closedDay": "{date}: {name}",
+      "noClosedDays": "No hay próximos días de cierre."
+    }
   }
 }

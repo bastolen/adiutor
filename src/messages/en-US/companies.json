@@ -1,5 +1,8 @@
 {
   "companies": {
+    "sla": {
+      "title": "SLA"
+    },
     "members": {
       "title": "Members",
       "description": "{count, plural, one {# person has} other {# people have}} access to {company}.",
