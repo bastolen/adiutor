@@ -192,19 +192,20 @@ async function RequestContent({
   // An internal request has no company (decision 0048): only the staff read it, so its texts keep
   // their links to the staff's pages, as a note does.
   const internal = detail.company === null;
+  const place = internal ? 'internal' : 'company';
   // Nobody changes the requests of a deactivated company; the services refuse it too.
   const contributes = mayContribute(detail.permissions, detail.company);
   const manages = contributes && detail.permissions.has('requests:manage');
   // What someone at the company may do with the request as it is: close it, or reopen it.
-  const choices = contributes && !manages ? statusChoices(detail.permissions, detail.status) : [];
+  const choices =
+    contributes && !manages ? statusChoices(detail.permissions, detail.status, place) : [];
   const fields = { request: String(detail.number) };
-  // "Send and wait for the company": only on a request that's worked on and doesn't wait already.
-  const canWait = manages && mayWaitWithReply(detail.permissions, detail.status);
+  // "Send and wait for the company": only on a company's request that's worked on and doesn't wait
+  // already. An internal request has no company to wait for.
+  const canWait = manages && mayWaitWithReply(detail.permissions, detail.status, place);
   // "Send as solution": the staff, on a company's request that's worked on and doesn't wait for
   // approval. Nobody could approve one on an internal request.
-  const canPropose =
-    manages &&
-    mayProposeSolution(detail.permissions, detail.status, internal ? 'internal' : 'company');
+  const canPropose = manages && mayProposeSolution(detail.permissions, detail.status, place);
   // The company's Admins and Clients answer a solution that waits for them.
   const answers = contributes && mayAnswerSolution(detail.permissions, detail.status);
   // Who the staff may assign: everyone who can be, and anyone assigned now who no longer could
@@ -423,7 +424,7 @@ async function RequestContent({
                     options={REQUEST_STATUSES.filter(
                       (status) =>
                         status === detail.status ||
-                        mayChangeStatus(detail.permissions, detail.status, status),
+                        mayChangeStatus(detail.permissions, detail.status, status, place),
                     ).map((status) => ({
                       value: status,
                       label: tRequests('status', { status, audience: detail.audience }),

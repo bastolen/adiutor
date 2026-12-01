@@ -97,6 +97,7 @@ function card(number: number, status: RequestStatus, moves: RequestStatus[]): Bo
     status,
     moves,
     audience: moves.length > 2 ? 'staff' : 'contributor',
+    internal: false,
     body: <span>{`Request ${number}`}</span>,
     meta: null,
   };
@@ -761,6 +762,7 @@ describe('a refused drop', () => {
       'proposedComesWithReply',
       'AD-9 waits for approval only once a reply is sent as its solution.',
     ],
+    ['internalNeverWaits', 'AD-9 is internal: there’s no company to wait for.'],
     ['approveOnRequest', 'To close AD-9, approve or deny its solution on the request.'],
     ['staffSetsThat', 'Only Adiutor Tests can move AD-9 to that lane.'],
     ['notFromHere', 'AD-9 can’t move to that lane from where it is.'],

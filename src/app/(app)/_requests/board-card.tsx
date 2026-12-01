@@ -28,6 +28,8 @@ export interface BoardCardView {
   moves: RequestStatus[];
   /** How the reader takes part in its company, for why a drop is refused (`moveRefusal`). */
   audience: RequestAudience;
+  /** Whether it's an internal request, which never waits for a company (`moveRefusal`). */
+  internal: boolean;
   /**
    * What the card says, rendered on the server: its number, type and title
    * (a link stretched over the card), and its priority, company and labels

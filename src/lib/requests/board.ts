@@ -113,6 +113,7 @@ export function laneAudience(audiences: readonly RequestAudience[]): RequestAudi
 export const MOVE_REFUSALS = [
   'readOnly',
   'proposedComesWithReply',
+  'internalNeverWaits',
   'approveOnRequest',
   'staffSetsThat',
   'notFromHere',
@@ -127,6 +128,7 @@ export type MoveRefusal = (typeof MOVE_REFUSALS)[number];
  *
  * - `readOnly`: the reader moves no cards at all (a Watcher, Finance, a deactivated company);
  * - `proposedComesWithReply`: Waiting for approval comes only with a reply sent as the solution;
+ * - `internalNeverWaits`: an internal request has no company to wait for (decision 0063);
  * - `approveOnRequest`: someone at the company approves a solution on the request, not by moving it;
  * - `staffSetsThat`: the status is one only the staff set;
  * - `notFromHere`: any other move the card can't make from its lane (e.g. reopening an open one).
@@ -135,11 +137,17 @@ export type MoveRefusal = (typeof MOVE_REFUSALS)[number];
  * @param card.status - The lane it's in.
  * @param card.moves - The lanes the reader may move it to.
  * @param card.audience - How the reader takes part in its company.
+ * @param card.internal - Whether it's an internal request, which has no company.
  * @param to - The lane it's dropped on.
  * @returns The reason, or `null` when the move is fine or there's nothing to move.
  */
 export function moveRefusal(
-  card: { status: RequestStatus; moves: readonly RequestStatus[]; audience: RequestAudience },
+  card: {
+    status: RequestStatus;
+    moves: readonly RequestStatus[];
+    audience: RequestAudience;
+    internal: boolean;
+  },
   to: RequestStatus,
 ): MoveRefusal | null {
   if (to === card.status || card.moves.includes(to)) {
@@ -150,6 +158,9 @@ export function moveRefusal(
   }
   if (to === 'proposed') {
     return 'proposedComesWithReply';
+  }
+  if (to === 'waiting' && card.internal) {
+    return 'internalNeverWaits';
   }
   if (card.status === 'proposed' && to === 'done' && card.audience !== 'staff') {
     return 'approveOnRequest';

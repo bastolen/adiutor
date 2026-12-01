@@ -30,6 +30,7 @@ import { listMentionable } from './mentions';
 import raiseRequest from './raise';
 import { readRequestUpdate } from './read-request-update';
 import replyToRequest from './reply';
+import changeRequestStatus from './status';
 import { changeSubscribers, listSubscribable } from './subscribers';
 import {
   ctx,
@@ -129,8 +130,8 @@ describe('the lists and the board', () => {
       .find(({ status }) => status === 'in_progress')
       ?.items.find(({ id }) => id === internal.id);
     expect(card?.company).toBeNull();
-    // Any lane but Waiting for approval, which nobody could answer anyway.
-    expect(card?.moves).toEqual(['open', 'todo', 'waiting', 'done', 'cancelled']);
+    // Any lane but the two that wait for the company, which nobody could answer.
+    expect(card?.moves).toEqual(['open', 'todo', 'done', 'cancelled']);
 
     const forFinance = await listBoard(ctx, await staffActor(db, 'finance'));
     expect(
@@ -273,20 +274,33 @@ describe('working on an internal request', () => {
     expect((await storedRequest(raised.id))?.description).toBe(withStaffLink(support.id));
   });
 
-  it('never sends a reply as a solution, and still waits with one', async () => {
+  it('never waits for the company, with a reply or a change of status', async () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(null, { status: 'in_progress' });
 
     await expect(
       replyToRequest(ctx, support, { request: raised.id, body: 'Done?', status: 'proposed' }),
     ).rejects.toMatchObject({ code: 'forbidden' });
-    expect(
-      await replyToRequest(ctx, support, {
+    await expect(
+      replyToRequest(ctx, support, {
         request: raised.id,
         body: 'Waiting for the supplier.',
         status: 'waiting',
       }),
-    ).toEqual({ status: 'waiting' });
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(
+      changeRequestStatus(ctx, support, { request: raised.id, status: 'waiting' }),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    expect((await storedRequest(raised.id))?.status).toBe('in_progress');
+  });
+
+  it('moves on an internal request that waits already, from before it couldn’t', async () => {
+    const support = await staffActor(db, 'support');
+    const waiting = await storeRequest(null, { status: 'waiting' });
+
+    expect(
+      await changeRequestStatus(ctx, support, { request: waiting.id, status: 'in_progress' }),
+    ).toMatchObject({ changed: true, status: 'in_progress' });
   });
 
   it('subscribes only the staff, named by keys of the internal requests’ own', async () => {

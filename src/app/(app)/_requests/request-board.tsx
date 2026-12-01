@@ -253,6 +253,7 @@ export default async function RequestBoard({
         status: card.status,
         moves: card.moves,
         audience: card.audience,
+        internal: card.company === null,
         body: (
           <CardBody
             card={card}

@@ -89,14 +89,26 @@ describe('mayChangeStatus', () => {
     REQUEST_STATUSES.forEach((from) => {
       REQUEST_STATUSES.forEach((to) => {
         // Waiting for approval comes only with the reply that holds the solution.
-        expect(mayChangeStatus(support, from, to)).toBe(from !== to && to !== 'proposed');
+        expect(mayChangeStatus(support, from, to, 'company')).toBe(
+          from !== to && to !== 'proposed',
+        );
+      });
+    });
+  });
+
+  it('never moves an internal request to waiting for the company, but moves one that waits on', () => {
+    REQUEST_STATUSES.forEach((from) => {
+      REQUEST_STATUSES.forEach((to) => {
+        expect(mayChangeStatus(support, from, to, 'internal')).toBe(
+          from !== to && to !== 'proposed' && to !== 'waiting',
+        );
       });
     });
   });
 
   it('lets nobody set the status a request already has', () => {
-    expect(mayChangeStatus(support, 'done', 'done')).toBe(false);
-    expect(mayChangeStatus(client, 'cancelled', 'cancelled')).toBe(false);
+    expect(mayChangeStatus(support, 'done', 'done', 'company')).toBe(false);
+    expect(mayChangeStatus(client, 'cancelled', 'cancelled', 'company')).toBe(false);
   });
 
   it.each<[RequestStatus, RequestStatus[]]>([
@@ -107,14 +119,15 @@ describe('mayChangeStatus', () => {
     ['done', ['open']],
     ['cancelled', ['open']],
   ])('lets the company move a request that is %s to %j only', (from, allowed) => {
-    expect(statusChoices(client, from)).toEqual(allowed);
-    expect(statusChoices(permissionsOf(null, 'admin'), from)).toEqual(allowed);
+    expect(statusChoices(client, from, 'company')).toEqual(allowed);
+    expect(statusChoices(permissionsOf(null, 'admin'), from, 'company')).toEqual(allowed);
   });
 
   it('lets those who only read change nothing', () => {
     REQUEST_STATUSES.forEach((from) => {
-      expect(statusChoices(watcher, from)).toEqual([]);
-      expect(statusChoices(finance, from)).toEqual([]);
+      expect(statusChoices(watcher, from, 'company')).toEqual([]);
+      expect(statusChoices(finance, from, 'company')).toEqual([]);
+      expect(statusChoices(finance, from, 'internal')).toEqual([]);
     });
   });
 });
@@ -124,8 +137,9 @@ describe('maySetStatus', () => {
     REQUEST_STATUSES.forEach((to) => expect(maySetStatus(support, to, 'company')).toBe(true));
   });
 
-  it('never sets Waiting for approval on an internal request, which nobody could approve', () => {
+  it('never sets Waiting for the company or for approval on an internal request, which nobody could answer', () => {
     expect(REQUEST_STATUSES.filter((to) => !maySetStatus(support, to, 'internal'))).toEqual([
+      'waiting',
       'proposed',
     ]);
   });
@@ -148,10 +162,27 @@ describe('maySetStatus', () => {
 
 describe('statusChoices', () => {
   it('lists every other status for the staff, in order', () => {
-    expect(statusChoices(support, 'todo')).toEqual([
+    expect(statusChoices(support, 'todo', 'company')).toEqual([
       'open',
       'in_progress',
       'waiting',
+      'done',
+      'cancelled',
+    ]);
+  });
+
+  it('leaves waiting for the company out of an internal request’s choices', () => {
+    expect(statusChoices(support, 'todo', 'internal')).toEqual([
+      'open',
+      'in_progress',
+      'done',
+      'cancelled',
+    ]);
+    // One that waits already (from before decision 0063) can still be moved on.
+    expect(statusChoices(support, 'waiting', 'internal')).toEqual([
+      'open',
+      'todo',
+      'in_progress',
       'done',
       'cancelled',
     ]);
@@ -161,7 +192,9 @@ describe('statusChoices', () => {
     REQUEST_STATUSES.forEach((from) => {
       // What the staff's status select offers.
       expect(
-        REQUEST_STATUSES.filter((to) => to === from || statusChoices(support, from).includes(to)),
+        REQUEST_STATUSES.filter(
+          (to) => to === from || statusChoices(support, from, 'company').includes(to),
+        ),
       ).toEqual(REQUEST_STATUSES.filter((to) => to !== 'proposed' || from === 'proposed'));
     });
   });
@@ -206,16 +239,22 @@ describe('mayContribute', () => {
 describe('mayWaitWithReply', () => {
   it('lets the staff who work on requests wait for the company on a request that’s worked on', () => {
     (['open', 'todo', 'in_progress', 'proposed'] as const).forEach((from) => {
-      expect(mayWaitWithReply(support, from)).toBe(true);
+      expect(mayWaitWithReply(support, from, 'company')).toBe(true);
+    });
+  });
+
+  it('never waits for a company on an internal request, which has none', () => {
+    (['open', 'todo', 'in_progress'] as const).forEach((from) => {
+      expect(mayWaitWithReply(support, from, 'internal')).toBe(false);
     });
   });
 
   it('refuses a request that waits already or is closed, and everyone else', () => {
     (['waiting', 'done', 'cancelled'] as const).forEach((from) => {
-      expect(mayWaitWithReply(support, from)).toBe(false);
+      expect(mayWaitWithReply(support, from, 'company')).toBe(false);
     });
-    expect(mayWaitWithReply(finance, 'in_progress')).toBe(false);
-    expect(mayWaitWithReply(client, 'in_progress')).toBe(false);
+    expect(mayWaitWithReply(finance, 'in_progress', 'company')).toBe(false);
+    expect(mayWaitWithReply(client, 'in_progress', 'company')).toBe(false);
   });
 });
 
@@ -229,9 +268,9 @@ describe('mayReplyWithStatus', () => {
     expect(mayReplyWithStatus(support, 'cancelled', 'waiting', 'company')).toBe(false);
   });
 
-  it('never sends a solution on an internal request, but waits like any other', () => {
+  it('never sends a solution or waits for the company on an internal request', () => {
     expect(mayReplyWithStatus(support, 'in_progress', 'proposed', 'internal')).toBe(false);
-    expect(mayReplyWithStatus(support, 'in_progress', 'waiting', 'internal')).toBe(true);
+    expect(mayReplyWithStatus(support, 'in_progress', 'waiting', 'internal')).toBe(false);
     expect(mayReplyWithStatus(support, 'open', 'in_progress', 'internal')).toBe(true);
   });
 
@@ -337,8 +376,8 @@ describe('a solution the company approves', () => {
     expect(mayProposeSolution(finance, 'in_progress', 'company')).toBe(false);
     expect(mayProposeSolution(client, 'in_progress', 'company')).toBe(false);
     // Never through an ordinary change of status.
-    expect(statusChoices(support, 'in_progress')).not.toContain('proposed');
-    expect(mayChangeStatus(support, 'in_progress', 'proposed')).toBe(false);
+    expect(statusChoices(support, 'in_progress', 'company')).not.toContain('proposed');
+    expect(mayChangeStatus(support, 'in_progress', 'proposed', 'company')).toBe(false);
   });
 
   it('is never proposed on an internal request, where nobody could approve it', () => {
@@ -360,7 +399,7 @@ describe('a solution the company approves', () => {
     expect(statusAfterAnswer('approve')).toBe('done');
     expect(statusAfterAnswer('deny')).toBe('in_progress');
     // The company can still cancel, but approves rather than marks it as done.
-    expect(statusChoices(client, 'proposed')).toEqual(['cancelled']);
+    expect(statusChoices(client, 'proposed', 'company')).toEqual(['cancelled']);
     // A reply doesn't answer it.
     expect(statusAfterReply('company', 'proposed')).toBe('proposed');
   });

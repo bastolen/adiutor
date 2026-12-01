@@ -8,8 +8,8 @@
  * The staff who work on requests (`requests:manage`) set any status. People
  * who take part from the company (`requests:contribute`) can mark a request
  * done, cancel it and reopen it, and nothing else. An internal request, the
- * staff's own without a company (decision 0048), has nobody to approve a
- * solution, so it never waits for one.
+ * staff's own without a company (decision 0048), has nobody to answer it, so
+ * it never waits for the company or for an approval (decision 0063).
  */
 import type { Permission } from '../authz/permissions';
 import { isClosedStatus, REQUEST_STATUSES, type RequestSide, type RequestStatus } from './values';
@@ -86,7 +86,8 @@ const CONTRIBUTOR_STATUSES: readonly RequestStatus[] = ['open', 'done', 'cancell
  * is the staff's, and comes only with the reply that holds the solution
  * ({@link mayProposeSolution}); the company leaves it by approving or denying
  * ({@link mayAnswerSolution}), or by cancelling. An internal request never
- * waits for an approval, which nobody could give.
+ * waits for the company or for an approval: it has no company to answer
+ * (decision 0063).
  *
  * @param permissions - Their permissions in the request's company.
  * @param to - The status they want.
@@ -98,7 +99,7 @@ export function maySetStatus(
   to: RequestStatus,
   place: RequestPlace,
 ): boolean {
-  if (place === 'internal' && to === 'proposed') {
+  if (place === 'internal' && (to === 'waiting' || to === 'proposed')) {
     return false;
   }
   if (permissions.has('requests:manage')) {
@@ -111,20 +112,24 @@ export function maySetStatus(
  * Whether someone may change a request's status. A change to the status it
  * already has is never allowed: there's nothing to change. Nor is a change
  * to waiting for approval: that comes only with the reply that holds the
- * solution ({@link mayProposeSolution}).
+ * solution ({@link mayProposeSolution}). Nor, on an internal request, is a
+ * change to waiting for the company ({@link maySetStatus}); one that waits
+ * already can still be moved on.
  *
  * @param permissions - Their permissions in the request's company.
  * @param from - The status the request has.
  * @param to - The status they want.
+ * @param place - Where the request is.
  * @returns Whether they may.
  */
 export function mayChangeStatus(
   permissions: ReadonlySet<Permission>,
   from: RequestStatus,
   to: RequestStatus,
+  place: RequestPlace,
 ): boolean {
-  // Waiting for approval, the one status where the request is decides, is refused first.
-  if (from === to || to === 'proposed' || !maySetStatus(permissions, to, 'company')) {
+  // Waiting for approval comes only with a solution; where the request is decides the rest.
+  if (from === to || to === 'proposed' || !maySetStatus(permissions, to, place)) {
     return false;
   }
   if (permissions.has('requests:manage')) {
@@ -187,19 +192,22 @@ export function mayContribute(
 /**
  * Whether someone may send a reply that makes the request wait for the
  * company ("Send and wait"): a change to waiting they may make
- * ({@link mayChangeStatus}: the staff who work on requests, on a request that
- * doesn't wait already), on a request that's still worked on. A reply never
- * reopens a closed request.
+ * ({@link mayChangeStatus}: the staff who work on requests, on a company's
+ * request that doesn't wait already), on a request that's still worked on.
+ * A reply never reopens a closed request, and an internal request has no
+ * company to wait for.
  *
  * @param permissions - Their permissions in the request's company.
  * @param from - The status the request has.
+ * @param place - Where the request is.
  * @returns Whether they may.
  */
 export function mayWaitWithReply(
   permissions: ReadonlySet<Permission>,
   from: RequestStatus,
+  place: RequestPlace,
 ): boolean {
-  return !isClosedStatus(from) && mayChangeStatus(permissions, from, 'waiting');
+  return !isClosedStatus(from) && mayChangeStatus(permissions, from, 'waiting', place);
 }
 
 /**
@@ -250,9 +258,9 @@ export function mayReplyWithStatus(
     return mayProposeSolution(permissions, from, place);
   }
   if (to === 'waiting') {
-    return mayWaitWithReply(permissions, from);
+    return mayWaitWithReply(permissions, from, place);
   }
-  return mayChangeStatus(permissions, from, to);
+  return mayChangeStatus(permissions, from, to, place);
 }
 
 /** How the company answers a solution the staff sent: it solves the request, or it doesn't. */
@@ -298,13 +306,15 @@ export function statusAfterAnswer(answer: SolutionAnswer): RequestStatus {
  *
  * @param permissions - Their permissions in the request's company.
  * @param from - The status the request has.
+ * @param place - Where the request is.
  * @returns The statuses; empty when they can't change it.
  */
 export function statusChoices(
   permissions: ReadonlySet<Permission>,
   from: RequestStatus,
+  place: RequestPlace,
 ): RequestStatus[] {
-  return REQUEST_STATUSES.filter((to) => mayChangeStatus(permissions, from, to));
+  return REQUEST_STATUSES.filter((to) => mayChangeStatus(permissions, from, to, place));
 }
 
 /**

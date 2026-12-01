@@ -557,6 +557,15 @@ test('the staff raise an internal request, find it under Internal, and no compan
   ).toHaveAttribute('href', companies);
   // Nobody could approve a solution, so none is offered.
   await expect(page.getByRole('button', { name: 'Send as solution' })).toHaveCount(0);
+  // Nor waiting for the company, which it hasn't: not with a reply, not in the status select.
+  await expect(page.getByRole('button', { name: 'Send reply' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send and wait for the company' })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Status' }).click();
+  const statuses = page.getByRole('listbox', { name: 'Status' });
+  await expect(statuses.getByRole('option', { name: 'In progress' })).toBeVisible();
+  await expect(statuses.getByRole('option', { name: /^Waiting/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(statuses).toBeHidden();
 
   await page.goto(`/requests?status=all&company=_internal&q=${encodeURIComponent(title)}`);
   await expect(requestRows(page)).toHaveCount(1);

@@ -67,11 +67,9 @@ export default async function changeRequestStatus(
   const { permissions } = access;
   const status = requestStatusSchema.parse(input.status);
   const from = input.from === undefined ? undefined : requestStatusSchema.parse(input.from);
+  const place = access.company === null ? 'internal' : 'company';
   // Waiting for approval comes only with the reply that holds the solution (`replyToRequest`).
-  if (
-    status === 'proposed' ||
-    !maySetStatus(permissions, status, access.company === null ? 'internal' : 'company')
-  ) {
+  if (status === 'proposed' || !maySetStatus(permissions, status, place)) {
     throw forbiddenError();
   }
   await assertChangeLimit(ctx, actor);
@@ -83,7 +81,7 @@ export default async function changeRequestStatus(
     if (locked.status === status) {
       return { changed: false, reopened: false, status };
     }
-    if (!mayChangeStatus(permissions, locked.status, status)) {
+    if (!mayChangeStatus(permissions, locked.status, status, place)) {
       throw new ServiceError('conflict', 'errors.requests.statusChanged');
     }
     const changed = await recordStatusChange(tx, locked, status, actor, requestSide(permissions));
