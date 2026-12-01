@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "new_request_emails" boolean DEFAULT false NOT NULL;

@@ -67,7 +67,11 @@
       "requestEmailsTurnOff": "Desactivar",
       "requestEmailsTurnOn": "Activar",
       "requestEmailsTurnedOff": "Correos sobre solicitudes desactivados.",
-      "requestEmailsTurnedOn": "Correos sobre solicitudes activados."
+      "requestEmailsTurnedOn": "Correos sobre solicitudes activados.",
+      "newRequestEmailsTitle": "Correos sobre solicitudes nuevas",
+      "newRequestEmailsDescription": "Un correo por cada solicitud nueva que cree otra persona, en cualquier empresa o interna, para que puedas encargarte de ella. Si desactivas los correos sobre solicitudes, también dejarás de recibir estos.",
+      "newRequestEmailsTurnedOff": "Correos sobre solicitudes nuevas desactivados.",
+      "newRequestEmailsTurnedOn": "Correos sobre solicitudes nuevas activados."
     },
     "preferences": {
       "title": "Preferencias · Cuenta"

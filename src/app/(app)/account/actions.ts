@@ -27,7 +27,7 @@ import { assertNotSignedInAs, getActor } from '@/server/authz';
 import setOwnLocale from '@/server/people/own-locale';
 import saveFirstTimeZone, { setOwnTimeZone } from '@/server/people/own-time-zone';
 import { setOwnPicture } from '@/server/people/pictures';
-import { setOwnRequestEmails } from '@/server/people/request-emails';
+import { setOwnNewRequestEmails, setOwnRequestEmails } from '@/server/people/request-emails';
 import { assertRateLimit, RATE_LIMITS } from '@/server/rate-limit';
 
 import { LANGUAGE_SECTION, TIME_ZONE_SECTION, VERIFIED_RETURN_PATH } from './account-messages';
@@ -213,6 +213,32 @@ export async function requestEmailsAction(
     return {
       ok: true,
       message: on ? t('profile.requestEmailsTurnedOn') : t('profile.requestEmailsTurnedOff'),
+    };
+  });
+}
+
+/**
+ * Turns emails about new requests on or off for the signed-in staff member
+ * (`setOwnNewRequestEmails`, the staff who work on requests only). The page
+ * is refreshed, so the card shows what's set.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `on`: `true` to turn them on, `false` to turn them off.
+ * @returns A confirmation, or why it failed.
+ */
+export async function newRequestEmailsAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    const on = field(formData, 'on') === 'true';
+    await setOwnNewRequestEmails(appContext, actor, on);
+    refresh();
+    const t = await getTranslations('account');
+    return {
+      ok: true,
+      message: on ? t('profile.newRequestEmailsTurnedOn') : t('profile.newRequestEmailsTurnedOff'),
     };
   });
 }
