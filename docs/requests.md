@@ -596,10 +596,32 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   ([decision 0021](decisions/0021-markdown-for-request-text.md)): it finds a typed address with
   linkify, which knows only public top-level domains, so a `www.` address on any other
   (`www.intranet`, `www.adiutor.test`) isn't linked while it's typed (with an `@` after it,
-  linkify takes it for an email address, which stays text); marked ends an address by rules of
-  its own, so in rare texts it links less (`[www.adiutor.dev]`, a `www.` inside an `ftp://`
-  address) or a shorter address (`www.!www.adiutor.dev`); and it never links a `www.` address
-  with a user name before its host (`www.sam:secret@adiutor.dev`), which the server does.
+  linkify takes it for an email address, which stays text); a `www.` inside an `ftp://` address
+  isn't linked; and it never links a `www.` address with a user name before its host
+  (`www.sam:secret@adiutor.dev`), which the server does.
+- **An address written out ends where the server ends it** (`serverAddress` in
+  `editor-address-ends.ts`), not by marked's rule: the reader copies micromark's literal autolinks
+  (the domain, a path up to whitespace, a trail of punctuation left out, a `)` kept only when the
+  address opened one) where micromark lets one start (it looks at the character before as written:
+  `;` after a reference, and only a space, a tab or a line ending counts as space), and remark's
+  own pass for the rest (after a `.` or a `/`, after a no-break space, or inside a `[` that's still
+  open in the plain text before it). Remark's pass reads the text with its references and escapes
+  read, and looks no further than the piece the server reads as one: up to emphasis or code, read
+  ahead with marked's rules (`plainTextLength`, at most 128 characters). Micromark reads an address
+  before it closes emphasis, so marked's emphasis reader is shown the text with the marks inside
+  such an address hidden (`withAddressMarksHidden`, its `emStrongMask` hook), never in a link's own
+  text, where micromark reads no address. `[www.adiutor.dev]` links as on the server, and
+  `www.!www.adiutor.dev` links whole. A domain longer than 255 characters isn't taken as an
+  address, and none is looked for further than 4,096 characters, so a long text full of address
+  starts costs no more than marked's own reading of it. A test reads 2,000 generated sentences
+  (also in link texts, lists, headings, tables, emphasis and after references) in the editor and
+  on the server and finds them linking the same addresses. Rare differences left, where marked
+  reads the text around an address otherwise: emphasis that closes in a later word
+  (`see:www.adiutor.dev/a*b and c*`), `*b**` (CommonMark's rule of three), a second address of
+  micromark's in the same word as one of remark's, a no-break space or a hard line break (`\`)
+  inside remark's address, a capital `www.` after `~` or code, a mark right after an address
+  (`www.adiutor.dev/a*, b*`), an address next to a tag, an escape or an email address in the same
+  word, and a link written oddly around it (a square bracket of its own in a link's text).
 - **Character references in a text's words are read as the server reads them** (the reader
   extension `characterReference`, `editor-references.ts`): every HTML named reference
   (`&eacute;` is "é", `&copy;` "©") and numbers by micromark's rule (`&#128;` is "�", where HTML
