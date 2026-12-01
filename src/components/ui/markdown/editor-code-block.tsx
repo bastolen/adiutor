@@ -2,7 +2,7 @@
  * @file A block of code in the editor: the same box and caption as where a
  * text is read, with the code coloured while it's written. The language is
  * picked in the toolbar, or typed after the three backticks that start the
- * block.
+ * block. Read and written as the server reads a block (`editor-code-fences.ts`).
  */
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import {
@@ -12,6 +12,7 @@ import {
   ReactNodeViewRenderer,
 } from '@tiptap/react';
 
+import { codeAsRead, writtenCodeBlock } from './editor-code-fences';
 import { editorHighlighter, useCodeLanguages } from './editor-highlighter';
 import { markdownStyles } from './styles';
 
@@ -45,7 +46,10 @@ function CodeBlockView({ node, codeLabel }: ReactNodeViewProps & { codeLabel: st
 
 /**
  * Builds the editor's block of code: highlighted by {@link editorHighlighter}
- * (which never guesses a language), and shown by {@link CodeBlockView}.
+ * (which never guesses a language), shown by {@link CodeBlockView}, and read
+ * and written as the server reads a block: whatever its fence's indentation
+ * ({@link codeAsRead}), and with a fence no line of its code ends
+ * ({@link writtenCodeBlock}).
  *
  * @param codeLabel - The caption of a block that names no language.
  */
@@ -62,6 +66,38 @@ export default function editorCodeBlock(codeLabel: string) {
      */
     addNodeView() {
       return ReactNodeViewRenderer(View);
+    },
+    /**
+     * Makes a block from what marked read: every block of code, also one
+     * whose fence is indented (Tiptap's own reading dropped it, and saving
+     * deleted it).
+     *
+     * @param token - What marked read.
+     * @param helpers - The Markdown reader's helpers.
+     * @returns The block.
+     */
+    parseMarkdown: (token, helpers) => {
+      const text = codeAsRead(token.raw ?? '', token.text ?? '');
+      const language = typeof token.lang === 'string' && token.lang ? token.lang : null;
+      return helpers.createNode(
+        'codeBlock',
+        { language },
+        text ? [helpers.createTextNode(text)] : [],
+      );
+    },
+    /**
+     * Writes the block with a fence no line of its code ends.
+     *
+     * @param node - The block.
+     * @param helpers - The Markdown writer's helpers.
+     * @returns The block as Markdown.
+     */
+    renderMarkdown: (node, helpers) => {
+      const language: unknown = node.attrs?.language;
+      return writtenCodeBlock(
+        node.content ? helpers.renderChildren(node.content) : '',
+        typeof language === 'string' && language ? language : null,
+      );
     },
   }).configure({ lowlight: editorHighlighter, defaultLanguage: null });
 }

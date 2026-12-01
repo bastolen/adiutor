@@ -5,6 +5,7 @@
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
@@ -644,6 +645,53 @@ describe('line starts', () => {
       expect(roundTrip(text)).toBe(text);
     },
   );
+});
+
+describe('blocks of code', () => {
+  /**
+   * The code of the blocks in an editor (their own view isn't drawn without a page).
+   *
+   * @param editor - The editor.
+   * @returns Each block's code, in order.
+   */
+  const codeIn = (editor: Editor) => {
+    const code: string[] = [];
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === 'codeBlock') {
+        code.push(node.textContent);
+      }
+      return true;
+    });
+    return code;
+  };
+
+  it.each(CODE_BLOCK_CASES)(
+    'keeps %s, as the server reads it',
+    (_what, markdown, written, code) => {
+      const editor = editorWith(markdown);
+
+      expect(codeIn(editor)).toEqual([code]);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it('writes code holding a line of backticks with a longer fence, and reads it back whole', () => {
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'codeBlock',
+          attrs: { language: 'md' },
+          content: [{ type: 'text', text: 'a\n````\nb' }],
+        },
+      ],
+    });
+
+    expect(writeMarkdown(editor)).toBe('`````md\na\n````\nb\n`````');
+    expect(codeIn(editorWith(writeMarkdown(editor)))).toEqual(['a\n````\nb']);
+  });
 });
 
 describe('character references', () => {
