@@ -75,8 +75,62 @@ SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **
 - **On the SLAs card** in Settings, each SLA says how many companies have it.
 
 **Deactivated companies:** while a company is deactivated, nobody works on its requests, so its
-SLA times won't count. Each stretch is kept (`company_inactive_period`, opened and closed by
+requests' deadlines stand still. Each stretch is kept (`company_inactive_period`, opened and closed by
 `setCompanyActive`; the companies deactivated when it was added got the stretch they were in).
+
+## A request's deadlines
+
+A request in a company with an SLA that has times for its type gets a deadline for each time:
+**Response**, to the staff's first reply, and **Resolution**, to its first close. An internal
+request has none, and a request the staff raised themselves has no response to wait for, so only
+a resolution deadline (one they raised for someone at the company has both). How they're worked
+out is in `src/lib/slas/deadlines.ts` (`workOutDeadline`), counted with
+`src/lib/slas/work-calendar.ts`, both free of server code:
+
+- **The clock** runs from when the request was raised, the way its type's times are counted, in
+  the default time zone. It stands still while the request waits for the company (**Waiting for
+  the company** and **Waiting for approval**, `PAUSING_STATUSES`) and while its company is
+  deactivated (`company_inactive_period`).
+- **The response** is decided by the first reply from the staff's side that the company reads,
+  "Send and wait for the company" and a solution too; an internal note, a status change or an
+  assignment isn't one. In time it's met, late it's missed.
+- **The resolution** is decided by the first close, for good: **Done** meets or misses it,
+  **Cancelled** ends it without an outcome ("No longer applies"), unless it was already past due,
+  which misses it. Reopening brings no deadline back, and closing before the first reply ends the
+  response the same way.
+- **Due soon** is the last quarter of a deadline's counted time (`DUE_SOON_SHARE`), and
+  **overdue** is a running deadline past its due moment. A deadline that stands still after it
+  passed shows as paused, with the time over.
+- **Since when:** a deadline applies from when the request was raised, or from when its company
+  was given its SLA if that was later (`applies_from`). A reply or a close from before then ends
+  it without an outcome.
+
+**Stored, and worked out again:** each deadline is a row of `request_deadline` (one per request
+and kind) that holds what it was worked out with (the SLA, the type, how it's counted, its time)
+and where it stands (running with its due and due-soon moments, paused with the counted time left,
+met or missed with the counted time left or over at the decision, or ended). It's a cache of the
+request's history, worked out again by `syncDeadlines` (`src/server/requests/deadlines.ts`) in the
+transaction of every change that moves it, with the request's row locked: raising it, a status
+change (also from a reply that sets one, an approval and an email's Approve and Deny links), the
+staff's reply, and a new type. A change to an SLA's times, a company's SLA, the business hours,
+the closed days, the default time zone, or a company's deactivation or reactivation queues the
+`request-deadlines` job (`src/server/jobs/queued/request-deadlines.ts`, with the IDs of the
+company or the SLA, or none for every company), which works the open requests' deadlines out
+again 50 at a time, each in a transaction of its own with its row locked, and queues itself for the
+rest. A decided deadline stays as it was decided; an undecided one goes when the request no longer
+has a time for it (its company lost its SLA, or its type has none).
+
+**Who sees them:** everyone who reads the request, the company's people too (`getRequest` gives
+them as `deadlines`, `src/server/requests/deadline-view.ts`; how each stands is read when the page
+is, `deadlineStatus`, so it never lags behind the clock):
+
+- **The request's Details** show the SLA's name and a row per deadline: when it's due while it
+  runs (with **Due soon** or **Overdue** once it gets there), **Paused** with the counted time
+  left or over, "Met in 1 h 20 min", **Missed** with the counted time over, or "No longer
+  applies". Times are counted time, as the SLA's are.
+- **The lists and the board** label a request's deadlines that are due soon, overdue, missed or
+  paused under its title ("Response overdue", "Resolution paused"; at most two,
+  `deadlineLabels`), at every width.
 
 ## The business hours
 
@@ -100,13 +154,18 @@ passed: requests raised before a closed day are counted without it.
 ## In the code
 
 - `src/lib/slas/`: the countings, the limits, the business hours and their rules, clock times and
-  calendar days. Free of zod and server code.
-- `src/db/schema/slas.ts`: `sla`, `sla_target`, `company_sla` and `sla_closed_day`;
-  `company_inactive_period` is in `src/db/schema/companies.ts`.
+  calendar days, counting time on the calendar (`work-calendar.ts`) and the deadline rules
+  (`deadlines.ts`). Free of zod and server code.
+- `src/db/schema/slas.ts`: `sla`, `sla_target`, `company_sla`, `sla_closed_day` and
+  `request_deadline`; `company_inactive_period` is in `src/db/schema/companies.ts`.
 - `src/server/slas/`: managing SLAs (`manage.ts`), a company's SLA (`company-sla.ts`) and the
-  calendar (`calendar.ts`), who may (`access.ts`).
+  calendar (`calendar.ts`, with `loadWorkCalendar`), who may (`access.ts`).
+- `src/server/requests/deadlines.ts` (`syncDeadlines`) and `deadline-view.ts` (how readers see
+  them); the `request-deadlines` job in `src/server/jobs/queued/` (queued through
+  `src/server/queue/request-deadlines.ts`).
 - `src/app/(app)/admin/settings/requests/`: the SLAs card and its dialog (`sla-dialog.tsx`), the
   Business hours card and the Closed days card; `src/app/(app)/companies/[companyId]/sla/`: a
-  company's SLA tab.
+  company's SLA tab; `src/app/(app)/requests/[number]/deadline-value.tsx`: a deadline's row in a
+  request's Details, and `DeadlineBadge` in `src/app/(app)/_requests/request-badges.tsx`.
 - The validation of names, days and business hours is in `src/lib/validation.ts`
   (`slaNameSchema`, `slaClosedDayNameSchema`, `calendarDaySchema`, `businessHoursFormSchema`).

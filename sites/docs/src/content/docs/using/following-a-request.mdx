@@ -1,6 +1,6 @@
 ---
 title: 'Following a request'
-description: "Reading a request's details and conversation, replying, closing or reopening it, subscribing, and the emails it sends you."
+description: "Reading a request's details, deadlines and conversation, replying, closing or reopening it, subscribing, and the emails it sends you."
 sidebar:
   order: 4
 ---
@@ -18,14 +18,14 @@ This page is for everyone at a company. It explains a request's page, what its s
 The header shows the title, the number and the company. The page has these cards:
 
 - **Description**: who raised it, when, and the text. It says **Edited** if the text changed. Staff names carry a badge with the staff's name.
-- **Details**: the **Status**, **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, **Company**, **Raised by**, **Raised**, **First response** and **Last activity**. You'll never see a priority.
+- **Details**: the **Status**, **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, **Company**, **Raised by**, **Raised**, **First response**, the **SLA** with the **Response** and **Resolution** deadlines when your company has one (see [Deadlines](#deadlines)), and **Last activity**. You'll never see a priority.
 - **Files**, when there are files. See [Files](/using/files/).
 - **Conversation**: replies and changes, with the reply form below them, or above them when you show the newest first.
 
 <GuideScreenshot
   light={detailsLight}
   dark={detailsDark}
-  alt="The Details card of Wrong address on invoices as Avery sees it: Status with Reopened, Assigned to, Subscribers, Type, Company and Raised by."
+  alt="The Details card of Wrong address on invoices as Avery sees it: Status with Reopened, Assigned to, Subscribers, Type, Company, Raised by, First response, the SLA Standard, the Response deadline missed and the Resolution met."
 />
 
 ## Statuses
@@ -38,6 +38,19 @@ The statuses are **Open**, **To do**, **In progress**, **Done** and **Cancelled*
 | Waiting for approval         | **Waiting for your approval** | **Waiting for your company’s approval** |
 
 **Reopened** shows next to the status of a request that was reopened, until it's closed again.
+
+## Deadlines
+
+When your company has an SLA with times for the request's type, the request has deadlines: **Response**, until the staff first reply, and **Resolution**, until it's first closed. A request the staff raised themselves has only a resolution deadline. Your company's times are on its **SLA** tab; see [Your company](/using/your-company/).
+
+Each deadline's row in **Details** says how it stands:
+
+- **Due** with the date and time, while it runs. **Due soon** shows in its last quarter, and **Overdue** once it's passed.
+- **Paused**, with the time left or over, while the request waits for you (**Waiting for your reply** or **Waiting for your approval**) or your company is deactivated. The clock runs again once the request no longer waits.
+- **Met in** the time the staff took, or **Missed** with the time it went over. Times count the way your SLA counts them: on all days, on working days or in business hours.
+- **No longer applies** when the request was cancelled in time, or closed before the staff replied.
+
+The first reply and the first close decide a deadline for good: reopening a request doesn't bring it back. In the list of requests and on the board, labels such as **Response overdue** or **Resolution paused** show under a request's title while a deadline is due soon, overdue, missed or paused.
 
 ## Reply
 
@@ -107,6 +120,7 @@ Avery Alpha opens "Wrong address on invoices" (AD-3). It was reopened, so **Reop
 
 - You can't see a request of a company you don't belong to, or of one that's been deactivated.
 - Edits to a text happen while a request is open; see [Writing replies](/using/writing/).
+- A change to your company's SLA, or to the staff's business hours or closed days, moves the deadlines of requests that are still open. Decided ones stay as they were.
 
 ## Related
 
