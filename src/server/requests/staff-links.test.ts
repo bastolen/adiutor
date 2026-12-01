@@ -74,6 +74,9 @@ describe('withoutStaffPageLinks', () => {
     '[Sam](https://adiutor.dev./admin/users/1)',
     '[Sam](HTTP://Adiutor.DEV:8080/Admin)',
     `[Sam](  ${USER_PAGE}  'title')`,
+    // Never shown as a link, but the address still holds the ID.
+    '[Sam](https://sam:secret@adiutor.dev/admin/users/1)',
+    '[Sam](https://sam&#64;adiutor.dev/admin/users/1)',
   ])('finds the link in %s, as the page reads it', (text) => {
     expect(saved(text)).toBe('Sam');
   });

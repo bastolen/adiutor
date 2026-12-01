@@ -52,6 +52,8 @@ describe('staffLinksAsLabels: links', () => {
     ['on the host with a trailing dot', '[Sam](https://adiutor.dev./admin/users/1)'],
     ['in capitals, with a port', '[Sam](HTTP://Adiutor.DEV:8080/Admin)'],
     ['with a backslash escape', '[Sam](https://adiutor.dev/admin\\/users/1)'],
+    ['with a user name before the host', '[Sam](https://sam@adiutor.dev/admin/users/1)'],
+    ['with a user name and password', '[Sam](https://sam:secret@adiutor.dev/admin/users/1)'],
   ])('finds the address of a link %s', (_how, text) => {
     expect(labelled(text)).toBe('Sam');
   });
@@ -80,6 +82,10 @@ describe('staffLinksAsLabels: links', () => {
     ['an address in angle brackets', `See <${USER_PAGE}>.`],
     ['a link to another page', `[the docs](${APP}/docs)`],
     ['a link to another site’s admin pages', '[admin](https://adiutor.test/admin/users/1)'],
+    [
+      'a link to another site with Adiutor’s host as its user name',
+      '[admin](https://adiutor.dev@adiutor.test/admin/users/1)',
+    ],
     ['a link on Adiutor’s host without its scheme', '[Sam](//adiutor.dev/admin/users/1)'],
     ['a link whose host is a character reference', '[Sam](https://adiutor&#46;dev/admin)'],
     ['a mention being written', '[@Sam Support](mention:Sam0000000000000000000)'],
