@@ -28,6 +28,7 @@ test('an Admin opens Settings from the dashboard and the menu', async ({ page })
     /^Overdue/,
     /^Users/,
     /^Companies/,
+    /^Reports/,
     /^Settings/,
     /^Logs/,
   ]);
@@ -58,6 +59,7 @@ test("staff who can't manage the staff get no Settings tile or menu item", async
     /^Overdue/,
     /^Users/,
     /^Companies/,
+    /^Reports/,
   ]);
   // Support works on requests: the tile leads to the ones assigned to them.
   await expect(tiles.filter({ hasText: /^Assigned to you/ })).toHaveAttribute(
@@ -69,6 +71,7 @@ test("staff who can't manage the staff get no Settings tile or menu item", async
     'Requests',
     'Users',
     'Companies',
+    'Reports',
   ]);
 });
 

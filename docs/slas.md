@@ -62,7 +62,8 @@ SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **
   page, and the tab isn't in the header.
 - **What it shows:** the SLA's name, each request type it has times for, with how they're counted
   and its response and resolution times ("Response within 4 h"), a note that the types not listed
-  have no deadlines, the business hours, and the closed days to come (at most ten). The staff also
+  have no deadlines, the business hours, the closed days to come (at most ten), and the company's
+  report (see [Reports](#reports)). The staff also
   see whether the SLA is archived.
 - **Choosing it:** the staff who edit companies (`company:update`: staff Admins and Managers) get
   a select with **No SLA** and the SLAs that aren't archived (and the company's own, even if it
@@ -150,6 +151,31 @@ of the staff; the services ignore them for anyone else (`requestTableState`,
   on are overdue, of those the reader sees (`countOverdueRequests`), linking to the list with the
   filter on.
 
+## Reports
+
+An SLA report (`getSlaReport` in `src/server/slas/report.ts`, the card `SlaReportCard` in
+`src/app/(app)/_slas/`) counts the deadlines met and missed this month and in the 11 months before
+(`REPORT_MONTHS`), in the default time zone: a met deadline in the month of the reply or close that
+met it, a missed one in the month it passed, also while its request is still open (a running
+deadline past due counts from its due moment until it's worked out again). A deadline that ended
+without an outcome counts for neither. It has a table of the months, this month first, and a table
+of totals per request type, each row with the response's and the resolution's **Met**,
+**Missed** and **Met in time** (the share met, a dash without any), and a **Type** menu
+(`?type=`).
+
+- **On a company's SLA tab** (card `sla-report`): that company's, for whoever reads the tab.
+- **On the staff's Reports page** (`/admin/reports`, `reports:view`, every staff role, in the menu
+  and as a dashboard tile; card `staff-report`): every company's, or the one its **Company** menu
+  chooses (`?company=`).
+- **Every number above zero is a link** to the list of the requests it counts, for everyone who
+  reads the report: every status, the report's type, `outcome` (`response-met`,
+  `response-missed`, `resolution-met`, `resolution-missed`, `REPORT_OUTCOMES`) and, for a month's
+  number, `month` (`YYYY-MM`). The list applies them for everyone, to the requests they see
+  (`outcomeCondition`, the report's own condition), and says what it shows ("Requests whose
+  response deadline was missed in November 2026.") with **Show every request**; there's no menu
+  for them. Each link is named in full for screen readers ("1 response deadline missed in November
+  2026: show the request").
+
 ## Missed deadlines
 
 When a deadline passes, the `missed-deadlines` job (every five minutes,
@@ -203,6 +229,9 @@ passed: requests raised before a closed day are counted without it.
   `request_deadline`; `company_inactive_period` is in `src/db/schema/companies.ts`.
 - `src/server/slas/`: managing SLAs (`manage.ts`), a company's SLA (`company-sla.ts`) and the
   calendar (`calendar.ts`, with `loadWorkCalendar`), who may (`access.ts`).
+- `src/server/slas/report.ts` (`getSlaReport`, `outcomeCondition`) and `src/lib/slas/report.ts`
+  (the outcomes and months); the report's card and its type menu in `src/app/(app)/_slas/`, and
+  the Reports page in `src/app/(app)/admin/reports/`.
 - `src/server/requests/deadlines.ts` (`syncDeadlines`), `deadline-view.ts` (how readers see
   them) and `missed-deadlines.ts` (noting them); the `request-deadlines` job in
   `src/server/jobs/queued/` (queued through `src/server/queue/request-deadlines.ts`) and the

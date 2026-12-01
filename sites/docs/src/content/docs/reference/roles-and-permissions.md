@@ -84,6 +84,14 @@ These apply to every company's requests, and to internal requests except where [
 
 The staff never approve their own solution: that's the company's. Finance reads everything about requests and changes nothing. A Finance member who is also a Client of a company takes part in that company's requests as the company, with a Client's abilities. See [Statuses](/reference/statuses/) for what each role may do to a request's status.
 
+### Reports
+
+| Ability                                                 | Admin | Manager | Finance | Support |
+| ------------------------------------------------------- | ----- | ------- | ------- | ------- |
+| See the SLA reports of every company, under **Reports** | Yes   | Yes     | Yes     | Yes     |
+
+A company's own report is on its **SLA** tab, for everyone at the company once it has an SLA.
+
 ### Logs
 
 | Ability                                                          | Admin | Manager | Finance | Support |

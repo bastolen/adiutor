@@ -34,6 +34,7 @@ and screens for company users talk about their company by name and about **reque
 | Reset MFA, sign out, (de)activate         |   ✓   |    –    |    –    |    –    |
 | Delete user accounts                      |   ✓   |    –    |    –    |    –    |
 | View the audit log (`audit:view`)         |   ✓   |    ✓    |    –    |    –    |
+| See SLA reports (`reports:view`)          |   ✓   |    ✓    |    ✓    |    ✓    |
 | See recorded errors (`errors:view`)       |   ✓   |    –    |    –    |    –    |
 | See background jobs (`jobs:view`)         |   ✓   |    ✓    |    –    |    –    |
 | Run, pause and retry jobs (`jobs:manage`) |   ✓   |    –    |    –    |    –    |
@@ -111,7 +112,8 @@ Admins and Managers who aren't members can still add themselves with any role, a
 - **Staff** (every role) also get an **Overdue** tile after it: how many requests still worked on
   have an SLA deadline that passed, linking to the list with its Deadline filter on Overdue
   (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)).
-- **Staff:** the menu also has Users and Companies, and the dashboard a tile for each. Admins
+- **Staff:** the menu also has Users, Companies and **Reports** (`reports:view`, every staff
+  role: the SLA reports, see [SLAs](slas.md#reports)), and the dashboard a tile for each. Admins
   (`staff:manage`) also get **Settings** in the menu and as a tile on the dashboard, which opens
   its General tab. Admins and Managers (`audit:view`) also get **Logs**, last in the menu and as a tile
   on the dashboard, and a warning there when background jobs aren't running (see

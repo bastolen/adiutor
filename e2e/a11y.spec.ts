@@ -93,6 +93,7 @@ const PUBLIC_PATHS = [
  */
 const APP_PATHS = [
   '/dashboard',
+  '/admin/reports',
   '/admin/companies',
   '/admin/companies?q=no-such-company',
   '/admin/companies/new',

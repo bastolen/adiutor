@@ -1,0 +1,63 @@
+---
+title: 'Reports'
+description: 'The SLA reports: how many response and resolution deadlines were met and missed, per month and per request type, for every company or one.'
+sidebar:
+  order: 12
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import reportsDark from '../../../assets/screens/staff/reports-dark.png';
+import reportsLight from '../../../assets/screens/staff/reports-light.png';
+
+This page is for the staff. Every staff role has **Reports** in the menu and as a tile on the dashboard. It shows how the deadlines of the SLAs are met. How deadlines work is on [Following a request](/using/following-a-request/#deadlines), and setting SLAs up on [Requests settings](/settings/requests/).
+
+## The report
+
+The **Report** card counts the deadlines met and missed this month and in the 11 months before, in the default time zone:
+
+- A deadline that was **met** counts in the month of the reply or close that met it.
+- A deadline that was **missed** counts in the month it passed, also while its request is still open.
+- A deadline that no longer applies, such as one on a request cancelled in time, counts for neither.
+
+<GuideScreenshot
+  light={reportsLight}
+  dark={reportsDark}
+  alt="The Report card on the Reports page: the Company and Type menus, and a table of the months with each month's response and resolution deadlines met, missed and met in time."
+/>
+
+The first table has a row per month, this month first. The second, **Totals by request type**, has a row per request type with any deadline in those months. Each row shows, for **Response** and **Resolution**, the number **Met**, the number **Missed** and the share **Met in time**. A dash means there were no deadlines that month.
+
+## Narrow it down
+
+- **Company**: **All companies**, or one company.
+- **Type**: **All types**, or one request type.
+
+## Open the requests behind a number
+
+Every number above zero is a link to the list of the requests it counts, with every status. The list says what it shows, such as "Requests whose response deadline was missed in November 2026.", and **Show every request** goes back to the whole list.
+
+## A company's own report
+
+Each company's **SLA** tab has the same report for that company, which everyone at the company reads once it has an SLA. See [Your company](/using/your-company/). Its links open the company's own list.
+
+## Example
+
+Morgan Manager opens **Reports** and chooses Adiutor Alpha in **Company**. One month shows a missed response deadline. They select that number and find the request in the list, with its **Response missed** label.
+
+## Who can do this
+
+|                                            | Admin | Manager | Finance | Support |
+| ------------------------------------------ | ----- | ------- | ------- | ------- |
+| Open **Reports**                           | Yes   | Yes     | Yes     | Yes     |
+| Read a company's report on its **SLA** tab | Yes   | Yes     | Yes     | Yes     |
+
+## Good to know
+
+- A change to an SLA, the business hours or the closed days moves the deadlines of requests that are still open, and so their counts. Decided ones stay.
+- A deadline that passed while its request waited for the company stood still, so it isn't missed for that time.
+
+## Related
+
+- [Following a request](/using/following-a-request/#deadlines)
+- [Lists and the board](/staff/lists-and-board/)
+- [Requests settings](/settings/requests/)
