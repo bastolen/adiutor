@@ -1,6 +1,8 @@
 # 0048. Internal requests have no company
 
-- **Status:** Accepted
+- **Status:** Accepted; its statuses superseded in part by
+  [0063](0063-internal-requests-never-wait-for-a-company.md), so an internal request never waits
+  for the company either
 - **Date:** 2026-11-26
 
 ## Context
