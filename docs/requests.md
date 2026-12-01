@@ -601,10 +601,17 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   before a `www.` counts as its character (`caf&eacute;www.adiutor.dev` doesn't link). A
   mention's name and an image's description read theirs too; the `@` of a mention's marker counts
   only as it's typed (`[&#64;Sam](mention:…)` is no mention, on the server neither), and a name
-  with an `&` is written into a marker with a backslash before it (`writtenMentionMarker`). Left
-  to do: a reference (or a backslash) that keeps a character Markdown reads at the start of a line
-  from being read (`&num; Heading`, `1&period; item`) is written back as the character, so it's
-  that formatting after a save; the editor doesn't escape what starts a line.
+  with an `&` is written into a marker with a backslash before it (`writtenMentionMarker`).
+- **A line that starts like a block stays text when it's written** (`withLineStartsEscaped` in
+  `editor-line-starts.ts`, through the editor's paragraph): Tiptap escapes only ``\ ` * _ [ ] ~``,
+  so `\# Heading`, `&num; Heading` or a `# ` left after undoing a heading became a heading once
+  the text was saved. On the first line of a paragraph and after each line break, the editor puts
+  a backslash before a start Markdown reads as a block, after any spaces or tabs before it (`#` to
+  `######`, `-` or `+`, a number with `.` or `)`, each followed by a space or the line's end; a
+  line of only `=`, or of `-` with or without spaces between them; a table's delimiter row such as
+  `--- | ---`) and writes four spaces or a tab at a paragraph's start as a reference (`&#x20;`,
+  `&#x9;`), which isn't code. A no-break space around a text stays when it's saved. Nothing else changes: `#tag`,
+  `5-3` or `C#` stay as they are.
 - **A link's address is read, checked and written as the server reads and renders it**
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
   links to, also after it's saved:

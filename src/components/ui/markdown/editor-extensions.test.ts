@@ -5,6 +5,7 @@
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import REFERENCE_CASES from '../../../../tests/ui/references';
@@ -609,6 +610,38 @@ describe('links', () => {
       expect(editor.view.dom.querySelector('a')).toBeNull();
       expect(editor.view.dom.querySelector('[href]')).toBeNull();
       expect(editor.getText()).toContain(shown);
+    },
+  );
+});
+
+describe('line starts', () => {
+  it.each(LINE_START_CASES)(
+    'writes a line that starts like a block as text: %s',
+    (_what, markdown, written, shown) => {
+      const editor = editorWith(markdown);
+
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(editorWith(written).getText()).toContain(shown);
+      expect(
+        editorWith(written).view.dom.querySelector('h1, h2, h3, h4, h5, h6, hr, pre, ol'),
+      ).toBeNull();
+    },
+  );
+
+  it('writes a paragraph that holds "# " as text, as undoing a heading leaves it', () => {
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: '# Heading' }] }],
+    });
+
+    expect(writeMarkdown(editor)).toBe('\\# Heading');
+  });
+
+  it.each(['#tag and more', '5-3 = 2', '-5 °C outside', 'C# and F#', 'In 2024. we met'])(
+    'leaves ordinary text as it is: %s',
+    (text) => {
+      expect(roundTrip(text)).toBe(text);
     },
   );
 });
