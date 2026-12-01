@@ -1307,13 +1307,37 @@ export async function storeSla(name: string): Promise<string> {
 }
 
 /**
- * Removes SLAs a test stored or added, with their times.
+ * Removes SLAs a test stored or added, with their times, taking them from
+ * the companies that have them.
  *
  * @param names - The SLAs' names.
  */
 export async function removeSlas(names: readonly string[]): Promise<void> {
   await withTestDatabase(async (db) => {
+    const slas = db
+      .select({ id: schema.sla.id })
+      .from(schema.sla)
+      .where(inArray(schema.sla.name, [...names]));
+    // The companies that have them lose them first: an SLA a company has can't be deleted.
+    await db.delete(schema.companySla).where(inArray(schema.companySla.slaId, slas));
     await db.delete(schema.sla).where(inArray(schema.sla.name, [...names]));
+  });
+}
+
+/**
+ * Gives a company an SLA, for a test that looks at its SLA tab; removing the
+ * SLA with {@link removeSlas} takes it away again.
+ *
+ * @param slug - The company's URL name.
+ * @param slaId - The SLA's ID.
+ */
+export async function giveCompanySla(slug: string, slaId: string): Promise<void> {
+  const companyId = await findCompanyId(slug);
+  await withTestDatabase(async (db) => {
+    await db
+      .insert(schema.companySla)
+      .values({ companyId, slaId })
+      .onConflictDoUpdate({ target: schema.companySla.companyId, set: { slaId } });
   });
 }
 

@@ -5,7 +5,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { company, invitation, user } from '@/db/schema';
+import { company, companyInactivePeriod, invitation, user } from '@/db/schema';
 import { defined, firstRow } from '@/lib/defined';
 
 import {
@@ -283,6 +283,30 @@ describe('deactivation', () => {
         companyId: testCompany.id,
         details: { name: testCompany.name },
       })),
+    );
+  });
+
+  it('keeps each stretch of time the company was deactivated, for SLA times', async () => {
+    const testCompany = await createCompany(db);
+
+    await setCompanyActive(ctx, manager, { companyId: testCompany.id, active: false });
+    await setCompanyActive(ctx, manager, { companyId: testCompany.id, active: true });
+    await setCompanyActive(ctx, manager, { companyId: testCompany.id, active: false });
+
+    const periods = await db
+      .select({
+        startedAt: companyInactivePeriod.startedAt,
+        endedAt: companyInactivePeriod.endedAt,
+      })
+      .from(companyInactivePeriod)
+      .where(eq(companyInactivePeriod.companyId, testCompany.id))
+      .orderBy(companyInactivePeriod.startedAt);
+    expect(periods).toHaveLength(2);
+    expect(periods[0]?.endedAt).toBeInstanceOf(Date);
+    // The one still open is the deactivation now, from the same moment.
+    expect(periods[1]?.endedAt).toBeNull();
+    expect(periods[1]?.startedAt).toEqual(
+      (await getCompanyAccess(db, manager, testCompany.id)).company.deactivatedAt,
     );
   });
 

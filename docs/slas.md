@@ -51,6 +51,33 @@ than most (`ActionDialog`'s `wide` size), with everything about it, saved at onc
   fields off and sends none), so the companies that still have it keep them as they were. It can
   still be renamed, since those companies read its name. **Restore** makes it available again.
 
+## A company's SLA
+
+A company has one SLA or none (`company_sla`, a row of its own so the company schema needn't know
+SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **Requests**;
+`getCompanySla` and `setCompanySla` in `src/server/slas/company-sla.ts`):
+
+- **Who sees the tab** (`showsCompanySla`): the staff always, every role, so they can give a
+  company its SLA; the company's people (Watchers too) once it has one. Anyone else gets the 404
+  page, and the tab isn't in the header.
+- **What it shows:** the SLA's name, each request type it has times for, with how they're counted
+  and its response and resolution times ("Response within 4 h"), a note that the types not listed
+  have no deadlines, the business hours, and the closed days to come (at most ten). The staff also
+  see whether the SLA is archived.
+- **Choosing it:** the staff who edit companies (`company:update`: staff Admins and Managers) get
+  a select with **No SLA** and the SLAs that aren't archived (and the company's own, even if it
+  is), and **Save SLA**. Nobody else is given the names of other SLAs. An archived SLA is never
+  given (`errors.slas.archivedChoice`); a company that has one keeps it until it's given another.
+  The change locks the company's row, then the SLA's (see
+  [Lock order](security-measures.md#lock-order)), and is in the audit log
+  (`company_sla_changed`, with the SLA it had and the one it has now). A staff member signed in as
+  a user can't change it.
+- **On the SLAs card** in Settings, each SLA says how many companies have it.
+
+**Deactivated companies:** while a company is deactivated, nobody works on its requests, so its
+SLA times won't count. Each stretch is kept (`company_inactive_period`, opened and closed by
+`setCompanyActive`; the companies deactivated when it was added got the stretch they were in).
+
 ## The business hours
 
 One setting for all the staff, `slas.business_hours` (`src/server/settings/registry.ts`), set in
@@ -74,10 +101,12 @@ passed: requests raised before a closed day are counted without it.
 
 - `src/lib/slas/`: the countings, the limits, the business hours and their rules, clock times and
   calendar days. Free of zod and server code.
-- `src/db/schema/slas.ts`: `sla`, `sla_target` and `sla_closed_day`.
-- `src/server/slas/`: managing SLAs (`manage.ts`) and the calendar (`calendar.ts`), who may
-  (`access.ts`).
+- `src/db/schema/slas.ts`: `sla`, `sla_target`, `company_sla` and `sla_closed_day`;
+  `company_inactive_period` is in `src/db/schema/companies.ts`.
+- `src/server/slas/`: managing SLAs (`manage.ts`), a company's SLA (`company-sla.ts`) and the
+  calendar (`calendar.ts`), who may (`access.ts`).
 - `src/app/(app)/admin/settings/requests/`: the SLAs card and its dialog (`sla-dialog.tsx`), the
-  Business hours card and the Closed days card.
+  Business hours card and the Closed days card; `src/app/(app)/companies/[companyId]/sla/`: a
+  company's SLA tab.
 - The validation of names, days and business hours is in `src/lib/validation.ts`
   (`slaNameSchema`, `slaClosedDayNameSchema`, `calendarDaySchema`, `businessHoursFormSchema`).

@@ -5,19 +5,22 @@
  * and the business hours go back to their default, so later specs count
  * times as they expect.
  */
-import { removeSlas, resetSlaCalendar } from './support/db';
-import { PLATFORM_ADMIN } from './support/fixtures';
+import { removeSlas, resetSlaCalendar, storeSla } from './support/db';
+import { CLIENT_WATCHER, COMPANY_SLUG, PLATFORM_ADMIN } from './support/fixtures';
 import { signIn, toasts } from './support/helpers';
 import { expect, test } from './support/test';
 
 /** The name of the SLA these tests add. */
 const SLA = 'E2E Gold';
 
+/** The name of the SLA these tests give the seeded company. */
+const GIVEN = 'E2E Given';
+
 /** The closed day these tests add, far enough ahead that nothing else counts with it. */
 const CLOSED_DAY = '2031-12-25';
 
 test.afterAll(async () => {
-  await removeSlas([SLA]);
+  await removeSlas([SLA, GIVEN]);
   await resetSlaCalendar([CLOSED_DAY]);
 });
 
@@ -122,4 +125,39 @@ test('a staff Admin sets the business hours and adds and removes a closed day', 
     .click();
   await expect(toasts(page)).toContainText('E2E Christmas removed.');
   await expect(days.getByRole('row').filter({ hasText: 'E2E Christmas' })).toHaveCount(0);
+});
+
+test('a staff Admin gives a company an SLA, whose people then find it on its SLA tab', async ({
+  page,
+  browser,
+}) => {
+  await storeSla(GIVEN);
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto(`/companies/${COMPANY_SLUG}/sla`);
+  await expect(page.getByRole('region', { name: 'SLA' })).toContainText('has no SLA yet');
+  await page.getByRole('combobox', { name: 'SLA' }).click();
+  await page.getByRole('option', { name: GIVEN }).click();
+  await page.getByRole('button', { name: 'Save SLA' }).click();
+  await expect(toasts(page)).toContainText('SLA saved.');
+
+  const watcher = await browser.newPage();
+  try {
+    await signIn(watcher, CLIENT_WATCHER);
+    await watcher.goto(`/companies/${COMPANY_SLUG}`);
+    await watcher
+      .getByRole('navigation', { name: 'Company sections' })
+      .getByRole('link', { name: 'SLA' })
+      .click();
+    const times = watcher.getByRole('list', { name: 'Times by request type' });
+    await expect(times.getByRole('listitem').filter({ hasText: 'Hotfix' })).toContainText(
+      'Response within 30 min',
+    );
+    await expect(times.getByRole('listitem').filter({ hasText: 'Bug' })).toContainText(
+      'No resolution deadline',
+    );
+    // The people at the company never learn the names of other SLAs.
+    await expect(watcher.getByRole('combobox', { name: 'SLA' })).toHaveCount(0);
+  } finally {
+    await watcher.close();
+  }
 });

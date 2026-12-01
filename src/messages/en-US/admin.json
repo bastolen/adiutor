@@ -376,6 +376,7 @@
           "listLabel": "SLAs",
           "archived": "Archived",
           "summary": "{count, plural, =0 {No times yet} one {Times for # request type} other {Times for # request types}}",
+          "usedBy": "{count, plural, =0 {Not given to any company} one {Given to # company} other {Given to # companies}}",
           "emptyTitle": "No SLAs yet",
           "emptyDescription": "Add one to write down the response and resolution times you promise companies.",
           "add": "Add SLA",

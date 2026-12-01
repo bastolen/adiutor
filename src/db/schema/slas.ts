@@ -1,7 +1,7 @@
 /**
  * @file Drizzle schema for SLAs (decision 0061): the response and resolution
- * times the staff promise companies, per request type, and the closed days
- * that don't count. The business hours are a setting (`slas.business_hours`
+ * times the staff promise companies, per request type, the SLA each company
+ * has, and the closed days that don't count. The business hours are a setting (`slas.business_hours`
  * in `src/server/settings/`), and the values of the counting column live in
  * `src/lib/slas`.
  *
@@ -14,6 +14,7 @@ import { check, date, index, integer, pgTable, text, uniqueIndex, uuid } from 'd
 
 import { SLA_COUNTINGS, SLA_MAX_MINUTES, SLA_MIN_MINUTES } from '../../lib/slas';
 import { createdAt, id, oneOf, timestampTz } from './columns';
+import { company } from './companies';
 import { requestType } from './requests';
 
 /**
@@ -103,5 +104,31 @@ export const slaClosedDay = pgTable(
   (table) => [
     /** Each day once. */
     uniqueIndex('sla_closed_day_day_idx').on(table.day),
+  ],
+);
+
+/**
+ * The SLA a company has: one or none. A row of its own rather than a column
+ * of `company`, so the company schema needn't know SLAs. Changing a
+ * company's SLA changes its row; taking it away removes the row.
+ */
+export const companySla = pgTable(
+  'company_sla',
+  {
+    id: id(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => company.id, { onDelete: 'cascade' }),
+    /** The SLA, never deleted while a company has it (SLAs are archived, never deleted). */
+    slaId: uuid('sla_id')
+      .notNull()
+      .references(() => sla.id, { onDelete: 'restrict' }),
+    /** When the company was given this SLA. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** One SLA per company; also serves the company foreign key. */
+    uniqueIndex('company_sla_company_idx').on(table.companyId),
+    index('company_sla_sla_idx').on(table.slaId),
   ],
 );

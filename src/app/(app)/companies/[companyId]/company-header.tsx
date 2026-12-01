@@ -20,10 +20,11 @@ import CompanyTabs from './company-tabs';
  * company's board: `CompanyTabs`) and the permission each one needs.
  */
 const TABS: readonly {
-  segment: 'members' | 'settings' | null;
+  segment: 'sla' | 'members' | 'settings' | null;
   permission: Permission;
 }[] = [
   { segment: null, permission: 'requests:view' },
+  { segment: 'sla', permission: 'requests:view' },
   { segment: 'members', permission: 'members:view' },
   { segment: 'settings', permission: 'company:update' },
 ];
@@ -38,6 +39,8 @@ interface CompanyHeaderProps {
   permissions: Set<Permission>;
   /** The user's own role there, or `null` (e.g. staff who aren't members). */
   role: Role | null;
+  /** Whether the SLA tab is shown (`showsCompanySla`): to the staff always, to the company once it has one. */
+  slaTab: boolean;
 }
 
 /**
@@ -47,15 +50,18 @@ interface CompanyHeaderProps {
  * current one (from the URL) marked `aria-current="page"`. Its text comes
  * from the `companies` and `roles` namespaces.
  */
-export default function CompanyHeader({ company, permissions, role }: CompanyHeaderProps) {
+export default function CompanyHeader({ company, permissions, role, slaTab }: CompanyHeaderProps) {
   const t = useTranslations('companies');
   const tRoles = useTranslations('roles');
   const labels = {
     requests: t('header.requests'),
+    sla: t('sla.title'),
     members: t('members.title'),
     settings: t('settings.title'),
   };
-  const tabs = TABS.filter((tab) => permissions.has(tab.permission));
+  const tabs = TABS.filter(
+    (tab) => permissions.has(tab.permission) && (tab.segment !== 'sla' || slaTab),
+  );
   // Nobody raises a request in a deactivated company, whatever their rights.
   const canRaise = permissions.has('requests:contribute') && !company.deactivatedAt;
   return (

@@ -40,6 +40,38 @@ export const company = pgTable(
   (table) => [index('company_created_by_idx').on(table.createdBy)],
 );
 
+/**
+ * A stretch of time a company was deactivated: SLA times don't count while
+ * nobody can work on its requests (decision 0061). Started when a staff
+ * Admin deactivates the company and ended when they reactivate it; the one
+ * still open has no end.
+ */
+export const companyInactivePeriod = pgTable(
+  'company_inactive_period',
+  {
+    id: id(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => company.id, { onDelete: 'cascade' }),
+    /** When the company was deactivated. */
+    startedAt: timestampTz('started_at').notNull(),
+    /** When it was reactivated, or `null` while it's deactivated. */
+    endedAt: timestampTz('ended_at'),
+  },
+  (table) => [
+    /** A company's periods in order; also serves the company foreign key. */
+    index('company_inactive_period_company_idx').on(table.companyId, table.startedAt),
+    /** At most one open period per company. */
+    uniqueIndex('company_inactive_period_open_idx')
+      .on(table.companyId)
+      .where(sql`${table.endedAt} is null`),
+    check(
+      'company_inactive_period_order',
+      sql`${table.endedAt} is null or ${table.endedAt} >= ${table.startedAt}`,
+    ),
+  ],
+);
+
 /** A user's role in a company. Users can belong to several companies. */
 export const membership = pgTable(
   'membership',

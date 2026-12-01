@@ -1,0 +1,187 @@
+/**
+ * @file A company's SLA tab, served at `/companies/[companyId]/sla`
+ * (decision 0061): the SLA's name, its times per request type, and the
+ * business hours and closed days they're counted with. The staff always see
+ * it, and those who edit companies (`company:update`) choose the SLA here;
+ * the company's people see it once the company has an SLA (`getCompanySla`
+ * gives everyone else the 404 page).
+ */
+import { notFound } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
+
+import Badge from '@/components/ui/badge';
+import Card from '@/components/ui/card';
+import { PageSkeleton } from '@/components/ui/skeleton';
+import { formatCalendarDay, formatClockTime, formatList, formatWeekday } from '@/lib/format';
+import ClientMessages from '@/lib/i18n/client-messages';
+import { hoursAndMinutes } from '@/lib/slas';
+import appContext from '@/server/app-context';
+import { requireCompanyAccess } from '@/server/authz';
+import { ServiceError } from '@/server/errors';
+import { companyPermissionMetadata } from '@/server/page-metadata';
+import { listRequestTypes } from '@/server/requests';
+import { type CompanySlaView, getCompanySla } from '@/server/slas';
+
+import SlaChoiceForm from './sla-choice-form';
+
+/**
+ * Page metadata: "SLA" in the company's title template for those who may
+ * read its requests (also over the 404 page a company's people get while it
+ * has no SLA, which tells them nothing new), and the 404 page's title for
+ * everyone else.
+ */
+// i18n-check t('companies.sla.title')
+// i18n-check t('slas.duration')
+export const generateMetadata = companyPermissionMetadata('requests:view', 'companies.sla.title');
+
+/**
+ * Loads a company's SLA, showing the 404 page when the reader may not see it.
+ *
+ * @param lookup - The lookup.
+ * @returns The company's SLA.
+ */
+async function orNotFound(lookup: Promise<CompanySlaView>): Promise<CompanySlaView> {
+  try {
+    return await lookup;
+  } catch (error) {
+    if (error instanceof ServiceError && error.code === 'not_found') {
+      notFound();
+    }
+    throw error;
+  }
+}
+
+/**
+ * Loads and shows the company's SLA.
+ *
+ * @param props - Component props.
+ * @param props.params - Route parameters.
+ */
+async function CompanySla({ params }: { params: Promise<{ companyId: string }> }) {
+  const { companyId } = await params;
+  const { actor, company, permissions } = await requireCompanyAccess(companyId, 'requests:view');
+  const [view, types, t, tSlas, locale] = await Promise.all([
+    orNotFound(getCompanySla(appContext, actor, { company: company.id })),
+    listRequestTypes(appContext, actor),
+    getTranslations('slas.company'),
+    getTranslations('slas'),
+    getLocale(),
+  ]);
+  const staff = permissions.has('requests:view-internal');
+  /**
+   * A time as the reader's language writes it, e.g. "1 h 30 min".
+   *
+   * @param minutes - The time in minutes.
+   * @returns The time.
+   */
+  const duration = (minutes: number) => tSlas('duration', hoursAndMinutes(minutes));
+  const targets = new Map(view.sla?.targets.map((target) => [target.type, target]));
+  const listed = types.filter(({ key }) => targets.has(key));
+  const hours = view.businessHours;
+  return (
+    <>
+      <Card
+        id="company-sla"
+        title={t('title')}
+        description={staff ? t('descriptionStaff', { company: company.name }) : t('description')}
+      >
+        <div className="flex flex-col gap-4">
+          {view.sla ? (
+            <p className="flex flex-wrap items-center gap-2 text-base font-semibold wrap-anywhere text-foreground">
+              {view.sla.name}
+              {staff && view.sla.archived && <Badge>{t('archived')}</Badge>}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('none', { company: company.name })}</p>
+          )}
+          {view.choices && (
+            <ClientMessages namespaces={['slas.company']}>
+              <SlaChoiceForm
+                companyId={company.id}
+                current={view.sla?.id ?? null}
+                choices={view.choices}
+              />
+            </ClientMessages>
+          )}
+        </div>
+      </Card>
+
+      {view.sla && (
+        <Card id="sla-times" title={t('timesTitle')} description={t('otherTypes')}>
+          {listed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('noTimes')}</p>
+          ) : (
+            <ul aria-label={t('timesTitle')} className="-my-3 divide-y divide-border">
+              {listed.map((type) => {
+                const target = targets.get(type.key);
+                if (!target) {
+                  return null;
+                }
+                return (
+                  <li key={type.key} className="flex flex-col gap-1 py-3">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium wrap-anywhere text-foreground">
+                      {type.name}
+                      <Badge>{tSlas('counting', { counting: target.counting })}</Badge>
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {target.responseMinutes === null
+                        ? t('noResponse')
+                        : t('response', { time: duration(target.responseMinutes) })}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {target.resolutionMinutes === null
+                        ? t('noResolution')
+                        : t('resolution', { time: duration(target.resolutionMinutes) })}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      <Card id="sla-calendar" title={t('calendarTitle')} description={t('calendarHint')}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-foreground">
+            {t('hours', {
+              days: formatList(
+                hours.workingDays.map((day) => formatWeekday(day, locale)),
+                locale,
+              ),
+              opens: formatClockTime(hours.opensAt, locale),
+              closes: formatClockTime(hours.closesAt, locale),
+              zone: view.timeZone,
+            })}
+          </p>
+          <div className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium text-foreground">{t('closedDaysTitle')}</h3>
+            {view.closedDays.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('noClosedDays')}</p>
+            ) : (
+              <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                {view.closedDays.map(({ day, name }) => (
+                  <li key={day} className="wrap-anywhere">
+                    {t('closedDay', { date: formatCalendarDay(day, locale), name })}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+/**
+ * A company's SLA tab.
+ */
+export default function CompanySlaPage({ params }: PageProps<'/companies/[companyId]/sla'>) {
+  return (
+    <Suspense fallback={<PageSkeleton header={false} />}>
+      <CompanySla params={params} />
+    </Suspense>
+  );
+}

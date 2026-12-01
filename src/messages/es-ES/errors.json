@@ -106,6 +106,7 @@
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",
       "archived": "Este SLA está archivado, así que sus tiempos se quedan como están. Restáuralo para cambiarlos.",
+      "archivedChoice": "Ese SLA está archivado, así que ya no se puede asignar a una empresa. Elige otro.",
       "time": "Revisa el {time, select, response {tiempo de respuesta} other {tiempo de resolución}} de {type}: usa horas enteras de 0 a 999 y minutos de 0 a 59, al menos 1 minuto en total, o deja ambos vacíos.",
       "closedDayTaken": "Ese día ya es un día de cierre."
     },

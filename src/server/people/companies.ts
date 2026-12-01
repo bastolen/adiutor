@@ -1,9 +1,9 @@
 /**
  * @file Companies: listing, registering, editing and (de)activating.
  */
-import { and, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 
-import { company, membership } from '@/db/schema';
+import { company, companyInactivePeriod, membership } from '@/db/schema';
 import { COMPANY_ADMIN_ROLE } from '@/lib/authz/roles';
 import { firstRow } from '@/lib/defined';
 import type { Locale } from '@/lib/i18n/locales';
@@ -284,6 +284,22 @@ export async function setCompanyActive(
           .update(company)
           .set({ deactivatedAt: input.active ? null : sql`now()` })
           .where(eq(company.id, access.company.id));
+        // SLA times stand still while the company is deactivated (decision 0061).
+        if (input.active) {
+          await tx
+            .update(companyInactivePeriod)
+            .set({ endedAt: sql`now()` })
+            .where(
+              and(
+                eq(companyInactivePeriod.companyId, access.company.id),
+                isNull(companyInactivePeriod.endedAt),
+              ),
+            );
+        } else {
+          await tx
+            .insert(companyInactivePeriod)
+            .values({ companyId: access.company.id, startedAt: sql`now()` });
+        }
         await recordEvent(
           ctx,
           {
