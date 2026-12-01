@@ -5,11 +5,11 @@
  * `read-request-update.int.test.ts`, sending itself with the job
  * (`src/server/jobs/queued/request-updates.int.test.ts`).
  */
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { membership, queuedJob, requestEntry, user } from '@/db/schema';
-import { writtenMentionMarker } from '@/lib/requests';
+import { INTERNAL_CHOICE, writtenMentionMarker } from '@/lib/requests';
 
 import { createCompany, memberActor, staffActor } from '../../../tests/integration/helpers';
 import { changeAssignees } from './assignees';
@@ -170,8 +170,71 @@ describe('who is told they were put on a request', () => {
       type: 'bug',
     });
 
-    // A new request emails nobody: not the staff, and not whoever raised it.
+    // Nobody else: not the staff who didn't choose new requests, and not whoever raised it.
     expect(await queuedFor({ admin, watcher, support })).toEqual(['watcher:mentioned']);
+  });
+
+  it('tells the staff who chose new requests of one someone else raises, and no one else on the staff', async () => {
+    const company = await createCompany(db);
+    const admin = await memberActor(db, company.id, 'admin', 'anna@adiutor.test');
+    const support = await staffActor(db, 'support');
+    const manager = await staffActor(db, 'manager');
+    const finance = await staffActor(db, 'finance');
+    const quiet = await staffActor(db, 'support');
+    const silenced = await staffActor(db, 'support');
+    const gone = await staffActor(db, 'support');
+    await db
+      .update(user)
+      .set({ newRequestEmails: true })
+      .where(inArray(user.id, [support.id, manager.id, finance.id, silenced.id, gone.id]));
+    // All emails about requests off, or the account deactivated: no email about new ones either.
+    await db.update(user).set({ requestEmails: false }).where(eq(user.id, silenced.id));
+    await db.update(user).set({ deactivatedAt: new Date() }).where(eq(user.id, gone.id));
+    const people = { admin, support, manager, finance, quiet, silenced, gone };
+
+    await raiseRequest(ctx, admin, {
+      companyId: company.id,
+      title: 'The printer is broken',
+      description: 'It prints blank pages.',
+      type: 'bug',
+    });
+    // Finance doesn't work on requests, so the choice isn't theirs.
+    expect(await queuedFor(people)).toEqual(['manager:new', 'support:new']);
+
+    // Whoever raises one, an internal one too, isn't told of their own.
+    await raiseRequest(ctx, support, {
+      companyId: INTERNAL_CHOICE,
+      title: 'Renew the certificate',
+      description: 'It ends next month.',
+      type: 'bug',
+    });
+    expect(await queuedFor(people)).toEqual(['manager:new', 'manager:new', 'support:new']);
+  });
+
+  it('names whom a request was raised for to the staff who chose new requests', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const support = await staffActor(db, 'support');
+    const manager = await staffActor(db, 'manager');
+    await db.update(user).set({ newRequestEmails: true }).where(eq(user.id, manager.id));
+
+    await raiseRequest(ctx, support, {
+      companyId: company.id,
+      title: 'The printer is broken',
+      description: 'Casey called about it.',
+      type: 'bug',
+      raisedFor: mentionKey(company.id, client.id),
+    });
+
+    // The request says Casey raised it, so the email names Casey, not the staff member.
+    const jobs = await db
+      .select({ payload: queuedJob.payload })
+      .from(queuedJob)
+      .where(eq(queuedJob.kind, 'request-update'));
+    const toldNew = jobs
+      .map(({ payload }) => payload as { userId: string; event: string; byUserId: string | null })
+      .filter(({ event }) => event === 'new');
+    expect(toldNew).toEqual([expect.objectContaining({ userId: manager.id, byUserId: client.id })]);
   });
 
   it('tells someone a request was raised for, once, also when its description mentions them', async () => {

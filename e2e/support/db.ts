@@ -213,6 +213,22 @@ export async function forgetLimitsOf(email: string): Promise<void> {
 }
 
 /**
+ * Turns emails about new requests off for a staff member, so a test that
+ * turns them on starts from off, also when it's retried, and leaves the
+ * other specs' staff member hearing of no new requests, also when it fails.
+ *
+ * @param email - The staff member's email address.
+ */
+export async function turnOffNewRequestEmails(email: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db
+      .update(schema.user)
+      .set({ newRequestEmails: false })
+      .where(eq(schema.user.email, email));
+  });
+}
+
+/**
  * Resumes a background job if a test left it paused, so a retried test starts
  * from a running job.
  *

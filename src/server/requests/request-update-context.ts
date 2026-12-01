@@ -23,7 +23,7 @@ import {
   type Permission,
 } from '@/lib/authz/permissions';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
-import type { RequestSide } from '@/lib/requests';
+import { mayBeAssigned, type RequestSide } from '@/lib/requests';
 
 import { membershipIn } from './participants';
 import type { QueuedRequestNews } from './request-update';
@@ -77,6 +77,7 @@ function loadNewsPeople(db: Database, companyId: string | null, userIds: readonl
       email: user.email,
       locale: user.locale,
       requestEmails: user.requestEmails,
+      newRequestEmails: user.newRequestEmails,
       platformRole: user.platformRole,
       deactivatedAt: user.deactivatedAt,
       companyRole: membership.role,
@@ -127,6 +128,13 @@ interface NewsReader {
   assigned: boolean;
   /** Whether they're subscribed to it. */
   subscribed: boolean;
+  /** Whether they're on it (assigned or subscribed): only then is other news than a new request theirs. */
+  onRequest: boolean;
+  /**
+   * Whether they're told it's new: a staff member who works on requests, chose emails about new
+   * requests, and didn't raise it (decision 0064).
+   */
+  newRequest: boolean;
   /** The reader, and whoever did something no entry names them for. */
   people: NewsPerson[];
 }
@@ -134,7 +142,9 @@ interface NewsReader {
 /**
  * Works out whether someone gets an email about a request now: not when
  * their account is deactivated, they turned emails about requests off in
- * their account, they can no longer read the request, or they're no longer on it.
+ * their account, they can no longer read the request, or they're no longer on
+ * it, unless it's a new request they chose to hear of (then that's all they're
+ * told, and only while their role works on requests and they didn't raise it).
  *
  * @param db - Database client.
  * @param found - The request.
@@ -165,7 +175,13 @@ export async function newsReader(
   ]);
   const reader = people.find(({ id }) => id === about.userId);
   // Turned off in their account.
-  if (!reader || reader.deactivatedAt !== null || !reader.requestEmails || roles.length === 0) {
+  if (!reader || reader.deactivatedAt !== null || !reader.requestEmails) {
+    return null;
+  }
+  const onRequest = roles.length > 0;
+  // Someone who isn't on the request is told only that it's new, and only if they chose that.
+  const choseNew = reader.newRequestEmails && news.some(({ event }) => event === 'new');
+  if (!onRequest && !choseNew) {
     return null;
   }
   const permissions = permissionsInCompanyOf(reader, found);
@@ -179,6 +195,8 @@ export async function newsReader(
     readsNotes: permissions.has('requests:view-internal'),
     assigned: roles.some(({ role }) => role === 'assignee'),
     subscribed: roles.some(({ role }) => role === 'subscriber'),
+    onRequest,
+    newRequest: choseNew && mayBeAssigned(permissions) && found.createdBy !== reader.id,
     people,
   };
 }

@@ -1,8 +1,10 @@
 /**
  * @file What one person's email about a request may show, decided again when
  * it's sent ({@link readRequestUpdate}, decision 0031): nothing for someone
- * who is no longer on the request or can no longer read it, and people by the
- * names the request's page gives them, never an address or an ID. Only the
+ * who is no longer on the request or can no longer read it (but that it's
+ * new, for a staff member who still chooses new requests, decision 0064),
+ * and people by the names the request's page gives them, never an address
+ * or an ID. Only the
  * staff read an internal request, which has no company (decision 0048), so
  * only they are told about one, and only they hear of an internal note
  * (decision 0032). What the email is read from is in
@@ -127,6 +129,10 @@ function itemOf(
   { event, entryId, byUserId }: QueuedRequestNews,
 ): RequestUpdateItem | null {
   const { found, told } = context;
+  // Someone who isn't on the request hears only that it's new (`newsReader`).
+  if (!told.onRequest && event !== 'new') {
+    return null;
+  }
   const entry = entryId === null ? undefined : context.entries.get(entryId);
   const by = entry
     ? pageName(context, entry.authorName, entry.authorSide)
@@ -192,7 +198,29 @@ function itemOf(
       text: updateText(context, found.description, found.descriptionFormat, null),
     };
   }
+  if (event === 'new' && told.newRequest) {
+    return {
+      event,
+      by,
+      text: updateText(context, found.description, found.descriptionFormat, null),
+    };
+  }
   return null;
+}
+
+/**
+ * Why someone gets the email, for its footer: the request is assigned to
+ * them, they're subscribed, or, when they aren't on it, they chose emails
+ * about new requests.
+ *
+ * @param told - The reader, as `newsReader` found them.
+ * @returns Their reason.
+ */
+function roleOf(told: NewsContext['told']): RequestUpdate['role'] {
+  if (told.assigned) {
+    return 'assignee';
+  }
+  return told.onRequest ? 'subscriber' : 'new';
 }
 
 /**
@@ -203,7 +231,11 @@ function itemOf(
  * @returns Its anchor, or `null` when it has none.
  */
 function anchorOf(piece: QueuedRequestNews, item: RequestUpdateItem): string | null {
-  if ((item.event === 'mentioned' && item.where === 'description') || item.event === 'raised') {
+  if (
+    (item.event === 'mentioned' && item.where === 'description') ||
+    item.event === 'raised' ||
+    item.event === 'new'
+  ) {
     return DESCRIPTION_ANCHOR;
   }
   return item.event === 'subscribed' || piece.entryId === null ? null : entryAnchor(piece.entryId);
@@ -225,6 +257,9 @@ function tellNews(
   context: NewsContext,
   news: readonly QueuedRequestNews[],
 ): Pick<RequestUpdate, 'items' | 'anchor' | 'skipped'> {
+  // A new request already shows its description, so a mention in it isn't told again: only when
+  // the reader is still told it's new, or the mention would be lost with it.
+  const toldNew = context.told.newRequest && news.some(({ event }) => event === 'new');
   // A reply that mentions the reader is told as the mention.
   const mentionedIn = new Set(
     news.flatMap(({ event, entryId }) => (event === 'mentioned' && entryId ? [entryId] : [])),
@@ -240,6 +275,7 @@ function tellNews(
       const key = `${piece.event}:${piece.entryId ?? ''}`;
       if (
         told.has(key) ||
+        (toldNew && piece.event === 'mentioned' && piece.entryId === null) ||
         ((piece.event === 'reply' || piece.event === 'note') &&
           piece.entryId !== null &&
           mentionedIn.has(piece.entryId))
@@ -263,7 +299,8 @@ function tellNews(
  * They get nothing when their account is deactivated, they turned emails
  * about requests off in their account, they can no longer read the request,
  * or they're no longer on it (unassigned, unsubscribed): only the people on
- * a request are told about it.
+ * a request are told about it, but for a staff member who chose emails about
+ * new requests, who is told only that it's new (decision 0064).
  *
  * People are named as the request's page names them (their own name, or
  * their side's: the company's, or the staff's), and the statuses are worded
@@ -328,7 +365,7 @@ export async function readRequestUpdate(
   );
   return {
     recipient: { email: told.reader.email, locale: told.reader.locale },
-    role: told.assigned ? 'assignee' : 'subscriber',
+    role: roleOf(told),
     audience: requestAudience(told.permissions, told.reader.companyRole !== null),
     request: {
       number: found.number,

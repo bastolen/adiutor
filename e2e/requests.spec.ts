@@ -17,8 +17,9 @@ import {
   setRequestPrefix,
   setStoredRequestStatus,
   storeEntries,
-  storeRequest,
   storeOwnRequest,
+  storeRequest,
+  turnOffNewRequestEmails,
 } from './support/db';
 import {
   ACTIVITY_SUPPORT,
@@ -515,6 +516,48 @@ test('the staff raise a request for someone at a company, who reads it as theirs
   await expect(
     page.getByRole('region', { name: 'Details' }).getByRole('button', { name: 'Unsubscribe' }),
   ).toBeVisible();
+});
+
+test('a staff member who turns on emails about new requests hears of one a company raises', async ({
+  context,
+  page,
+}) => {
+  const title = `New for the staff ${randomUUID().slice(0, 8)}`;
+  // Off to begin with, also when this test is retried.
+  await turnOffNewRequestEmails(SUPPORT_STAFF.email);
+  try {
+    await context.addCookies(supportCookies());
+    await page.goto('/account/preferences');
+    const card = page.getByRole('region', { name: 'Emails about new requests' });
+    await card.getByRole('button', { name: 'Turn on' }).click();
+    await expect(toasts(page)).toContainText('Emails about new requests turned on.');
+    await expect(card.getByRole('button', { name: 'Turn off' })).toBeVisible();
+
+    await context.clearCookies();
+    await context.addCookies(clientCookies());
+    await page.goto(`/requests/new?company=${COMPANY_SLUG}`);
+    await page.getByRole('textbox', { name: 'Title' }).fill(title);
+    await page.getByRole('combobox', { name: 'Type' }).click();
+    await page.getByRole('option', { name: /^Support/ }).click();
+    await (await markdownEditor(page, 'Description')).fill('The printer prints blank pages.');
+    await page.getByRole('button', { name: 'Raise request' }).click();
+    await expect(toasts(page)).toContainText('Request raised.');
+
+    // The Support member is told, with the description.
+    const email = await waitForEmailAbout(SUPPORT_STAFF.email, title);
+    expect(email.text).toContain(`${REQUESTS_CLIENT.name} raised a new request:`);
+    expect(email.text).toContain('The printer prints blank pages.');
+
+    // Back off, so the other specs' Support member hears of no new requests.
+    await context.clearCookies();
+    await context.addCookies(supportCookies());
+    await page.goto('/account/preferences');
+    await card.getByRole('button', { name: 'Turn off' }).click();
+    await expect(toasts(page)).toContainText('Emails about new requests turned off.');
+  } finally {
+    // Off again, also when something above failed.
+    await turnOffNewRequestEmails(SUPPORT_STAFF.email);
+  }
 });
 
 test('the staff raise an internal request, find it under Internal, and no company finds it', async ({

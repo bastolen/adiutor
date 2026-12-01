@@ -101,6 +101,14 @@ export type RequestUpdateItem =
       by: string;
       /** Its description, as it is by now. */
       text: RequestUpdateText;
+    }
+  | {
+      /** Someone else raised the request, for a staff member who chose to hear of it (decision 0064). */
+      event: 'new';
+      /** Who the request says raised it. */
+      by: string;
+      /** Its description, as it is by now. */
+      text: RequestUpdateText;
     };
 
 /** What one person's email about a request may show. */
@@ -112,8 +120,11 @@ export interface RequestUpdate {
     /** The language they saved, or `null` for Adiutor's default. */
     locale: string | null;
   };
-  /** Why they get it: the request is assigned to them, or they're subscribed to it. */
-  role: RequestParticipantRole;
+  /**
+   * Why they get it: the request is assigned to them, they're subscribed to
+   * it, or, not being on it, they chose emails about new requests (`new`).
+   */
+  role: RequestParticipantRole | 'new';
   /** How to word the request's statuses for them. */
   audience: RequestAudience;
   /** The request. */

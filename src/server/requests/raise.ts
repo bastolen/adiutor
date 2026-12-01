@@ -31,7 +31,7 @@ import { storeMentions } from './mentions';
 import { assertStillRaisableFor, personToRaiseFor, raisedForSchema } from './raise-for';
 import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
-import { tellMentioned, tellRaisedFor } from './tell-people';
+import { tellMentioned, tellRaisedFor, tellStaffOfNewRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';
 import { typeToGive } from './types';
 
@@ -236,8 +236,9 @@ export default async function raiseRequest(
       entryId: null,
       written: description,
     });
-    // A new request emails nobody but whoever it's raised for and the people its description
-    // mentions. Whoever it's raised for reads the description in their own email.
+    // A new request emails whoever it's raised for, the people its description mentions and the
+    // staff who chose emails about new requests (decision 0064). Whoever it's raised for reads
+    // the description in their own email.
     await tellMentioned(
       tx,
       { requestId: raised.id, entryId: null, actorId: actor.id },
@@ -246,6 +247,11 @@ export default async function raiseRequest(
     if (raisedFor) {
       await tellRaisedFor(tx, { requestId: raised.id, actorId: actor.id, raisedFor });
     }
+    await tellStaffOfNewRequest(tx, {
+      requestId: raised.id,
+      actorId: actor.id,
+      raisedBy: raisedFor ?? actor.id,
+    });
     // The webhooks that chose new requests hear of it.
     await tellWebhooks(tx, { requestId: raised.id, typeKey: type }, [
       { event: 'raised', entryId: null },

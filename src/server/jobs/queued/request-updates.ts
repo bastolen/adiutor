@@ -5,7 +5,8 @@
  * request (`deliverWebhookNews` in `src/server/webhooks`, decision 0046).
  * What the email may show is read when it's sent (`readRequestUpdate`), so
  * someone who is no longer on the request or can no longer read it gets
- * nothing, and their jobs are skipped. Its links sign
+ * nothing (a staff member told of a new request needn't be on it), and their
+ * jobs are skipped. Its links sign
  * the reader in and open the request (`createRequestLink`, decision 0036) at
  * the first news it tells of (`RequestUpdate.anchor`, which the browser keeps
  * through the link's redirect, and the link names the entry, which it passes
