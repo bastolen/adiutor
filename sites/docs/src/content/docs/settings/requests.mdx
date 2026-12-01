@@ -128,6 +128,21 @@ Two SLAs can't share a name, whatever their capitals: "Another SLA already has t
 
 Press **Archive**, then **Archive SLA** to confirm. An archived SLA can't be given to another company, and its times stay as they are: its dialog shows them with the fields off, and only its name can change. **Restore** makes it available again. SLAs are never deleted.
 
+### What an SLA drives
+
+An SLA does nothing until a company has it. Staff Admins and Managers choose a company's SLA on the company's **SLA** tab: see [Companies](/staff/companies/#a-companys-sla). Each SLA in the **SLAs** card says how many companies have it, such as "Given to 2 companies" or "Not given to any company". A company keeps an SLA that's archived later, with its times, until it's given another.
+
+Once a company has an SLA:
+
+- **Deadlines.** Each of its requests gets a **Response** deadline, until the staff first reply, and a **Resolution** deadline, until it's first closed, for the times its type has in the SLA. A request the staff raised themselves has only a resolution deadline, and internal requests have none. The request's **Details** show how each one stands. See [Deadlines](/using/following-a-request/#deadlines).
+- **The pause.** A deadline stands still while the request waits for the company (**Waiting for the company** or **Waiting for approval**) and while the company is deactivated. See [Statuses](/reference/statuses/#statuses-and-deadlines).
+- **Missed deadlines.** When a deadline is missed, a line in the request's conversation says so, and the webhooks that chose **Missed deadlines** hear of it. Nobody is emailed. See [Webhooks](/settings/webhooks/#events).
+- **The staff's views.** The lists and the board can sort by **Next deadline, soonest first** and show only the overdue requests with **Deadline**: **Overdue**, and the dashboard's **Overdue** tile counts the requests still worked on that are overdue. See [Lists and the board](/staff/lists-and-board/).
+- **Reports.** The staff's **Reports** page and each company's **SLA** tab count the deadlines met and missed per month and per request type. See [Reports](/staff/reports/).
+- **What the company sees.** Its people get the **SLA** tab, with the times, the business hours, the closed days to come and the company's report. See [Your company](/using/your-company/).
+
+A change to an SLA's times, the business hours, the closed days or the default time zone moves the deadlines of the requests that are still open. Deadlines that are already decided stay as they were.
+
 ### Business hours
 
 The **Business hours** card holds one **Opens at** and one **Closes at** time, and the **Working days** (Monday to Friday unless you change them). It starts as 09:00 to 17:00. Times counted in business hours count only these hours of the working days; times counted on working days count those days whole. Both follow the default time zone (see [General](/settings/general/)) and leave out the closed days. Press **Save business hours** to save. The closing time must be after the opening time, and at least one day must be a working day.
@@ -167,3 +182,6 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 - [Raising a request](/using/raising-a-request/): what people at a company choose from.
 - [Handling a request](/staff/handling-a-request/): where the staff see the priority.
 - [General](/settings/general/): the name shown to users, the languages and the default time zone, which SLA times follow.
+- [Companies](/staff/companies/#a-companys-sla): giving a company its SLA.
+- [Following a request](/using/following-a-request/#deadlines): a request's deadlines, as everyone on it sees them.
+- [Reports](/staff/reports/): the deadlines met and missed.
