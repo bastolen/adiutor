@@ -26,6 +26,7 @@ import { incrementSetting } from '../settings';
 import { actingUserId, signedInAsWork } from '../signed-in-as';
 import claimAttachments from './attachment-claims';
 import { assertStillMayChange } from './change';
+import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
 import { assertStillRaisableFor, personToRaiseFor, raisedForSchema } from './raise-for';
 import withoutStaffPageLinks from './staff-links';
@@ -249,6 +250,8 @@ export default async function raiseRequest(
     await tellWebhooks(tx, { requestId: raised.id, typeKey: type }, [
       { event: 'raised', entryId: null },
     ]);
+    // Its company's SLA gives it its deadlines.
+    await syncDeadlines(tx, raised.id);
     return raised;
   });
 }

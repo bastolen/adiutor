@@ -15,6 +15,7 @@ import { ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
 import type { RequestRow } from './access';
 import { assertChangeLimit, CHANGE_MOMENT, changeRequest, requestToChange } from './change';
+import syncDeadlines from './deadlines';
 import { tellWebhooks } from './tell-webhooks';
 import { typeToGive } from './types';
 
@@ -169,6 +170,10 @@ export default async function updateRequestDetails(
       .update(request)
       .set({ ...values, ...(seenByCompany ? { lastActivityAt: CHANGE_MOMENT } : {}) })
       .where(eq(request.id, locked.id));
+    // A new type takes the times its SLA has for that type.
+    if (values.type !== undefined) {
+      await syncDeadlines(tx, locked.id);
+    }
     // Webhooks are the staff's, so they hear of a priority too; a new type reaches the webhooks
     // of the type it had and of the type it got.
     await tellWebhooks(

@@ -35,6 +35,7 @@ import { queueSecurityNotice } from '../auth/security-notices';
 import type { ServiceContext } from '../context';
 import { forbiddenError, notFoundError, ServiceError, parseId } from '../errors';
 import { paginate, peopleOrder } from '../pagination';
+import { queueDeadlineSweep } from '../queue';
 import { assertRoleChangeLimit } from '../rate-limit';
 import { unassignFrom, unsubscribeFrom } from '../requests';
 import { readSettings, writeSettings } from '../settings';
@@ -183,9 +184,13 @@ export async function setDefaultTimeZone(
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
   const defaultTimeZone = timeZoneSchema.parse(zone);
-  await ctx.db.transaction((tx) =>
-    writeSettings(tx, { 'staff.default_time_zone': defaultTimeZone }),
-  );
+  await ctx.db.transaction(async (tx) => {
+    const before = await writeSettings(tx, { 'staff.default_time_zone': defaultTimeZone });
+    // SLA times are counted in this zone: open requests follow a new one (decision 0061).
+    if (before['staff.default_time_zone'] !== defaultTimeZone) {
+      await queueDeadlineSweep(tx, { companyId: null, slaId: null });
+    }
+  });
   return defaultTimeZone;
 }
 

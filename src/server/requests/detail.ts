@@ -34,6 +34,7 @@ import {
   type RequestRow,
 } from './access';
 import { readActivityView } from './activity-view';
+import { loadDeadlinesOf, type RequestDeadlines } from './deadline-view';
 import requestFiles, { type RequestFileView } from './detail-files';
 import { type PageReader, signedInAsMark, type SignedInAsMark } from './detail-reader';
 import {
@@ -103,6 +104,11 @@ export interface RequestDetail {
   createdAt: Date;
   /** When the staff first replied to it, or `null` while they haven't. */
   firstResponseAt: Date | null;
+  /**
+   * Its SLA deadlines and how each stands now (decision 0061), for every
+   * reader; none when its company has no SLA times for its type.
+   */
+  deadlines: RequestDeadlines;
   /** When it was raised, replied to or changed last (a change of priority doesn't count). */
   lastActivityAt: Date;
   /**
@@ -281,7 +287,7 @@ export async function getRequest(
     globalPermissions: getGlobalPermissions(actor),
     internal: permissions.has('requests:view-internal'),
   };
-  const [people, textRows, thread, staffName, prefix, firstResponseAt, typeNames] =
+  const [people, textRows, thread, staffName, prefix, firstResponseAt, typeNames, deadlines] =
     await Promise.all([
       loadPeople(ctx, found),
       loadTextRows(ctx, found.id, reader.internal),
@@ -290,6 +296,7 @@ export async function getRequest(
       getRequestPrefix(ctx.db),
       firstStaffReplyAt(ctx, found.id),
       requestTypeNames(ctx.db),
+      loadDeadlinesOf(ctx.db, found.id),
     ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -368,6 +375,7 @@ export async function getRequest(
     subscribed: people.following.some(({ id }) => id === actor.id),
     createdAt: found.createdAt,
     firstResponseAt,
+    deadlines,
     lastActivityAt: found.lastActivityAt,
     company: company && {
       id: company.id,

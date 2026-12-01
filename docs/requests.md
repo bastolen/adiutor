@@ -1042,7 +1042,9 @@ says so with a "Show everything" button.
   a long status ("Waiting for the company"), a long row of avatars and the last activity wrap in
   their columns, as on the board, so the table fits a tablet. On a wide screen the list is as
   wide as the board (`WidePage`), so they stop wrapping, and from 1536px of screen the company has
-  a column of its own rather than a place under the title.
+  a column of its own rather than a place under the title. Under each title, at every width, are
+  the labels of its deadlines that are due soon, overdue, missed or paused (see
+  [SLAs](slas.md#a-requests-deadlines)).
   `?only=<status>` shows the requests of one status instead of a link's group (`ONLY_STATUS_PARAM`;
   its own parameter, since `waiting` is both a group and a status): no status link is current
   then, and a line names the status in the reader's words, with a link back to every status.
@@ -1072,8 +1074,9 @@ says so with a "Show everything" button.
   change (and, for the staff, every internal note), oldest first unless the reader chose otherwise
   (see [Reading the activity](#reading-the-activity)), and a Details bar: status, who
   it's assigned to, who is subscribed, type, priority (staff),
-  company (or "Internal"), who raised it (and who raised it for them) and when, the staff's first response and the
-  last activity, with the
+  company (or "Internal"), who raised it (and who raised it for them) and when, the staff's first
+  response, its SLA and how each of its deadlines stands (see [SLAs](slas.md#a-requests-deadlines)),
+  and the last activity, with the
   controls, and under it the Files card (every file on the request, see
   [Attachments](#attachments)). The bar is on
   the right on wide screens, and between the description and the conversation on narrower ones.
@@ -1136,8 +1139,9 @@ no Move menu.
   lanes leave out a deactivated company's requests, as the Active list does, and the closed lanes
   keep them.
 - **Cards:** the number, the type, the title (a link stretched over the card), the priority (the
-  staff only), the company when the reader sees several, Reopened, who it's assigned to and the
-  last activity.
+  staff only), the company when the reader sees several, Reopened, the deadlines that are due
+  soon, overdue, missed or paused (see [SLAs](slas.md#a-requests-deadlines)), who it's assigned
+  to and the last activity.
 - **Moving cards:** each card the reader may move has a Move menu ("Move AD-142" to screen readers)
   with the lanes it may go to: `moves`, which `listBoard` gives each card (`statusChoices` with the
   reader's permissions in its company, none in a deactivated company), so the browser never gets

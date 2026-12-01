@@ -39,15 +39,16 @@ The attachment jobs do nothing while no file storage is chosen or its folder isn
 
 **Queued jobs** are work the app hands off to run once, at the next tick:
 
-| Kind                 | What it does                                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| `security-notice`    | Emails a user about a security change on their account                                                |
-| `added-to-company`   | Emails a user that staff added them to a company                                                      |
-| `staff-admin-added`  | Emails a staff Admin that someone became a staff Admin                                                |
-| `smtp-changed`       | Emails a staff Admin that the mail server changed, when that couldn't go out through the previous one |
-| `request-update`     | Emails the people on a request what happened to it, and tells the webhooks that want the news         |
-| `webhook-delivery`   | Tries a delivery to a webhook again after a failed attempt                                            |
-| `webhook-turned-off` | Emails a staff Admin that Adiutor turned a webhook off because it kept failing                        |
+| Kind                 | What it does                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `security-notice`    | Emails a user about a security change on their account                                                                                                                                                  |
+| `added-to-company`   | Emails a user that staff added them to a company                                                                                                                                                        |
+| `staff-admin-added`  | Emails a staff Admin that someone became a staff Admin                                                                                                                                                  |
+| `smtp-changed`       | Emails a staff Admin that the mail server changed, when that couldn't go out through the previous one                                                                                                   |
+| `request-update`     | Emails the people on a request what happened to it, and tells the webhooks that want the news                                                                                                           |
+| `request-deadlines`  | Works the SLA deadlines of open requests out again after a change to an SLA, a company's SLA, a company's deactivation, the business hours, the closed days or the default time zone, 50 requests a run |
+| `webhook-delivery`   | Tries a delivery to a webhook again after a failed attempt                                                                                                                                              |
+| `webhook-turned-off` | Emails a staff Admin that Adiutor turned a webhook off because it kept failing                                                                                                                          |
 
 ## Start the tick
 

@@ -345,6 +345,18 @@
         "fromReply": "{own, select, yes {Tu respuesta, {date}} other {Respuesta de {name}, {date}}}",
         "fromNote": "{own, select, yes {Tu nota interna, {date}} other {Nota interna de {name}, {date}}}"
       }
+    },
+    "deadline": {
+      "sla": "SLA",
+      "kind": "{kind, select, response {Respuesta} other {Resolución}}",
+      "label": "{kind, select, response {{status, select, due_soon {Respuesta vence pronto} overdue {Respuesta vencida} missed {Respuesta incumplida} other {Respuesta en pausa}}} other {{status, select, due_soon {Resolución vence pronto} overdue {Resolución vencida} missed {Resolución incumplida} other {Resolución en pausa}}}}",
+      "status": "{status, select, due_soon {Vence pronto} overdue {Vencida} missed {Incumplida} other {En pausa}}",
+      "due": "Vence el {at}",
+      "noDue": "No vence en cinco años",
+      "left": "Quedan {time}",
+      "over": "{time} de retraso",
+      "met": "Cumplida en {time}",
+      "ended": "Ya no se aplica"
     }
   }
 }

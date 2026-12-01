@@ -30,7 +30,7 @@ import { listRequests, type RequestListItem } from '@/server/requests';
 
 import InternalLabel from './internal-label';
 import loadRequestFilters from './load-request-filters';
-import { PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
+import { DeadlineBadge, PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
 import { RequestFilterBar, type RequestFilters } from './request-filters';
 import { PeopleAvatars, personName } from './request-person';
 
@@ -299,6 +299,14 @@ export default async function RequestList({
                             </>
                           )}
                         </span>
+                        {/* Its deadlines that ask for attention or stand still, at every width. */}
+                        {request.deadlineLabels.length > 0 && (
+                          <span className="mt-1 flex flex-wrap items-center gap-2">
+                            {request.deadlineLabels.map((label) => (
+                              <DeadlineBadge key={label.kind} label={label} />
+                            ))}
+                          </span>
+                        )}
                         {/* Below tablet width, what the other columns hold. */}
                         <span className="mt-1 flex flex-wrap items-center gap-2 md:hidden">
                           {labels}

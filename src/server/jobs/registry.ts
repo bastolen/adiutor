@@ -4,6 +4,7 @@
  */
 import type { JobBatch, QueuedJobRunner, RecurringJob } from './define';
 import addedToCompanyJob from './queued/added-to-company';
+import requestDeadlinesJob from './queued/request-deadlines';
 import { requestUpdateRunner, requestUpdatesBatch } from './queued/request-updates';
 import securityNoticeJob from './queued/security-notice';
 import smtpChangedJob from './queued/smtp-changed';
@@ -46,6 +47,7 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   staffAdminAddedJob,
   smtpChangedJob,
   requestUpdateRunner,
+  requestDeadlinesJob,
   webhookDeliveryJob,
   webhookTurnedOffJob,
 ];

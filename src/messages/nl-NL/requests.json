@@ -345,6 +345,18 @@
         "fromReply": "{own, select, yes {Je reactie, {date}} other {Reactie van {name}, {date}}}",
         "fromNote": "{own, select, yes {Je interne notitie, {date}} other {Interne notitie van {name}, {date}}}"
       }
+    },
+    "deadline": {
+      "sla": "SLA",
+      "kind": "{kind, select, response {Reactie} other {Oplossing}}",
+      "label": "{kind, select, response {{status, select, due_soon {Reactie verloopt bijna} overdue {Reactie te laat} missed {Reactie gemist} other {Reactie gepauzeerd}}} other {{status, select, due_soon {Oplossing verloopt bijna} overdue {Oplossing te laat} missed {Oplossing gemist} other {Oplossing gepauzeerd}}}}",
+      "status": "{status, select, due_soon {Verloopt bijna} overdue {Te laat} missed {Gemist} other {Gepauzeerd}}",
+      "due": "Uiterlijk {at}",
+      "noDue": "Niet binnen vijf jaar",
+      "left": "Nog {time}",
+      "over": "{time} over tijd",
+      "met": "Gehaald in {time}",
+      "ended": "Niet meer van toepassing"
     }
   }
 }

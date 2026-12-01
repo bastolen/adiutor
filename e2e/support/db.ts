@@ -1318,7 +1318,9 @@ export async function removeSlas(names: readonly string[]): Promise<void> {
       .select({ id: schema.sla.id })
       .from(schema.sla)
       .where(inArray(schema.sla.name, [...names]));
-    // The companies that have them lose them first: an SLA a company has can't be deleted.
+    // The companies that have them, and the requests' deadlines worked out with them, lose them
+    // first: an SLA in use can't be deleted.
+    await db.delete(schema.requestDeadline).where(inArray(schema.requestDeadline.slaId, slas));
     await db.delete(schema.companySla).where(inArray(schema.companySla.slaId, slas));
     await db.delete(schema.sla).where(inArray(schema.sla.name, [...names]));
   });
@@ -1338,6 +1340,95 @@ export async function giveCompanySla(slug: string, slaId: string): Promise<void>
       .insert(schema.companySla)
       .values({ companyId, slaId })
       .onConflictDoUpdate({ target: schema.companySla.companyId, set: { slaId } });
+  });
+}
+
+/**
+ * Moves a request, its history and its deadlines back in time, as though it
+ * was raised that much earlier, so a test sees a deadline pass without
+ * waiting for it. Its deadlines move with it, as the app would have worked
+ * them out then.
+ *
+ * @param number - The request's number.
+ * @param minutes - How far back.
+ */
+export async function backdateRequest(number: number, minutes: number): Promise<void> {
+  const back = sql`make_interval(mins => ${minutes})`;
+  await withTestDatabase(async (db) => {
+    const requestId = await requestIdOf(db, number);
+    await db
+      .update(schema.request)
+      .set({
+        createdAt: sql`${schema.request.createdAt} - ${back}`,
+        lastActivityAt: sql`${schema.request.lastActivityAt} - ${back}`,
+      })
+      .where(eq(schema.request.id, requestId));
+    await db
+      .update(schema.requestEntry)
+      .set({ createdAt: sql`${schema.requestEntry.createdAt} - ${back}` })
+      .where(eq(schema.requestEntry.requestId, requestId));
+    await db
+      .update(schema.requestDeadline)
+      .set({
+        appliesFrom: sql`${schema.requestDeadline.appliesFrom} - ${back}`,
+        dueAt: sql`${schema.requestDeadline.dueAt} - ${back}`,
+        soonAt: sql`${schema.requestDeadline.soonAt} - ${back}`,
+      })
+      .where(eq(schema.requestDeadline.requestId, requestId));
+  });
+}
+
+/**
+ * Stores deadlines for a request as the app would have worked them out with
+ * an SLA, for a test that looks at how they show: its response an hour
+ * overdue and its resolution paused half an hour over its four hours. Both
+ * count as noted already, so nothing later adds lines about them.
+ *
+ * @param number - The request's number.
+ * @param slaId - The SLA they were worked out with.
+ */
+export async function storeLateDeadlines(number: number, slaId: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const [found] = await db
+      .select({
+        id: schema.request.id,
+        companyId: schema.request.companyId,
+        type: schema.request.type,
+      })
+      .from(schema.request)
+      .where(eq(schema.request.number, number));
+    if (!found?.companyId) {
+      throw new Error(`No request ${number} in a company`);
+    }
+    const hourAgo = new Date(Date.now() - 60 * 60_000);
+    const shared = {
+      requestId: found.id,
+      companyId: found.companyId,
+      slaId,
+      typeKey: found.type,
+      counting: 'all_days' as const,
+      appliesFrom: new Date(hourAgo.getTime() - 60 * 60_000),
+      missedNotedAt: hourAgo,
+    };
+    await db.insert(schema.requestDeadline).values([
+      {
+        ...shared,
+        kind: 'response',
+        targetMinutes: 60,
+        state: 'running',
+        dueAt: hourAgo,
+        soonAt: new Date(hourAgo.getTime() - 15 * 60_000),
+        passedAt: hourAgo,
+      },
+      {
+        ...shared,
+        kind: 'resolution',
+        targetMinutes: 240,
+        state: 'paused',
+        remainingSeconds: -30 * 60,
+        passedAt: hourAgo,
+      },
+    ]);
   });
 }
 

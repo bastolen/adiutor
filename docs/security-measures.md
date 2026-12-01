@@ -718,7 +718,10 @@ deadlocking:
    longer than the insert takes), then `request` rows,
    `FOR NO KEY UPDATE`: the request a reply or a change is about (`changeRequest`). Every change
    to a request starts with `assertStillManages`, so it has its `user` and `membership` locks
-   (steps 2 and 3) before the request's: deleting an account locks the user first and then
+   (steps 2 and 3) before the request's. A change writes the request's `request_deadline` rows
+   under that lock (`syncDeadlines`), and the `request-deadlines` job locks each open request the
+   same way, one per transaction and with no other lock first ([SLAs](slas.md#a-requests-deadlines));
+   the rows' foreign keys only take `FOR KEY SHARE`. Deleting an account locks the user first and then
    clears them from the requests and entries they wrote, in the same order. Taking someone off the
    requests they're assigned to when they stop working on requests (`unassignFrom`: a staff role
    without request work, a deactivation, a deletion) locks those requests in ID order, after the

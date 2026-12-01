@@ -64,7 +64,8 @@
  * Two SLAs, Standard and Priority, have times for the built-in request types;
  * Alpha and Gamma have Standard, Beta Priority and Delta none, and three
  * closed days around the new year are added (`seedSlas`); the business hours
- * keep their default.
+ * keep their default. The sample requests get the deadlines their history
+ * gives them: met, missed, paused, overdue or ended.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -82,7 +83,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { hashPassword, symmetricEncrypt } from 'better-auth/crypto';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import { db, type DatabaseTransaction } from '../src/db';
 import * as schema from '../src/db/schema';
@@ -98,6 +99,7 @@ import { encryptionKey, parseAuthSecrets } from '../src/lib/sign-in/auth-secrets
 import { generateToken, hashToken } from '../src/lib/sign-in/tokens';
 import { storageFromEnvironment } from '../src/lib/storage';
 import { emailSchema } from '../src/lib/validation';
+import { syncDeadlines } from '../src/server/requests';
 import { addSetting, writeSettings } from '../src/server/settings';
 import { activeStorage, sealStorage, storageFor } from '../src/server/storage';
 import emptyDatabase from '../tests/database/empty-database';
@@ -777,8 +779,9 @@ const SEED_CLOSED_DAYS = [
 /**
  * Adds two SLAs with times for the built-in request types, gives Alpha and
  * Gamma (deactivated, so its period counts as inactive) Standard and Beta
- * Priority, leaving Delta without one, and adds a few closed days
- * (decision 0061). The business hours keep their default, 09:00 to 17:00 on
+ * Priority, leaving Delta without one, 90 days ago, and adds a few closed
+ * days (decision 0061); then works out the sample requests' deadlines from
+ * their history. The business hours keep their default, 09:00 to 17:00 on
  * weekdays.
  *
  * @param tx - The seeding transaction.
@@ -802,10 +805,16 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
     ),
   );
   const standard = defined(idOf.get('Standard'), 'the Standard SLA');
+  // Given before the sample requests were raised, so their history decides their deadlines.
+  const givenAt = daysFromNow(-90);
   await tx.insert(schema.companySla).values([
-    { companyId: companies.alpha, slaId: standard },
-    { companyId: companies.beta, slaId: defined(idOf.get('Priority'), 'the Priority SLA') },
-    { companyId: companies.gamma, slaId: standard },
+    { companyId: companies.alpha, slaId: standard, createdAt: givenAt },
+    {
+      companyId: companies.beta,
+      slaId: defined(idOf.get('Priority'), 'the Priority SLA'),
+      createdAt: givenAt,
+    },
+    { companyId: companies.gamma, slaId: standard, createdAt: givenAt },
   ]);
   // Gamma is deactivated, as setCompanyActive would have recorded it.
   const [gamma] = await tx
@@ -817,6 +826,15 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
     startedAt: defined(gamma?.deactivatedAt, 'when Gamma was deactivated'),
   });
   await tx.insert(schema.slaClosedDay).values([...SEED_CLOSED_DAYS]);
+  // The sample requests' deadlines, worked out from their history as the app would have.
+  const requests = await tx
+    .select({ id: schema.request.id })
+    .from(schema.request)
+    .where(inArray(schema.request.companyId, [companies.alpha, companies.beta, companies.gamma]));
+  for (const { id } of requests) {
+    // eslint-disable-next-line no-await-in-loop -- One transaction: each request after the other.
+    await syncDeadlines(tx, id);
+  }
 }
 
 /**

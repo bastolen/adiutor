@@ -37,6 +37,9 @@ How it works is in [SLAs](../slas.md). The choices behind it:
   priority. Decided outcomes stay as they were.
 - Counting in a zone with working days, business hours and daylight saving time is our own code
   (`src/lib/slas/`), on `Intl`, until TypeScript has types for `Temporal`.
+- A request's deadlines are stored (`request_deadline`) as a cache of its history, worked out
+  again in every change that moves them and by a job after a change to the SLAs or the calendar,
+  so lists, labels and reports read them without counting.
 - Days are kept after they've passed, so requests raised before them count the same way later.
 - Holidays are typed in by the staff each year; nothing is fetched from elsewhere.
 

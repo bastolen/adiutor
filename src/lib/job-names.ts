@@ -31,6 +31,7 @@ export const QUEUED_JOB_NAMES = [
   'staff-admin-added',
   'smtp-changed',
   'request-update',
+  'request-deadlines',
   'webhook-delivery',
   'webhook-turned-off',
 ] as const;

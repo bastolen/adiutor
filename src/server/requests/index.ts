@@ -23,6 +23,7 @@ export type { BoardCard, BoardLane, ListBoardOptions } from './board';
 export type { ListRequestsOptions, RequestCompany, RequestListItem } from './list';
 export { findRequest, findRequestNumber, getRequest } from './detail';
 export type { RequestDetail } from './detail';
+export type { RequestDeadlines, RequestDeadlineView } from './deadline-view';
 export type { RequestFileView } from './detail-files';
 export type { SignedInAsMark } from './detail-reader';
 export type {
@@ -91,3 +92,4 @@ export {
   uploadAttachment,
 } from './attachments';
 export { default as setVideoFrame } from './attachment-frames';
+export { default as syncDeadlines } from './deadlines';

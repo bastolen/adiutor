@@ -96,6 +96,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     subscribed: false,
     createdAt: new Date('2026-11-10T09:00:00Z'),
     firstResponseAt: null,
+    deadlines: { slaName: null, deadlines: [] },
     lastActivityAt: new Date('2026-11-10T09:00:00Z'),
     company: {
       id: 'company',

@@ -9,6 +9,23 @@
  * the services and client components can all import it.
  */
 export {
+  DEADLINE_KINDS,
+  type DeadlineFacts,
+  type DeadlineLabel,
+  deadlineLabels,
+  type DeadlineKind,
+  type DeadlineState,
+  DEADLINE_STATES,
+  deadlineStatus,
+  type DeadlineStatus,
+  type DeadlineTarget,
+  DUE_SOON_SHARE,
+  PAUSING_STATUSES,
+  pausedStretches,
+  workOutDeadline,
+  type WorkedOutDeadline,
+} from './deadlines';
+export {
   type BusinessHours,
   businessHoursProblem,
   type BusinessHoursProblem,
@@ -28,3 +45,12 @@ export {
   type Weekday,
   WEEKDAYS,
 } from './values';
+export {
+  afterCounted,
+  countedBetween,
+  countedStretches,
+  localDate,
+  momentOf,
+  type Stretch,
+  type WorkCalendar,
+} from './work-calendar';

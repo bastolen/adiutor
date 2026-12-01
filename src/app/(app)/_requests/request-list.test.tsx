@@ -296,6 +296,7 @@ describe('a request list for the staff', () => {
       picture: null,
     })),
     lastActivityAt: new Date('2026-11-13T09:00:00Z'),
+    deadlineLabels: [],
     audience: 'staff',
   });
 
@@ -363,6 +364,33 @@ describe('a request list for the staff', () => {
     const status = within(cell ?? document.body).getByText('Waiting for the company');
     expect(status).not.toHaveClass('whitespace-nowrap');
     expect(status).toHaveClass('max-w-full');
+  });
+
+  it('labels the deadlines that ask for attention or stand still under the title, at every width', async () => {
+    vi.mocked(listRequests).mockResolvedValue({
+      items: [
+        {
+          ...itemOf('Late', []),
+          deadlineLabels: [
+            { kind: 'response', status: 'overdue' },
+            { kind: 'resolution', status: 'due_soon' },
+          ],
+        },
+        itemOf('On track', []),
+      ],
+      total: 2,
+      page: 1,
+      size: 25,
+    });
+
+    await renderForStaff();
+
+    const [late, onTrack] = screen.getAllByRole('row').slice(1);
+    const title = within(late ?? document.body).getAllByRole('cell')[0];
+    const overdue = within(title ?? document.body).getByText('Response overdue');
+    expect(within(title ?? document.body).getByText('Resolution due soon')).toBeInTheDocument();
+    expect(overdue.closest('.md\\:hidden')).toBeNull();
+    expect(onTrack).not.toHaveTextContent('overdue');
   });
 
   describe('across companies', () => {
