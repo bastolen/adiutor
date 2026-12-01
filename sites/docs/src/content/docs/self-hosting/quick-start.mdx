@@ -16,35 +16,66 @@ This is a way to try Adiutor, not a server to share. For a real one, read [Overv
 
 ## Before you start
 
-You need Docker with Compose, and `openssl` to make the secrets. Nothing else: the image brings Adiutor, and Compose brings PostgreSQL 18.
+You need Docker with Compose, running, and `curl`, on Linux, macOS or Windows with WSL: the install script runs in a POSIX shell, not in PowerShell. Nothing else: the image brings Adiutor, and Compose brings PostgreSQL 18.
 
 ## Start Adiutor
 
 <Steps>
 
 1. Make a folder and go into it, for example `mkdir adiutor && cd adiutor`.
-2. Write `compose.yaml` with this content. It's the same file as on the [Docker page](/self-hosting/docker/#run-it-with-docker-compose), where each part is explained.
+2. Run the install script, and press Enter at both questions: to keep `http://localhost:3000` as Adiutor's address, and PostgreSQL in Docker.
 
-   <Code lang="yaml" title="compose.yaml" code={COMPOSE_FILE} />
-
-3. Write `.env` next to it, with a password and a secret you make with the commands in the angle brackets (run each, and paste what it prints in its place):
-
-   ```ini
-   POSTGRES_PASSWORD=<openssl rand -hex 24>
-   BETTER_AUTH_URL=http://localhost:3000
-   BETTER_AUTH_SECRET=<openssl rand -base64 32>
+   ```bash wrap
+   curl -fsSL https://raw.githubusercontent.com/bastolen/adiutor/production/install.sh | sh
    ```
 
-   `openssl rand -hex 24` gives a password that is safe inside the database address.
+   It writes `compose.yaml` and `.env`, with a database password and secrets made on your computer, and never replaces a file that's already there. [What the install script does](#what-the-install-script-does) explains both files.
 
-4. Create the tables: `docker compose run --rm app pnpm db:migrate`.
-5. Start everything: `docker compose up -d`.
-6. Open `http://localhost:3000`. It sends you to `/setup`: create the first staff Admin as [First run](/self-hosting/first-run/) describes.
-7. Add a passkey or an authenticator app when asked. The staff Admin role needs a second step, so the Security page asks before you do anything else.
+3. Create the tables: `docker compose run --rm app pnpm db:migrate`.
+4. Start everything: `docker compose up -d`.
+5. Open `http://localhost:3000`. It sends you to `/setup`: create the first staff Admin as [First run](/self-hosting/first-run/) describes.
+6. Add a passkey or an authenticator app when asked. The staff Admin role needs a second step, so the Security page asks before you do anything else.
 
 </Steps>
 
 `http://` works here only because the address is `localhost`, this computer. On a real server, Adiutor refuses an `http://` address in production.
+
+## What the install script does
+
+The script is short and can be read first: [`install.sh` on GitHub](https://github.com/bastolen/adiutor/blob/production/install.sh), on the `production` branch, which follows Adiutor's releases. That's the file the line above runs, so it always installs the latest release. To read it before it runs, download it, read it, then run it:
+
+```bash wrap
+curl -fsSLO https://raw.githubusercontent.com/bastolen/adiutor/production/install.sh
+less install.sh
+sh install.sh
+```
+
+What it does:
+
+- **Checks first, and writes nothing if a check fails.**
+  - Docker and Docker Compose must be installed and running.
+  - The folder must be one only you (and your group) may write to, not one like `/tmp`, where someone else could put a file where the script is about to write.
+  - The release's image must be on Docker Hub. For a few minutes after a release, while its image is still being published, the script asks you to try again shortly.
+  - The folder must not have a `compose.yaml` or `.env` yet. A new `.env` would lose what the old one holds: the password the database was made with, and the secret that encrypts what Adiutor keeps.
+  - Docker must not have the folder's Compose project yet. Compose names a project, and its containers and volumes, after the folder, so a second folder called `adiutor` would share the first one's database. Give the folder another name. With `COMPOSE_PROJECT_NAME` set, the script checks that name instead and writes it into `.env`.
+- **Asks for Adiutor's address.** It takes an `https://` address, and `http://` only on this computer: `localhost`, `127.0.0.1` or a name ending in `.localhost`, with a port. For an `http://` address, the app is published on that port. To answer ahead, set `ADIUTOR_URL`, for example `curl -fsSL … | ADIUTOR_URL=https://adiutor.dev sh`. With no terminal to ask on, it takes `http://localhost:3000`.
+- **Asks which PostgreSQL to use.**
+  - **1**, the default, is one in Docker, as in the file below.
+  - **2** is your own PostgreSQL 18, by its address, such as `postgresql://adiutor:password@db.adiutor.dev:5432/adiutor`, with the database already made. Write the password's special characters percent-encoded, such as `%2F` for `/`, `%40` for `@` and `%23` for `#`. The Compose file then has no `db` service. See [A database on the host](/self-hosting/docker/#a-database-on-the-host) for a PostgreSQL on the same computer, which the script won't take as `localhost`.
+  - `ADIUTOR_DATABASE_URL` answers with your own PostgreSQL's address ahead. Typed on the command line, it ends up in your shell's history, with its password; the question doesn't.
+- **Writes `compose.yaml`**, the file below for PostgreSQL in Docker, with the release's image.
+- **Writes `.env`**, readable only by you, with a comment above each setting:
+  - `BETTER_AUTH_SECRET` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, made from your computer's random numbers;
+  - `POSTGRES_PASSWORD`, made the same way, for PostgreSQL in Docker, or `DATABASE_URL`, your own PostgreSQL's address, in single quotes so Compose reads it as written;
+  - `BETTER_AUTH_URL`, the address;
+  - for an `https://` address, `CLIENT_IP_HEADERS=x-real-ip`, for a reverse proxy set up as [Reverse proxy](/self-hosting/reverse-proxy/) describes;
+  - `SMTP_URL` and `EMAIL_FROM`, commented out, for a mail server (see [Email](/self-hosting/email/)).
+- **Writes both or neither.** Each file is written aside and then linked into place, which never replaces anything, not even a file that appears while the script asks its questions.
+- **Starts nothing.** It ends with the two commands of steps 3 and 4.
+
+This is the `compose.yaml` it writes for `http://localhost:3000`, the same file as on the [Docker page](/self-hosting/docker/#run-it-with-docker-compose), where each part is explained:
+
+<Code lang="yaml" title="compose.yaml" code={COMPOSE_FILE} />
 
 ## What works without a mail server
 
@@ -62,7 +93,7 @@ To stop Adiutor and keep what you made, run `docker compose down`. To remove it 
 docker compose down -v
 ```
 
-The `-v` deletes the volumes: the database and the attached files. What's left is the two files you wrote and the images Docker downloaded, which `docker image rm` removes (`docker image ls` lists them).
+The `-v` deletes the volumes: the database and the attached files. What's left is the two files the script wrote and the images Docker downloaded, which `docker image rm` removes (`docker image ls` lists them).
 
 ## Example
 

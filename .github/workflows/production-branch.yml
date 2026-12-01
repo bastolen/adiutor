@@ -1,6 +1,7 @@
 # Production branch: moves the `production` branch to every published release, so Vercel deploys
 # the release as production (vercel.json and "Vercel" in docs/ci-and-releases.md). `main` is Vercel's
-# preview branch; only releases reach `production`.
+# preview branch; only releases reach `production`. The one-line install reads install.sh from this
+# branch too (decision 0062), so it gives the latest release's script.
 #
 # Release Please publishes releases with its app's token, and only events made with the built-in
 # GITHUB_TOKEN can't start other workflows, so its releases start this one. Running it by hand
