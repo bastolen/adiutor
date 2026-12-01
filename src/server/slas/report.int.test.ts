@@ -1,8 +1,9 @@
 /**
  * @file Integration tests for SLA reports: met deadlines counted in the month
  * of their decision and missed ones in the month they passed, per month and
- * per type; narrowed to one type; and who may read which report (a company's
- * for whoever reads its SLA tab, every company's for the staff).
+ * per type; narrowed to one type; the list a report's number links to,
+ * which holds what it counts; and who may read which report (a company's for
+ * whoever reads its SLA tab, every company's for the staff).
  */
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ import {
   setupTestContext,
   staffActor,
 } from '../../../tests/integration/helpers';
-import { raiseRequest, replyToRequest } from '../requests';
+import { listRequests, raiseRequest, replyToRequest } from '../requests';
 import { setCompanySla } from './company-sla';
 import { addSla } from './manage';
 import { getSlaReport } from './report';
@@ -128,6 +129,33 @@ describe('an SLA report', () => {
         resolution: { met: 0, missed: 0 },
       },
     ]);
+  });
+
+  it('links each number to a list of exactly what it counts, for the company too', async () => {
+    const { company, client, support } = await setUp();
+    const inTime = await raiseEarlier(company.id, client, 1);
+    const late = await raiseEarlier(company.id, client, 6);
+    await replyToRequest(ctx, support, { request: inTime, body: 'On it.' });
+    await replyToRequest(ctx, support, { request: late, body: 'Sorry for the wait.' });
+    const report = await getSlaReport(ctx, client, { company: company.id });
+    const missedIn = report.months.find(({ response }) => response.missed > 0)?.month;
+
+    /**
+     * The IDs of the requests a report link lists for the company's Client.
+     *
+     * @param options - The link's outcome and month.
+     * @param options.outcome - The outcome.
+     * @param options.month - The month, if any.
+     * @returns The IDs.
+     */
+    const listed = async (options: { outcome: string; month?: string }) =>
+      (
+        await listRequests(ctx, client, { company: company.id, status: 'all', ...options })
+      ).items.map(({ id }) => id);
+    expect(await listed({ outcome: 'response-met' })).toEqual([inTime]);
+    expect(await listed({ outcome: 'response-missed', month: missedIn })).toEqual([late]);
+    expect(await listed({ outcome: 'resolution-met' })).toEqual([]);
+    expect(await listed({ outcome: 'response-missed', month: '2020-01' })).toEqual([]);
   });
 
   it('narrows to one type', async () => {

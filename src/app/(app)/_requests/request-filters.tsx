@@ -6,7 +6,7 @@
  * the search form, the filter menus and the Sort menu. The text comes from
  * `requests.list`.
  */
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import FilterMenu from '@/components/ui/filter-menu';
@@ -15,6 +15,7 @@ import SegmentedNav from '@/components/ui/segmented-nav';
 import SortMenu from '@/components/ui/sort-menu';
 import TextLink from '@/components/ui/text-link';
 import { companyChoiceLabels } from '@/lib/company-choices';
+import { formatMonth } from '@/lib/format';
 import {
   DEFAULT_REQUEST_STATUS_FILTER,
   INTERNAL_CHOICE,
@@ -31,7 +32,14 @@ import {
   type RequestStatusFilter,
 } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
-import { type DeadlineFilter, isDeadlineFilter } from '@/lib/slas';
+import {
+  type DeadlineFilter,
+  isDeadlineFilter,
+  isReportMonth,
+  isReportOutcome,
+  outcomeParts,
+  type ReportOutcome,
+} from '@/lib/slas';
 import type { TableLinks } from '@/lib/tables/page-url';
 import { parseTableState, type TableDefinition, type TableState } from '@/lib/tables/table-state';
 import { REQUESTS_TABLE, STAFF_REQUESTS_TABLE, type StaffRequestSort } from '@/lib/tables/tables';
@@ -93,6 +101,14 @@ export interface RequestFilters {
   /** `overdue`, to show the requests with an overdue SLA deadline; the staff only. */
   deadline: DeadlineFilter | undefined;
   /**
+   * What a number in an SLA report counts (`response-missed`, ...), for
+   * everyone who follows its link; the list then says so instead of offering
+   * a menu for it.
+   */
+  outcome: ReportOutcome | undefined;
+  /** The month of `outcome` (`YYYY-MM`); none for the report's 12 months. */
+  month: string | undefined;
+  /**
    * The URL name of the company chosen in the Company filter, or `INTERNAL_CHOICE` for the
    * internal requests; never set on a company's own page, and only for a company the viewer
    * sees (or the internal requests, for the staff).
@@ -116,7 +132,8 @@ export interface RequestFilters {
   narrowed: boolean;
   /**
    * The page's own parameters in the order the search form submits them
-   * (status, company, type, priority, assignee, deadline, then `q`), for
+   * (status, company, type, priority, assignee, deadline, outcome, month,
+   * then `q`), for
    * `createPageUrl`, so links and searches agree. Empty ones are left out.
    */
   pageParams: Record<string, string | undefined>;
@@ -189,6 +206,11 @@ export function parseRequestFilters({
   };
   const deadlineParam = searchParam(searchParams.deadline);
   const deadline = internal && isDeadlineFilter(deadlineParam) ? deadlineParam : undefined;
+  // A report's number links here, for everyone who reads the report: its month only with it.
+  const outcomeParam = searchParam(searchParams.outcome);
+  const outcome = isReportOutcome(outcomeParam) ? outcomeParam : undefined;
+  const monthParam = searchParam(searchParams.month);
+  const month = outcome && isReportMonth(monthParam) ? monthParam : undefined;
   // A type to filter by only counts when it's one the menu offers: every type, archived ones too.
   const type = types.find(({ key }) => key === searchParam(searchParams.type))?.key;
   const assigneeParam = searchParam(searchParams.assignee);
@@ -219,12 +241,16 @@ export function parseRequestFilters({
     priority,
     assignee,
     deadline,
+    outcome,
+    month,
     company: chosenCompany,
     seesInternal,
     showsCompany: !company && companies.length + (seesInternal ? 1 : 0) > 1,
     definition,
     requested,
-    narrowed: Boolean(search || only || chosenCompany || type || priority || assignee || deadline),
+    narrowed: Boolean(
+      search || only || chosenCompany || type || priority || assignee || deadline || outcome,
+    ),
     pageParams: {
       status: only || status === DEFAULT_REQUEST_STATUS_FILTER ? undefined : status,
       [ONLY_STATUS_PARAM]: only,
@@ -233,6 +259,8 @@ export function parseRequestFilters({
       priority,
       assignee,
       deadline,
+      outcome,
+      month,
       q: search,
     },
   };
@@ -301,6 +329,7 @@ export function RequestFilterBar({
   const t = useTranslations('requests.list');
   const tRequests = useTranslations('requests');
   const tCommon = useTranslations('common');
+  const locale = useLocale();
   const { internal, canBeAssigned, search, status, only, type, priority, assignee, deadline } =
     filters;
   /**
@@ -351,6 +380,22 @@ export function RequestFilterBar({
             current: !only && value === status,
           }))}
         />
+      )}
+      {filters.outcome && (
+        // What a report's number counts, and the way back to every request.
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <span>
+            {filters.month
+              ? t('outcomeInMonth', {
+                  ...outcomeParts(filters.outcome),
+                  month: formatMonth(filters.month, locale),
+                })
+              : t('outcomeInYear', outcomeParts(filters.outcome))}
+          </span>
+          <TextLink href={table.withParams({ outcome: undefined, month: undefined })}>
+            {t('everyOutcome')}
+          </TextLink>
+        </p>
       )}
       {showStatusTabs && only && (
         // The one status the view shows, in the viewer's words, and the way back to the links.

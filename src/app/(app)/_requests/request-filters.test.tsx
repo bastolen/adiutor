@@ -217,6 +217,8 @@ describe('parseRequestFilters', () => {
       'priority',
       'assignee',
       'deadline',
+      'outcome',
+      'month',
       'q',
     ]);
     expect(filters.pageParams).toEqual({
@@ -226,8 +228,26 @@ describe('parseRequestFilters', () => {
       priority: 'low',
       assignee: 'me',
       deadline: undefined,
+      outcome: undefined,
+      month: undefined,
       q: 'login',
     });
+  });
+
+  it('keeps a report’s outcome and its month for everyone, and a month only with an outcome', () => {
+    const filters = parse({ outcome: 'response-missed', month: '2026-11' });
+    expect(filters).toMatchObject({
+      outcome: 'response-missed',
+      month: '2026-11',
+      narrowed: true,
+    });
+    expect(filters.pageParams).toMatchObject({ outcome: 'response-missed', month: '2026-11' });
+    expect(parse({ month: '2026-11' }).month).toBeUndefined();
+    expect(parse({ outcome: 'response-late', month: 'november' })).toMatchObject({
+      outcome: undefined,
+      month: undefined,
+    });
+    expect(parse({ outcome: 'resolution-met', month: '2026-13' }).month).toBeUndefined();
   });
 
   it('leaves the default status out of the page parameters', () => {
