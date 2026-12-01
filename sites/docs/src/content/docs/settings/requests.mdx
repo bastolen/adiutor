@@ -11,6 +11,12 @@ import requestSettingsDark from '../../../assets/screens/settings/request-settin
 import requestSettingsLight from '../../../assets/screens/settings/request-settings-light.png';
 import addRequestTypeDark from '../../../assets/screens/settings/add-request-type-dark.png';
 import addRequestTypeLight from '../../../assets/screens/settings/add-request-type-light.png';
+import slasDark from '../../../assets/screens/settings/slas-dark.png';
+import slasLight from '../../../assets/screens/settings/slas-light.png';
+import addSlaDark from '../../../assets/screens/settings/add-sla-dark.png';
+import addSlaLight from '../../../assets/screens/settings/add-sla-light.png';
+import businessHoursDark from '../../../assets/screens/settings/business-hours-and-closed-days-dark.png';
+import businessHoursLight from '../../../assets/screens/settings/business-hours-and-closed-days-light.png';
 
 This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, and the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with.
 
@@ -88,6 +94,12 @@ Types are never deleted, so a request never loses its type. You can't archive th
 
 An SLA writes down the times you promise companies, per request type: a **Response time** (to the first response) and a **Resolution time**. The **SLAs** card lists each SLA with how many request types it has times for, for example "Times for 3 request types", and the buttons **Edit** and **Archive**.
 
+<GuideScreenshot
+  light={slasLight}
+  dark={slasDark}
+  alt="The SLAs card with its Add SLA button and two SLAs, Priority and Standard, each with 'Times for 4 request types' and its Edit and Archive buttons."
+/>
+
 ### Adding an SLA
 
 <Steps>
@@ -102,6 +114,12 @@ An SLA writes down the times you promise companies, per request type: a **Respon
 
 </Steps>
 
+<GuideScreenshot
+  light={addSlaLight}
+  dark={addSlaDark}
+  alt="The Add an SLA dialog filled in with the name Weekend cover and, for Hotfix, Counted on All days with a response time of 1 hour and a resolution time of 8 hours. Bug, Support and New feature are left empty. It isn't added yet."
+/>
+
 Two SLAs can't share a name, whatever their capitals: "Another SLA already has that name. Choose another one." A time that isn't one names its type, for example "Check the response time for Bug: use whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute in all, or leave both empty."
 
 ### Editing, archiving and restoring
@@ -114,6 +132,12 @@ Press **Archive**, then **Archive SLA** to confirm. An archived SLA can't be giv
 
 The **Business hours** card holds one **Opens at** and one **Closes at** time, and the **Working days** (Monday to Friday unless you change them). It starts as 09:00 to 17:00. Times counted in business hours count only these hours of the working days; times counted on working days count those days whole. Both follow the default time zone (see [General](/settings/general/)) and leave out the closed days. Press **Save business hours** to save. The closing time must be after the opening time, and at least one day must be a working day.
 
+<GuideScreenshot
+  light={businessHoursLight}
+  dark={businessHoursDark}
+  alt="The Business hours card, open 09:00 to 17:00 on Monday to Friday, with its Save business hours button, and the Closed days card listing New Year’s Day, Boxing Day and Christmas Day, latest first, each with a Remove button."
+/>
+
 ### Closed days
 
 The **Closed days** card lists days such as public holidays, the latest first. Press **Add closed day**, fill in the **Date** and the **Name** (for example Christmas Day) and press **Add day**. **Remove** asks first and then counts the day as a working day again. Past days stay in the list, since requests raised before them are counted without them. A day can be closed once: "That day is a closed day already."
@@ -121,6 +145,10 @@ The **Closed days** card lists days such as public holidays, the latest first. P
 ## Example
 
 Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
+
+Next, Alex writes down a promise for urgent fixes that covers the weekend. In the **SLAs** card, Alex presses **Add SLA** and types the name "Weekend cover". For **Hotfix**, Alex leaves **Counted on** at **All days**, so Saturdays and Sundays count, and fills in 1 in the **Hours** of the **Response time** and 8 in the **Hours** of the **Resolution time**. The other types stay empty, so they have no deadline in this SLA. Alex presses **Add SLA**, and the card lists Weekend cover with "Times for 1 request type".
+
+Last, Alex adds Easter Monday, which nobody works. In the **Closed days** card, Alex presses **Add closed day**, fills in the **Date** (March 29, 2027) and the **Name** "Easter Monday", and presses **Add day**. From then on, SLA times counted on working days or in business hours leave that day out. Weekend cover's Hotfix times are counted on all days, so they count it.
 
 ## Who can do this
 
