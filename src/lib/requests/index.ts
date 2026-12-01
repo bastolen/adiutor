@@ -128,6 +128,7 @@ export {
   cleanMultilineText,
   isStaffPage,
   linkTarget,
+  referencedCharacter,
   splitLinks,
   textLinkTarget,
 } from './text';

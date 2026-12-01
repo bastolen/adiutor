@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import MarkdownText from './markdown-text';
@@ -265,6 +266,17 @@ describe('MarkdownText: links', () => {
     expect(container.querySelector('a')).toHaveAttribute('href', href);
     expect(container.querySelector('a')).toHaveTextContent(written);
   });
+
+  it.each(LINK_ADDRESS_CASES)(
+    'links an address with %s where the editor reads it, also as the editor writes it',
+    (_what, markdown, href, written) => {
+      [markdown, written].forEach((text) => {
+        const link = show(text).querySelector('a');
+
+        expect(new URL(link?.getAttribute('href') ?? '').href).toBe(href);
+      });
+    },
+  );
 
   it.each(UNLINKED_CASES)('links nothing for %s', (_what, text) => {
     const container = show(text);

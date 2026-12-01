@@ -53,6 +53,14 @@ import {
 
 import { writtenLinkClasses } from '../external-link';
 import editorCodeBlock from './editor-code-block';
+import {
+  addressAsRead,
+  linksBothWays,
+  markdownAddress,
+  markerKey,
+  renderedAddress,
+  startsAsKeptLink,
+} from './editor-link-addresses';
 import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
 import type { MentionChoice } from './mentions';
@@ -242,7 +250,11 @@ function wholeLinksOnly(link: MarkType): Plugin {
       state.doc.descendants((node, position) => {
         node.marks.forEach((mark) => {
           const { href } = mark.attrs;
-          if (mark.type === link && linkTarget(typeof href === 'string' ? href : '') === null) {
+          const address = typeof href === 'string' ? href : '';
+          if (
+            mark.type === link &&
+            !linksBothWays(address, (reading) => linkTarget(reading) !== null)
+          ) {
             tr.removeMark(position, position + node.nodeSize, mark);
           }
         });
@@ -281,7 +293,8 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
        * @param address - The address.
        * @returns Whether it's a whole `http` or `https` address.
        */
-      mayLink: (address: string) => linkTarget(address) !== null,
+      mayLink: (address: string) =>
+        linksBothWays(address, (reading) => linkTarget(reading) !== null),
       /**
        * Whether an address written out links by itself.
        *
@@ -361,25 +374,43 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
    * is the address as it was written, with nothing around it) links by the
    * rule for one that's typed (`shouldAutoLink`), so `www.sam@adiutor.dev`,
    * an email address to the server, stays text here too; any other link
-   * only to an address that may be a link (`mayLink`).
+   * only to an address that may be a link (`mayLink`). The address of a link
+   * written `[text](address)` is read as the server reads it ({@link
+   * addressAsRead}): what's checked and kept is the address the server links
+   * to. One written out, also between angle brackets, keeps its references as
+   * written, on the server too. A mention's marker is matched as it was
+   * written, as the server matches it, so a key behind a reference is none.
    *
    * @param token - The parser's link.
    * @param helpers - The Markdown reader's helpers.
    * @returns A mention, or the link's text, linked when its address may be.
    */
   parseMarkdown(token, helpers) {
-    const address = typeof token.href === 'string' ? token.href : '';
-    const key = writtenMentionKey(address);
+    const raw = typeof token.raw === 'string' ? token.raw : '';
+    const writtenOut = raw === token.text;
+    const href = typeof token.href === 'string' ? token.href : '';
+    const address = writtenOut || raw.startsWith('<') ? href : addressAsRead(raw, href);
+    const key = markerKey(raw, writtenMentionKey);
     const label = plainText(token.tokens ?? []);
     if (key !== null && label.startsWith('@')) {
       return { type: 'writtenMention', attrs: { key, name: label.slice(1) } };
     }
     const text = helpers.parseInline(token.tokens ?? []);
-    const writtenOut = typeof token.raw === 'string' && token.raw === token.text;
-    const links = writtenOut
-      ? this.options.shouldAutoLink(token.raw ?? '')
-      : this.options.mayLink(address);
+    const links = writtenOut ? this.options.shouldAutoLink(raw) : this.options.mayLink(address);
     return links ? helpers.applyMark('link', text, { href: address }) : text;
+  },
+  /**
+   * Writes the link as Markdown, with its address written so that the server
+   * reads exactly the address the editor keeps ({@link markdownAddress}). A
+   * title, which the server never shows, isn't written.
+   *
+   * @param node - The link, with its text.
+   * @param helpers - The Markdown writer's helpers.
+   * @returns The link as Markdown.
+   */
+  renderMarkdown(node, helpers) {
+    const href = typeof node.attrs?.href === 'string' ? node.attrs.href : '';
+    return `[${helpers.renderChildren(node)}](${markdownAddress(href)})`;
   },
 });
 
@@ -913,14 +944,16 @@ const WrittenImage = Node.create<
   },
   markdownTokenName: 'image',
   /**
-   * Reads an image from Markdown.
+   * Reads an image from Markdown, its address read as the server reads it
+   * ({@link addressAsRead}) to tell whether it's a staff page.
    *
    * @param token - The parser's image.
    * @returns The node; for an image of a staff page, its description as text (nothing without one).
    */
   parseMarkdown(token) {
     const description = token.text ?? '';
-    if (this.options.toStaffPage(typeof token.href === 'string' ? token.href : '')) {
+    const href = typeof token.href === 'string' ? token.href : '';
+    if (this.options.toStaffPage(addressAsRead(token.raw ?? '', href))) {
       return description ? { type: 'text', text: description } : [];
     }
     return { type: 'writtenImage', attrs: { raw: token.raw ?? '', description } };
@@ -1152,22 +1185,26 @@ export function editorExtensions(
    *
    * @param address - The address.
    * @returns Whether it's a whole `http` or `https` address, and not a page for the staff in a
-   *   text the company reads.
+   *   text the company reads, both as it's saved and as it's shown ({@link linksBothWays}).
    */
-  const mayLink = (address: string) => textLinkTarget(address, ownAddress()) !== null;
+  const mayLink = (address: string) =>
+    linksBothWays(address, (reading) => textLinkTarget(reading, ownAddress()) !== null);
   /**
    * Whether an address written out, as it's typed or pasted, may link here
    * by itself: where the server links it ({@link autolinkTarget}, so
-   * `www.adiutor.dev` counts as `http://www.adiutor.dev`), by the same rule
-   * as {@link mayLink}.
+   * `www.adiutor.dev` counts as `http://www.adiutor.dev`), as written and as
+   * the server renders it ({@link renderedAddress}), by the same rule as
+   * {@link mayLink}.
    *
    * @param written - The address as it was written.
    * @returns Whether it links by itself in this text.
    */
-  const mayLinkAsWritten = (written: string) => {
-    const target = autolinkTarget(written);
-    return target !== null && mayLink(target);
-  };
+  const mayLinkAsWritten = (written: string) =>
+    startsAsKeptLink(written) &&
+    [written, renderedAddress(written)].every((reading) => {
+      const target = autolinkTarget(reading);
+      return target !== null && mayLink(target);
+    });
   return [
     StarterKit.configure({
       // These come in their own form below; Markdown has no underline.
@@ -1229,7 +1266,10 @@ export function editorExtensions(
        */
       toStaffPage: (address) => {
         const own = ownAddress();
-        return own !== null && isStaffPage(address, own);
+        // Either way the server reads it: as it's saved, and as it's shown.
+        return (
+          own !== null && (isStaffPage(address, own) || isStaffPage(renderedAddress(address), own))
+        );
       },
     }),
     WrittenMention,

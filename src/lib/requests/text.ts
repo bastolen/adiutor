@@ -186,12 +186,13 @@ const NUMERIC_REFERENCE_MAX_LENGTH = 10;
  * The character a numeric character reference stands for, as Markdown reads
  * it (micromark's rule): a control character other than a tab or a line
  * ending, half of a surrogate pair, a noncharacter and a number past the last
- * code point stand for the replacement character.
+ * code point stand for the replacement character. The editor reads the
+ * references in a link's address by it too.
  *
  * @param code - The number the reference was written with.
  * @returns The character, one or two UTF-16 units.
  */
-function referencedCharacter(code: number): string {
+export function referencedCharacter(code: number): string {
   const isCharacter =
     code >= 0x09 &&
     code !== 0x0b &&
