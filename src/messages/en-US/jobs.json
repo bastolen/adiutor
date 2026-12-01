@@ -7,6 +7,7 @@
       "invitation-reminders": "Reminds people of invitations they haven’t accepted, once, two days before they expire.",
       "attachment-files": "Purges files that were uploaded to attach but never sent, after a day, and uploads that never finished.",
       "attachment-previews": "Draws the previews of attached files that don't have one yet, such as files attached before previews existed.",
+      "missed-deadlines": "Notes the SLA deadlines that passed: a line in the request's conversation, and news for the webhooks that chose it.",
       "retention": "Deletes audit events after a year, errors after 7 days, and the history of jobs and the deliveries to webhooks after 30 days.",
       "security-notice": "Tells people about changes to the security of their account.",
       "added-to-company": "Tells people that staff added them to a company.",
@@ -38,7 +39,8 @@
       "unsentFiles": "{count, plural, one {# unsent file purged} other {# unsent files purged}}",
       "removedFiles": "{count, plural, one {# removed file deleted} other {# removed files deleted}}",
       "previews": "{count, plural, one {# preview drawn} other {# previews drawn}}",
-      "withoutPreview": "{count, plural, one {# file without a preview} other {# files without a preview}}"
+      "withoutPreview": "{count, plural, one {# file without a preview} other {# files without a preview}}",
+      "noted": "{count, plural, one {# missed deadline noted} other {# missed deadlines noted}}"
     }
   }
 }

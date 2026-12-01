@@ -21,6 +21,7 @@ export const RECURRING_JOB_NAMES = [
   'invitation-reminders',
   'attachment-files',
   'attachment-previews',
+  'missed-deadlines',
   'retention',
 ] as const;
 
@@ -94,6 +95,8 @@ const JOB_SUMMARY_KEYS = [
   /** Attached files whose previews were drawn, and ones that can't have a preview. */
   'previews',
   'withoutPreview',
+  /** SLA deadlines that passed, noted in their request's conversation. */
+  'noted',
   /** Deliveries to webhooks deleted after 30 days. */
   'webhookDeliveries',
 ] as const;
