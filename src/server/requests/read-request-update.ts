@@ -198,6 +198,18 @@ function itemOf(
       text: updateText(context, found.description, found.descriptionFormat, null),
     };
   }
+  if (
+    event === 'received' &&
+    !found.createdOnBehalf &&
+    found.createdBy === told.reader.id &&
+    requestSide(told.permissions) === 'company'
+  ) {
+    return {
+      event,
+      by: context.sideNames.staff,
+      text: updateText(context, found.description, found.descriptionFormat, null),
+    };
+  }
   if (event === 'new' && told.newRequest) {
     return {
       event,
@@ -234,7 +246,8 @@ function anchorOf(piece: QueuedRequestNews, item: RequestUpdateItem): string | n
   if (
     (item.event === 'mentioned' && item.where === 'description') ||
     item.event === 'raised' ||
-    item.event === 'new'
+    item.event === 'new' ||
+    item.event === 'received'
   ) {
     return DESCRIPTION_ANCHOR;
   }

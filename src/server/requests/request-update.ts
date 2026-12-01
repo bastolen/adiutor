@@ -109,6 +109,14 @@ export type RequestUpdateItem =
       by: string;
       /** Its description, as it is by now. */
       text: RequestUpdateText;
+    }
+  | {
+      /** The staff received the request the reader raised themselves (decision 0064). */
+      event: 'received';
+      /** The staff, by their name (`staff.name`). */
+      by: string;
+      /** Its description, as it is by now. */
+      text: RequestUpdateText;
     };
 
 /** What one person's email about a request may show. */

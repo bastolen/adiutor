@@ -157,7 +157,7 @@ describe('who is told they were put on a request', () => {
     expect(await queuedFor({ support, manager })).toEqual(['manager:assigned']);
   });
 
-  it('tells the people a new request’s description mentions, and nobody else', async () => {
+  it('tells the people a new request’s description mentions, and confirms it to whoever raised it', async () => {
     const company = await createCompany(db);
     const admin = await memberActor(db, company.id, 'admin', 'anna@adiutor.test');
     const watcher = await memberActor(db, company.id, 'watcher', 'wim@adiutor.test');
@@ -170,8 +170,11 @@ describe('who is told they were put on a request', () => {
       type: 'bug',
     });
 
-    // Nobody else: not the staff who didn't choose new requests, and not whoever raised it.
-    expect(await queuedFor({ admin, watcher, support })).toEqual(['watcher:mentioned']);
+    // Whoever raised it gets the confirmation; the staff who didn't choose new requests nothing.
+    expect(await queuedFor({ admin, watcher, support })).toEqual([
+      'admin:received',
+      'watcher:mentioned',
+    ]);
   });
 
   it('tells the staff who chose new requests of one someone else raises, and no one else on the staff', async () => {
@@ -199,7 +202,7 @@ describe('who is told they were put on a request', () => {
       type: 'bug',
     });
     // Finance doesn't work on requests, so the choice isn't theirs.
-    expect(await queuedFor(people)).toEqual(['manager:new', 'support:new']);
+    expect(await queuedFor(people)).toEqual(['admin:received', 'manager:new', 'support:new']);
 
     // Whoever raises one, an internal one too, isn't told of their own.
     await raiseRequest(ctx, support, {
@@ -208,7 +211,13 @@ describe('who is told they were put on a request', () => {
       description: 'It ends next month.',
       type: 'bug',
     });
-    expect(await queuedFor(people)).toEqual(['manager:new', 'manager:new', 'support:new']);
+    // A staff member raising one gets no confirmation: they're on the staff.
+    expect(await queuedFor(people)).toEqual([
+      'admin:received',
+      'manager:new',
+      'manager:new',
+      'support:new',
+    ]);
   });
 
   it('names whom a request was raised for to the staff who chose new requests', async () => {

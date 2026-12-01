@@ -19,9 +19,10 @@ import { defineQueuedKind } from './define';
  * changed its status (`status`), or put them on the request: assigned it to
  * them (`assigned`), mentioned them in one of its texts (`mentioned`),
  * subscribed them to it (`subscribed`) or raised it for them (`raised`, for
- * a request a staff member raised for someone at the company), or someone
- * else raised it (`new`, for a staff member who chose emails about new
- * requests, decision 0064).
+ * a request a staff member raised for someone at the company), someone else
+ * raised it (`new`, for a staff member who chose emails about new requests),
+ * or the staff received the request they raised themselves (`received`, the
+ * confirmation for someone at a company; decision 0064).
  */
 const REQUEST_UPDATE_EVENTS = [
   'reply',
@@ -32,6 +33,7 @@ const REQUEST_UPDATE_EVENTS = [
   'subscribed',
   'raised',
   'new',
+  'received',
 ] as const;
 
 /** One kind of news about a request. */

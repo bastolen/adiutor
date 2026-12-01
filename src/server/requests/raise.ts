@@ -31,7 +31,7 @@ import { storeMentions } from './mentions';
 import { assertStillRaisableFor, personToRaiseFor, raisedForSchema } from './raise-for';
 import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
-import { tellMentioned, tellRaisedFor, tellStaffOfNewRequest } from './tell-people';
+import { tellMentioned, tellRaisedFor, tellRaiser, tellStaffOfNewRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';
 import { typeToGive } from './types';
 
@@ -252,6 +252,10 @@ export default async function raiseRequest(
       actorId: actor.id,
       raisedBy: raisedFor ?? actor.id,
     });
+    // Someone at a company who raised it themselves is told the staff received it.
+    if (company && !raisedFor && requestSide(permissions) === 'company') {
+      await tellRaiser(tx, { requestId: raised.id, raiserId: actor.id });
+    }
     // The webhooks that chose new requests hear of it.
     await tellWebhooks(tx, { requestId: raised.id, typeKey: type }, [
       { event: 'raised', entryId: null },

@@ -511,6 +511,32 @@ describe('staff-made changes', () => {
     expectBasics(email, url);
   });
 
+  it('confirms a request to whoever raised it, with what they wrote', async () => {
+    const url = `${appUrl}/requests/142#request-description`;
+    const email = await requestUpdateEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'subscriber',
+      audience: 'contributor',
+      items: [
+        {
+          event: 'received',
+          by: 'Adiutor Tests',
+          text: { text: 'It prints **blank** pages.', format: 'markdown', mentions: {} },
+        },
+      ],
+    });
+
+    expect(email.subject).toBe('AD-142: The printer is broken');
+    expect(email.text).toContain('Adiutor Tests received your request.');
+    expect(email.text).toContain('when someone replies to it or changes its status');
+    expect(email.html).toContain('<strong>blank</strong>');
+    expectBasics(email, url);
+  });
+
   it('tells a staff member who chose it of a new request, with its description and its own reason', async () => {
     const url = `${appUrl}/requests/142#request-description`;
     const email = await requestUpdateEmail('sam@adiutor.test', {
@@ -1450,6 +1476,11 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
           {
             event: 'new',
             by: 'Sam Support',
+            text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
+          },
+          {
+            event: 'received',
+            by: 'Adiutor Tests',
             text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
           },
         ],

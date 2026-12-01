@@ -615,4 +615,32 @@ describe('what one person’s email may show', () => {
       ]),
     ).toBeNull();
   });
+
+  it('confirms a request only to someone at the company who raised it themselves', async () => {
+    await createStaffSettings(db, 'Adiutor Tests Desk');
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const other = await memberActor(db, company.id, 'client');
+    const raised = await storeRequest(company.id, { createdBy: client.id });
+    const forOther = await storeRequest(company.id, { createdBy: other.id, createdOnBehalf: true });
+    await storeSubscribers(raised.id, [client.id]);
+    await storeSubscribers(forOther.id, [other.id]);
+
+    const update = await readRequestUpdate(ctx, { requestId: raised.id, userId: client.id }, [
+      { jobId: 'job-1', event: 'received', entryId: null, byUserId: null },
+    ]);
+    expect(update?.items).toEqual([
+      {
+        event: 'received',
+        by: 'Adiutor Tests Desk',
+        text: expect.objectContaining({ text: 'It prints blank pages.' }) as unknown,
+      },
+    ]);
+    // A request a staff member raised for them gets the email about that instead.
+    expect(
+      await readRequestUpdate(ctx, { requestId: forOther.id, userId: other.id }, [
+        { jobId: 'job-1', event: 'received', entryId: null, byUserId: null },
+      ]),
+    ).toBeNull();
+  });
 });

@@ -102,6 +102,14 @@ export type RequestUpdateEmailItem =
       by: string;
       /** Its description, with the people it mentions by name. */
       text: EmailText;
+    }
+  | {
+      /** The staff received the request the reader raised themselves. */
+      event: 'received';
+      /** The staff, by their name. */
+      by: string;
+      /** Its description, with the people it mentions by name. */
+      text: EmailText;
     };
 
 /**
@@ -319,7 +327,7 @@ function UpdateItem({
       </Section>
     );
   }
-  if (item.event === 'raised' || item.event === 'new') {
+  if (item.event === 'raised' || item.event === 'new' || item.event === 'received') {
     return (
       <Section>
         <EmailParagraph colours={colours}>{t.rich(item.event, who)}</EmailParagraph>

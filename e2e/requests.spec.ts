@@ -547,6 +547,9 @@ test('a staff member who turns on emails about new requests hears of one a compa
     const email = await waitForEmailAbout(SUPPORT_STAFF.email, title);
     expect(email.text).toContain(`${REQUESTS_CLIENT.name} raised a new request:`);
     expect(email.text).toContain('The printer prints blank pages.');
+    // Whoever raised it is told the staff received it.
+    const confirmation = await waitForEmailAbout(REQUESTS_CLIENT.email, title);
+    expect(confirmation.text).toContain('received your request.');
 
     // Back off, so the other specs' Support member hears of no new requests.
     await context.clearCookies();

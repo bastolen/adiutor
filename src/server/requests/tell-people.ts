@@ -12,7 +12,9 @@
  * ({@link tellSubscribed}) or having it raised for them by a staff member
  * ({@link tellRaisedFor}). A new request also goes to the staff who chose
  * emails about new requests ({@link tellStaffOfNewRequest}, decision 0064),
- * though they aren't on it. One job per person and piece of news is queued in
+ * though they aren't on it, and someone at a company who raised it themselves
+ * is told the staff received it ({@link tellRaiser}). One job per person and
+ * piece of news is queued in
  * the transaction of the change, so the news exists exactly when the change
  * was saved. The emails themselves are sent by the background jobs
  * (`request-update`, `src/server/jobs`).
@@ -345,4 +347,30 @@ export async function tellStaffOfNewRequest(
       byUserId: about.raisedBy,
     })),
   );
+}
+
+/**
+ * Queues the confirmation for someone at a company who raised a request
+ * themselves (decision 0064): the staff received it. They're subscribed to it
+ * already, so the news that follows reaches them as it does anyone on it.
+ * Call it in the transaction that raised the request.
+ *
+ * @param tx - The raise's transaction.
+ * @param about - The request, and who raised it.
+ * @param about.requestId - The request.
+ * @param about.raiserId - Who raised it.
+ */
+export async function tellRaiser(
+  tx: DatabaseTransaction,
+  about: { requestId: string; raiserId: string },
+): Promise<void> {
+  await queueNews(tx, [
+    {
+      requestId: about.requestId,
+      userId: about.raiserId,
+      event: 'received',
+      entryId: null,
+      byUserId: null,
+    },
+  ]);
 }
