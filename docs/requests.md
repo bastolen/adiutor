@@ -628,6 +628,21 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   `--- | ---`) and writes four spaces or a tab at a paragraph's start as a reference (`&#x20;`,
   `&#x9;`), which isn't code. A no-break space around a text stays when it's saved. Nothing else changes: `#tag`,
   `5-3` or `C#` stay as they are.
+- **A block of code is read and written as the server reads it** (`editor-code-fences.ts`, through
+  the editor's block of code in `editor-code-block.tsx`). Every block marked reads is kept, also one
+  whose fence is indented by up to three spaces (Tiptap's own reading dropped it, and saving deleted
+  it). For a fence indented by N spaces, the code is read again from the block as written, with up
+  to N columns of indentation taken off each line as CommonMark does (`codeAsRead`): marked did it
+  only for backtick fences and only for lines indented as far as the fence, so a line indented less,
+  a tab or a no-break space came out otherwise. A block is written with a fence one mark longer than
+  the longest run of its marks that starts a line of its code, and at least three (`codeFence`), so
+  code holding its own fence (a Markdown example) stays one block, and with tildes when its language
+  holds a backtick, which a backtick fence can't hold (`writtenCodeBlock`). Shared cases are in
+  `tests/ui/code-blocks.ts`. Left, as before: the whole info string is the language (`js {1-3}`
+  isn't highlighted, a reference in it isn't read), and marked ends a few fences otherwise than
+  micromark (one followed by more fence marks, one with a tab after it, one on a paragraph's last
+  line), so the editor shows them, and saves them, as it reads them; indented code with a tab keeps
+  it.
 - **A link's address is read, checked and written as the server reads and renders it**
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
   links to, also after it's saved:
