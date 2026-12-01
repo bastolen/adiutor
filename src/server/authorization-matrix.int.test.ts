@@ -140,7 +140,7 @@ import { dismissMfaRecommendation } from './people/mfa-recommendation';
 import setOwnLocale from './people/own-locale';
 import saveFirstTimeZone, { setOwnTimeZone } from './people/own-time-zone';
 import { setOwnPicture } from './people/pictures';
-import { setOwnRequestEmails } from './people/request-emails';
+import { setOwnNewRequestEmails, setOwnRequestEmails } from './people/request-emails';
 import {
   changeStaffRole,
   getStaffSettings,
@@ -607,6 +607,7 @@ function listOperations(): Operation[] {
     ['choose own time zone', (w) => setOwnTimeZone(ctx, w.actor, 'Europe/Amsterdam')],
     ['choose own picture', (w) => setOwnPicture(ctx, w.actor, 'initials')],
     ['turn off own emails about requests', (w) => setOwnRequestEmails(ctx, w.actor, false)],
+    ['turn on own emails about new requests', (w) => setOwnNewRequestEmails(ctx, w.actor, true)],
     [
       'choose how own request activity reads',
       (w) => setActivityView(ctx, w.actor, { order: 'newest', groups: ['replies'] }),
@@ -1428,6 +1429,8 @@ const EXPECTED: Record<string, string> = {
   'choose own picture': 'AAAAAAA',
   // Everyone chooses whether they get emails about requests, for themselves only.
   'turn off own emails about requests': 'AAAAAAA',
+  // Only the staff who work on requests choose emails about new requests, for themselves only.
+  'turn on own emails about new requests': 'FFFAFAA',
   // Everyone chooses how they read a request's activity, for themselves only.
   'choose how own request activity reads': 'AAAAAAA',
   // Everyone dismisses their own MFA recommendation, and nobody else's.

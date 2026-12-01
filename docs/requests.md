@@ -305,9 +305,17 @@ written and sent is in [Email](email.md), and the jobs that send them in
   one a reply brings, and done, cancelled and reopened), and being put on the request: assigned to it, mentioned in one of its texts,
   subscribed by someone else, or having it raised for them by a staff member (`raised`, with its
   description; see [Raising a request for someone](#raising-a-request-for-someone)). A new
-  request emails nobody but whoever it was raised for and the people its description mentions: it
-  shows in the list and on the dashboard. A changed title, type or priority, an
+  request is told to whoever it was raised for, the people its description mentions, the staff who
+  chose emails about new requests (`new`, with its description) and, as a confirmation, whoever
+  raised it at a company themselves (`received`; [decision 0064](decisions/0064-emails-about-new-requests.md)).
+  A changed title, type or priority, an
   edited text (unless the edit adds a mention) and being taken off a request email nobody.
+- **Emails about new requests:** a staff member whose role works on requests (`mayBeAssigned`)
+  turns them on for themselves on the account's Preferences page (`user.new_request_emails`, off
+  by default; `setOwnNewRequestEmails`). Every request someone else raises then emails them: a
+  company's, one raised for someone, and an internal one (`tellStaffOfNewRequest`). Someone who
+  isn't on the request is told only that, and only while they still choose it and their role works
+  on requests (`newsReader`); its footer links to their switch (`#new-request-emails`).
 - **Who is told** (`src/server/requests/tell-people.ts`, the one place that decides it): a reply and
   a status change go to everyone on the request, its assignees and its subscribers
   (`tellPeopleOnRequest`, from `loadPeopleOn`), except whoever did it. Being put on a request goes
@@ -355,7 +363,8 @@ written and sent is in [Email](email.md), and the jobs that send them in
   email says so, and not to forward it.
 - **Only who is still on the request is told:** when the email is sent, someone whose account is
   deactivated, who can no longer read the request, or who is no longer on it (unsubscribed,
-  unassigned) gets nothing, and their jobs are skipped. News that's no longer true is left out
+  unassigned) gets nothing, and their jobs are skipped. The one exception is a staff member told of
+  a new request (`new`), who needn't be on it, but still has to choose it and work on requests. News that's no longer true is left out
   too: an assignment that was taken back, a mention an edit removed.
 - **Turning them off:** Unsubscribe on a request's page stops that request's emails. **Emails
   about requests** on the account's Preferences page (`user.request_emails`, on by default;

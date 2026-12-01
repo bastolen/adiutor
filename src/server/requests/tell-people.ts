@@ -10,16 +10,22 @@
  * unless they did it themselves: assigned ({@link tellAssigned}), mentioned in
  * a text ({@link tellMentioned}), subscribed by someone else
  * ({@link tellSubscribed}) or having it raised for them by a staff member
- * ({@link tellRaisedFor}). One job per person and piece of news is queued in
+ * ({@link tellRaisedFor}). A new request also goes to the staff who chose
+ * emails about new requests ({@link tellStaffOfNewRequest}, decision 0064),
+ * though they aren't on it, and someone at a company who raised it themselves
+ * is told the staff received it ({@link tellRaiser}). One job per person and
+ * piece of news is queued in
  * the transaction of the change, so the news exists exactly when the change
  * was saved. The emails themselves are sent by the background jobs
  * (`request-update`, `src/server/jobs`).
  */
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { user } from '@/db/schema';
 import { getStaffPermissionsInCompanies } from '@/lib/authz/permissions';
+import { PLATFORM_ROLES } from '@/lib/authz/roles';
+import { mayBeAssigned } from '@/lib/requests';
 
 import { queueJobs, requestUpdateJob, type RequestUpdateEvent } from '../queue';
 import { loadPeopleOn } from './participants';
@@ -292,6 +298,79 @@ export async function tellRaisedFor(
       event: 'raised',
       entryId: null,
       byUserId: about.actorId,
+    },
+  ]);
+}
+
+/** The staff roles that work on requests, whose members may choose emails about new requests. */
+const NEW_REQUEST_ROLES = PLATFORM_ROLES.filter((platformRole) =>
+  mayBeAssigned(getStaffPermissionsInCompanies({ platformRole })),
+);
+
+/**
+ * Queues a new request for the staff who chose emails about new requests
+ * (decision 0064): every active staff member whose role works on requests
+ * and who turned them on, but whoever raised it. A company's request, one
+ * raised for someone and an internal one alike. Who still gets it is read
+ * again when it's sent. Call it in the transaction that raised the request.
+ *
+ * @param tx - The raise's transaction.
+ * @param about - The request, who raised it, and whom the request says raised it.
+ * @param about.requestId - The request.
+ * @param about.actorId - Who raised it: they aren't told.
+ * @param about.raisedBy - Who the request says raised it: the person a staff member raised it for,
+ *   else the actor. The email names them.
+ */
+export async function tellStaffOfNewRequest(
+  tx: DatabaseTransaction,
+  about: { requestId: string; actorId: string; raisedBy: string },
+): Promise<void> {
+  const staff = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(
+      and(
+        inArray(user.platformRole, NEW_REQUEST_ROLES),
+        isNull(user.deactivatedAt),
+        eq(user.newRequestEmails, true),
+        eq(user.requestEmails, true),
+        ne(user.id, about.actorId),
+      ),
+    );
+  await queueNews(
+    tx,
+    staff.map(({ id }) => ({
+      requestId: about.requestId,
+      userId: id,
+      event: 'new' as const,
+      entryId: null,
+      byUserId: about.raisedBy,
+    })),
+  );
+}
+
+/**
+ * Queues the confirmation for someone at a company who raised a request
+ * themselves (decision 0064): the staff received it. They're subscribed to it
+ * already, so the news that follows reaches them as it does anyone on it.
+ * Call it in the transaction that raised the request.
+ *
+ * @param tx - The raise's transaction.
+ * @param about - The request, and who raised it.
+ * @param about.requestId - The request.
+ * @param about.raiserId - Who raised it.
+ */
+export async function tellRaiser(
+  tx: DatabaseTransaction,
+  about: { requestId: string; raiserId: string },
+): Promise<void> {
+  await queueNews(tx, [
+    {
+      requestId: about.requestId,
+      userId: about.raiserId,
+      event: 'received',
+      entryId: null,
+      byUserId: null,
     },
   ]);
 }

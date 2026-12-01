@@ -67,7 +67,11 @@
       "requestEmailsTurnOff": "Uitzetten",
       "requestEmailsTurnOn": "Aanzetten",
       "requestEmailsTurnedOff": "E-mails over verzoeken uitgezet.",
-      "requestEmailsTurnedOn": "E-mails over verzoeken aangezet."
+      "requestEmailsTurnedOn": "E-mails over verzoeken aangezet.",
+      "newRequestEmailsTitle": "E-mails over nieuwe verzoeken",
+      "newRequestEmailsDescription": "Een e-mail over elk nieuw verzoek dat iemand anders indient, bij welk bedrijf ook of intern, zodat je het kunt oppakken. Als je e-mails over verzoeken uitzet, stoppen deze ook.",
+      "newRequestEmailsTurnedOff": "E-mails over nieuwe verzoeken uitgezet.",
+      "newRequestEmailsTurnedOn": "E-mails over nieuwe verzoeken aangezet."
     },
     "preferences": {
       "title": "Voorkeuren · Account"

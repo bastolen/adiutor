@@ -94,6 +94,22 @@ export type RequestUpdateEmailItem =
       by: string;
       /** Its description, with the people it mentions by name. */
       text: EmailText;
+    }
+  | {
+      /** Someone else raised the request, for a staff member who chose to hear of it. */
+      event: 'new';
+      /** Who the request says raised it. */
+      by: string;
+      /** Its description, with the people it mentions by name. */
+      text: EmailText;
+    }
+  | {
+      /** The staff received the request the reader raised themselves. */
+      event: 'received';
+      /** The staff, by their name. */
+      by: string;
+      /** Its description, with the people it mentions by name. */
+      text: EmailText;
     };
 
 /**
@@ -114,8 +130,11 @@ export interface RequestUpdateEmailProps extends EmailBaseProps {
    * (`requestLinkPath`, decision 0036).
    */
   url: string;
-  /** Why the reader gets the email: the request is assigned to them, or they're subscribed. */
-  role: RequestParticipantRole;
+  /**
+   * Why the reader gets the email: the request is assigned to them, they're
+   * subscribed, or they chose emails about new requests (`new`, decision 0064).
+   */
+  role: RequestUpdateRole;
   /** How to word the request's statuses for the reader. */
   audience: RequestAudience;
   /** What happened, in the order it happened. */
@@ -158,6 +177,12 @@ function requestLinkTag(href: string, colours: EmailColours) {
  * tab, at its card for them.
  */
 export const REQUEST_EMAILS_PATH = '/account/preferences#request-emails';
+
+/** Where a staff member turns off emails about new requests: their card on the Preferences page. */
+export const NEW_REQUEST_EMAILS_PATH = '/account/preferences#new-request-emails';
+
+/** Why someone gets an email about a request: their part in it, or their choice of new requests. */
+export type RequestUpdateRole = RequestParticipantRole | 'new';
 
 /**
  * The link to the account's setting, for the `<account>` tag of the footer.
@@ -302,10 +327,10 @@ function UpdateItem({
       </Section>
     );
   }
-  if (item.event === 'raised') {
+  if (item.event === 'raised' || item.event === 'new' || item.event === 'received') {
     return (
       <Section>
-        <EmailParagraph colours={colours}>{t.rich('raised', who)}</EmailParagraph>
+        <EmailParagraph colours={colours}>{t.rich(item.event, who)}</EmailParagraph>
         <WrittenText
           text={item.text}
           id={id}
@@ -374,7 +399,10 @@ export default function RequestUpdateEmail({
       brand={brand}
       reason={t.rich('reason', {
         role,
-        account: accountLinkTag(`${appUrl}${REQUEST_EMAILS_PATH}`, colours),
+        account: accountLinkTag(
+          `${appUrl}${role === 'new' ? NEW_REQUEST_EMAILS_PATH : REQUEST_EMAILS_PATH}`,
+          colours,
+        ),
       })}
     >
       <EmailHeading colours={colours}>{title}</EmailHeading>

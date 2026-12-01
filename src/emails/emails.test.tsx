@@ -511,6 +511,61 @@ describe('staff-made changes', () => {
     expectBasics(email, url);
   });
 
+  it('confirms a request to whoever raised it, with what they wrote', async () => {
+    const url = `${appUrl}/requests/142#request-description`;
+    const email = await requestUpdateEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'subscriber',
+      audience: 'contributor',
+      items: [
+        {
+          event: 'received',
+          by: 'Adiutor Tests',
+          text: { text: 'It prints **blank** pages.', format: 'markdown', mentions: {} },
+        },
+      ],
+    });
+
+    expect(email.subject).toBe('AD-142: The printer is broken');
+    expect(email.text).toContain('Adiutor Tests received your request.');
+    expect(email.text).toContain('when someone replies to it or changes its status');
+    expect(email.html).toContain('<strong>blank</strong>');
+    expectBasics(email, url);
+  });
+
+  it('tells a staff member who chose it of a new request, with its description and its own reason', async () => {
+    const url = `${appUrl}/requests/142#request-description`;
+    const email = await requestUpdateEmail('sam@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'new',
+      audience: 'staff',
+      items: [
+        {
+          event: 'new',
+          by: 'Casey Client',
+          text: { text: 'It prints **blank** pages.', format: 'markdown', mentions: {} },
+        },
+      ],
+    });
+
+    expect(email.subject).toBe('AD-142: The printer is broken');
+    expect(email.text).toContain('Casey Client raised a new request:');
+    expect(email.html).toContain('<strong>blank</strong>');
+    expect(email.html).toContain('Casey Client raised a new request.');
+    expect(email.text).toContain('you turned on emails about new requests');
+    expect(email.html).toContain(`${appUrl}/account/preferences#new-request-emails`);
+    expect(email.html).not.toContain(`${appUrl}/account/preferences#request-emails`);
+    expectBasics(email, url);
+  });
+
   it('shows the staff an internal note in full, marked as one', async () => {
     const url = `${appUrl}/requests/142`;
     const email = await requestUpdateEmail('jane@adiutor.test', {
@@ -1418,6 +1473,45 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
             by: 'Sam Support',
             text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
           },
+          {
+            event: 'new',
+            by: 'Sam Support',
+            text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
+          },
+          {
+            event: 'received',
+            by: 'Adiutor Tests',
+            text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
+          },
+        ],
+      });
+      return { email, url };
+    },
+    /**
+     * The email about a new request, to a staff member who chose it, with its own footer.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a new request, to the staff who chose it': async (locale, brand) => {
+      const url = `${appUrl}/requests/142`;
+      const email = await requestUpdateEmail('sam@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'AD-142',
+        title: 'Adiutor Tests',
+        companyName: 'Adiutor Tests',
+        url,
+        role: 'new',
+        audience: 'staff',
+        items: [
+          {
+            event: 'new',
+            by: 'Casey Client',
+            text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
+          },
         ],
       });
       return { email, url };
@@ -1562,7 +1656,11 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
  * about a request has the request's number and title, the same in every
  * language, so mail apps keep the emails about one request together.
  */
-const SUBJECTS_WITHOUT_WORDS: readonly string[] = ['news about a request', 'a solution to answer'];
+const SUBJECTS_WITHOUT_WORDS: readonly string[] = [
+  'news about a request',
+  'a solution to answer',
+  'a new request, to the staff who chose it',
+];
 
 describe('every template in every language', () => {
   /** Every template in every language, as `[locale, template]`. */

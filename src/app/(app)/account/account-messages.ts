@@ -43,6 +43,13 @@ export const TIME_ZONE_SECTION = 'time-zone';
 export const REQUEST_EMAILS_SECTION = 'request-emails';
 
 /**
+ * The anchor of the Preferences tab's card for emails about new requests,
+ * which those emails' footers link to (`NEW_REQUEST_EMAILS_PATH` in
+ * `src/emails/request-update.tsx`).
+ */
+export const NEW_REQUEST_EMAILS_SECTION = 'new-request-emails';
+
+/**
  * Where the email verification link comes back to: the Email card on the
  * Profile page, saying it worked (Better Auth adds `error=<code>` before the
  * anchor when it didn't).

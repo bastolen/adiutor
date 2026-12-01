@@ -87,9 +87,9 @@ These go to staff Admins only, in their own language. The text never names the s
 
 Emails about a request are the one kind written for people at the company as well as the staff. One email is sent per person and request, whatever happened: several pieces of news close together, from the same run of the background jobs, are one email, in the order they happened.
 
-| Email                                               | Sent to                                       | When                                                                                                         | Subject                         |
-| --------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| <!-- email: request-update --> News about a request | People on the request, as the next table says | Something happened to a request they are on, or they were put on one. Queued, so up to about 5 minutes late. | AD-3: Wrong address on invoices |
+| Email                                               | Sent to                                       | When                                                                                                                                                                                | Subject                         |
+| --------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| <!-- email: request-update --> News about a request | People on the request, as the next table says | Something happened to a request they are on, they were put on one, they raised one, or (for the staff who chose it) someone else raised one. Queued, so up to about 5 minutes late. | AD-3: Wrong address on invoices |
 
 The subject is always the request's number and title, the same for every email about the request, so mail apps keep them together.
 
@@ -104,13 +104,15 @@ The subject is always the request's number and title, the same for every email a
 | Mentioned        | Whoever a description or reply mentions, and the staff a note mentions, also when an edit adds the mention                   | "Avery Alpha mentioned you in a reply:"                                                    |
 | Subscribed       | Whoever someone else subscribed                                                                                              | "Morgan Manager subscribed you to this request."                                           |
 | Raised for you   | The person at the company a staff member raised a request for                                                                | "Morgan Manager raised this request for you:", with the description                        |
+| A new request    | The staff who chose emails about new requests, except whoever raised it                                                      | "Avery Alpha raised a new request:", with the description                                  |
+| Received         | Whoever raised the request at a company themselves                                                                           | "Adiutor received your request.", with what they wrote                                     |
 
-- **Who is on a request** means its assignees and its subscribers. Whoever does something is never told about their own change. A new request emails nobody but the person it was raised for and the people its description mentions. A changed title, type or priority emails nobody.
+- **Who is on a request** means its assignees and its subscribers. Whoever does something is never told about their own change. A new request is emailed to the person it was raised for, the people its description mentions, the staff who chose emails about new requests (on their account's Preferences page, off until they turn them on) and, as a confirmation, whoever raised it at a company. A changed title, type or priority emails nobody.
 - **Notes stay with the staff.** Nobody at a company is ever emailed about an internal note, or a mention in one. See [Internal notes](/staff/internal-notes/).
 - **Checked when sent.** The email is read when it goes out, not when the change was made. Someone who has since been unsubscribed, unassigned, deactivated or lost access to the request gets nothing, and news that is no longer true, such as a taken-back assignment, is left out.
 - **What it shows.** The request's number (as a link) and its company, or "Internal" for an internal request; who did what, by name or by their side, never an address; each reply in full, formatted as on the request's page (see [Supported Markdown](/reference/markdown/)); the names and sizes of attached files; and the status in the reader's own words, such as "Waiting for your reply" for someone at the company. Nothing meant for the staff, such as a priority, reaches a company.
 - **Replies to the email aren't read.** The email says so: open the request to answer.
-- **Turning them off.** The footer says why you get the email and links to your account, where **Emails about requests** turns them off. A subscriber is also told to open the request and choose **Unsubscribe**. See [Emails about a request](/using/following-a-request/#emails-about-a-request).
+- **Turning them off.** The footer says why you get the email and links to your account, where **Emails about requests** turns them off, and **Emails about new requests** turns off the ones about new requests (the footer of those links there). A subscriber is also told to open the request and choose **Unsubscribe**. See [Emails about a request](/using/following-a-request/#emails-about-a-request).
 
 ### The links in an email about a request
 

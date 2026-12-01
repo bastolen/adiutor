@@ -536,4 +536,111 @@ describe('what one person’s email may show', () => {
       null,
     );
   });
+
+  it('tells a staff member who chose new requests of one they aren’t on, and only that', async () => {
+    const company = await createCompany(db, { name: 'Adiutor Tests Client' });
+    const client = await memberActor(db, company.id, 'client');
+    await db.update(user).set({ name: 'Casey Client' }).where(eq(user.id, client.id));
+    const support = await staffActor(db, 'support');
+    await db.update(user).set({ newRequestEmails: true }).where(eq(user.id, support.id));
+    const raised = await storeRequest(company.id, { createdBy: client.id });
+    const reply = await storeEntry(raised.id, { authorSide: 'company', body: 'More detail.' });
+
+    const update = await readRequestUpdate(ctx, { requestId: raised.id, userId: support.id }, [
+      { jobId: 'job-1', event: 'new', entryId: null, byUserId: client.id },
+      // News for the people on the request isn't theirs.
+      { jobId: 'job-2', event: 'reply', entryId: reply.id, byUserId: null },
+    ]);
+
+    expect(update?.role).toBe('new');
+    expect(update?.items).toEqual([
+      {
+        event: 'new',
+        by: 'Casey Client',
+        text: expect.objectContaining({ text: 'It prints blank pages.' }) as unknown,
+      },
+    ]);
+    expect(update?.skipped).toEqual(['job-2']);
+
+    // Turned off since: nothing.
+    await db.update(user).set({ newRequestEmails: false }).where(eq(user.id, support.id));
+    expect(
+      await readRequestUpdate(ctx, { requestId: raised.id, userId: support.id }, [
+        { jobId: 'job-1', event: 'new', entryId: null, byUserId: client.id },
+      ]),
+    ).toBeNull();
+  });
+
+  it('still tells a staff member of a mention in a new request once they no longer choose new ones', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id, { createdBy: client.id });
+    await storeSubscribers(raised.id, [support.id]);
+    await db
+      .insert(requestMention)
+      .values({ requestId: raised.id, entryId: null, userId: support.id, side: 'staff' });
+    const news = [
+      { jobId: 'job-1', event: 'new' as const, entryId: null, byUserId: client.id },
+      { jobId: 'job-2', event: 'mentioned' as const, entryId: null, byUserId: client.id },
+    ];
+
+    // Chosen when it was raised, turned off before it's sent: the mention is told instead.
+    const update = await readRequestUpdate(ctx, { requestId: raised.id, userId: support.id }, news);
+    expect(update?.items.map(({ event }) => event)).toEqual(['mentioned']);
+    expect(update?.skipped).toEqual(['job-1']);
+
+    // Still chosen: the new request holds the description, so the mention isn't told again.
+    await db.update(user).set({ newRequestEmails: true }).where(eq(user.id, support.id));
+    const both = await readRequestUpdate(ctx, { requestId: raised.id, userId: support.id }, news);
+    expect(both?.items.map(({ event }) => event)).toEqual(['new']);
+  });
+
+  it('tells nobody it’s new whose role no longer works on requests, or who raised it', async () => {
+    const company = await createCompany(db);
+    const finance = await staffActor(db, 'finance');
+    const support = await staffActor(db, 'support');
+    await db.update(user).set({ newRequestEmails: true }).where(eq(user.id, finance.id));
+    await db.update(user).set({ newRequestEmails: true }).where(eq(user.id, support.id));
+    const raised = await storeRequest(company.id, { createdBy: support.id });
+
+    expect(
+      await readRequestUpdate(ctx, { requestId: raised.id, userId: finance.id }, [
+        { jobId: 'job-1', event: 'new', entryId: null, byUserId: support.id },
+      ]),
+    ).toBeNull();
+    expect(
+      await readRequestUpdate(ctx, { requestId: raised.id, userId: support.id }, [
+        { jobId: 'job-1', event: 'new', entryId: null, byUserId: support.id },
+      ]),
+    ).toBeNull();
+  });
+
+  it('confirms a request only to someone at the company who raised it themselves', async () => {
+    await createStaffSettings(db, 'Adiutor Tests Desk');
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const other = await memberActor(db, company.id, 'client');
+    const raised = await storeRequest(company.id, { createdBy: client.id });
+    const forOther = await storeRequest(company.id, { createdBy: other.id, createdOnBehalf: true });
+    await storeSubscribers(raised.id, [client.id]);
+    await storeSubscribers(forOther.id, [other.id]);
+
+    const update = await readRequestUpdate(ctx, { requestId: raised.id, userId: client.id }, [
+      { jobId: 'job-1', event: 'received', entryId: null, byUserId: null },
+    ]);
+    expect(update?.items).toEqual([
+      {
+        event: 'received',
+        by: 'Adiutor Tests Desk',
+        text: expect.objectContaining({ text: 'It prints blank pages.' }) as unknown,
+      },
+    ]);
+    // A request a staff member raised for them gets the email about that instead.
+    expect(
+      await readRequestUpdate(ctx, { requestId: forOther.id, userId: other.id }, [
+        { jobId: 'job-1', event: 'received', entryId: null, byUserId: null },
+      ]),
+    ).toBeNull();
+  });
 });
