@@ -533,35 +533,60 @@ describe('links', () => {
     expect(editor.getText()).toBe(`See ${written} first.`);
   });
 
-  it('keeps an address linkify reads as an email address as text, typed or pasted', () => {
-    // Linkify takes this for an email address, since `www.intranet` isn't a domain it knows, and
-    // gives it a `mailto:` address: no link here.
+  it('links an address on any domain as it’s typed or pasted, as the server does', () => {
+    // Linkify, which found addresses before, knew only public domains and took this one for an
+    // email address; the server links it.
     const written = 'www.intranet/@adiutor.dev';
     const typed = editorWith();
-    const pasted = editorWith('Read the docs first.');
-    pasted.commands.setTextSelection({ from: 6, to: 14 });
+    const pasted = editorWith();
+    const over = editorWith('Read the docs first.');
+    over.commands.setTextSelection({ from: 6, to: 14 });
 
-    insertAsTyped(typed, `See ${written} now.`);
+    insertAsTyped(typed, `See ${written} and www.adiutor.test/a now.`);
     pasteIn(pasted, {
       'text/plain': `See ${written} now.`,
       'text/html': `<p>See ${written} now.</p>`,
     });
+    pasteIn(over, { 'text/plain': written });
 
-    expect(typed.getText()).toBe(`See ${written} now.`);
-    expect(writeMarkdown(pasted)).toBe(`Read See ${written} now. first.`);
-    [typed, pasted].forEach((editor) => {
-      expect(editor.view.dom.querySelector('a')).toBeNull();
-    });
+    expect(linkedAddresses(typed)).toEqual([
+      'http://www.intranet/@adiutor.dev',
+      'http://www.adiutor.test/a',
+    ]);
+    expect(linkedAddresses(pasted)).toEqual(['http://www.intranet/@adiutor.dev']);
+    expect(writeMarkdown(over)).toBe('Read [the docs](http://www.intranet/@adiutor.dev) first.');
   });
 
-  it('never links a selection to an address linkify reads as an email address', () => {
-    const editor = editorWith('Read the docs first.');
-    editor.commands.setTextSelection({ from: 6, to: 14 });
+  it('ends a typed address before a > or an &, as the server reads what’s saved', () => {
+    const editor = editorWith();
 
-    pasteIn(editor, { 'text/plain': 'www.intranet/@adiutor.dev' });
+    insertAsTyped(editor, 'See <https://adiutor.dev/docs> and www.intranet& now.');
 
-    expect(editor.view.dom.querySelector('a')).toBeNull();
-    expect(writeMarkdown(editor)).not.toContain('mailto:');
+    expect(linkedAddresses(editor)).toEqual(['https://adiutor.dev/docs', 'http://www.intranet/']);
+  });
+
+  it('ends a pasted address at a line break or a mention after it', () => {
+    const editor = editorWith();
+
+    pasteIn(editor, {
+      'text/plain': 'See https://adiutor.dev/docs Thanks, Pat',
+      'text/html': '<p>See https://adiutor.dev/docs<br>Thanks, Pat</p>',
+    });
+
+    expect(linkedAddresses(editor)).toEqual(['https://adiutor.dev/docs']);
+    expect(editor.getText()).toContain('Thanks, Pat');
+  });
+
+  it('links nothing typed or pasted that the server doesn’t link', () => {
+    const typed = editorWith();
+    const over = editorWith('Read the docs first.');
+    over.commands.setTextSelection({ from: 6, to: 14 });
+
+    insertAsTyped(typed, 'See wwww.adiutor.dev, xhttps://adiutor.dev and HTTPS://adiutor.dev now.');
+    pasteIn(over, { 'text/plain': 'www.sam@adiutor.dev' });
+
+    expect(typed.view.dom.querySelector('a')).toBeNull();
+    expect(over.view.dom.querySelector('a')).toBeNull();
   });
 
   it('sets a link only to a whole address, though a typed www. address links', () => {

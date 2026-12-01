@@ -31,9 +31,13 @@ import { Markdown } from '@tiptap/markdown';
 import { type MarkType, Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import {
+  combineTransactionSteps,
   decodeHtmlEntities,
   type Editor,
   Extension,
+  findChildrenInRange,
+  getChangedRanges,
+  markPasteRule,
   type Extensions,
   type KeyboardShortcutCommand,
   Node,
@@ -55,7 +59,12 @@ import {
 } from '@/lib/requests';
 
 import { writtenLinkClasses } from '../external-link';
-import { bracketDepth, serverAddress, withAddressMarksHidden } from './editor-address-ends';
+import {
+  bracketDepth,
+  serverAddress,
+  serverAddresses,
+  withAddressMarksHidden,
+} from './editor-address-ends';
 import editorCodeBlock from './editor-code-block';
 import { withLineStartsEscaped } from './editor-line-starts';
 import {
@@ -247,11 +256,9 @@ interface WrittenLinkOptions extends LinkOptions {
  * An editor plugin that keeps every link in the text to a whole `http` or
  * `https` address ({@link linkTarget}): after each change, a link to any
  * other address is taken out again, in the same step, so it's never shown or
- * written. Tiptap's autolinker and paste rules check an address as it was
- * written but store the address linkify gives it, which for some addresses
- * with an `@` on a domain linkify doesn't know (`www.intranet/@adiutor.dev`)
- * is an email address, `mailto:`: the address stays text. Every other way
- * in checks the address itself; this holds if one ever doesn't.
+ * written. Every way in checks the address itself (Markdown read, HTML
+ * pasted, a link set, an address typed or pasted, found by the server's
+ * rules); this holds if one ever doesn't.
  *
  * Only the address is checked here, not whether the text's readers may
  * follow it (a page for the staff): a link that's already written stays
@@ -294,14 +301,138 @@ function wholeLinksOnly(link: MarkType): Plugin {
   });
 }
 
+/** Whitespace, which ends a word as it's typed. */
+const TYPED_WHITESPACE = /\s/;
+
+/**
+ * An editor plugin that links an address as it's typed, by the server's
+ * rules ({@link serverAddresses}), in place of Tiptap's autolinker, which
+ * finds addresses with linkify: that knows only public top-level domains, so
+ * `www.intranet` or `www.adiutor.test` wasn't linked until the text was sent,
+ * and took `www.intranet/@adiutor.dev` for an email address. Like Tiptap's,
+ * it acts when the typed text ends in whitespace (or a paragraph is split),
+ * and looks only at the last word before it, never inside code or a link.
+ *
+ * @param link - The link's mark.
+ * @param mayLinkAsWritten - Whether an address written out may link here (`shouldAutoLink`).
+ * @returns The plugin.
+ */
+function typedAddresses(link: MarkType, mayLinkAsWritten: (written: string) => boolean): Plugin {
+  return new Plugin({
+    key: new PluginKey('typedAddresses'),
+    /**
+     * Links the addresses in the word just typed.
+     *
+     * @param transactions - The changes just made.
+     * @param before - The editor's state before them.
+     * @param state - Its state after them.
+     * @returns The step that links them, or nothing when there are none.
+     */
+    appendTransaction: (transactions, before, state) => {
+      const changed = transactions.some((transaction) => transaction.docChanged);
+      const prevented = transactions.some((transaction) => transaction.getMeta('preventAutolink'));
+      if (!changed || prevented || before.doc.eq(state.doc)) {
+        return null;
+      }
+      const { tr } = state;
+      const transform = combineTransactionSteps(before.doc, [...transactions]);
+      getChangedRanges(transform).forEach(({ newRange }) => {
+        const blocks = findChildrenInRange(state.doc, newRange, (node) => node.isTextblock);
+        const block = blocks[0];
+        if (block === undefined) {
+          return;
+        }
+        let typed: string;
+        if (blocks.length > 1) {
+          typed = state.doc.textBetween(block.pos, block.pos + block.node.nodeSize, undefined, ' ');
+        } else {
+          const end = state.doc.textBetween(newRange.from, newRange.to, ' ', ' ');
+          if (!TYPED_WHITESPACE.test(end.slice(-1))) {
+            return;
+          }
+          typed = state.doc.textBetween(block.pos, newRange.to, undefined, ' ');
+        }
+        const words = typed.split(TYPED_WHITESPACE).filter(Boolean);
+        const word = words.at(-1);
+        if (word === undefined) {
+          return;
+        }
+        // Where the word starts in the document: after the block's opening, as Tiptap counts it.
+        const offset = block.pos + typed.lastIndexOf(word) + 1;
+        serverAddresses(word, autolinksAfter)
+          .filter((address) => mayLinkAsWritten(address.text))
+          .forEach((address) => {
+            const from = offset + address.start;
+            const to = from + address.end;
+            const taken =
+              state.doc.rangeHasMark(from, to, link) ||
+              (state.schema.marks.code !== undefined &&
+                state.doc.rangeHasMark(from, to, state.schema.marks.code));
+            if (!taken) {
+              tr.addMark(from, to, link.create({ href: address.href }));
+            }
+          });
+      });
+      return tr.docChanged ? tr.setMeta('preventAutolink', true) : null;
+    },
+  });
+}
+
+/**
+ * An editor plugin that links the selection to an address pasted over it,
+ * when what's pasted is one whole address the server links (in place of
+ * Tiptap's, which found it with linkify).
+ *
+ * @param editor - The editor.
+ * @param link - The link's mark.
+ * @param mayLinkAsWritten - Whether an address written out may link here (`shouldAutoLink`).
+ * @returns The plugin.
+ */
+function addressPastedOverSelection(
+  editor: Editor,
+  link: MarkType,
+  mayLinkAsWritten: (written: string) => boolean,
+): Plugin {
+  return new Plugin({
+    key: new PluginKey('addressPastedOverSelection'),
+    props: {
+      /**
+       * Links the selection when an address is pasted over it.
+       *
+       * @param view - The editor's view.
+       * @param _event - The paste.
+       * @param slice - What's pasted.
+       * @returns Whether it was taken.
+       */
+      handlePaste: (view, _event, slice) => {
+        if (view.state.selection.empty) {
+          return false;
+        }
+        let pasted = '';
+        slice.content.forEach((node) => {
+          pasted += node.textContent;
+        });
+        const [address, ...more] = serverAddresses(pasted, autolinksAfter);
+        const whole =
+          address !== undefined &&
+          more.length === 0 &&
+          address.start === 0 &&
+          address.end === pasted.length &&
+          mayLinkAsWritten(address.text);
+        return whole && editor.commands.setMark(link, { href: address.href });
+      },
+    },
+  });
+}
+
 /**
  * A link. When Markdown is read or HTML is pasted, and when a link is set,
  * an address that may not be a link here (`mayLink`: one that isn't a whole
  * `http` or `https` address, and in a text the company reads one of the
  * staff's pages) gives no link, only its text: what the server does too.
  * An address written out, typed, pasted or read from Markdown, links by
- * itself by the rule the editor gives as `shouldAutoLink` (and
- * `isAllowedUri`, which Tiptap asks of a typed address too).
+ * itself by the rule the editor gives as `shouldAutoLink`, found by the
+ * server's rules ({@link typedAddresses}, the link's paste rule).
  * The marker of a mention is the exception: a link whose text starts with
  * "@" and whose address is someone's key becomes the mention of them
  * ({@link WrittenMention}).
@@ -372,7 +503,52 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
    * @returns The plugins.
    */
   addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), wholeLinksOnly(this.type)];
+    const { shouldAutoLink } = this.options;
+    return [
+      ...(this.parent?.() ?? []),
+      typedAddresses(this.type, shouldAutoLink),
+      addressPastedOverSelection(this.editor, this.type, shouldAutoLink),
+      wholeLinksOnly(this.type),
+    ];
+  },
+  /**
+   * The link's paste rules: the addresses in pasted text, found by the
+   * server's rules ({@link serverAddresses}) rather than linkify, linked
+   * where they may be.
+   *
+   * @returns The rule.
+   */
+  addPasteRules() {
+    const { shouldAutoLink } = this.options;
+    return [
+      markPasteRule({
+        /**
+         * Finds the addresses in a pasted text.
+         *
+         * @param text - The text.
+         * @returns Where each is, with its address.
+         */
+        find: (text) =>
+          serverAddresses(text, autolinksAfter)
+            .filter((address) => shouldAutoLink(address.text))
+            .map((address) => ({
+              index: address.start,
+              text: text.slice(address.start, address.start + address.end),
+              data: { href: address.href },
+            })),
+        type: this.type,
+        /**
+         * The link's attributes for one address found.
+         *
+         * @param match - The address found.
+         * @returns Its address.
+         */
+        getAttributes: (match) => {
+          const href: unknown = match.data?.href;
+          return { href: typeof href === 'string' ? href : '' };
+        },
+      }),
+    ];
   },
   /**
    * Which elements of pasted HTML are links: an `<a>` whose address may be
@@ -1447,16 +1623,18 @@ export function editorExtensions(
     WrittenLink.configure({
       // A link in a text being written isn't followed; it's edited.
       openOnClick: false,
-      autolink: true,
+      // Addresses typed or pasted are linked by the server's rules (`typedAddresses`,
+      // `addressPastedOverSelection` and the link's paste rule), not linkify's.
+      autolink: false,
+      linkOnPaste: false,
       // A typed or pasted `www.` address links to `http://` and the address, as GFM gives it.
       defaultProtocol: 'http',
       // A link read from Markdown or pasted HTML: only a whole address, as the server takes it.
       mayLink,
-      // An address typed or pasted, and one typed or pasted over a selection, links by itself where
-      // the server links it. Tiptap asks this rule of the address as it was written (`www.` and
-      // all), before it adds the scheme; every address the editor links to is whole (the scheme
-      // added, or the link dialog's).
-      isAllowedUri: mayLinkAsWritten,
+      // An address typed or pasted, and one pasted over a selection, links by itself where the
+      // server links it (`typedAddresses`, `addressPastedOverSelection`, the paste rule). Tiptap
+      // asks `isAllowedUri` only of a link's whole address, where `mayLink` decides.
+      isAllowedUri: mayLink,
       shouldAutoLink: mayLinkAsWritten,
       HTMLAttributes: { class: writtenLinkClasses, rel: 'noopener noreferrer nofollow' },
     }),
