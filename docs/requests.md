@@ -997,7 +997,8 @@ Conversation card's heading (`activity-view.tsx`):
 
 - **Show** has a checkbox for each group the reader is offered, under "Everything", which is where
   it starts: Replies, Internal notes (only the staff are offered it), Status changes, and Other
-  changes (who it's assigned to, its title, type and priority). Any mix works, and unticking the
+  changes (who it's assigned to, its title, type and priority, and a deadline that was missed:
+  see [SLAs](slas.md#missed-deadlines)). Any mix works, and unticking the
   last group shows everything again. For the staff, Replies includes the internal notes: while
   it's ticked, Internal notes is ticked along with it ("Included in Replies", `aria-disabled` but
   focusable) and pressing it changes nothing; unticking Replies leaves the notes alone. Ticking a

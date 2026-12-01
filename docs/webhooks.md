@@ -212,7 +212,10 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
   - `assignee`: `change` (`assigned` or `unassigned`) and `person`, the staff member's name (`null`
     once their account is gone);
   - `details`: `field` (`title`, `type` or `priority`), `from` and `to` (a type as its key and
-    name).
+    name);
+  - `deadline`: one of the request's SLA deadlines was missed (decision 0061), with `deadline`
+    (`response` or `resolution`) and no `by`: nobody did it. A webhook gets it only once it
+    chooses it, so the webhooks from before it don't.
 - **A test** is `{ "type": "webhook.test", "timestamp": "…", "data": { "webhook": { "name": "…" } } }`.
 
 ### Chat

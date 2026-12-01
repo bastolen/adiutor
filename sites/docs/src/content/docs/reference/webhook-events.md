@@ -19,14 +19,15 @@ A webhook hears of a change when it's on, it chose the change's event, and it co
 
 Each event is a choice of its own in the webhook's **Send** list:
 
-| Event      | Label in Settings        | Told when                                                                                                                                                                 |
-| ---------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `raised`   | Requests raised          | A request is raised, also one the staff raise for someone at the company. Carries the description.                                                                        |
-| `reply`    | Replies                  | Someone replies, from either side. A reply sent as the solution, and the reason someone gives when they deny a solution, are replies too.                                 |
-| `note`     | Internal notes           | The staff add an internal note.                                                                                                                                           |
-| `status`   | Status changes           | A status changes, whoever changed it: the staff, a company Admin or Client, an approval or denial, or a company reply that moves the request from waiting to In progress. |
-| `assignee` | Assignees                | A staff member is assigned to a request, or removed from it, also when someone is taken off all their requests at once.                                                   |
-| `details`  | Title, type and priority | Someone changes a request's title, type or priority. Each field changed is an event.                                                                                      |
+| Event      | Label in Settings        | Told when                                                                                                                                                                                                                        |
+| ---------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `raised`   | Requests raised          | A request is raised, also one the staff raise for someone at the company. Carries the description.                                                                                                                               |
+| `reply`    | Replies                  | Someone replies, from either side. A reply sent as the solution, and the reason someone gives when they deny a solution, are replies too.                                                                                        |
+| `note`     | Internal notes           | The staff add an internal note.                                                                                                                                                                                                  |
+| `status`   | Status changes           | A status changes, whoever changed it: the staff, a company Admin or Client, an approval or denial, or a company reply that moves the request from waiting to In progress.                                                        |
+| `assignee` | Assignees                | A staff member is assigned to a request, or removed from it, also when someone is taken off all their requests at once.                                                                                                          |
+| `details`  | Title, type and priority | Someone changes a request's title, type or priority. Each field changed is an event.                                                                                                                                             |
+| `deadline` | Missed deadlines         | One of a request's SLA deadlines is missed: its response or its resolution, each once, whether its time ran out or a late reply or close missed it. Nobody did it, so it has no `by`. A webhook gets it only once it chooses it. |
 
 Edits to a description or a reply, subscribers, and files don't send an event.
 
@@ -121,12 +122,12 @@ The status values match the names in [Statuses](/reference/statuses/):
 
 `data.events` lists what happened, in the order of the request's history. Every event has these fields:
 
-| Field  | Value                                                                                               |
-| ------ | --------------------------------------------------------------------------------------------------- |
-| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee` or `details`. |
-| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                    |
-| `at`   | When it happened, as an ISO 8601 time in UTC.                                                       |
-| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`.                     |
+| Field  | Value                                                                                                                       |
+| ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details` or `deadline`.             |
+| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                            |
+| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                               |
+| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it. |
 
 Then, by kind:
 
@@ -136,6 +137,7 @@ Then, by kind:
 | `status`                  | `from` and `to`, both status values.                                                                                                                 |
 | `assignee`                | `change`, `assigned` or `unassigned`, and `person`, the staff member's name, or `null` once their account is gone.                                   |
 | `details`                 | `field`, `title`, `type` or `priority`, and `from` and `to`: titles as text, priorities as values, types as objects with `key` and `name`.           |
+| `deadline`                | `deadline`, `response` or `resolution`: which deadline was missed. `at` is when it was noted, at most a few minutes after it passed.                 |
 
 A solution is a `reply` followed by a `status` event to `proposed`. The other kinds look like this:
 
@@ -147,6 +149,15 @@ A solution is a `reply` followed by a `status` event to `proposed`. The other ki
   "by": { "name": "Alex Admin", "side": "staff" },
   "change": "assigned",
   "person": "Morgan Manager"
+}
+```
+
+```json
+{
+  "type": "deadline",
+  "id": "019a0000-0000-7000-8000-0000000000e5",
+  "at": "2026-11-30T13:15:00.000Z",
+  "deadline": "response"
 }
 ```
 
@@ -205,6 +216,7 @@ The sentences, by event:
 | Status                   | "Morgan Manager proposed a solution.", "... approved the solution.", "... didn’t approve the solution.", "... marked this request as done.", "... cancelled this request.", "... reopened this request.", or "Morgan Manager changed the status from In progress to Waiting for the company." |
 | Assignee                 | "Alex Admin assigned Morgan Manager to this request." or "... removed Morgan Manager from this request." Once the staff member's account is gone: "... assigned a staff member to this request." or "... removed a staff member from this request."                                           |
 | Title, type and priority | "Alex Admin changed the title from “Old” to “New”.", "... changed the type from Support to Bug.", "... changed the priority from Normal to High."                                                                                                                                             |
+| Missed deadlines         | "This request missed its response deadline." or "This request missed its resolution deadline."                                                                                                                                                                                                |
 
 ## Headers
 
