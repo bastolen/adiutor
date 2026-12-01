@@ -106,6 +106,7 @@
     "slas": {
       "nameTaken": "Another SLA already has that name. Choose another one.",
       "archived": "This SLA is archived, so its times stay as they are. Restore it to change them.",
+      "archivedChoice": "That SLA is archived, so it can’t be given to a company any more. Choose another one.",
       "time": "Check the {time, select, response {response time} other {resolution time}} for {type}: use whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute in all, or leave both empty.",
       "closedDayTaken": "That day is a closed day already."
     },

@@ -43,6 +43,7 @@
       "company_updated": "Changed company details",
       "company_deactivated": "Deactivated a company",
       "company_reactivated": "Reactivated a company",
+      "company_sla_changed": "Changed a company’s SLA",
       "staff_renamed": "Changed the name shown to users",
       "brand_colours_changed": "Changed the brand colours",
       "brand_logo_changed": "Changed the logo",

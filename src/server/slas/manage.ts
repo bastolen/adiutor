@@ -8,7 +8,7 @@
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
-import { requestType, sla, slaTarget } from '@/db/schema';
+import { companySla, requestType, sla, slaTarget } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { SLA_TIMES_MAX_TYPES } from '@/lib/input-rules';
 import { SLA_MAX_HOURS, type SlaCounting } from '@/lib/slas';
@@ -42,6 +42,8 @@ export interface SlaView {
   archived: boolean;
   /** What it promises, per request type that has a time; a type without one isn't listed. */
   targets: SlaTarget[];
+  /** How many companies have it. */
+  companies: number;
 }
 
 /**
@@ -89,9 +91,9 @@ interface TimesChange {
 }
 
 /**
- * Lists every SLA with its times: the ones that can be given first, each
- * group by name. SLAs are a short list, so all their times come along, for
- * their dialogs.
+ * Lists every SLA with its times and how many companies have it: the ones
+ * that can be given first, each group by name. SLAs are a short list, so all
+ * their times come along, for their dialogs.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -100,7 +102,7 @@ interface TimesChange {
  */
 export async function listSlas(ctx: ServiceContext, actor: Actor): Promise<SlaView[]> {
   assertReadsSlaSettings(actor);
-  const [rows, targets] = await Promise.all([
+  const [rows, targets, given] = await Promise.all([
     ctx.db
       .select({ id: sla.id, name: sla.name, archivedAt: sla.archivedAt })
       .from(sla)
@@ -114,7 +116,12 @@ export async function listSlas(ctx: ServiceContext, actor: Actor): Promise<SlaVi
         resolutionMinutes: slaTarget.resolutionMinutes,
       })
       .from(slaTarget),
+    ctx.db
+      .select({ slaId: companySla.slaId, companies: sql<number>`count(*)::int` })
+      .from(companySla)
+      .groupBy(companySla.slaId),
   ]);
+  const companiesOf = new Map(given.map(({ slaId, companies }) => [slaId, companies]));
   return rows.map(({ id, name, archivedAt }) => ({
     id,
     name,
@@ -127,6 +134,7 @@ export async function listSlas(ctx: ServiceContext, actor: Actor): Promise<SlaVi
         responseMinutes,
         resolutionMinutes,
       })),
+    companies: companiesOf.get(id) ?? 0,
   }));
 }
 

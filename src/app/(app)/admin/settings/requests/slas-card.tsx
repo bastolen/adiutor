@@ -1,7 +1,7 @@
 /**
  * @file The card for SLAs on the Requests tab of Settings: each SLA, the
  * ones that can be given first, with how many request types it has times
- * for, and Edit and Archive or Restore; and the button to add one. Its text
+ * for and how many companies have it, and Edit and Archive or Restore; and the button to add one. Its text
  * comes from `admin.settings.requests.slas` (the dialog's through
  * `ClientMessages`).
  */
@@ -61,6 +61,9 @@ export default function SlasCard({ slas, types }: SlasCardProps) {
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {t('summary', { count: sla.targets.length })}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('usedBy', { count: sla.companies })}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

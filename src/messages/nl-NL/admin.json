@@ -376,6 +376,7 @@
           "listLabel": "SLA’s",
           "archived": "Gearchiveerd",
           "summary": "{count, plural, =0 {Nog geen tijden} one {Tijden voor # verzoektype} other {Tijden voor # verzoektypen}}",
+          "usedBy": "{count, plural, =0 {Aan geen enkel bedrijf gegeven} one {Gegeven aan # bedrijf} other {Gegeven aan # bedrijven}}",
           "emptyTitle": "Nog geen SLA’s",
           "emptyDescription": "Voeg er een toe om de reactie- en oplostijden vast te leggen die je bedrijven belooft.",
           "add": "SLA toevoegen",
