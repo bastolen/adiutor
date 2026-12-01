@@ -30,6 +30,7 @@ import { Markdown } from '@tiptap/markdown';
 import { type MarkType, Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import {
+  decodeHtmlEntities,
   type Editor,
   Extension,
   type Extensions,
@@ -63,6 +64,7 @@ import {
 } from './editor-link-addresses';
 import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
+import { asNumericReferences, referenceAt, withReferencesRead } from './editor-references';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
 
@@ -192,14 +194,16 @@ interface InlineToken {
 }
 
 /**
- * The text of a link as it reads, without the formatting inside it.
+ * The text of a link as it reads, without the formatting inside it, its
+ * character references read as Tiptap reads a text's words (which the
+ * reader hands it as numbers: `characterReference`).
  *
  * @param tokens - The link's parts.
  * @returns Their text.
  */
 function plainText(tokens: readonly InlineToken[]): string {
   return tokens
-    .map((token) => (token.tokens ? plainText(token.tokens) : (token.text ?? '')))
+    .map((token) => (token.tokens ? plainText(token.tokens) : decodeHtmlEntities(token.text ?? '')))
     .join('');
 }
 
@@ -378,8 +382,9 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
    * written `[text](address)` is read as the server reads it ({@link
    * addressAsRead}): what's checked and kept is the address the server links
    * to. One written out, also between angle brackets, keeps its references as
-   * written, on the server too. A mention's marker is matched as it was
-   * written, as the server matches it, so a key behind a reference is none.
+   * written, on the server too, in its address and in its words. A mention's
+   * marker is matched as it was written, as the server matches it
+   * ({@link markerKey}), so an `@` or a key behind a reference is none.
    *
    * @param token - The parser's link.
    * @param helpers - The Markdown reader's helpers.
@@ -388,14 +393,18 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
   parseMarkdown(token, helpers) {
     const raw = typeof token.raw === 'string' ? token.raw : '';
     const writtenOut = raw === token.text;
+    const asWritten = writtenOut || raw.startsWith('<');
     const href = typeof token.href === 'string' ? token.href : '';
-    const address = writtenOut || raw.startsWith('<') ? href : addressAsRead(raw, href);
+    const address = asWritten ? href : addressAsRead(raw, href);
     const key = markerKey(raw, writtenMentionKey);
     const label = plainText(token.tokens ?? []);
     if (key !== null && label.startsWith('@')) {
       return { type: 'writtenMention', attrs: { key, name: label.slice(1) } };
     }
-    const text = helpers.parseInline(token.tokens ?? []);
+    // Tiptap would read `&amp;` in an address written out as `&`; the server shows it as written.
+    const text = asWritten
+      ? [{ type: 'text', text: typeof token.text === 'string' ? token.text : '' }]
+      : helpers.parseInline(token.tokens ?? []);
     const links = writtenOut ? this.options.shouldAutoLink(raw) : this.options.mayLink(address);
     return links ? helpers.applyMark('link', text, { href: address }) : text;
   },
@@ -660,23 +669,24 @@ function addressWord(src: string): string {
 }
 
 /**
- * Where a run of text is cut so that an address after it can be read (the
+ * Where a run of text is cut so that what comes after it can be read (the
  * first group): before the next `www.`, which marked's own text reads past in
- * capitals, and before a `:` or an `@`, which it also reads past unless an
- * address with a scheme or an email address starts there. The search ends
- * at the first of these, or at a character that always ends marked's text
- * (a mark of formatting, an escape, a link, code or a line break), so it
- * never looks further than the run goes.
+ * capitals; before a `:` or an `@`, which it also reads past unless an
+ * address with a scheme or an email address starts there; and before an `&`,
+ * which may start a character reference. The search ends at the first of
+ * these, or at a character that always ends marked's text (a mark of
+ * formatting, an escape, a link, code or a line break), so it never looks
+ * further than the run goes.
  */
-const NEXT_RUN_CUT = /([wW][wW][wW]\.|[:@])|[\\<![`*~_\n]/;
+const NEXT_RUN_CUT = /([wW][wW][wW]\.|[:@&])|[\\<![`*~_\n]/;
 
 /**
  * Where marked could next read something of its own after an address that
  * may not start where it's written: the start of another address, a space,
- * or a character it reads itself (a mark of formatting, an escape, a link or
- * code).
+ * a character reference, or a character it reads itself (a mark of
+ * formatting, an escape, a link or code).
  */
-const NEXT_READ_POINT = /[wW][wW][wW]\.|[hH][tT][tT][pP][sS]?:\/\/|[\s\\<![`*~_]/;
+const NEXT_READ_POINT = /[wW][wW][wW]\.|[hH][tT][tT][pP][sS]?:\/\/|[\s\\<![`*~_&]/;
 
 /** The marks of emphasis and strikethrough, which marked reads by the character before them. */
 const EMPHASIS_MARKS: ReadonlySet<string> = new Set(['*', '_', '~']);
@@ -784,7 +794,9 @@ function setUpReader(editor: Editor) {
           if (this.lexer.state.inLink || start === null || !reader) {
             return undefined;
           }
-          if (autolinksAfter(tokens.at(-1)?.raw ?? '', src)) {
+          // What's before, as it reads: a reference before it is the character it stands for.
+          const before = tokens.at(-1);
+          if (autolinksAfter((before?.type === 'text' ? before.text : before?.raw) ?? '', src)) {
             if (!CAPITAL_WWW_ADDRESS.test(src)) {
               const link = reader.url(src);
               if (link !== undefined) {
@@ -808,6 +820,32 @@ function setUpReader(editor: Editor) {
           }
           const text = refusedAddressText(src, start[0]);
           return { type: 'text', raw: text, text };
+        },
+      },
+      {
+        name: 'characterReference',
+        level: 'inline',
+        /**
+         * Reads a character reference in a text's words as the server does
+         * ({@link referenceAt}): `&eacute;` is "é" and `&#128;` "�", where
+         * Tiptap would keep the first as written (and write it back as
+         * `&amp;eacute;`) and read the second as "€". The character is handed
+         * over as numeric references ({@link asNumericReferences}), which
+         * Tiptap's own reading of the words then turns into exactly it. The
+         * run of text before it is cut at the `&` ({@link NEXT_RUN_CUT}).
+         *
+         * @param src - The text from here on.
+         * @returns The reference's character, or nothing where no reference starts.
+         */
+        tokenizer(src) {
+          const reference = referenceAt(src);
+          return reference === null
+            ? undefined
+            : {
+                type: 'text',
+                raw: reference.written,
+                text: asNumericReferences(reference.character),
+              };
         },
       },
     ],
@@ -945,13 +983,14 @@ const WrittenImage = Node.create<
   markdownTokenName: 'image',
   /**
    * Reads an image from Markdown, its address read as the server reads it
-   * ({@link addressAsRead}) to tell whether it's a staff page.
+   * ({@link addressAsRead}) to tell whether it's a staff page, and its
+   * description with its character references read, as the server shows it.
    *
    * @param token - The parser's image.
    * @returns The node; for an image of a staff page, its description as text (nothing without one).
    */
   parseMarkdown(token) {
-    const description = token.text ?? '';
+    const description = withReferencesRead(token.text ?? '');
     const href = typeof token.href === 'string' ? token.href : '';
     if (this.options.toStaffPage(addressAsRead(token.raw ?? '', href))) {
       return description ? { type: 'text', text: description } : [];

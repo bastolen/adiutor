@@ -208,9 +208,10 @@ export function referencedCharacter(code: number): string {
 /**
  * The last character of a text as it's read, one UTF-16 unit: a numeric
  * character reference at its end counts as the character it stands for
- * ({@link referencedCharacter}). A named one (`&eacute;`) still counts as its
- * `;`: the editor doesn't read named references yet. Only the text's end is
- * looked at, so a long text costs no more than a short one.
+ * ({@link referencedCharacter}). The editor hands over the text as it reads,
+ * with a named one (`&eacute;`) already turned into a number, so a named one
+ * written out here counts as its `;`. Only the text's end is looked at, so a
+ * long text costs no more than a short one.
  *
  * @param text - The text as it was written.
  * @returns Its last character, or an empty string for an empty text.

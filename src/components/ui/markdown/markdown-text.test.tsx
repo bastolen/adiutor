@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
+import REFERENCE_CASES from '../../../../tests/ui/references';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import MarkdownText from './markdown-text';
 
@@ -277,6 +278,10 @@ describe('MarkdownText: links', () => {
       });
     },
   );
+
+  it.each(REFERENCE_CASES)('shows a text with %s as the editor reads it', (_what, text, shown) => {
+    expect(show(text).textContent).toContain(shown);
+  });
 
   it.each(UNLINKED_CASES)('links nothing for %s', (_what, text) => {
     const container = show(text);

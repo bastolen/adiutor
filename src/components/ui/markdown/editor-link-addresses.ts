@@ -12,52 +12,14 @@
  * as another (`&#x40;`, an unbalanced `)`, a space). Loaded only with the
  * editor (`MarkdownField`'s `import()`).
  */
-import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeString } from 'micromark-util-decode-string';
 import { normalizeUri } from 'micromark-util-sanitize-uri';
 
-import { referencedCharacter } from '@/lib/requests';
-
 import { sharedMarked } from './editor-marked';
-
-/**
- * A character reference, as micromark finds one: a number (in decimal or
- * hexadecimal, `&#64;`, `&#x40;`) or a name of letters and digits (`&amp;`).
- */
-const CHARACTER_REFERENCE = /&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
+import { withReferencesRead } from './editor-references';
 
 /** Marked's own rule for a link or an image written `[text](address "title")`. */
 const LINK_WITH_ADDRESS = sharedMarked.Lexer.rules.inline.normal.link;
-
-/**
- * The character one reference stands for, or the reference as it was
- * written when it stands for none.
- *
- * @param written - The whole reference, `&` to `;`.
- * @param body - What's between them.
- * @returns The character, or the reference as written.
- */
-function referenced(written: string, body: string): string {
-  if (!body.startsWith('#')) {
-    return decodeNamedCharacterReference(body) || written;
-  }
-  const hexadecimal = body.charAt(1) === 'x' || body.charAt(1) === 'X';
-  return referencedCharacter(
-    Number.parseInt(body.slice(hexadecimal ? 2 : 1), hexadecimal ? 16 : 10),
-  );
-}
-
-/**
- * An address with its character references read as the server reads them
- * (micromark's rule, numbers and names alike), for an address whose backslash
- * escapes marked has read already: that of a link defined below the text.
- *
- * @param address - The address as marked gives it.
- * @returns The address the server links to.
- */
-export function withReferencesRead(address: string): string {
-  return address.replace(CHARACTER_REFERENCE, referenced);
-}
 
 /**
  * The address of a link or an image written `[text](address)`, exactly as it
@@ -143,8 +105,9 @@ export function startsAsKeptLink(written: string): boolean {
 
 /**
  * The key of a mention's marker, matched as the server matches one: only
- * written `[@Name](mention:key)`, with nothing more around the address (no
- * angle brackets, title or reference), as it's stored.
+ * written `[@Name](mention:key)`, with the `@` as it is (not a reference or
+ * escaped) and nothing more around the address (no angle brackets, title or
+ * reference), as it's stored.
  *
  * @param raw - The link's Markdown, as marked hands it over.
  * @param keyOf - The rule that reads a key from an address (`writtenMentionKey`).
@@ -152,7 +115,9 @@ export function startsAsKeptLink(written: string): boolean {
  */
 export function markerKey(raw: string, keyOf: (address: string) => string | null): string | null {
   const written = writtenAddress(raw);
-  return written !== null && raw.endsWith(`(${written})`) ? keyOf(written) : null;
+  return written !== null && raw.startsWith('[@') && raw.endsWith(`(${written})`)
+    ? keyOf(written)
+    : null;
 }
 
 /**

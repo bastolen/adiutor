@@ -50,8 +50,12 @@ const WRITTEN_MARKERS = new RegExp(
 /** Every marker of a stored mention in a text; its group is the mention's ID. */
 const STORED_MARKERS = new RegExp(String.raw`${LABEL}\(mention:(${UUID_SOURCE})\)`, 'g');
 
-/** The characters of a name that would end the marker's link text, or escape something in it. */
-const LABEL_CHARACTERS = /[\\[\]]/g;
+/**
+ * The characters of a name that would end the marker's link text, escape
+ * something in it, or start a character reference (a name written
+ * `Tom &amp; Jerry` stays that, where the text is read).
+ */
+const LABEL_CHARACTERS = /[\\[\]&]/g;
 
 /**
  * Reads the mention a link's address names in a stored text.

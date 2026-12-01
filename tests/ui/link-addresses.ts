@@ -64,8 +64,7 @@ const LINK_ADDRESS_CASES: readonly LinkAddressCase[] = [
     'a character reference in an address written out, which stays as written',
     'See www.adiutor.dev/a&#x40;b today',
     'http://www.adiutor.dev/a&#x40;b',
-    // The editor shows the reference in the link's words as its character; its address keeps it.
-    'See [www.adiutor.dev/a@b](http://www.adiutor.dev/a&amp;#x40;b) today',
+    'See [www.adiutor.dev/a&amp;#x40;b](http://www.adiutor.dev/a&amp;#x40;b) today',
   ],
 ];
 
