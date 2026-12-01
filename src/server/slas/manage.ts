@@ -18,7 +18,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation, notFoundError, parseId, ServiceError } from '../errors';
-import { queueJob, requestDeadlinesJob } from '../queue';
+import { queueDeadlineSweep } from '../queue';
 import { assertManagesSlas, assertReadsSlaSettings } from './access';
 
 /** What an SLA promises for one request type. */
@@ -455,7 +455,7 @@ export async function updateSla(
       await writeTimes(tx, id, changes);
       // The open requests of the companies that have it follow new times.
       if (changes.length > 0) {
-        await queueJob(tx, requestDeadlinesJob, { companyId: null, slaId: id, after: null });
+        await queueDeadlineSweep(tx, { companyId: null, slaId: id });
       }
       await recordEvent(
         ctx,

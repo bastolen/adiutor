@@ -114,17 +114,20 @@ transaction of every change that moves it, with the request's row locked: raisin
 change (also from a reply that sets one, an approval and an email's Approve and Deny links), the
 staff's reply, and a new type. A change to an SLA's times, a company's SLA, the business hours,
 the closed days, the default time zone, or a company's deactivation or reactivation queues the
-`request-deadlines` job (`src/server/jobs/queued/request-deadlines.ts`, with the IDs of the
-company or the SLA, or none for every company), which works the open requests' deadlines out
-again 50 at a time, each in a transaction of its own with its row locked, and queues itself for the
-rest. A decided deadline stays as it was decided; an undecided one goes when the request no longer
+`request-deadlines` job (`queueDeadlineSweep`, with the IDs of the company or the SLA, or none for
+every company; `src/server/jobs/queued/request-deadlines.ts`), which works the open requests'
+deadlines out again 50 at a time, each in a transaction of its own with its row locked, and queues
+itself for the rest. A change made while a sweep of the same requests (or of every company's) is
+queued and hasn't started queues none: that sweep reads it when it starts. Each deadline is worked
+out on the database's clock, the one its request's history is timed with. A decided deadline stays as it was decided; an undecided one goes when the request no longer
 has a time for it (its company lost its SLA, or its type has none).
 
 **Who sees them:** everyone who reads the request, the company's people too (`getRequest` gives
 them as `deadlines`, `src/server/requests/deadline-view.ts`; how each stands is read when the page
 is, `deadlineStatus`, so it never lags behind the clock):
 
-- **The request's Details** show the SLA's name and a row per deadline: when it's due while it
+- **The request's Details** show the SLA's name (while it's the company's SLA: a deadline decided
+  under an SLA the company no longer has stays, without that SLA's name) and a row per deadline: when it's due while it
   runs (with **Due soon** or **Overdue** once it gets there), **Paused** with the counted time
   left or over, "Met in 1 h 20 min", **Missed** with the counted time over, or "No longer
   applies". Times are counted time, as the SLA's are.

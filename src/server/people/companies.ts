@@ -29,7 +29,7 @@ import type { ServiceContext } from '../context';
 import { isUniqueViolation, notFoundError, ServiceError } from '../errors';
 import assertLanguageOffered from '../offered-language';
 import { orderTerms, paginate, textOrder } from '../pagination';
-import { queueJob, requestDeadlinesJob } from '../queue';
+import { queueDeadlineSweep } from '../queue';
 import { assertInviteSenderLimit } from '../rate-limit';
 import containsPattern from '../search';
 import { createSentInvitation, visibleStatus } from './invitations';
@@ -287,11 +287,7 @@ export async function setCompanyActive(
           .where(eq(company.id, access.company.id));
         // SLA times stand still while the company is deactivated (decision 0061); its open
         // requests follow.
-        await queueJob(tx, requestDeadlinesJob, {
-          companyId: access.company.id,
-          slaId: null,
-          after: null,
-        });
+        await queueDeadlineSweep(tx, { companyId: access.company.id, slaId: null });
         if (input.active) {
           await tx
             .update(companyInactivePeriod)

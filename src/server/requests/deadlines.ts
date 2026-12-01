@@ -7,7 +7,7 @@
  * history for them. A decided deadline stays as it was; an undecided one
  * goes when the request no longer has an SLA time for it.
  */
-import { and, asc, eq, inArray, min } from 'drizzle-orm';
+import { and, asc, eq, inArray, min, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import {
@@ -63,14 +63,18 @@ async function dropUndecided(
  * Works out a request's deadlines again and stores them. Called with the
  * request's row locked (`changeRequest`), or by a job that locks it.
  *
+ * Now is the database's clock, as the change's entries are timed
+ * (`CHANGE_MOMENT`): a pause the same change started is never later than now,
+ * however the server's clock differs.
+ *
  * @param tx - The change's transaction.
  * @param requestId - The request.
- * @param now - Now, in milliseconds (for tests).
+ * @param givenNow - Now, in milliseconds, instead of the database's clock (for tests).
  */
 export default async function syncDeadlines(
   tx: DatabaseTransaction,
   requestId: string,
-  now: number = Date.now(),
+  givenNow?: number,
 ): Promise<void> {
   const [found] = await tx
     .select({
@@ -78,12 +82,14 @@ export default async function syncDeadlines(
       type: request.type,
       createdAt: request.createdAt,
       side: request.createdBySide,
+      clock: sql`clock_timestamp()`.mapWith(request.createdAt),
     })
     .from(request)
     .where(eq(request.id, requestId));
   if (!found) {
     return;
   }
+  const now = givenNow ?? found.clock.getTime();
   if (found.companyId === null) {
     await dropUndecided(tx, requestId, DEADLINE_KINDS);
     return;

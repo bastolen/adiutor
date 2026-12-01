@@ -6,10 +6,10 @@
  * turned into how it stands at the moment it's read (`deadlineStatus`), so a
  * page is never out of date with the clock.
  */
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import type { Database } from '@/db';
-import { requestDeadline, sla } from '@/db/schema';
+import { companySla, requestDeadline, sla } from '@/db/schema';
 import {
   DEADLINE_KINDS,
   type DeadlineKind,
@@ -42,7 +42,12 @@ export interface RequestDeadlineView {
 
 /** A request's deadlines, as its readers see them. */
 export interface RequestDeadlines {
-  /** The name of the SLA they were worked out with, or `null` while it has none. */
+  /**
+   * The name of its company's SLA, when its deadlines were worked out with
+   * it; `null` otherwise. Deadlines decided under an SLA the company no
+   * longer has stay, without its name: the company isn't given the names of
+   * other SLAs.
+   */
   slaName: string | null;
   /** Its deadlines, the response first; empty when it has none. */
   deadlines: RequestDeadlineView[];
@@ -79,11 +84,19 @@ export async function loadRequestDeadlines(
       targetMinutes: requestDeadline.targetMinutes,
       counting: requestDeadline.counting,
       decidedAt: requestDeadline.decidedAt,
-      computedAt: requestDeadline.computedAt,
       slaName: sla.name,
+      // Whether it's the company's SLA now.
+      current: companySla.id,
     })
     .from(requestDeadline)
     .innerJoin(sla, eq(sla.id, requestDeadline.slaId))
+    .leftJoin(
+      companySla,
+      and(
+        eq(companySla.companyId, requestDeadline.companyId),
+        eq(companySla.slaId, requestDeadline.slaId),
+      ),
+    )
     .where(inArray(requestDeadline.requestId, [...requestIds]))
     .orderBy(asc(requestDeadline.requestId));
   const byRequest = new Map<string, typeof rows>();
@@ -92,10 +105,7 @@ export async function loadRequestDeadlines(
   });
   return new Map(
     [...byRequest].map(([requestId, found]) => {
-      // The SLA it counts with now: an undecided deadline's, else the one decided last.
-      const current =
-        found.find(({ decidedAt }) => decidedAt === null) ??
-        [...found].sort((a, b) => b.computedAt.getTime() - a.computedAt.getTime())[0];
+      const current = found.find((row) => row.current !== null);
       const deadlines = DEADLINE_KINDS.flatMap((kind) => {
         const row = found.find((each) => each.kind === kind);
         return row

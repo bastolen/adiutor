@@ -19,7 +19,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, parseId, ServiceError } from '../errors';
-import { queueJob, requestDeadlinesJob } from '../queue';
+import { queueDeadlineSweep } from '../queue';
 import { readSettings } from '../settings';
 import type { SlaTarget } from './manage';
 
@@ -235,7 +235,7 @@ export async function setCompanySla(
       await tx.delete(companySla).where(eq(companySla.companyId, companyId));
     }
     // Its open requests follow the change.
-    await queueJob(tx, requestDeadlinesJob, { companyId, slaId: null, after: null });
+    await queueDeadlineSweep(tx, { companyId, slaId: null });
     await recordEvent(
       ctx,
       {

@@ -15,7 +15,7 @@ export { smtpChangedJob } from './mail-server-emails';
 export { addedToCompanyJob, staffAdminAddedJob } from './people-emails';
 export { isWebhookNews, REQUEST_UPDATES_GROUP, requestUpdateJob } from './request-updates';
 export type { RequestUpdateEvent, WebhookNewsPayload } from './request-updates';
-export { requestDeadlinesJob } from './request-deadlines';
+export { queueDeadlineSweep, requestDeadlinesJob } from './request-deadlines';
 export { securityNoticeJob } from './security-notice';
 export { webhookDeliveryJob, webhookTurnedOffJob } from './webhooks';
 export type { SecurityNoticePayload } from './security-notice';

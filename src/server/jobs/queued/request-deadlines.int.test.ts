@@ -1,12 +1,14 @@
 /**
  * @file Integration tests for the job that works open requests' SLA
  * deadlines out again: queued when a company's SLA changes, giving its open
- * requests deadlines and taking them away, and going on in chunks.
+ * requests deadlines and taking them away, going on in chunks, keeping a
+ * deadline decided under an SLA the company no longer has, and queued once
+ * for several changes in a row.
  */
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { requestDeadline } from '@/db/schema';
+import { queuedJob, requestDeadline } from '@/db/schema';
 
 import {
   createCompany,
@@ -15,7 +17,8 @@ import {
   setupTestContext,
   staffActor,
 } from '../../../../tests/integration/helpers';
-import { raiseRequest } from '../../requests';
+import { queueDeadlineSweep } from '../../queue';
+import { getRequest, raiseRequest, replyToRequest } from '../../requests';
 import { addSla, setCompanySla } from '../../slas';
 import { workOutOpenDeadlines } from './request-deadlines';
 
@@ -76,5 +79,84 @@ describe('working open requests’ deadlines out again', () => {
     await setCompanySla(ctx, admin, { company: company.id, sla: '' });
     await workOutOpenDeadlines(ctx, { companyId: company.id, slaId: null, after: null });
     expect(await deadlines()).toEqual({});
+  });
+});
+
+describe('a deadline decided under another SLA', () => {
+  it('stays when the company gets another SLA, without the old one’s name', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+    const support = await staffActor(db, 'support');
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const { id: first } = await addSla(ctx, admin, {
+      name: 'With bugs',
+      times: [
+        {
+          type: 'bug',
+          counting: 'all_days',
+          responseHours: '4',
+          responseMinutes: '',
+          resolutionHours: '8',
+          resolutionMinutes: '',
+        },
+      ],
+    });
+    await setCompanySla(ctx, admin, { company: company.id, sla: first });
+    const raised = await raiseRequest(ctx, client, {
+      companyId: company.id,
+      title: 'The printer is broken',
+      description: 'It prints blank pages.',
+      type: 'bug',
+    });
+    await replyToRequest(ctx, support, { request: raised.id, body: 'We’re on it.' });
+    const { id: other } = await addSla(ctx, admin, { name: 'Without bugs', times: [] });
+
+    await setCompanySla(ctx, admin, { company: company.id, sla: other });
+    await workOutOpenDeadlines(ctx, { companyId: company.id, slaId: null, after: null });
+
+    const seen = await getRequest(ctx, client, raised.id);
+    expect(seen.deadlines.slaName).toBeNull();
+    expect(seen.deadlines.deadlines).toMatchObject([{ kind: 'response', status: 'met' }]);
+  });
+});
+
+describe('queueing a sweep', () => {
+  /**
+   * The sweeps waiting to start.
+   *
+   * @returns Their payloads.
+   */
+  const waiting = async () =>
+    (
+      await db
+        .select({ payload: queuedJob.payload })
+        .from(queuedJob)
+        .where(and(eq(queuedJob.kind, 'request-deadlines'), eq(queuedJob.status, 'queued')))
+    ).map(({ payload }) => payload);
+
+  it('queues one for several changes in a row, and another once it has started', async () => {
+    const company = await createCompany(db);
+    await db.delete(queuedJob).where(eq(queuedJob.kind, 'request-deadlines'));
+
+    expect(await queueDeadlineSweep(db, { companyId: company.id, slaId: null })).toBe(true);
+    expect(await queueDeadlineSweep(db, { companyId: company.id, slaId: null })).toBe(false);
+    expect(await waiting()).toEqual([{ companyId: company.id, slaId: null, after: null }]);
+
+    // Once it runs, a change after it needs a sweep of its own.
+    await db
+      .update(queuedJob)
+      .set({ status: 'running' })
+      .where(eq(queuedJob.kind, 'request-deadlines'));
+    expect(await queueDeadlineSweep(db, { companyId: company.id, slaId: null })).toBe(true);
+  });
+
+  it('leaves a company’s sweep out while one of every company’s waits', async () => {
+    const company = await createCompany(db);
+    await db.delete(queuedJob).where(eq(queuedJob.kind, 'request-deadlines'));
+
+    await queueDeadlineSweep(db, { companyId: null, slaId: null });
+
+    expect(await queueDeadlineSweep(db, { companyId: company.id, slaId: null })).toBe(false);
+    expect(await waiting()).toEqual([{ companyId: null, slaId: null, after: null }]);
   });
 });
