@@ -154,10 +154,11 @@ late (a late reply, a close after it passed, times made shorter):
   [Webhooks](webhooks.md).
 
 The job takes the deadlines that haven't been noted and were passed or past due when they were
-last worked out, a request at a time (up to 200 deadlines a run, until the run's deadline). Each
+last worked out, a request at a time (up to 200 requests a run, until the run's deadline). Each
 request is locked as a change locks it and its deadlines worked out again first, so a deadline a
 change met or moved meanwhile gets no line; two runs at once take turns on the lock, and the
-second finds it noted.
+second finds it noted. The deadlines that had passed when the job came (migration 0037) count as noted,
+without a line: an upgrade doesn't add lines for misses from before it.
 
 ## The business hours
 

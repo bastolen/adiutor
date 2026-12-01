@@ -20,8 +20,8 @@ import { CHANGE_MOMENT } from './change';
 import syncDeadlines from './deadlines';
 import { tellWebhooks } from './tell-webhooks';
 
-/** How many deadlines one run looks at, at most. */
-const MAX_DEADLINES = 200;
+/** How many requests one run looks at, at most (two deadlines each). */
+const MAX_REQUESTS = 200;
 
 /** A deadline that hasn't been noted yet and was passed (or past due) when it was last worked out. */
 const UNNOTED_AND_PASSED = and(
@@ -117,7 +117,7 @@ export default async function noteMissedDeadlines(
     .from(requestDeadline)
     .where(UNNOTED_AND_PASSED)
     .orderBy(asc(requestDeadline.requestId))
-    .limit(MAX_DEADLINES);
+    .limit(MAX_REQUESTS);
   let noted = 0;
   for (const { requestId } of rows) {
     if (Date.now() >= stopAt.getTime()) {
