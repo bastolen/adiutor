@@ -6,7 +6,7 @@
  * the module. The rule for a text that is read as Markdown is on the server
  * (`src/server/requests/staff-links.ts`).
  */
-import { hostOf, isStaffPage, linkTarget } from './text';
+import { hostOf, isStaffPage, webAddress } from './text';
 
 /** A backslash before ASCII punctuation, which Markdown reads as that character alone. */
 const BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g;
@@ -342,8 +342,10 @@ function hostPlace(
   if (hostEnd === -1 && cut) {
     return 'unknown';
   }
-  const target = linkTarget(`${scheme[0]}${hostEnd === -1 ? rest : rest.slice(0, hostEnd)}/`);
-  return target !== null && hostOf(new URL(target).hostname) === appHost ? 'adiutor' : 'other';
+  // With a user name before the host or not: a user name never makes an address on Adiutor's host
+  // another's.
+  const url = webAddress(`${scheme[0]}${hostEnd === -1 ? rest : rest.slice(0, hostEnd)}/`);
+  return url !== null && hostOf(url.hostname) === appHost ? 'adiutor' : 'other';
 }
 
 /**
@@ -388,8 +390,8 @@ function isStaffAddress(
  * @returns Its host, or `null` when it isn't a whole `http` or `https` address.
  */
 function adiutorHost(appUrl: string): string | null {
-  const app = linkTarget(appUrl);
-  return app === null ? null : hostOf(new URL(app).hostname);
+  const app = webAddress(appUrl);
+  return app === null ? null : hostOf(app.hostname);
 }
 
 /**

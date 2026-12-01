@@ -2,15 +2,16 @@
  * @file Integration tests for working out a request's SLA deadlines in its
  * changes: raised with its company's SLA, the staff's first reply meeting
  * the response, waiting for the company standing the clock still, Done
- * meeting the resolution, a new type without times, a company without an
- * SLA, and a request the staff raised themselves; how every reader sees
+ * meeting the resolution, a new type without times (which keeps a deadline
+ * that passed already as missed), a company without an SLA, and a request
+ * the staff raised themselves; how every reader sees
  * them, on the request's page and as labels in the list; and the staff's sort
  * by the next deadline, their Overdue filter and the count of overdue requests.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { requestDeadline } from '@/db/schema';
+import { request, requestDeadline, requestEntry } from '@/db/schema';
 
 import {
   createCompany,
@@ -124,6 +125,46 @@ describe('a request’s deadlines', () => {
     });
 
     expect(await deadlinesOf(raised.id)).toEqual({});
+  });
+
+  it('stay missed once passed when a new type has no times, and go when they hadn’t passed', async () => {
+    const { company, client, support } = await setUp();
+    const raised = await raiseRequest(ctx, client, { companyId: company.id, ...BUG });
+    // Raised five hours ago: the 4-hour response has passed, the 8-hour resolution hasn't.
+    const back = sql`interval '5 hours'`;
+    await db
+      .update(request)
+      .set({ createdAt: sql`${request.createdAt} - ${back}` })
+      .where(eq(request.id, raised.id));
+    await db
+      .update(requestEntry)
+      .set({ createdAt: sql`${requestEntry.createdAt} - ${back}` })
+      .where(eq(requestEntry.requestId, raised.id));
+    await db
+      .update(requestDeadline)
+      .set({
+        appliesFrom: sql`${requestDeadline.appliesFrom} - ${back}`,
+        dueAt: sql`${requestDeadline.dueAt} - ${back}`,
+        soonAt: sql`${requestDeadline.soonAt} - ${back}`,
+      })
+      .where(eq(requestDeadline.requestId, raised.id));
+
+    await updateRequestDetails(ctx, support, {
+      request: raised.id,
+      title: BUG.title,
+      type: 'support',
+      priority: 'normal',
+      was: { title: BUG.title, type: 'bug', priority: 'normal' },
+    });
+
+    const { response, resolution } = await deadlinesOf(raised.id);
+    expect(resolution).toBeUndefined();
+    expect(response).toMatchObject({ state: 'missed', typeKey: 'bug', dueAt: null });
+    expect(response?.decidedAt).toBeInstanceOf(Date);
+    expect(response?.passedAt).toBeInstanceOf(Date);
+    // About an hour over its four, counted on all days.
+    expect(response?.remainingSeconds).toBeLessThanOrEqual(-3590);
+    expect(response?.remainingSeconds).toBeGreaterThan(-3700);
   });
 
   it('are none in a company without an SLA', async () => {

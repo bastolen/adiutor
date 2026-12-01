@@ -197,6 +197,7 @@
         "save": "Save link",
         "remove": "Remove link",
         "invalid": "Enter a whole web address that starts with http:// or https://.",
+        "userName": "Remove the user name and password from the address: a link can't include them.",
         "staffPage": "The company reads this text, so it can't link to a page for the staff."
       }
     },

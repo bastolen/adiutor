@@ -182,6 +182,22 @@ describe('an SLA report', () => {
     expect(listed.items.map((item) => item.id)).toEqual([id]);
   });
 
+  it('keeps counting a miss after the request’s type changes to one without times', async () => {
+    const { company, client, support } = await setUp();
+    const id = await raiseEarlier(company.id, client, 5);
+    await updateRequestDetails(ctx, support, {
+      request: id,
+      title: 'The printer is broken',
+      type: 'support',
+      priority: 'normal',
+      was: { title: 'The printer is broken', type: 'bug', priority: 'normal' },
+    });
+
+    const report = await getSlaReport(ctx, support, { company: company.id });
+
+    expect(report.types.map(({ key, response }) => [key, response.missed])).toEqual([['bug', 1]]);
+  });
+
   it('lists nothing of another company for someone who follows a report link', async () => {
     const { company, client, support, outsider } = await setUp();
     const id = await raiseEarlier(company.id, client, 1);

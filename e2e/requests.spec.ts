@@ -1570,6 +1570,14 @@ test('the toolbar formats a reply for someone who doesn’t type Markdown', asyn
   await dialog.getByRole('textbox', { name: 'Web address' }).fill('adiutor.test/manual');
   await dialog.getByRole('button', { name: 'Save link' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Enter a whole web address');
+  // Nor one with a user name before its host, which would name one host and go to another.
+  await dialog
+    .getByRole('textbox', { name: 'Web address' })
+    .fill('https://adiutor.dev@adiutor.test/manual');
+  await dialog.getByRole('button', { name: 'Save link' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Remove the user name and password from the address',
+  );
   await dialog.getByRole('textbox', { name: 'Web address' }).fill('https://adiutor.test/manual');
   await dialog.getByRole('button', { name: 'Save link' }).click();
   await expect(dialog).toHaveCount(0);

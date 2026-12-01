@@ -1,6 +1,6 @@
 ---
 title: 'Companies'
-description: "Adding a company and its first Admin, a company's pages and members as the staff see them, and changing its name, deactivating and reactivating it."
+description: "Adding a company and its first Admin, a company's pages, SLA and members as the staff see them, and changing its name, deactivating and reactivating it."
 sidebar:
   order: 8
 ---
@@ -14,7 +14,7 @@ import companiesListLight from '../../../assets/screens/staff/companies-list-lig
 import companySettingsDark from '../../../assets/screens/staff/company-settings-dark.png';
 import companySettingsLight from '../../../assets/screens/staff/company-settings-light.png';
 
-This page is for every staff role, and above all for staff Admins and Managers, who add and manage companies. It covers the list of companies, adding one with its first Admin, a company's own pages, its members, and its name, URL name and deactivation.
+This page is for every staff role, and above all for staff Admins and Managers, who add and manage companies. It covers the list of companies, adding one with its first Admin, a company's own pages, its SLA, its members, and its name, URL name and deactivation.
 
 ## The companies list
 
@@ -61,10 +61,34 @@ A company's Admin role is a lasting way in, so the form first asks you to [confi
 A company's page shows its name, a **Deactivated** badge when it is, and your role there: **Staff access** when you aren't a member of the company yourself. Below are its tabs:
 
 - **Requests**, with its list and board. Every staff role reads them. See [Lists and the board](/staff/lists-and-board/).
+- **SLA**, for every staff role: the company's SLA, its times and its report. See [A company's SLA](#a-companys-sla).
 - **Members**, for every staff role.
 - **Settings**, for staff Admins and Managers.
 
 **New request** raises a request for the company: see [Raising a request for someone](/staff/raising-for-someone/). Finance can't raise requests, and nobody can on a deactivated company.
+
+## A company's SLA
+
+The **SLA** tab says which SLA the company has: the response and resolution times promised to it per request type. Staff Admins set the SLAs up in [Settings](/settings/requests/#slas). The tab has up to four cards:
+
+- **SLA**: the SLA's name, with an **Archived** badge if it's been archived since, or, without one, "Adiutor Delta has no SLA yet, so its requests have no deadlines."
+- **Times by request type**, once the company has an SLA: each type the SLA has times for, how they're counted (**All days**, **Working days** or **Business hours**), and "Response within 4 h" or "No response deadline", and the same for the resolution. "Request types that aren’t listed have no deadlines."
+- **Business hours**: the working days and hours, in the default time zone, and the **Closed days to come**.
+- **Report**: how many deadlines were met and missed this month and in the 11 months before. See [A company's own report](/staff/reports/#a-companys-own-report).
+
+Staff Admins and Managers choose the company's SLA in the **SLA** card:
+
+<Steps>
+
+1. Open the company's **SLA** tab.
+2. Choose the SLA in **SLA**: one that isn't archived, or **No SLA**. The company's own SLA stays in the list even once it's archived.
+3. Press **Save SLA**. You see "SLA saved.", or "Nothing changed." if it already had that SLA.
+
+</Steps>
+
+The company's requests that are still open follow: a background job gives them the new SLA's deadlines, counted from when each was raised, so an older request may be overdue straight away. A first reply or a close from before the company had the SLA decides nothing: that deadline shows "No longer applies". With **No SLA**, its open requests lose their deadlines, except those that have already passed, which stay missed. Deadlines that are already decided stay as they were. See [Deadlines](/using/following-a-request/#deadlines).
+
+Once the company has an SLA, everyone at the company sees the **SLA** tab too, Watchers included, without the select and the **Archived** badge. Without an SLA, they don't get the tab. See [Your company](/using/your-company/).
 
 ## Members
 
@@ -92,7 +116,7 @@ In **Details**, change the **Name** everyone sees and the **URL name**, the addr
 
 ### Deactivating a company
 
-In the **Danger zone**, press **Deactivate company**, then **Deactivate** in the dialog: "Company deactivated." Its people lose access and can't raise requests until it's reactivated. Nothing is deleted: its requests, members and settings stay, and the staff can still read its requests. Invitations to it can't be accepted while it's deactivated. The app emails nobody about it, so tell the company yourself.
+In the **Danger zone**, press **Deactivate company**, then **Deactivate** in the dialog: "Company deactivated." Its people lose access and can't raise requests until it's reactivated. Nothing is deleted: its requests, members and settings stay, and the staff can still read its requests. Invitations to it can't be accepted while it's deactivated. Its requests' SLA deadlines are paused until it's reactivated. The app emails nobody about it, so tell the company yourself.
 
 ### Reactivating a company
 
@@ -104,13 +128,15 @@ Companies can't be deleted. Deactivate one instead.
 
 ## Example
 
-Morgan Manager adds Adiutor Delta: they fill in the name, keep the suggested URL name and enter `delta.admin@adiutor.dev` as the Admin's email. The app asks Morgan to confirm it's them first; then the invitation goes out, and Adiutor Delta has no members until it's accepted. Later Alex Admin opens Adiutor Gamma's **Settings** tab, which shows the company as deactivated, and presses **Reactivate company** when the company asks to come back.
+Morgan Manager adds Adiutor Delta: they fill in the name, keep the suggested URL name and enter `delta.admin@adiutor.dev` as the Admin's email. The app asks Morgan to confirm it's them first; then the invitation goes out, and Adiutor Delta has no members until it's accepted. Once Adiutor Delta's Admin has joined, Morgan opens its **SLA** tab, which says "Adiutor Delta has no SLA yet, so its requests have no deadlines.", chooses Standard in **SLA** and presses **Save SLA**. From then on, Adiutor Delta's people see the **SLA** tab with Standard's times, and their requests have deadlines. Later Alex Admin opens Adiutor Gamma's **Settings** tab, which shows the company as deactivated, and presses **Reactivate company** when the company asks to come back.
 
 ## Who can do this
 
 |                                    | Admin | Manager | Finance | Support |
 | ---------------------------------- | ----- | ------- | ------- | ------- |
 | See the list and a company's pages | Yes   | Yes     | Yes     | Yes     |
+| See the **SLA** tab                | Yes   | Yes     | Yes     | Yes     |
+| Choose the company's SLA           | Yes   | Yes     | No      | No      |
 | See the **Members** tab            | Yes   | Yes     | Yes     | Yes     |
 | Add a company                      | Yes   | Yes     | No      | No      |
 | Change roles, remove members       | Yes   | Yes     | No      | No      |
@@ -123,10 +149,13 @@ Morgan Manager adds Adiutor Delta: they fill in the name, keep the suggested URL
 - A page you may not open shows "Page not found", not an error.
 - Adding a company, its invitation, changes to its details, and deactivating and reactivating it are recorded in the audit log: see [Logs](/staff/logs/).
 - A company's people see the company with their own role, never **Staff access**.
+- Changing a company's SLA is recorded in the audit log as "Changed a company’s SLA", with the SLA it had and the one it got.
 
 ## Related
 
 - [Users](/staff/users/)
 - [Invitations and invite links](/staff/invitations/)
 - [Your company](/using/your-company/)
+- [Request numbers, types and SLAs](/settings/requests/#slas)
+- [Reports](/staff/reports/)
 - [Roles and permissions](/reference/roles-and-permissions/)

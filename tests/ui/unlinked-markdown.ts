@@ -36,6 +36,31 @@ const UNLINKED_CASES: readonly UnlinkedCase[] = [
     'See xhttps://adiutor.dev today',
     'xhttps://adiutor.dev',
   ],
+  [
+    'an address with a host before an @',
+    'See https://adiutor.dev@adiutor.test/docs today',
+    'https://adiutor.dev@adiutor.test/docs',
+  ],
+  [
+    'a www. address with a user name and password',
+    'See www.sam:secret@adiutor.test/docs today',
+    'www.sam:secret@adiutor.test/docs',
+  ],
+  [
+    'a link with a user name before its host',
+    '[the docs](https://sam@adiutor.dev/docs)',
+    'the docs',
+  ],
+  [
+    'a link whose backslash before an @ the page writes as %5C, a user name',
+    '[the docs](https://adiutor.dev\\\\docs\\\\@adiutor.test)',
+    'the docs',
+  ],
+  [
+    'a link with an @ written as a character reference before its host',
+    '[the docs](https://www.adiutor.dev&commat;adiutor.test/docs)',
+    'the docs',
+  ],
 ];
 
 export default UNLINKED_CASES;

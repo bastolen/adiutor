@@ -27,7 +27,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useRef, useState } from 'react';
 
-import { isStaffPage, linkTarget } from '@/lib/requests';
+import { isStaffPage, linkTarget, webAddress } from '@/lib/requests';
 
 import Alert from '../alert';
 import Button from '../button';
@@ -128,8 +128,9 @@ const HEADING_CHOICES = [0, 1, 2, LOWEST_OFFERED_HEADING];
 
 /**
  * The dialog that asks for a link's address. Only a whole `http` or `https`
- * address is taken, as that's all a text may link to, and in a text the
- * company reads never one of the staff's pages (`isStaffPage`).
+ * address without a user name or password is taken (`linkTarget`), as
+ * that's all a text may link to, and in a text the company reads never one
+ * of the staff's pages (`isStaffPage`). Each refusal says what's wrong.
  *
  * @param props - Component props.
  * @param props.current - The address of the link at the cursor, or `null`.
@@ -150,8 +151,9 @@ function LinkForm({
 }) {
   const t = useTranslations('common.markdown.linkDialog');
   const [address, setAddress] = useState(current ?? '');
-  // Why the address was refused: not a whole web address, or a page for the staff.
-  const [refused, setRefused] = useState<'invalid' | 'staffPage' | null>(null);
+  // Why the address was refused: not a whole web address, one with a user name or password, or a
+  // page for the staff.
+  const [refused, setRefused] = useState<'invalid' | 'userName' | 'staffPage' | null>(null);
 
   /**
    * Takes the address, if it's one a text may link to.
@@ -163,9 +165,15 @@ function LinkForm({
     // The dialog is rendered elsewhere on the page, but its events still reach the form the
     // field is in: this submit isn't that form's.
     event.stopPropagation();
-    const target = linkTarget(address.trim());
-    if (target === null) {
+    const url = webAddress(address.trim());
+    if (url === null) {
       setRefused('invalid');
+      return;
+    }
+    // A whole address that still may not be a link has a user name or password before its host.
+    const target = linkTarget(url.href);
+    if (target === null) {
+      setRefused('userName');
       return;
     }
     if (appUrl !== null && isStaffPage(target, appUrl)) {

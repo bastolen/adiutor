@@ -115,14 +115,17 @@ function withoutTrailingPunctuation(address: string): string {
 }
 
 /**
- * Where a web address links to, if it's one a browser can open. Only whole
- * `http` and `https` addresses count: an address without a scheme or a host
- * would open a page of Adiutor itself, and any other scheme isn't a page.
+ * A whole `http` or `https` address, as a browser reads it: with a scheme
+ * and a host, and with a user name before the host or without. It tells
+ * which host an address is on ({@link isStaffPage}), which must also be
+ * known of an address with a user name, which never links; whether an
+ * address may be a link is {@link linkTarget}'s to say.
  *
  * @param address - The address as it was written.
- * @returns The address to link to, or `null` when it isn't a usable http or https address.
+ * @returns The address as a browser reads it, or `null` when it isn't a whole http or https
+ *   address.
  */
-export function linkTarget(address: string): string | null {
+export function webAddress(address: string): URL | null {
   if (!URL.canParse(address)) {
     return null;
   }
@@ -130,7 +133,24 @@ export function linkTarget(address: string): string | null {
   if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname) {
     return null;
   }
-  return url.href;
+  return url;
+}
+
+/**
+ * Where a web address links to, if it's one a browser can open. Only whole
+ * `http` and `https` addresses count ({@link webAddress}): an address
+ * without a scheme or a host would open a page of Adiutor itself, and any
+ * other scheme isn't a page. Nor does one with a user name or a password
+ * before its host (decision 0065): `https://adiutor.dev@docs.adiutor.dev` goes
+ * to `docs.adiutor.dev` while it names another host first, which only hides
+ * where the link goes, and a password in a text is one every reader has.
+ *
+ * @param address - The address as it was written.
+ * @returns The address to link to, or `null` when it isn't a usable http or https address.
+ */
+export function linkTarget(address: string): string | null {
+  const url = webAddress(address);
+  return url !== null && url.username === '' && url.password === '' ? url.href : null;
 }
 
 /**
@@ -146,10 +166,10 @@ const WWW_ADDRESS = /^www\./i;
  * and any other only when it's a whole `http` or `https` address
  * ({@link linkTarget}). A `www.` address with an `@` before its path
  * doesn't link: GFM reads `www.sam@adiutor.dev` as an email address
- * (`mailto:`), and a user name before the host (`www.sam:secret@adiutor.dev`,
- * which GFM does link) would only hide where the link goes. The editor links
- * an address typed or pasted by this rule, so it shows the link the text will
- * have once it's sent.
+ * (`mailto:`), and the part before the `@` of any other
+ * (`www.sam:secret@adiutor.dev`, which GFM does link) is a user name, which
+ * no link has. The editor links an address typed or pasted by this rule, so
+ * it shows the link the text will have once it's sent.
  *
  * Only for an address written out in Markdown: a link's own address must
  * be whole (`[text](www.adiutor.dev)` is no link), and a plain text links
@@ -159,12 +179,7 @@ const WWW_ADDRESS = /^www\./i;
  * @returns The address it links to, or `null` when it doesn't link by itself.
  */
 export function autolinkTarget(address: string): string | null {
-  if (!WWW_ADDRESS.test(address)) {
-    return linkTarget(address);
-  }
-  const target = linkTarget(`http://${address}`);
-  // An `@` before the path makes the part before it a user name, as a browser reads it.
-  return target !== null && new URL(target).username === '' ? target : null;
+  return linkTarget(WWW_ADDRESS.test(address) ? `http://${address}` : address);
 }
 
 /** The start of an address with a scheme that GitHub Flavored Markdown links by itself. */
@@ -299,8 +314,10 @@ export function hostOf(hostname: string): string {
  * backslashes (`//admin`, which Next.js redirects to `/admin`;
  * {@link PATH_SEPARATORS}), or on the host written with a trailing dot. A
  * path that can't be decoded on Adiutor's host counts as one: it's shown as
- * text rather than risk a link. An address of another site is never one,
- * whatever its path.
+ * text rather than risk a link. With a user name before the host too
+ * ({@link webAddress}): such an address never links, but it's still taken
+ * out where a page for the staff is kept out of a text, since its path can
+ * hold an ID. An address of another site is never one, whatever its path.
  *
  * @param address - The address, as it was written or pasted.
  * @param appUrl - Adiutor's own address: the app's public URL on the server, the page's in a
@@ -308,13 +325,12 @@ export function hostOf(hostname: string): string {
  * @returns Whether it's a page for the staff.
  */
 export function isStaffPage(address: string, appUrl: string): boolean {
-  const target = linkTarget(address);
-  const app = linkTarget(appUrl);
-  if (target === null || app === null) {
+  const url = webAddress(address);
+  const app = webAddress(appUrl);
+  if (url === null || app === null) {
     return false;
   }
-  const url = new URL(target);
-  if (hostOf(url.hostname) !== hostOf(new URL(app).hostname)) {
+  if (hostOf(url.hostname) !== hostOf(app.hostname)) {
     return false;
   }
   let path: string;

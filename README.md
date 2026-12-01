@@ -57,6 +57,12 @@ solution the company approves. Your staff see every company's requests; each com
 - **Board and list.** All requests on a board with a lane per status, or as a list, with the same
   search and filters, across companies or on a company's page. See
   [The board](docs/requests.md#the-board).
+- **SLAs.** Staff Admins set the response and resolution times promised per request type, counted
+  on all days, on working days or in business hours, with closed days such as public holidays.
+  Staff Admins and Managers give each company its SLA, and its requests then show their
+  deadlines, paused while a request waits for the company. A missed one is noted in the
+  conversation and can reach a webhook, and reports count the deadlines met and missed per month
+  and type. See [SLAs](docs/slas.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click. The staff can send a reply as the solution,
   which the company approves or denies. See [Emails](docs/requests.md#emails) and
@@ -95,8 +101,8 @@ solution the company approves. Your staff see every company's requests; each com
 ## Status
 
 Adiutor is in early development. Requests, with assignees, subscribers, attachments, emails and
-solutions the company approves, are built, and so are companies, roles, invitations and sign-in
-security.
+solutions the company approves, are built, and so are SLAs with their deadlines and reports,
+companies, roles, invitations and sign-in security.
 
 ## Tech stack
 
@@ -174,7 +180,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Sign-in and accounts](docs/authentication.md)            | Sign-in methods, sessions, account pages, security emails                                 |
 | [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                         |
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
-| [SLAs](docs/slas.md)                                      | Response and resolution times per request type, business hours, closed days               |
+| [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |
