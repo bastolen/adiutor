@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
@@ -307,6 +308,19 @@ describe('MarkdownText: links', () => {
         // One paragraph (a list item's is the item itself).
         expect(container.querySelectorAll('p').length).toBeLessThanOrEqual(1);
         expect(container.textContent).not.toContain('\\');
+      });
+    },
+  );
+
+  it.each(CODE_BLOCK_CASES)(
+    'shows %s as one block of code, also as the editor writes it',
+    (_what, markdown, written, code) => {
+      [markdown, written].forEach((text) => {
+        const container = show(text);
+
+        expect(container.querySelectorAll('pre')).toHaveLength(1);
+        // A block of code's element ends with the line's end, as HTML writes it.
+        expect(container.querySelector('pre code')?.textContent).toBe(`${code}\n`);
       });
     },
   );
