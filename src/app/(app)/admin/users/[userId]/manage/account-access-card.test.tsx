@@ -219,6 +219,10 @@ describe('AccountAccessCard', () => {
   it('offers to deactivate an active account', () => {
     renderCard();
 
+    expect(
+      screen.getByText('Each change is recorded in the audit log, and the user gets an email.'),
+    ).toBeInTheDocument();
+
     expect(screen.getByRole('heading', { name: 'Deactivate account' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Deactivate' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Reactivate' })).not.toBeInTheDocument();

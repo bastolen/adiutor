@@ -233,7 +233,7 @@
       "unsubscribe": "Unsubscribe",
       "changeSubscribers": "Change subscribers",
       "subscribersTitle": "Change who’s subscribed",
-      "subscribersDescription": "{scope, select, internal {Subscribers follow this request, and will get the emails about it once those are sent. Only the staff can be subscribed.} everyone {Subscribers follow this request, and will get the emails about it once those are sent. The company sees which of its own people are subscribed, not which staff.} other {Subscribers follow this request, and will get the emails about it once those are sent. Everyone at your company sees who’s subscribed.}}",
+      "subscribersDescription": "{scope, select, internal {Subscribers follow this request and get an email when someone replies to it or changes its status. Only the staff can be subscribed.} everyone {Subscribers follow this request and get an email when someone replies to it or changes its status. The company sees which of its own people are subscribed, not which staff.} other {Subscribers follow this request and get an email when someone replies to it or changes its status. Everyone at your company sees who’s subscribed.}}",
       "subscribersCompany": "People at {company}",
       "subscribersStaff": "Staff",
       "saveSubscribers": "Save subscribers"

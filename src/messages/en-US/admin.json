@@ -175,7 +175,7 @@
       },
       "accountAccess": {
         "title": "Account access",
-        "description": "Each change is recorded in the activity log, and the user gets an email.",
+        "description": "Each change is recorded in the audit log, and the user gets an email.",
         "reset": {
           "title": "Reset two-step verification",
           "descriptionAvailable": "For a lost phone, or a GitHub or Google account that isn’t theirs: turns off two-step verification and disconnects GitHub and Google, so they can sign in and set it up again.",
@@ -223,7 +223,7 @@
       "signInAs": {
         "title": "Sign in as user",
         "description": "{minutes, plural, one {See what {name} sees for up to # minute, to check what isn't working for them.} other {See what {name} sees for up to # minutes, to check what isn't working for them.}}",
-        "allowed": "Changes are turned off while you're signed in as {name}, and they get an email saying you did.",
+        "allowed": "While you're signed in as {name}, you can work on their requests and nothing else. They get an email saying you signed in as them.",
         "label": "Sign in as user",
         "dialogTitle": "Sign in as {name}?",
         "dialogDescription": "{minutes, plural, one {You'll see what {name} sees for up to # minute, then you're back in your own account. You can work on their requests, and they'll see it was you; nothing else can be changed. They get an email naming you.} other {You'll see what {name} sees for up to # minutes, then you're back in your own account. You can work on their requests, and they'll see it was you; nothing else can be changed. They get an email naming you.}}",
@@ -781,7 +781,7 @@
           "noneWarning": "No mail server is set up yet: until one is, nobody gets sign-in links, password resets or invitations.",
           "unreadable": "The server's environment chooses the mail server, but its address can't be read.",
           "host": "Server",
-          "hostHint": "The mail server's host name, e.g. smtp.yourdomain.com.",
+          "hostHint": "The mail server's host name, e.g. smtp.adiutor.dev.",
           "security": "Security",
           "securities": {
             "tls": "TLS",
