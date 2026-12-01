@@ -97,6 +97,17 @@ describe('withLineEndsTrimmed', () => {
     ]);
   });
 
+  it('takes the spaces before a hard break off as many texts as hold them', () => {
+    expect(
+      withLineEndsTrimmed([
+        { type: 'text', text: '#tag ', marks: BOLD },
+        { type: 'text', text: ' ' },
+        BREAK,
+        { type: 'text', text: 'two' },
+      ]),
+    ).toEqual([{ type: 'text', text: '#tag', marks: BOLD }, BREAK, { type: 'text', text: 'two' }]);
+  });
+
   it('drops words of only spaces between hard breaks', () => {
     expect(
       withLineEndsTrimmed([

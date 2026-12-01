@@ -4,7 +4,8 @@
  * the same blocks and the same words and line breaks. The documents are
  * generated from a fixed seed, so every run builds the same ones, and they
  * put line breaks where Markdown has trouble with them: two in a row, at a
- * paragraph's start and end, in headings, cells, list items and quotes.
+ * paragraph's start and end, in headings, cells, list items and quotes,
+ * and lists of every kind, numbered from different starts and nested.
  */
 import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
@@ -15,11 +16,31 @@ import MarkdownText from './markdown-text';
 
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
-/** The words of the documents: plain ones, so only the blocks and line breaks are tested. */
-const WORDS = ['One', 'two', 'three', 'four', 'five', 'six'];
+/**
+ * The words of the documents: plain ones, so only the blocks and line breaks
+ * are tested, and a hash tag, which marked took for a heading at a list
+ * item's line start.
+ */
+const WORDS = ['One', 'two', 'three', 'four', 'five', 'six', '#tag'];
+
+/** The numbers a numbered list starts at: their widths move where an item's content starts. */
+const STARTS = [1, 1, 9, 10, 99, 100];
 
 /** Blocks whose start and end the comparison keeps. */
-const MARKED_BLOCKS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'TH', 'TD', 'BLOCKQUOTE']);
+const MARKED_BLOCKS = new Set([
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'UL',
+  'OL',
+  'LI',
+  'TH',
+  'TD',
+  'BLOCKQUOTE',
+]);
 
 /** Blocks whose paragraphs are part of them: a tight list's item holds its words without one. */
 const PARAGRAPH_HOLDERS = new Set(['LI', 'TH', 'TD']);
@@ -42,7 +63,7 @@ function seeded(seed: number): () => number {
 /**
  * What a page shows of a text: its blocks, words and line breaks, without
  * the elements that only look (a table's wrapper, a paragraph in a cell or
- * list item, a heading's level). A line break at the end of a block or a
+ * list item, a heading's level), and a thing to do's box as ☑ or ☐. A line break at the end of a block or a
  * paragraph is left out: the server shows none there, and the editor's last
  * one only makes an empty line.
  *
@@ -59,6 +80,16 @@ function shape(node: Node): string {
   if (node.tagName === 'BR') {
     return node.classList.contains('ProseMirror-trailingBreak') ? '' : '⏎';
   }
+  // A thing to do's box: the editor's checkbox, the server's mark with its words for screen readers.
+  if (node instanceof HTMLInputElement && node.type === 'checkbox') {
+    return node.checked ? '☑' : '☐';
+  }
+  if (node.tagName === 'LABEL') {
+    return [...node.querySelectorAll('input')].map(shape).join('');
+  }
+  if (node.classList.contains('sr-only') && node.parentElement?.querySelector('[aria-hidden]')) {
+    return node.textContent?.startsWith('Done') === true ? '☑' : '☐';
+  }
   const inner = [...node.childNodes].map(shape).join('');
   if (MARKED_BLOCKS.has(node.tagName)) {
     // A heading's level, which the server shifts to fit the page's own headings, aside.
@@ -66,8 +97,10 @@ function shape(node: Node): string {
     return `<${block}>${inner}</${block}>`;
   }
   if (node.tagName === 'P') {
-    const parent = node.parentElement?.tagName ?? '';
-    return PARAGRAPH_HOLDERS.has(parent) ? `${inner}¶` : `<P>${inner}</P>`;
+    const parent = node.parentElement;
+    // A thing to do holds its paragraphs in a box of their own in the editor.
+    const holder = parent?.tagName === 'DIV' ? parent.parentElement : parent;
+    return PARAGRAPH_HOLDERS.has(holder?.tagName ?? '') ? `${inner}¶` : `<P>${inner}</P>`;
   }
   return inner;
 }
@@ -85,7 +118,21 @@ function tidied(shown: string): string {
     .replace(/ ?(⏎|¶|<\/?[A-Z0-9]+>) ?/g, '$1')
     .replace(/[⏎¶]+(<\/[A-Z0-9]+>)/g, '$1')
     .replace(/⏎+¶/g, '¶')
+    .replace(/¶(<[A-Z]+>)/g, '$1')
+    .replace(/([☐☑]) /g, '$1')
     .replace(/<P><\/P>/g, '');
+}
+
+/**
+ * Whether two blocks are a bullet list and a list of things to do, either way round.
+ *
+ * @param previous - The block before.
+ * @param current - The block after it.
+ * @returns Whether they are.
+ */
+function isBulletNextToTasks(previous: JSONContent | undefined, current: JSONContent): boolean {
+  const kinds = new Set([previous?.type, current.type]);
+  return kinds.has('bulletList') && kinds.has('taskList');
 }
 
 describe('what the editor writes, against what the server shows', () => {
@@ -125,9 +172,7 @@ describe('what the editor writes, against what the server shows', () => {
         const bold = random() < 0.2 ? { marks: [{ type: 'bold' }] } : {};
         if (roll < 0.3) {
           pieces.push({ type: 'hardBreak', ...bold });
-        } else if (roll < 0.35 && index > 0) {
-          // Never at a paragraph's start: a list item whose first line starts with a space ends
-          // before its later paragraphs on the server, which isn't about line breaks.
+        } else if (roll < 0.35) {
           pieces.push({ type: 'text', text: ' ' });
         } else {
           pieces.push({ type: 'text', text: `${pick(WORDS)} `, ...bold });
@@ -144,17 +189,47 @@ describe('what the editor writes, against what the server shows', () => {
      */
     const paragraph = (): JSONContent => ({ type: 'paragraph', content: words() });
     /**
-     * A list of one to three items, some with a second paragraph.
+     * A list of one to three items: bullets, numbers from one of
+     * {@link STARTS} or things to do, some items with a second paragraph or
+     * a list inside them.
      *
+     * @param depth - How deep the list is nested.
      * @returns It, as the editor's JSON.
      */
-    const list = (): JSONContent => ({
-      type: 'bulletList',
-      content: Array.from({ length: some(3) }, () => ({
-        type: 'listItem',
-        content: random() < 0.2 ? [paragraph(), paragraph()] : [paragraph()],
-      })),
-    });
+    const list = (depth = 0): JSONContent => {
+      const roll = random();
+      /**
+       * An item's blocks: a paragraph, then maybe another or a list.
+       *
+       * @returns The blocks.
+       */
+      const blocks = (): JSONContent[] => {
+        const more = random();
+        if (more < 0.15) {
+          return [paragraph(), paragraph()];
+        }
+        return more < 0.3 && depth < 2 ? [paragraph(), list(depth + 1)] : [paragraph()];
+      };
+      const count = some(3);
+      if (roll < 0.25) {
+        return {
+          type: 'taskList',
+          content: Array.from({ length: count }, () => ({
+            type: 'taskItem',
+            attrs: { checked: random() < 0.5 },
+            content: blocks(),
+          })),
+        };
+      }
+      const items = Array.from({ length: count }, () => ({ type: 'listItem', content: blocks() }));
+      if (roll < 0.6) {
+        const start = pick(STARTS);
+        return start === 1
+          ? { type: 'orderedList', content: items }
+          : { type: 'orderedList', attrs: { start }, content: items };
+      }
+      return { type: 'bulletList', content: items };
+    };
     /**
      * A cell, holding one or two paragraphs or a list, as a paste may leave it.
      *
@@ -167,7 +242,7 @@ describe('what the editor writes, against what the server shows', () => {
       if (roll < 0.2) {
         content = [paragraph(), paragraph()];
       } else if (roll < 0.3) {
-        content = [list()];
+        content = [list(2)];
       }
       return { type, content };
     };
@@ -222,7 +297,14 @@ describe('what the editor writes, against what the server shows', () => {
     });
     const differences: string[] = [];
     for (let count = 0; count < 300; count += 1) {
-      editor.commands.setContent({ type: 'doc', content: Array.from({ length: some(4) }, block) });
+      const blocks = Array.from({ length: some(4) }, block).flatMap((current, index, all) =>
+        // A bullet list right before a list of things to do (or after one) is one list on the
+        // server, two in the editor, which can't mix them: kept one, as the text was written.
+        index > 0 && isBulletNextToTasks(all[index - 1], current)
+          ? [{ type: 'paragraph', content: [{ type: 'text', text: 'Between' }] }, current]
+          : [current],
+      );
+      editor.commands.setContent({ type: 'doc', content: blocks });
       const written = writeMarkdown(editor);
       const { container, unmount } = render(
         <MarkdownText text={written} id="text" fallback={<p>plain</p>} />,

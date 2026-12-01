@@ -10,6 +10,7 @@ import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
+import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
 import REFERENCE_CASES from '../../../../tests/ui/references';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import {
@@ -1155,6 +1156,252 @@ describe('line breaks', () => {
     );
 
     expect(writeMarkdown(editor)).toBe('## One Two');
+  });
+});
+
+describe('lists', () => {
+  /**
+   * The line breaks an editor shows in its list items, without the one
+   * ProseMirror adds at a paragraph's end so its last line has a height.
+   *
+   * @param editor - The editor.
+   * @returns How many there are.
+   */
+  const breaksInItems = (editor: Editor) =>
+    editor.view.dom.querySelectorAll('li br:not(.ProseMirror-trailingBreak)').length;
+
+  it.each(LIST_CASES)('keeps %s in its list', (_what, markdown, written, items, breaks) => {
+    const editor = editorWith(markdown);
+
+    expect(editor.view.dom.querySelectorAll('li')).toHaveLength(items);
+    expect(breaksInItems(editor)).toBe(breaks);
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(editorWith(written).view.dom.querySelectorAll('li')).toHaveLength(items);
+  });
+
+  it('writes a hash tag on an item’s later line inside the item, so it stays there', () => {
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [
+                    { type: 'text', text: 'One' },
+                    { type: 'hardBreak' },
+                    { type: 'text', text: '#tag' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- One  \n  #tag');
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('writes a space at the start of an item as a reference, so the item keeps its paragraphs', () => {
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: ' One' }] },
+                { type: 'paragraph', content: [{ type: 'text', text: 'Two' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- &#x20;One\n\n  Two');
+    expect(editorWith(written).view.dom.querySelectorAll('li p')).toHaveLength(2);
+  });
+
+  it.each([
+    ['bullet lists', '- One\n\n* Two\n\n- Three', 3],
+    ['numbered lists', '1. One\n\n1) Two', 2],
+  ])('writes %s one after the other so the server reads them apart', (_what, markdown, lists) => {
+    const editor = editorWith(markdown);
+
+    expect(editor.view.dom.querySelectorAll('ul, ol')).toHaveLength(lists);
+    expect(writeMarkdown(editor)).toBe(markdown);
+  });
+
+  it('writes a list right after another, with an empty paragraph between, with the other marker', () => {
+    /**
+     * A numbered list of one item.
+     *
+     * @param text - The item's words.
+     * @returns The list, as the editor's JSON.
+     */
+    const numbered = (text: string) => ({
+      type: 'orderedList',
+      content: [
+        { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
+      ],
+    });
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [numbered('One'), { type: 'paragraph' }, numbered('Two')],
+    });
+
+    expect(writeMarkdown(editor)).toMatch(/^1\. One\n+1\) Two$/);
+    expect(editorWith(writeMarkdown(editor)).view.dom.querySelectorAll('ol')).toHaveLength(2);
+  });
+
+  it.each([
+    ['a numbered list', '- One\n  1. &nbsp;\n  2. Two'],
+    ['a bullet list', '- One\n  - &nbsp;\n  - Two'],
+  ])(
+    'keeps %s whose first item is a no-break space in its item, over two saves',
+    (_what, markdown) => {
+      const once = roundTrip(markdown);
+      const twice = roundTrip(once);
+
+      // The empty item is written as a no-break space, as a character or a reference.
+      expect(editorWith(once).view.dom.querySelectorAll('li li')).toHaveLength(2);
+      expect(editorWith(twice).view.dom.querySelectorAll('li li')).toHaveLength(2);
+    },
+  );
+
+  it('reads the words of an item that start on the line after its marker as words, with their formatting', () => {
+    const editor = editorWith('1.\n   **Bold** &gt; \\# x');
+
+    expect(editor.view.dom.querySelector('li strong')).toHaveTextContent('Bold');
+    expect(editor.view.dom.querySelector('li')).toHaveTextContent('Bold > # x');
+    expect(writeMarkdown(editor)).toBe('1. **Bold** &gt; # x');
+    expect(roundTrip(writeMarkdown(editor))).toBe(writeMarkdown(editor));
+  });
+
+  it('writes a numbered list from 0 in an item apart from the words above it', () => {
+    const editor = editorWith('- One\n\n  0. Two');
+
+    expect(editor.view.dom.querySelectorAll('li li')).toHaveLength(1);
+    expect(writeMarkdown(editor)).toBe('- One\n  \n  0. Two');
+  });
+
+  it('writes a numbered list that starts at a later number apart from the words above it', () => {
+    const editor = editorWith('- One\n\n  99. Two\n  100. Three');
+
+    expect(editor.view.dom.querySelectorAll('li li')).toHaveLength(2);
+    expect(writeMarkdown(editor)).toBe('- One\n  \n  99. Two\n  100. Three');
+  });
+
+  it('keeps a bullet list and a list of things to do one list on the server, as written', () => {
+    expect(roundTrip('- One\n\n* [ ] Two')).toBe('- One\n\n- [ ] Two');
+  });
+
+  it('keeps the code of an item that starts with it', () => {
+    const editor = editorWith('1. \n   ```\n   pnpm test\n   ```');
+
+    // The block of code's own view isn't drawn without a page: its words are in the document.
+    expect(editor.state.doc.firstChild?.textContent).toBe('pnpm test');
+    expect(writeMarkdown(editor)).toBe('1.\n   ```\n   pnpm test\n   ```');
+    expect(roundTrip(writeMarkdown(editor))).toBe(writeMarkdown(editor));
+  });
+
+  it('reads a task’s box in a numbered list as its text, and writes it so', () => {
+    const editor = editorWith('1. [ ] One\n2. [x] Two');
+
+    expect(editor.view.dom.querySelectorAll('ol li')).toHaveLength(2);
+    expect(editor.getText()).toContain('[ ] One');
+    expect(editor.getText()).toContain('[x] Two');
+    expect(writeMarkdown(editor)).toBe('1. \\[ \\] One\n2. \\[x\\] Two');
+    expect(roundTrip(writeMarkdown(editor))).toBe(writeMarkdown(editor));
+  });
+
+  it.each(NOT_LIST_CASES)(
+    'reads a line that starts with %s as text, as the server',
+    (_what, markdown) => {
+      const editor = editorWith(markdown);
+
+      expect(editor.view.dom.querySelector('ol, ul')).toBeNull();
+      expect(editor.getText()).toBe(markdown);
+      expect(writeMarkdown(editor)).toBe(markdown);
+    },
+  );
+
+  it('numbers a lettered list pasted from a document, as the server shows it', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, {
+      'text/html':
+        '<ol type="a" style="list-style-type: lower-alpha"><li>One</li><li>Two</li></ol>',
+      'text/plain': 'One\nTwo',
+    });
+
+    expect(editor.view.dom.querySelector('ol')?.getAttribute('type')).toBeNull();
+    expect(writeMarkdown(editor)).toBe('1. One\n2. Two');
+  });
+
+  it('keeps the number a pasted list starts at within what the server reads', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, {
+      'text/html': '<ol start="1234567890"><li>One</li></ol>',
+      'text/plain': 'One',
+    });
+
+    expect(writeMarkdown(editor)).toBe('999999999. One');
+  });
+
+  it('reads lines that start with letters pasted as plain text as text', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, { 'text/plain': 'a. One\nb. Two' });
+
+    expect(editor.view.dom.querySelector('ol, ul')).toBeNull();
+    expect(editor.getText()).toBe('a. One\nb. Two');
+  });
+
+  it('keeps numbered lines pasted into a block of code as code', () => {
+    const editor = editorWith('```\ncode\n```');
+    putCursorIn(editor, 'code');
+
+    pasteIn(editor, { 'text/plain': '1. One\n2. Two' });
+
+    const code = editor.state.doc.firstChild;
+    expect(editor.view.dom.querySelector('ol')).toBeNull();
+    expect(code?.type.name).toBe('codeBlock');
+    expect(code?.textContent).toContain('1. One\n2. Two');
+  });
+
+  it('makes a numbered list from its shortcut only with a number the server reads', () => {
+    const numbered = editorWith('');
+    numbered.commands.focus('start');
+    typeIn(numbered, '12. One');
+
+    expect(writeMarkdown(numbered)).toBe('12. One');
+    expect(numbered.view.dom.querySelector('ol')).not.toBeNull();
+
+    const tooLong = editorWith('');
+    tooLong.commands.focus('start');
+    typeIn(tooLong, '1234567890. One');
+
+    expect(tooLong.view.dom.querySelector('ol')).toBeNull();
+    expect(writeMarkdown(tooLong)).toBe('1234567890. One');
   });
 });
 

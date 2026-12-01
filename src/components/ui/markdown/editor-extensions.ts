@@ -24,7 +24,7 @@
  * - Tab and Shift+Tab are never taken: they leave the editor, like any field.
  */
 import { Link, type LinkOptions } from '@tiptap/extension-link';
-import { ListItem, ListKeymap, TaskItem, TaskList } from '@tiptap/extension-list';
+import { ListItem, ListKeymap, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
 import { Paragraph } from '@tiptap/extension-paragraph';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
@@ -44,10 +44,15 @@ import {
   Extension,
   findChildrenInRange,
   getChangedRanges,
+  InputRule,
+  type JSONContent,
+  type MarkdownRendererHelpers,
+  type MarkdownToken,
   markPasteRule,
   type Extensions,
   type KeyboardShortcutCommand,
   Node,
+  type RenderContext,
 } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { exitSuggestion, Suggestion } from '@tiptap/suggestion';
@@ -82,6 +87,7 @@ import {
   renderedAddress,
   startsAsKeptLink,
 } from './editor-link-addresses';
+import { isListApart, withListsApart, withOtherMarker } from './editor-lists';
 import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
 import { ONE_LINE_BLOCKS, onOneLine, TABLE_CELLS, withBlocksOnOneLine } from './editor-one-line';
@@ -184,7 +190,140 @@ const EditorParagraph = Paragraph.extend({
   },
 });
 
-/** A list item, which nests with the square brackets ({@link nestingShortcuts}). */
+/**
+ * The number a numbered list starts at.
+ *
+ * @param list - The list's attributes, as the writer hands them to its items.
+ * @returns The number, 1 when it has none.
+ */
+function listStart(list: unknown): number {
+  return typeof list === 'object' &&
+    list !== null &&
+    'start' in list &&
+    typeof list.start === 'number' &&
+    list.start >= 0
+    ? list.start
+    : 1;
+}
+
+/**
+ * How far a list item's content is indented in Markdown: the width of its
+ * marker and the space after it (`- `, or the number, `10. `), as Tiptap
+ * writes it.
+ *
+ * @param context - Where the item stands: in which list, and at which place.
+ * @returns The width.
+ */
+function itemContentWidth(context: RenderContext): number {
+  return context.parentType === 'orderedList'
+    ? `${listStart(context.meta?.parentAttrs) + context.index}. `.length
+    : 2;
+}
+
+/**
+ * A list item's first paragraph as it's written after the item's marker:
+ * its later lines (after hard breaks) indented to the item's content, so no
+ * reader ends the item at one (marked ended it at any `#`, so `#tag` left
+ * the item once the text was read again), and a space or tab at its start as
+ * a reference, which would otherwise move where the item's content starts.
+ *
+ * @param paragraph - The paragraph as written.
+ * @param width - How far the item's content is indented.
+ * @returns The paragraph, to follow the marker.
+ */
+function asItemsFirstParagraph(paragraph: string, width: number): string {
+  const lines = paragraph.split('\n');
+  return lines
+    .map((line, index) => {
+      if (index > 0) {
+        return ' '.repeat(width) + line;
+      }
+      const first = line.charAt(0);
+      return first === ' ' || first === '\t'
+        ? `&#x${first.charCodeAt(0).toString(16)};${line.slice(1)}`
+        : line;
+    })
+    .join('\n');
+}
+
+/**
+ * Whether a block is a numbered list that starts at another number than 1
+ * (0 too), which Markdown doesn't let start right under a paragraph (`99. x`
+ * there is more of the paragraph's words), so it needs a blank line before it.
+ *
+ * @param block - The block.
+ * @returns Whether it is.
+ */
+function startsAtOtherNumber(block: JSONContent): boolean {
+  const start: unknown = block.attrs?.start;
+  return block.type === 'orderedList' && typeof start === 'number' && start !== 1;
+}
+
+/**
+ * Tiptap's writer helpers for a list item's blocks: its first paragraph as
+ * it goes after the marker, when the item is written with its lines inside
+ * it ({@link asItemsFirstParagraph}), and a blank line before a numbered
+ * list in it that starts at another number than 1 ({@link startsAtOtherNumber}),
+ * which Tiptap would write right under the item's words.
+ *
+ * @param node - The item.
+ * @param helpers - The writer's helpers.
+ * @param width - How far the item's content is indented, or `null` to leave its first paragraph.
+ * @returns The helpers for the item's blocks.
+ */
+function itemHelpers(
+  node: JSONContent,
+  helpers: MarkdownRendererHelpers,
+  width: number | null,
+): MarkdownRendererHelpers {
+  const first = node.content?.[0];
+  /**
+   * A block of the item as written, as it goes into the item.
+   *
+   * @param block - The block.
+   * @param written - The block as Tiptap wrote it.
+   * @returns The block, to go into the item.
+   */
+  const inItem = (block: JSONContent, written: string) => {
+    if (block === first) {
+      return width === null ? written : asItemsFirstParagraph(written, width);
+    }
+    return startsAtOtherNumber(block) ? `\n${written}` : written;
+  };
+  const { renderChild } = helpers;
+  return {
+    ...helpers,
+    /**
+     * Writes nodes as Tiptap does, a single block of the item as it goes into the item.
+     *
+     * @param nodes - The nodes.
+     * @param separator - What goes between them.
+     * @returns The nodes as Markdown.
+     */
+    renderChildren: (nodes, separator) => {
+      const written = helpers.renderChildren(nodes, separator);
+      const only = Array.isArray(nodes) && nodes.length === 1 ? nodes[0] : undefined;
+      return only === undefined ? written : inItem(only, written);
+    },
+    renderChild:
+      renderChild === undefined
+        ? undefined
+        : /**
+           * Writes one of the item's blocks as Tiptap does, as it goes into the item.
+           *
+           * @param block - The block.
+           * @param index - Its place among the item's blocks.
+           * @returns The block as Markdown.
+           */
+          (block, index) => inItem(block, renderChild(block, index)),
+  };
+}
+
+/**
+ * A list item, which nests with the square brackets ({@link nestingShortcuts})
+ * and is written with its first paragraph's lines inside it
+ * ({@link asItemsFirstParagraph}).
+ */
 const EditorListItem = ListItem.extend({
   /**
    * The item's shortcuts.
@@ -194,9 +333,178 @@ const EditorListItem = ListItem.extend({
   addKeyboardShortcuts() {
     return nestingShortcuts(this.editor, this.name, this.parent?.() ?? {});
   },
+  /**
+   * Reads the item as Tiptap does, without the empty line marked hands over
+   * first when the item's words start on the line after its marker
+   * (`1.⏎   a`): Tiptap read that as an empty paragraph, and the words after
+   * it as raw text, without their formatting or references, which each save
+   * then escaped again.
+   *
+   * @param token - The item as marked read it.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns The item.
+   */
+  parseMarkdown(token, helpers) {
+    const tokens = token.tokens ?? [];
+    let first = 0;
+    while (tokens[first]?.type === 'space') {
+      first += 1;
+    }
+    const read = first === 0 ? token : { ...token, tokens: tokens.slice(first) };
+    return defined(this.parent, "the list item's reader")(read, helpers);
+  },
+  /**
+   * Writes the item as Tiptap does, its first paragraph's lines inside it,
+   * and with the other marker where its list follows another ({@link withListsApart}).
+   *
+   * @param node - The item.
+   * @param helpers - The Markdown writer's helpers.
+   * @param context - Where the item stands in its list.
+   * @returns The item as Markdown.
+   */
+  renderMarkdown(node, helpers, context) {
+    const list: unknown = context.meta?.parentAttrs;
+    let written = defined(this.parent, "the list item's writer")(
+      node,
+      itemHelpers(node, helpers, itemContentWidth(context)),
+      context,
+    );
+    if (context.parentType === 'orderedList' && listStart(list) === 0) {
+      // Tiptap numbers a list that starts at 0 from 1.
+      written = written.replace(/^\d+/, String(context.index));
+    }
+    // A marker with nothing after it on its line, which every reader takes for an item.
+    written = written.replace(/^([-*+]|\d{1,9}[.)]) (?=\n|$)/, '$1');
+    return isListApart(list) ? withOtherMarker(written) : written;
+  },
 });
 
-/** A thing to do, with a checkbox. It nests like a list item. */
+/**
+ * A numbered list's item as marked read it, with a task's box (`1. [ ] a`)
+ * as the text it was written as: the editor has no tasks in a numbered list,
+ * and the list item would lose the box. The item is written with the box as
+ * text (`1. \[ \] a`), which the server shows as the editor does.
+ *
+ * @param item - The item.
+ * @returns The item, its box as text.
+ */
+function withBoxAsText(item: MarkdownToken): MarkdownToken {
+  if (item.task !== true) {
+    return item;
+  }
+  const box = item.checked === true ? '[x] ' : '[ ] ';
+  const boxText: MarkdownToken = { type: 'text', raw: box, text: box };
+  const [first, ...rest] = (item.tokens ?? []).filter((token) => token.type !== 'checkbox');
+  if (first?.tokens === undefined) {
+    return item;
+  }
+  const words = first.tokens.filter((token) => token.type !== 'checkbox');
+  return {
+    ...item,
+    task: false,
+    tokens: [{ ...first, text: `${box}${first.text ?? ''}`, tokens: [boxText, ...words] }, ...rest],
+  };
+}
+
+/** A number that starts a numbered list as it's typed: one to nine digits, as the server reads it. */
+const NUMBERED_LIST_START = /^(\d{1,9})\.\s$/;
+
+/** The highest number a numbered list may start at: the server reads nine digits. */
+const HIGHEST_LIST_START = 999_999_999;
+
+/**
+ * A numbered list, read and written as the server reads it: by marked's
+ * own list rule, never Tiptap's, which took a number of any length, a
+ * letter or a Roman numeral (`a. Introduction`) for a list the server shows
+ * as text; always with numbers, as the server shows every list (a lettered
+ * list pasted from a document is numbered); its typed shortcut only with a
+ * number the server reads; and plain text pasted into it read as Markdown,
+ * like any other (`MarkdownPaste`), not by Tiptap's own list paste.
+ */
+const EditorOrderedList = OrderedList.extend({
+  markdownTokenizer: {
+    name: 'orderedList',
+    level: 'block',
+    /**
+     * Where the list may start in a run of text: never here.
+     *
+     * @returns No place.
+     */
+    start: () => -1,
+    /**
+     * Reads a numbered list: never here, so marked's own list rule does.
+     *
+     * @returns Nothing.
+     */
+    tokenize: () => undefined,
+  },
+  /**
+   * Makes the list from what marked read: its items read as a bullet list's
+   * are, by the list item, so their line breaks stay (Tiptap's own reading
+   * took a tight item's words as plain text), a task's box in one as its
+   * text ({@link withBoxAsText}), and from the number it starts at, 0 too.
+   *
+   * @param token - What marked read.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns The list, or nothing for a bullet list.
+   */
+  parseMarkdown: (token, helpers) => {
+    if (token.type !== 'list' || token.ordered !== true) {
+      return [];
+    }
+    const { start } = token;
+    const first = typeof start === 'number' && start >= 0 ? start : 1;
+    const content = helpers.parseChildren((token.items ?? []).map(withBoxAsText));
+    return first === 1
+      ? { type: 'orderedList', content }
+      : { type: 'orderedList', attrs: { start: first }, content };
+  },
+  /**
+   * What the list remembers.
+   *
+   * @returns The number it starts at, within what the server reads; no letters or numerals.
+   */
+  addAttributes() {
+    return {
+      start: {
+        default: 1,
+        /**
+         * The number a pasted list starts at.
+         *
+         * @param element - The list's element.
+         * @returns The number, from 0 to the highest the server reads, or 1.
+         */
+        parseHTML: (element: HTMLElement) => {
+          const start = Number.parseInt(element.getAttribute('start') ?? '', 10);
+          return Number.isInteger(start) && start >= 0 ? Math.min(start, HIGHEST_LIST_START) : 1;
+        },
+      },
+    };
+  },
+  /**
+   * The list's typed shortcut.
+   *
+   * @returns Tiptap's, for a number of one to nine digits.
+   */
+  addInputRules() {
+    return (this.parent?.() ?? []).map(
+      (rule) => new InputRule({ find: NUMBERED_LIST_START, handler: rule.handler }),
+    );
+  },
+  /**
+   * The list's plugins: none, so plain text pasted into the editor is read as Markdown.
+   *
+   * @returns No plugins.
+   */
+  addProseMirrorPlugins() {
+    return [];
+  },
+});
+
+/**
+ * A thing to do, with a checkbox. It nests like a list item, and is written
+ * with the other marker in a list right after another ({@link withListsApart}).
+ */
 const EditorTaskItem = TaskItem.extend({
   /**
    * The task's shortcuts.
@@ -205,6 +513,23 @@ const EditorTaskItem = TaskItem.extend({
    */
   addKeyboardShortcuts() {
     return nestingShortcuts(this.editor, this.name, this.parent?.() ?? {});
+  },
+  /**
+   * Writes the task as Tiptap does, with the other marker where its list follows another.
+   *
+   * @param node - The task.
+   * @param helpers - The Markdown writer's helpers.
+   * @param context - Where the task stands in its list.
+   * @returns The task as Markdown.
+   */
+  renderMarkdown(node, helpers, context) {
+    // Tiptap writes a task's own lines inside it already.
+    const written = defined(this.parent, "the task's writer")(
+      node,
+      itemHelpers(node, helpers, null),
+      context,
+    );
+    return isListApart(context.meta?.parentAttrs) ? withOtherMarker(written) : written;
   },
 });
 
@@ -1231,6 +1556,56 @@ const OneLineBlocks = Extension.create({
   },
 });
 
+/**
+ * The start of a heading that ends a list item, as CommonMark (and the
+ * server) reads it: one to six `#` and then a space, a tab or the line's
+ * end, with fewer spaces before them than the item's content has. marked's
+ * own rule takes any `#`, so `#tag` on an item's later line written without
+ * indentation (as texts saved before the editor indented them are) left the
+ * item in the editor and stayed in it on the server.
+ *
+ * @param indent - How far the item's content is indented.
+ * @returns The rule.
+ */
+function headingStartEndingAnItem(indent: number): RegExp {
+  return new RegExp(`^ {0,${Math.min(3, indent - 1)}}#{1,6}(?:[ \\t]|$)`);
+}
+
+/**
+ * The start of a list, as CommonMark reads it: a bullet, or one to nine
+ * digits and `.` or `)`, and then a space or tab, or the line's end. marked's
+ * own rule wants a word after the space, so it read `1. ` with nothing after
+ * it (an item that starts with a list, a quote or code, as Tiptap writes it)
+ * as a paragraph.
+ */
+const LIST_START = /^( {0,3}(?:[*+-]|\d{1,9}[.)]))(?:[ \t][^\n]*)?(?:\n|$)/;
+
+/**
+ * What's left to read after the line of a list item's words read last, to
+ * know whether a list starts right under them ({@link interruptsItemWords}).
+ */
+let afterItemWords: string | null = null;
+
+/**
+ * Whether a list starting here, right under a list item's words, may not
+ * start there, as CommonMark reads it: only a list that starts at 1 and
+ * whose first item isn't empty may break into a paragraph's lines; any
+ * other is more of its words (`- a⏎  2. b` is "a", a line break and "2.
+ * b"). marked read it as a list inside the item, where the server shows text.
+ *
+ * @param src - The text left to read, from the list's start.
+ * @returns Whether it's more of the words above.
+ */
+function interruptsItemWords(src: string): boolean {
+  // Words after a space or tab, as CommonMark counts them: a no-break space is a word too.
+  const start = /^ {0,3}(?:[*+-]|(\d{1,9})[.)])([ \t]+[^ \t\n])?/.exec(src);
+  if (start === null) {
+    return false;
+  }
+  const [, number, words] = start;
+  return words === undefined || (number !== undefined && Number(number) !== 1);
+}
+
 /** Whether the Markdown reader was given the editor's rules (once is enough: all editors share it). */
 let readerIsSetUp = false;
 
@@ -1475,6 +1850,44 @@ function setUpReader(editor: Editor) {
        * @returns Nothing, so the tag is read as text.
        */
       tag: () => undefined,
+      /**
+       * A line of a list item's words: read by marked's own rule (a whole
+       * line), after noting what follows it, for {@link interruptsItemWords}.
+       *
+       * @param src - The text left to read.
+       * @returns `false`, so marked's own reader reads the line.
+       */
+      text(src) {
+        if (!this.lexer.state.top) {
+          const line = /^[^\n]+/.exec(src)?.[0] ?? '';
+          afterItemWords = src.slice(line.length);
+        }
+        return false;
+      },
+      /**
+       * A list, read by marked's own rule as CommonMark reads one: an item
+       * may start with an empty line (`1.` and nothing else, as Tiptap
+       * writes an item that starts with a list), an item ends only at a
+       * heading CommonMark reads ({@link headingStartEndingAnItem}), and a
+       * list can't start right under an item's words where CommonMark
+       * doesn't let it ({@link interruptsItemWords}).
+       *
+       * @param src - The text left to read.
+       * @returns Nothing where no list starts, else `false`, so marked's own reader reads the list.
+       */
+      list(src) {
+        if (!this.lexer.state.top && afterItemWords === `\n${src}` && interruptsItemWords(src)) {
+          return undefined;
+        }
+        if (this.rules.other.headingBeginRegex !== headingStartEndingAnItem) {
+          this.rules = {
+            ...this.rules,
+            block: { ...this.rules.block, list: LIST_START },
+            other: { ...this.rules.other, headingBeginRegex: headingStartEndingAnItem },
+          };
+        }
+        return false;
+      },
     },
     extensions: [
       {
@@ -1753,7 +2166,9 @@ const SURROUNDING_SPACE = /^[\t\n\r ]+|[\t\n\r ]+$/g;
  * `&nbsp;# x` would then be written as a heading). Headings and table cells
  * are written on one line ({@link withBlocksOnOneLine}), whatever the editor
  * holds: the editor keeps them so ({@link OneLineBlocks}), and the server
- * can't show a line break in them.
+ * can't show a line break in them. A list right after another of its kind
+ * is written with the other marker ({@link withListsApart}), so the server
+ * doesn't read the two as one.
  *
  * @param editor - The editor.
  * @returns The Markdown; nothing for an editor without text.
@@ -1763,7 +2178,7 @@ export function writeMarkdown(editor: Editor): string {
     return '';
   }
   return editor.markdown
-    .serialize(withBlocksOnOneLine(editor.getJSON()))
+    .serialize(withListsApart(withBlocksOnOneLine(editor.getJSON())))
     .replace(SURROUNDING_SPACE, '');
 }
 
@@ -1989,13 +2404,14 @@ export function editorExtensions(
       underline: false,
       heading: { HTMLAttributes: { class: markdownStyles.heading } },
       bulletList: { HTMLAttributes: { class: markdownStyles.bulletList } },
-      orderedList: { HTMLAttributes: { class: markdownStyles.orderedList } },
+      orderedList: false,
       blockquote: { HTMLAttributes: { class: markdownStyles.quote } },
       code: { HTMLAttributes: { class: markdownStyles.inlineCode } },
       horizontalRule: { HTMLAttributes: { class: markdownStyles.rule } },
     }),
     EditorParagraph,
     editorCodeBlock(labels.code),
+    EditorOrderedList.configure({ HTMLAttributes: { class: markdownStyles.orderedList } }),
     EditorListItem.configure({ HTMLAttributes: { class: markdownStyles.listItem } }),
     EditorListKeymap,
     TaskList.configure({ HTMLAttributes: { class: markdownStyles.taskList } }),

@@ -11,6 +11,7 @@ import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
+import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
 import REFERENCE_CASES from '../../../../tests/ui/references';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
 import MarkdownText from './markdown-text';
@@ -311,6 +312,26 @@ describe('MarkdownText: links', () => {
       });
     },
   );
+
+  it.each(LIST_CASES)(
+    'keeps %s in its list, also as the editor writes it',
+    (_what, markdown, written, items, breaks) => {
+      [markdown, written].forEach((text) => {
+        const container = show(text);
+
+        expect(container.querySelectorAll('li')).toHaveLength(items);
+        expect(container.querySelectorAll('li br')).toHaveLength(breaks);
+        expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+      });
+    },
+  );
+
+  it.each(NOT_LIST_CASES)('shows a line that starts with %s as text', (_what, markdown) => {
+    const container = show(markdown);
+
+    expect(container.querySelector('ol, ul')).toBeNull();
+    expect(container).toHaveTextContent(markdown);
+  });
 
   it.each(CODE_BLOCK_CASES)(
     'shows %s as one block of code, also as the editor writes it',
