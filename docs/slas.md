@@ -135,6 +135,21 @@ is, `deadlineStatus`, so it never lags behind the clock):
   paused under its title ("Response overdue", "Resolution paused"; at most two,
   `deadlineLabels`), at every width.
 
+## The staff's views
+
+Only the staff (`requests:view-internal`, every staff role) get these, since they're about the work
+of the staff; the services ignore them for anyone else (`requestTableState`,
+`requestListCondition`):
+
+- **Sorting by the next deadline** (`?sort=due`, in the lists and the board): the request whose
+  next running deadline is due soonest first (or latest first), and those without a running
+  deadline last either way (`requestListOrder`).
+- **The Deadline filter** (`?deadline=overdue`): the requests with a deadline that's running and
+  past due. A paused deadline doesn't count, even once it's over its time.
+- **The Overdue tile** on the dashboard, after **Assigned to you**: how many requests still worked
+  on are overdue, of those the reader sees (`countOverdueRequests`), linking to the list with the
+  filter on.
+
 ## Missed deadlines
 
 When a deadline passes, the `missed-deadlines` job (every five minutes,

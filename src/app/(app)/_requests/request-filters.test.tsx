@@ -163,6 +163,21 @@ describe('parseRequestFilters', () => {
     expect(filters.requested.sort).toBe('priority');
   });
 
+  it('keeps the overdue filter and the next deadline’s sort for the staff only', () => {
+    expect(parse({ deadline: 'overdue', sort: 'due' })).toMatchObject({
+      deadline: undefined,
+      narrowed: false,
+      requested: { sort: 'activity' },
+    });
+
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    const filters = parse({ deadline: 'overdue', sort: 'due' });
+    expect(filters).toMatchObject({ deadline: 'overdue', narrowed: true });
+    expect(filters.requested).toMatchObject({ sort: 'due', dir: 'asc' });
+    expect(filters.pageParams.deadline).toBe('overdue');
+    expect(parse({ deadline: 'soon' }).deadline).toBeUndefined();
+  });
+
   it('drops a priority that is none of the priorities, and an assignee the menu does not offer', () => {
     vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
     const filters = parse({ priority: 'urgent-ish', assignee: 'someone' });
@@ -201,6 +216,7 @@ describe('parseRequestFilters', () => {
       'type',
       'priority',
       'assignee',
+      'deadline',
       'q',
     ]);
     expect(filters.pageParams).toEqual({
@@ -209,6 +225,7 @@ describe('parseRequestFilters', () => {
       type: 'question',
       priority: 'low',
       assignee: 'me',
+      deadline: undefined,
       q: 'login',
     });
   });

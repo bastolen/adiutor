@@ -51,8 +51,11 @@ export type SlaClosedDaySort = 'date';
 /** How a list of requests can be sorted by everyone who sees it. */
 export type RequestSort = 'activity' | 'raised';
 
-/** How the staff can sort a list of requests: also by priority, which only they see. */
-export type StaffRequestSort = RequestSort | 'priority';
+/**
+ * How the staff can sort a list of requests: also by priority and by the next
+ * deadline, which only they get.
+ */
+export type StaffRequestSort = RequestSort | 'priority' | 'due';
 
 /**
  * The sorts of a list of people, the same wherever people are listed. What
@@ -204,6 +207,17 @@ const PRIORITY_SORT: SortDefinition = {
 };
 
 /**
+ * Sorting by the next SLA deadline that runs (decision 0061), the soonest
+ * first unless the viewer picks the other way; requests without one come
+ * last either way.
+ */
+const DUE_SORT: SortDefinition = {
+  label: 'due',
+  first: 'asc',
+  directions: { asc: 'soonestFirst', desc: 'latestDueFirst' },
+};
+
+/**
  * A list of requests (`/requests`, and a company's page), as company users
  * see it: by default the request with the latest activity first.
  */
@@ -213,9 +227,12 @@ export const REQUESTS_TABLE: TableDefinition<RequestSort> = {
   sorts: REQUEST_SORTS,
 };
 
-/** The same list as the staff see it, who can also sort it by priority. */
+/**
+ * The same list as the staff see it, who can also sort it by priority and by
+ * the next deadline.
+ */
 export const STAFF_REQUESTS_TABLE: TableDefinition<StaffRequestSort> = {
   prefix: '',
   defaultSort: 'activity',
-  sorts: { ...REQUEST_SORTS, priority: PRIORITY_SORT },
+  sorts: { ...REQUEST_SORTS, priority: PRIORITY_SORT, due: DUE_SORT },
 };

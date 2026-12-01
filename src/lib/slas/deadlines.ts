@@ -330,3 +330,22 @@ export function deadlineLabels(
       : [];
   });
 }
+
+/**
+ * What a list of requests can be narrowed down to by its deadlines, for the
+ * staff: the requests with a deadline that's overdue (running and past due).
+ */
+export const DEADLINE_FILTERS = ['overdue'] as const;
+
+/** One filter of {@link DEADLINE_FILTERS}. */
+export type DeadlineFilter = (typeof DEADLINE_FILTERS)[number];
+
+/**
+ * Whether a value is one of the {@link DEADLINE_FILTERS}.
+ *
+ * @param value - The value to check, e.g. a query parameter.
+ * @returns Whether it is.
+ */
+export function isDeadlineFilter(value: unknown): value is DeadlineFilter {
+  return (DEADLINE_FILTERS as readonly unknown[]).includes(value);
+}

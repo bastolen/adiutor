@@ -224,6 +224,7 @@ export default async function RequestBoard({
     type: filters.type,
     priority: filters.priority,
     assignee: filters.assignee,
+    deadline: filters.deadline,
     sort: filters.requested.sort,
     dir: filters.requested.dir,
     size: filters.requested.size,

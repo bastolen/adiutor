@@ -31,6 +31,7 @@ import {
   type RequestStatusFilter,
 } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
+import { type DeadlineFilter, isDeadlineFilter } from '@/lib/slas';
 import type { TableLinks } from '@/lib/tables/page-url';
 import { parseTableState, type TableDefinition, type TableState } from '@/lib/tables/table-state';
 import { REQUESTS_TABLE, STAFF_REQUESTS_TABLE, type StaffRequestSort } from '@/lib/tables/tables';
@@ -89,6 +90,8 @@ export interface RequestFilters {
   priority: RequestPriority | undefined;
   /** `me`, `none` or a staff member's ID, filtered by; the staff only. */
   assignee: string | undefined;
+  /** `overdue`, to show the requests with an overdue SLA deadline; the staff only. */
+  deadline: DeadlineFilter | undefined;
   /**
    * The URL name of the company chosen in the Company filter, or `INTERNAL_CHOICE` for the
    * internal requests; never set on a company's own page, and only for a company the viewer
@@ -113,7 +116,7 @@ export interface RequestFilters {
   narrowed: boolean;
   /**
    * The page's own parameters in the order the search form submits them
-   * (status, company, type, priority, assignee, then `q`), for
+   * (status, company, type, priority, assignee, deadline, then `q`), for
    * `createPageUrl`, so links and searches agree. Empty ones are left out.
    */
   pageParams: Record<string, string | undefined>;
@@ -136,8 +139,9 @@ function viewerAudience(internal: boolean, contributes: boolean): RequestAudienc
 
 /**
  * Reads a page's query parameters as the filters of a view of requests, and
- * drops what the viewer may not use: a priority and an assignee for anyone
- * but the staff, `me` for those who can't be assigned, a type no type has, a
+ * drops what the viewer may not use: a priority, an assignee, a deadline and
+ * the next deadline's sort for anyone but the staff, `me` for those who can't
+ * be assigned, a type no type has, a
  * company they don't see (and the internal requests, for anyone but the
  * staff), and the company parameter on a company's own page.
  * An invalid status falls back to the requests that are still worked on, and
@@ -178,8 +182,13 @@ export function parseRequestFilters({
   const requested: TableState<StaffRequestSort> = {
     ...parsed,
     // The table checked the sort against its own sorts; this only tells TypeScript which it is.
-    sort: parsed.sort === 'raised' || parsed.sort === 'priority' ? parsed.sort : 'activity',
+    sort:
+      parsed.sort === 'raised' || parsed.sort === 'priority' || parsed.sort === 'due'
+        ? parsed.sort
+        : 'activity',
   };
+  const deadlineParam = searchParam(searchParams.deadline);
+  const deadline = internal && isDeadlineFilter(deadlineParam) ? deadlineParam : undefined;
   // A type to filter by only counts when it's one the menu offers: every type, archived ones too.
   const type = types.find(({ key }) => key === searchParam(searchParams.type))?.key;
   const assigneeParam = searchParam(searchParams.assignee);
@@ -209,12 +218,13 @@ export function parseRequestFilters({
     type,
     priority,
     assignee,
+    deadline,
     company: chosenCompany,
     seesInternal,
     showsCompany: !company && companies.length + (seesInternal ? 1 : 0) > 1,
     definition,
     requested,
-    narrowed: Boolean(search || only || chosenCompany || type || priority || assignee),
+    narrowed: Boolean(search || only || chosenCompany || type || priority || assignee || deadline),
     pageParams: {
       status: only || status === DEFAULT_REQUEST_STATUS_FILTER ? undefined : status,
       [ONLY_STATUS_PARAM]: only,
@@ -222,6 +232,7 @@ export function parseRequestFilters({
       type,
       priority,
       assignee,
+      deadline,
       q: search,
     },
   };
@@ -271,8 +282,9 @@ interface RequestFilterBarProps {
  * The controls that narrow a view of requests down: a row of status links
  * (unless left out), a search by title or number, and menus for the company
  * (when there's more than one to choose from), the type and, for the staff,
- * the priority and the assignee (Me, for those who can be assigned, Not
- * assigned, or one staff member), next to the Sort menu and whatever else
+ * the priority, the assignee (Me, for those who can be assigned, Not
+ * assigned, or one staff member) and the deadline (Overdue: an SLA deadline
+ * that passed while it ran), next to the Sort menu and whatever else
  * the view adds as children.
  */
 export function RequestFilterBar({
@@ -289,7 +301,8 @@ export function RequestFilterBar({
   const t = useTranslations('requests.list');
   const tRequests = useTranslations('requests');
   const tCommon = useTranslations('common');
-  const { internal, canBeAssigned, search, status, only, type, priority, assignee } = filters;
+  const { internal, canBeAssigned, search, status, only, type, priority, assignee, deadline } =
+    filters;
   /**
    * The options of a filter menu: "all" first (no value for the parameter),
    * then one per item, each linking to the view with that value, and the
@@ -301,7 +314,7 @@ export function RequestFilterBar({
    * @param items - The values to choose from, with their labels.
    */
   const filterOptions = (
-    param: 'company' | 'type' | 'priority' | 'assignee',
+    param: 'company' | 'type' | 'priority' | 'assignee' | 'deadline',
     allLabel: string,
     chosen: string | undefined,
     items: { value: string; label: string }[],
@@ -418,6 +431,15 @@ export function RequestFilterBar({
                     value: id,
                     label: name ?? tRequests('controls.unnamedStaff'),
                   })),
+              ])}
+            />
+          )}
+          {internal && (
+            <FilterMenu
+              label={t('deadlineFilter')}
+              menuLabel={t('deadlineMenu')}
+              options={filterOptions('deadline', t('anyDeadline'), deadline, [
+                { value: 'overdue', label: t('overdue') },
               ])}
             />
           )}

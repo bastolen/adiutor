@@ -22,7 +22,11 @@ import { getActor, getGlobalPermissions, getStaffPermissionsInCompanies } from '
 import { getTickWarning } from '@/server/jobs';
 import { isMfaRecommendationDismissed } from '@/server/people/mfa-recommendation';
 import { getProviderMfaWarning } from '@/server/people/users';
-import { countAssignedRequests, listRequestCompanies } from '@/server/requests';
+import {
+  countAssignedRequests,
+  countOverdueRequests,
+  listRequestCompanies,
+} from '@/server/requests';
 
 import TickWarning from '../_jobs/tick-warning';
 import AccessNotice from '../access-notice';
@@ -50,7 +54,10 @@ async function Dashboard() {
   const actor = await getActor();
   const permissions = getGlobalPermissions(actor);
   const isStaff = permissions.has('users:view');
-  const canBeAssigned = mayBeAssigned(getStaffPermissionsInCompanies(actor));
+  const staffPermissions = getStaffPermissionsInCompanies(actor);
+  const canBeAssigned = mayBeAssigned(staffPermissions);
+  // The staff who see what's only for them filter by an overdue deadline, which the tile opens.
+  const seesInternal = staffPermissions.has('requests:view-internal');
   const firstName = displayName(actor).split(' ')[0] ?? '';
 
   // The lookups don't depend on each other, so they start together. Recommended for everyone
@@ -59,14 +66,17 @@ async function Dashboard() {
   // who lost their MFA because a provider isn't configured here. For staff who see the jobs: no
   // job runs while the ticks are stopped, and none can say so. For everyone else: the companies
   // whose requests they see, every active company they're in, by name. For the staff who work on
-  // requests: how many active requests are assigned to them.
-  const [dismissed, providerMfaWarning, tickWarning, companies, assigned] = await Promise.all([
-    actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
-    isStaff ? getProviderMfaWarning(appContext, actor) : null,
-    isStaff ? getTickWarning(appContext, actor) : null,
-    isStaff ? [] : listRequestCompanies(appContext, actor),
-    canBeAssigned ? countAssignedRequests(appContext, actor) : null,
-  ]);
+  // requests: how many active requests are assigned to them. For the staff: how many requests
+  // have an overdue deadline.
+  const [dismissed, providerMfaWarning, tickWarning, companies, assigned, overdue] =
+    await Promise.all([
+      actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
+      isStaff ? getProviderMfaWarning(appContext, actor) : null,
+      isStaff ? getTickWarning(appContext, actor) : null,
+      isStaff ? [] : listRequestCompanies(appContext, actor),
+      canBeAssigned ? countAssignedRequests(appContext, actor) : null,
+      seesInternal ? countOverdueRequests(appContext, actor) : null,
+    ]);
   const recommendation = !dismissed && (
     <ClientMessages namespaces={['dashboard.mfaRecommendation']}>
       <MfaRecommendation />
@@ -105,7 +115,7 @@ async function Dashboard() {
       {recommendation}
       {providerMfaWarning && <ProviderMfaWarning warning={providerMfaWarning} />}
       {tickWarning && <TickWarning lastTickAt={tickWarning.lastTickAt} linkToJobs />}
-      <Shortcuts sections={staffSectionKeys(permissions)} assigned={assigned} />
+      <Shortcuts sections={staffSectionKeys(permissions)} assigned={assigned} overdue={overdue} />
     </>
   );
 }

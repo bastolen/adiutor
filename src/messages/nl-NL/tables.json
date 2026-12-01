@@ -14,7 +14,8 @@
       "activity": "Laatste activiteit",
       "raised": "Ingediend",
       "priority": "Prioriteit",
-      "date": "Datum"
+      "date": "Datum",
+      "due": "Eerstvolgende deadline"
     },
     "directions": {
       "aToZ": "A tot Z",
@@ -26,7 +27,9 @@
       "highestFirst": "hoogste eerst",
       "lowestFirst": "laagste eerst",
       "latestFirst": "laatste eerst",
-      "earliestFirst": "vroegste eerst"
+      "earliestFirst": "vroegste eerst",
+      "soonestFirst": "eerstvolgende eerst",
+      "latestDueFirst": "laatste eerst"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, gesorteerd op {sort}, {direction}",

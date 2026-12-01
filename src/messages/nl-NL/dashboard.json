@@ -26,6 +26,10 @@
         "title": "Aan jou toegewezen",
         "description": "{count, plural, =0 {Er is nu niets aan je toegewezen.} one {# actief verzoek is aan je toegewezen.} other {# actieve verzoeken zijn aan je toegewezen.}}"
       },
+      "overdue": {
+        "title": "Te laat",
+        "description": "{count, plural, =0 {Geen verzoeken zijn te laat.} one {# verzoek heeft een verstreken deadline.} other {# verzoeken hebben een verstreken deadline.}}"
+      },
       "users": {
         "title": "Gebruikers",
         "description": "Medewerkers en de mensen van elk bedrijf."

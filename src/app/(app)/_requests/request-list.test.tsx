@@ -544,6 +544,20 @@ describe('a request list for the staff', () => {
 
     expect(screen.queryByRole('columnheader', { name: 'Assigned to' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Assignee/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Deadline/ })).not.toBeInTheDocument();
     expect(listAssignableStaff).not.toHaveBeenCalled();
+  });
+
+  it('lets the staff filter by an overdue deadline, which the list is loaded with', async () => {
+    vi.mocked(listRequests).mockResolvedValue({ items: [], total: 0, page: 1, size: 25 });
+
+    await renderForStaff({ deadline: 'overdue' });
+
+    expect(screen.getByRole('button', { name: /^Deadline/ })).toBeInTheDocument();
+    expect(listRequests).toHaveBeenCalledWith(
+      expect.anything(),
+      sam,
+      expect.objectContaining({ deadline: 'overdue' }),
+    );
   });
 });

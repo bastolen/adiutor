@@ -4,7 +4,8 @@
  * it, and sets the business hours and a closed day; a company is given one,
  * and a request raised there gets deadlines that its page, the list and the
  * board show to the company and the staff, and a line in its conversation
- * once one is missed. What they add is removed after the tests,
+ * once one is missed; the staff find overdue requests from the dashboard and
+ * sort by the next deadline. What they add is removed after the tests,
  * and the business hours go back to their default, so later specs count
  * times as they expect.
  */
@@ -15,6 +16,8 @@ import {
   giveCompanySla,
   removeSlas,
   resetSlaCalendar,
+  storeLateDeadlines,
+  storeOwnRequest,
   storeSla,
 } from './support/db';
 import {
@@ -36,11 +39,14 @@ const GIVEN = 'E2E Given';
 /** The name of the SLA the request with deadlines is worked out with. */
 const DEADLINES = 'E2E Deadlines';
 
+/** The name of the SLA the overdue request's deadlines are worked out with. */
+const OVERDUE = 'E2E Overdue';
+
 /** The closed day these tests add, far enough ahead that nothing else counts with it. */
 const CLOSED_DAY = '2031-12-25';
 
 test.afterAll(async () => {
-  await removeSlas([SLA, GIVEN, DEADLINES]);
+  await removeSlas([SLA, GIVEN, DEADLINES, OVERDUE]);
   await resetSlaCalendar([CLOSED_DAY]);
 });
 
@@ -262,4 +268,28 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
     .filter({ hasText: 'The response deadline was missed.' });
   await expect(line).toHaveCount(1);
   await expect(line).not.toContainText(SUPPORT_STAFF.name);
+});
+
+test('the staff find overdue requests from the dashboard, and sort by the next deadline', async ({
+  page,
+}) => {
+  const number = await storeOwnRequest({ title: 'A request an hour overdue' });
+  await storeLateDeadlines(number, await storeSla(OVERDUE));
+  await signIn(page, SUPPORT_STAFF);
+
+  await page.goto('/dashboard');
+  const tile = page.getByRole('link', { name: /^Overdue/ });
+  await expect(tile).toContainText(/deadline that has passed\.$/);
+  await tile.click();
+  await expect(page).toHaveURL('/requests?deadline=overdue');
+  const rows = page.getByRole('main').getByRole('table').locator('tbody tr');
+  await expect(rows.filter({ hasText: `AD-${number}` })).toContainText('Response overdue');
+  await expect(page.getByRole('button', { name: /^Deadline/ })).toContainText('Overdue');
+
+  // Its deadline is the soonest of those that run: it passed an hour ago.
+  await page.goto('/requests');
+  await page.getByRole('button', { name: /^Sort\s*requests/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Next deadline, soonest first' }).click();
+  await expect(page).toHaveURL(/\/requests\?sort=due/);
+  await expect(rows.first()).toContainText(`AD-${number}`);
 });
