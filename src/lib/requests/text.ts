@@ -231,7 +231,7 @@ export function referencedCharacter(code: number): string {
  * @param text - The text as it was written.
  * @returns Its last character, or an empty string for an empty text.
  */
-function lastCharacterRead(text: string): string {
+export function lastCharacterRead(text: string): string {
   const reference = text.endsWith(';')
     ? TRAILING_NUMERIC_REFERENCE.exec(text.slice(-NUMERIC_REFERENCE_MAX_LENGTH))
     : null;

@@ -408,6 +408,39 @@ describe('links', () => {
     );
   });
 
+  it('keeps emphasis in a link’s own text, where the server reads no address', () => {
+    const editor = editorWith('[see www.adiutor.dev/a*b*x](https://adiutor.dev/x)');
+
+    expect(editor.view.dom.querySelector('em')).toHaveTextContent('b');
+    expect(writeMarkdown(editor)).toBe('[see www.adiutor.dev/a*b*x](https://adiutor.dev/x)');
+  });
+
+  it.each([
+    [
+      'a letter written as a reference before a scheme',
+      '&#97;https://adiutor.dev/a now',
+      'https://adiutor.dev/a',
+    ],
+    [
+      'a square bracket in code before it',
+      '`[` www.adiutor.dev/a*b* now',
+      'http://www.adiutor.dev/a*b',
+    ],
+    [
+      'a square bracket closed inside emphasis',
+      '[a *b]* www.adiutor.dev/a*b* now',
+      'http://www.adiutor.dev/a*b',
+    ],
+    [
+      // The server renders it as `…/a%5D(x)`: the same address.
+      'a no-break space before it',
+      'x&nbsp;www.adiutor.dev/a](x) now',
+      'http://www.adiutor.dev/a](x)',
+    ],
+  ])('ends an address with %s where the server does', (_what, markdown, href) => {
+    expect(linkedAddresses(editorWith(markdown))).toEqual([href]);
+  });
+
   it('keeps a WWW. address in a link’s own text part of that link', () => {
     const editor = editorWith('[see WWW.adiutor.dev](https://adiutor.dev/docs)');
 

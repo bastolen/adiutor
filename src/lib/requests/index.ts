@@ -127,6 +127,7 @@ export {
   autolinkTarget,
   cleanMultilineText,
   isStaffPage,
+  lastCharacterRead,
   linkTarget,
   referencedCharacter,
   splitLinks,

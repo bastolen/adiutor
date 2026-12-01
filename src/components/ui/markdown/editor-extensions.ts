@@ -47,6 +47,7 @@ import {
   autolinkTarget,
   isMentionKey,
   isStaffPage,
+  lastCharacterRead,
   linkTarget,
   textLinkTarget,
   writtenMentionKey,
@@ -54,6 +55,7 @@ import {
 } from '@/lib/requests';
 
 import { writtenLinkClasses } from '../external-link';
+import { bracketDepth, serverAddress, withAddressMarksHidden } from './editor-address-ends';
 import editorCodeBlock from './editor-code-block';
 import { withLineStartsEscaped } from './editor-line-starts';
 import {
@@ -415,7 +417,9 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
    */
   parseMarkdown(token, helpers) {
     const raw = typeof token.raw === 'string' ? token.raw : '';
-    const writtenOut = raw === token.text;
+    // An address written out: marked's own (its words are how it was written) or the editor's reader's.
+    const writtenOut = token.writtenOut === true || raw === token.text;
+    const shown = typeof token.text === 'string' ? token.text : raw;
     const asWritten = writtenOut || raw.startsWith('<');
     const href = typeof token.href === 'string' ? token.href : '';
     const address = asWritten ? href : addressAsRead(raw, href);
@@ -426,9 +430,9 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
     }
     // Tiptap would read `&amp;` in an address written out as `&`; the server shows it as written.
     const text = asWritten
-      ? [{ type: 'text', text: typeof token.text === 'string' ? token.text : '' }]
+      ? [{ type: 'text', text: shown }]
       : helpers.parseInline(token.tokens ?? []);
-    const links = writtenOut ? this.options.shouldAutoLink(raw) : this.options.mayLink(address);
+    const links = writtenOut ? this.options.shouldAutoLink(shown) : this.options.mayLink(address);
     return links ? helpers.applyMark('link', text, { href: address }) : text;
   },
   /**
@@ -671,24 +675,134 @@ let readerIsSetUp = false;
 const WRITTEN_ADDRESS_START = /^(?:www\.|https?:\/\/)/i;
 
 /**
- * A `www.` in capitals (any of its letters) that marked links once it's
- * written in small letters: one with a letter, a digit or a `-` after it.
+ * The lexer the reader last read with: marked's hooks aren't handed it (its
+ * `use()` calls them on the hooks), and a link's text is read by the same
+ * lexer that the reader's extensions saw at its `[`.
  */
-const CAPITAL_WWW_ADDRESS = /^(?!www\.)[wW]{3}\.[A-Za-z0-9-]/;
+let lexerInUse: { state: { inLink: boolean } } | null = null;
 
-/** Where an address written out ends at the latest: marked reads one up to a space or a `<`. */
-const ADDRESS_END = /[\s<]/;
+/** Whether the reader is reading ahead for {@link plainTextLength}, when it reads no address itself. */
+let readingAhead = false;
 
 /**
- * The word an address written out is read from: the text up to the next
- * space or `<`, where marked ends an address anyway.
- *
- * @param src - The text from the address on.
- * @returns The word.
+ * A character that may start formatting (emphasis, code, a link, a tag): only
+ * then is reading ahead needed. An `_` inside a word never does.
  */
-function addressWord(src: string): string {
-  const end = src.search(ADDRESS_END);
-  return end === -1 ? src : src.slice(0, end);
+const MAY_FORMAT = /[*~`[<!]|(?<![\dA-Za-z])_|_(?![\dA-Za-z])/;
+
+/**
+ * How far {@link plainTextLength} reads ahead, so that a word with many
+ * addresses costs no more than its length: further than any address but the
+ * rarest runs.
+ */
+const READ_AHEAD_LIMIT = 128;
+
+/**
+ * How much of a word is plain text before emphasis, code, a link or a tag
+ * starts in it: the piece the server reads as one, within which remark's
+ * own pass looks for an address. The word is read ahead with marked's own
+ * rules, an address in it read as text (the reader hands its start over as
+ * text meanwhile), as it is to remark: only when it holds a character that
+ * may start formatting, and no further than {@link READ_AHEAD_LIMIT}.
+ *
+ * @param word - The word.
+ * @param read - Reads a text into marked's pieces (the reader's own `inlineTokens`).
+ * @returns The length of its plain text from its start.
+ */
+function plainTextLength(
+  word: string,
+  read: (text: string) => readonly { type: string; raw: string; text?: string }[],
+): number {
+  if (!MAY_FORMAT.test(word)) {
+    return word.length;
+  }
+  readingAhead = true;
+  let pieces: readonly { type: string; raw: string; text?: string }[];
+  try {
+    pieces = read(word.slice(0, READ_AHEAD_LIMIT));
+  } finally {
+    readingAhead = false;
+  }
+  let length = 0;
+  for (const piece of pieces) {
+    const plain =
+      piece.type === 'text' ||
+      piece.type === 'escape' ||
+      (piece.type === 'link' && piece.raw === piece.text);
+    if (!plain) {
+      return length;
+    }
+    length += piece.raw.length;
+  }
+  // Plain as far as it was read: an address longer than that is taken to run on.
+  return length >= READ_AHEAD_LIMIT ? word.length : length;
+}
+
+/** A piece marked has read, as {@link insideOpenBracket} looks at it. */
+interface BracketPiece {
+  /** What kind of piece it is. */
+  type: string;
+  /** It as written. */
+  raw: string;
+  /** The pieces inside it (emphasis, say). */
+  tokens?: readonly BracketPiece[];
+}
+
+/** The pieces whose plain text inside counts for square brackets: emphasis, strong and struck-through text. */
+const FORMATTING = new Set(['em', 'strong', 'del']);
+
+/**
+ * How deep in square brackets a piece leaves the text, counting its plain
+ * text only (a `[` in code, in a link or escaped opens nothing), also inside
+ * emphasis, strong and struck-through text.
+ *
+ * @param piece - The piece.
+ * @param depth - How deep the text is before it.
+ * @returns How deep it is after it.
+ */
+function plainBracketDepth(piece: BracketPiece, depth: number): number {
+  if (piece.type === 'text') {
+    return bracketDepth(piece.raw, depth);
+  }
+  if (FORMATTING.has(piece.type)) {
+    return (piece.tokens ?? []).reduce((inside, child) => plainBracketDepth(child, inside), depth);
+  }
+  return depth;
+}
+
+/**
+ * For each run of pieces the reader is reading, how many of them are read
+ * for {@link insideOpenBracket} and how deep in square brackets they leave
+ * it, so a run with many addresses is read once.
+ */
+const bracketsRead = new WeakMap<object, { read: number; depth: number }>();
+
+/**
+ * Whether a `[` read before this point in the same run of text is still open,
+ * where micromark takes no address written out and only remark's own pass
+ * links one (`previousUnbalanced`): counted in its plain text only, as
+ * micromark balances them (a `[` in code, in a link or escaped opens
+ * nothing; one inside emphasis counts), a `]` closing the last one open.
+ *
+ * @param tokens - What was read before, in the same run of formatting.
+ * @returns Whether a `[` is open.
+ */
+function insideOpenBracket(tokens: readonly BracketPiece[]): boolean {
+  const known = bracketsRead.get(tokens) ?? { read: 0, depth: 0 };
+  let { depth } = known;
+  for (let index = known.read; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token !== undefined) {
+      depth = plainBracketDepth(token, depth);
+    }
+    // The last piece may still grow (marked adds the next text to it), so it's read again next time.
+    if (index < tokens.length - 1) {
+      known.read = index + 1;
+      known.depth = depth;
+    }
+  }
+  bracketsRead.set(tokens, known);
+  return depth > 0;
 }
 
 /**
@@ -769,6 +883,22 @@ function setUpReader(editor: Editor) {
     return;
   }
   sharedMarked.use({
+    hooks: {
+      /**
+       * Hides the marks of emphasis inside an address from marked's emphasis
+       * reader, as micromark reads an address first ({@link withAddressMarksHidden}).
+       * Not while reading ahead for remark's piece of text, which starts at
+       * an address without what's before it, nor in a link's own text.
+       *
+       * @param src - The text marked looks through for emphasis.
+       * @returns The text, with the marks inside addresses hidden.
+       */
+      emStrongMask: (src) =>
+        // Not in a link's own text either, where micromark reads no address (its `[` is open).
+        readingAhead || lexerInUse?.state.inLink === true
+          ? src
+          : withAddressMarksHidden(src, autolinksAfter),
+    },
     tokenizer: {
       /**
        * A block of HTML: never one.
@@ -799,12 +929,12 @@ function setUpReader(editor: Editor) {
           return next?.[1] === undefined ? -1 : next.index;
         },
         /**
-         * Reads an address written out by the server's rules where it starts
-         * ({@link autolinksAfter}), never inside a link's own text. Where it
-         * may start, marked's own rule says where it ends; a `www.` in
-         * capitals is read as marked reads one in small letters. Every address
-         * start ends in a piece of its own, link or text, so the text before
-         * the next one stays short to look at, also in a long word.
+         * Reads an address written out by the server's rules: where it may
+         * start ({@link autolinksAfter}) and where it ends
+         * ({@link serverAddress}, micromark's literal autolinks and remark's
+         * own pass), never inside a link's own text. Every address start ends
+         * in a piece of its own, link or text, so the text before the next one
+         * stays short to look at, also in a long word.
          *
          * @param src - The text from here on.
          * @param tokens - What was read before it in the same run of formatting.
@@ -813,33 +943,35 @@ function setUpReader(editor: Editor) {
          */
         tokenizer(src, tokens) {
           const start = WRITTEN_ADDRESS_START.exec(src);
-          const reader = this.lexer.options.tokenizer;
-          if (this.lexer.state.inLink || start === null || !reader) {
+          if (start !== null && readingAhead) {
+            // Reading ahead for remark's piece of text, an address is text, not marked's link.
+            return { type: 'text', raw: start[0], text: start[0] };
+          }
+          if (this.lexer.state.inLink || start === null) {
             return undefined;
           }
+          const { lexer } = this;
           // What's before, as it reads: a reference before it is the character it stands for.
           const before = tokens.at(-1);
-          if (autolinksAfter((before?.type === 'text' ? before.text : before?.raw) ?? '', src)) {
-            if (!CAPITAL_WWW_ADDRESS.test(src)) {
-              const link = reader.url(src);
-              if (link !== undefined) {
-                return link;
-              }
-            } else {
-              // A link to the whole word, as with `www.`: it ends where marked would end that.
-              const word = addressWord(src);
-              const link = reader.url(`www.${word.slice(4)}`);
-              if (link !== undefined) {
-                const written = word.slice(0, link.raw.length);
-                return {
-                  type: 'link',
-                  raw: written,
-                  text: written,
-                  href: `http://${written}`,
-                  tokens: [{ type: 'text', raw: written, text: written }],
-                };
-              }
-            }
+          const read = (before?.type === 'text' ? before.text : before?.raw) ?? '';
+          const found = autolinksAfter(read, src)
+            ? serverAddress(
+                src,
+                { written: (before?.raw ?? '').slice(-1), read: lastCharacterRead(read) },
+                insideOpenBracket(tokens),
+                (word) => plainTextLength(word, (ahead) => lexer.inlineTokens(ahead)),
+              )
+            : null;
+          if (found !== null) {
+            const written = src.slice(0, found.end);
+            return {
+              type: 'link',
+              raw: written,
+              text: found.text,
+              href: found.href,
+              writtenOut: true,
+              tokens: [{ type: 'text', raw: written, text: found.text }],
+            };
           }
           const text = refusedAddressText(src, start[0]);
           return { type: 'text', raw: text, text };
@@ -855,12 +987,15 @@ function setUpReader(editor: Editor) {
          * `&amp;eacute;`) and read the second as "€". The character is handed
          * over as numeric references ({@link asNumericReferences}), which
          * Tiptap's own reading of the words then turns into exactly it. The
-         * run of text before it is cut at the `&` ({@link NEXT_RUN_CUT}).
+         * run of text before it is cut at the `&` ({@link NEXT_RUN_CUT}). It
+         * runs at every place, so it also notes the lexer for the emphasis hook
+         * ({@link lexerInUse}).
          *
          * @param src - The text from here on.
          * @returns The reference's character, or nothing where no reference starts.
          */
         tokenizer(src) {
+          lexerInUse = this.lexer;
           const reference = referenceAt(src);
           return reference === null
             ? undefined
