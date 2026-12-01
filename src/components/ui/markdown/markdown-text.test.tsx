@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
@@ -292,6 +293,20 @@ describe('MarkdownText: links', () => {
 
         expect(container.querySelector('h1, h2, h3, h4, h5, h6, hr, pre, ol')).toBeNull();
         expect(container.textContent).toContain(shown);
+      });
+    },
+  );
+
+  it.each(LINE_BREAK_CASES)(
+    'keeps line breaks %s in one paragraph, also as the editor writes them',
+    (_what, markdown, written, breaks) => {
+      [markdown, written].forEach((text) => {
+        const container = show(text);
+
+        expect(container.querySelectorAll('br')).toHaveLength(breaks);
+        // One paragraph (a list item's is the item itself).
+        expect(container.querySelectorAll('p').length).toBeLessThanOrEqual(1);
+        expect(container.textContent).not.toContain('\\');
       });
     },
   );

@@ -3,8 +3,9 @@
  * writes back, and that it stays in step with how the server renders a text.
  */
 import { Editor } from '@tiptap/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
@@ -18,6 +19,7 @@ import {
   withoutOwnLooks,
   writeMarkdown,
 } from './editor-extensions';
+import type { MentionList } from './editor-mentions';
 
 /** The editors made by a test, to take down after it. */
 const editors: Editor[] = [];
@@ -152,6 +154,27 @@ function pasteIn(editor: Editor, data: Record<string, string>) {
 function insertAsTyped(editor: Editor, text: string) {
   [...text].forEach((character) => {
     editor.view.dispatch(editor.state.tr.insertText(character));
+  });
+}
+
+/**
+ * Types text into an editor one character at a time as a browser does: each
+ * is offered to the editor's text input first (where a block's shortcut, such
+ * as `- `, acts), and put in as it is when nothing takes it.
+ *
+ * @param editor - The editor.
+ * @param text - The text.
+ */
+function typeIn(editor: Editor, text: string) {
+  [...text].forEach((character) => {
+    const { view } = editor;
+    const { from, to } = view.state.selection;
+    const taken = view.someProp('handleTextInput', (handle) =>
+      handle(view, from, to, character, () => view.state.tr.insertText(character, from, to)),
+    );
+    if (taken !== true) {
+      view.dispatch(view.state.tr.insertText(character, from, to));
+    }
   });
 }
 
@@ -644,6 +667,400 @@ describe('line starts', () => {
       expect(roundTrip(text)).toBe(text);
     },
   );
+});
+
+describe('line breaks', () => {
+  /**
+   * Presses a key in an editor.
+   *
+   * @param editor - The editor.
+   * @param key - The key.
+   * @param modifiers - The keys held with it.
+   * @returns Whether the editor took the key (and the browser won't act on it).
+   */
+  const press = (editor: Editor, key: string, modifiers: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      ...modifiers,
+      bubbles: true,
+      cancelable: true,
+    });
+    editor.view.dom.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  /**
+   * The line breaks an editor shows, without the one ProseMirror adds at the
+   * end of a paragraph so its last line has a height.
+   *
+   * @param editor - The editor.
+   * @returns How many there are.
+   */
+  const shownBreaks = (editor: Editor) =>
+    editor.view.dom.querySelectorAll('br:not(.ProseMirror-trailingBreak)').length;
+
+  it.each(LINE_BREAK_CASES)(
+    'writes line breaks %s so the paragraph stays one',
+    (_what, markdown, written, breaks) => {
+      const editor = editorWith(markdown);
+
+      expect(shownBreaks(editor)).toBe(breaks);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(shownBreaks(editorWith(written))).toBe(breaks);
+    },
+  );
+
+  it('writes two line breaks typed in a row as one paragraph', () => {
+    const editor = editorWith('One');
+    editor.commands.focus('end');
+
+    expect(press(editor, 'Enter', { shiftKey: true })).toBe(true);
+    expect(press(editor, 'Enter', { shiftKey: true })).toBe(true);
+    insertAsTyped(editor, 'Two');
+
+    expect(writeMarkdown(editor)).toBe('One  \n\\\nTwo');
+  });
+
+  it('leaves out the line breaks at the end of a paragraph, which the server doesn’t show', () => {
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'One' }, { type: 'hardBreak' }, { type: 'hardBreak' }],
+        },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Two' }] },
+      ],
+    });
+
+    expect(writeMarkdown(editor)).toBe('One\n\nTwo');
+  });
+
+  it('writes bold that ends in a space before a line break so it stays bold', () => {
+    const editor = editorWith();
+    const bold = [{ type: 'bold' }];
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Three ', marks: bold },
+            { type: 'hardBreak', marks: bold },
+            { type: 'text', text: 'two', marks: bold },
+          ],
+        },
+      ],
+    });
+
+    expect(writeMarkdown(editor)).toBe('**Three**  \n**two**');
+  });
+
+  it.each([
+    ['a heading', '## Steps to follow', 'Steps'],
+    ['a table’s header cell', '| Name | Role |\n| --- | --- |\n| Sam | Support |', 'Name'],
+    ['a table’s cell', '| Name | Role |\n| --- | --- |\n| Sam | Support |', 'Support'],
+  ])('makes no line break in %s, where the server can’t show one', (_what, markdown, word) => {
+    const editor = editorWith(markdown);
+    putCursorIn(editor, word);
+    const before = writeMarkdown(editor);
+
+    expect(press(editor, 'Enter', { shiftKey: true })).toBe(true);
+    expect(press(editor, 'Enter', { ctrlKey: true })).toBe(true);
+    expect(shownBreaks(editor)).toBe(0);
+    expect(writeMarkdown(editor)).toBe(before);
+  });
+
+  it('starts no new paragraph in a table’s cell with Enter', () => {
+    const editor = editorWith('| Name | Role |\n| --- | --- |\n| Sam | Support |');
+    putCursorIn(editor, 'Support');
+    const before = writeMarkdown(editor);
+
+    expect(press(editor, 'Enter')).toBe(true);
+    expect(editor.view.dom.querySelectorAll('td p')).toHaveLength(2);
+    expect(writeMarkdown(editor)).toBe(before);
+  });
+
+  it('still makes line breaks and paragraphs outside headings and cells', () => {
+    const editor = editorWith('One');
+    editor.commands.focus('end');
+
+    press(editor, 'Enter', { shiftKey: true });
+    insertAsTyped(editor, 'Two');
+    press(editor, 'Enter');
+    insertAsTyped(editor, 'Three');
+
+    expect(writeMarkdown(editor)).toBe('One  \nTwo\n\nThree');
+  });
+
+  /**
+   * An editor with a list at "@" that takes the keys it's given.
+   *
+   * @param markdown - The editor's text.
+   * @param takes - Whether the list takes a key.
+   * @returns The editor, and the list's key handler.
+   */
+  const editorWithList = (markdown: string, takes: (key: string) => boolean) => {
+    const keyDown = vi.fn((event: Pick<KeyboardEvent, 'key'>) => takes(event.key));
+    const list: MentionList = {
+      subscribe: vi.fn(() => vi.fn()),
+      getSnapshot: vi.fn(() => null),
+      setLoader: vi.fn(),
+      show: vi.fn(),
+      hide: vi.fn(),
+      dismiss: vi.fn(),
+      keyDown,
+      activate: vi.fn(),
+      choose: vi.fn(),
+    };
+    const editor = new Editor({
+      element: document.createElement('div'),
+      extensions: editorExtensions(
+        { image: vi.fn(() => 'Image'), task: vi.fn(() => 'Task'), code: 'Code' },
+        list,
+      ),
+    });
+    editors.push(editor);
+    readMarkdown(editor, markdown);
+    return { editor, keyDown };
+  };
+
+  /**
+   * Puts the cursor right after a word of an editor's text.
+   *
+   * @param editor - The editor.
+   * @param word - A word in its text.
+   */
+  const putCursorAfter = (editor: Editor, word: string) => {
+    putCursorIn(editor, word);
+    editor.commands.setTextSelection(editor.state.selection.from + word.length - 1);
+  };
+
+  /**
+   * The text of the block the cursor is in, and how far into it the cursor is.
+   *
+   * @param editor - The editor.
+   * @returns The block's text and the cursor's place in it.
+   */
+  const cursorIn = (editor: Editor) => {
+    const { $head } = editor.state.selection;
+    return { text: $head.parent.textContent, offset: $head.parentOffset };
+  };
+
+  it('lets the list at "@" pick with Enter in a table’s cell, and takes Enter when it doesn’t', () => {
+    const { editor, keyDown } = editorWithList(
+      '| Name |\n| --- |\n| Ask  |',
+      (key) => key === 'Enter',
+    );
+    putCursorAfter(editor, 'Ask');
+    insertAsTyped(editor, ' @Sa');
+
+    expect(editor.isActive('tableCell')).toBe(true);
+    expect(press(editor, 'Enter')).toBe(true);
+    expect(keyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'Enter' }));
+
+    const other = editorWithList('| Name |\n| --- |\n| Ask  |', () => false).editor;
+    putCursorAfter(other, 'Ask');
+    insertAsTyped(other, ' @zz');
+    const before = writeMarkdown(other);
+
+    expect(press(other, 'Enter')).toBe(true);
+    expect(writeMarkdown(other)).toBe(before);
+    expect(cursorIn(other)).toEqual({ text: 'Ask @zz', offset: 7 });
+  });
+
+  it('lets the list at "@" have Shift+Enter in a heading, as in a paragraph', () => {
+    const { editor, keyDown } = editorWithList('## Ask', () => true);
+    putCursorAfter(editor, 'Ask');
+    insertAsTyped(editor, ' @Sa');
+
+    expect(press(editor, 'Enter', { shiftKey: true })).toBe(true);
+    expect(keyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'Enter' }));
+  });
+
+  it.each(['- item', '+ item', '1. Open', '> 5 min', '# Title', '[ ] task', '```js code', '---'])(
+    'keeps a block’s shortcut typed in a table’s cell as text: %s',
+    (typed) => {
+      const editor = editorWith('| Step | Wait |\n| --- | --- |\n| x | y |');
+      putCursorAfter(editor, 'x');
+      editor.commands.deleteRange({
+        from: editor.state.selection.from - 1,
+        to: editor.state.selection.from,
+      });
+
+      typeIn(editor, typed);
+
+      expect(cursorIn(editor)).toEqual({ text: typed, offset: typed.length });
+      expect(
+        editor.view.dom.querySelector('td ul, td ol, td blockquote, td h1, td h2, td pre, td hr'),
+      ).toBeNull();
+      expect(editor.view.dom.querySelectorAll('td')[1]).toHaveTextContent('y');
+    },
+  );
+
+  it('keeps a block’s shortcut put in by a keyboard that composes as text in a table’s cell', async () => {
+    const editor = editorWith('| Step | Wait |\n| --- | --- |\n| x | y |');
+    putCursorAfter(editor, 'x');
+    editor.commands.deleteRange({
+      from: editor.state.selection.from - 1,
+      to: editor.state.selection.from,
+    });
+    insertAsTyped(editor, '- ');
+
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    // Tiptap's shortcuts look at what was composed once the composition's end is handled.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(cursorIn(editor)).toEqual({ text: '- ', offset: 2 });
+    expect(editor.view.dom.querySelector('td ul')).toBeNull();
+  });
+
+  it('still makes a list from its shortcut outside a table', () => {
+    const editor = editorWith('');
+    editor.commands.focus('start');
+
+    typeIn(editor, '- item');
+
+    expect(writeMarkdown(editor)).toBe('- item');
+  });
+
+  it('keeps the cursor after what’s pasted into a table’s cell', () => {
+    const editor = editorWith('| Name | Role |\n| --- | --- |\n| Sam | Support |\n| Kim | Admin |');
+    putCursorAfter(editor, 'Sup');
+
+    pasteIn(editor, { 'text/html': '<p>a</p><p>b</p>', 'text/plain': 'a\n\nb' });
+
+    expect(cursorIn(editor)).toEqual({ text: 'Supa bport', offset: 6 });
+  });
+
+  it('keeps the cursor after what’s pasted into a cell when the paste is redone', () => {
+    const editor = editorWith('| Name | Role |\n| --- | --- |\n| Sam | Support |\n| Kim | Admin |');
+    putCursorAfter(editor, 'Sup');
+    pasteIn(editor, { 'text/html': '<p>a</p><p>b</p>', 'text/plain': 'a\n\nb' });
+
+    editor.commands.undo();
+    editor.commands.redo();
+
+    // In its cell, at the pasted words: the undo history puts the cursor back on the space that
+    // joined them or just after it.
+    const { text, offset } = cursorIn(editor);
+    expect(text).toBe('Supa bport');
+    expect([5, 6]).toContain(offset);
+  });
+
+  it.each([
+    ['a table’s cell', '| Name | Role |\n| --- | --- |\n| Sam | Support |', 'Sup', 'Supa bport'],
+    ['a heading', '## One Two', 'One', 'Onea b Two'],
+  ])('puts code with a line in it pasted into %s on one line', (_what, markdown, word, line) => {
+    const editor = editorWith(markdown);
+    putCursorAfter(editor, word);
+
+    pasteIn(editor, { 'text/html': '<pre><code>a\nb</code></pre>', 'text/plain': 'a\nb' });
+
+    expect(cursorIn(editor).text).toBe(line);
+    expect(writeMarkdown(editor)).not.toMatch(/<br>|a\nb/);
+  });
+
+  it('keeps the cursor after what’s pasted into a heading', () => {
+    const editor = editorWith('## One Two');
+    putCursorAfter(editor, 'One');
+
+    pasteIn(editor, { 'text/html': 'x<br>y', 'text/plain': 'x\ny' });
+
+    expect(cursorIn(editor)).toEqual({ text: 'Onex y Two', offset: 6 });
+  });
+
+  it('keeps the cursor where it was when a paragraph with line breaks becomes a heading', () => {
+    const editor = editorWith('One  \nTwo  \nThree');
+    putCursorIn(editor, 'Two');
+
+    editor.commands.toggleHeading({ level: 2 });
+
+    expect(cursorIn(editor)).toEqual({ text: 'One Two Three', offset: 5 });
+    expect(writeMarkdown(editor)).toBe('## One Two Three');
+  });
+
+  it.each([
+    [
+      'a cell with two paragraphs',
+      '<table><tr><th>Steps</th></tr><tr><td><p>Open it</p><p>Close it</p></td></tr></table>',
+      'Open it Close it',
+    ],
+    [
+      'a cell with a line break',
+      '<table><tr><th>Steps</th></tr><tr><td>Open it<br>Close it</td></tr></table>',
+      'Open it Close it',
+    ],
+    [
+      'a cell with a list',
+      '<table><tr><th>Steps</th></tr><tr><td><ul><li>Open it</li><li>Close it</li></ul></td></tr></table>',
+      'Open it Close it',
+    ],
+  ])('puts %s pasted with its formatting on one line', (_what, html, line) => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, { 'text/html': html, 'text/plain': 'Steps' });
+
+    const cell = editor.view.dom.querySelector('td');
+    expect(cell?.querySelectorAll('p')).toHaveLength(1);
+    expect(cell?.querySelector('br, ul')).toBeNull();
+    expect(cell).toHaveTextContent(line);
+    expect(writeMarkdown(editor)).toContain(`| ${line} |`);
+    expect(writeMarkdown(editor)).not.toContain('<br>');
+  });
+
+  it('puts a block of code pasted into a cell on one line, as code', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, {
+      'text/html':
+        '<table><tr><th>Run</th></tr><tr><td><pre><code>pnpm\ntest</code></pre></td></tr></table>',
+      'text/plain': 'Run',
+    });
+
+    expect(editor.view.dom.querySelector('td code')).toHaveTextContent('pnpm test');
+    expect(writeMarkdown(editor)).toContain('| `pnpm test` |');
+  });
+
+  it('puts a heading pasted with a line break on one line', () => {
+    const editor = editorWith('');
+    editor.commands.focus('end');
+
+    pasteIn(editor, { 'text/html': '<h2>Steps<br>to follow</h2>', 'text/plain': 'Steps' });
+
+    expect(editor.view.dom.querySelector('h2')).toHaveTextContent('Steps to follow');
+    expect(shownBreaks(editor)).toBe(0);
+    expect(writeMarkdown(editor)).toBe('## Steps to follow');
+  });
+
+  it('writes a heading and a cell on one line whatever the editor holds', () => {
+    const editor = editorWith();
+    // Set without a step, so nothing has put them on one line.
+    editor.view.updateState(
+      editor.state.reconfigure({ plugins: [] }).apply(
+        editor.state.tr.replaceWith(
+          0,
+          editor.state.doc.content.size,
+          editor.schema.nodeFromJSON({
+            type: 'heading',
+            attrs: { level: 2 },
+            content: [
+              { type: 'text', text: 'One' },
+              { type: 'hardBreak' },
+              { type: 'text', text: 'Two' },
+            ],
+          }),
+        ),
+      ),
+    );
+
+    expect(writeMarkdown(editor)).toBe('## One Two');
+  });
 });
 
 describe('character references', () => {
