@@ -26,7 +26,15 @@ Adiutor is published as one image, `bastolen/adiutor` on Docker Hub. It holds th
 
 ## Run it with Docker Compose
 
-This Compose file runs three services: the database, the app and the background jobs. Save it as `compose.yaml` in a folder of its own, such as `/srv/adiutor`.
+The install script writes the Compose file and the settings file for you. In an empty folder of its own, such as `/srv/adiutor`, run it, give your address when it asks (`https://adiutor.dev` in the examples here), and choose PostgreSQL in Docker or your own:
+
+```bash wrap
+curl -fsSL https://raw.githubusercontent.com/bastolen/adiutor/production/install.sh | sh
+```
+
+With PostgreSQL in Docker, it writes the Compose file below and a `.env` like the one in [The settings file](#the-settings-file), with a fresh password and secrets and the mail server left to fill in. With your own, it writes the setup [A database on the host](#a-database-on-the-host) describes. [What the install script does](/self-hosting/quick-start/#what-the-install-script-does) has the details. Then go on with [Start it](#start-it).
+
+To write them yourself instead: this Compose file runs three services, the database, the app and the background jobs. Save it as `compose.yaml` in a folder of its own, such as `/srv/adiutor`.
 
 <Code lang="yaml" title="compose.yaml" code={COMPOSE_FILE} />
 
@@ -39,7 +47,7 @@ What each part does:
 
 ### The settings file
 
-Next to `compose.yaml`, write a `.env` with the settings. Write the values without quotes. For a server at `https://adiutor.dev`:
+The install script writes this file. To write it yourself, put a `.env` next to `compose.yaml`, with the values written without quotes. For a server at `https://adiutor.dev`:
 
 ```ini
 POSTGRES_PASSWORD=<openssl rand -hex 24>
@@ -130,11 +138,13 @@ Next.js reads it when the server starts, ahead of the built-in one, so the image
 
 ## A database on the host
 
-To use a PostgreSQL 18 that isn't part of the Compose file, remove the `db` service and its volume, and move `DATABASE_URL` from the file to `.env` (a value in the file's `environment` wins over `.env`). When it runs on the same computer as Docker, the address must be the computer's, not `localhost`, which inside a container is the container itself. On Docker Desktop use `host.docker.internal`; on Linux, use the host's address on Docker's network, and let PostgreSQL accept connections there (`listen_addresses` and `pg_hba.conf`).
+To use a PostgreSQL 18 that isn't part of the Compose file, choose your own PostgreSQL in the install script, which writes this setup. To change a file you have, remove the `db` service and its volume, and move `DATABASE_URL` from the file to `.env` (a value in the file's `environment` wins over `.env`). When it runs on the same computer as Docker, the address must be the computer's, not `localhost`, which inside a container is the container itself. On Docker Desktop use `host.docker.internal`; on Linux, use the host's address on Docker's network, and let PostgreSQL accept connections there (`listen_addresses` and `pg_hba.conf`).
 
 ```ini
-DATABASE_URL=postgresql://adiutor:<password>@host.docker.internal:5432/adiutor
+DATABASE_URL='postgresql://adiutor:<password>@host.docker.internal:5432/adiutor'
 ```
+
+Keep the single quotes: without them, Compose reads a `$` in the password as the start of a variable. Write the password's other special characters percent-encoded, such as `%2F` for `/` and `%40` for `@`.
 
 Remove the `depends_on` lines too, since they name the service you removed. You look after this database yourself, including its backups: see [Upgrading](/self-hosting/upgrading/#backups).
 
