@@ -577,9 +577,12 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   punctuation mark or a symbol, so never inside a word (`wwww.adiutor.dev`, `1www.adiutor.dev`),
   and an `http://` or `https://` anywhere but after a letter from a to z
   (`xhttps://adiutor.dev`). The editor's Markdown reader (marked) would link both anywhere, and
-  an edit saved from the editor would write the link in; the editor gives it this rule once, as a
-  reader extension of its own (`setUpReader`), not through Tiptap, which adds its reader
-  extensions again for every editor that's made. The editor reads with parsers of its own, so a
+  an edit saved from the editor would write the link in; the editor gives it this rule as a
+  reader extension of its own (`setUpReader`). Every editor shares one marked, and Tiptap adds its
+  reader extensions (task lists, ordered lists, tables) to it again for every editor that's made,
+  so the editor hands Tiptap a view of marked that adds each extension once, by its name
+  (`editorMarked` in `editor-marked.ts`); left to pile up, they made reading a text slower with
+  every editor. The editor reads with parsers of its own, so a
   few rare addresses still differ until the text is sent, where the server's reading counts
   ([decision 0021](decisions/0021-markdown-for-request-text.md)): it finds a typed address with
   linkify, which knows only public top-level domains, so a `www.` address on any other
