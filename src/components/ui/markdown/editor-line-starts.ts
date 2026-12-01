@@ -97,30 +97,40 @@ export function withLineStartsEscaped(markdown: string): string {
 
 /**
  * A paragraph's words as they're written, without what the server never
- * shows at the end of a line: the spaces and tabs before a hard break (in
- * bold, Tiptap would write `**three **`, which the server shows as text),
- * and hard breaks and spaces at the paragraph's end (the backslash of an
- * empty line there would show as a backslash).
+ * shows at the end of a line: the spaces and tabs before a hard break, also
+ * across texts with formatting of their own (in bold, Tiptap would write
+ * `**three **`, which the server shows as text), and hard breaks and spaces
+ * at the paragraph's end (the backslash of an empty line there would show
+ * as a backslash).
  *
  * @param content - The paragraph's words, mentions, images and hard breaks, as the editor's JSON.
  * @returns The same, without spaces at a line's end or a hard break at the end.
  */
 export function withLineEndsTrimmed(content: readonly JSONContent[]): JSONContent[] {
-  const trimmed = content.flatMap((node, index) => {
-    if (node.type !== 'text' || content[index + 1]?.type !== 'hardBreak') {
-      return [node];
+  const written: JSONContent[] = [];
+  /** Takes the spaces off the end of the line written so far, from as many texts as hold them. */
+  const trimLineEnd = () => {
+    let last = written.at(-1);
+    while (last?.type === 'text') {
+      const text = (last.text ?? '').replace(TRAILING_SPACE, '');
+      if (text !== '') {
+        written[written.length - 1] = { ...last, text };
+        return;
+      }
+      written.pop();
+      last = written.at(-1);
     }
-    const text = (node.text ?? '').replace(TRAILING_SPACE, '');
-    return text === '' ? [] : [{ ...node, text }];
+  };
+  content.forEach((node) => {
+    if (node.type === 'hardBreak') {
+      trimLineEnd();
+    }
+    written.push(node);
   });
-  let end = trimmed.length;
-  while (end > 0) {
-    const last = trimmed[end - 1];
-    const blank = last?.type === 'text' && (last.text ?? '').replace(TRAILING_SPACE, '') === '';
-    if (last?.type !== 'hardBreak' && !blank) {
-      break;
-    }
-    end -= 1;
+  trimLineEnd();
+  while (written.at(-1)?.type === 'hardBreak') {
+    written.pop();
+    trimLineEnd();
   }
-  return trimmed.slice(0, end);
+  return written;
 }

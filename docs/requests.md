@@ -672,6 +672,41 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   showing the same blocks and line breaks as the editor (`writing.differential.test.tsx`). Left: a
   heading underlined with `===` over several lines, which the server shows with its line breaks, is
   one line in the editor and once it's saved.
+- **Lists are written and read as the server reads them** (`EditorListItem`, `EditorTaskItem` and
+  `EditorOrderedList` in `editor-extensions.ts`, `editor-lists.ts`). A list item's later lines
+  (after line breaks) are written indented to the item's content (`asItemsFirstParagraph`): two
+  spaces, or the number's width (`10. ` → four), as Tiptap already wrote a task's; written without,
+  marked ended the item at any `#`, so `#tag` left the list once the text was read again. A space at
+  an item's start is written as a reference (`&#x20;`), which would otherwise move where its content
+  starts, and a marker on an empty first line (an item that starts with a list, a quote or code) has
+  no space after it. The reader reads lists with marked's own rule as CommonMark does (its `list`
+  and `text` tokenizers in `setUpReader`): an item may start with an empty line (`LIST_START`;
+  marked read `1. ` with nothing after it as a paragraph, so such an item lost its list or its
+  code), an item ends only at a heading CommonMark reads (`headingStartEndingAnItem`), so a text
+  saved before keeps `#tag` in its item too, and a list can't start right under an item's words
+  unless it starts at 1 and isn't empty (`interruptsItemWords`: `- a⏎  2. b` is words, on the server
+  too; a no-break space counts as a word, as in CommonMark). Numbered lists are read by marked's own
+  list rule (one to nine digits, then `.` or `)`), never Tiptap's, which took a number of any
+  length, a letter or a Roman numeral (`a. Introduction`) for a list the server shows as text;
+  they're always numbered, as the server shows every list (a lettered list pasted from a document is
+  numbered, a pasted `start` kept within nine digits), from 0 too; their items are read as a bullet
+  list's are, so a tight item keeps its line breaks, and a task's box in one stays its text
+  (`withBoxAsText`: the editor has no tasks in a numbered list); the typed shortcut takes one to
+  nine digits; and Tiptap's own paste of numbered lines is gone (it turned them into a list even in
+  a block of code), so they're read as Markdown like any plain text. A numbered list that starts at
+  another number than 1 (0 too) is written with a blank line above it inside an item
+  (`startsAtOtherNumber`), since it can't start right under the item's words. An item whose words
+  start on the line after its marker (`1.⏎   a`) is read without the empty line marked hands over
+  first, which Tiptap read as an empty paragraph, with the words after it as raw text that each save
+  escaped again. A bullet list or a numbered list right after another of its kind (also with a
+  paragraph between that's written as nothing) is written with the other marker, `*` for `-` or `1)`
+  for `1.` (`withListsApart`), or the server read the two as one, its numbers running on. Lists of
+  things to do aren't: the editor reads two with different markers as one, and holds a list that
+  mixes tasks and bullets (one list on the server) as two, which stay one list on the server. Tests
+  read and write the shared cases in `tests/ui/lists.ts`, and the writing test
+  (`writing.differential.test.tsx`) generates lists of every kind, numbered from 1, 9, 10, 99 and
+  100 and nested. Left: a pasted list that starts at 999,999,999 writes its second item with ten
+  digits.
 - **A block of code is read and written as the server reads it** (`editor-code-fences.ts`, through
   the editor's block of code in `editor-code-block.tsx`). Every block marked reads is kept, also one
   whose fence is indented by up to three spaces (Tiptap's own reading dropped it, and saving deleted

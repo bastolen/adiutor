@@ -23,7 +23,7 @@ const LINE_BREAK_CASES: readonly LineBreakCase[] = [
   ['one at the start', '\\\nOne', '\\\nOne', 1],
   ['two in a row between bold words', '**One**  \n\\\n**Two**', '**One**  \n\\\n**Two**', 2],
   ['two in a row in a quote', '> One  \n> \\\n> Two', '> One  \n> \\\n> Two', 2],
-  ['two in a row in a list item', '- One  \n\\\nTwo', '- One  \n\\\nTwo', 2],
+  ['two in a row in a list item', '- One  \n\\\nTwo', '- One  \n  \\\n  Two', 2],
 ];
 
 export default LINE_BREAK_CASES;
