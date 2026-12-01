@@ -650,6 +650,28 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   `--- | ---`) and writes four spaces or a tab at a paragraph's start as a reference (`&#x20;`,
   `&#x9;`), which isn't code. A no-break space around a text stays when it's saved. Nothing else changes: `#tag`,
   `5-3` or `C#` stay as they are.
+- **A line break is written so the server shows it where the editor does** (`editor-line-starts.ts`
+  and `editor-one-line.ts`). A line that line breaks leave empty (two in a row, or one at a
+  paragraph's start) is written as a backslash, Markdown's other line break (`One  \n\\\nTwo`): an
+  empty line would end the paragraph, so the text split in two once saved. Spaces before a line
+  break and line breaks at a paragraph's end are left out (`withLineEndsTrimmed`): the server shows
+  none, and Tiptap wrote bold that ended in a space before a line break as `**three **`, which the
+  server shows as text. A heading and a table cell are one line in Markdown: Tiptap wrote a cell's
+  line break or second paragraph as `<br>`, which the server shows as text, and a heading's line
+  break as a new line, so `## a  \n- x` became a heading and a list. The editor keeps them on one
+  line (`OneLineBlocks`): Shift+Enter or Ctrl+Enter in a heading or a cell, and Enter in a cell, do
+  nothing (the list at "@" has these keys first, so Enter still picks someone, and does nothing when
+  nobody matches); a block's shortcut that acts in a cell (`- `, `1. `, `> `, `# `, `[ ] `, three
+  backticks, `---`; typed, composed on a phone's keyboard or with Enter) is undone in the same step,
+  as Backspace undoes it, so the typed text stays text; a line break that comes in another way
+  (pasted, dropped, or a line's end in a pasted block of code) becomes a space where it is, and a
+  cell's paragraphs, lists or code join into one paragraph, in the same step, the cursor kept in its
+  place on the line (`oneLineBlocks`); and `writeMarkdown` writes every heading and cell on one line
+  whatever the editor holds (`withBlocksOnOneLine`). A test builds a few hundred documents with line
+  breaks in paragraphs, headings, cells, list items and quotes, writes them and finds the server
+  showing the same blocks and line breaks as the editor (`writing.differential.test.tsx`). Left: a
+  heading underlined with `===` over several lines, which the server shows with its line breaks, is
+  one line in the editor and once it's saved.
 - **A block of code is read and written as the server reads it** (`editor-code-fences.ts`, through
   the editor's block of code in `editor-code-block.tsx`). Every block marked reads is kept, also one
   whose fence is indented by up to three spaces (Tiptap's own reading dropped it, and saving deleted

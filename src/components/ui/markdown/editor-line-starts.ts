@@ -5,9 +5,12 @@
  * under a line, four spaces) gets a backslash or a reference before it, and
  * nothing else in the text changes. Tiptap escapes only ``\ ` * _ [ ] ~``,
  * so `\# Heading` read from a text, or a `# ` left after undoing a heading,
- * became a heading once it was saved. Loaded only with the editor
- * (`MarkdownField`'s `import()`).
+ * became a heading once it was saved. A line left empty by a line break
+ * (two in a row, or one at the paragraph's start) is written as a backslash,
+ * Markdown's other line break, since an empty line would end the paragraph.
+ * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
+import type { JSONContent } from '@tiptap/react';
 
 /** An ATX heading's start: one to six `#`, then a space, a tab or the end of the line. */
 const HEADING_START = /^#{1,6}(?=[ \t]|$)/;
@@ -26,6 +29,12 @@ const UNDERLINE_OR_RULE = /^(?:=+[ \t]*|(?:-[ \t]*)+)$/;
 
 /** A table's delimiter row: only `|`, `:`, `-` and spaces, with a `|` and a `-` among them. */
 const TABLE_DELIMITER = /^(?=[^|]*\|)(?=[^-]*-)[|:-][|:\- \t]*$/;
+
+/** A line of nothing but spaces and tabs: to Markdown, a blank line, which ends a paragraph. */
+const BLANK_LINE = /^[ \t]*$/;
+
+/** Spaces and tabs at the end of a text, which the server never shows before a line break. */
+const TRAILING_SPACE = /[ \t]+$/;
 
 /** Four spaces or a tab at the start of a paragraph: code, to Markdown. */
 const CODE_INDENT = /^(?: {4}|[ ]{0,3}\t)/;
@@ -69,15 +78,49 @@ function lineAsText(line: string, first: boolean): string {
  * line and each line after a hard break (`  \n`). A start is escaped only
  * where Markdown would read it as a block (a heading, a list, a heading's
  * underline, a rule, a table's delimiter row, code), so `#tag`, `5-3` or
- * `C#` stay as they are. One pass over the lines, so a long paragraph costs
- * no more than its length.
+ * `C#` stay as they are. A line that a hard break leaves empty is written as
+ * a backslash, which is a hard break of its own (`a  \n\\\nb`), so the
+ * paragraph doesn't end there. One pass over the lines, so a long paragraph
+ * costs no more than its length.
  *
- * @param markdown - The paragraph as Tiptap wrote it.
+ * @param markdown - The paragraph as Tiptap wrote it, without hard breaks at its end.
  * @returns The paragraph, its line starts kept as text.
  */
 export function withLineStartsEscaped(markdown: string): string {
-  return markdown
-    .split('\n')
-    .map((line, index) => lineAsText(line, index === 0))
+  const lines = markdown.split('\n');
+  return lines
+    .map((line, index) =>
+      index < lines.length - 1 && BLANK_LINE.test(line) ? '\\' : lineAsText(line, index === 0),
+    )
     .join('\n');
+}
+
+/**
+ * A paragraph's words as they're written, without what the server never
+ * shows at the end of a line: the spaces and tabs before a hard break (in
+ * bold, Tiptap would write `**three **`, which the server shows as text),
+ * and hard breaks and spaces at the paragraph's end (the backslash of an
+ * empty line there would show as a backslash).
+ *
+ * @param content - The paragraph's words, mentions, images and hard breaks, as the editor's JSON.
+ * @returns The same, without spaces at a line's end or a hard break at the end.
+ */
+export function withLineEndsTrimmed(content: readonly JSONContent[]): JSONContent[] {
+  const trimmed = content.flatMap((node, index) => {
+    if (node.type !== 'text' || content[index + 1]?.type !== 'hardBreak') {
+      return [node];
+    }
+    const text = (node.text ?? '').replace(TRAILING_SPACE, '');
+    return text === '' ? [] : [{ ...node, text }];
+  });
+  let end = trimmed.length;
+  while (end > 0) {
+    const last = trimmed[end - 1];
+    const blank = last?.type === 'text' && (last.text ?? '').replace(TRAILING_SPACE, '') === '';
+    if (last?.type !== 'hardBreak' && !blank) {
+      break;
+    }
+    end -= 1;
+  }
+  return trimmed.slice(0, end);
 }
