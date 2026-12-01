@@ -27,7 +27,7 @@
       "deadlineFilter": "Plazo",
       "deadlineMenu": "Filtrar por plazo",
       "anyDeadline": "Todos",
-      "overdue": "Vencidas",
+      "overdue": "Vencidos",
       "assignedToMe": "A mí",
       "unassigned": "Sin asignar",
       "assignedToNames": "Asignada a {names}",

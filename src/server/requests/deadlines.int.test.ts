@@ -192,7 +192,7 @@ describe('the staff’s views of deadlines', () => {
       raiseRequest(ctx, client, { companyId: company.id, ...BUG, title, type });
     const soon = await raise('Due in an hour');
     const late = await raise('An hour late');
-    const none = await raise('No deadlines', 'support');
+    await raise('No deadlines', 'support');
     /**
      * Moves a request's response deadline.
      *
@@ -240,6 +240,5 @@ describe('the staff’s views of deadlines', () => {
       'Due in an hour',
     ]);
     expect(await countOverdueRequests(ctx, client)).toBe(0);
-    expect(none.id).toBeTruthy();
   });
 });

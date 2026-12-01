@@ -216,8 +216,8 @@ export function requestListOrder(state: TableState<StaffRequestSort>): SQL[] {
 /**
  * Completes and checks the sort, direction, page and size a list of
  * requests (or the board) was asked for: the staff's table, which also
- * sorts by priority, or everyone else's, for whom a priority sort is the
- * default sort instead.
+ * sorts by priority and by the next deadline, or everyone else's, for whom
+ * either sort is the default sort instead.
  *
  * @param actor - The reader.
  * @param table - What was asked for (any part may be missing).

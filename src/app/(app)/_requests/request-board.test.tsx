@@ -152,6 +152,17 @@ describe('the board of requests', () => {
     });
   });
 
+  it('loads the staff’s lanes with the overdue filter and the next deadline’s sort', async () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    await renderBoard({ deadline: 'overdue', sort: 'due' });
+
+    expect(listBoard).toHaveBeenCalledWith(
+      { name: 'app context' },
+      viewer,
+      expect.objectContaining({ deadline: 'overdue', sort: 'due', dir: 'asc' }),
+    );
+  });
+
   it('shows the header with the toggle on Board, and the cards per lane instead of status links', async () => {
     await renderBoard({ q: 'printer' });
 

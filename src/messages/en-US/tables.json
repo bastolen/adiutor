@@ -28,7 +28,8 @@
       "lowestFirst": "lowest first",
       "latestFirst": "latest first",
       "earliestFirst": "earliest first",
-      "soonestFirst": "soonest first"
+      "soonestFirst": "soonest first",
+      "latestDueFirst": "latest first"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, sorted by {sort}, {direction}",

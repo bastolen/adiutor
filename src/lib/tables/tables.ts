@@ -51,7 +51,10 @@ export type SlaClosedDaySort = 'date';
 /** How a list of requests can be sorted by everyone who sees it. */
 export type RequestSort = 'activity' | 'raised';
 
-/** How the staff can sort a list of requests: also by priority, which only they see. */
+/**
+ * How the staff can sort a list of requests: also by priority and by the next
+ * deadline, which only they get.
+ */
 export type StaffRequestSort = RequestSort | 'priority' | 'due';
 
 /**
@@ -211,7 +214,7 @@ const PRIORITY_SORT: SortDefinition = {
 const DUE_SORT: SortDefinition = {
   label: 'due',
   first: 'asc',
-  directions: { asc: 'soonestFirst', desc: 'latestFirst' },
+  directions: { asc: 'soonestFirst', desc: 'latestDueFirst' },
 };
 
 /**

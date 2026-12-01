@@ -93,7 +93,7 @@ type EmptyKind = 'noMatch' | 'active' | 'none';
 
 /**
  * Works out why a list without requests is empty. A search, a company, a
- * type, a priority or an assignee narrows the list down, and so do the Waiting and Closed
+ * type, a priority, an assignee or an overdue deadline narrows the list down, and so do the Waiting and Closed
  * links: nothing matches them. Active is where the list starts, and All
  * leaves no request out, so a list that's empty under All without a search
  * or a filter has no requests yet.
@@ -116,9 +116,9 @@ function emptyKindOf(status: RequestStatusFilter, narrowed: boolean): EmptyKind 
  * The requests the viewer may see, with what narrows them down: a row of
  * status links (the requests that are still worked on first), a search by
  * title or number, and menus for the company (when there's more than one to
- * choose from), the type and, for the staff, the priority and the assignee
- * (Me, for those who can be assigned, Not assigned, or one staff member),
- * next to the Sort menu.
+ * choose from), the type and, for the staff, the priority, the assignee
+ * (Me, for those who can be assigned, Not assigned, or one staff member) and
+ * the deadline (Overdue), next to the Sort menu.
  *
  * Each row is one link to its request. From tablet width the status and the
  * last activity have columns of their own, and the staff get a Priority

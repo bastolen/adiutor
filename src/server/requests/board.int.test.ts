@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { requestDeadline, sla } from '@/db/schema';
 import { defined } from '@/lib/defined';
 import type { RequestStatus } from '@/lib/requests';
 
@@ -192,6 +193,54 @@ describe('listBoard: filters and sort', () => {
       'Nobody’s',
     ]);
     expect(lane(await listBoard(ctx, client, { assignee: 'none' }), 'open').total).toBe(2);
+  });
+
+  it('sorts by the next deadline and filters by an overdue one for the staff, and ignores both for the company', async () => {
+    const company = await createCompany(db);
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, company.id, 'client'),
+    ];
+    const [stored] = await db
+      .insert(sla)
+      .values({ name: 'Adiutor Tests board SLA' })
+      .returning({ id: sla.id });
+    const slaId = defined(stored?.id, 'the SLA');
+    const later = await storeRequest(company.id, { title: 'Due later' });
+    const overdue = await storeRequest(company.id, { title: 'Overdue' });
+    await storeRequest(company.id, { title: 'No deadline' });
+    /**
+     * A running resolution deadline.
+     *
+     * @param requestId - The request.
+     * @param minutes - When it's due, from now.
+     * @returns The row.
+     */
+    const due = (requestId: string, minutes: number) => ({
+      requestId,
+      kind: 'resolution' as const,
+      companyId: company.id,
+      slaId,
+      typeKey: 'bug',
+      counting: 'all_days' as const,
+      targetMinutes: 60,
+      appliesFrom: new Date(),
+      state: 'running' as const,
+      dueAt: new Date(Date.now() + minutes * 60_000),
+    });
+    await db.insert(requestDeadline).values([due(later.id, 60), due(overdue.id, -60)]);
+
+    expect(titlesIn(await listBoard(ctx, support, { sort: 'due', dir: 'asc' }), 'open')).toEqual([
+      'Overdue',
+      'Due later',
+      'No deadline',
+    ]);
+    expect(titlesIn(await listBoard(ctx, support, { deadline: 'overdue' }), 'open')).toEqual([
+      'Overdue',
+    ]);
+    expect(
+      lane(await listBoard(ctx, client, { deadline: 'overdue', sort: 'due' }), 'open').total,
+    ).toBe(3);
   });
 
   it('reports a company someone may not see as not found', async () => {

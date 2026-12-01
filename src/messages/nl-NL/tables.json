@@ -28,7 +28,8 @@
       "lowestFirst": "laagste eerst",
       "latestFirst": "laatste eerst",
       "earliestFirst": "vroegste eerst",
-      "soonestFirst": "eerstvolgende eerst"
+      "soonestFirst": "eerstvolgende eerst",
+      "latestDueFirst": "laatste eerst"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, gesorteerd op {sort}, {direction}",
