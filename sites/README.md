@@ -98,6 +98,51 @@ Both sites describe a release, so they're built from the latest release's tag an
 hand after each release, to the nginx server that hosts them. Nothing about the server is kept in
 GitHub. The first upload waits for the first release that has `sites/` in it.
 
+### Setting up a site on the server
+
+Once per site, before its first upload. nginx refuses a site whose certificate doesn't exist yet,
+and Let's Encrypt can't issue that certificate until nginx answers for the domain, so a site starts
+with only its plain-HTTP server. The steps below are for the guide; for the website, use
+`adiutor.dev` and the files in `main/nginx/`, and ask for `-d adiutor.dev -d www.adiutor.dev`.
+
+1. Point the domain at the server: a DNS record in Cloudflare, proxied like the other domain.
+2. Make the folders, and install the site and its headers from `docs/nginx/`:
+
+   ```bash
+   sudo mkdir -p /var/www/docs.adiutor.dev /var/www/letsencrypt /etc/nginx/snippets
+   sudo cp docs.adiutor.dev.conf /etc/nginx/sites-available/docs.adiutor.dev
+   sudo cp security-headers.conf /etc/nginx/snippets/docs.adiutor.dev-security-headers.conf
+   ```
+
+3. Turn on only the plain-HTTP server, which answers Let's Encrypt's challenge. The `sed` copies
+   the block from its `# Plain HTTP` comment to the `}` that closes it:
+
+   ```bash
+   sudo sh -c "sed -n '/^# Plain HTTP/,/^}/p' /etc/nginx/sites-available/docs.adiutor.dev > /etc/nginx/sites-enabled/docs.adiutor.dev"
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+4. Get the certificate. The deploy hook reloads nginx after each renewal; without it, nginx keeps
+   serving the old certificate until it expires:
+
+   ```bash
+   sudo certbot certonly --webroot -w /var/www/letsencrypt -d docs.adiutor.dev --deploy-hook "systemctl reload nginx"
+   ```
+
+   If Cloudflare sends the challenge on to HTTPS (Always Use HTTPS), it fails, since the site has
+   no certificate yet: turn the record's proxy off until the certificate is issued, then on again.
+
+5. Turn on the whole site, in place of the plain-HTTP part:
+
+   ```bash
+   sudo ln -sf /etc/nginx/sites-available/docs.adiutor.dev /etc/nginx/sites-enabled/docs.adiutor.dev
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+Then upload its build as below.
+
+### After each release
+
 1. Build from the tag:
 
    ```bash
