@@ -37,7 +37,6 @@ import { Paragraph } from '@tiptap/extension-paragraph';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
 import {
-  type Mark,
   type MarkType,
   type Node as ProseMirrorNode,
   type ResolvedPos,
@@ -62,6 +61,7 @@ import {
   type JSONContent,
   type BlockParserConfig,
   type MarkdownLexerConfiguration,
+  type MarkdownParseHelpers,
   type MarkdownParseResult,
   type MarkdownRendererHelpers,
   type MarkdownToken,
@@ -91,13 +91,23 @@ import {
 import { writtenLinkClasses } from '../external-link';
 import {
   bracketDepth,
+  endsInAddress,
   serverAddress,
   serverAddresses,
   withAddressMarksHidden,
 } from './editor-address-ends';
+import {
+  blankLines,
+  isBlank,
+  isOneBlankLine,
+  withBlankLinesRead,
+  withoutBlankEdges,
+  withUnwrittenBlanksLeftOut,
+} from './editor-blank-lines';
 import editorCodeBlock from './editor-code-block';
 import {
   withHeadingEndAsText,
+  withHeadingWordsTrimmed,
   withLineEndsTrimmed,
   withLineStartsEscaped,
 } from './editor-line-starts';
@@ -112,7 +122,10 @@ import {
 import {
   isListApart,
   type ListSource,
+  itemTextAsWritten,
+  putBackTrimmed,
   startsAtOtherNumber,
+  trimmedOffAList,
   withBoxListsJoined,
   withItemsFirstLine,
   withListsApart,
@@ -124,7 +137,12 @@ import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
 import { ONE_LINE_BLOCKS, onOneLine, TABLE_CELLS, withBlocksOnOneLine } from './editor-one-line';
 import { asNumericReferences, referenceAt, withReferencesRead } from './editor-references';
-import asMarkdownGrid from './editor-tables';
+import withSpaceRunsApart from './editor-space-runs';
+import asMarkdownGrid, {
+  startsTable,
+  withCellEdgeSpacesAsReferences,
+  writtenTable,
+} from './editor-tables';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
 
@@ -198,17 +216,197 @@ function nestingShortcuts(
 }
 
 /**
+ * Stand-ins for the spaces of code while Tiptap writes it: it drops the
+ * formatting of a text of only spaces, so the code's box was lost, and
+ * moves the spaces at the edges of formatting out of it, so code lost the
+ * spaces it starts or ends with (and `x``\u237D\u237D` was written `` `x``` ``,
+ * which shows its backticks). Characters of Unicode's private use area,
+ * which no text holds.
+ */
+const HELD_SPACES: Readonly<Record<string, string>> = {
+  ' ': '\uE001',
+  '\t': '\uE002',
+  '\u00a0': '\uE003',
+};
+
+/** Code of only spaces, tabs and no-break spaces. */
+const ONLY_SPACES = /^[ \t\u00a0]+$/;
+
+/** The spaces, tabs and no-break spaces a text starts with, and those it ends with. */
+const EDGE_SPACES = /^[ \t\u00a0]+|[ \t\u00a0]+$/g;
+
+/**
+ * Spaces as their stand-ins ({@link HELD_SPACES}).
+ *
+ * @param spaces - The spaces.
+ * @returns Their stand-ins.
+ */
+const asHeld = (spaces: string) => [...spaces].map((space) => HELD_SPACES[space] ?? space).join('');
+
+/**
+ * Whether a node of a paragraph's words is code.
+ *
+ * @param node - The node.
+ * @returns Whether it is.
+ */
+const isCode = (node: JSONContent | undefined) =>
+  node?.type === 'text' && (node.marks ?? []).some((mark) => mark.type === 'code');
+
+/**
+ * Whether a node of a paragraph's words ends in an address written out
+ * ({@link endsInAddress}) that isn't a link: a link is written with its
+ * address closed off where something follows it.
+ *
+ * @param node - The node.
+ * @returns Whether it does.
+ */
+const endsInPlainAddress = (node: JSONContent | undefined) =>
+  node?.type === 'text' &&
+  !(node.marks ?? []).some((mark) => mark.type === 'link') &&
+  endsInAddress(node.text ?? '');
+
+/** The stand-in for a tab written as it is ({@link HELD_SPACES}). */
+const HELD_TAB = HELD_SPACES['\t'] ?? '\t';
+
+/**
+ * The texts of a piece of code with its spaces held as stand-ins
+ * ({@link withSpacesAsCodeHeld}).
+ *
+ * @param code - The texts, in a row.
+ * @param apart - Whether the spaces it starts with are left for Tiptap to write before it.
+ * @param tabsHeld - Whether all of its tabs are held.
+ * @returns The same, its spaces held.
+ */
+function codeHeld(code: readonly JSONContent[], apart: boolean, tabsHeld: boolean): JSONContent[] {
+  const whole = code.map((node) => node.text ?? '').join('');
+  const padded = !apart && !ONLY_SPACES.test(whole) && whole.startsWith(' ') && whole.endsWith(' ');
+  return code.map((node, index) => {
+    const first = index === 0;
+    const last = index === code.length - 1;
+    const text = node.text ?? '';
+    const written = padded ? `${first ? ' ' : ''}${text}${last ? ' ' : ''}` : text;
+    const before = apart && first ? (/^[ \t\u00a0]+/.exec(written)?.[0] ?? '') : '';
+    const words = written.slice(before.length);
+    const held = ONLY_SPACES.test(words)
+      ? asHeld(words)
+      : words.replace(EDGE_SPACES, (spaces, at: number) =>
+          (at === 0 ? first : last) ? asHeld(spaces) : spaces,
+        );
+    return { ...node, text: before + (tabsHeld ? held.replace(/\t/g, HELD_TAB) : held) };
+  });
+}
+
+/**
+ * A paragraph's words with the spaces of its code held as stand-ins
+ * ({@link HELD_SPACES}), so Tiptap writes them inside the code: those a
+ * piece of code (one text, or several in a row) starts and ends with, and
+ * every space of code of only spaces. Code that starts and ends with a
+ * space gets one more at each end, as CommonMark reads code without one
+ * space at each end then. In a list or a table's cell, all of its tabs are
+ * held, so that every other tab, which is written as a reference there
+ * ({@link withHeldSpacesBack}), is the words' own: a reference in code would
+ * show as written. Code right after an address written out in plain words
+ * ({@link endsInPlainAddress}) leaves the spaces it starts with to Tiptap,
+ * which writes them before it: the address would run on into the code's
+ * backtick, where the space ends it.
+ *
+ * @param content - The paragraph's words.
+ * @param tabsHeld - Whether all the tabs of its code are held (in a list or a table's cell).
+ * @returns The same, its code's spaces held.
+ */
+function withSpacesAsCodeHeld(content: readonly JSONContent[], tabsHeld: boolean): JSONContent[] {
+  const held: JSONContent[] = [];
+  let start = 0;
+  while (start < content.length) {
+    let end = start + 1;
+    while (isCode(content[start]) && isCode(content[end])) {
+      end += 1;
+    }
+    const nodes = content.slice(start, end);
+    held.push(
+      ...(isCode(content[start])
+        ? codeHeld(nodes, endsInPlainAddress(content[start - 1]), tabsHeld)
+        : nodes),
+    );
+    start = end;
+  }
+  return held;
+}
+
+/**
+ * A paragraph as written with the spaces of code held as stand-ins
+ * ({@link withSpacesAsCodeHeld}) as they are, after the words' own tabs,
+ * where they're held, as references: marked turns a tab in a task's lines
+ * into spaces, so a tab typed in one came back as other spaces than readers
+ * see. A tab right after an address written out ({@link endsInAddress})
+ * stays a tab, as the address would run on into a reference.
+ *
+ * @param written - The paragraph as Tiptap wrote it.
+ * @param tabsHeld - Whether the tabs of its code were held, so that every other tab is written as a reference.
+ * @returns The same, its spaces back.
+ */
+function withHeldSpacesBack(written: string, tabsHeld: boolean): string {
+  const tabsWritten = tabsHeld
+    ? written.replace(/\t/g, (tab, at: number) => (endsInAddress(written, at) ? tab : '&#x9;'))
+    : written;
+  return tabsWritten.replace(
+    /[\uE001-\uE003]/g,
+    (held) => Object.keys(HELD_SPACES).find((space) => HELD_SPACES[space] === held) ?? held,
+  );
+}
+
+/**
+ * A line of only spaces of which some are spaces Markdown counts as a
+ * character (a no-break space): blank to JavaScript, words to the server.
+ */
+const LINE_OF_CHARACTER_SPACES = /^(?=[^\S\n]*[^\S\n\r \t])[^\S\n]+$/gm;
+
+/**
+ * A paragraph as written with each line of only no-break spaces as
+ * references ({@link LINE_OF_CHARACTER_SPACES}): Tiptap writes a line of
+ * only spaces in a quote as `>`, which ends the quote's paragraph there.
+ *
+ * @param words - The paragraph, as written.
+ * @returns The same, those lines as references.
+ */
+function withSpaceLinesAsReferences(words: string): string {
+  return words.replace(LINE_OF_CHARACTER_SPACES, (line) =>
+    line.replace(/[^\S\r \t]/g, (space) => `&#x${space.charCodeAt(0).toString(16)};`),
+  );
+}
+
+/**
  * A paragraph, written as Markdown with each line's start kept as text
  * ({@link withLineStartsEscaped}): a line that starts like a heading, a list
- * or a rule stays the words it is once the text is saved, and a line that
- * hard breaks leave empty stays a line. It's the paragraph everywhere, in
- * lists, quotes and tables too.
+ * or a rule stays the words it is once the text is saved, the spaces a line
+ * starts with stay in it, and a line that hard breaks leave empty stays a line. A
+ * paragraph that shows nothing is written as the blank lines it shows
+ * ({@link blankLines}), and read back as the same paragraph
+ * ({@link withBlankLinesRead}). It's the paragraph everywhere, in lists,
+ * quotes and tables too.
  */
 const EditorParagraph = Paragraph.extend({
   /**
-   * Writes the paragraph as Tiptap does, its line starts kept as text, and
-   * without what the server never shows at a line's end
-   * ({@link withLineEndsTrimmed}).
+   * Reads the paragraph as Tiptap does, lines of only a no-break space as
+   * empty lines, so a blank paragraph reads back as it was written.
+   *
+   * @param token - The paragraph as marked read it.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns The paragraph.
+   */
+  parseMarkdown(token, helpers) {
+    const read = defined(this.parent, "the paragraph's reader")(token, helpers);
+    return Array.isArray(read) || 'mark' in read ? read : withBlankLinesRead(read);
+  },
+  /**
+   * Writes the paragraph as Tiptap does, its line starts kept as text, its
+   * lines of only no-break spaces as references ({@link withSpaceLinesAsReferences}),
+   * and without what the server never shows at a line's end
+   * ({@link withLineEndsTrimmed}). In a list (any level of indentation) or a
+   * table's cell, its tabs are written as references ({@link withHeldSpacesBack}).
+   * A paragraph that shows nothing ({@link isBlank}) is written as its blank
+   * lines, or as nothing in a table's cell, which is one line (Tiptap writes
+   * a cell's paragraph as the table's child).
    *
    * @param node - The paragraph.
    * @param helpers - The Markdown writer's helpers.
@@ -216,21 +414,37 @@ const EditorParagraph = Paragraph.extend({
    * @returns The paragraph as Markdown.
    */
   renderMarkdown(node, helpers, context) {
+    const inCell = context.parentType === 'table';
+    if (isBlank(node.content)) {
+      return inCell ? '' : blankLines(node.content);
+    }
+    const tabsHeld = inCell || context.level > 0;
     const kept =
-      node.content === undefined ? node : { ...node, content: withLineEndsTrimmed(node.content) };
+      node.content === undefined
+        ? node
+        : {
+            ...node,
+            content: withSpacesAsCodeHeld(withLineEndsTrimmed(node.content), tabsHeld),
+          };
     const written = defined(this.parent, "the paragraph's writer")(kept, helpers, context);
-    return withLineStartsEscaped(written);
+    return withSpaceLinesAsReferences(
+      withLineStartsEscaped(withHeldSpacesBack(written, tabsHeld), inCell),
+    );
   },
 });
 
 /**
- * A heading, written as Markdown with its end kept as text
+ * A heading, written as Markdown without the spaces around its words
+ * ({@link withHeadingWordsTrimmed}) and with its end kept as text
  * ({@link withHeadingEndAsText}): a heading that ends in a `#` after a
- * space (`Step #`), or is only `#`, keeps it once the text is saved.
+ * space (`Step #`), or is only `#`, keeps it once the text is saved. A
+ * heading without words is written as its marks alone (`##`).
  */
 const EditorHeading = Heading.extend({
   /**
-   * Writes the heading as Tiptap does, its end kept as text.
+   * Writes the heading as Tiptap does, its words trimmed and its end kept
+   * as text. Tiptap wrote a heading without words as nothing, which left
+   * the blank lines around it, so a text grew shorter on the next save.
    *
    * @param node - The heading.
    * @param helpers - The Markdown writer's helpers.
@@ -238,8 +452,12 @@ const EditorHeading = Heading.extend({
    * @returns The heading as Markdown.
    */
   renderMarkdown(node, helpers, context) {
+    if ((node.content ?? []).length === 0) {
+      const level: unknown = node.attrs?.level;
+      return '#'.repeat(typeof level === 'number' ? level : 1);
+    }
     return withHeadingEndAsText(
-      defined(this.parent, "the heading's writer")(node, helpers, context),
+      withHeadingWordsTrimmed(defined(this.parent, "the heading's writer")(node, helpers, context)),
     );
   },
 });
@@ -340,18 +558,15 @@ function asItemsFirstParagraph(paragraph: string, width: number): string {
 }
 
 /**
- * A paragraph as written that shows nothing: empty, or only spaces, tabs and
- * no-break spaces (a no-break space typed alone, which marked takes for an
- * empty line at an item's start).
- */
-const SHOWS_NOTHING = /^[ \t\u00a0]*$/;
-
-/**
  * Tiptap's writer helpers for a list item's blocks: its first paragraph as
  * it goes after the marker, when the item is written with its lines inside
- * it ({@link asItemsFirstParagraph}), and as nothing when it shows nothing
- * ({@link SHOWS_NOTHING}, so the item's writer decides what its first line
- * holds: `withItemsFirstLine`, `withTasksFirstLine`), a blank line before a numbered list in
+ * it ({@link asItemsFirstParagraph}), and as nothing when it shows one blank
+ * line ({@link isOneBlankLine}: empty, or only spaces, tabs and no-break
+ * spaces, a no-break space typed alone among them, which marked takes for
+ * an empty line at an item's start), so the item's writer decides what its
+ * first line holds (`withItemsFirstLine`, `withTasksFirstLine`); a first
+ * paragraph of only line breaks is written as its blank lines, which keep
+ * the item's lines. A blank line before a numbered list in
  * it that starts at another number than 1 ({@link startsAtOtherNumber}),
  * which Tiptap would write right under the item's words, and a rule as
  * `***`: Tiptap writes it right under the words before it, where `---` is
@@ -377,7 +592,7 @@ function itemHelpers(
    */
   const inItem = (block: JSONContent, written: string) => {
     if (block === first) {
-      if (SHOWS_NOTHING.test(written)) {
+      if (isOneBlankLine(block)) {
         // No words to the server: the item's writer decides what its first line holds.
         return '';
       }
@@ -469,6 +684,124 @@ function withBoxAsText(item: MarkdownToken): MarkdownToken {
 }
 
 /**
+ * Whether a list or a quote as marked read it ends in words: a line right
+ * under it goes on with those words, as CommonMark reads a lazy line. As
+ * the editor writes it, so does an empty item (written as a no-break space)
+ * or a heading an item starts with, which is its words in the editor
+ * (`- #` an empty item).
+ *
+ * @param block - A block as marked read it.
+ * @param written - Whether as the editor writes it, instead of as it was read.
+ * @returns Whether a line right under it goes on with it.
+ */
+function endsTakingLazyLines(block: MarkdownToken, written: boolean): boolean {
+  const blocks = block.type === 'list' ? (block.items?.at(-1)?.tokens ?? []) : (block.tokens ?? []);
+  const last = blocks.findLast((inner) => inner.type !== 'space' && inner.type !== 'checkbox');
+  if (last === undefined) {
+    return written && block.type === 'list';
+  }
+  if (last.type === 'list' || last.type === 'blockquote') {
+    return endsTakingLazyLines(last, written);
+  }
+  return last.type === 'text' || last.type === 'paragraph' || (written && last.type === 'heading');
+}
+
+/** A character reference or an escape in words, which bare text in an item shows as written. */
+const REFERENCE_OR_ESCAPE = /&#?\w+;|\\/;
+
+/**
+ * A list item's blocks as marked read them, its words paragraphs when words
+ * follow another block in it (a list, a quote, code) that can't stay as
+ * Tiptap keeps them: as the item's bare text, right under that block. Words
+ * with formatting, links, line breaks, escapes or references would lose
+ * them, or show them as written and grow with every save, and under a list
+ * or a quote that ends taking lazy lines ({@link endsTakingLazyLines})
+ * they'd go on with its last words (`- -⏎  a b` would be saved as words of
+ * the empty item inside). As paragraphs, they're written after a blank line.
+ *
+ * @param tokens - The item's blocks.
+ * @returns The same, words as paragraphs where needed.
+ */
+function withWordsAfterBlocksApart(tokens: MarkdownToken[]): MarkdownToken[] {
+  const blocks = tokens.filter((block) => block.type !== 'space' && block.type !== 'checkbox');
+  const apart = blocks.some((block, index) => {
+    const above = blocks[index - 1];
+    return (
+      block.type === 'text' &&
+      above !== undefined &&
+      ((block.tokens ?? []).some((piece) => piece.type !== 'text') ||
+        REFERENCE_OR_ESCAPE.test(block.text ?? '') ||
+        ((above.type === 'list' || above.type === 'blockquote') &&
+          endsTakingLazyLines(above, true)))
+    );
+  });
+  return apart
+    ? tokens.map((block) => (block.type === 'text' ? { ...block, type: 'paragraph' } : block))
+    : tokens;
+}
+
+/**
+ * The spaces and tabs a paragraph's line starts with, as written: CommonMark,
+ * and the server, drop them, except in code that runs on from the line above,
+ * where they're the code's. marked kept them all, so the editor showed spaces
+ * readers didn't see, and saved them (`&#x20;`) for readers to see. Those of
+ * the first line are taken off as its words are read ({@link wordsAsRead}),
+ * those of the others with the line break before them (the reader's `br`),
+ * which code holds as its own. A reference (`&#x20;`) is read later, so it
+ * stays.
+ */
+const LINE_INDENT = /^[ \t]+/;
+
+/**
+ * A paragraph's lines as the editor reads them: without the spaces and tabs
+ * the first one starts with ({@link LINE_INDENT}) and without last lines of
+ * only spaces.
+ *
+ * @param lines - The lines, as written.
+ * @param goesOn - Whether they go on from a line above, which keeps what the first one starts with.
+ * @returns The same, as the editor reads them.
+ */
+function wordsAsRead(lines: string, goesOn: boolean): string {
+  const words = goesOn ? lines : lines.replace(LINE_INDENT, '');
+  // Read from the end, so a long run of spaces costs its length.
+  let end = words.length;
+  while (end > 0 && ' \t\n'.includes(words.charAt(end - 1))) {
+    end -= 1;
+  }
+  const lineEnd = words.indexOf('\n', end);
+  return lineEnd === -1 ? words : words.slice(0, lineEnd);
+}
+
+/** A numbered item's number and the spaces after it, as wide as its other lines are indented. */
+const NUMBER = /^ *\d+[.)] */;
+
+/**
+ * A list item of only a list on its own line (`- 2. n`), which Tiptap reads
+ * as its words when the list is numbered, with those words' later lines
+ * without the indentation that puts them in the list ({@link NUMBER}): Tiptap
+ * takes the list as written, so code over two lines (``- 2. `n⏎     b` ``)
+ * held it. With spaces after it, it stays the list the server reads: Tiptap
+ * knows its words by the list ending as the item does.
+ *
+ * @param item - The item as marked read it.
+ * @returns The same, its list's lines unindented.
+ */
+function withListAsWords(item: MarkdownToken): MarkdownToken {
+  const [list, ...others] = item.tokens ?? [];
+  const text = item.text ?? '';
+  if (list?.type !== 'list' || others.length > 0 || list.raw !== text) {
+    return item;
+  }
+  const written = text.trimEnd();
+  if (written !== text) {
+    return { ...item, tokens: [{ ...list, raw: written }] };
+  }
+  const indent = NUMBER.exec(written)?.[0].length ?? 0;
+  const words = written.replace(new RegExp(`\\n {${indent}}`, 'g'), '\n');
+  return { ...item, text: words, tokens: [{ ...list, raw: words }] };
+}
+
+/**
  * A list item, which nests with the square brackets ({@link nestingShortcuts})
  * and is written with its first paragraph's lines inside it
  * ({@link asItemsFirstParagraph}), and with a no-break space as its words
@@ -490,8 +823,10 @@ const EditorListItem = ListItem.extend({
    * (`1.⏎   a`): Tiptap read that as an empty paragraph, and the words after
    * it as raw text, without their formatting or references, which each save
    * then escaped again. Words of only a no-break space are no words
-   * ({@link withNoWordsRead}), and a task's box in a bullet list is its text
-   * ({@link withBoxAsText}).
+   * ({@link withNoWordsRead}), a task's box in a bullet list is its text
+   * ({@link withBoxAsText}), and words after another block in it are
+   * paragraphs where they'd change ({@link withWordsAfterBlocksApart}). An
+   * item of only a numbered list is its words ({@link withListAsWords}).
    *
    * @param token - The item as marked read it.
    * @param helpers - The Markdown reader's helpers.
@@ -504,7 +839,10 @@ const EditorListItem = ListItem.extend({
     while (tokens[first]?.type === 'space') {
       first += 1;
     }
-    const read = first === 0 ? item : { ...item, tokens: tokens.slice(first) };
+    const read = withListAsWords({
+      ...item,
+      tokens: withWordsAfterBlocksApart(tokens.slice(first)),
+    });
     return itemWithNoWordsRead(defined(this.parent, "the list item's reader")(read, helpers));
   },
   /**
@@ -626,6 +964,49 @@ const EditorOrderedList = OrderedList.extend({
   },
 });
 
+/** A line break written out at a line's end: two spaces or more, or a backslash. */
+const WRITTEN_LINE_BREAK = /(?: {2}|\\)$/;
+
+/**
+ * A task that Tiptap took out of a list marked read (`- c⏎- [x] b`), with
+ * the lines under its first that show nothing (no-break spaces) as more of
+ * its words, as the server reads them: Tiptap reads every line under a
+ * task's first as blocks of their own, so they were a blank paragraph,
+ * which the editor keeps as written, and a task saved with blank lines
+ * after a bullet item (`- [ ] &nbsp;  ⏎  &nbsp;`) gained a paragraph at the
+ * next save. Only after a line break written out, as the editor writes one
+ * ({@link WRITTEN_LINE_BREAK}): Tiptap doesn't say whether a blank line came
+ * between, which makes them a paragraph. Tiptap's own reader of tasks
+ * ({@link readTaskList}), which notes the box as written, reads them so already.
+ *
+ * @param token - The task as Tiptap read it.
+ * @param helpers - The Markdown reader's helpers.
+ * @returns The same, those lines in its words.
+ */
+function withBlankLinesInWords(token: MarkdownToken, helpers: MarkdownParseHelpers): MarkdownToken {
+  const nested: MarkdownToken[] = Array.isArray(token.nestedTokens) ? token.nestedTokens : [];
+  const [first, ...rest] = nested;
+  const words: unknown = token.mainContent;
+  if (
+    typeof token.box === 'string' ||
+    typeof words !== 'string' ||
+    !WRITTEN_LINE_BREAK.test(words) ||
+    first?.type !== 'paragraph' ||
+    helpers.tokenizeInline === undefined ||
+    !isBlank(helpers.parseInline(first.tokens ?? []))
+  ) {
+    return token;
+  }
+  const text = `${words}\n${first.text ?? ''}`;
+  return {
+    ...token,
+    mainContent: text,
+    text,
+    tokens: helpers.tokenizeInline(text),
+    nestedTokens: rest,
+  };
+}
+
 /**
  * A thing to do, with a checkbox. It nests like a list item, and is written
  * with the other marker in a list right after another ({@link withListsApart}).
@@ -644,14 +1025,18 @@ const EditorTaskItem = TaskItem.extend({
   },
   /**
    * Reads the task as Tiptap does, words of only a no-break space as no
-   * words ({@link withNoWordsRead}).
+   * words ({@link withNoWordsRead}), and blank lines under the words of a
+   * task taken out of a list marked read as more of them
+   * ({@link withBlankLinesInWords}).
    *
    * @param token - The task as Tiptap's reader of task lists read it.
    * @param helpers - The Markdown reader's helpers.
    * @returns The task.
    */
   parseMarkdown(token, helpers) {
-    return itemWithNoWordsRead(defined(this.parent, "the task's reader")(token, helpers));
+    return itemWithNoWordsRead(
+      defined(this.parent, "the task's reader")(withBlankLinesInWords(token, helpers), helpers),
+    );
   },
   /**
    * Writes the task as Tiptap does, with the other marker where its list
@@ -695,8 +1080,10 @@ const EMPTY_BOX_LINE = /^[ \t]*\n/;
 
 /** What a task's line holds ({@link TASK_LINE}). */
 interface TaskLine {
-  /** Its words, with the lines that go on from them. */
+  /** Its words, with the lines that go on from them (without the spaces they start with). */
   mainContent: string;
+  /** The lines that go on from its words, without the task's own indentation. */
+  later: string[];
   /** How far its marker is indented. */
   indentLevel: number;
   /** Whether its box is ticked. */
@@ -719,6 +1106,24 @@ interface TaskLine {
  * @returns The list, or nothing where none starts.
  */
 function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownToken | undefined {
+  let later: string[] = [];
+  const noting: MarkdownLexerConfiguration = {
+    ...lexer,
+    /**
+     * Whether a line goes on from a task's words, as the reader knows it,
+     * noting the line for its task.
+     *
+     * @param line - The line, without the task's own indentation.
+     * @returns Whether it does.
+     */
+    isParagraphContinuation: (line) => {
+      const goesOn = defined(lexer.isParagraphContinuation, 'the rule for later lines')(line);
+      if (goesOn) {
+        later.push(line);
+      }
+      return goesOn;
+    },
+  };
   const reading: BlockParserConfig = {
     itemPattern: TASK_LINE,
     /**
@@ -729,9 +1134,11 @@ function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownT
      */
     extractItemData: (match): TaskLine => {
       const mark = match[3] ?? ' ';
+      later = [];
       return {
         indentLevel: match[1]?.length ?? 0,
         mainContent: match[4] ?? '',
+        later,
         checked: mark !== ' ',
         box: `[${mark}]`,
         marker: match[2] ?? '-',
@@ -741,13 +1148,17 @@ function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownT
      * A task as Tiptap's reader of a task makes it, with its box as written
      * and whether it has no words. Words that start on the line after the
      * box start there, as on the server, without a line break before them.
+     * Its later lines are read with the spaces they start with, which Tiptap
+     * takes off: code that runs on over them keeps them ({@link LINE_INDENT}).
      *
      * @param data - What its line holds, its words with the lines that go on from it.
      * @param nestedTokens - What's nested in it.
      * @returns The task.
      */
     createToken: (data: TaskLine, nestedTokens) => {
-      const words = data.mainContent.replace(EMPTY_BOX_LINE, '');
+      const [line = ''] = data.mainContent.split('\n', 1);
+      const lines = [line, ...data.later].join('\n');
+      const words = wordsAsRead(lines.replace(EMPTY_BOX_LINE, ''), false);
       return {
         type: 'taskItem',
         raw: '',
@@ -759,7 +1170,10 @@ function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownT
         noWords: NO_WORDS_AFTER_THE_BOX.test(words),
         text: words,
         tokens: lexer.inlineTokens(words),
-        nestedTokens,
+        // As paragraphs: Tiptap reads other words as bare text, without their formatting or references.
+        nestedTokens: nestedTokens?.map((block) =>
+          block.type === 'text' ? { ...block, type: 'paragraph' } : block,
+        ),
       };
     },
     /**
@@ -769,7 +1183,7 @@ function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownT
      * @returns What they are.
      */
     customNestedParser: (content) => {
-      const nested = parseIndentedBlocks(content, reading, lexer);
+      const nested = parseIndentedBlocks(content, reading, noting);
       if (nested === undefined) {
         return lexer.blockTokens(content);
       }
@@ -783,7 +1197,7 @@ function readTaskList(src: string, lexer: MarkdownLexerConfiguration): MarkdownT
       return rest.trim() ? [list, ...lexer.blockTokens(rest)] : [list];
     },
   };
-  const read = parseIndentedBlocks(src, reading, lexer);
+  const read = parseIndentedBlocks(src, reading, noting);
   return read === undefined
     ? undefined
     : { type: 'taskList', raw: read.raw, items: read.items, marker: read.items[0]?.marker };
@@ -810,14 +1224,17 @@ const EditorTaskList = TaskList.extend({
      */
     start: (src) => (TASK_LIST_START.test(src) ? 0 : -1),
     /**
-     * Reads a list of tasks ({@link readTaskList}).
+     * Reads a list of tasks ({@link readTaskList}) where one starts: it's
+     * asked at every block, and Tiptap's reader splits all the text left
+     * into lines, so a text of many blocks took seconds.
      *
      * @param src - The text from here on.
      * @param _tokens - What was read before.
      * @param lexer - The Markdown reader.
      * @returns The list, or nothing where none starts.
      */
-    tokenize: (src, _tokens, lexer) => readTaskList(src, lexer),
+    tokenize: (src, _tokens, lexer) =>
+      TASK_LIST_START.test(src) ? readTaskList(src, lexer) : undefined,
   },
   /**
    * Makes the list, or lists, from what was read: tasks, and a box without
@@ -912,8 +1329,72 @@ const EditorListKeymap = ListKeymap.extend({
   },
 });
 
+/** A line of a table's delimiter row, as Tiptap's reader of a table finds one. */
+const TABLE_DELIMITER_LINE = /^[ \t|:]*-[ \t|:-]*$/;
+
+/**
+ * Where a text's first line ends when its second is a table's delimiter
+ * row, as Tiptap's reader of a table finds one, from those two lines only.
+ *
+ * @param src - The text.
+ * @returns Where its first line ends, or -1 when the second is no delimiter row.
+ */
+function delimiterRowSecond(src: string): number {
+  const firstEnd = src.indexOf('\n');
+  if (firstEnd < 0) {
+    return -1;
+  }
+  const secondEnd = src.indexOf('\n', firstEnd + 1);
+  const delimiter = src.slice(firstEnd + 1, secondEnd < 0 ? src.length : secondEnd);
+  return TABLE_DELIMITER_LINE.test(delimiter) && delimiter.includes('|') ? firstEnd : -1;
+}
+
+/**
+ * Where a table may start in a run of text, as Tiptap's reader of a table
+ * finds one (here, when the first line has a pipe and the second is a
+ * delimiter row, {@link delimiterRowSecond}), from those two lines only:
+ * Tiptap's split all the text left into lines at every block, so a text of
+ * many blocks took seconds.
+ *
+ * @param src - The text.
+ * @returns Here, or nowhere.
+ */
+function tableStart(src: string): number {
+  const firstEnd = delimiterRowSecond(src);
+  return firstEnd >= 0 && src.slice(0, firstEnd).includes('|') ? 0 : -1;
+}
+
+/** Tiptap's own reader of a table in Markdown. */
+const tiptapTableTokenizer = Table.config.markdownTokenizer;
+
 /** A table. The arrow keys move between its cells; Tab leaves the editor. */
 const EditorTable = Table.extend({
+  /**
+   * Tiptap's reader of a table, finding where one starts in time with its
+   * lines ({@link tableStart}), and reading one only where its second line
+   * is a delimiter row ({@link delimiterRowSecond}), which Tiptap's needs
+   * too: it looked for a blank line in all the text left first, at every
+   * block, so a list item's many lines (read one by one) took seconds.
+   */
+  markdownTokenizer:
+    tiptapTableTokenizer === undefined
+      ? undefined
+      : {
+          ...tiptapTableTokenizer,
+          start: tableStart,
+          /**
+           * Reads a table as Tiptap does, where its delimiter row is.
+           *
+           * @param src - The text left to read.
+           * @param tokens - The blocks read before it.
+           * @param helper - The Markdown reader's helpers.
+           * @returns The table, or nothing where none starts.
+           */
+          tokenize: (src, tokens, helper) =>
+            delimiterRowSecond(src) < 0
+              ? undefined
+              : tiptapTableTokenizer.tokenize(src, tokens, helper),
+        },
   /**
    * The table's shortcuts.
    *
@@ -922,6 +1403,14 @@ const EditorTable = Table.extend({
   addKeyboardShortcuts() {
     return withoutTab(this.parent?.() ?? {});
   },
+  /**
+   * Writes the table as Tiptap does, its cells' spaces as the editor shows them.
+   *
+   * @param node - The table.
+   * @param helpers - The Markdown writer's helpers.
+   * @returns The table as Markdown.
+   */
+  renderMarkdown: (node, helpers) => writtenTable(node, helpers),
 });
 
 /**
@@ -959,20 +1448,6 @@ function holdsBlocks(block: ProseMirrorNode): boolean {
 }
 
 /**
- * Whether a table's cell holds paragraphs only, which can be joined in place.
- *
- * @param block - The heading or cell.
- * @returns Whether it's a cell of paragraphs.
- */
-function holdsParagraphsOnly(block: ProseMirrorNode): boolean {
-  let paragraphs = true;
-  block.forEach((child) => {
-    paragraphs &&= child.type.name === 'paragraph';
-  });
-  return TABLE_CELLS.has(block.type.name) && paragraphs;
-}
-
-/**
  * Where the table's cell is that a place in the document is in.
  *
  * @param $position - The place, resolved.
@@ -1001,37 +1476,49 @@ function reachesPastACell(doc: ProseMirrorNode, from: number, to: number): boole
   return cell === null || cell !== cellAround(doc.resolve(to));
 }
 
-/** A line break in a heading or a cell: a hard break, or a line's end in a text. */
-interface PlacedLineBreak {
-  /** Where it is in the document. */
-  place: number;
-  /** The formatting it has, for the space in its place. */
-  marks: readonly Mark[];
+/**
+ * Whether a heading or a cell holds a line break: a hard break, or a line's
+ * end in a text (a block of code pasted into a sentence leaves them).
+ *
+ * @param block - The heading or cell.
+ * @returns Whether it does.
+ */
+function holdsLineBreaks(block: ProseMirrorNode): boolean {
+  let found = false;
+  block.descendants((node) => {
+    found ||= node.type.name === 'hardBreak' || (node.isText && node.text?.includes('\n') === true);
+    return !found;
+  });
+  return found;
 }
 
 /**
- * The line breaks in a heading or a cell: its hard breaks, and the line ends
- * in its texts (a block of code pasted into a sentence leaves them).
+ * Replaces a block's content with another's in one step, over only the part
+ * where the two differ: what comes before and after it keeps its places.
  *
- * @param block - The heading or cell.
- * @param position - Where it starts in the document.
- * @returns Each line break, in order.
+ * @param tr - The step being made.
+ * @param position - Where the block starts in the step's document.
+ * @param block - The block as it is.
+ * @param replacement - The block as it's to be.
  */
-function lineBreaksIn(block: ProseMirrorNode, position: number): PlacedLineBreak[] {
-  const found: PlacedLineBreak[] = [];
-  block.descendants((node, at) => {
-    if (node.type.name === 'hardBreak') {
-      found.push({ place: position + 1 + at, marks: node.marks });
-    } else if (node.isText) {
-      [...(node.text ?? '')].forEach((character, index) => {
-        if (character === '\n') {
-          found.push({ place: position + 1 + at + index, marks: node.marks });
-        }
-      });
-    }
-    return true;
-  });
-  return found;
+function replaceChanged(
+  tr: Transaction,
+  position: number,
+  block: ProseMirrorNode,
+  replacement: ProseMirrorNode,
+) {
+  const start = block.content.findDiffStart(replacement.content);
+  const ends = block.content.findDiffEnd(replacement.content);
+  if (start === null || ends === null) {
+    return;
+  }
+  // Where the two ends overlap (a repeated character), the change reaches back to its start.
+  const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
+  tr.replace(
+    position + 1 + start,
+    position + 1 + ends.a + overlap,
+    replacement.slice(start, ends.b + overlap),
+  );
 }
 
 /**
@@ -1199,7 +1686,7 @@ function oneLineBlocks(): Plugin {
           if (!ONE_LINE_BLOCKS.has(node.type.name)) {
             return true;
           }
-          if (holdsBlocks(node) || lineBreaksIn(node, position).length > 0) {
+          if (holdsBlocks(node) || holdsLineBreaks(node)) {
             blocks.set(position, node);
           }
           return false;
@@ -1227,47 +1714,29 @@ function oneLineBlocks(): Plugin {
         return tr;
       }
       const { selection } = state;
-      // Where the selection's ends go once a cell is put on one line as a whole, and the step
-      // after which that place holds.
+      // Where the selection's ends go once a block is on one line, and the step after which that
+      // place holds.
       const placed: { anchor?: [number, number]; head?: [number, number] } = {};
-      // From the last to the first, so the blocks before keep their places.
+      // From the last to the first, so the blocks before keep their places. One step per block,
+      // whatever it holds (a step per line break or paragraph copied the block each time), over
+      // only the part that changes, where the undo history puts the cursor back on a redo.
       [...blocks.entries()]
         .sort(([first], [second]) => second - first)
         .forEach(([position, block]) => {
-          if (holdsParagraphsOnly(block) && block.childCount > 1) {
-            // Join the paragraphs where they meet, from the last, with a space between two
-            // that hold words: the steps keep every place in them, for the cursor and for redo.
-            let boundary = position + block.nodeSize - 1;
-            for (let index = block.childCount - 1; index > 0; index -= 1) {
-              const after = block.child(index);
-              const previous = block.child(index - 1);
-              boundary -= after.nodeSize;
-              tr.join(boundary);
-              if (previous.content.size > 0 && after.content.size > 0) {
-                tr.insert(boundary - 1, state.schema.text(' '));
-              }
+          const end = position + block.nodeSize;
+          const oneLine = state.schema.nodeFromJSON(onOneLine(block.toJSON()));
+          replaceChanged(tr, position, block, oneLine);
+          // A heading's or a paragraph's line breaks become spaces of the same size, so every
+          // place in it stays; a cell's blocks join into one line, each place found on it.
+          const joined = holdsBlocks(block);
+          const paragraphSize = oneLine.firstChild?.content.size ?? 0;
+          (['anchor', 'head'] as const).forEach((side) => {
+            const at = selection[side];
+            if (selection instanceof TextSelection && at > position && at < end) {
+              const offset = Math.min(placeOnOneLine(block, position, at), paragraphSize);
+              placed[side] = [joined ? position + 2 + offset : at, tr.steps.length];
             }
-          } else if (holdsBlocks(block)) {
-            const end = position + block.nodeSize;
-            const oneLine = state.schema.nodeFromJSON(onOneLine(block.toJSON()));
-            const ends = { anchor: selection.anchor, head: selection.head };
-            tr.replaceWith(position + 1, end - 1, oneLine.content);
-            const paragraphSize = oneLine.firstChild?.content.size ?? 0;
-            (['anchor', 'head'] as const).forEach((side) => {
-              if (selection instanceof TextSelection && ends[side] > position && ends[side] < end) {
-                const offset = Math.min(placeOnOneLine(block, position, ends[side]), paragraphSize);
-                placed[side] = [position + 2 + offset, tr.steps.length];
-              }
-            });
-          }
-          const joined = tr.doc.nodeAt(position);
-          if (joined !== null) {
-            lineBreaksIn(joined, position)
-              .reverse()
-              .forEach(({ place, marks }) => {
-                tr.replaceWith(place, place + 1, state.schema.text(' ', marks));
-              });
-          }
+          });
         });
       if (placed.anchor !== undefined || placed.head !== undefined) {
         /**
@@ -1988,6 +2457,30 @@ function headingStartEndingAnItem(indent: number): RegExp {
 }
 
 /**
+ * The thematic break that ends a list item, with tabs between or after its
+ * marks too, as CommonMark reads one: marked's own rule allows only spaces,
+ * and reads an item's lines with its tabs as written
+ * ({@link listWithTabsAsWritten}), so `--⇥-` under a list in an item went on
+ * with that list's item.
+ *
+ * @param indent - How far the item's content is indented.
+ * @returns The rule.
+ */
+function breakEndingAnItem(indent: number): RegExp {
+  return new RegExp(
+    `^ {0,${Math.min(3, indent - 1)}}(?:(?:-[ \\t]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n|$)`,
+  );
+}
+
+/**
+ * A quote's lazy line shaped like a setext heading's underline, which
+ * marked's quote reader indents as more of the words above it: CommonMark
+ * never reads a lazy line as an underline. marked's own rule allows only
+ * spaces after the `=` or `-`, so `> a⏎b⏎=⇥` became a heading in the quote.
+ */
+const QUOTE_LAZY_UNDERLINE = /\n {0,3}((?:=+|-+)[ \t]*)(?=\n|$)/g;
+
+/**
  * The start of a list, as CommonMark reads it: a bullet, or one to nine
  * digits and `.` or `)`, and then a space or tab, or the line's end. marked's
  * own rule wants a word after the space, so it read `1. ` with nothing after
@@ -1995,6 +2488,95 @@ function headingStartEndingAnItem(indent: number): RegExp {
  * as a paragraph.
  */
 const LIST_START = /^( {0,3}(?:[*+-]|\d{1,9}[.)]))(?:[ \t][^\n]*)?(?:\n|$)/;
+
+/**
+ * marked's rule for a run of plain text when every line's end is a line
+ * break (the editor's `breaks`), made to take time in step with the text:
+ * marked's looks for spaces and a line's end (` *\n`) at every place of the
+ * run, so 40,000 spaces in a row took seconds to read. Here it looks only
+ * where a run of spaces starts, where the run would end the text anyway.
+ * `null` if marked's rule changed, which is then used as it is.
+ */
+const TEXT_WITH_LINE_BREAKS = ((): RegExp | null => {
+  const { source } = sharedMarked.Lexer.rules.inline.breaks.text;
+  const linear = source.replace('|\\b_| *\\n|', '|\\b_|(?<! ) *\\n|');
+  return linear === source ? null : new RegExp(linear);
+})();
+
+/**
+ * Lines indented as code (four spaces or a tab) that aren't blank: right
+ * under a paragraph's line, they go on with it, as indented code can't
+ * break into a paragraph (the reader's `indentedLinesOfWords`).
+ */
+const INDENTED_LINES = /^(?:(?: {4}| {0,3}\t)[ \t]*[^ \t\n][^\n]*(?:\n|$))+/;
+
+/**
+ * What may start a block on a setext heading's first line, so that the
+ * line can't be its words: marked's own (a list, code, a fence, a quote, a
+ * heading or a tag), but a heading only where CommonMark reads one, with a
+ * space or a tab after its `#`s or nothing (`#tag` is words).
+ */
+const SETEXT_FIRST_LINE_BLOCK =
+  / {0,3}(?:[*+-]|\d{1,9}[.)]) | {4}| {0,3}\t| {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})| {0,3}>| {0,3}#{1,6}(?=[ \t\n]|$)| {0,3}<[^\n>]+>\n/
+    .source;
+
+/**
+ * What ends a paragraph's lines before an underline would make them a
+ * heading, as CommonMark reads it: a blank line (only spaces and tabs), a
+ * list that may break into a paragraph (a bullet, or `1.` or `1)`, with
+ * words after it), a fence, a quote, a heading, a tag on its own line or a
+ * thematic break. marked's own rule also ended them at a `#` with no space
+ * after it, a line shaped like a table's delimiter row, an indented line and
+ * any list, and went on past a rule of `*` or `_`; a table that does start
+ * is checked apart ({@link startsTable}).
+ */
+const PARAGRAPH_INTERRUPTION =
+  /[ \t]*\n| {0,3}(?:[*+-]|1[.)])[ \t]+[^ \t\n]| {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})| {0,3}>| {0,3}#{1,6}(?=[ \t\n]|$)| {0,3}<[^\n>]+>\n| {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n|$)/
+    .source;
+
+/**
+ * A setext heading, as CommonMark reads one: lines of words
+ * ({@link SETEXT_FIRST_LINE_BLOCK}, {@link PARAGRAPH_INTERRUPTION}) and an
+ * underline of `=` (level 1) or `-` (level 2). The words are the first
+ * group, the underline the second.
+ */
+const SETEXT_HEADING = new RegExp(
+  `^(?!${SETEXT_FIRST_LINE_BLOCK})((?:.|\\n(?!${PARAGRAPH_INTERRUPTION}))+?)\\n {0,3}(=+|-+)[ \\t]*(?:\\n+|$)`,
+);
+
+/**
+ * The lines a setext heading's words may run over from here
+ * ({@link PARAGRAPH_INTERRUPTION}): as far as {@link SETEXT_HEADING} looks
+ * for an underline.
+ */
+const SETEXT_WORDS_RUN = new RegExp(`^(?:.|\\n(?!${PARAGRAPH_INTERRUPTION}))*`);
+
+/**
+ * Where the reader is: the text left to read, and the blocks read so far
+ * of the run of blocks it's in, noted at every place ({@link placeNoted})
+ * for the readers marked hands only the text.
+ */
+let place: { src: string; blocks: readonly { type: string }[] } | null = null;
+
+/**
+ * Whether the words read here are right under other words, whose lines
+ * marked joins them to.
+ *
+ * @param type - What marked calls such words: a `paragraph`, or `text` in a list item.
+ * @param src - The text left to read.
+ * @returns Whether they go on with the words above.
+ */
+const goesOnWith = (type: 'paragraph' | 'text', src: string) =>
+  place?.src === src && place.blocks.at(-1)?.type === type;
+
+/**
+ * Where no setext heading starts in a run of blocks ({@link place}): from
+ * the text left where a look found none, as long as it is, to the end of
+ * the lines it looked at ({@link SETEXT_WORDS_RUN}), as long as the text
+ * left there is. A later place in between sees the same lines without
+ * the first ones, so it finds none either.
+ */
+const noSetextHeading = new WeakMap<object, { from: number; to: number }>();
 
 /**
  * What's left to read after the line of a list item's words read last, to
@@ -2207,6 +2789,266 @@ function refusedAddressText(src: string, start: string): string {
     : src.slice(0, end);
 }
 
+/** The tokenizers the editor's reader gives marked. */
+type ReaderTokenizers = NonNullable<Parameters<typeof sharedMarked.use>[number]['tokenizer']>;
+
+/** marked's tokenizer, as the editor's reader's own run on it. */
+type MarkedTokenizer = ThisParameterType<NonNullable<ReaderTokenizers['list']>>;
+
+/** marked's own lexer. */
+type MarkedLexer = MarkedTokenizer['lexer'];
+
+/** The blocks marked's lexer reads into. */
+type LexedBlocks = NonNullable<Parameters<MarkedLexer['blockTokens']>[1]>;
+
+/** A list as marked reads one. */
+type MarkedList = NonNullable<ReturnType<MarkedTokenizer['list']>>;
+
+/** A table as marked reads one. */
+type MarkedTable = NonNullable<ReturnType<MarkedTokenizer['table']>>;
+
+/** marked's own table reader, run with the tokenizer reading a text. */
+let markedTable: ((this: MarkedTokenizer, src: string) => MarkedTable | undefined) | null = null;
+
+/** A space Markdown counts as a character (a no-break space), which it trims off no cell. */
+const CHARACTER_SPACE = /[^\S\n\r \t]/;
+
+/**
+ * A line's end, with the spaces or the backslash before it, before a line
+ * that starts with a no-break space (or another space Markdown counts as a
+ * character, {@link CHARACTER_SPACE}) when only spaces and such lines are left.
+ */
+const BREAK_BEFORE_SPACES_LINE = /^(?: *|\\)\n[ \t]*(?=[^\S\n \t])(?=\s*$)/;
+
+/** A quote as marked reads one. */
+type MarkedQuote = NonNullable<ReturnType<MarkedTokenizer['blockquote']>>;
+
+/** marked's own quote reader, run with the tokenizer reading a text. */
+let markedQuote: ((this: MarkedTokenizer, src: string) => MarkedQuote | undefined) | null = null;
+
+/** A line of a quote that's its own: one that starts with `>`, not a lazy line. */
+const QUOTE_LINE = /^ {0,3}>/;
+
+/** A blank line of a quote, with or without its `>`. */
+const QUOTE_BLANK_LINE = /^ {0,3}>?[ \t]*$/;
+
+/**
+ * A blank line (only spaces and tabs) without `>` under a line of a quote,
+ * which ends the quote: marked goes on past one that holds a tab.
+ */
+const BLANK_LINE_UNDER = /\n[ \t]+(?=\n|$)/;
+
+/**
+ * A quote without the paragraph it ends with when that paragraph starts on
+ * a lazy line (one without `>`): marked's quote reader takes a line after a
+ * table or another block for more of the quote (`> | a |⏎> |-|⏎⍽`), where
+ * CommonMark goes on with a paragraph on a lazy line only, never starts
+ * one. The paragraph is read after the quote.
+ *
+ * @param quote - The quote as marked read it.
+ * @param written - The lines marked took for the quote, as written: `raw` isn't always them (marked adds a line's end under a list).
+ * @returns The same, without that paragraph.
+ */
+function withoutLazyParagraph(quote: MarkedQuote, written: string): MarkedQuote {
+  const last = quote.tokens.at(-1);
+  if (last?.type !== 'paragraph') {
+    return quote;
+  }
+  const lines = written.split('\n');
+  // Its words end on the last line that isn't blank; how many lines they have is in its text.
+  const end = lines.findLastIndex((line) => !QUOTE_BLANK_LINE.test(line)) + 1;
+  const start = end - last.text.split('\n').length;
+  if (start <= 0 || QUOTE_LINE.test(lines[start] ?? '')) {
+    return quote;
+  }
+  return {
+    ...quote,
+    raw: `${lines.slice(0, start).join('\n')}\n`,
+    text: quote.text.split('\n').slice(0, start).join('\n'),
+    tokens: quote.tokens.slice(0, -1),
+  };
+}
+
+/** marked's own list reader, run with the tokenizer reading a text. */
+let markedList: ((this: MarkedTokenizer, src: string) => MarkedList | undefined) | null = null;
+
+/**
+ * A list read by marked's own reader, each item's blocks read once, from its
+ * text with the tabs after each line's indentation as written
+ * ({@link itemTextAsWritten}): marked reads an item's blocks right after
+ * taking its lines, from a text with every tab turned into spaces. Its
+ * reader is lent a lexer that leaves the blocks of every item but a task
+ * (whose box it reads from the item's blocks) to be read here, after it,
+ * with the list loose where marked would make it so (a blank line between
+ * an item's blocks). Each item is still read only once, also in lists
+ * inside lists. The lexer is left reading at the level it was: marked's
+ * reader of blocks ends taking what follows for the top level, so words
+ * after a list inside an item (`- a⏎  - b⏎    ```⏎    c⏎    ```⏎  d`)
+ * were read as a paragraph there, which made Tiptap read the item's first
+ * words as bare text under an empty line, and every save added a line.
+ *
+ * @param tokenizer - The tokenizer reading the text.
+ * @param src - The text left to read.
+ * @returns The list, or nothing where none starts.
+ */
+function listWithTabsAsWritten(tokenizer: MarkedTokenizer, src: string): MarkedList | undefined {
+  const { lexer, rules } = tokenizer;
+  const { top } = lexer.state;
+  const blocksOf = sharedMarked.Lexer.prototype.blockTokens;
+  const left = new Map<object, { blocks: LexedBlocks; text: string }>();
+  Object.defineProperty(lexer, 'blockTokens', {
+    configurable: true,
+    /**
+     * Reads a task's blocks, and leaves every other item's to be read later.
+     *
+     * @param text - The item's text, as marked made it.
+     * @param blocks - Where its blocks go.
+     * @returns Where its blocks go.
+     */
+    value: (text: string, blocks: LexedBlocks): LexedBlocks => {
+      if (rules.other.listIsTask.test(text)) {
+        return blocksOf.call(lexer, text, blocks);
+      }
+      left.set(blocks, { blocks, text });
+      return blocks;
+    },
+  });
+  let list: MarkedList | undefined;
+  try {
+    markedList ??= new sharedMarked.Tokenizer().list;
+    list = markedList.call(tokenizer, src);
+  } finally {
+    Reflect.deleteProperty(lexer, 'blockTokens');
+  }
+  if (list === undefined) {
+    return undefined;
+  }
+  const { items } = list;
+  items.forEach((item, index) => {
+    const waiting = left.get(item.tokens);
+    if (waiting === undefined) {
+      return;
+    }
+    const { blocks, text } = waiting;
+    const read = itemTextAsWritten(item, index === items.length - 1) ?? text;
+    Object.assign(item, { text: read });
+    lexer.state.top = false;
+    blocksOf.call(lexer, read, blocks);
+    const spacers = blocks.filter((block) => block.type === 'space');
+    if (spacers.some((block) => rules.other.anyLine.test(block.raw))) {
+      list.loose = true;
+    }
+  });
+  if (list.loose) {
+    items.forEach((item) => {
+      Object.assign(item, { loose: true });
+      item.tokens.forEach((block) => {
+        if (block.type === 'text') {
+          Object.assign(block, { type: 'paragraph' });
+        }
+      });
+    });
+  }
+  lexer.state.top = top;
+  return list;
+}
+
+/**
+ * A line indented as code right under what's read: after the no-break space
+ * a list ends with, it's more of the item's words to CommonMark, and would
+ * be code after the list.
+ */
+const INDENTED_LINE_UNDER = /^\n(?: {4}| {0,3}\t)[ \t]*[^ \t\n]/;
+
+/** The spaces and tabs left of a line. */
+const LINE_END_SPACES = /^[ \t]+(?=\n|$)/;
+
+/**
+ * A list with what marked trimmed off its end put back: a no-break space
+ * (or a line of them) where the server keeps it, read once
+ * ({@link trimmedOffAList}, {@link putBackTrimmed}), which marked read as a
+ * paragraph after the list, and the spaces and tabs after its last line in
+ * `raw` only, as they show nothing. marked's quote reader takes a list's
+ * `raw` for the end of what it has read: without them, it read a line right
+ * under the list (`> - a ⏎b`) as a paragraph of its own, not as a lazy line
+ * of the item's words. An item without words, or one that ends in code,
+ * takes no lazy line. What isn't put back is read after the list, and so is
+ * all of it before an indented line ({@link INDENTED_LINE_UNDER}), which it
+ * keeps from being read as code.
+ *
+ * @param list - The list as marked read it, changed in place.
+ * @param src - The text it was read from.
+ * @param lexer - The lexer reading the text.
+ * @returns The list.
+ */
+function withEndAsWritten(list: MarkedList, src: string, lexer: MarkedLexer): MarkedList {
+  const start = list.raw.length;
+  const after = src.slice(start);
+  const trimmed = trimmedOffAList(after);
+  if (trimmed !== null && INDENTED_LINE_UNDER.test(after.slice(trimmed.length))) {
+    return list;
+  }
+  const taken =
+    trimmed === null
+      ? (LINE_END_SPACES.exec(endsTakingLazyLines(list, false) ? after : '')?.[0].length ?? 0)
+      : putBackTrimmed(list, trimmed, {
+          /**
+           * Reads words into their inline tokens, as marked does.
+           *
+           * @param text - The words.
+           * @param into - Tokens to read them after.
+           * @returns Their tokens.
+           */
+          words: (text, into) => lexer.inline(text, into),
+          /**
+           * Reads a list item's content into its blocks, as marked's list
+           * reader does.
+           *
+           * @param text - The content.
+           * @returns Its blocks.
+           */
+          blocks(text) {
+            const { state } = lexer;
+            const { top } = state;
+            state.top = false;
+            try {
+              return lexer.blockTokens(text, []);
+            } finally {
+              state.top = top;
+            }
+          },
+        });
+  return Object.assign(list, { raw: src.slice(0, start + taken) });
+}
+
+/**
+ * Gives marked's tokenizer the editor's rules for lists and quotes, once
+ * for each lexer (which hands it marked's own again): a list starts as
+ * CommonMark reads one ({@link LIST_START}), an item ends only at a heading
+ * CommonMark reads ({@link headingStartEndingAnItem}) and at every thematic
+ * break it reads ({@link breakEndingAnItem}), and a quote's lazy line is
+ * never an underline ({@link QUOTE_LAZY_UNDERLINE}).
+ *
+ * @param tokenizer - marked's tokenizer.
+ */
+function withListAndQuoteRules(tokenizer: MarkedTokenizer): void {
+  if (tokenizer.rules.other.headingBeginRegex === headingStartEndingAnItem) {
+    return;
+  }
+  Object.assign(tokenizer, {
+    rules: {
+      ...tokenizer.rules,
+      block: { ...tokenizer.rules.block, list: LIST_START },
+      other: {
+        ...tokenizer.rules.other,
+        headingBeginRegex: headingStartEndingAnItem,
+        hrRegex: breakEndingAnItem,
+        blockquoteSetextReplace: QUOTE_LAZY_UNDERLINE,
+      },
+    },
+  });
+}
+
 /**
  * Gives the editor's Markdown reader (marked, shared by every editor) the
  * rules that keep it in step with how the server reads a text:
@@ -2267,18 +3109,121 @@ function setUpReader(editor: Editor) {
        */
       tag: () => undefined,
       /**
-       * A line of a list item's words: read by marked's own rule (a whole
-       * line), after noting what follows it, for {@link interruptsItemWords}.
+       * A run of plain text, read by marked's own rule for it, in time with
+       * its length ({@link TEXT_WITH_LINE_BREAKS}).
        *
        * @param src - The text left to read.
-       * @returns `false`, so marked's own reader reads the line.
+       * @returns The run, nothing where none starts, or `false` for marked's own reader.
+       */
+      inlineText(src) {
+        if (TEXT_WITH_LINE_BREAKS === null) {
+          return false;
+        }
+        const found = TEXT_WITH_LINE_BREAKS.exec(src);
+        return found === null
+          ? undefined
+          : { type: 'text', raw: found[0], text: found[0], escaped: this.lexer.state.inRawBlock };
+      },
+      /**
+       * A line break, read by marked's own rule, with the spaces and tabs
+       * the next line starts with, which show nothing ({@link LINE_INDENT}).
+       *
+       * @param src - The text left to read.
+       * @returns The line break, or nothing where none is.
+       */
+      br(src) {
+        const found = this.rules.inline.br.exec(src);
+        if (found === null) {
+          return undefined;
+        }
+        const [lineEnd] = found;
+        const indent = LINE_INDENT.exec(src.slice(lineEnd.length))?.[0] ?? '';
+        return { type: 'br', raw: `${lineEnd}${indent}` };
+      },
+      /**
+       * A paragraph, read as marked reads one, without the spaces and tabs
+       * it starts with ({@link wordsAsRead}). Not right under another one,
+       * which it goes on with: marked's quote reader reads a quote's lazy
+       * lines apart and joins them.
+       *
+       * @param src - The text left to read.
+       * @returns The paragraph, or nothing where none starts.
+       */
+      paragraph(src) {
+        const found = this.rules.block.paragraph.exec(src);
+        if (found === null) {
+          return undefined;
+        }
+        const [raw, lines = ''] = found;
+        const text = wordsAsRead(lines, goesOnWith('paragraph', src));
+        return { type: 'paragraph', raw, text, tokens: this.lexer.inline(text) };
+      },
+      /**
+       * A line of a list item's words, read as marked reads one (a whole
+       * line), without the spaces and tabs it starts with when it's the
+       * first of them ({@link wordsAsRead}), after noting what follows it,
+       * for {@link interruptsItemWords}.
+       *
+       * @param src - The text left to read.
+       * @returns The line, or nothing where none starts.
        */
       text(src) {
-        if (!this.lexer.state.top) {
-          const line = /^[^\n]+/.exec(src)?.[0] ?? '';
-          afterItemWords = src.slice(line.length);
+        const found = this.rules.block.text.exec(src);
+        if (found === null) {
+          return undefined;
         }
-        return false;
+        const [raw] = found;
+        if (!this.lexer.state.top) {
+          afterItemWords = src.slice(raw.length);
+        }
+        const text = wordsAsRead(raw, goesOnWith('text', src));
+        return {
+          type: 'text',
+          raw,
+          text,
+          tokens: this.lexer.inline(text),
+        };
+      },
+      /**
+       * A setext heading (words over a line of `=` or `-`), read as
+       * CommonMark reads one ({@link SETEXT_HEADING}): marked's own rule
+       * read `#tag⏎---` as words and a rule, `a⏎***⏎b⏎---` as one heading,
+       * and an underline under a line shaped like a table's delimiter row
+       * (`a | b⏎| - |⏎===`) as no heading, where the server shows one. Lines
+       * where a table starts aren't a heading's ({@link startsTable}). Its
+       * words are trimmed as marked trims them. marked looks at every line
+       * of a list item's words, so where a look finds none, the lines it
+       * looked at are skipped by the next ({@link noSetextHeading}).
+       *
+       * @param src - The text left to read.
+       * @returns The heading, or nothing where none starts.
+       */
+      lheading(src) {
+        const blocks = place?.src === src ? place.blocks : null;
+        const none = blocks === null ? undefined : noSetextHeading.get(blocks);
+        if (none !== undefined && src.length <= none.from && src.length > none.to) {
+          return undefined;
+        }
+        const found = SETEXT_HEADING.exec(src);
+        if (found === null) {
+          if (blocks !== null) {
+            const run = SETEXT_WORDS_RUN.exec(src)?.[0].length ?? 0;
+            noSetextHeading.set(blocks, { from: src.length, to: src.length - run });
+          }
+          return undefined;
+        }
+        const [raw, lines = '', underline = ''] = found;
+        if (startsTable(lines)) {
+          return undefined;
+        }
+        const text = lines.trim();
+        return {
+          type: 'heading',
+          raw,
+          depth: underline.startsWith('=') ? 1 : 2,
+          text,
+          tokens: this.lexer.inline(text),
+        };
       },
       /**
        * A list, read by marked's own rule as CommonMark reads one: an item
@@ -2286,26 +3231,164 @@ function setUpReader(editor: Editor) {
        * writes an item that starts with a list), an item ends only at a
        * heading CommonMark reads ({@link headingStartEndingAnItem}), and a
        * list can't start right under an item's words where CommonMark
-       * doesn't let it ({@link interruptsItemWords}).
+       * doesn't let it ({@link interruptsItemWords}). An item's tabs after
+       * its lines' indentation are read as written ({@link listWithTabsAsWritten}).
+       * What marked trims off its end goes back ({@link withEndAsWritten}).
        *
        * @param src - The text left to read.
-       * @returns Nothing where no list starts, else `false`, so marked's own reader reads the list.
+       * @returns The list, or nothing where none starts.
        */
       list(src) {
         if (!this.lexer.state.top && afterItemWords === `\n${src}` && interruptsItemWords(src)) {
           return undefined;
         }
-        if (this.rules.other.headingBeginRegex !== headingStartEndingAnItem) {
-          this.rules = {
-            ...this.rules,
-            block: { ...this.rules.block, list: LIST_START },
-            other: { ...this.rules.other, headingBeginRegex: headingStartEndingAnItem },
-          };
+        withListAndQuoteRules(this);
+        const list = listWithTabsAsWritten(this, src);
+        return list === undefined ? undefined : withEndAsWritten(list, src, this.lexer);
+      },
+      /**
+       * A quote, read by marked's own rule, its lazy lines shaped like an
+       * underline never a heading's ({@link QUOTE_LAZY_UNDERLINE}), ended
+       * by a blank line without `>` ({@link BLANK_LINE_UNDER}), and without
+       * a paragraph a lazy line would start ({@link withoutLazyParagraph}).
+       *
+       * @param src - The text left to read.
+       * @returns The quote, or nothing where none starts.
+       */
+      blockquote(src) {
+        withListAndQuoteRules(this);
+        markedQuote ??= new sharedMarked.Tokenizer().blockquote;
+        const found = this.rules.block.blockquote.exec(src);
+        if (found === null) {
+          return undefined;
         }
-        return false;
+        const blank = BLANK_LINE_UNDER.exec(found[0]);
+        const lines = blank === null ? found[0] : found[0].slice(0, blank.index + 1);
+        const quote = markedQuote.call(this, blank === null ? src : lines);
+        return quote === undefined
+          ? undefined
+          : withoutLazyParagraph(quote, lines.replace(/\n+$/, ''));
+      },
+      /**
+       * A table, read by marked's own rule, with the spaces Markdown counts
+       * as characters at its cells' edges read as references
+       * ({@link withCellEdgeSpacesAsReferences}): marked trims a cell as
+       * JavaScript trims, a no-break space too, where the server keeps it.
+       * Those at a cell's end are read apart from its words.
+       *
+       * @param src - The text left to read.
+       * @returns The table, or nothing where none starts.
+       */
+      table(src) {
+        markedTable ??= new sharedMarked.Tokenizer().table;
+        const found = this.rules.block.table.exec(src);
+        if (found === null || !CHARACTER_SPACE.test(found[0])) {
+          return markedTable.call(this, src);
+        }
+        const [raw] = found;
+        const read = withCellEdgeSpacesAsReferences(raw);
+        const table = markedTable.call(this, read.table);
+        if (table === undefined) {
+          return undefined;
+        }
+        const { lexer } = this;
+        [table.header, ...table.rows].flat().forEach((cell) => {
+          const end = read.wordsEnd(cell.text);
+          if (end > 0 && end < cell.text.length) {
+            // The spaces after the words read apart, as the server reads what's before them.
+            const tokens = lexer.inline(cell.text.slice(0, end));
+            lexer.inline(cell.text.slice(end), tokens);
+            Object.assign(cell, { tokens });
+          }
+        });
+        return { ...table, raw };
       },
     },
     extensions: [
+      {
+        name: 'placeNoted',
+        level: 'block',
+        /**
+         * Notes where the reader is ({@link place}), after the other block
+         * readers here (the first given runs last), for marked's own readers.
+         *
+         * @param src - The text left to read.
+         * @param tokens - The blocks read so far in the same run.
+         * @returns Nothing, so the other readers read the block.
+         */
+        tokenizer(src, tokens) {
+          place = { src, blocks: tokens };
+          return undefined;
+        },
+      },
+      {
+        name: 'linesUnderTasks',
+        level: 'block',
+        /**
+         * Reads a line of only no-break spaces right under a list of tasks
+         * as blank space: Tiptap's reader of tasks ({@link readTaskList})
+         * ends a task at such a line, which marked then read as a paragraph
+         * after the list, where the server keeps it in the task. A task loses
+         * such spaces, as one marked reads does ({@link putBackTrimmed}).
+         * Not before an indented line ({@link INDENTED_LINE_UNDER}).
+         *
+         * @param src - The text left to read.
+         * @param tokens - What was read before it among the same blocks.
+         * @returns The lines, or nothing.
+         */
+        tokenizer(src, tokens) {
+          const trimmed = tokens.at(-1)?.type === 'taskList' ? trimmedOffAList(`\n${src}`) : null;
+          const spaces = trimmed?.slice(1) ?? '';
+          return trimmed === null || INDENTED_LINE_UNDER.test(src.slice(spaces.length))
+            ? undefined
+            : { type: 'space', raw: spaces };
+        },
+      },
+      {
+        name: 'indentedLinesOfWords',
+        level: 'block',
+        /**
+         * Reads lines indented as code right under a paragraph's line as
+         * more of its lines ({@link INDENTED_LINES}), as CommonMark reads
+         * them, the spaces and tabs they start with taken off as any line's
+         * ({@link LINE_INDENT}). marked read them as code and added the code's text
+         * to the paragraph, a quote's lazy line (`> a⏎     b`) or a list
+         * item's later line (`- a⏎       b`) keeping the spaces past the
+         * fourth, which the editor showed and saved (`&#x20;b`). The
+         * paragraph is given back with them: its pieces are read with its
+         * new words, and `raw` holds only these lines, which marked moves on by.
+         * The last line's end stays out of `raw`, as with marked's own lines
+         * of words: a blank line after them then stays a space between
+         * blocks, where marked took that line's end as the end of these
+         * lines and read the words after the blank line as more of the
+         * paragraph (`- a⏎      b⏎⏎  c`).
+         *
+         * @param src - The text left to read.
+         * @param tokens - What was read before it among the same blocks.
+         * @returns The paragraph with the lines, or nothing anywhere else.
+         */
+        tokenizer(src, tokens) {
+          const words = tokens.at(-1);
+          if (words?.type !== 'paragraph' && words?.type !== 'text') {
+            return undefined;
+          }
+          const found = INDENTED_LINES.exec(src);
+          if (found === null) {
+            return undefined;
+          }
+          const raw = found[0].replace(/\n$/, '');
+          const queued = this.lexer.inlineQueue.at(-1);
+          tokens.pop();
+          words.text = `${words.text}\n${raw}`;
+          if (queued !== undefined && queued.tokens === words.tokens) {
+            queued.src = words.text;
+          } else {
+            words.tokens = this.lexer.inline(words.text);
+          }
+          words.raw = raw;
+          return words;
+        },
+      },
       {
         name: 'addressWrittenOut',
         level: 'inline',
@@ -2398,6 +3481,26 @@ function setUpReader(editor: Editor) {
               };
         },
       },
+      {
+        name: 'breakBeforeSpacesLine',
+        level: 'inline',
+        /**
+         * Reads the line's end before a sentence's last lines as a line break
+         * when those lines hold only spaces and no-break spaces among them
+         * ({@link BREAK_BEFORE_SPACES_LINE}): marked's own rule takes such a
+         * line for blank, as JavaScript does, and kept the line's end in the
+         * words as text, which the editor wrote as a line break, so a list
+         * item's words (`- a⏎  ⍽`) gained one at the next save. The server
+         * breaks the line there.
+         *
+         * @param src - The text from here on.
+         * @returns The line break, or nothing anywhere else.
+         */
+        tokenizer(src) {
+          const found = BREAK_BEFORE_SPACES_LINE.exec(src);
+          return found === null ? undefined : { type: 'br', raw: found[0] };
+        },
+      },
     ],
   });
   readerIsSetUp = true;
@@ -2435,6 +3538,9 @@ function pastedImage(
     description: String(image.attrs?.description ?? ''),
   };
 }
+
+/** The spaces and tabs the later lines of an image as written start with, which show nothing. */
+const IMAGE_LINE_INDENTS = /(?<=\n)[ \t]+/g;
 
 /**
  * An image someone wrote (`![description](address)`). The editor keeps the
@@ -2540,12 +3646,13 @@ const WrittenImage = Node.create<
    * @returns The node; for an image of a staff page, its description as text (nothing without one).
    */
   parseMarkdown(token) {
-    const description = withReferencesRead(token.text ?? '');
+    const description = withReferencesRead((token.text ?? '').replace(IMAGE_LINE_INDENTS, ''));
+    const raw = (token.raw ?? '').replace(IMAGE_LINE_INDENTS, '');
     const href = typeof token.href === 'string' ? token.href : '';
-    if (this.options.toStaffPage(addressAsRead(token.raw ?? '', href))) {
+    if (this.options.toStaffPage(addressAsRead(raw, href))) {
       return description ? { type: 'text', text: description } : [];
     }
-    return { type: 'writtenImage', attrs: { raw: token.raw ?? '', description } };
+    return { type: 'writtenImage', attrs: { raw, description } };
   },
   /**
    * Writes the image back as Markdown.
@@ -2557,49 +3664,132 @@ const WrittenImage = Node.create<
 });
 
 /**
- * Puts a Markdown text in the editor, in place of what it holds. It's where
- * the editor starts from, not something its writer did: undoing never takes
- * it out again. Bullet lists the reader made of one list are joined again
- * ({@link withBoxListsJoined}).
+ * A document as read, its blocks as the server shows them: without the
+ * empty paragraphs Tiptap makes of blank lines between blocks
+ * ({@link withUnwrittenBlanksLeftOut}), and with the bullet lists the reader
+ * made of one list joined again ({@link withBoxListsJoined}).
+ *
+ * @param editor - The editor, with the Markdown extension.
+ * @param markdown - The text.
+ * @returns The document, as the editor's JSON.
+ */
+function parsedMarkdown(editor: Editor, markdown: string): JSONContent {
+  setUpReader(editor);
+  return withBoxListsJoined(
+    withUnwrittenBlanksLeftOut(defined(editor.markdown, 'the Markdown reader').parse(markdown)),
+  );
+}
+
+/**
+ * Puts a Markdown text in the editor, in place of what it holds
+ * ({@link parsedMarkdown}), without blank paragraphs at its start and end,
+ * which saving leaves out ({@link withoutBlankEdges}). It's where the editor
+ * starts from, not something its writer did: undoing never takes it out
+ * again.
  *
  * @param editor - The editor.
  * @param markdown - The text.
  */
 export function readMarkdown(editor: Editor, markdown: string) {
-  setUpReader(editor);
   if (!editor.markdown) {
     return;
   }
-  editor
-    .chain()
-    .setMeta('addToHistory', false)
-    .setContent(withBoxListsJoined(editor.markdown.parse(markdown)), { emitUpdate: false })
-    .run();
+  const doc = withoutBlankEdges(parsedMarkdown(editor, markdown));
+  // A text of only blank paragraphs leaves the editor empty, as a document holds a block at least.
+  const content: JSONContent =
+    (doc.content ?? []).length === 0 ? { type: 'doc', content: [{ type: 'paragraph' }] } : doc;
+  editor.chain().setMeta('addToHistory', false).setContent(content, { emitUpdate: false }).run();
 }
 
-/** The blank lines and spaces around a text, but not a no-break space, which is text. */
-const SURROUNDING_SPACE = /^[\t\n\r ]+|[\t\n\r ]+$/g;
+/**
+ * Whether a character is one of the blank lines and spaces around a text,
+ * but not a no-break space, which is text.
+ *
+ * @param character - The character.
+ * @returns Whether it is.
+ */
+const isSurroundingSpace = (character: string | undefined) =>
+  character === ' ' || character === '\t' || character === '\n' || character === '\r';
+
+/**
+ * A text without the blank lines and spaces around it ({@link isSurroundingSpace}),
+ * read from each end, so a long run of spaces inside it costs no more than
+ * its length (a regular expression anchored at the end tries again from
+ * every space in the run).
+ *
+ * @param text - The text.
+ * @returns The text without them.
+ */
+function withoutSurroundingSpace(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isSurroundingSpace(text[start])) {
+    start += 1;
+  }
+  while (end > start && isSurroundingSpace(text[end - 1])) {
+    end -= 1;
+  }
+  return text.slice(start, end);
+}
 
 /**
  * The editor's content as Markdown, without the blank lines and spaces
- * around it. A no-break space stays (a JavaScript `trim` would take it, and
- * `&nbsp;# x` would then be written as a heading). Headings and table cells
- * are written on one line ({@link withBlocksOnOneLine}), whatever the editor
- * holds: the editor keeps them so ({@link OneLineBlocks}), and the server
- * can't show a line break in them. A list right after another of its kind
- * is written with the other marker ({@link withListsApart}), so the server
- * doesn't read the two as one.
+ * around it, and without blank paragraphs at its start and end
+ * ({@link withoutBlankEdges}), so an editor that shows nothing writes
+ * nothing; a quote or a task without words is written (Tiptap counts an
+ * editor holding only such a block as empty). A no-break space stays (a
+ * JavaScript `trim` would take it, and `&nbsp;# x` would then be written as
+ * a heading). Headings and table cells are written on one line ({@link withBlocksOnOneLine}),
+ * whatever the editor holds: the editor keeps them so ({@link OneLineBlocks}),
+ * and the server can't show a line break in them. A list right after another
+ * of its kind is written with the other marker ({@link withListsApart}), so
+ * the server doesn't read the two as one. Writing takes time in step with
+ * the text's length, also for long runs of spaces ({@link withSpaceRunsApart}).
  *
  * @param editor - The editor.
  * @returns The Markdown; nothing for an editor without text.
  */
 export function writeMarkdown(editor: Editor): string {
-  if (editor.isEmpty || !editor.markdown) {
+  if (!editor.markdown) {
     return '';
   }
-  return editor.markdown
-    .serialize(withListsApart(withBlocksOnOneLine(editor.getJSON())))
-    .replace(SURROUNDING_SPACE, '');
+  return withoutSurroundingSpace(
+    editor.markdown.serialize(
+      withSpaceRunsApart(withoutBlankEdges(withListsApart(withBlocksOnOneLine(editor.getJSON())))),
+    ),
+  );
+}
+
+/**
+ * The spaces pasted text starts with, which join the line it lands in: one
+ * to three, as four (or a tab) make code.
+ */
+const PASTED_INDENT = /^ {1,3}(?![ \t])/;
+
+/**
+ * Pasted text read as Markdown, the spaces it starts with kept at the start
+ * of its first paragraph: they join the line the text lands in, where the
+ * reader would drop them as a line's indentation. Four or a tab, which make
+ * code, are read as they are.
+ *
+ * @param read - The reader.
+ * @param editor - The editor.
+ * @param text - The pasted text.
+ * @returns The text as the editor's JSON.
+ */
+function withPastedIndent(
+  read: (editor: Editor, markdown: string) => JSONContent,
+  editor: Editor,
+  text: string,
+): JSONContent {
+  const indent = PASTED_INDENT.exec(text)?.[0] ?? '';
+  const doc = read(editor, text.slice(indent.length));
+  const [first, ...rest] = doc.content ?? [];
+  if (indent === '' || first?.type !== 'paragraph') {
+    return doc;
+  }
+  const words: JSONContent = { type: 'text', text: indent };
+  return { ...doc, content: [{ ...first, content: [words, ...(first.content ?? [])] }, ...rest] };
 }
 
 /**
@@ -2620,8 +3810,7 @@ export function pasteMarkdown(editor: Editor, event: ClipboardEvent): boolean {
   if (!editor.markdown) {
     return false;
   }
-  setUpReader(editor);
-  const pasted = editor.schema.nodeFromJSON(withBoxListsJoined(editor.markdown.parse(text)));
+  const pasted = editor.schema.nodeFromJSON(withPastedIndent(parsedMarkdown, editor, text));
   editor.view.dispatch(
     editor.state.tr.replaceSelection(Slice.maxOpen(pasted.content)).scrollIntoView(),
   );

@@ -109,7 +109,13 @@ function coloured(colors: EmailColours) {
     link: { color: colors.primary, textDecoration: 'underline' } satisfies CSSProperties,
     /** A mention of a person. */
     mention: { color: colors.primary, fontWeight: 600 } satisfies CSSProperties,
-    /** Code in a sentence. */
+    /**
+     * Code in a sentence. It keeps its spaces as written, where the words
+     * around it get no-break spaces from the renderer (`kept-spaces.ts`), so
+     * copied code stays exact. `pre-wrap` rather than the page's
+     * `break-spaces`, which fewer mail apps know; inside a sentence they
+     * differ only in spaces at a wrapped line's end.
+     */
     inlineCode: {
       backgroundColor: colors.background,
       border: `1px solid ${colors.border}`,
@@ -117,6 +123,7 @@ function coloured(colors: EmailColours) {
       fontFamily: monoFontFamily,
       fontSize: '13px',
       padding: '1px 4px',
+      whiteSpace: 'pre-wrap',
     } satisfies CSSProperties,
     /** A block of code: every line break kept, long lines wrapped. */
     codeBlock: {

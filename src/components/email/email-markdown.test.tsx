@@ -75,6 +75,23 @@ describe('EmailMarkdown: formatting', () => {
     expect(paragraphs.every((paragraph) => paragraph.getAttribute('dir') === 'auto')).toBe(true);
   });
 
+  it('shows every space as written, with code in a sentence keeping its own', () => {
+    const container = show('&#x20; One  **two**  three `a  b`\n\n- &#x20; four');
+
+    // No-break spaces where a mail app would collapse a space: at a line's start and in a run.
+    expect(container.querySelector('p')?.textContent).toBe(
+      '\u00a0\u00a0One \u00a0two \u00a0three a  b',
+    );
+    expect(container.querySelector('li')?.textContent).toBe('\u00a0\u00a0four');
+    expect(container.querySelector('p code')).toHaveStyle({ whiteSpace: 'pre-wrap' });
+  });
+
+  it('shows code that starts with spaces after a line break as written', () => {
+    const container = show('One\n`  two` three');
+
+    expect(container.querySelector('p code')?.textContent).toBe('  two');
+  });
+
   it('formats emphasis, lists, quotes and code', () => {
     const container = show(
       [

@@ -33,7 +33,7 @@ const LINE_START_CASES: readonly LineStartCase[] = [
   ],
   ['a heading in a list item', '- \\# Heading', '- \\# Heading', '# Heading'],
   ['a rule with spaces in it', '\\-- -', '\\-- -', '-- -'],
-  ['a heading after a space', 'Intro\n\n&#x20;# Heading', 'Intro\n\n \\# Heading', '# Heading'],
+  ['a heading after a space', 'Intro\n\n&#x20;# Heading', 'Intro\n\n&#x20;# Heading', '# Heading'],
   ['a table row after a line', 'a | b  \n\\--- | ---', 'a | b  \n\\--- | ---', '--- | ---'],
   ['a heading after a no-break space', '&nbsp;# Heading', '\u00a0\\# Heading', '# Heading'],
 ];

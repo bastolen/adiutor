@@ -24,8 +24,13 @@ export const markdownStyles = {
   taskMark: 'absolute top-0.5 left-0 size-4 text-muted-foreground',
   /** A quotation, with a line along its side. */
   quote: 'flex flex-col gap-3 border-l-2 border-border-strong pl-3 text-muted-foreground',
-  /** Code inside a sentence. */
-  inlineCode: 'rounded-sm border border-border bg-background px-1 py-px font-mono text-[0.9em]',
+  /**
+   * Code inside a sentence. It keeps its spaces as written (`break-spaces`,
+   * so a long run still wraps), where the words around it get no-break
+   * spaces from the renderer (`kept-spaces.ts`): copied code stays exact.
+   */
+  inlineCode:
+    'rounded-sm border border-border bg-background px-1 py-px font-mono text-[0.9em] whitespace-break-spaces',
   /** A block of code with its caption: a box on the page's background. */
   codeFigure: 'overflow-hidden rounded-lg border border-border bg-background',
   /** The caption of a block of code: the language it's in. */
@@ -60,7 +65,7 @@ export const markdownStyles = {
    * code element in it drops the look of code in a sentence.
    */
   codeBlock:
-    'overflow-x-auto p-3 font-mono text-[0.9em] leading-6 wrap-normal whitespace-pre focus-visible:-outline-offset-2 [&>code]:border-0 [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-[1em]',
+    'overflow-x-auto p-3 font-mono text-[0.9em] leading-6 wrap-normal whitespace-pre focus-visible:-outline-offset-2 [&>code]:border-0 [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-[1em] [&>code]:whitespace-pre',
   /**
    * The code of a block while it's written, in the same box as where it's
    * read ({@link markdownStyles.codeFigure}): it wraps rather than scrolls, so

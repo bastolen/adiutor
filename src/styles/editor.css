@@ -8,13 +8,15 @@
  */
 
 /**
- * The editable area. Spaces and line breaks are kept as typed, long words
- * wrap, and ligatures are off so the cursor never lands inside one.
+ * The editable area. Spaces and line breaks are kept as typed, a tab reaches
+ * to the next multiple of four spaces (as readers see it: `kept-spaces.ts`),
+ * long words wrap, and ligatures are off so the cursor never lands inside one.
  */
 .tiptap {
   position: relative;
   overflow-wrap: break-word;
   white-space: break-spaces;
+  tab-size: 4;
   font-variant-ligatures: none;
 }
 
@@ -23,9 +25,13 @@
   white-space: normal;
 }
 
-/** Code keeps its spaces and breaks, and wraps so the cursor stays in sight. */
+/**
+ * Code keeps its spaces and breaks, and wraps so the cursor stays in sight.
+ * Its tabs reach as far as where it's read (eight columns, the browser's own).
+ */
 .tiptap pre {
   white-space: pre-wrap;
+  tab-size: 8;
 }
 
 /** A marker the library puts between parts that can't hold the cursor; never shown. */

@@ -1,13 +1,19 @@
 /**
- * @file Tests for writing lists so the server doesn't read two as one, and
- * items without words so they stay items.
+ * @file Tests for writing lists so the server doesn't read two as one,
+ * items without words so they stay items, what marked trims off a list's
+ * last item put back where the server keeps it, and an item's tabs read as
+ * written.
  */
 import type { JSONContent } from '@tiptap/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   isListApart,
+  itemTextAsWritten,
+  putBackTrimmed,
+  type ReadBlock,
   startsAtOtherNumber,
+  trimmedOffAList,
   withBoxListsJoined,
   withItemsFirstLine,
   withListsApart,
@@ -48,27 +54,23 @@ describe('withListsApart', () => {
     ]);
   });
 
-  it('looks past a paragraph of only line breaks and spaces, which is written as nothing too', () => {
-    const marked = withListsApart({
-      type: 'doc',
-      content: [
-        list('bulletList'),
-        { type: 'paragraph', content: [{ type: 'hardBreak' }, { type: 'text', text: ' ' }] },
-        list('bulletList'),
-      ],
-    });
+  it.each([
+    ['an empty paragraph', { type: 'paragraph' }],
+    [
+      'a paragraph of only line breaks and spaces',
+      { type: 'paragraph', content: [{ type: 'hardBreak' }, { type: 'text', text: ' ' }] },
+    ],
+  ])(
+    'leaves lists apart that %s stands between, which is written as blank lines',
+    (_what, blank) => {
+      const marked = withListsApart({
+        type: 'doc',
+        content: [list('orderedList'), blank, list('orderedList')],
+      });
 
-    expect(isListApart(marked.content?.[2]?.attrs)).toBe(true);
-  });
-
-  it('looks past an empty paragraph, which is written as nothing', () => {
-    const marked = withListsApart({
-      type: 'doc',
-      content: [list('orderedList'), { type: 'paragraph' }, list('orderedList')],
-    });
-
-    expect(isListApart(marked.content?.[2]?.attrs)).toBe(true);
-  });
+      expect(isListApart(marked.content?.[2]?.attrs)).toBe(false);
+    },
+  );
 
   it('leaves lists apart that something already stands between, or of another kind', () => {
     const marked = withListsApart({
@@ -222,9 +224,26 @@ describe('withNoWordsRead', () => {
   });
 
   it.each([
+    ['two no-break spaces', [{ type: 'text', text: '\u00a0\u00a0' }], []],
+    ['a no-break space in bold', [{ type: 'text', text: '\u00a0', marks: [{ type: 'bold' }] }], []],
+    [
+      'blank lines',
+      [{ type: 'text', text: '\u00a0' }, { type: 'hardBreak' }, { type: 'text', text: '\u00a0' }],
+      [{ type: 'hardBreak' }],
+    ],
+  ])('reads a first paragraph of %s as the paragraph without words', (_what, content, kept) => {
+    expect(
+      withNoWordsRead({ type: 'listItem', content: [{ type: 'paragraph', content }] }),
+    ).toEqual({
+      type: 'listItem',
+      content: [{ type: 'paragraph', content: kept }],
+    });
+  });
+
+  it.each([
     ['words', [{ type: 'text', text: 'One' }]],
-    ['two no-break spaces', [{ type: 'text', text: '\u00a0\u00a0' }]],
-    ['a no-break space in bold', [{ type: 'text', text: '\u00a0', marks: [{ type: 'bold' }] }]],
+    ['words after a no-break space', [{ type: 'text', text: '\u00a0One' }]],
+    ['nothing', []],
   ])('leaves a first paragraph of %s as it is', (_what, content) => {
     const read = { type: 'listItem', content: [{ type: 'paragraph', content }] };
 
@@ -311,5 +330,188 @@ describe('withBoxListsJoined', () => {
     });
 
     expect(joined.content?.[0]?.content).toHaveLength(1);
+  });
+});
+
+describe('trimmedOffAList', () => {
+  it.each([
+    ['a no-break space at the item’s end', '\u00a0\n\nTwo', '\u00a0'],
+    ['a line of one under the item', '  \n  \u00a0\n\nTwo', '  \n  \u00a0'],
+    ['a no-break space and spaces after it', '\u00a0  \nTwo', '\u00a0  '],
+  ])('finds %s', (_what, src, trimmed) => {
+    expect(trimmedOffAList(src)).toBe(trimmed);
+  });
+
+  it.each([
+    ['blank lines only', '\n\nTwo'],
+    ['a no-break space after a blank line, which the list ends before', '\n\n\u00a0\n\nTwo'],
+    ['words', 'Two'],
+  ])('finds nothing for %s', (_what, src) => {
+    expect(trimmedOffAList(src)).toBeNull();
+  });
+});
+
+describe('putBackTrimmed', () => {
+  /**
+   * Words as marked reads them, for the tests: one piece holding them.
+   *
+   * @param text - The words.
+   * @returns Their pieces.
+   */
+  const words = (text: string): ReadBlock[] => [{ type: 'text', raw: text, text }];
+
+  /**
+   * Blocks as marked reads them, for the tests: one code block when the text
+   * starts as one, else one block of words.
+   *
+   * @param text - The item's content.
+   * @returns Its blocks.
+   */
+  const blocks = (text: string): ReadBlock[] => [
+    text.startsWith('    ')
+      ? { type: 'code', raw: text, text: text.slice(4) }
+      : { type: 'text', raw: text, text, tokens: words(text) },
+  ];
+
+  /**
+   * A list of one item, as marked read it.
+   *
+   * @param raw - The item as written.
+   * @param content - The item's content, as marked read it.
+   * @param itemBlocks - The item's blocks.
+   * @returns The list.
+   */
+  const listOf = (raw: string, content: string, itemBlocks: ReadBlock[]): ReadBlock => ({
+    type: 'list',
+    raw,
+    items: [{ type: 'list_item', raw, text: content, tokens: itemBlocks }],
+  });
+
+  it('puts the rest of the line, as written, and the lines under it back in the item’s words, read once', () => {
+    const readList = listOf('- One', 'One', blocks('One'));
+    const read = { words: vi.fn(words), blocks: vi.fn(blocks) };
+
+    expect(putBackTrimmed(readList, '\u00a0\n  \u00a0\n\u00a0', read)).toBe(7);
+    expect(readList.items?.[0]?.tokens?.[0]?.text).toBe('One\u00a0\n&#xa0;\n&#xa0;');
+    expect(read.words).toHaveBeenCalledTimes(1);
+    expect(read.blocks).not.toHaveBeenCalled();
+    expect(readList.raw).toBe('- One\u00a0\n  \u00a0\n\u00a0');
+  });
+
+  it('puts them back in the words of a list inside the item', () => {
+    const inner = listOf('- Two', 'Two', blocks('Two'));
+    const readList = listOf('- One\n  - Two', 'One\n- Two', [...blocks('One'), inner]);
+
+    putBackTrimmed(readList, '\n\u00a0', { words, blocks });
+
+    expect(inner.items?.[0]?.tokens?.[0]?.text).toBe('Two\n&#xa0;');
+  });
+
+  it('puts only the rest of the line back in code, as written, and reads the item again', () => {
+    const readList = listOf('-     code', '    code', blocks('    code'));
+
+    expect(putBackTrimmed(readList, '\u00a0\n\u00a0', { words, blocks })).toBe(1);
+    expect(readList.items?.[0]?.tokens?.[0]).toMatchObject({ type: 'code', text: 'code\u00a0' });
+  });
+
+  it('leaves lines under code to be read after the list', () => {
+    const readList = listOf('-     code', '    code', blocks('    code'));
+
+    expect(putBackTrimmed(readList, '\n\u00a0', { words, blocks })).toBe(0);
+  });
+
+  it('drops what was trimmed off words the editor reads as written, which make no paragraph', () => {
+    const readList = listOf('- a', 'a', [
+      { type: 'code', raw: '```\nx\n```', text: 'x' },
+      { type: 'text', raw: 'b', text: 'b' },
+    ]);
+
+    expect(putBackTrimmed(readList, '\u00a0\n\u00a0', { words, blocks })).toBe(3);
+    expect(readList.items?.[0]?.tokens?.[1]?.text).toBe('b');
+    expect(readList.raw).toBe('- a');
+  });
+
+  it('takes what was trimmed off a task without putting it back', () => {
+    const readList: ReadBlock = {
+      type: 'list',
+      raw: '- [x] One',
+      items: [{ type: 'list_item', raw: '- [x] One', text: 'One', task: true, tokens: [] }],
+    };
+
+    expect(putBackTrimmed(readList, '\u00a0', { words, blocks })).toBe(1);
+    expect(readList.raw).toBe('- [x] One');
+  });
+});
+
+describe('itemTextAsWritten', () => {
+  /**
+   * A list item as marked read it, with its text as marked made it.
+   *
+   * @param raw - The item as written.
+   * @param text - Its text, as marked made it.
+   * @param task - Whether marked read a task.
+   * @returns The item.
+   */
+  const itemOf = (raw: string, text: string, task = false): ReadBlock => ({
+    type: 'list_item',
+    raw,
+    text,
+    task,
+  });
+
+  it.each([
+    ['between words', '- a\tb', 'a b', 'a\tb'],
+    ['after a wider marker', '10. a\tb', 'a   b', 'a\tb'],
+    ['on a later line', '- a\n  b\tc\n', 'a\nb   c', 'a\nb\tc'],
+    ['in code under the item', '- a\n\n      x\ty\n', 'a\n\n    x   y', 'a\n\n    x\ty'],
+    ['on a lazy line, as marked keeps it', '- a\nb\tc\n', 'a\nb\tc', null],
+  ])('keeps a tab %s as written', (_what, raw, marked, written) => {
+    expect(itemTextAsWritten(itemOf(raw, marked), false)).toBe(written);
+  });
+
+  it.each([
+    ['after the marker', '-\ta', 'a'],
+    ['indenting a later line', '- a\n\tb\n', 'a\n  b'],
+    ['taken in part by the indentation', '-\t\tcode', '      code'],
+  ])('leaves a tab %s as marked counts it', (_what, raw, marked) => {
+    expect(itemTextAsWritten(itemOf(raw, marked), false)).toBeNull();
+  });
+
+  it('keeps a line marked takes for blank as marked keeps it, past the indentation', () => {
+    expect(itemTextAsWritten(itemOf('- a\tb\n\u00a0\n  c\n', 'a b\n\nc'), false)).toBe('a\tb\n\nc');
+  });
+
+  it.each([
+    ['an underline on a lazy line', '- a\n=\n', 'a\n\\='],
+    [
+      'dashes on a lazy line after a block of code',
+      '- ```\n  x\n  ```\n  a\n--\n',
+      '```\nx\n```\na\n\\--',
+    ],
+  ])('keeps %s words with a backslash', (_what, raw, written) => {
+    expect(itemTextAsWritten(itemOf(raw, raw.slice(2)), false)).toBe(written);
+  });
+
+  it.each([
+    ['in the item', '- a\n  =\n', 'a\n='],
+    ['in a block of code on a lazy line', '- ```\n  x\n=\n', '```\nx\n='],
+    ['in an inner item’s block of code on a lazy line', '- - ~~~\n    x\n--\n', '- ~~~\n  x\n--'],
+  ])('leaves an underline %s as it is', (_what, raw, marked) => {
+    expect(itemTextAsWritten(itemOf(raw, marked), false)).toBeNull();
+  });
+
+  it('trims the end of a list’s last item, as marked does', () => {
+    expect(itemTextAsWritten(itemOf('- a\tb\t', 'a b'), true)).toBe('a\tb');
+  });
+
+  it.each([
+    ['an item without a tab', itemOf('- a b', 'a b')],
+    [
+      'a task, whose box marked reads from the spaces after it',
+      itemOf('1. [ ]\ta', '[ ]  a', true),
+    ],
+    ['an empty item a blank line ends', itemOf('-\t\n\t\n', '')],
+  ])('leaves %s as marked read it', (_what, read) => {
+    expect(itemTextAsWritten(read, false)).toBeNull();
   });
 });

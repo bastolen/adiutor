@@ -21,7 +21,7 @@ const SAVING_CASES: readonly SavingCase[] = [
   ['a heading that ends in a #', '## Step \\#', '## Step \\#', '<H>Step #</H>'],
   ['a heading that ends in two #', '## Step #\\#', '## Step #\\#', '<H>Step ##</H>'],
   ['a heading of only a #', '## \\#', '## \\#', '<H>#</H>'],
-  ['a heading that ends in a # after a tab', '## Step\t\\#', '## Step\t\\#', '<H>Step #</H>'],
+  ['a heading that ends in a # after a tab', '## Step\t\\#', '## Step\t\\#', '<H>Step····#</H>'],
   ['a heading that ends in C#', '## Written in C#', '## Written in C#', '<H>Written in C#</H>'],
   [
     'a task without words',
