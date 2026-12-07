@@ -657,3 +657,30 @@ export function serverAddresses(
   }
   return found;
 }
+
+/** An address's start as the server finds one written out: `www.`, `http://` or `https://`. */
+const ADDRESS_START = /www\.|https?:\/\//i;
+
+/** The end of a link written with its address (`](https://adiutor.dev)`), formatting around it closed. */
+const LINK_END = /(?<!\\)\]\(\S*\)[*_~]*$/;
+
+/**
+ * Whether words end in a word with an address written out in it
+ * ({@link ADDRESS_START}): the server's address runs on to the next space
+ * or `<`, so a reference written right after the word (`&#x9;`) would be
+ * read as more of the address, where the character it stands for ends it.
+ * Nothing runs on from a link written with its address ({@link LINK_END}).
+ * Looked at from the end back to the word's start only.
+ *
+ * @param words - The words, plain or as Markdown.
+ * @param end - Where they end in it (all of it when left out).
+ * @returns Whether their last word holds an address that runs on.
+ */
+export function endsInAddress(words: string, end = words.length): boolean {
+  let start = end;
+  while (start > 0 && !/[\s<]/.test(words.charAt(start - 1))) {
+    start -= 1;
+  }
+  const word = words.slice(start, end);
+  return ADDRESS_START.test(word) && !LINK_END.test(word);
+}

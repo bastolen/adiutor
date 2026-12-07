@@ -7,6 +7,7 @@ import { Editor, type JSONContent } from '@tiptap/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import BLANK_LINE_CASES from '../../../../tests/ui/blank-lines';
 import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
 import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
@@ -222,6 +223,23 @@ afterEach(() => {
   editors.splice(0).forEach((editor) => editor.destroy());
 });
 
+/**
+ * The code of the blocks in an editor (their own view isn't drawn without a page).
+ *
+ * @param editor - The editor.
+ * @returns Each block's code, in order.
+ */
+function codeIn(editor: Editor): string[] {
+  const code: string[] = [];
+  editor.state.doc.descendants((node) => {
+    if (node.type.name === 'codeBlock') {
+      code.push(node.textContent);
+    }
+    return true;
+  });
+  return code;
+}
+
 describe('reading and writing Markdown', () => {
   it.each([
     ['a heading', '# Title'],
@@ -235,6 +253,21 @@ describe('reading and writing Markdown', () => {
     ['two paragraphs', 'first\n\nsecond'],
   ])('keeps %s as it was written', (_what, markdown) => {
     expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it.each([
+    ['paragraphs', (index: number) => `Line ${index}\n\n`, 'p'],
+    ['headings', (index: number) => `## Line ${index}\n\n`, 'h2'],
+  ])('reads many %s in time with their count', (_what, block, tagName) => {
+    const markdown = Array.from({ length: 20_000 }, (_, index) => block(index)).join('');
+    const started = performance.now();
+
+    const editor = editorWith(markdown);
+
+    // Tiptap's readers of a table and of tasks split all the text left into lines at every block:
+    // half a minute.
+    expect(performance.now() - started).toBeLessThan(3000);
+    expect(editor.view.dom.querySelectorAll(tagName)).toHaveLength(20_000);
   });
 
   it('keeps a line break inside a paragraph', () => {
@@ -502,9 +535,12 @@ describe('links', () => {
     });
 
     const reader = editor.markdown?.instance.defaults.extensions;
-    expect(reader?.block).toHaveLength(3);
-    // The editor's own two: addresses written out and character references.
-    expect(reader?.inline).toHaveLength(2);
+    // Tiptap's three (tasks, numbered lists, tables) and the editor's three: where the reader is,
+    // what follows a list, and lines indented as code that go on a paragraph.
+    expect(reader?.block).toHaveLength(6);
+    // The editor's own three: addresses written out, character references, and a line break
+    // before a last line of no-break spaces.
+    expect(reader?.inline).toHaveLength(3);
     readMarkdown(
       editor,
       '- [ ] Call Sam\n\n1. First\n\n| a |\n| - |\n| b |\n\nSee wwww.adiutor.dev',
@@ -743,7 +779,7 @@ describe('links', () => {
 
 describe('line starts', () => {
   it.each(LINE_START_CASES)(
-    'writes a line that starts like a block as text: %s',
+    'writes a line that starts like a block as text, readers seeing what the editor shows: %s',
     (_what, markdown, written, shown) => {
       const editor = editorWith(markdown);
 
@@ -752,6 +788,11 @@ describe('line starts', () => {
       expect(
         editorWith(written).view.dom.querySelector('h1, h2, h3, h4, h5, h6, hr, pre, ol'),
       ).toBeNull();
+      const { container, unmount } = render(
+        createElement(MarkdownText, { text: written, id: 'text', fallback: null }),
+      );
+      expect(shownShape(container)).toBe(shownShape(editor.view.dom));
+      unmount();
     },
   );
 
@@ -773,7 +814,100 @@ describe('line starts', () => {
   );
 });
 
+describe('headings underlined', () => {
+  /**
+   * The words of the headings shown in an element, each run of spaces and
+   * line breaks as one space.
+   *
+   * @param root - The element.
+   * @returns The headings' words.
+   */
+  const headings = (root: Element) =>
+    [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((heading) =>
+      (heading.textContent ?? '').replace(/\s+/g, ' '),
+    );
+
+  /**
+   * What the server shows of a text, as an element.
+   *
+   * @param markdown - The text.
+   * @returns The element, and how to take it down.
+   */
+  const server = (markdown: string) =>
+    render(createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }));
+
+  it.each([
+    ['words that start with a hash tag over dashes', '#tag\n---', ['#tag']],
+    ['words that start with a hash tag over equals signs', '#tag\n===', ['#tag']],
+    ['a line of hash tags among the words', 'One\n#two\n---', ['One #two']],
+    ['a line shaped like a delimiter row under other cells', 'x | y\n| - |\n---', ['x | y | - |']],
+    ['words under a rule of stars, which ends the words above it', 'One\n***\ntwo\n---', ['two']],
+    ['a line indented as code among the words', 'One\n    two\n---', ['One two']],
+    ['a numbered line that can’t start a list there', 'One\n2. two\n---', ['One 2. two']],
+    ['words over a line of a no-break space', 'One\n\u00a0\ntwo\n===', ['One two']],
+    ['a table that starts among the words', 'One\nx\n| - |\n===', []],
+    ['a delimiter row as the first line', '| - |\n---', ['| - |']],
+  ])('reads %s as the server does, and writes its heading back', (_what, markdown, shown) => {
+    const editor = editorWith(markdown);
+    const { container, unmount } = server(markdown);
+
+    expect(headings(editor.view.dom)).toEqual(shown);
+    expect(headings(container)).toEqual(shown);
+    unmount();
+    const written = writeMarkdown(editor);
+    expect(headings(editorWith(written).view.dom)).toEqual(shown);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    ['dashes', '---'],
+    ['equals signs', '==='],
+  ])('writes a paragraph whose later line is %s as a paragraph', (_what, line) => {
+    const editor = editorWith();
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: '#tag' },
+            { type: 'hardBreak' },
+            { type: 'text', text: line },
+          ],
+        },
+      ],
+    });
+    const written = writeMarkdown(editor);
+    const { container, unmount } = server(written);
+
+    expect(headings(container)).toEqual([]);
+    expect(headings(editorWith(written).view.dom)).toEqual([]);
+    unmount();
+  });
+});
+
 describe('line breaks', () => {
+  it.each([
+    ['in a quote', '> One\n     \u00a0\n> two', '> One  \n> &#xa0;  \n> two'],
+    ['in a quote, as a lazy line', '> One\n\u00a0\n> two', '> One  \n> &#xa0;  \n> two'],
+    ['in a list in a quote', '> - One\n>   \u00a0\n>   two', '> - One  \n>   &#xa0;  \n>   two'],
+    ['in a paragraph', 'One\n\u00a0\ntwo', 'One  \n&#xa0;  \ntwo'],
+  ])(
+    'writes a line of only a no-break space %s as a reference, which the server shows as the editor does',
+    (_what, markdown, written) => {
+      const editor = editorWith(markdown);
+      const { container, unmount } = render(
+        createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+      );
+
+      // Tiptap wrote it `>` in a quote, which ended the quote's paragraph there.
+      expect(shownShape(editor.view.dom)).toBe(shownShape(container));
+      unmount();
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
   /**
    * Presses a key in an editor.
    *
@@ -1167,7 +1301,611 @@ describe('line breaks', () => {
   });
 });
 
+describe('blank lines and the spaces a paragraph starts with', () => {
+  /**
+   * An editor that holds a document built as the editor's JSON, as the
+   * editor's own commands and pastes build it.
+   *
+   * @param content - The document's blocks.
+   * @returns The editor.
+   */
+  const editorHolding = (content: JSONContent[]) => {
+    const editor = editorWith();
+    editor.commands.setContent({ type: 'doc', content });
+    return editor;
+  };
+
+  /**
+   * A paragraph.
+   *
+   * @param content - Its words and line breaks, or nothing for an empty one.
+   * @returns It, as the editor's JSON.
+   */
+  const paragraph = (...content: JSONContent[]): JSONContent =>
+    content.length === 0 ? { type: 'paragraph' } : { type: 'paragraph', content };
+
+  /**
+   * A text.
+   *
+   * @param text - Its words.
+   * @returns It, as the editor's JSON.
+   */
+  const words = (text: string): JSONContent => ({ type: 'text', text });
+
+  /** A line break. */
+  const BREAK: JSONContent = { type: 'hardBreak' };
+
+  it.each(BLANK_LINE_CASES)(
+    'writes %s so readers see what the editor shows, over two saves',
+    (_what, markdown, written, shown) => {
+      const editor = editorWith(markdown);
+
+      expect(shownShape(editor.view.dom)).toBe(shown);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(shownShape(editorWith(written).view.dom)).toBe(shown);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it('writes an empty paragraph made with Enter as a blank line', () => {
+    const editor = editorWith('One');
+    editor.commands.focus('end');
+
+    ['Enter', 'Enter'].forEach((key) => {
+      editor.view.dom.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    });
+    insertAsTyped(editor, 'Two');
+
+    expect(writeMarkdown(editor)).toBe('One\n\n&nbsp;\n\nTwo');
+  });
+
+  it.each([
+    ['spaces', [words('  \t ')], '&nbsp;'],
+    ['a no-break space', [words('\u00a0')], '&nbsp;'],
+    ['spaces in bold', [{ type: 'text', text: '  ', marks: [{ type: 'bold' }] }], '&nbsp;'],
+    ['a line break', [BREAK], '&nbsp;  \n&nbsp;'],
+    [
+      'line breaks and spaces',
+      [words(' '), BREAK, words('\u00a0 '), BREAK],
+      '&nbsp;  \n&nbsp;  \n&nbsp;',
+    ],
+  ])(
+    'writes a paragraph of only %s as its blank lines, read back the same',
+    (_what, content, blank) => {
+      const editor = editorHolding([
+        paragraph(words('One')),
+        paragraph(...content),
+        paragraph(words('Two')),
+      ]);
+      const written = writeMarkdown(editor);
+
+      expect(written).toBe(`One\n\n${blank}\n\nTwo`);
+      expect(roundTrip(written)).toBe(written);
+      const read = editorWith(written).getJSON().content?.[1];
+      expect(read?.content ?? []).toEqual(content.filter((node) => node.type === 'hardBreak'));
+    },
+  );
+
+  it('leaves out the blank paragraphs at the start and the end of a text, the one after a table too', () => {
+    const editor = editorHolding([
+      paragraph(),
+      paragraph(BREAK),
+      paragraph(words('One')),
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableHeader', content: [paragraph(words('Two'))] }],
+          },
+        ],
+      },
+      paragraph(),
+      paragraph(words(' ')),
+    ]);
+
+    // Tiptap writes a blank line of its own above a table.
+    expect(writeMarkdown(editor)).toBe('One\n\n\n| Two |\n| --- |');
+  });
+
+  it('writes a text of only blank paragraphs as nothing', () => {
+    expect(writeMarkdown(editorHolding([paragraph(), paragraph(BREAK), paragraph()]))).toBe('');
+  });
+
+  it('reads a text without the blank paragraphs at its start and end, which saving leaves out', () => {
+    const editor = editorWith('&nbsp;\n\n&nbsp;  \n&nbsp;\n\nOne\n\n&nbsp;');
+
+    expect(editor.getJSON().content).toEqual([paragraph(words('One'))]);
+  });
+
+  it('reads a text of only blank paragraphs as an empty editor', () => {
+    const editor = editorWith('&nbsp;\n\n&nbsp;');
+
+    expect(editor.isEmpty).toBe(true);
+  });
+
+  it('writes an empty paragraph in a table’s cell as nothing, as the cell is one line', () => {
+    const editor = editorHolding([
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [
+              { type: 'tableHeader', content: [paragraph(words('One'))] },
+              { type: 'tableHeader', content: [paragraph()] },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('| One |     |\n| --- | --- |');
+  });
+
+  it.each([
+    ['spaces at its start and a run', '   One  two', '&#x20;  One  two'],
+    ['a no-break space at its start and its end', '\u00a0One\u00a0', '&#xa0;One&#xa0;'],
+    ['a no-break space of another kind at its start', '\u3000One', '&#x3000;One'],
+    ['a tab at its start', '\tOne', '&#x9;One'],
+  ])('keeps %s in a table’s cell, which readers see too, over two saves', (_what, text, cell) => {
+    const editor = editorHolding([
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableHeader', content: [paragraph(words(text))] }],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe(`| ${cell} |\n| ${'-'.repeat(cell.length)} |`);
+    expect(roundTrip(written)).toBe(written);
+    expect(editorWith(written).view.dom.querySelector('th')?.textContent).toBe(text);
+    const { container, unmount } = render(
+      createElement(MarkdownText, { text: written, id: 'text', fallback: null }),
+    );
+    expect(shownShape(container)).toBe(shownShape(editor.view.dom));
+    unmount();
+  });
+
+  it.each([
+    ['at a header cell’s ends', '| \u00a0One\u00a0 | b |\n| - | - |', 'th', '\u00a0One\u00a0'],
+    ['of another kind at a cell’s start', '| a |\n| - |\n| \u3000One |', 'td', '\u3000One'],
+    ['in a cell of only one', '| a | b |\n| - | - |\n| \u00a0 | c |', 'td', '\u00a0'],
+    ['in a row of only one, under the table', '| a |\n| - |\n\u00a0', 'td', '\u00a0'],
+  ])(
+    'reads a stored no-break space %s as the server shows it',
+    (_what, markdown, tagName, text) => {
+      const editor = editorWith(markdown);
+      const { container, unmount } = render(
+        createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+      );
+
+      // marked trims a cell as JavaScript trims, a no-break space too, where the server keeps it.
+      expect(container.querySelector(tagName)?.textContent).toBe(text);
+      expect(editor.view.dom.querySelector(tagName)?.textContent).toBe(text);
+      expect(editor.view.dom.querySelectorAll('tr')).toHaveLength(
+        container.querySelectorAll('tr').length,
+      );
+      unmount();
+      expect(roundTrip(writeMarkdown(editor))).toBe(writeMarkdown(editor));
+    },
+  );
+
+  it('writes a tab in a table’s cell as a reference, which a table in a list item keeps too', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              paragraph(words('One')),
+              {
+                type: 'table',
+                content: [
+                  {
+                    type: 'tableRow',
+                    content: [{ type: 'tableHeader', content: [paragraph(words('a\tb'))] }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toContain('| a&#x9;b |');
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('pastes text with blank lines between its paragraphs without empty paragraphs, as readers see it', () => {
+    const editor = editorWith();
+
+    paste(editor, { 'text/plain': 'One\n\n\n\nTwo' });
+
+    expect(editor.getJSON().content).toEqual([paragraph(words('One')), paragraph(words('Two'))]);
+  });
+
+  it.each([
+    ['a space', ' Two', '&#x20;Two'],
+    ['three spaces', '   Two', '&#x20;  Two'],
+    ['four spaces, which aren’t code', '    Two', '&#x20;   Two'],
+    ['a tab', '\tTwo', '&#x9;Two'],
+  ])('keeps %s at a paragraph’s start, over two saves', (_what, text, written) => {
+    const editor = editorHolding([paragraph(words('One')), paragraph(words(text))]);
+
+    expect(writeMarkdown(editor)).toBe(`One\n\n${written}`);
+    expect(roundTrip(`One\n\n${written}`)).toBe(`One\n\n${written}`);
+    expect(editorWith(`One\n\n${written}`).getJSON().content?.[1]).toEqual(paragraph(words(text)));
+  });
+
+  it('writes the spaces at the start of a line after a line break with a reference, which reads back the same', () => {
+    const editor = editorHolding([paragraph(words('One'), BREAK, words('  Two'))]);
+
+    expect(writeMarkdown(editor)).toBe('One  \n&#x20; Two');
+    expect(editorWith('One  \n&#x20; Two').getJSON().content).toEqual([
+      paragraph(words('One'), BREAK, words('  Two')),
+    ]);
+  });
+
+  it('keeps a paragraph that starts with spaces after a nested list out of the list', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              paragraph(words('One')),
+              {
+                type: 'bulletList',
+                content: [{ type: 'listItem', content: [paragraph(words('Two'))] }],
+              },
+            ],
+          },
+        ],
+      },
+      paragraph(words('  Three')),
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- One\n  - Two\n\n&#x20; Three');
+    expect(editorWith(written).getJSON().content?.[1]).toEqual(paragraph(words('  Three')));
+  });
+
+  it('keeps the spaces at the start of a list item’s later paragraph and lines', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [paragraph(words('One'), BREAK, words(' Two')), paragraph(words('  Three'))],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- One  \n  &#x20;Two\n\n  &#x20; Three');
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    ['a quote that ends in blank lines', '> One\n>\n>', '> One'],
+    ['a quote that starts with blank lines', '>\n>\n> One', '> One'],
+    ['blank lines between a quote’s paragraphs', '> One\n>\n>\n>\n> Two', '> One\n>\n> Two'],
+    ['blank lines between list items', '- One\n\n\n- Two', '- One\n- Two'],
+    ['blank lines in a list item', '- One\n\n\n\n  Two', '- One\n\n  Two'],
+  ])('reads %s, which readers never see, without a blank paragraph', (_what, markdown, written) => {
+    const editor = editorWith(markdown);
+
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(JSON.stringify(editor.getJSON())).not.toContain('{"type":"paragraph","content":[]}');
+  });
+
+  it.each([
+    ['alone', '>', ''],
+    ['after a paragraph', 'One\n\n>\n>', 'One'],
+    ['after a blank paragraph', 'One\n\n&nbsp;\n\n> ', 'One'],
+  ])(
+    'reads a quote of nothing %s, which the server shows nothing of, as nothing',
+    (_what, markdown, written) => {
+      expect(roundTrip(markdown)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['a line of a no-break space at a paragraph’s end', 'One\n\u00a0', 'One  \n&#xa0;'],
+    ['a line of only spaces at a paragraph’s end', 'One\u00a0\n   ', 'One&#xa0;'],
+  ])('reads %s as the server does, over two saves', (_what, markdown, written) => {
+    expect(roundTrip(markdown)).toBe(written);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('pastes a quote with blank lines in it without blank paragraphs', () => {
+    const editor = editorWith();
+
+    paste(editor, { 'text/plain': '> One\n>\n>\n>\n> Two' });
+
+    expect(writeMarkdown(editor)).toBe('> One\n>\n> Two');
+  });
+
+  it('writes a line of only a no-break space at the end of a list’s last item so it stays in it', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [paragraph(words('One'), BREAK, words('\u00a0'))] }],
+      },
+      paragraph(words('Two')),
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- One  \n  &#xa0;\n\nTwo');
+    expect(editorWith(written).getJSON().content).toEqual(editor.getJSON().content);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('reads a line of only a no-break space that a text has at the end of a list’s last item in it', () => {
+    const editor = editorWith('- One  \n  \u00a0\n\nTwo');
+
+    expect(editor.getJSON().content?.map((block) => block.type)).toEqual([
+      'bulletList',
+      'paragraph',
+    ]);
+    expect(writeMarkdown(editor)).toBe('- One  \n  &#xa0;\n\nTwo');
+  });
+
+  it('keeps a paragraph of a no-break space after a blank line under a list out of it', () => {
+    const editor = editorWith('- One\n\n\u00a0\n\nTwo');
+
+    expect(editor.getJSON().content?.[1]).toEqual({ type: 'paragraph' });
+  });
+
+  it('reads many lines of only a no-break space under a list’s last item in time with their length', () => {
+    const lines = '\u00a0\n'.repeat(20_000);
+    const started = performance.now();
+
+    const editor = editorWith(`- One\n${lines}`);
+
+    // Read again as the item's own lines, one at a time, they took half a minute.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(editor.view.dom.querySelectorAll('li br:not(.ProseMirror-trailingBreak)')).toHaveLength(
+      20_000,
+    );
+  });
+
+  it.each([
+    ['a loose list', '- a\n\n      code\n  \u00a0'],
+    ['a tight list', '- One\n  ```\n  code\n  ```\n  \u00a0'],
+    ['a list inside the item', '- One\n  - Two\n    ```\n    code\n    ```\n    \u00a0'],
+    ['the item, under a list inside it', '- One\n  - Two\n    ```\n    code\n    ```\n  \u00a0'],
+  ])(
+    'keeps a line of only a no-break space after code at the end of %s where the server shows it, over saves',
+    (_what, markdown) => {
+      const written = roundTrip(markdown);
+
+      /**
+       * A text as the server renders it.
+       *
+       * @param text - The text.
+       * @returns Its HTML.
+       */
+      const shown = (text: string) => {
+        const { container, unmount } = render(
+          createElement(MarkdownText, { text, id: 'text', fallback: null }),
+        );
+        const html = container.innerHTML;
+        unmount();
+        return html;
+      };
+      // marked trimmed it off the list's last item, and the editor dropped it: readers see a line.
+      expect(shown(written)).toBe(shown(markdown));
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it('keeps a line of only a no-break space indented as more of the code at the end of a list', () => {
+    const editor = editorWith('- a\n\n      code\n      \u00a0');
+
+    // Read after the list, it was code of its own.
+    expect(codeIn(editor)).toEqual(['code\n\u00a0']);
+    expect(codeIn(editorWith(writeMarkdown(editor)))).toEqual(['code\n\u00a0']);
+  });
+
+  it('keeps a line of only a no-break space after code in an item that another item follows, over saves', () => {
+    const markdown = '- One\n  ```\n  code\n  ```\n  \u00a0\n- Two';
+
+    // Tiptap takes it as the item's text, without reading references in it: one grew with each save.
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it.each([
+    ['at the end of code in an item', '-     code\u00a0', 'code\u00a0'],
+    ['under code in an item', '-     code\n\u00a0', 'code'],
+    ['under a fence that ends a list', '- One\n  ```\n  code\n  ```\n\u00a0', 'code'],
+    [
+      'of another kind under a fence that ends a list',
+      '- One\n  ```\n  code\n  ```\n\u3000',
+      'code',
+    ],
+  ])(
+    'keeps a no-break space %s where the server shows it, as written, over saves',
+    (_what, markdown, code) => {
+      const editor = editorWith(markdown);
+      const written = writeMarkdown(editor);
+
+      // A reference in code shows as written, and grew with every save (`&amp;#xa0;`).
+      expect(codeIn(editor)).toEqual([code]);
+      expect(written.slice(0, written.lastIndexOf('```'))).not.toContain('&');
+      expect(codeIn(editorWith(written))).toEqual([code]);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['a bullet item', 'bulletList', (text: string) => [paragraph(words(text))]],
+    ['a numbered item', 'orderedList', (text: string) => [paragraph(words(text))]],
+    [
+      'a quote in an item',
+      'bulletList',
+      (text: string) => [
+        paragraph(words('One')),
+        { type: 'blockquote', content: [paragraph(words(text))] },
+      ],
+    ],
+  ])(
+    'writes a tab in %s as a reference, which reads back as the same tab',
+    (_what, type, content) => {
+      const editor = editorHolding([
+        { type, content: [{ type: 'listItem', content: content('a\tb') }] },
+      ]);
+      const written = writeMarkdown(editor);
+
+      // marked turns a tab in an item's lines into as many spaces as reach its own tab stop.
+      expect(written).toContain('a&#x9;b');
+      expect(editorWith(written).getJSON().content).toEqual(editor.getJSON().content);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['at a paragraph’s start', '   One', 'One'],
+    ['on a paragraph’s later line', 'One\n   two', 'One  \ntwo'],
+    ['after a line break', 'One  \n   two', 'One  \ntwo'],
+    ['in a list item’s later paragraph', '- One\n\n     two', '- One\n\n  two'],
+    ['in a quote', '>    One', '> One'],
+    ['on a quote’s later line indented as code', '> One\n     two', '> One  \n> two'],
+    ['on a list item’s later line indented as code', '- One\n        two', '- One  \n  two'],
+  ])(
+    'reads the spaces the server drops %s as it does, but keeps one written as a reference',
+    (_what, markdown, written) => {
+      expect(roundTrip(markdown)).toBe(written);
+      expect(roundTrip(`&#x20;${markdown}`)).toMatch(/^&#x20;/);
+    },
+  );
+
+  it('writes a paragraph of only code of spaces, which shows its box, as code', () => {
+    const editor = editorHolding([
+      paragraph(words('One')),
+      paragraph({ type: 'text', text: '   ', marks: [{ type: 'code' }] }),
+      paragraph(words('Two')),
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('One\n\n`   `\n\nTwo');
+  });
+
+  it('writes a heading without the no-break spaces around its words, which the editor’s reader trims', () => {
+    const editor = editorHolding([
+      { type: 'heading', attrs: { level: 2 }, content: [words('\u00a0One \u00a0')] },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('## One');
+  });
+
+  it('puts many line breaks pasted into a heading, and many paragraphs into a cell, on one line in time', () => {
+    const editor = editorWith();
+    const started = performance.now();
+
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: Array.from({ length: 8000 }, (_, index) =>
+            index % 2 === 0 ? words('a') : BREAK,
+          ),
+        },
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [
+                {
+                  type: 'tableHeader',
+                  content: Array.from({ length: 8000 }, () => paragraph(words('b'))),
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    // A step per line break or paragraph took seconds, each copying the block.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(editor.view.dom.querySelectorAll('h2 br:not(.ProseMirror-trailingBreak)')).toHaveLength(
+      0,
+    );
+    expect(editor.view.dom.querySelectorAll('th p')).toHaveLength(1);
+  });
+
+  it('reads long runs of spaces in time with their length', () => {
+    const run = ' '.repeat(80_000);
+    const started = performance.now();
+
+    const editor = editorWith(`One${run}two`);
+
+    // marked's rule for plain text with line breaks looked for a line's end at every space.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(editor.getText()).toBe(`One${run}two`);
+  });
+
+  it('writes long runs of spaces in time with their length, in bold and in a cell too', () => {
+    const run = ' \t'.repeat(40_000);
+    const bold = [{ type: 'bold' }];
+    const editor = editorHolding([
+      paragraph(words(`One${run}two`)),
+      paragraph({ type: 'text', text: `One${run}two`, marks: bold }, words('three')),
+      { type: 'heading', attrs: { level: 2 }, content: [words(`One${run}two`)] },
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableHeader', content: [paragraph(words(`One${run}two`))] }],
+          },
+        ],
+      },
+      { type: 'codeBlock', content: [words(`One${run}two`)] },
+    ]);
+    const started = performance.now();
+
+    const written = writeMarkdown(editor);
+
+    // Each of these took seconds while its regular expressions tried again from every space.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(written).toContain(`**One${run}two**three`);
+    // A cell's tabs are references, which marked keeps in a list item too.
+    expect(written.includes(`| One${run.replace(/\t/g, '&#x9;')}two |`)).toBe(true);
+  });
+});
+
 describe('lists', () => {
+  it('reads words after a list inside an item as more of the item, its first words still its paragraph', () => {
+    const markdown = '- One\n  - Two\n    ```\n    code\n    ```\n  Three';
+    const editor = editorWith(markdown);
+    const json: JSONContent = editor.getJSON();
+
+    // marked read them for the top level, so Tiptap took "One" as bare text under an empty line.
+    expect(json.content?.[0]?.content?.[0]?.content?.[0]).toEqual({
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'One' }],
+    });
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
   /**
    * The line breaks an editor shows in its list items, without the one
    * ProseMirror adds at a paragraph's end so its last line has a height.
@@ -1177,6 +1915,64 @@ describe('lists', () => {
    */
   const breaksInItems = (editor: Editor) =>
     editor.view.dom.querySelectorAll('li br:not(.ProseMirror-trailingBreak)').length;
+
+  it.each([
+    ['between words', '- a\tb', '- a&#x9;b'],
+    ['between the words of a numbered item', '1. a\tb\n2. c', '1. a&#x9;b\n2. c'],
+    ['between the words of an item in an item', '- a\n  - b\tc', '- a\n  - b&#x9;c'],
+    ['on an item’s later line', '- a  \n  b\tc', '- a  \n  b&#x9;c'],
+    ['in code', '- `a\tb`', '- `a\tb`'],
+    [
+      'in code in a table’s cell',
+      '- One\n\n  | `a\tb` | c |\n  | - | - |',
+      '- One\n  \n  | `a\tb` | c   |\n  | ----- | --- |',
+    ],
+  ])(
+    'reads a tab %s in an item as written, as the server does, over saves',
+    (_what, markdown, written) => {
+      const editor = editorWith(markdown);
+
+      // marked turns an item's tabs into spaces, which a save then wrote.
+      expect(editor.state.doc.textContent).toContain('\t');
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it('keeps the line break before a line of only a no-break space indented as code under an item’s words', () => {
+    const editor = editorWith('- One\n        \u00a0\n- Two');
+
+    // Read without a reference for it, the line showed no line break before it, as it does on the server.
+    expect(
+      editor.view.dom.querySelector('li')?.querySelectorAll('br:not(.ProseMirror-trailingBreak)'),
+    ).toHaveLength(1);
+    expect(roundTrip('- One\n        \u00a0\n- Two')).toBe('- One  \n  &#xa0;\n- Two');
+  });
+
+  it('reads an item with a tab in a loose list as marked reads the list, each block a paragraph', () => {
+    const editor = editorWith('- a\tb\n\n  **c**\n- d');
+    const json: JSONContent = editor.getJSON();
+    const [item] = json.content?.[0]?.content ?? [];
+
+    // Its blocks are read after marked's reader, which makes a loose list's words paragraphs.
+    expect(item?.content).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: 'a\tb' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'c', marks: [{ type: 'bold' }] }] },
+    ]);
+  });
+
+  it('reads lists inside lists with tabs in time with their length, each item once', () => {
+    const markdown = Array.from({ length: 20 }, (_, level) => `${'  '.repeat(level)}- a\tb`).join(
+      '\n',
+    );
+    const started = performance.now();
+
+    const editor = editorWith(markdown);
+
+    // Read again after marked read them, each list's items took twice as long as the list inside them.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(editor.view.dom.querySelectorAll('li')).toHaveLength(20);
+  });
 
   it.each(LIST_CASES)('keeps %s in its list', (_what, markdown, written, items, breaks) => {
     const editor = editorWith(markdown);
@@ -1253,7 +2049,7 @@ describe('lists', () => {
     expect(writeMarkdown(editor)).toBe(markdown);
   });
 
-  it('writes a list right after another, with an empty paragraph between, with the other marker', () => {
+  it('writes a list right after another, with an empty paragraph between, with the blank line between', () => {
     /**
      * A numbered list of one item.
      *
@@ -1272,8 +2068,9 @@ describe('lists', () => {
       content: [numbered('One'), { type: 'paragraph' }, numbered('Two')],
     });
 
-    expect(writeMarkdown(editor)).toMatch(/^1\. One\n+1\) Two$/);
+    expect(writeMarkdown(editor)).toBe('1. One\n\n&nbsp;\n\n1. Two');
     expect(editorWith(writeMarkdown(editor)).view.dom.querySelectorAll('ol')).toHaveLength(2);
+    expect(roundTrip(writeMarkdown(editor))).toBe(writeMarkdown(editor));
   });
 
   it.each([
@@ -1414,23 +2211,6 @@ describe('lists', () => {
 });
 
 describe('blocks of code', () => {
-  /**
-   * The code of the blocks in an editor (their own view isn't drawn without a page).
-   *
-   * @param editor - The editor.
-   * @returns Each block's code, in order.
-   */
-  const codeIn = (editor: Editor) => {
-    const code: string[] = [];
-    editor.state.doc.descendants((node) => {
-      if (node.type.name === 'codeBlock') {
-        code.push(node.textContent);
-      }
-      return true;
-    });
-    return code;
-  };
-
   it.each(CODE_BLOCK_CASES)(
     'keeps %s, as the server reads it',
     (_what, markdown, written, code) => {
@@ -1497,6 +2277,14 @@ describe('saving keeps what the editor shows', () => {
       ? { type: 'paragraph' }
       : { type: 'paragraph', content: [{ type: 'text', text }] };
 
+  /**
+   * Words in code.
+   *
+   * @param text - The words.
+   * @returns Them, as the editor's JSON.
+   */
+  const code = (text: string): JSONContent => ({ type: 'text', text, marks: [{ type: 'code' }] });
+
   it.each([
     ['Step #', '## Step \\#'],
     ['Step ##', '## Step #\\#'],
@@ -1519,10 +2307,40 @@ describe('saving keeps what the editor shows', () => {
       paragraph('Open the page.'),
     ]);
 
-    expect(writeMarkdown(editor)).toBe('## Step \\# \n\nOpen the page.');
+    expect(writeMarkdown(editor)).toBe('## Step \\#\n\nOpen the page.');
     expect(editorWith(writeMarkdown(editor)).view.dom.querySelector('h2')).toHaveTextContent(
       'Step #',
     );
+  });
+
+  it('writes a heading without the spaces around its words, which the server doesn’t show, over two saves', () => {
+    const editor = editorHolding([
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: ' \t Steps  \t' }] },
+      paragraph('Open the page.'),
+    ]);
+
+    expect(writeMarkdown(editor)).toBe('## Steps\n\nOpen the page.');
+    expect(roundTrip('## Steps\n\nOpen the page.')).toBe('## Steps\n\nOpen the page.');
+  });
+
+  it('writes a heading without words as its marks, so the blank lines around it stay over saves', () => {
+    const editor = editorHolding([
+      paragraph('One'),
+      { type: 'heading', attrs: { level: 3 } },
+      paragraph('Two'),
+    ]);
+
+    // Tiptap wrote it as nothing, and the next save took the blank lines it left away.
+    expect(writeMarkdown(editor)).toBe('One\n\n###\n\nTwo');
+    expect(editorWith('One\n\n###\n\nTwo').view.dom.querySelector('h3')).toHaveTextContent('');
+    expect(roundTrip('One\n\n###\n\nTwo')).toBe('One\n\n###\n\nTwo');
+  });
+
+  it.each([
+    ['a quote', '> &nbsp;'],
+    ['a task', '- [ ] &nbsp;'],
+  ])('writes %s without words that’s all of a text, as the editor shows it', (_what, markdown) => {
+    expect(roundTrip(markdown)).toBe(markdown);
   });
 
   it('keeps the heading’s look, and its words on one line', () => {
@@ -1602,7 +2420,6 @@ describe('saving keeps what the editor shows', () => {
 
   it.each([
     ['only a space', [{ type: 'text', text: ' ' }]],
-    ['only a line break', [{ type: 'hardBreak' }]],
     ['a no-break space typed alone', [{ type: 'text', text: '\u00a0' }]],
     ['two no-break spaces', [{ type: 'text', text: '\u00a0\u00a0' }]],
   ])(
@@ -1624,9 +2441,28 @@ describe('saving keeps what the editor shows', () => {
     },
   );
 
+  it('writes an item whose first paragraph holds only a line break with its two blank lines', () => {
+    const editor = editorHolding([
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [{ type: 'paragraph', content: [{ type: 'hardBreak' }] }, paragraph('b')],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toBe('- &nbsp;  \n  &nbsp;\n\n  b');
+    expect(serverShows(written)).toBe('<UL><LI>¶b</LI></UL>');
+    expect(roundTrip(written)).toBe(written);
+  });
+
   it.each([
     ['a no-break space typed alone', [{ type: 'text', text: '\u00a0' }], '- [x] &nbsp;'],
-    ['only a line break', [{ type: 'hardBreak' }], '- [x] &nbsp;'],
+    ['only a line break', [{ type: 'hardBreak' }], '- [x] &nbsp;  \n  &nbsp;'],
   ])(
     'writes a task whose words are %s with a no-break space after its box',
     (_what, words, written) => {
@@ -1951,6 +2787,394 @@ describe('saving keeps what the editor shows', () => {
       offset: 2,
     });
     expect(editor.view.dom.querySelectorAll('tr')[1]?.querySelectorAll('td')).toHaveLength(3);
+  });
+
+  it.each([
+    ['a backslash before a no-break space at an item’s end', '- a\\\u00a0', '- a\\\\&#xa0;'],
+    [
+      'a backslash before a no-break space at a cell’s end',
+      '| a\\\u00a0|\n| - |',
+      '| a\\\\&#xa0; |\n| --------- |',
+    ],
+    ['an underline under an item’s lazy line', '1. a\n#tag\n=', '1. a  \n   #tag  \n   \\='],
+    ['an underline and a tab under a quote’s lazy line', '> q\na\n=\t', '> q  \n> a  \n> \\='],
+    ['an item that starts with an empty item', '- -\n  a b', '-\n  - &nbsp;\n\n  a b'],
+    ['a numbered item that starts with an empty item', '1. -\n   a b', '1.\n   - &nbsp;\n\n   a b'],
+    [
+      'an item’s line of no-break spaces after a line break',
+      '- x  y\n   \u00a0\u00a0\n- b',
+      '- x  y  \n  \u00a0&#xa0;\n- b',
+    ],
+    [
+      'an empty numbered item of a no-break space in a quote',
+      '> - a\n> 2. \u00a0',
+      '> - a\n>\n> 2.',
+    ],
+    [
+      'a table in a quote, a lazy line of a no-break space under it',
+      '> | a |\n> |-:|\n\u00a0\nb',
+      '>\n> | a   |\n> | ---: |\n>\n\n&#xa0;  \nb',
+    ],
+    [
+      'lines indented as code under an item’s words, a blank line after them',
+      '- a\n      b\n\n  c',
+      '- a  \n  b\n\n  c',
+    ],
+    [
+      'a table under words, its header ending in an escaped backslash',
+      'words\n|\\\\| b |\n|:-:|--:|\n===',
+      'words\n\n\n| \\\\   | b   |\n| :----: | ---: |\n| \\=== |     |',
+    ],
+    ['an underline under the lazy line of an item in an item', '- - a\n=', '-\n  - a  \n    \\='],
+    ['dashes under a pipe in an item in an item', '- - |\n--', '-\n  - |  \n    \\--'],
+    ['code over two lines', '`a\n  b`', '`a   b`'],
+    ['code over two lines, spaces at the first one’s end', '`a  \n b`', '`a    b`'],
+    ['code over two lines among words', 'x\n  a `x\n y` b\n  c', 'x  \na `x  y` b  \nc'],
+    ['code over two lines with a tab', '`a\n\tb`', '`a \tb`'],
+    ['code in bold over two lines', '**a\n  b `c\n  d`**', '**a**  \n**b `c   d`**'],
+    ['code over two lines in an item', '- `a\n    b`', '- `a   b`'],
+    ['code on a lazy line of an item', '- `a\n b`', '- `a  b`'],
+    ['code on a line of an item indented as code', '- `a\n        b`', '- `a       b`'],
+    ['code over two lines in an item’s second words', '- a\n\n   `b\n   c`', '- a\n\n  `b  c`'],
+    ['code over two lines in an item in an item', '- - `a\n      b`', '-\n  - `a   b`'],
+    ['code over two lines in a quote', '> `a\n>   b`', '> `a   b`'],
+    ['code on a lazy line of a quote', '> `a\n   b`', '> `a    b`'],
+    [
+      'code on lazy lines of a quote, one indented as code',
+      '> `a\n      b\n  c`',
+      '> `a       b   c`',
+    ],
+    ['a line of a quote after one and a blank line', '> a\n>\n>   b', '> a\n>\n> b'],
+    ['code over two lines in an underlined heading', '`a\n  b`\n===', '# `a   b`'],
+    ['code over two lines in a task', '- [ ] `a\n    b`', '- [ ] `a   b`'],
+    ['code over two lines in a task, after a tab', '- [x] `a\n\tb`', '- [x] `a   b`'],
+    [
+      'code over two lines in tasks in a task',
+      '- [ ] `a\n   b`\n  - [ ] c\n     d\n- [ ] `e\n   f`',
+      '- [ ] `a  b`\n  - [ ] c  \n    d\n- [ ] `e  f`',
+    ],
+    ['code under a task’s box', '- [ ]\n   `a\n   b`', '- [ ] `a  b`'],
+    [
+      'a no-break space a task’s later line starts with',
+      '- [ ] a\n  \u00a0b',
+      '- [ ] a  \n  \u00a0b',
+    ],
+    ['bold with two spaces in strikethrough', '~~**a  b** c~~', '~~**a  b** c~~'],
+    ['code with two spaces in italics', '*`a  b` c*', '*`a  b` c*'],
+    ['a lazy line under a quote’s item that ends in a space', '> - a \nb', '> - a  \n>   b'],
+    ['a lazy line under a quote’s item that ends in a dash', '> - a - \nb', '> - a -  \n>   b'],
+    ['a line under an empty item in a quote’s item', '> - - \nb', '> -\n>   - &nbsp;\n\nb'],
+    [
+      'a lazy line under a quote’s item that ends in a no-break space',
+      '> - a\u00a0\n\tb',
+      '> - a\u00a0  \n>   b',
+    ],
+    ['a quote that ends in a lazy line and a blank one', '> a\nb\n>', '> a  \n> b'],
+    ['a line under a quote’s heading', '> # h\nb', '> # h\n\nb'],
+    ['a number before a no-break space in an item', '2. 1.\u00a0', '2. 1.&#xa0;'],
+    ['a no-break space after a tab in an item', '1.\t\u00a0\n\nb', '1.\n\nb'],
+    ['an item of a no-break space in an item', '- - \u00a0\n- b', '-\n  - &nbsp;\n- b'],
+    ['a task in an item, a backslash at its end', '- - [x] a\\\u00a0', '-\n  - [x] a\\\\&#xa0;'],
+    ['bold words after an empty item in an item', '- - \n  **b**', '-\n  - &nbsp;\n\n  **b**'],
+    ['bold words under a heading in an item', '- a\n  # h\n  **b**', '- a\n  # h\n\n  **b**'],
+    ['a reference under a heading in an item', '- a\n  # h\n  b&#xa0;', '- a\n  # h\n\n  b&#xa0;'],
+    ['words under a quote in an item', '- a\n  > q\n  >\n  b', '- a\n  > q\n\n  b'],
+    [
+      'a task’s second paragraph in an item',
+      '- b\n  - [ ] c\n\n    **x**&#xa0;\n- x',
+      '- b\n  - [ ] c\n  \n    **x**&#xa0;\n- x',
+    ],
+    [
+      'the later line of a number in an item under words',
+      'x\n- 2. n\n    b',
+      'x\n\n- 2\\. n  \n  b',
+    ],
+    ['a numbered item in an item, a space after it', '- 2. n \n-', '- &nbsp;\n  \n  2. n\n-'],
+    [
+      'a rule with a tab in it under an item’s items',
+      '- - *\n  --\t-',
+      '-\n  - &nbsp;\n    - &nbsp;\n  ***',
+    ],
+    ['a line of a no-break space in code', 'a `b\n\u00a0\nc` d', 'a `b \u00a0 c` d'],
+  ])('reads and writes %s as the server shows it, over two saves', (_what, markdown, written) => {
+    const editor = editorWith(markdown);
+    const shown = serverShows(markdown);
+
+    expect(shownShape(editor.view.dom)).toBe(shown);
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(serverShows(written)).toBe(shown);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    [
+      'an indented line after a quote and a line of a tab',
+      '> - a\n\t\n\tb',
+      '> - a\n\n```\nb\n```',
+    ],
+    [
+      'an indented line under a quote’s item that ends in code and spaces',
+      '> - ```  \n\tb',
+      '> -\n>   ```\n>\n>   ```\n>\n> ```\n> b\n> ```',
+    ],
+    [
+      'bold words after an item in an item that ends in code',
+      '- a\n  - b\n    ```\n    c\n    ```\n  **d**',
+      '- a\n  - b\n    ```\n    c\n    ```\n\n  **d**',
+    ],
+  ])('writes %s where the server reads it, over two saves', (_what, markdown, written) => {
+    expect(roundTrip(markdown)).toBe(written);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    ['an item', '- www.adiutor.dev\u00a0', '- [www.adiutor.dev](http://www.adiutor.dev)&#xa0;'],
+    [
+      'a cell',
+      '| www.adiutor.dev\u00a0 |\n| - |',
+      '| [www.adiutor.dev](http://www.adiutor.dev)&#xa0; |\n| ----------------------------------------------- |',
+    ],
+    [
+      'a table in an item',
+      '- | a |\n  | - |\n  | www.adiutor.dev\u00a0',
+      '- &nbsp;\n  \n  | a                                               |\n  | ----------------------------------------------- |\n  | [www.adiutor.dev](http://www.adiutor.dev)&#xa0; |',
+    ],
+  ])(
+    'writes an address before a no-break space at the end of %s as the link readers get',
+    (_what, markdown, written) => {
+      const editor = editorWith(markdown);
+      const { container, unmount } = render(
+        createElement(MarkdownText, { text: written, id: 'text', fallback: null }),
+      );
+
+      expect(linkedAddresses(editor)).toEqual(['http://www.adiutor.dev/']);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(container.querySelector('a')?.getAttribute('href')).toBe('http://www.adiutor.dev/');
+      unmount();
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['bold', 'bold', '**'],
+    ['italic', 'italic', '*'],
+    ['struck through', 'strike', '~~'],
+  ])(
+    'writes a tab at the start of words %s in an item before them, so they stay %s',
+    (_what, mark, marker) => {
+      const editor = editorHolding([
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [
+                    { type: 'text', text: 'a' },
+                    { type: 'text', text: '\tx', marks: [{ type: mark }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+      const written = writeMarkdown(editor);
+
+      expect(written).toBe(`- a&#x9;${marker}x${marker}`);
+      expect(serverShows(written)).toBe(shownShape(editor.view.dom));
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['a tab before code', [{ type: 'text', text: 'a\t' }, code('b')]],
+    ['code that starts with a tab', [{ type: 'text', text: 'a' }, code('\tb')]],
+    [
+      'a tab at the start of bold words',
+      [
+        { type: 'text', text: 'a' },
+        { type: 'text', text: '\tb', marks: [{ type: 'bold' }] },
+      ],
+    ],
+  ])('writes a cell with %s the same over two saves, as readers see it', (_what, content) => {
+    const editor = editorHolding([
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableHeader', content: [{ type: 'paragraph', content }] }],
+          },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(serverShows(written)).toBe(shownShape(editor.view.dom));
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    ['ends with backticks and no-break spaces', [code('x``\u00a0\u00a0')], '`x``\u00a0\u00a0`'],
+    [
+      'starts and ends with two spaces',
+      [{ type: 'text', text: 'a ' }, code('  b  '), { type: 'text', text: ' c' }],
+      'a `   b   ` c',
+    ],
+  ])('writes code that %s with its spaces, over two saves', (_what, content, written) => {
+    const editor = editorHolding([{ type: 'paragraph', content }]);
+
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(serverShows(written)).toBe(shownShape(editor.view.dom));
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    [
+      'code that starts with a no-break space',
+      'paragraph',
+      [{ type: 'text', text: 'www.adiutor.dev' }, code('\u00a0x')],
+      'www.adiutor.dev\u00a0`x`',
+    ],
+    [
+      'code of only a tab and words in an item',
+      'bulletList',
+      [{ type: 'text', text: 'www.adiutor.dev' }, code('\t'), { type: 'text', text: 'x' }],
+      '- www.adiutor.dev\tx',
+    ],
+    [
+      'a tab after bold in an item',
+      'bulletList',
+      [
+        { type: 'text', text: 'www.adiutor.dev', marks: [{ type: 'bold' }] },
+        { type: 'text', text: '\tx' },
+      ],
+      '- **www.adiutor.dev**\tx',
+    ],
+  ])('ends an address that isn’t a link before %s', (_what, type, content, written) => {
+    const words = { type: 'paragraph', content };
+    const editor = editorHolding([
+      type === 'paragraph' ? words : { type, content: [{ type: 'listItem', content: [words] }] },
+    ]);
+
+    expect(writeMarkdown(editor)).toBe(written);
+    expect(linkedAddresses(editorWith(written))).toEqual(['http://www.adiutor.dev/']);
+  });
+
+  it('ends an address that isn’t a link before a no-break space at the end of a table’s cell', () => {
+    /**
+     * A table's cell.
+     *
+     * @param type - The kind of cell.
+     * @param text - Its words.
+     * @returns The cell.
+     */
+    const cell = (type: string, text: string) => ({
+      type,
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+    });
+    const editor = editorHolding([
+      {
+        type: 'table',
+        content: [
+          { type: 'tableRow', content: [cell('tableHeader', 'a')] },
+          { type: 'tableRow', content: [cell('tableCell', 'www.adiutor.dev\u00a0')] },
+        ],
+      },
+    ]);
+    const written = writeMarkdown(editor);
+
+    expect(written).toContain('| www.adiutor.dev\u00a0 |');
+    expect(linkedAddresses(editorWith(written))).toEqual(['http://www.adiutor.dev/']);
+  });
+
+  it.each([
+    ['an item of a no-break space', '  1. \u00a0\n    *d*'],
+    ['a task of a no-break space', ' - [ ]\n\u00a0\n\t*d*'],
+  ])('reads an indented line under %s as words, not as code', (_what, markdown) => {
+    const editor = editorWith(markdown);
+
+    expect(editor.view.dom.querySelector('pre')).toBeNull();
+    expect(editor.view.dom.querySelector('em')).toHaveTextContent('d');
+  });
+
+  it('writes a link with two spaces in bold inside the bold', () => {
+    const markdown = '**[a  b](https://adiutor.dev) c**';
+
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it('reads code over two lines in an item of only a number, without the number’s indentation', () => {
+    // Tiptap reads such an item as words, where the server shows a list in it.
+    expect(roundTrip('- 2. `n\n       b`')).toBe('- 2\\. `n   b`');
+  });
+
+  it('reads an image over two lines without the spaces its second line starts with', () => {
+    const image = '![a\nb](https://adiutor.dev/a.png)';
+    const editor = editorWith('![a\n  b](https://adiutor.dev/a.png)');
+
+    expect(editor.view.dom.querySelector('[data-written-image]')?.textContent).toBe('a\nb (image)');
+    expect(writeMarkdown(editor)).toBe(image);
+    expect(roundTrip(image)).toBe(image);
+  });
+
+  it('reads a line under a heading in an inner item of a quote that ends in a space after the quote', () => {
+    // The editor takes a heading an item starts with for its words.
+    expect(roundTrip('> - - # h \nb')).toBe('> -\n>   - h\n\nb');
+  });
+
+  it('writes words under an empty heading of an item in an item after a blank line', () => {
+    const written = '-\n  - &nbsp;\n\n  q';
+
+    // The editor takes a heading an item starts with for its words, so the item inside is empty.
+    expect(roundTrip('- - #\nq')).toBe(written);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('writes lines of no-break spaces under an item’s words before a list in it the same over two saves', () => {
+    const written = '- a  \n  &#xa0;  \n  &#xa0;\n  - b';
+
+    expect(roundTrip('- a   \n  \u00a0\n  \u00a0\n  - b')).toBe(written);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it('keeps a blank paragraph of a task under a bullet item a paragraph', () => {
+    const markdown = '- c\n\n- [x] b\n\n  &nbsp;';
+
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it('reads many indented lines under items in items quickly', () => {
+    const items = Array.from({ length: 5 }, (_, level) => `${'  '.repeat(level)}- \ta\n`).join('');
+    const text = items + '\tx\n'.repeat(30_000);
+    const started = performance.now();
+
+    editorWith(text);
+
+    // Two and a half seconds is far more than this takes; looking for a heading's underline from
+    // every line takes more than twice as long.
+    expect(performance.now() - started).toBeLessThan(2500);
+  });
+
+  it('writes a task of a no-break space with a lazy line of one under it before the next item', () => {
+    const markdown = '- [ ] &nbsp;\n\u00a0\n- next';
+    const editor = editorWith(markdown);
+
+    // Tiptap's reader of tasks read the line as a paragraph after the list, and the next save took it away.
+    expect(editor.view.dom.querySelectorAll('p')).toHaveLength(
+      editor.view.dom.querySelectorAll('li').length + 1,
+    );
+    expect(writeMarkdown(editor)).toBe('- [ ] &nbsp;\n\n- next');
+    expect(roundTrip('- [ ] &nbsp;\n\n- next')).toBe('- [ ] &nbsp;\n\n- next');
+  });
+
+  it('writes a task whose lines are no-break spaces after a line break the same over two saves', () => {
+    const markdown = '- b\n\n- [ ] &nbsp;  \n  &nbsp;  \n  &nbsp;';
+
+    expect(roundTrip(markdown)).toBe(markdown);
   });
 });
 

@@ -76,8 +76,10 @@ see [Emails](i18n.md#emails). Templates share the frame and building blocks in
   request's page renders, so the rules for what someone else wrote hold in an email too (see
   [Text people write](security-measures.md#text-people-write)): headings below the email's own,
   lists, tables (in columns in the email's plain text), quotes and code without colours, images
-  as links, the people it mentions by name, and the plain text for a text stored as plain text or
-  too costly to format. Given the email's `appUrl`, it shows a link to one of the staff's pages as
+  as links, the people it mentions by name, every space as written (no-break spaces from the
+  tree, and `white-space: pre-wrap` on code in a sentence; see
+  [Requests](requests.md#text)), and the plain text for a text stored as plain text or too costly
+  to format. Given the email's `appUrl`, it shows a link to one of the staff's pages as
   its text, as the page does, also in such a plain text (`staffLinksAsLabels`); an internal note,
   for the staff only, gets none and keeps them
 - the fonts in `theme.ts` (`fontFamily`, `monoFontFamily`): the device's own, not the Inter and

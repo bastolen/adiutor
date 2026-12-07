@@ -1,14 +1,16 @@
 /**
  * @file Tests for writing a paragraph's lines so they stay text and one
- * paragraph: their starts, the lines hard breaks leave empty, and their ends;
- * and a heading's end.
+ * paragraph: their starts (the spaces they start with kept), the lines hard
+ * breaks leave empty, and their ends; and a heading's end.
  */
 import { describe, expect, it } from 'vitest';
 
 import {
   withHeadingEndAsText,
+  withHeadingWordsTrimmed,
   withLineEndsTrimmed,
   withLineStartsEscaped,
+  withoutSpaceAtTheEnd,
 } from './editor-line-starts';
 
 describe('withLineStartsEscaped', () => {
@@ -24,8 +26,8 @@ describe('withLineStartsEscaped', () => {
     ['code', '    code', '&#x20;   code'],
     ['code after a tab', '\tcode', '&#x9;code'],
     ['a rule with spaces in it', '-- -', '\\-- -'],
-    ['a heading after a few spaces', ' # Heading', ' \\# Heading'],
-    ['a list after a few spaces', '   1. item', '   1\\. item'],
+    ['a heading after a few spaces', ' # Heading', '&#x20;# Heading'],
+    ['a list after a few spaces', '   1. item', '&#x20;  1. item'],
     ['a table row', '--- | ---', '\\--- | ---'],
     ['a table row with colons', ':-- | --:', '\\:-- | --:'],
     ['a table row with only a column', '|-|', '\\|-|'],
@@ -39,17 +41,47 @@ describe('withLineStartsEscaped', () => {
     );
   });
 
-  it('reads code only at the start of a paragraph, as Markdown does', () => {
-    expect(withLineStartsEscaped('Note  \n    more')).toBe('Note  \n    more');
+  it.each([
+    ['a space', ' indented', '&#x20;indented'],
+    ['three spaces', '   three', '&#x20;  three'],
+    ['a tab', '\tindented', '&#x9;indented'],
+    ['a space and a tab', ' \tindented', '&#x20;\tindented'],
+  ])('keeps %s at the start of a line, which Markdown drops', (_what, line, written) => {
+    expect(withLineStartsEscaped(line)).toBe(written);
+  });
+
+  it('keeps the spaces at the start of every line after a hard break', () => {
+    expect(withLineStartsEscaped('Note  \n    more  \n\tand  \n more')).toBe(
+      'Note  \n&#x20;   more  \n&#x9;and  \n&#x20;more',
+    );
+  });
+
+  it('keeps a no-break space at the start of a table’s cell, which the editor’s reader trims there', () => {
+    expect(withLineStartsEscaped('\u00a0One', true)).toBe('&#xa0;One');
+    expect(withLineStartsEscaped('  One', true)).toBe('&#x20; One');
+    expect(withLineStartsEscaped('\u00a0# One')).toBe('\u00a0\\# One');
+  });
+
+  it('writes a no-break space that ends a paragraph as a reference, which a list’s end keeps', () => {
+    expect(withLineStartsEscaped('One\u00a0')).toBe('One&#xa0;');
+    expect(withLineStartsEscaped('One  \n\u00a0')).toBe('One  \n&#xa0;');
+    expect(withLineStartsEscaped('One\u00a0two')).toBe('One\u00a0two');
+  });
+
+  it('keeps a no-break space after an address at the end, which a reference would join', () => {
+    expect(withLineStartsEscaped('See www.adiutor.dev\u00a0')).toBe('See www.adiutor.dev\u00a0');
+    expect(withLineStartsEscaped('See www.adiutor.dev\u00a0\u00a0')).toBe(
+      'See www.adiutor.dev\u00a0&#xa0;',
+    );
   });
 
   it('keeps a start after a no-break space as text, which Tiptap reads in an ordered list as indentation', () => {
     expect(withLineStartsEscaped('a  \n\u00a0# x')).toBe('a  \n\u00a0\\# x');
   });
 
-  it('keeps a start after spaces or a tab on a later line as text, as a list item writes it', () => {
+  it('keeps a start after spaces or a tab on a later line as text, by the reference before it', () => {
     expect(withLineStartsEscaped('a  \n\t# x  \n  - y  \n    -- -')).toBe(
-      'a  \n\t\\# x  \n  \\- y  \n    \\-- -',
+      'a  \n&#x9;# x  \n&#x20; - y  \n&#x20;   -- -',
     );
   });
 
@@ -61,7 +93,7 @@ describe('withLineStartsEscaped', () => {
     ['a date', '2024.12.01 was a Tuesday'],
     ['a number too long for a list', '1234567890. is long'],
     ['a language', 'C# and F#'],
-    ['three spaces', '   three'],
+    ['a no-break space', '\u00a0three'],
   ])('leaves %s as it is', (_what, line) => {
     expect(withLineStartsEscaped(line)).toBe(line);
   });
@@ -79,6 +111,18 @@ describe('withLineStartsEscaped and the lines hard breaks leave empty', () => {
 
   it('keeps a line of a no-break space, which is a word', () => {
     expect(withLineStartsEscaped('One  \n\u00a0  \nTwo')).toBe('One  \n\u00a0  \nTwo');
+  });
+});
+
+describe('withoutSpaceAtTheEnd', () => {
+  it.each([
+    ['spaces and tabs', 'One \t ', 'One'],
+    ['nothing to take', 'One', 'One'],
+    ['only spaces', ' \t', ''],
+    ['a no-break space, which is a word', 'One\u00a0 ', 'One\u00a0'],
+    ['spaces inside, which stay', 'One  two ', 'One  two'],
+  ])('takes %s off the end', (_what, text, kept) => {
+    expect(withoutSpaceAtTheEnd(text)).toBe(kept);
   });
 });
 
@@ -136,6 +180,16 @@ describe('withLineEndsTrimmed', () => {
     ).toEqual([{ type: 'text', text: 'One' }]);
   });
 
+  it('keeps the spaces at the end of code, which show in its box', () => {
+    const content = [
+      { type: 'text', text: 'a  ', marks: [{ type: 'code' }] },
+      BREAK,
+      { type: 'text', text: 'b' },
+    ];
+
+    expect(withLineEndsTrimmed(content)).toEqual(content);
+  });
+
   it('keeps the spaces before words and a no-break space at the end', () => {
     const content = [
       BREAK,
@@ -145,6 +199,20 @@ describe('withLineEndsTrimmed', () => {
     ];
 
     expect(withLineEndsTrimmed(content)).toEqual(content);
+  });
+});
+
+describe('withHeadingWordsTrimmed', () => {
+  it.each([
+    ['spaces before its words', '##   Steps', '## Steps'],
+    ['spaces and tabs after its words', '## Steps \t ', '## Steps'],
+    ['both', '# \t Steps  ', '# Steps'],
+    ['spaces inside, which stay', '## Steps  to take', '## Steps  to take'],
+    ['no words', '##   ', '## '],
+    ['no-break spaces around its words', '## \u00a0Steps \u00a0', '## Steps'],
+    ['nothing to trim', '## Steps', '## Steps'],
+  ])('takes %s off', (_what, heading, written) => {
+    expect(withHeadingWordsTrimmed(heading)).toBe(written);
   });
 });
 

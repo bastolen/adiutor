@@ -9,10 +9,16 @@
  * row (written as plain cells), or no header cells at all (written with an
  * empty header row above it). So the editor makes the table that grid in
  * the step that brought it (`oneLineBlocks` in `editor-extensions.ts`).
+ * It's written as Tiptap writes a table, but with each cell's spaces as the
+ * editor shows them ({@link writtenTable}), and where one starts among a
+ * paragraph's lines is read as GFM reads it ({@link startsTable}).
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
 import type { Attrs, Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
+import type { JSONContent, MarkdownRendererHelpers } from '@tiptap/react';
+
+import { endsInAddress } from './editor-address-ends';
 
 /** The most columns one cell is taken to span, as a browser takes a `colspan`. */
 const MOST_COLUMNS_SPANNED = 1000;
@@ -159,4 +165,328 @@ export default function asMarkdownGrid(tr: Transaction, position: number) {
       }
     }
   }
+}
+
+/** The spaces Markdown counts as characters (a no-break space), which GFM trims off no cell. */
+const CHARACTER_SPACES = /[^\S\n\r \t]/g;
+
+/**
+ * Spaces with those Markdown counts as characters as references (`&#xa0;`).
+ *
+ * @param spaces - The spaces.
+ * @returns The same, those as references.
+ */
+const asReferences = (spaces: string) =>
+  spaces.replace(CHARACTER_SPACES, (space) => `&#x${space.charCodeAt(0).toString(16)};`);
+
+/**
+ * How the spaces a cell ends with are written after its words.
+ *
+ * @param spaces - The spaces.
+ * @param words - The cell's words before them.
+ * @returns The spaces as written.
+ */
+type CellEnd = (spaces: string, words: string) => string;
+
+/**
+ * The spaces a cell ends with as the editor writes them: as references
+ * ({@link asReferences}), but as they are after an address written out
+ * ({@link endsInAddress}), which a reference would join (the reader keeps
+ * them, {@link withCellEdgeSpacesAsReferences}).
+ *
+ * @param spaces - The spaces.
+ * @param words - The cell's words before them.
+ * @returns The spaces as written.
+ */
+const writtenCellEnd: CellEnd = (spaces, words) =>
+  endsInAddress(words) ? spaces : asReferences(spaces);
+
+/**
+ * A cell as written, with the spaces Markdown counts as characters among
+ * those it starts and ends with as references. Found from either end, so a
+ * long run of spaces costs its length.
+ *
+ * @param cell - The cell, between its pipes.
+ * @param end - How the spaces it ends with are written.
+ * @returns The same, those spaces as references.
+ */
+function withEdgeSpacesAsReferences(cell: string, end: CellEnd = writtenCellEnd): string {
+  let start = 0;
+  while (start < cell.length && /\s/.test(cell.charAt(start))) {
+    start += 1;
+  }
+  let wordsEnd = cell.length;
+  while (wordsEnd > start && /\s/.test(cell.charAt(wordsEnd - 1))) {
+    wordsEnd -= 1;
+  }
+  const words = cell.slice(start, wordsEnd);
+  return asReferences(cell.slice(0, start)) + words + end(cell.slice(wordsEnd), words);
+}
+
+/** A cell's alignment, as a table's delimiter row writes it. */
+type Alignment = 'left' | 'right' | 'center';
+
+/** A cell as written: its line of Markdown, whether it's a header cell, and its alignment. */
+interface WrittenCell {
+  /** The cell's words as Markdown, on one line, its `|` escaped. */
+  text: string;
+  /** Whether it's a header cell. */
+  header: boolean;
+  /** How it's aligned, if it is. */
+  align: Alignment | null;
+}
+
+/** The narrowest a column is written: a delimiter row needs three marks. */
+const NARROWEST_COLUMN = 3;
+
+/**
+ * A cell's alignment.
+ *
+ * @param attrs - The cell's attributes.
+ * @returns Its alignment, or nothing when it has none.
+ */
+function alignmentOf(attrs: JSONContent['attrs']): Alignment | null {
+  const align: unknown = attrs?.align;
+  return align === 'left' || align === 'right' || align === 'center' ? align : null;
+}
+
+/**
+ * A cell as written: its paragraph as the editor's paragraph writes it
+ * (the spaces at its start kept as references, the rest as typed), on one
+ * line, with each `|` that isn't escaped escaped, and the spaces Markdown
+ * counts as characters at its ends as references
+ * ({@link withEdgeSpacesAsReferences}), which marked would trim.
+ *
+ * @param cell - The cell, its words on one line (`withBlocksOnOneLine`).
+ * @param helpers - The Markdown writer's helpers.
+ * @returns The cell as written.
+ */
+function writtenCell(cell: JSONContent, helpers: MarkdownRendererHelpers): WrittenCell {
+  const line = withEdgeSpacesAsReferences(
+    helpers.renderChildren(cell.content ?? []).replace(/\r?\n/g, ' '),
+  );
+  return {
+    text: line.replace(/\\.|\|/g, (found) => (found === '|' ? '\\|' : found)),
+    header: cell.type === 'tableHeader',
+    align: alignmentOf(cell.attrs),
+  };
+}
+
+/**
+ * A delimiter row's column: its marks, with colons for its alignment.
+ *
+ * @param width - How wide the column is written.
+ * @param align - How it's aligned.
+ * @returns The column's marks.
+ */
+function delimiter(width: number, align: Alignment | null): string {
+  const marks = '-'.repeat(width);
+  if (align === 'left') {
+    return `:${marks}`;
+  }
+  if (align === 'right') {
+    return `${marks}:`;
+  }
+  return align === 'center' ? `:${marks}:` : marks;
+}
+
+/**
+ * A table as Markdown, as Tiptap writes one (a blank line above it, columns
+ * padded to a width, a header row and the delimiter row under it, alignment
+ * from the first cell of each column that has one), except that a cell's
+ * spaces are written as the editor shows them: Tiptap made every run of
+ * spaces in a cell one space and trimmed its ends, no-break spaces too, with
+ * regular expressions that took seconds on a long run. The server keeps a
+ * cell's spaces (`kept-spaces.ts`), so readers see them.
+ *
+ * @param table - The table, its cells on one line and its grid as Markdown writes it.
+ * @param helpers - The Markdown writer's helpers.
+ * @returns The table as Markdown.
+ */
+export function writtenTable(table: JSONContent, helpers: MarkdownRendererHelpers): string {
+  const rows = (table.content ?? []).map((row) =>
+    (row.content ?? []).map((cell) => writtenCell(cell, helpers)),
+  );
+  const columns = Math.max(0, ...rows.map((row) => row.length));
+  if (columns === 0) {
+    return '';
+  }
+  const widths = Array.from({ length: columns }, (_, column) =>
+    Math.max(NARROWEST_COLUMN, ...rows.map((row) => row[column]?.text.length ?? 0)),
+  );
+  const alignments = Array.from(
+    { length: columns },
+    (_, column) =>
+      rows.map((row) => row[column]?.align ?? null).find((align) => align !== null) ?? null,
+  );
+  /**
+   * A row as written: its cells padded to their columns' widths.
+   *
+   * @param texts - The row's cells' words.
+   * @returns The row's line.
+   */
+  const line = (texts: readonly string[]) =>
+    `| ${widths.map((width, column) => (texts[column] ?? '').padEnd(width)).join(' | ')} |`;
+  const [first = []] = rows;
+  const hasHeader = first.some((cell) => cell.header);
+  const header = hasHeader ? first.map((cell) => cell.text) : [];
+  const body = hasHeader ? rows.slice(1) : rows;
+  return [
+    '',
+    line(header),
+    `| ${widths.map((width, column) => delimiter(width, alignments[column] ?? null)).join(' | ')} |`,
+    ...body.map((row) => line(row.map((cell) => cell.text))),
+    '',
+  ].join('\n');
+}
+
+/**
+ * A row's pieces between the pipes that end its cells: those not escaped
+ * by a backslash, counted as marked and GFM count them (`\\|` is a
+ * backslash and a pipe that ends a cell).
+ *
+ * @param row - The row, as written.
+ * @returns Its pieces, the pipes left out.
+ */
+function piecesBetweenPipes(row: string): string[] {
+  const pieces: string[] = [];
+  let start = 0;
+  let backslashes = 0;
+  for (let at = 0; at < row.length; at += 1) {
+    const character = row.charAt(at);
+    if (character === '|' && backslashes % 2 === 0) {
+      pieces.push(row.slice(start, at));
+      start = at + 1;
+    }
+    backslashes = character === '\\' ? backslashes + 1 : 0;
+  }
+  pieces.push(row.slice(start));
+  return pieces;
+}
+
+/**
+ * The references the reader writes for the spaces a cell ends with: a
+ * capital X and capital digits (`&#XA0;`), which tell them from any written
+ * in the table ({@link withCellEdgeSpacesAsReferences}).
+ *
+ * @param spaces - The spaces.
+ * @returns The same, those Markdown counts as characters as such references.
+ */
+const asReaderReferences = (spaces: string) =>
+  spaces.replace(
+    CHARACTER_SPACES,
+    (space) => `&#X${space.charCodeAt(0).toString(16).toUpperCase()};`,
+  );
+
+/** The reader's references a cell's words end with ({@link asReaderReferences}), spaces between them. */
+const READER_REFERENCES_END = /(?:&#X[\dA-F]+;[ \t]*)*&#X[\dA-F]+;$/;
+
+/** A table as the editor's reader hands it to marked ({@link withCellEdgeSpacesAsReferences}). */
+export interface TableAsRead {
+  /** The table's lines, the spaces at its cells' edges as references. */
+  table: string;
+  /**
+   * Where a cell's words end, before the references the reader wrote for
+   * the spaces after them, which are read apart from them.
+   *
+   * @param cell - The cell's text, as marked read it.
+   * @returns Where its words end.
+   */
+  wordsEnd: (cell: string) => number;
+}
+
+/**
+ * A table as written, with the spaces Markdown counts as characters (a
+ * no-break space) at the start and end of each cell as references, for
+ * marked's reader: it trims a cell as JavaScript trims, those spaces too,
+ * and reads a row of only them as none, where GFM, and the server, trim
+ * only spaces and tabs, so the editor dropped what readers see. A pipe that
+ * isn't escaped ends a cell, as GFM splits a row
+ * ({@link piecesBetweenPipes}). Those at a cell's end are to be read apart
+ * from its words: read with them, a backslash before them would escape the
+ * first `&`, and an address written out would run on into them, where the
+ * server reads the space after the backslash or the address. They're told
+ * apart by their form ({@link asReaderReferences}), when the table holds no
+ * reference of that form already; else every one is read with the words.
+ *
+ * @param table - The table's lines, as written.
+ * @returns The table as read, and where a cell's words end.
+ */
+export function withCellEdgeSpacesAsReferences(table: string): TableAsRead {
+  const apart = !table.includes('&#X');
+  /**
+   * The spaces a cell ends with as references, of the form that tells them apart.
+   *
+   * @param spaces - The spaces.
+   * @returns The references.
+   */
+  const end: CellEnd = (spaces) => (apart ? asReaderReferences(spaces) : asReferences(spaces));
+  return {
+    table: table
+      .split('\n')
+      .map((row) =>
+        piecesBetweenPipes(row)
+          .map((cell) => withEdgeSpacesAsReferences(cell, end))
+          .join('|'),
+      )
+      .join('\n'),
+    /**
+     * Where a cell's words end, before the references added after them.
+     *
+     * @param cell - The cell as read.
+     * @returns The place.
+     */
+    wordsEnd: (cell) =>
+      apart ? (READER_REFERENCES_END.exec(cell)?.index ?? cell.length) : cell.length,
+  };
+}
+
+/**
+ * A row's cells as GFM splits them: at each pipe that isn't escaped
+ * ({@link piecesBetweenPipes}: `\\|` is a backslash and a cell's end),
+ * without the pipes at the row's ends (a pipe in code splits it too).
+ *
+ * @param row - The row, as written.
+ * @returns Its cells.
+ */
+function cellsOf(row: string): string[] {
+  const pieces = piecesBetweenPipes(row);
+  /**
+   * Whether a piece is only what's outside the row's first or last pipe.
+   *
+   * @param piece - The piece.
+   * @returns Whether it's blank.
+   */
+  const isEdge = (piece: string | undefined) => piece !== undefined && /^[ \t]*$/.test(piece);
+  const from = pieces.length > 1 && isEdge(pieces[0]) ? 1 : 0;
+  const to = pieces.length - from > 1 && isEdge(pieces.at(-1)) ? pieces.length - 1 : pieces.length;
+  return pieces.slice(from, to);
+}
+
+/** A cell of a table's delimiter row: dashes, with a colon at either end for its alignment. */
+const DELIMITER_CELL = /^[ \t]*:?-+:?[ \t]*$/;
+
+/**
+ * Whether a table starts among a paragraph's lines: a line that's a table's
+ * delimiter row (cells of dashes, at least one pipe, not indented as code)
+ * under a line with as many cells, which GFM reads as the table's header,
+ * breaking into the paragraph. A line shaped like a delimiter row under a
+ * line with other cells is words (`a | b⏎| - |`), which an underline under
+ * them makes a heading.
+ *
+ * @param lines - The paragraph's lines, as written.
+ * @returns Whether a table starts among them.
+ */
+export function startsTable(lines: string): boolean {
+  const rows = lines.split('\n');
+  return rows.some((row, index) => {
+    const header = rows[index - 1];
+    if (header === undefined || !row.includes('|') || /^(?: {4}| {0,3}\t)/.test(row)) {
+      return false;
+    }
+    const cells = cellsOf(row);
+    return (
+      cells.every((cell) => DELIMITER_CELL.test(cell)) && cellsOf(header).length === cells.length
+    );
+  });
 }

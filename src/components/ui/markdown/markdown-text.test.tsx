@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import BLANK_LINE_CASES from '../../../../tests/ui/blank-lines';
 import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
 import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
@@ -67,6 +68,23 @@ describe('MarkdownText: formatting', () => {
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[0]?.querySelectorAll('br')).toHaveLength(1);
     expect(paragraphs[0]).toHaveAttribute('dir', 'auto');
+  });
+
+  it('shows every space as written, across bold and after a tab, with code keeping its own', () => {
+    const container = show('&#x20; One  **two**\ttwo `a  b`');
+
+    // No-break spaces where a browser would collapse a space: at the line's start and in a run.
+    expect(container.querySelector('p')?.textContent).toBe(
+      '\u00a0\u00a0One \u00a0two \u00a0two a  b',
+    );
+    // Code keeps its spaces through its look, so copying it gives them as written.
+    expect(container.querySelector('code')).toHaveClass('whitespace-break-spaces');
+  });
+
+  it('shows code of only spaces after a line break as written, not as an empty box', () => {
+    const container = show('One\n`  ` two');
+
+    expect(container.querySelector('code')?.textContent).toBe('  ');
   });
 
   it('formats emphasis, lists, quotes and code', () => {
@@ -296,7 +314,8 @@ describe('MarkdownText: links', () => {
         const container = show(text);
 
         expect(container.querySelector('h1, h2, h3, h4, h5, h6, hr, pre, ol')).toBeNull();
-        expect(container.textContent).toContain(shown);
+        // The spaces a line starts with are no-break spaces, which a browser shows.
+        expect(container.textContent?.replace(/\u00a0/g, ' ')).toContain(shown);
       });
     },
   );
@@ -354,6 +373,22 @@ describe('MarkdownText: links', () => {
       expect(shownShape(show(written))).toBe(shown);
     },
   );
+
+  it.each(BLANK_LINE_CASES)(
+    'shows %s as the editor shows it, as stored and once the editor wrote it',
+    (_what, markdown, written, shown) => {
+      expect(shownShape(show(markdown))).toBe(shown);
+      expect(shownShape(show(written))).toBe(shown);
+    },
+  );
+
+  it('shows each blank line the editor writes with a no-break space', () => {
+    const container = show('One\n\n&nbsp;  \n&nbsp;\n\nTwo');
+    const blank = container.querySelectorAll('p')[1];
+
+    expect(blank?.textContent).toBe('\u00a0\n\u00a0');
+    expect(blank?.querySelectorAll('br')).toHaveLength(1);
+  });
 
   it.each(PASTED_TABLE_CASES)(
     'shows a table pasted with %s in the editor’s grid, once the editor wrote it',

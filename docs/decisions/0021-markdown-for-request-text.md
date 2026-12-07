@@ -22,7 +22,9 @@ How it works is in [Requests](../requests.md#text). The choices behind it:
 - **Markdown means CommonMark with GitHub Flavored Markdown's additions,** and a line break stays a
   line break.
 - **Rendered on the server from a tree, never from HTML,** with the unified libraries, into React
-  elements of our own components. None of them reaches the browser.
+  elements of our own components. None of them reaches the browser. The tree's own steps change
+  only text, never add an element: spaces a browser would collapse become no-break spaces, so
+  readers see every space as it was written (`kept-spaces.ts`).
 - **What the writer typed is shown, never run.** HTML in a text shows as the text it is, only
   `http` and `https` addresses become links, and an image is a link to it and is never loaded. An
   allow-list of elements and attributes runs before the highlighter, whose markup is the only

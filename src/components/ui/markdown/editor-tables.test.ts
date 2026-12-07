@@ -1,13 +1,19 @@
 /**
- * @file Tests for keeping a table in the editor as the grid Markdown writes.
+ * @file Tests for keeping a table in the editor as the grid Markdown writes,
+ * writing it, reading the no-break spaces at its cells' ends, and finding
+ * where one starts among a paragraph's lines.
  */
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
-import { Editor, type JSONContent } from '@tiptap/react';
+import { Editor, type JSONContent, type MarkdownRendererHelpers } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { editorExtensions } from './editor-extensions';
-import asMarkdownGrid from './editor-tables';
+import asMarkdownGrid, {
+  startsTable,
+  withCellEdgeSpacesAsReferences,
+  writtenTable,
+} from './editor-tables';
 
 /** The editors made by a test, to take down after it. */
 const editors: Editor[] = [];
@@ -201,5 +207,135 @@ describe('asMarkdownGrid', () => {
 
     expect(after.doc.resolve(after.cursor).parent.textContent).toBe('Kim');
     expect(after.doc.resolve(after.cursor).parentOffset).toBe(2);
+  });
+});
+
+describe('writtenTable', () => {
+  /**
+   * Writer helpers that write a cell's paragraph as its words.
+   *
+   * @returns The helpers.
+   */
+  const helpers = (): MarkdownRendererHelpers => ({
+    /**
+     * Writes nodes as their words.
+     *
+     * @param nodes - The nodes.
+     * @returns Their words.
+     */
+    renderChildren: (nodes) =>
+      (Array.isArray(nodes) ? nodes : [nodes])
+        .flatMap((node) => node.content ?? [])
+        .map((node) => node.text ?? '')
+        .join(''),
+    /**
+     * Indents a line.
+     *
+     * @param text - The line.
+     * @returns It.
+     */
+    indent: (text) => text,
+    /**
+     * Puts a block's prefix before it.
+     *
+     * @param prefix - The prefix.
+     * @param text - The block.
+     * @returns Both.
+     */
+    wrapInBlock: (prefix, text) => prefix + text,
+  });
+
+  it('writes a table as Tiptap does, its cells’ runs of spaces and `|` kept', () => {
+    const table: JSONContent = {
+      type: 'table',
+      content: [
+        {
+          type: 'tableRow',
+          content: [cell('tableHeader', 'Name'), cell('tableHeader', 'Role', { align: 'right' })],
+        },
+        { type: 'tableRow', content: [cell('tableCell', 'Sam  Lee'), cell('tableCell', 'a | b')] },
+      ],
+    };
+
+    expect(writtenTable(table, helpers())).toBe(
+      '\n| Name     | Role   |\n| -------- | ------: |\n| Sam  Lee | a \\| b |\n',
+    );
+  });
+
+  it('writes an empty header row above a table without header cells, and nothing for no table', () => {
+    const table: JSONContent = {
+      type: 'table',
+      content: [{ type: 'tableRow', content: [cell('tableCell', 'One')] }],
+    };
+
+    expect(writtenTable(table, helpers())).toBe('\n|     |\n| --- |\n| One |\n');
+    expect(writtenTable({ type: 'table', content: [] }, helpers())).toBe('');
+  });
+});
+
+describe('startsTable', () => {
+  it.each([
+    ['a header and a delimiter row of one cell', 'a\n| - |'],
+    ['a header and a delimiter row of two', 'a | b\n|-|-|'],
+    ['a delimiter row without pipes at its ends', 'a | b\n:- | -:'],
+    ['a table under the paragraph’s first line', 'x\na\n| :- |'],
+    ['an escaped pipe in the header, which is no cell’s end', 'a \\| b\n| - |'],
+    ['an escaped backslash before a pipe, which ends a cell', 'a \\\\| b\n| - | - |'],
+    ['an escaped backslash before the header’s last pipe', '| a \\\\|\n| - |'],
+  ])('finds %s', (_what, lines) => {
+    expect(startsTable(lines)).toBe(true);
+  });
+
+  it.each([
+    ['a delimiter row under a header with other cells', 'a | b\n| - |'],
+    ['a pipe in code, which still ends a cell', '`a | b`\n| - |'],
+    ['a delimiter row on the first line', '| - |'],
+    ['cells without dashes', 'a\n|  |'],
+    ['dashes without a pipe', 'a\n---'],
+    ['a delimiter row indented as code', 'a\n    | - |'],
+  ])('finds none for %s', (_what, lines) => {
+    expect(startsTable(lines)).toBe(false);
+  });
+});
+
+describe('withCellEdgeSpacesAsReferences', () => {
+  it.each([
+    ['at a cell’s start and end', '| \u00a0a\u00a0 | b |', '| &#xa0;a&#XA0; | b |'],
+    ['of another kind', '| a\u3000 | \u2003b |', '| a&#X3000; | &#x2003;b |'],
+    ['among the spaces at a cell’s end', '| a \u00a0  |', '| a &#XA0;  |'],
+    ['in a cell of only them', '| a | \u00a0 |', '| a | &#xa0; |'],
+    ['in a row of only them, without pipes', '| a |\n| - |\n\u00a0', '| a |\n| - |\n&#xa0;'],
+    ['before an escaped pipe, which ends no cell', '| a\\|\u00a0 |', '| a\\|&#XA0; |'],
+  ])('writes the no-break spaces %s as references', (_what, table, read) => {
+    expect(withCellEdgeSpacesAsReferences(table).table).toBe(read);
+  });
+
+  it('leaves a no-break space inside a cell’s words, and a table without one, as they are', () => {
+    expect(withCellEdgeSpacesAsReferences('| a\u00a0b | `\u00a0` |').table).toBe(
+      '| a\u00a0b | `\u00a0` |',
+    );
+    expect(withCellEdgeSpacesAsReferences('| a |\n| - |').table).toBe('| a |\n| - |');
+  });
+
+  it('tells where a cell’s words end, before the references for the spaces after them', () => {
+    const { wordsEnd } = withCellEdgeSpacesAsReferences('| www.adiutor.dev\u00a0 \u00a0 |');
+
+    expect(wordsEnd('www.adiutor.dev&#XA0; &#XA0;')).toBe(15);
+    expect(wordsEnd('&#xa0;a')).toBe(7);
+  });
+
+  it('reads every reference with the words when the table holds one of the reader’s form', () => {
+    const read = withCellEdgeSpacesAsReferences('| a\u00a0 | &#XA0; |');
+
+    expect(read.table).toBe('| a&#xa0; | &#XA0; |');
+    expect(read.wordsEnd('a&#xa0;')).toBe(7);
+  });
+
+  it('reads a cell with a long run of spaces in its words in time with its length', () => {
+    const row = `| a${' '.repeat(40_000)}b |`;
+    const started = performance.now();
+
+    expect(withCellEdgeSpacesAsReferences(row).table).toBe(row);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });

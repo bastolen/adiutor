@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 
 import { autolinksAfter } from '@/lib/requests';
 
-import { bracketDepth, serverAddress, withAddressMarksHidden } from './editor-address-ends';
+import {
+  bracketDepth,
+  endsInAddress,
+  serverAddress,
+  withAddressMarksHidden,
+} from './editor-address-ends';
 
 /**
  * The address the server finds at the start of a text.
@@ -78,5 +83,31 @@ describe('bracketDepth', () => {
     expect(bracketDepth('[[a] b')).toBe(1);
     expect(bracketDepth('a] [b')).toBe(1);
     expect(bracketDepth('] c', 1)).toBe(0);
+  });
+});
+
+describe('endsInAddress', () => {
+  it.each([
+    ['a www.', 'See www.adiutor.dev'],
+    ['an https address', 'See https://adiutor.dev/a'],
+    ['an address in bold', 'See **www.adiutor.dev**'],
+    ['an address after other characters of its word', '(www.adiutor.dev)'],
+    ['an address that ends in an escaped bracket', 'www.adiutor.dev\\](a)'],
+  ])('knows words that end in %s', (_what, words) => {
+    expect(endsInAddress(words)).toBe(true);
+  });
+
+  it.each([
+    ['another word', 'www.adiutor.dev now'],
+    ['a space', 'www.adiutor.dev '],
+    ['a link written with its address', '[www.adiutor.dev](http://www.adiutor.dev)'],
+    ['such a link in bold', '**[www.adiutor.dev](http://www.adiutor.dev)**'],
+  ])('knows words that end in %s as none', (_what, words) => {
+    expect(endsInAddress(words)).toBe(false);
+  });
+
+  it('looks only at the words before a place in them', () => {
+    expect(endsInAddress('www.adiutor.dev\tx', 15)).toBe(true);
+    expect(endsInAddress('a www.adiutor.dev', 1)).toBe(false);
   });
 });

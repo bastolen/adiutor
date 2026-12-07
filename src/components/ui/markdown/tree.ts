@@ -1,11 +1,11 @@
 /**
  * @file Turns a Markdown text into the tree a page renders: parsed as
  * CommonMark with GitHub Flavored Markdown's additions, every line break
- * kept, HTML left as text, and only allowed elements let through. A text
- * that would cost too much to render gets no tree, and is shown as the plain
- * text it is. Also the helpers both renderers of the tree read it with, the
- * page's (`elements.tsx`) and the email's (`EmailMarkdown`), so they read a
- * text the same way.
+ * and every space kept (`keptSpaces`), HTML left as text, and only allowed
+ * elements let through. A text that would cost too much to render gets no
+ * tree, and is shown as the plain text it is. Also the helpers both
+ * renderers of the tree read it with, the page's (`elements.tsx`) and the
+ * email's (`EmailMarkdown`), so they read a text the same way.
  */
 import type { Element, ElementContent, Root } from 'hast';
 import type { Nodes } from 'mdast';
@@ -20,6 +20,7 @@ import { type Processor, unified } from 'unified';
 
 import { storedMentionId } from '@/lib/requests';
 
+import keptSpaces from './kept-spaces';
 import { CODE_LANGUAGES } from './languages';
 import SANITIZE_SCHEMA from './sanitize';
 
@@ -231,9 +232,9 @@ export interface MarkdownTreeOptions {
 }
 
 /**
- * Parses a Markdown text into the tree to render. The allow-list runs
- * before the highlighter, so the highlighter's markup is the only markup
- * added after it.
+ * Parses a Markdown text into the tree to render, its spaces kept as
+ * written ({@link keptSpaces}). The allow-list runs before the highlighter,
+ * so the highlighter's markup is the only markup added after it.
  *
  * The footnotes' label is written as an `h1`; where it's rendered, headings
  * are lowered to fit the page like every heading in the text.
@@ -249,6 +250,7 @@ export default function markdownTree(text: string, options: MarkdownTreeOptions)
   }
   const processor = markdownReader()
     .use(remarkBreaks)
+    .use(keptSpaces, text)
     .use(remarkRehype, {
       clobberPrefix: `${options.id}-`,
       footnoteLabel: options.footnoteLabel,

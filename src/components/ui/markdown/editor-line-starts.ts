@@ -2,17 +2,21 @@
  * @file The start of each line of a paragraph as the editor writes it, so
  * that text stays text: a line that starts the way Markdown starts a block
  * (`# Heading`, `- item`, `1. item`, `-- -`, `===` or a table's `--- | ---`
- * under a line, four spaces) gets a backslash or a reference before it, and
- * nothing else in the text changes. Tiptap escapes only ``\ ` * _ [ ] ~``,
- * so `\# Heading` read from a text, or a `# ` left after undoing a heading,
- * became a heading once it was saved. A line left empty by a line break
- * (two in a row, or one at the paragraph's start) is written as a backslash,
- * Markdown's other line break, since an empty line would end the paragraph.
- * A heading's end is kept as text too: a `#` at its end after a space would
- * be read as its closing mark, and dropped.
+ * under a line) gets a backslash before it, and nothing else in the text
+ * changes. Tiptap escapes only ``\ ` * _ [ ] ~``, so `\# Heading` read from
+ * a text, or a `# ` left after undoing a heading, became a heading once it
+ * was saved. A line that starts with spaces or a tab keeps them: Markdown
+ * drops them (or reads four as code), so the first is written as a
+ * reference. A line left empty by a line break (two in a row, or one at the
+ * paragraph's start) is written as a backslash, Markdown's other line break,
+ * since an empty line would end the paragraph. A heading's end is kept as
+ * text too: a `#` at its end after a space would be read as its closing
+ * mark, and dropped.
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
 import type { JSONContent } from '@tiptap/react';
+
+import { endsInAddress } from './editor-address-ends';
 
 /** An ATX heading's start: one to six `#`, then a space, a tab or the end of the line. */
 const HEADING_START = /^#{1,6}(?=[ \t]|$)/;
@@ -35,32 +39,32 @@ const TABLE_DELIMITER = /^(?=[^|]*\|)(?=[^-]*-)[|:-][|:\- \t]*$/;
 /** A line of nothing but spaces and tabs: to Markdown, a blank line, which ends a paragraph. */
 const BLANK_LINE = /^[ \t]*$/;
 
-/** Spaces and tabs at the end of a text, which the server never shows before a line break. */
-const TRAILING_SPACE = /[ \t]+$/;
-
-/** Four spaces or a tab at the start of a paragraph: code, to Markdown. */
-const CODE_INDENT = /^(?: {4}|[ ]{0,3}\t)/;
-
 /**
- * The spaces and tabs a line starts with, which Markdown allows before a
- * block's start, and no-break spaces, which Tiptap's own reader of an ordered
- * list takes for indentation too.
+ * A no-break space a line starts with, and the spaces and tabs after it:
+ * Tiptap's own reader of an ordered list took a no-break space for
+ * indentation, so a block's start after it is kept as text too.
  */
-const INDENT = /^[ \t\u00a0]*/;
+const INDENT = /^(?:\u00a0[ \t\u00a0]*)?/;
 
 /**
- * One line with its start kept from being read as a block. A start counts
- * after any spaces and tabs (a list item's later lines carry their own), so
- * the backslash goes after them.
+ * One line with its start kept from being read as a block. A line that
+ * starts with a space or a tab gets a reference for it: Markdown drops the
+ * spaces and tabs at a line's start (four at a paragraph's start are code),
+ * where a reference is a character of the line's words, so the spaces after
+ * it stay too, and nothing after it can start a block. In a table's cell a
+ * no-break space does too: the editor's reader trims a cell as JavaScript
+ * trims. Otherwise a start counts after any no-break spaces, so the
+ * backslash goes after them.
  *
  * @param line - The line as Tiptap wrote it.
- * @param first - Whether it's the paragraph's first line (only there can it be code).
+ * @param inCell - Whether it's a table's cell.
  * @returns The line, with a backslash or a reference before a start Markdown would read.
  */
-function lineAsText(line: string, first: boolean): string {
-  if (first && CODE_INDENT.test(line)) {
+function lineAsText(line: string, inCell: boolean): string {
+  const first = line.charAt(0);
+  if (first === ' ' || first === '\t' || (inCell && first === '\u00a0')) {
     // A reference keeps the space, where a backslash before it would show.
-    return `&#x${line.charCodeAt(0).toString(16)};${line.slice(1)}`;
+    return `&#x${first.charCodeAt(0).toString(16)};${line.slice(1)}`;
   }
   const indent = INDENT.exec(line)?.[0] ?? '';
   const rest = line.slice(indent.length);
@@ -79,26 +83,87 @@ function lineAsText(line: string, first: boolean): string {
  * A paragraph as Markdown with every line's start kept as text: its first
  * line and each line after a hard break (`  \n`). A start is escaped only
  * where Markdown would read it as a block (a heading, a list, a heading's
- * underline, a rule, a table's delimiter row, code), so `#tag`, `5-3` or
- * `C#` stay as they are. A line that a hard break leaves empty is written as
- * a backslash, which is a hard break of its own (`a  \n\\\nb`), so the
- * paragraph doesn't end there. One pass over the lines, so a long paragraph
- * costs no more than its length.
+ * underline, a rule, a table's delimiter row), so `#tag`, `5-3` or `C#` stay
+ * as they are, and the spaces or tabs a line starts with are kept, as the
+ * editor shows them (`&#x20; indented`). A line that a hard break leaves
+ * empty is written as a backslash, which is a hard break of its own
+ * (`a  \n\\\nb`), so the paragraph doesn't end there. One pass over the
+ * lines, so a long paragraph costs no more than its length.
+ *
+ * A no-break space that ends the paragraph is written as a reference: the
+ * editor's reader trims the end of a list as JavaScript trims, so a list's
+ * last item lost it, and read it again as a paragraph of its own. Not right
+ * after an address written out ({@link endsInAddress}), which a reference
+ * would join.
  *
  * @param markdown - The paragraph as Tiptap wrote it, without hard breaks at its end.
+ * @param inCell - Whether it's a table's cell, whose start keeps a no-break space too.
  * @returns The paragraph, its line starts kept as text.
  */
-export function withLineStartsEscaped(markdown: string): string {
+export function withLineStartsEscaped(markdown: string, inCell = false): string {
   const lines = markdown.split('\n');
-  return lines
+  const written = lines
     .map((line, index) =>
-      index < lines.length - 1 && BLANK_LINE.test(line) ? '\\' : lineAsText(line, index === 0),
+      index < lines.length - 1 && BLANK_LINE.test(line) ? '\\' : lineAsText(line, inCell),
     )
     .join('\n');
+  return written.endsWith('\u00a0') && !endsInAddress(written, written.length - 1)
+    ? `${written.slice(0, -1)}&#xa0;`
+    : written;
+}
+
+/**
+ * A text without the spaces and tabs at its end, which the server never
+ * shows before a line break. Read from the end, so a long run of spaces
+ * inside the text costs no more than its length (a regular expression
+ * anchored at the end tries again from every space in the run).
+ *
+ * @param text - The text.
+ * @returns The text without them.
+ */
+export function withoutSpaceAtTheEnd(text: string): string {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t')) {
+    end -= 1;
+  }
+  return text.slice(0, end);
 }
 
 /** A heading's opening as Tiptap writes it: one to six `#` and a space. */
 const HEADING_OPENING = /^#{1,6} /;
+
+/**
+ * Whether a character is a space the editor's reader trims off a heading's
+ * words: a space, a tab or a no-break space (marked trims as JavaScript does).
+ *
+ * @param character - The character.
+ * @returns Whether it is.
+ */
+const isHeadingSpace = (character: string | undefined) =>
+  character === ' ' || character === '\t' || character === '\u00a0';
+
+/**
+ * A heading as Markdown without the spaces around its words: spaces and
+ * tabs, which the server never shows, and no-break spaces, which the
+ * editor's reader trims. Written, they were dropped once the text was read
+ * again, so the next save wrote the heading otherwise. Read from each end,
+ * so a long run of spaces costs no more than its length.
+ *
+ * @param heading - The heading as Tiptap wrote it, its opening and its words.
+ * @returns The heading, its words trimmed.
+ */
+export function withHeadingWordsTrimmed(heading: string): string {
+  const opening = HEADING_OPENING.exec(heading)?.[0] ?? '';
+  let start = opening.length;
+  let end = heading.length;
+  while (start < end && isHeadingSpace(heading[start])) {
+    start += 1;
+  }
+  while (end > start && isHeadingSpace(heading[end - 1])) {
+    end -= 1;
+  }
+  return opening + heading.slice(start, end);
+}
 
 /**
  * A heading's closing mark, as CommonMark reads it: a run of `#` at the end
@@ -128,7 +193,7 @@ export function withHeadingEndAsText(heading: string): string {
  * across texts with formatting of their own (in bold, Tiptap would write
  * `**three **`, which the server shows as text), and hard breaks and spaces
  * at the paragraph's end (the backslash of an empty line there would show
- * as a backslash).
+ * as a backslash). Spaces in code show in its box, so they stay.
  *
  * @param content - The paragraph's words, mentions, images and hard breaks, as the editor's JSON.
  * @returns The same, without spaces at a line's end or a hard break at the end.
@@ -138,8 +203,9 @@ export function withLineEndsTrimmed(content: readonly JSONContent[]): JSONConten
   /** Takes the spaces off the end of the line written so far, from as many texts as hold them. */
   const trimLineEnd = () => {
     let last = written.at(-1);
-    while (last?.type === 'text') {
-      const text = (last.text ?? '').replace(TRAILING_SPACE, '');
+    // Code shows its spaces in its box, so they stay.
+    while (last?.type === 'text' && !(last.marks ?? []).some((mark) => mark.type === 'code')) {
+      const text = withoutSpaceAtTheEnd(last.text ?? '');
       if (text !== '') {
         written[written.length - 1] = { ...last, text };
         return;
