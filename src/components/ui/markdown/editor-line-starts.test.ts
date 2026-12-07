@@ -1,13 +1,17 @@
 /**
  * @file Tests for writing a paragraph's lines so they stay text and one
  * paragraph: their starts (the spaces they start with kept), the lines hard
- * breaks leave empty, and their ends; and a heading's end.
+ * breaks leave empty, and their ends; the later lines of a paragraph in an
+ * item nested deep, without the item's indentation; and a heading's end.
  */
 import { describe, expect, it } from 'vitest';
 
 import {
+  LAZY_LINE_END,
   withHeadingEndAsText,
   withHeadingWordsTrimmed,
+  withLaterLinesLazy,
+  withLazyLineEnds,
   withLineEndsTrimmed,
   withLineStartsEscaped,
   withoutSpaceAtTheEnd,
@@ -208,12 +212,34 @@ describe('withHeadingWordsTrimmed', () => {
     ['spaces and tabs after its words', '## Steps \t ', '## Steps'],
     ['both', '# \t Steps  ', '# Steps'],
     ['spaces inside, which stay', '## Steps  to take', '## Steps  to take'],
-    ['no words', '##   ', '## '],
+    ['no words', '##   ', '##'],
     ['no-break spaces around its words', '## \u00a0Steps \u00a0', '## Steps'],
     ['nothing to trim', '## Steps', '## Steps'],
   ])('takes %s off', (_what, heading, written) => {
     expect(withHeadingWordsTrimmed(heading)).toBe(written);
   });
+});
+
+describe('withLaterLinesLazy', () => {
+  it('marks the later lines of an item’s paragraph, so they go without its indentation', () => {
+    const lines = withLaterLinesLazy('Call  \nback  \n\\# now');
+
+    expect(lines).toBe(`Call  ${LAZY_LINE_END}back  ${LAZY_LINE_END}\\# now`);
+    expect(withLazyLineEnds(lines)).toBe('Call  \nback  \n\\# now');
+  });
+
+  it.each([
+    ['a space', 'Call  \n back'],
+    ['a quotation’s mark', 'Call  \n> back'],
+    ['a number sign', 'Call  \n#back'],
+    ['a tag', 'Call  \n<b>'],
+    ['a table’s mark in it', 'Call  \n\\| - |'],
+  ])(
+    'keeps the indentation of a later line with %s, which its item’s end depends on',
+    (_what, text) => {
+      expect(withLaterLinesLazy(text)).toBe(text);
+    },
+  );
 });
 
 describe('withHeadingEndAsText', () => {
@@ -236,6 +262,7 @@ describe('withHeadingEndAsText', () => {
     ['a # after a no-break space', '## Step\u00a0#'],
     ['a # before more words', '## # Step'],
     ['no words', '## '],
+    ['its marks alone', '##'],
     ['nothing', ''],
   ])('leaves a heading with %s as it is', (_what, heading) => {
     expect(withHeadingEndAsText(heading)).toBe(heading);

@@ -1,34 +1,37 @@
 /**
  * @file Tests for writing lists so the server doesn't read two as one,
- * items without words so they stay items, what marked trims off a list's
- * last item put back where the server keeps it, and an item's tabs read as
- * written.
+ * items without words so they stay items, and words right under the block
+ * before them, so the list stays tight.
  */
 import type { JSONContent } from '@tiptap/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   isListApart,
-  itemTextAsWritten,
-  putBackTrimmed,
-  type ReadBlock,
+  JOINED,
+  listAtTheStart,
   startsAtOtherNumber,
-  trimmedOffAList,
-  withBoxListsJoined,
   withItemsFirstLine,
   withListsApart,
   withNoWordsRead,
   withOtherMarker,
   withTasksFirstLine,
+  withWordsRightUnder,
+  WORDS_RIGHT_UNDER,
 } from './editor-lists';
 
 /**
  * A list of one item.
  *
  * @param type - The kind of list.
+ * @param joined - Whether it was read as another run of the list before it.
  * @returns The list, as the editor's JSON.
  */
-const list = (type: string) => ({ type, content: [{ type: 'listItem' }] });
+const list = (type: string, joined = false) => ({
+  type,
+  ...(joined ? { attrs: { [JOINED]: true } } : {}),
+  content: [{ type: 'listItem' }],
+});
 
 describe('withListsApart', () => {
   it('marks every other list in a run of lists of the same kind', () => {
@@ -40,17 +43,60 @@ describe('withListsApart', () => {
     expect(marked.content?.map((block) => isListApart(block.attrs))).toEqual([false, true, false]);
   });
 
-  it('leaves lists of things to do as they are, which the editor reads apart by itself', () => {
+  it('joins a run read from the list before it, and writes the other kind of list apart', () => {
     const marked = withListsApart({
       type: 'doc',
-      content: [list('bulletList'), list('taskList'), list('taskList'), list('bulletList')],
+      content: [
+        list('bulletList'),
+        list('taskList', true),
+        list('taskList'),
+        list('bulletList'),
+        list('taskList'),
+        list('bulletList', true),
+      ],
     });
 
-    expect(marked.content?.map((block) => isListApart(block.attrs))).toEqual([
-      false,
-      false,
-      false,
-      false,
+    // The first two are one list, and so are the last two, with the other marker; the rest alternate.
+    expect(marked.content?.map((block) => [block.type, isListApart(block.attrs)])).toEqual([
+      ['bulletList', false],
+      ['taskList', true],
+      ['bulletList', false],
+      ['bulletList', true],
+    ]);
+    expect(marked.content?.map((block) => block.content?.length)).toEqual([2, 1, 1, 2]);
+  });
+
+  it('joins many runs of one list in time with their number', () => {
+    const runs = Array.from({ length: 100_000 }, (_, at) =>
+      list(at % 2 === 0 ? 'bulletList' : 'taskList', at > 0),
+    );
+    const started = performance.now();
+
+    const marked = withListsApart({ type: 'doc', content: runs });
+
+    // With the items so far copied for every run, it took many times as long.
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(marked.content?.map((block) => block.content?.length)).toEqual([100_000]);
+  });
+
+  it('joins no run to a list it no longer follows', () => {
+    const marked = withListsApart({
+      type: 'doc',
+      content: [
+        list('bulletList'),
+        { type: 'paragraph', content: [{ type: 'text', text: 'Call back' }] },
+        list('taskList', true),
+        list('orderedList'),
+        list('bulletList', true),
+      ],
+    });
+
+    expect(marked.content?.map((block) => [block.type, isListApart(block.attrs)])).toEqual([
+      ['bulletList', false],
+      ['paragraph', false],
+      ['taskList', false],
+      ['orderedList', false],
+      ['bulletList', false],
     ]);
   });
 
@@ -129,7 +175,6 @@ const item = (...blocks: JSONContent[]): JSONContent => ({
 describe('withItemsFirstLine', () => {
   it.each([
     ['a paragraph', { type: 'paragraph' }, '- \n\n  b', '- &nbsp;\n\n  b'],
-    ['a heading', { type: 'heading', attrs: { level: 2 } }, '- \n  ## b', '- &nbsp;\n  ## b'],
     ['a table', { type: 'table' }, '- \n  \n  | b |', '- &nbsp;\n  \n  | b |'],
     [
       'a numbered list from 99',
@@ -158,6 +203,8 @@ describe('withItemsFirstLine', () => {
     ['a quote', { type: 'blockquote' }, '- \n  > b', '-\n  > b'],
     ['code', { type: 'codeBlock' }, '- \n  ```\n  b\n  ```', '-\n  ```\n  b\n  ```'],
     ['a rule', { type: 'horizontalRule' }, '- \n  ***', '-\n  ***'],
+    // A no-break space would show readers an empty line above the heading.
+    ['a heading', { type: 'heading', attrs: { level: 2 } }, '- \n  ## b', '-\n  ## b'],
   ])('writes the marker alone before %s', (_what, block, written, kept) => {
     expect(withItemsFirstLine(written, item(block), false)).toBe(kept);
   });
@@ -169,6 +216,13 @@ describe('withItemsFirstLine', () => {
 
   it('writes a no-break space for a nested item, which a marker alone can’t start', () => {
     expect(withItemsFirstLine('- ', item(), true)).toBe('- &nbsp;');
+  });
+
+  it('writes the marker alone for a nested item before a block that stays, in place of Tiptap’s no-break space', () => {
+    // Its list is written after a blank line, where a marker alone starts it.
+    expect(withItemsFirstLine('- &nbsp;\n  > b', item({ type: 'blockquote' }), true)).toBe(
+      '-\n  > b',
+    );
   });
 
   it('leaves a first line with words, or a reference, as it is', () => {
@@ -193,12 +247,74 @@ describe('withTasksFirstLine', () => {
   });
 });
 
+describe('withWordsRightUnder', () => {
+  /** A paragraph with words, as the editor's JSON. */
+  const words = { type: 'paragraph', content: [{ type: 'text', text: 'back' }] };
+
+  /**
+   * The names of an item's blocks to be written, the words the last.
+   *
+   * @param before - The block before the words.
+   * @returns The names.
+   */
+  const namesOf = (before: JSONContent) =>
+    withWordsRightUnder({ type: 'listItem', content: [words, before, words] }).content?.map(
+      ({ type }) => type,
+    );
+
+  it.each([
+    ['a rule', { type: 'horizontalRule' }],
+    ['a heading', { type: 'heading', content: words.content }],
+    ['code', { type: 'codeBlock' }],
+    [
+      'a quotation that ends in a heading',
+      { type: 'blockquote', content: [words, { type: 'heading', content: words.content }] },
+    ],
+    [
+      'a list whose last item ends in code',
+      {
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [words, { type: 'codeBlock' }] }],
+      },
+    ],
+  ])('has words written right under %s', (_what, before) => {
+    expect(namesOf(before)).toEqual(['paragraph', before.type, WORDS_RIGHT_UNDER]);
+  });
+
+  it.each([
+    ['other words', words],
+    ['a quotation that ends in words', { type: 'blockquote', content: [words] }],
+    ['a list', { type: 'bulletList', content: [{ type: 'listItem', content: [words] }] }],
+    ['a table', { type: 'table' }],
+  ])('keeps the blank line between %s and words', (_what, before) => {
+    expect(namesOf(before)).toEqual(['paragraph', before.type, 'paragraph']);
+  });
+});
+
 describe('startsAtOtherNumber', () => {
   it('tells a numbered list from another number than 1', () => {
     expect(startsAtOtherNumber({ type: 'orderedList', attrs: { start: 99 } })).toBe(true);
     expect(startsAtOtherNumber({ type: 'orderedList', attrs: { start: 0 } })).toBe(true);
     expect(startsAtOtherNumber({ type: 'orderedList', attrs: { start: 1 } })).toBe(false);
     expect(startsAtOtherNumber({ type: 'bulletList', attrs: { start: 99 } })).toBe(false);
+  });
+});
+
+describe('listAtTheStart', () => {
+  it('finds the list a block starts with, through the quotations it starts with', () => {
+    const numbered = { type: 'orderedList', attrs: { start: 2 } };
+    const words = { type: 'paragraph' };
+
+    expect(listAtTheStart(numbered)).toBe(numbered);
+    expect(listAtTheStart({ type: 'blockquote', content: [numbered, words] })).toBe(numbered);
+    expect(
+      listAtTheStart({
+        type: 'blockquote',
+        content: [{ type: 'blockquote', content: [numbered] }],
+      }),
+    ).toBe(numbered);
+    expect(listAtTheStart({ type: 'blockquote', content: [words, numbered] })).toBe(words);
+    expect(listAtTheStart({ type: 'blockquote' })).toEqual({ type: 'blockquote' });
   });
 });
 
@@ -248,270 +364,5 @@ describe('withNoWordsRead', () => {
     const read = { type: 'listItem', content: [{ type: 'paragraph', content }] };
 
     expect(withNoWordsRead(read)).toBe(read);
-  });
-});
-
-describe('withBoxListsJoined', () => {
-  /**
-   * A bullet list of one item, with what the reader noted of where it came from.
-   *
-   * @param text - The item's words.
-   * @param notes - The notes.
-   * @returns The list, as the editor's JSON.
-   */
-  const bullets = (text: string, notes: Record<string, string> = {}): JSONContent => ({
-    type: 'bulletList',
-    content: [
-      { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
-    ],
-    ...notes,
-  });
-
-  /**
-   * The words of a document's lists, each list's items joined with commas.
-   *
-   * @param doc - The document.
-   * @returns Each list's items.
-   */
-  const lists = (doc: JSONContent) =>
-    (doc.content ?? []).map((block) =>
-      (block.content ?? []).map((entry) => entry.content?.[0]?.content?.[0]?.text).join(','),
-    );
-
-  it('joins the bullet lists made of one list in the text, and takes the notes off', () => {
-    const joined = withBoxListsJoined({
-      type: 'doc',
-      content: [
-        bullets('a', { listSource: '- a\n- [x]\n- b' }),
-        bullets('[x]', { listSource: '- a\n- [x]\n- b' }),
-        bullets('b', { listSource: '- a\n- [x]\n- b' }),
-      ],
-    });
-
-    expect(lists(joined)).toEqual(['a,[x],b']);
-    expect(JSON.stringify(joined)).not.toMatch(/listSource|listMarker|joinsNextWith/);
-  });
-
-  it('joins a list of boxes that ends a list of tasks with a bullet list of its marker after it', () => {
-    const joined = withBoxListsJoined({
-      type: 'doc',
-      content: [
-        { type: 'taskList', listSource: '- [ ] t\n- [x] ' },
-        bullets('[x]', { listSource: '- [ ] t\n- [x] ', joinsNextWith: '-' }),
-        bullets('a', { listSource: '- a', listMarker: '-' }),
-      ],
-    });
-
-    expect(joined.content?.map((block) => block.type)).toEqual(['taskList', 'bulletList']);
-    expect(lists(joined)[1]).toBe('[x],a');
-  });
-
-  it.each([
-    ['another marker', bullets('a', { listSource: '* a', listMarker: '*' })],
-    ['lists from other lists', bullets('a', { listSource: '- a', listMarker: '-' })],
-  ])('keeps bullet lists apart that come from %s', (_what, next) => {
-    const joined = withBoxListsJoined({
-      type: 'doc',
-      content: [bullets('[x]', { listSource: '- [x] ', joinsNextWith: '+' }), next],
-    });
-
-    expect(joined.content).toHaveLength(2);
-  });
-
-  it('joins lists inside other blocks too', () => {
-    const joined = withBoxListsJoined({
-      type: 'doc',
-      content: [
-        {
-          type: 'blockquote',
-          content: [bullets('a', { listSource: 'x' }), bullets('[ ]', { listSource: 'x' })],
-        },
-      ],
-    });
-
-    expect(joined.content?.[0]?.content).toHaveLength(1);
-  });
-});
-
-describe('trimmedOffAList', () => {
-  it.each([
-    ['a no-break space at the item’s end', '\u00a0\n\nTwo', '\u00a0'],
-    ['a line of one under the item', '  \n  \u00a0\n\nTwo', '  \n  \u00a0'],
-    ['a no-break space and spaces after it', '\u00a0  \nTwo', '\u00a0  '],
-  ])('finds %s', (_what, src, trimmed) => {
-    expect(trimmedOffAList(src)).toBe(trimmed);
-  });
-
-  it.each([
-    ['blank lines only', '\n\nTwo'],
-    ['a no-break space after a blank line, which the list ends before', '\n\n\u00a0\n\nTwo'],
-    ['words', 'Two'],
-  ])('finds nothing for %s', (_what, src) => {
-    expect(trimmedOffAList(src)).toBeNull();
-  });
-});
-
-describe('putBackTrimmed', () => {
-  /**
-   * Words as marked reads them, for the tests: one piece holding them.
-   *
-   * @param text - The words.
-   * @returns Their pieces.
-   */
-  const words = (text: string): ReadBlock[] => [{ type: 'text', raw: text, text }];
-
-  /**
-   * Blocks as marked reads them, for the tests: one code block when the text
-   * starts as one, else one block of words.
-   *
-   * @param text - The item's content.
-   * @returns Its blocks.
-   */
-  const blocks = (text: string): ReadBlock[] => [
-    text.startsWith('    ')
-      ? { type: 'code', raw: text, text: text.slice(4) }
-      : { type: 'text', raw: text, text, tokens: words(text) },
-  ];
-
-  /**
-   * A list of one item, as marked read it.
-   *
-   * @param raw - The item as written.
-   * @param content - The item's content, as marked read it.
-   * @param itemBlocks - The item's blocks.
-   * @returns The list.
-   */
-  const listOf = (raw: string, content: string, itemBlocks: ReadBlock[]): ReadBlock => ({
-    type: 'list',
-    raw,
-    items: [{ type: 'list_item', raw, text: content, tokens: itemBlocks }],
-  });
-
-  it('puts the rest of the line, as written, and the lines under it back in the item’s words, read once', () => {
-    const readList = listOf('- One', 'One', blocks('One'));
-    const read = { words: vi.fn(words), blocks: vi.fn(blocks) };
-
-    expect(putBackTrimmed(readList, '\u00a0\n  \u00a0\n\u00a0', read)).toBe(7);
-    expect(readList.items?.[0]?.tokens?.[0]?.text).toBe('One\u00a0\n&#xa0;\n&#xa0;');
-    expect(read.words).toHaveBeenCalledTimes(1);
-    expect(read.blocks).not.toHaveBeenCalled();
-    expect(readList.raw).toBe('- One\u00a0\n  \u00a0\n\u00a0');
-  });
-
-  it('puts them back in the words of a list inside the item', () => {
-    const inner = listOf('- Two', 'Two', blocks('Two'));
-    const readList = listOf('- One\n  - Two', 'One\n- Two', [...blocks('One'), inner]);
-
-    putBackTrimmed(readList, '\n\u00a0', { words, blocks });
-
-    expect(inner.items?.[0]?.tokens?.[0]?.text).toBe('Two\n&#xa0;');
-  });
-
-  it('puts only the rest of the line back in code, as written, and reads the item again', () => {
-    const readList = listOf('-     code', '    code', blocks('    code'));
-
-    expect(putBackTrimmed(readList, '\u00a0\n\u00a0', { words, blocks })).toBe(1);
-    expect(readList.items?.[0]?.tokens?.[0]).toMatchObject({ type: 'code', text: 'code\u00a0' });
-  });
-
-  it('leaves lines under code to be read after the list', () => {
-    const readList = listOf('-     code', '    code', blocks('    code'));
-
-    expect(putBackTrimmed(readList, '\n\u00a0', { words, blocks })).toBe(0);
-  });
-
-  it('drops what was trimmed off words the editor reads as written, which make no paragraph', () => {
-    const readList = listOf('- a', 'a', [
-      { type: 'code', raw: '```\nx\n```', text: 'x' },
-      { type: 'text', raw: 'b', text: 'b' },
-    ]);
-
-    expect(putBackTrimmed(readList, '\u00a0\n\u00a0', { words, blocks })).toBe(3);
-    expect(readList.items?.[0]?.tokens?.[1]?.text).toBe('b');
-    expect(readList.raw).toBe('- a');
-  });
-
-  it('takes what was trimmed off a task without putting it back', () => {
-    const readList: ReadBlock = {
-      type: 'list',
-      raw: '- [x] One',
-      items: [{ type: 'list_item', raw: '- [x] One', text: 'One', task: true, tokens: [] }],
-    };
-
-    expect(putBackTrimmed(readList, '\u00a0', { words, blocks })).toBe(1);
-    expect(readList.raw).toBe('- [x] One');
-  });
-});
-
-describe('itemTextAsWritten', () => {
-  /**
-   * A list item as marked read it, with its text as marked made it.
-   *
-   * @param raw - The item as written.
-   * @param text - Its text, as marked made it.
-   * @param task - Whether marked read a task.
-   * @returns The item.
-   */
-  const itemOf = (raw: string, text: string, task = false): ReadBlock => ({
-    type: 'list_item',
-    raw,
-    text,
-    task,
-  });
-
-  it.each([
-    ['between words', '- a\tb', 'a b', 'a\tb'],
-    ['after a wider marker', '10. a\tb', 'a   b', 'a\tb'],
-    ['on a later line', '- a\n  b\tc\n', 'a\nb   c', 'a\nb\tc'],
-    ['in code under the item', '- a\n\n      x\ty\n', 'a\n\n    x   y', 'a\n\n    x\ty'],
-    ['on a lazy line, as marked keeps it', '- a\nb\tc\n', 'a\nb\tc', null],
-  ])('keeps a tab %s as written', (_what, raw, marked, written) => {
-    expect(itemTextAsWritten(itemOf(raw, marked), false)).toBe(written);
-  });
-
-  it.each([
-    ['after the marker', '-\ta', 'a'],
-    ['indenting a later line', '- a\n\tb\n', 'a\n  b'],
-    ['taken in part by the indentation', '-\t\tcode', '      code'],
-  ])('leaves a tab %s as marked counts it', (_what, raw, marked) => {
-    expect(itemTextAsWritten(itemOf(raw, marked), false)).toBeNull();
-  });
-
-  it('keeps a line marked takes for blank as marked keeps it, past the indentation', () => {
-    expect(itemTextAsWritten(itemOf('- a\tb\n\u00a0\n  c\n', 'a b\n\nc'), false)).toBe('a\tb\n\nc');
-  });
-
-  it.each([
-    ['an underline on a lazy line', '- a\n=\n', 'a\n\\='],
-    [
-      'dashes on a lazy line after a block of code',
-      '- ```\n  x\n  ```\n  a\n--\n',
-      '```\nx\n```\na\n\\--',
-    ],
-  ])('keeps %s words with a backslash', (_what, raw, written) => {
-    expect(itemTextAsWritten(itemOf(raw, raw.slice(2)), false)).toBe(written);
-  });
-
-  it.each([
-    ['in the item', '- a\n  =\n', 'a\n='],
-    ['in a block of code on a lazy line', '- ```\n  x\n=\n', '```\nx\n='],
-    ['in an inner item’s block of code on a lazy line', '- - ~~~\n    x\n--\n', '- ~~~\n  x\n--'],
-  ])('leaves an underline %s as it is', (_what, raw, marked) => {
-    expect(itemTextAsWritten(itemOf(raw, marked), false)).toBeNull();
-  });
-
-  it('trims the end of a list’s last item, as marked does', () => {
-    expect(itemTextAsWritten(itemOf('- a\tb\t', 'a b'), true)).toBe('a\tb');
-  });
-
-  it.each([
-    ['an item without a tab', itemOf('- a b', 'a b')],
-    [
-      'a task, whose box marked reads from the spaces after it',
-      itemOf('1. [ ]\ta', '[ ]  a', true),
-    ],
-    ['an empty item a blank line ends', itemOf('-\t\n\t\n', '')],
-  ])('leaves %s as marked read it', (_what, read) => {
-    expect(itemTextAsWritten(read, false)).toBeNull();
   });
 });

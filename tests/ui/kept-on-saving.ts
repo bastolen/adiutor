@@ -105,7 +105,7 @@ const SAVING_CASES: readonly SavingCase[] = [
   [
     'an item without words before a heading',
     '- &nbsp;\n  ## Steps',
-    '- &nbsp;\n  ## Steps',
+    '-\n  ## Steps',
     '<UL><LI><H>Steps</H></LI></UL>',
   ],
   [

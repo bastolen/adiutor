@@ -739,14 +739,8 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   readers made empty paragraphs of them, which a save would now show). A quote holding nothing (`>`
   alone, or with only blank lines) isn't kept: it's left out when it's read, so a save drops it,
   because the server draws it as an empty element without height, which readers never see. A
-  no-break space at the end of a list's last item, or a line of one under it, which marked trimmed
-  off the item and read as a paragraph of its own, is put back in the item (the reader's
-  `trimmedOffAList`, read once by `putBackTrimmed`: the item's last words read again with it, or the
-  item's blocks; in code as written, never as a reference, which code shows as written and a save
-  escaped again, and in a table or a task, whose own readers keep it; under code or another block, a
-  line indented as far as the item's content stays in the item, more of its code when it's indented
-  four more, as on the server, `linesInItem`, and one indented less is a paragraph after the list;
-  before a line indented as code it's left to marked, which keeps that line words). Lines of only
+  no-break space at the end of a list's last item, or a line of one under it, stays in the item, as on
+  the server (below, "A list's spaces"). Lines of only
   no-break spaces at the end of words are read as lines of them, as the server reads them: marked
   read no line break before them (`BREAK_BEFORE_SPACES_LINE`), so an item's words gained one at the
   next save. The paragraph writes such a line as references (`withSpaceLinesAsReferences`): Tiptap
@@ -770,15 +764,15 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (`writtenTable`). A paragraph with 40,000 spaces and tabs in it took 8 seconds. Reading is in step
   too: marked's rule for plain text with every line's end a line break looked for spaces and a
   line's end at every space of a run, so 40,000 spaces took 2.4 seconds; the reader's `inlineText`
-  uses marked's rule looking there only where a run starts (`TEXT_WITH_LINE_BREAKS`), and what
-  marked trimmed off a list's end is read once (`putBackTrimmed`), so 20,000 lines of a no-break
-  space under a list read in a fraction of a second. Tiptap's reader of a table looked for one by
-  splitting all the text left into lines at every block, and its reader of tasks did the same, so
-  3,000 paragraphs took 0.6 seconds to read and 20,000 took half a minute: the table's start is
-  found from the next two lines (`tableStart`), and the tasks' reader runs only where a task's line
-  starts (`TASK_LIST_START`). marked looks for a heading's underline from every line of an item's
-  words, so thousands of them under nested items took five seconds: where one look finds none, the
-  lines it looked at are skipped by the next (`noSetextHeading`). Left as it is: the tables' own
+  uses marked's rule looking there only where a run starts (`TEXT_WITH_LINE_BREAKS`). Tiptap's reader
+  of a table looked for one by splitting all the text left into lines at every block, and its reader
+  of tasks did the same, so 3,000 paragraphs took 0.6 seconds to read and 20,000 took half a minute:
+  the table's start is found from the next two lines (`tableStart`), and tasks are told from the
+  lists marked reads (`taskOf`, below). marked looks for a heading's underline from every line of an
+  item's words, so thousands of them under nested items took five seconds: where one look finds
+  none, the lines it looked at are skipped by the next (`noSetextHeading`). The lines of a list and of
+  a quotation are each looked at once to find where it ends, at each depth, and the lazy lines of a
+  list nested forty deep are read as one line there (below). Left as it is: the tables' own
   step after every change (prosemirror-tables' `fixTables`) compares the blocks before and after it
   in time with their count squared when one change brings or replaces many (a paste of 5,000 blocks
   over 5,000 others costs 60 milliseconds there, 20,000 almost a second, far past what a text may
@@ -791,65 +785,121 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   can't break into a paragraph, but went on past a rule of `*` or `_` and took a line of only a
   no-break space for a blank one. The editor's rule follows CommonMark; a table that starts among
   the lines is checked apart (`startsTable` in `editor-tables.ts`, which splits a row as GFM does:
-  `\\|` is a backslash and a cell's end). A lazy line of an item or a quote is never an underline:
-  the reader gives it a backslash in an item, lists inside it too (`itemTextAsWritten`), and indents
-  it in a quote (`QUOTE_LAZY_UNDERLINE`), so `1. a⏎#tag⏎=` keeps its `=`. A heading is written with
+  `\\|` is a backslash and a cell's end). A lazy line of an item or a quote is never an underline
+  (below, "Lazy lines"), so `1. a⏎#tag⏎=` keeps its `=`. A heading is written with
   `#`, and a paragraph's line of only `-` or `=` with a backslash (above), so neither changes on
   saving.
-- **A quote ends where the server ends it** (the reader's `blockquote`). marked went on past a blank
-  line that holds a tab (`BLANK_LINE_UNDER`), and took a line without `>` after a heading, code or a
-  table for a paragraph of the quote, where a lazy line only goes on with a paragraph
-  (`withoutLazyParagraph`). It goes on with an item's words in the quote, also when they end in
-  spaces (`withEndAsWritten`).
-- **Lists are written and read as the server reads them** (`EditorListItem`, `EditorTaskItem` and
-  `EditorOrderedList` in `editor-extensions.ts`, `editor-lists.ts`). An item's tabs after its lines'
-  indentation are read as written (`itemTextAsWritten`), as the server keeps them: marked turns
-  every tab of an item into spaces (up to its tab stop on the first line, four on the others), so a
-  tab between words, in code or in a table's cell showed and saved as spaces. Marked's list reader
-  still decides the item's lines and their indentation, and each item's blocks are read once, after
-  it, from the text with its tabs (`listWithTabsAsWritten`, also for lists inside lists). The
-  reader goes on at the level the list was read at: marked's reader of blocks ends reading for the
-  top level, so words after a list inside an item (`- a⏎  - b⏎    ```⏎    c⏎    ```⏎  d`) were a
-  paragraph there, which made Tiptap read the item's first words as bare text under an empty line,
-  and each save added a line. Words after another block in an item (a list, a quote, a heading) that
-  isn't loose are read as paragraphs where Tiptap's bare text would lose something: with
-  formatting, a link, a line break, a reference or an escape in them (each save escaped them again),
-  or under a list or quote whose last words they'd go on (`- -⏎  a b`; `withWordsAfterBlocksApart`),
-  and always in a task. A list item's later lines (after line breaks) are written indented to the
-  item's content (`asItemsFirstParagraph`): two spaces, or the number's width (`10. ` → four), as
-  Tiptap already wrote a task's; written without, marked ended the item at any `#`, so `#tag` left
-  the list once the text was read again. A space at an item's start is written as a reference
-  (`&#x20;`), which would otherwise move where its content starts, and a marker on an empty first
-  line (an item that starts with a list, a quote or code) has no space after it. The reader reads
-  lists with marked's own rule as CommonMark does (its `list` and `text` tokenizers in
-  `setUpReader`): an item may start with an empty line (`LIST_START`; marked read `1. ` with nothing
-  after it as a paragraph, so such an item lost its list or its code), an item ends only at a
-  heading CommonMark reads (`headingStartEndingAnItem`), so a text saved before keeps `#tag` in its
-  item too, and at a rule with tabs in it (`breakEndingAnItem`), and a list can't start right under
-  an item's words unless it starts at 1 and isn't empty (`interruptsItemWords`: `- a⏎  2. b` is
-  words, on the server
-  too; a no-break space counts as a word, as in CommonMark). Numbered lists are read by marked's own
-  list rule (one to nine digits, then `.` or `)`), never Tiptap's, which took a number of any
-  length, a letter or a Roman numeral (`a. Introduction`) for a list the server shows as text;
-  they're always numbered, as the server shows every list (a lettered list pasted from a document is
-  numbered, a pasted `start` kept within nine digits), from 0 too; their items are read as a bullet
-  list's are, so a tight item keeps its line breaks, and a task's box in one stays its text
-  (`withBoxAsText`: the editor has no tasks in a numbered list); the typed shortcut takes one to
-  nine digits; and Tiptap's own paste of numbered lines is gone (it turned them into a list even in
-  a block of code), so they're read as Markdown like any plain text. A numbered list that starts at
-  another number than 1 (0 too) is written with a blank line above it inside an item
-  (`startsAtOtherNumber`), since it can't start right under the item's words. An item whose words
-  start on the line after its marker (`1.⏎   a`) is read without the empty line marked hands over
-  first, which Tiptap read as an empty paragraph, with the words after it as raw text that each save
-  escaped again. A bullet list or a numbered list right after another of its kind is written with
-  the other marker, `*` for `-` or `1)` for `1.` (`withListsApart`), or the server read the two as
-  one, its numbers running on; a blank paragraph between them is written, and keeps them apart.
-  Lists of things to do aren't: the editor reads two with different markers as one, and holds a list
-  that mixes tasks and bullets (one list on the server) as two, which stay one list on the server.
-  Tests
-  read and write the shared cases in `tests/ui/lists.ts`, and the writing test
+- **Lists and quotations are written and read as the server reads them** (`EditorListItem`,
+  `EditorTaskItem` and `EditorOrderedList` in `editor-extensions.ts`, `editor-lists.ts`,
+  `editor-list-reading.ts`, `editor-lazy-lines.ts`, `editor-quotes.ts`). Tests read and write the
+  shared cases in `tests/ui/lists.ts` and `tests/ui/nested-lists.ts`, and the writing test
   (`writing.differential.test.tsx`) generates lists of every kind, numbered from 1, 9, 10, 99, 100,
-  999,999,998 and 999,999,999 and nested.
+  999,999,998 and 999,999,999 and nested, lists of things to do one after the other and after bullet
+  lists, quotations holding lists and lists after quotations in items.
+
+  - **An item as it's written.** Its words' later lines (after line breaks) are written indented to
+    the item's content (`asItemsFirstParagraph`): two spaces, or the number's width (`10. ` → four),
+    as Tiptap already wrote a task's; written without, marked ended the item at any `#`, so `#tag`
+    left the list once the text was read again. That's for an item whose content starts at most
+    twelve columns in (`DEEPEST_INDENTED_CONTENT`: six bullet lists deep, or four numbered ones, the
+    marks of quotations around it counted too). Deeper, the lines go without the indentation, as
+    CommonMark's lazy lines, which are more of the words at any indentation (`withDeepLinesLazy`,
+    `withLaterLinesLazy`), but for a line that starts with `#`, `>`, `<` or a space, or holds a `|`:
+    with it, a text in a list nested forty deep became thirty times as long with a save, past what a
+    request's text may hold. An ordinary list keeps the indented form, as the stored text is also
+    read as it is: webhooks send it, to receivers that don't all know lazy lines, and the field
+    shows it before its editor has loaded. A space at an item's start is written as a reference
+    (`&#x20;`), which would otherwise move where its content starts, and a marker on an empty first
+    line (an item that starts with a list, a quote or code) has no space after it. A paragraph after
+    a rule, a heading or code in an item is written on the next line (`withWordsRightUnder`): with
+    an empty line between, `- a⏎  ***⏎  b` came back with the list's items apart.
+  - **Where a list starts and an item ends.** The reader reads lists with marked's own rule as
+    CommonMark does (`readList`, run before any of marked's own readers; `giveReaderRules`): an item
+    may start with an empty line (`LIST_START`; marked read `1. ` with nothing after it as a
+    paragraph, so such an item lost its list or its code), it ends only at a heading CommonMark
+    reads (`headingStartEndingAnItem`), so a text saved before keeps `#tag` in its item too, and at
+    a rule with tabs in it (`breakEndingAnItem`). marked decides only which lines are whose
+    (`linesOfList`); each item's blocks are read once, after it, from its text as written
+    (`readItems`). A list can't start where it breaks into something open above it unless it isn't
+    empty and is a bullet list or numbered from 1, written `1` (`mayNotInterrupt`: `- a⏎  2. b` and
+    `- a⏎  01. b` are words, on the server too; a no-break space counts as a word, as in
+    CommonMark). That's micromark's `interrupt` (`interrupting`, noted at every place from the
+    blocks read before it there, `leavesOpen`): right under words, under a definition, or under code
+    indented by four spaces, which stays open across empty lines, unless its one line ended a list
+    or a quotation (micromark ends code there with the line, so `> # a⏎    b⏎> 3) c` quotes a list
+    from 3); and on the first line of a list or a quotation that starts there (`openedInterrupting`,
+    used up at the container's first place): `a⏎- 2. m` is an item with the words "2. m", as are
+    `> a⏎> - 2. m` and `    code⏎⏎- 2. m`, and `a⏎> 2. m` a quotation of them, where marked read a
+    list from 2. A new item of the list starts on a line of its own, where nothing breaks in
+    (`- a⏎- 2. m` holds a list from 2), and an empty item doesn't end a paragraph's words
+    (`paragraphRule`: `a⏎1. ` is the words "a" and "1.", where marked made an empty list). An item's
+    line is never a table's row of dashes either (`tableRule`: `a⏎- |` is words and a list, where
+    marked made a table of them and dropped the mark). A line no block goes on in may start any
+    list, so `- a⏎2. b` is a list from 2 after the item on both.
+  - **Lazy lines.** A line without an item's indentation or a quotation's `>` goes on in it only as
+    more words of the paragraph it ends in (`isLazyLine`), also one in a list or a quotation inside
+    it, and never a line that starts a list item (from any number, empty too), a heading, a rule or
+    a fence. A list (`listTakesUpTo`) and a quotation (`quotationLines`, the reader's `blockquote`)
+    go through their lines once for where they end, and only those lines are read. Each lazy line is
+    handed on joined to the line above by a control character no saved text holds
+    (`joinedLazyLine`), so it starts nothing at any depth and is read once, and the line ends are
+    put back once the blocks are read (`putLazyLinesApart`). marked took every line its own
+    paragraph rule let go on, after any block: `> a⏎2. b` and `- a⏎  > b⏎  2. c` put the list in the
+    quotation, `> # Title⏎b` and `- > # a⏎b` kept `b`, and an underline or a row of dashes made a
+    heading or a table (`- a⏎===`, `> a⏎| x |⏎| - |`); it ended an item at a tag, which is text to
+    the server, and at a lazy line under one indented four columns more than the item's content
+    (`- a⏎      b⏎c`), which then had every later list read the rest of the text again; and reading
+    a quotation's lines again for every block nested in it took minutes for a few thousand lines. A
+    block's own lines after lazy ones go on where they were (`> a⏎b⏎> 2. c` is one paragraph,
+    `> - a  ⏎b⏎> c` one item). Two kinds of lazy line stay on a line of their own, with a backslash
+    before what would start a block there (`asLazyWords`): one after what may be a link's definition
+    (`[x]: …`, `definitionsIn`), which would take it for its address, and one above a row of dashes
+    of the block's own, which makes it a table's header (`> a⏎| x |⏎> | - |`). A fence on a
+    quotation's last line starts code right under its words too (marked's rule wants a line end
+    after it).
+  - **Whether something ends in words** is read from its lines, each once (`wordsAtTheEnd`),
+    following the quotations and list items open in it, so a line indented as far as an item is the
+    item's (`> - a⏎>⏎>     b⏎c` keeps `c` in `b`). Two lines start a table there only as they do on
+    the server (`startsTableWith`, the rule an underlined heading's words go by too): the row of
+    dashes has a `|` or a `:` and as many cells as the row above, which isn't indented as code.
+    `- a | b⏎  | - |⏎c` is three lines of words.
+  - **A list's spaces.** An item's lines are read as written (`itemTextAsWritten`). A no-break space
+    is a character, as in CommonMark: marked took a line of one for an empty line, and trimmed it
+    off a list's end and read it as a paragraph of its own, so it's hidden from marked
+    (`withCharacterSpacesHidden`). A tab counts up to its next stop of four columns where it tells
+    what blocks a line is in, and is kept in words, in code and in a table's cells, in items and
+    quotations alike (`withTabsAsSpaces`, and `counted` in `wordsAtTheEnd`): marked made every tab
+    of an item spaces (four of each on its later lines), so a tab in words or code was saved as
+    spaces, and one after a nested item's marker could make code of its words.
+  - **An item's blocks.** An item that starts with a heading or a list (`- # a`, an underlined
+    heading, `- 1. a`) holds a paragraph without words before it, written with its marker alone
+    (`-⏎  # a`), which readers see as the editor does (Tiptap made the heading the item's words and
+    dropped the list), and an item's words are read as paragraphs with their formatting
+    (`asParagraph`, also a task's; Tiptap read words after a heading, a rule, a quotation or code in
+    an item as raw text, which each save escaped again), an image alone too. An item whose words
+    start on the line after its marker (`1.⏎   a`) is read without the empty line marked hands over
+    first, which Tiptap read as an empty paragraph.
+  - **Numbered lists** are read by marked's own list rule (one to nine digits, then `.` or `)`),
+    never Tiptap's, which took a number of any length, a letter or a Roman numeral
+    (`a. Introduction`) for a list the server shows as text; they're always numbered, as the server
+    shows every list (a lettered list pasted from a document is numbered, a pasted `start` kept
+    within nine digits), from 0 too; their items are read as a bullet list's are, so a tight item
+    keeps its line breaks, and a task's box in one stays its text (marked marks no tasks, and the
+    reader marks them in bullet lists only: the editor has no tasks in a numbered list); the typed
+    shortcut takes one to nine digits; and Tiptap's own paste of numbered lines is gone (it turned
+    them into a list even in a block of code), so they're read as Markdown like any plain text. A
+    numbered list that starts at another number than 1 (0 too) is written with a blank line above it
+    inside an item (`startsAtOtherNumber`), since it can't start right under the item's words.
+  - **Lists one after the other.** A bullet list, a list of things to do or a numbered list right
+    after another that shares its marker (bullets and things to do share theirs) is written with the
+    other marker, `*` for `-` or `1)` for `1.` (`withListsApart`), or the server read the two as
+    one, its numbers running on; a blank paragraph between them is written, and keeps them apart.
+    The editor holds a list that mixes tasks and bullets (one list on the server) as one list for
+    each run of a kind, each after the first marked `joined` (an attribute set only where Markdown
+    is read, a text or Markdown pasted, never shown nor read from HTML, so a list made in the editor
+    or pasted as HTML has it off and is written as a list of its own): those are written one under
+    the other, as the one tight list they were read from, with its marker.
+
 - **A block of code is read and written as the server reads it** (`editor-code-fences.ts`, through
   the editor's block of code in `editor-code-block.tsx`). Every block marked reads is kept, also one
   whose fence is indented by up to three spaces (Tiptap's own reading dropped it, and saving deleted
@@ -862,46 +912,51 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   holds a backtick, which a backtick fence can't hold (`writtenCodeBlock`). Shared cases are in
   `tests/ui/code-blocks.ts`. Left, as before: the whole info string is the language (`js {1-3}`
   isn't highlighted, a reference in it isn't read), and marked ends a few fences otherwise than
-  micromark (one followed by more fence marks, one with a tab after it, one on a paragraph's last
-  line), so the editor shows them, and saves them, as it reads them; indented code with a tab keeps
-  it.
+  micromark (one followed by more fence marks, one with a tab after it, one right under a text's last
+  words that ends the text), so the editor shows them, and saves them, as it reads them; indented code
+  with a tab keeps it.
 - **Saving keeps what the editor shows,** also where Markdown has no way of its own to write it
   (`editor-extensions.ts`, `editor-line-starts.ts`, `editor-lists.ts`):
   - **A heading that ends in a `#`** after a space or a tab (`Step #`), or is only `#`, is written
-    with a backslash before its last `#` (`## Step \#`, `## \#`; `withHeadingEndAsText`, through
-    the editor's heading, `EditorHeading`): the server took it for the heading's closing mark and
+    with a backslash before its last `#` (`## Step \#`, `## \#`; `withHeadingEndAsText`, through the
+    editor's heading, `EditorHeading`): the server took it for the heading's closing mark and
     dropped it, and so did the editor once it read the text again. `C#` stays as it is. A heading
     without words is written as its marks (`###`): Tiptap wrote it as nothing, and the next save
-    took away the blank lines that left. A heading
-    is written without the spaces around its words (`withHeadingWordsTrimmed`; no-break spaces
-    too, which the editor's reader trims), which the server doesn't show and the editor dropped
-    once it read the text again.
+    took away the blank lines that left. A heading is written without the spaces around its words
+    (`withHeadingWordsTrimmed`; no-break spaces too, which the editor's reader trims), which the
+    server doesn't show and the editor dropped once it read the text again.
   - **A task without words** (left empty in the editor, or whose words show nothing: spaces, a line
     break, a no-break space typed alone) is written with a no-break space as its words
     (`- [x] &nbsp;`): with nothing after its box, the server showed the text "[x]". **A list item
     whose first line shows nothing** is written the same way (`- &nbsp;`; `withItemsFirstLine`,
-    decided by what's written after the marker, not by the item being empty) in a nested list,
-    where an empty item can't start a list, and when the block after its first paragraph wouldn't
-    stay in the item after a marker alone: a paragraph or a table, which come after a blank line
-    (an item that starts with two empty lines ends there, so the paragraph showed outside the
-    list), a numbered list from another number than 1, which does too, and a heading, which the
-    editor's reader took for the item's words. Before a list, a quote, code or a rule the marker
-    stays alone (`1.⏎   - b`), which both read as the editor holds it. A first paragraph of only
-    line breaks keeps its blank lines (`- &nbsp;  \n  &nbsp;`, below). Words that show nothing are
-    read back as no words (`withNoWordsRead`, as Tiptap reads a paragraph of only a no-break space),
-    so saving again writes the same text. A text of only an empty task is written too.
-  - **A box with nothing after it is text,** as on the server (`EditorTaskList`, which reads lists
-    of tasks with Tiptap's own `parseIndentedBlocks`, by the server's line of a task: a space or a
-    tab after the box and words after that, or the line's end with words on the next line, which
-    start there): `- [x] ` is a bullet list's item whose words are "[x]", written `- \[x\]`, where
-    the editor showed a box that a save made real. It stays in the list it stands in: bullet lists
-    the reader made of one list are joined again (`withBoxListsJoined`, from the notes each list
-    takes of where it came from), so `- [x] ⏎- a` stays one list and isn't written apart. Among
-    tasks, such an item is a bullet list of its own between them (the editor can't mix kinds of
-    item), written one after the other, so the server still shows one list and the tasks keep their
-    boxes. Tasks that marked reads in a bullet list without Tiptap's reader of task lists taking
-    them are their boxes as text, as in a numbered list (`withBoxAsText`); the list item read them
-    as words outside a paragraph.
+    decided by what's written after the marker, not by the item being empty) in a nested list, where
+    an empty item can't start a list, and when the block after its first paragraph wouldn't stay in
+    the item after a marker alone: a paragraph or a table, which come after a blank line (an item
+    that starts with two empty lines ends there, so the paragraph showed outside the list), and a
+    numbered list from another number than 1, which does too. Before a list, a quote, code, a
+    heading or a rule the marker stays alone (`1.⏎   - b`, `-⏎  # a`), which both read as the editor
+    holds it; inside an item, a list whose first item is written so gets a blank line above it after
+    the item's words (`startsWithItemWithoutWords`), as an empty item can't start a list right under
+    words, and so does a quotation that starts with such a list or a list from another number
+    (`listAtTheStart`), which starts on the quotation's first line. A first paragraph of only line
+    breaks keeps its blank lines (`- &nbsp;  \n  &nbsp;`, above). Words that show nothing are read
+    back as no words (`withNoWordsRead`, as Tiptap reads a paragraph of only a no-break space), so
+    saving again writes the same text. A text of only an empty task is written too.
+  - **A box with nothing after it is text,** as on the server. The reader reads every list by
+    marked's own rule and decides which items are tasks by the server's (`taskOf` in
+    `editor-list-reading.ts`): the item's first words start with a box, then a space or a tab and
+    words, or the line's end with words on the next line, which start there. A box on the line after
+    the marker is a task's only right after the marker alone and where the item's content starts
+    (`-⏎  [x] a`; `- ⏎  [x] a` and `-⏎   [x] a` are text). Tiptap read lists of tasks by indentation
+    alone (`parseIndentedBlocks`), so a box in code (`    - [ ] a`, `-     [x] a`) or after a
+    no-break space was a task, a task one space in was nested, a line without indentation left the
+    task, `- [ ] a⏎  ---` was a task where the server shows a heading, and two lists of tasks with
+    different markers were one. A list with a task is handed to the editor's list of tasks
+    (`EditorTaskList`), which holds its other items as bullet lists between its tasks: `- [x] ` is a
+    bullet list's item whose words are "[x]", written `- \[x\]`, where the editor showed a box that
+    a save made real, and `- [x] ⏎- a` stays one list. Among tasks, such an item is a bullet list of
+    its own between them (the editor can't mix kinds of item), marked `joined` and written one under
+    the other, so the server still shows one list and the tasks keep their boxes.
   - **A rule in a list item** (bullet, numbered or task, also nested) is written `***`: Tiptap wrote
     `---` right under the words before it, which made them a heading and lost the rule.
   - **A table is kept as the grid Markdown writes** (`asMarkdownGrid` in `editor-tables.ts`, run by
@@ -923,8 +978,7 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   Tests read and write the shared cases in `tests/ui/kept-on-saving.ts` in the editor and on the
   server, compared by what each shows (`tests/ui/shown-shape.ts`), and the writing test generates
   headings that end in a `#`, items and tasks without words, lists from near 999,999,999 and cells
-  that span. Left: a tab that a line of fenced code in a list item starts with comes back as
-  spaces.
+  that span.
 
 - **A link's address is read, checked and written as the server reads and renders it**
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server

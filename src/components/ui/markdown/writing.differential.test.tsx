@@ -8,11 +8,13 @@
  * has trouble with them: two in a row, at a paragraph's start and end, in
  * headings, cells, list items and quotes, and lists of every kind, numbered
  * from different starts (up to where the numbers reach ten digits) and
- * nested, with items and tasks without words, headings that end in a `#`,
- * rules in list items, table cells that span columns or rows or are of the
- * other kind than their row's, empty paragraphs and paragraphs of only line
- * breaks or spaces (in lists, quotes and cells too, and between lists), and
- * paragraphs that start with spaces or a tab (after nested lists too).
+ * nested, lists of things to do one after the other, with items and tasks
+ * without words, headings that end in a `#`, rules in list items, quotations
+ * holding lists and lists after quotations in items, table cells that span
+ * columns or rows or are of the other kind than their row's, empty paragraphs
+ * and paragraphs of only line breaks or spaces (in lists, quotes and cells
+ * too, and between lists), and paragraphs that start with spaces or a tab
+ * (after nested lists too).
  */
 import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
@@ -54,42 +56,6 @@ function seeded(seed: number): () => number {
     state = (state * 48271) % 2147483647;
     return state / 2147483647;
   };
-}
-
-/**
- * Whether two blocks are lists the server reads as one, where the editor
- * holds two: a bullet list and a list of things to do, either way round,
- * or two lists of things to do (which aren't written apart yet).
- *
- * @param previous - The block before.
- * @param current - The block after it.
- * @returns Whether they are.
- */
-function isOneListOnTheServer(previous: JSONContent | undefined, current: JSONContent): boolean {
-  const kinds = new Set([previous?.type, current.type]);
-  return kinds.has('taskList') && (kinds.has('bulletList') || kinds.size === 1);
-}
-
-/**
- * Whether a document holds a task nested in a list with a paragraph after
- * its first block: Tiptap's own reader of task lists reads that paragraph as
- * raw text, so it's escaped once more each time it's written (a follow-up),
- * and it isn't compared written again.
- *
- * @param node - The document, or a node in it.
- * @param nested - Whether the node is inside a list's item.
- * @returns Whether it does.
- */
-function holdsNestedTaskParagraphs(node: JSONContent, nested = false): boolean {
-  if (
-    node.type === 'taskItem' &&
-    nested &&
-    (node.content ?? []).slice(1).some((block) => block.type === 'paragraph')
-  ) {
-    return true;
-  }
-  const inItem = nested || node.type === 'listItem' || node.type === 'taskItem';
-  return (node.content ?? []).some((child) => holdsNestedTaskParagraphs(child, inItem));
 }
 
 describe('what the editor writes, against what the server shows', () => {
@@ -177,7 +143,8 @@ describe('what the editor writes, against what the server shows', () => {
     /**
      * A list of one to three items: bullets, numbers from one of
      * {@link STARTS} or things to do, some items without words, some with a
-     * second paragraph, a heading, a quote, a rule or a list inside them.
+     * second paragraph, a heading, a quote (and a list after it), a rule or
+     * a list inside them.
      *
      * @param depth - How deep the list is nested.
      * @returns It, as the editor's JSON.
@@ -186,7 +153,7 @@ describe('what the editor writes, against what the server shows', () => {
       const roll = random();
       /**
        * An item's blocks: a paragraph, maybe empty, then maybe another, a
-       * heading, a quote, a rule or a list.
+       * heading, a quote (maybe with a list after it), a rule or a list.
        *
        * @returns The blocks.
        */
@@ -203,7 +170,8 @@ describe('what the editor writes, against what the server shows', () => {
           return [first, { type: 'heading', attrs: { level: 2 }, content: words() }];
         }
         if (more < 0.25) {
-          return [first, { type: 'blockquote', content: [paragraph()] }];
+          const quote = { type: 'blockquote', content: [paragraph()] };
+          return depth < 2 && random() < 0.5 ? [first, quote, list(depth + 1)] : [first, quote];
         }
         if (more < 0.3) {
           return [first, { type: 'horizontalRule' }];
@@ -276,10 +244,19 @@ describe('what the editor writes, against what the server shows', () => {
         return { type: 'heading', attrs: { level: some(3) }, content: words() };
       }
       if (roll < 0.65) {
-        return {
-          type: 'blockquote',
-          content: Array.from({ length: some(3) }, () => (random() < 0.2 ? blank() : paragraph())),
+        /**
+         * A block of the quote: a paragraph, now and then a blank one or a list.
+         *
+         * @returns It, as the editor's JSON.
+         */
+        const quoted = () => {
+          const which = random();
+          if (which < 0.2) {
+            return blank();
+          }
+          return which < 0.45 ? list(1) : paragraph();
         };
+        return { type: 'blockquote', content: Array.from({ length: some(3) }, quoted) };
       }
       if (roll < 0.85) {
         return list();
@@ -325,14 +302,7 @@ describe('what the editor writes, against what the server shows', () => {
     const reader = makeEditor();
     const differences: string[] = [];
     for (let count = 0; count < 300; count += 1) {
-      const blocks = Array.from({ length: some(4) }, block).flatMap((current, index, all) =>
-        // A bullet list right before a list of things to do (or after one) is one list on the
-        // server, two in the editor, which can't mix them: kept one, as the text was written. Two
-        // lists of things to do are one on the server too, as long as they're written alike.
-        index > 0 && isOneListOnTheServer(all[index - 1], current)
-          ? [{ type: 'paragraph', content: [{ type: 'text', text: 'Between' }] }, current]
-          : [current],
-      );
+      const blocks = Array.from({ length: some(4) }, block);
       editor.commands.setContent({ type: 'doc', content: blocks });
       const written = writeMarkdown(editor);
       const { container, unmount } = render(
@@ -347,7 +317,7 @@ describe('what the editor writes, against what the server shows', () => {
       }
       readMarkdown(reader, written);
       const again = writeMarkdown(reader);
-      if (again !== written && !holdsNestedTaskParagraphs({ type: 'doc', content: blocks })) {
+      if (again !== written) {
         differences.push(`${JSON.stringify(written)}:\n  written again ${JSON.stringify(again)}`);
       }
     }
