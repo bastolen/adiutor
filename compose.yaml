@@ -22,7 +22,7 @@ services:
   # Mailpit catches every email the app sends in development (SMTP on port 1025, matching SMTP_URL in
   # .env.example) and shows them at http://localhost:8025. Nothing is delivered to real inboxes.
   mail:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     environment:
       # Keep the most recent emails only.
       MP_MAX_MESSAGES: 500
@@ -40,7 +40,7 @@ services:
   # development: endpoint http://localhost:8333, path style, buckets adiutor and adiutor-test,
   # and the test-only keys below. Its files are gone when the container is.
   s3:
-    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
     # Buckets aren't made on the fly, as on a hosted service; no statistics are sent to SeaweedFS.
     command:
       - mini
