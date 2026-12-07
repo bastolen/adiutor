@@ -20,6 +20,11 @@ export interface FoundAddress {
   href: string;
   /** The words its link shows. */
   text: string;
+  /**
+   * Whether micromark read it (as one piece, so a square bracket in it opens
+   * nothing), not remark's pass after it (`serverAddress`).
+   */
+  micromark?: boolean;
 }
 
 /** The character before an address, as written (for micromark) and as read (for remark). */
@@ -82,7 +87,7 @@ const SPLIT_TRAIL = new Set('!"&\'),.:;<>?]}');
  * text without spaces and with many address starts costs no more than its
  * length. A longer address is read to here.
  */
-const ADDRESS_SCAN_LIMIT = 4096;
+export const ADDRESS_SCAN_LIMIT = 4096;
 
 /**
  * How long a domain is read: a name on the internet is 253 characters at
@@ -91,16 +96,21 @@ const ADDRESS_SCAN_LIMIT = 4096;
  */
 const DOMAIN_LIMIT = 255;
 
+/** What ends the word remark's pass reads an address in: a space, a tab or a line ending. */
+const REMARK_WORD_END = /[\t\n\r ]/;
+
 /**
- * The word an address can stretch over: up to the next whitespace, where
- * micromark ends every address, and no further than {@link ADDRESS_SCAN_LIMIT}.
+ * The word an address of remark's pass can stretch over: up to the next
+ * space, tab or line ending (a no-break space is part of its path, where
+ * micromark ends its own addresses at any whitespace), and no further than
+ * {@link ADDRESS_SCAN_LIMIT}.
  *
  * @param src - The text from the address on.
  * @returns The word.
  */
 function wordAt(src: string): string {
   const scanned = src.slice(0, ADDRESS_SCAN_LIMIT);
-  const end = scanned.search(WHITESPACE);
+  const end = scanned.search(REMARK_WORD_END);
   return end === -1 ? scanned : scanned.slice(0, end);
 }
 
@@ -259,18 +269,17 @@ function pathEnd(trails: Trails, start: number): number {
 }
 
 /**
- * Where micromark ends a literal autolink that starts here (its `www.` or
- * protocol start, domain and path), or `null` when it makes none.
+ * Where micromark ends the domain of a literal autolink that starts here
+ * (its `www.` or protocol start and domain), or `null` when it makes none.
  *
  * @param src - The text from the address on.
- * @returns The address's length, or `null`.
+ * @param trails - Its trails.
+ * @returns Where its domain ends, or `null`.
  */
-function micromarkAddressEnd(src: string): number | null {
-  const trails = new Trails(src, Math.min(src.length, ADDRESS_SCAN_LIMIT));
+function micromarkDomainEnd(src: string, trails: Trails): number | null {
   if (WWW_PREFIX.test(src)) {
-    // The `www.` is part of the domain, and something must come after it.
-    const domain = trails.characterAt(4) === '' ? null : domainEnd(trails, 0);
-    return domain === null ? null : pathEnd(trails, domain);
+    // The `www.` is part of the domain, and something must come after it: a space will do.
+    return src.length <= 4 ? null : domainEnd(trails, 0);
   }
   const protocol = PROTOCOL_PREFIX.exec(src)?.[0];
   if (protocol === undefined) {
@@ -281,7 +290,19 @@ function micromarkAddressEnd(src: string): number | null {
   if (first === '' || /[\u0000-\u001f\u007f]/.test(first) || PUNCTUATION.test(first)) {
     return null;
   }
-  const domain = domainEnd(trails, protocol.length);
+  return domainEnd(trails, protocol.length);
+}
+
+/**
+ * Where micromark ends a literal autolink that starts here (its `www.` or
+ * protocol start, domain and path), or `null` when it makes none.
+ *
+ * @param src - The text from the address on.
+ * @returns The address's length, or `null`.
+ */
+function micromarkAddressEnd(src: string): number | null {
+  const trails = new Trails(src, Math.min(src.length, ADDRESS_SCAN_LIMIT));
+  const domain = micromarkDomainEnd(src, trails);
   return domain === null ? null : pathEnd(trails, domain);
 }
 
@@ -418,18 +439,69 @@ function mayBeRemarkDomain(src: string): boolean {
   return domain.includes('_') || isCorrectDomain(domain);
 }
 
+/** A character of an email address's name, as micromark reads one (`gfmAtext`). */
+export const EMAIL_NAME = /[\w.+-]/;
+
+/**
+ * An email address as micromark reads one, whose domain {@link
+ * emailAddressEnd} checks. Its name and its domain are read no further than
+ * a domain is ({@link DOMAIN_LIMIT}), so a long word costs no more than its
+ * length; the server reads on.
+ */
+const EMAIL = /^[\w.+-]{1,255}@((?:[\w-]|\.(?=[\dA-Za-z])){1,255})/;
+
+/**
+ * Where micromark ends an email address that starts here
+ * (`tokenizeEmailAutolink`): its domain has a dot and ends in a letter. The
+ * server shows it as text, but no address starts inside it
+ * (`sam@www.adiutor.dev`), and it ends the piece of text remark's pass reads.
+ *
+ * @param src - The text from the email address on.
+ * @param before - The character just before it, as written.
+ * @param inLabel - Whether a `[` before it is still open, as micromark sees it.
+ * @returns Its length, or 0 where none starts.
+ */
+export function emailAddressEnd(src: string, before: string, inLabel: boolean): number {
+  if (inLabel || before === '/' || EMAIL_NAME.test(before)) {
+    return 0;
+  }
+  const [written = '', domain = ''] = EMAIL.exec(src) ?? [];
+  return domain.includes('.') && /[A-Za-z]$/.test(domain) ? written.length : 0;
+}
+
+/**
+ * Where the name of an email address starts in a text.
+ *
+ * @param text - The text.
+ * @param from - Where it starts at the earliest.
+ * @param at - Where its `@` is.
+ * @returns Where its name starts (at its `@` where it has none).
+ */
+export function emailNameStart(text: string, from: number, at: number): number {
+  let start = at;
+  while (start > from && EMAIL_NAME.test(text.charAt(start - 1))) {
+    start -= 1;
+  }
+  return start;
+}
+
 /**
  * The literal autolink micromark reads at the start of a text, where it lets
  * one start (for `www.` only after nothing, a space, a tab, a line ending or
  * `( * _ [ ] ~`; for a protocol anywhere but after a letter from a to z; never
- * inside a `[` that's still open), or `null`.
+ * inside a `[` that's still open), or `null`. An email address that starts
+ * here ({@link emailAddressEnd}) comes first: `www.sam@adiutor.dev`.
  *
  * @param src - The text from the address on.
  * @param before - The character just before it, as written.
  * @param inLabel - Whether a `[` before it is still open, as micromark sees it.
  * @returns The address as found, or `null`.
  */
-function micromarkAddress(src: string, before: string, inLabel: boolean): FoundAddress | null {
+export function micromarkAddress(
+  src: string,
+  before: string,
+  inLabel: boolean,
+): FoundAddress | null {
   const starts =
     !inLabel &&
     (WWW_PREFIX.test(src) ? BEFORE_MICROMARK_WWW.test(before) : !ASCII_LETTER.test(before));
@@ -438,7 +510,8 @@ function micromarkAddress(src: string, before: string, inLabel: boolean): FoundA
     return null;
   }
   const written = src.slice(0, end);
-  return { end, href: WWW_PREFIX.test(written) ? `http://${written}` : written, text: written };
+  // Read from where it starts: `www.` ending in its dot leaves `www`, which links to `http://www`.
+  return { end, href: WWW_PREFIX.test(src) ? `http://${written}` : written, text: written };
 }
 
 /**
@@ -454,6 +527,9 @@ function micromarkAddress(src: string, before: string, inLabel: boolean): FoundA
  * @param textRun - How much of a word is plain text, read as the server reads it into one
  *   piece (up to emphasis, code or a link): remark's pass looks no further. Asked only when
  *   remark's pass is the one to look, and its domain could do.
+ * @param after - What comes after `src`, where it's the text inside formatting (its closing marks
+ *   and on): micromark reads addresses before formatting, so `_` ends no address in
+ *   `**http://intranet_**a`.
  * @returns The address as found, or `null` when the server links none there.
  */
 export function serverAddress(
@@ -461,10 +537,12 @@ export function serverAddress(
   before: CharacterBefore,
   inLabel: boolean,
   textRun: (word: string) => number,
+  after = '',
 ): FoundAddress | null {
-  const found = micromarkAddress(src, before.written, inLabel);
-  if (found !== null) {
-    return found;
+  const read = src.length < ADDRESS_SCAN_LIMIT && after !== '' ? src + after : src;
+  const found = micromarkAddress(read, before.written, inLabel);
+  if (found !== null && found.end <= src.length) {
+    return { ...found, micromark: true };
   }
   // Remark's pass only looks after nothing, whitespace, punctuation or a symbol (`previous`).
   if (!BEFORE_REMARK_ADDRESS.test(before.read) || !mayBeRemarkDomain(src)) {
@@ -474,11 +552,79 @@ export function serverAddress(
   return remarkAddress(word.slice(0, textRun(word)));
 }
 
+/** How an address starts as read: `www.`, `http://` or `https://`, in capitals or not. */
+const ADDRESS_START_READ = /^(?:www\.|https?:\/\/)/i;
+
+/**
+ * How much of a text is read to tell whether an address starts in it as read
+ * ({@link spelledAddressStart}): enough for `https://` with every character
+ * written as a character reference.
+ */
+const SPELLED_START_LIMIT = 96;
+
+/**
+ * Whether an address starts here only as read: with a character of its
+ * `www.` or `https://` written as a character reference or escaped
+ * (`https:&#47;&#47;adiutor.dev`, `www\.adiutor.dev`). Micromark never reads
+ * such an address; remark's pass reads the text with them read, and may.
+ *
+ * @param src - The text from here on.
+ * @returns Whether it starts one.
+ */
+export function spelledAddressStart(src: string): boolean {
+  return (
+    /^[hHwW&]/.test(src) &&
+    !ADDRESS_START_READ.test(src) &&
+    ADDRESS_START_READ.test(readWord(wordAt(src.slice(0, SPELLED_START_LIMIT))).text)
+  );
+}
+
+/**
+ * Where remark's pass ends an address that starts here only as read
+ * ({@link spelledAddressStart}), what it links to and what it shows, or
+ * `null` where it makes none.
+ *
+ * @param src - The text from the address on.
+ * @param before - The character just before it, as read.
+ * @param textRun - How much of a word is plain text, read as the server reads it into one piece.
+ * @returns The address as found, or `null`.
+ */
+export function spelledAddress(
+  src: string,
+  before: string,
+  textRun: (word: string) => number,
+): FoundAddress | null {
+  if (!BEFORE_REMARK_ADDRESS.test(before)) {
+    return null;
+  }
+  const word = wordAt(src);
+  return remarkAddress(word.slice(0, textRun(word)));
+}
+
+/**
+ * Where a spelled address start ({@link spelledAddressStart}) begins in the
+ * text just before a place marked's run of text ends at (a character
+ * reference, an escape, a `:`), so the run can end before it instead: up to
+ * the letters of `https:/` before that place.
+ *
+ * @param src - The text.
+ * @param cut - Where the run would end.
+ * @returns Where the address starts, or -1 where none does.
+ */
+export function spelledStartBefore(src: string, cut: number): number {
+  for (let at = Math.max(0, cut - 7); at < cut; at += 1) {
+    if (
+      /[hHwW]/.test(src.charAt(at)) &&
+      spelledAddressStart(src.slice(at, at + SPELLED_START_LIMIT))
+    ) {
+      return at;
+    }
+  }
+  return -1;
+}
+
 /** Where an address written out may start, anywhere in a text. */
 const ADDRESS_STARTS = /www\.|https?:\/\//gi;
-
-/** The marks of emphasis and strikethrough, which an address hides from the emphasis reader. */
-const EMPHASIS_MARKS = /[*_~]/g;
 
 /**
  * How deep in square brackets a text ends, as micromark balances them: a `[`
@@ -499,48 +645,6 @@ export function bracketDepth(text: string, depth = 0): number {
     }
   }
   return open;
-}
-
-/**
- * A text with every mark of emphasis and strikethrough inside an address
- * micromark reads hidden (as a letter, of the same length), for marked's
- * emphasis reader (its `emStrongMask` hook). Micromark reads an address
- * before it closes emphasis, so `*www.adiutor.dev/a*b*` is an address to
- * `/a*b` in emphasis, where marked would close the emphasis inside the
- * address. An address only remark's pass reads comes after the emphasis on
- * the server too, so its marks stay. Marked hands over the text with its
- * code, links and tags already hidden as `[aaa]`, which are balanced, so the
- * brackets counted are a link's text that's still open. One pass over the
- * text, and over each address once.
- *
- * @param text - The text marked looks through for emphasis (already masked by it).
- * @param mayStart - Whether an address may start after the text before it (`autolinksAfter`).
- * @returns The text, with the marks inside addresses hidden.
- */
-export function withAddressMarksHidden(
-  text: string,
-  mayStart: (before: string, written: string) => boolean,
-): string {
-  let masked = '';
-  let copied = 0;
-  let depth = 0;
-  let scanned = 0;
-  for (const match of text.matchAll(ADDRESS_STARTS)) {
-    const at = match.index;
-    depth = bracketDepth(text.slice(scanned, at), depth);
-    scanned = at;
-    if (at >= copied) {
-      const src = text.slice(at);
-      const before = text.charAt(at - 1);
-      const found = mayStart(before, src) ? micromarkAddress(src, before, depth > 0) : null;
-      if (found !== null) {
-        masked +=
-          text.slice(copied, at) + text.slice(at, at + found.end).replace(EMPHASIS_MARKS, 'a');
-        copied = at + found.end;
-      }
-    }
-  }
-  return masked + text.slice(copied);
 }
 
 /** An address the server links in a stretch of text, and where it is in it. */
@@ -591,13 +695,13 @@ function asWritten(text: string): { written: string; literalAt: number[] } {
  * @param literal - The text from the address on, as typed.
  * @param before - The character before it, as typed.
  * @param mayStart - Whether an address may start after the text before it.
- * @returns The address's length, or `null`.
+ * @returns The address as found, or `null`.
  */
 function literalRemarkAddress(
   literal: string,
   before: string,
   mayStart: (before: string, written: string) => boolean,
-): { end: number } | null {
+): FoundAddress | null {
   if (!mayStart(before, literal) || !BEFORE_REMARK_ADDRESS.test(before)) {
     return null;
   }
@@ -607,8 +711,7 @@ function literalRemarkAddress(
   if (written === null || PUNCTUATION.test(domain.charAt(0)) || !isCorrectDomain(domain)) {
     return null;
   }
-  const address = remarkAddress(wordAt(literal), true);
-  return address === null ? null : { end: address.end };
+  return remarkAddress(wordAt(literal), true);
 }
 
 /**
@@ -618,15 +721,21 @@ function literalRemarkAddress(
  * a boundary), remark's own pass on the text as typed (its other characters
  * are escaped, so it reads them as they are, and no `[` opens a link's text).
  * Each address that may start ({@link autolinksAfter}, given as `mayStart`)
- * links what was typed, and the next is looked for after it.
+ * links what was typed, and the next is looked for after it. Where the
+ * editor writes a mark's start or end between two characters (bold, code, a
+ * link), `writtenBefore` gives its last character, which both readers see
+ * before an address there in place of the character typed before it.
  *
  * @param typed - The text, as typed.
  * @param mayStart - Whether an address may start after the text before it (`autolinksAfter`).
+ * @param writtenBefore - The character written just before a place in the text, where it isn't
+ *   the one typed there (`*`, `~`, a backtick, `)`); nothing elsewhere.
  * @returns The addresses, in order.
  */
 export function serverAddresses(
   typed: string,
   mayStart: (before: string, written: string) => boolean,
+  writtenBefore: (place: number) => string | undefined = () => undefined,
 ): PlacedAddress[] {
   const text = typed.replace(LEAF, ' ');
   const { written, literalAt } = asWritten(text);
@@ -637,9 +746,10 @@ export function serverAddresses(
     const start = literalAt[at] ?? 0;
     if (start >= next) {
       const src = written.slice(at);
-      const before = written.charAt(at - 1);
+      const mark = writtenBefore(start);
+      const before = mark ?? written.charAt(at - 1);
       const literal = text.slice(start);
-      const literalBefore = text.charAt(start - 1);
+      const literalBefore = mark ?? text.charAt(start - 1);
       const micromark = mayStart(before, src) ? micromarkAddress(src, before, false) : null;
       const end =
         micromark === null ? null : (literalAt[at + micromark.end] ?? text.length) - start;
@@ -649,7 +759,8 @@ export function serverAddresses(
           : { end, text: literal.slice(0, end), href: '' };
       if (address !== null && address.end > 0) {
         const shown = literal.slice(0, address.end);
-        const href = WWW_PREFIX.test(shown) ? `http://${shown}` : shown;
+        // Read from where it starts: `www.` ending in its dot shows `www`, linked to `http://www`.
+        const href = WWW_PREFIX.test(literal) ? `http://${shown}` : shown;
         found.push({ start, end: address.end, text: shown, href });
         next = start + address.end;
       }
@@ -659,10 +770,28 @@ export function serverAddresses(
 }
 
 /** An address's start as the server finds one written out: `www.`, `http://` or `https://`. */
-const ADDRESS_START = /www\.|https?:\/\//i;
+export const ADDRESS_START = /www\.|https?:\/\//i;
 
-/** The end of a link written with its address (`](https://adiutor.dev)`), formatting around it closed. */
-const LINK_END = /(?<!\\)\]\(\S*\)[*_~]*$/;
+/**
+ * The characters that mark, while a text is written, how an address the
+ * editor shows as text is written (the writer's `withAddresses`,
+ * from {@link addressesKeptAsText}): for private use, which no keyboard
+ * types, and none of those that stand for the spaces of code then. This one
+ * stands for the `[` of a link to nothing.
+ */
+export const KEPT_OPEN = '\uE005';
+
+/** Stands for the `]()` of a link to nothing; see {@link KEPT_OPEN}. */
+export const KEPT_CLOSE = '\uE006';
+
+/** Stands for a backslash; see {@link KEPT_OPEN}. */
+export const KEPT_ESCAPE = '\uE007';
+
+/**
+ * The end of a link written with its address (`](https://adiutor.dev)`) or
+ * to nothing ({@link KEPT_CLOSE}), formatting around it closed.
+ */
+const LINK_END = new RegExp(`(?:(?<!\\\\)\\]\\(\\S*\\)|${KEPT_CLOSE})[*_~]*$`);
 
 /**
  * Whether words end in a word with an address written out in it
@@ -683,4 +812,162 @@ export function endsInAddress(words: string, end = words.length): boolean {
   }
   const word = words.slice(start, end);
   return ADDRESS_START.test(word) && !LINK_END.test(word);
+}
+
+/** The characters Tiptap's writer escapes with a backslash in a text (`escapeMarkdownSyntax`). */
+const ESCAPED_BY_THE_WRITER = /[\\`*_[\]~]/;
+
+/**
+ * A text as the editor's writer writes it, for micromark's reading: `&`, `<`
+ * and `>` as references, and `\`, a backtick, `*`, `_`, `[`, `]` and `~`
+ * escaped, with, for each place in it, the place in the text it comes from.
+ *
+ * @param text - The text.
+ * @returns The text as written, and the place in the text of each of its places (and its end).
+ */
+function asWrittenByTheWriter(text: string): { written: string; literalAt: number[] } {
+  let written = '';
+  const literalAt: number[] = [];
+  for (let at = 0; at < text.length; at += 1) {
+    const character = text.charAt(at);
+    const asIs =
+      WRITTEN_AS_REFERENCE[character] ??
+      (ESCAPED_BY_THE_WRITER.test(character) ? `\\${character}` : character);
+    written += asIs;
+    for (let unit = 0; unit < asIs.length; unit += 1) {
+      literalAt.push(at);
+    }
+  }
+  literalAt.push(text.length);
+  return { written, literalAt };
+}
+
+/**
+ * An email address anywhere in a text as written, as {@link EMAIL}: without
+ * an `_`, which the writer escapes (`sam\_lee@adiutor.dev` is none).
+ */
+const EMAILS = /(?<![\w.+/-])[\dA-Za-z.+-]{1,255}@(?:[\dA-Za-z-]|\.(?=[\dA-Za-z])){1,255}/g;
+
+/**
+ * The email addresses micromark reads in a text as the writer writes it
+ * ({@link emailAddressEnd}): no address starts in one, and it ends the piece
+ * of text remark's pass reads.
+ *
+ * @param written - The text as written.
+ * @param literalAt - For each of its places, the place in the text it comes from.
+ * @returns Where each starts and ends in the text, in order.
+ */
+function emailsIn(
+  written: string,
+  literalAt: readonly number[],
+): readonly { start: number; end: number }[] {
+  return [...written.matchAll(EMAILS)].flatMap(({ 0: email, index }) => {
+    const length = emailAddressEnd(email, '', false);
+    const start = literalAt[index] ?? 0;
+    return length > 0 ? [{ start, end: literalAt[index + length] ?? start }] : [];
+  });
+}
+
+/**
+ * Whether micromark reads a literal autolink at the start of a text, as
+ * {@link micromarkAddress} does, without reading where its path ends.
+ *
+ * @param src - The text from the address on.
+ * @param before - The character just before it, as written.
+ * @returns Whether it does.
+ */
+function micromarkAddressStarts(src: string, before: string): boolean {
+  const starts = WWW_PREFIX.test(src)
+    ? BEFORE_MICROMARK_WWW.test(before)
+    : !ASCII_LETTER.test(before);
+  return (
+    starts &&
+    micromarkDomainEnd(src, new Trails(src, Math.min(src.length, ADDRESS_SCAN_LIMIT))) !== null
+  );
+}
+
+/** An address in a text the editor shows as text, and how it's written to stay text once saved. */
+export interface KeptAsText {
+  /** Where it starts in the text. */
+  start: number;
+  /** Where it ends, for one written as the text of a link to nothing. */
+  end: number;
+  /**
+   * Where a backslash goes (before the `.` of its `www.` or the `:` of its
+   * scheme), so micromark reads no address and remark's pass links none;
+   * `null` where remark's pass would link it, so it's written as the text of
+   * a link to nothing (`[www.adiutor.dev]()`), which the server shows as text.
+   */
+  escapeAt: number | null;
+}
+
+/**
+ * The addresses written out in a text the editor shows as text (no link on
+ * them) that the server would link once the editor wrote the text back as it
+ * is, and how each is written to stay text. The editor shows an address as
+ * text where the server does: inside a `[` that's still open
+ * (`[http://adiutor.dev`), spelled with a reference, in a link the server
+ * refuses, or where a link was taken off it. Escaping the text's square
+ * brackets takes the `[` away, and a backslash the writer puts in a micromark
+ * address shows as it is (`!\[www.\](()`).
+ *
+ * Only whether micromark reads an address at a place counts, so its path
+ * isn't read, and remark's pass reads on after an address it found, linked or
+ * not, as the server's does: so a long word with many address starts costs no
+ * more than its length. An email address ({@link emailsIn}) ends the piece of
+ * text that pass reads: read whole, `www."x@adiutor.dev` is one address with a
+ * user name, which is never linked, but once its start is escaped, micromark
+ * reads the email address, and `www` is left to link.
+ *
+ * @param text - The text, as the editor holds it.
+ * @param mayLink - Whether an address may be a link (the editor's `mayLink`).
+ * @returns The addresses, in order.
+ */
+export function addressesKeptAsText(
+  text: string,
+  mayLink: (href: string) => boolean,
+): KeptAsText[] {
+  const { written, literalAt } = asWrittenByTheWriter(text);
+  const kept: KeptAsText[] = [];
+  const emails = emailsIn(written, literalAt);
+  let email = 0;
+  let next = 0;
+  // Remark's pass reads on after an address it found, one it links or not.
+  let remarkNext = 0;
+  for (const match of written.matchAll(ADDRESS_STARTS)) {
+    const at = match.index;
+    const start = literalAt[at] ?? 0;
+    while ((emails[email]?.end ?? Infinity) <= start) {
+      email += 1;
+    }
+    const emailStart = emails[email]?.start ?? Infinity;
+    // None starts in an email address.
+    if (start >= next && start < emailStart) {
+      // Before the text, the writer may write anything: an address may start there.
+      const micromark = micromarkAddressStarts(
+        written.slice(at, at + ADDRESS_SCAN_LIMIT),
+        written.charAt(at - 1),
+      );
+      // Remark's pass reads the text as it is, from the start of its piece of text.
+      let remark =
+        start >= remarkNext
+          ? literalRemarkAddress(text.slice(start), text.charAt(start - 1), () => true)
+          : null;
+      if (remark !== null) {
+        remarkNext = Math.min(start + remark.end, emailStart);
+        if (remarkNext === emailStart && !mayLink(remark.href)) {
+          remark = remarkAddress(text.slice(start, emailStart), true);
+        }
+      }
+      if (remark !== null && mayLink(remark.href)) {
+        kept.push({ start, end: start + remark.end, escapeAt: null });
+        next = start + remark.end;
+      } else if (micromark) {
+        const escapeAt = start + (WWW_PREFIX.test(match[0]) ? 3 : match[0].indexOf(':'));
+        kept.push({ start, end: escapeAt + 1, escapeAt });
+        next = start + match[0].length;
+      }
+    }
+  }
+  return kept;
 }

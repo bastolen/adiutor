@@ -251,10 +251,20 @@ function alignmentOf(attrs: JSONContent['attrs']): Alignment | null {
 }
 
 /**
+ * A cell's words with each `|` that isn't escaped escaped, or it would end
+ * the cell.
+ *
+ * @param line - The words, as Markdown on one line.
+ * @returns The same, its pipes escaped.
+ */
+export const withPipesEscaped = (line: string) =>
+  line.replace(/\\.|\|/g, (found) => (found === '|' ? '\\|' : found));
+
+/**
  * A cell as written: its paragraph as the editor's paragraph writes it
  * (the spaces at its start kept as references, the rest as typed), on one
- * line, with each `|` that isn't escaped escaped, and the spaces Markdown
- * counts as characters at its ends as references
+ * line, with its pipes escaped ({@link withPipesEscaped}), and the spaces
+ * Markdown counts as characters at its ends as references
  * ({@link withEdgeSpacesAsReferences}), which marked would trim.
  *
  * @param cell - The cell, its words on one line (`withBlocksOnOneLine`).
@@ -266,7 +276,7 @@ function writtenCell(cell: JSONContent, helpers: MarkdownRendererHelpers): Writt
     helpers.renderChildren(cell.content ?? []).replace(/\r?\n/g, ' '),
   );
   return {
-    text: line.replace(/\\.|\|/g, (found) => (found === '|' ? '\\|' : found)),
+    text: withPipesEscaped(line),
     header: cell.type === 'tableHeader',
     align: alignmentOf(cell.attrs),
   };

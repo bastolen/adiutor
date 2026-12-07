@@ -222,6 +222,34 @@ export function withHeadingWordsTrimmed(heading: string): string {
 }
 
 /**
+ * Where a heading's words start and end without the spaces around them,
+ * which aren't written ({@link withHeadingWordsTrimmed}), whatever their
+ * formatting but not in code: what an address at either end is weighed by.
+ * The server reads some addresses otherwise with a no-break space right
+ * beside them, so one that stayed text became a link once the space was gone.
+ *
+ * @param words - The heading's words, as the editor's JSON.
+ * @returns Where they start and end, counted as the editor does: a mention or an image is one.
+ */
+export function headingWordsSpan(words: readonly JSONContent[]): [start: number, end: number] {
+  const text = words
+    .map((node) => {
+      const own = node.type === 'text' ? (node.text ?? '') : '-';
+      return (node.marks ?? []).some((mark) => mark.type === 'code') ? '-'.repeat(own.length) : own;
+    })
+    .join('');
+  let start = 0;
+  let end = text.length;
+  while (start < end && isHeadingSpace(text[start])) {
+    start += 1;
+  }
+  while (end > start && isHeadingSpace(text[end - 1])) {
+    end -= 1;
+  }
+  return [start, end];
+}
+
+/**
  * A heading's closing mark, as CommonMark reads it: a run of `#` at the end
  * of its words, after a space or a tab or as all of them, and only spaces or
  * tabs after it.

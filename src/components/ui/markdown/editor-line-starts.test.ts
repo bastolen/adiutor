@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LAZY_LINE_END,
   withHeadingEndAsText,
+  headingWordsSpan,
   withHeadingWordsTrimmed,
   withLaterLinesLazy,
   withLazyLineEnds,
@@ -240,6 +241,32 @@ describe('withLaterLinesLazy', () => {
       expect(withLaterLinesLazy(text)).toBe(text);
     },
   );
+});
+
+describe('headingWordsSpan', () => {
+  const BOLD = [{ type: 'bold' }];
+  const CODE = [{ type: 'code' }];
+
+  it.each([
+    ['around one text', [{ type: 'text', text: ' \u00a0Steps\t ' }], [2, 7]],
+    [
+      'in other formatting than the words',
+      [
+        { type: 'text', text: ' ', marks: BOLD },
+        { type: 'text', text: '\u00a0One ' },
+        { type: 'text', text: 'two ', marks: BOLD },
+        { type: 'text', text: '\u00a0 ' },
+      ],
+      [2, 9],
+    ],
+    ['of a heading of only spaces', [{ type: 'text', text: ' \u00a0' }], [2, 2]],
+    ['but those in code', [{ type: 'text', text: ' a ', marks: CODE }], [0, 3]],
+    ['but those beside a mention', [{ type: 'text', text: ' Ask ' }, { type: 'mention' }], [1, 6]],
+    ['of which it has none', [{ type: 'text', text: 'Steps  to take' }], [0, 14]],
+    ['of a heading without words', [], [0, 0]],
+  ])('leaves out the spaces %s', (_where, words, span) => {
+    expect(headingWordsSpan(words)).toEqual(span);
+  });
 });
 
 describe('withHeadingEndAsText', () => {

@@ -1,0 +1,872 @@
+/**
+ * @file Links and images written with square brackets that CommonMark reads
+ * by rules of its own (an unbalanced bracket in an address, a link inside a
+ * link's text, square brackets in a link's text or an address written out,
+ * no-break spaces around an address or in a label, links defined below the
+ * text, images inside links and formatting, emphasis around a link,
+ * addresses spelled with references or kept text once saved, email
+ * addresses, marks of emphasis by CommonMark's rule of three or next to
+ * code, and marks that end together), shared by the tests of the server's
+ * renderer and of the editor: both show each text the same, and what the
+ * editor writes back is shown the same again.
+ */
+
+/**
+ * One text: what it holds, the Markdown, what the editor writes back (and
+ * again once that's read), the text both show (without "opens in a new tab"),
+ * the editor's links and the page's links (an image is a link there too),
+ * each as `words → address`, the address as a browser reads it.
+ */
+export type LinkReadingCase = readonly [
+  what: string,
+  markdown: string,
+  written: string,
+  text: string,
+  links: readonly string[],
+  shownLinks: readonly string[],
+];
+
+/** Texts with links and images written with square brackets. */
+const LINK_READING_CASES: readonly LinkReadingCase[] = [
+  [
+    'an address with an unbalanced bracket, which makes it no link',
+    '[the docs](https://adiutor.dev/a(b)',
+    '\\[the docs\\]([https://adiutor.dev/a(b)](https://adiutor.dev/a\\(b\\))',
+    '[the docs](https://adiutor.dev/a(b)',
+    ['https://adiutor.dev/a(b) → https://adiutor.dev/a(b)'],
+    ['https://adiutor.dev/a(b) → https://adiutor.dev/a(b)'],
+  ],
+  [
+    'an unbalanced bracket in an address that a later bracket closes',
+    '[a](https://adiutor.dev/b(c) d)',
+    '\\[a\\]([https://adiutor.dev/b(c)](https://adiutor.dev/b\\(c\\)) d)',
+    '[a](https://adiutor.dev/b(c) d)',
+    ['https://adiutor.dev/b(c) → https://adiutor.dev/b(c)'],
+    ['https://adiutor.dev/b(c) → https://adiutor.dev/b(c)'],
+  ],
+  [
+    'an image whose address has an unbalanced bracket',
+    '![the plan](https://adiutor.dev/a(b)',
+    '!\\[the plan\\]([https://adiutor.dev/a(b)](https://adiutor.dev/a\\(b\\))',
+    '![the plan](https://adiutor.dev/a(b)',
+    ['https://adiutor.dev/a(b) → https://adiutor.dev/a(b)'],
+    ['https://adiutor.dev/a(b) → https://adiutor.dev/a(b)'],
+  ],
+  [
+    'balanced brackets in an address',
+    '[the docs](https://adiutor.dev/a(b)c)',
+    '[the docs](https://adiutor.dev/a\\(b\\)c)',
+    'the docs',
+    ['the docs → https://adiutor.dev/a(b)c'],
+    ['the docs → https://adiutor.dev/a(b)c'],
+  ],
+  [
+    'an unbalanced bracket between angle brackets',
+    '[the docs](<https://adiutor.dev/a(b>)',
+    '[the docs](https://adiutor.dev/a\\(b)',
+    'the docs',
+    ['the docs → https://adiutor.dev/a(b'],
+    ['the docs → https://adiutor.dev/a(b'],
+  ],
+  [
+    'a link inside a link’s text, which wins',
+    '[see [the docs](https://adiutor.dev/docs) now](https://adiutor.dev/x)',
+    '\\[see [the docs](https://adiutor.dev/docs) now\\]([https://adiutor.dev/x](https://adiutor.dev/x))',
+    '[see the docs now](https://adiutor.dev/x)',
+    ['the docs → https://adiutor.dev/docs', 'https://adiutor.dev/x → https://adiutor.dev/x'],
+    ['the docs → https://adiutor.dev/docs', 'https://adiutor.dev/x → https://adiutor.dev/x'],
+  ],
+  [
+    'two links inside a link’s text',
+    '[see [the docs](https://adiutor.dev/docs) and [the plan](https://adiutor.dev/plan)](https://adiutor.dev/x)',
+    '\\[see [the docs](https://adiutor.dev/docs) and [the plan](https://adiutor.dev/plan)\\]([https://adiutor.dev/x](https://adiutor.dev/x))',
+    '[see the docs and the plan](https://adiutor.dev/x)',
+    [
+      'the docs → https://adiutor.dev/docs',
+      'the plan → https://adiutor.dev/plan',
+      'https://adiutor.dev/x → https://adiutor.dev/x',
+    ],
+    [
+      'the docs → https://adiutor.dev/docs',
+      'the plan → https://adiutor.dev/plan',
+      'https://adiutor.dev/x → https://adiutor.dev/x',
+    ],
+  ],
+  [
+    'a link inside a link’s text in a table',
+    '| a |\n| - |\n| [x [y](https://adiutor.dev/y) z](https://adiutor.dev/x) |',
+    '| a                                                                                  |\n| ---------------------------------------------------------------------------------- |\n| \\[x [y](https://adiutor.dev/y) z\\]([https://adiutor.dev/x](https://adiutor.dev/x)) |',
+    'a[x y z](https://adiutor.dev/x)',
+    ['y → https://adiutor.dev/y', 'https://adiutor.dev/x → https://adiutor.dev/x'],
+    ['y → https://adiutor.dev/y', 'https://adiutor.dev/x → https://adiutor.dev/x'],
+  ],
+  [
+    'square brackets in a link’s text',
+    '[the [new] docs](https://adiutor.dev/docs)',
+    '[the \\[new\\] docs](https://adiutor.dev/docs)',
+    'the [new] docs',
+    ['the [new] docs → https://adiutor.dev/docs'],
+    ['the [new] docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'square brackets two deep in a link’s text',
+    '[the [new [beta]] docs](https://adiutor.dev/docs)',
+    '[the \\[new \\[beta\\]\\] docs](https://adiutor.dev/docs)',
+    'the [new [beta]] docs',
+    ['the [new [beta]] docs → https://adiutor.dev/docs'],
+    ['the [new [beta]] docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a link’s text in square brackets',
+    '[[the docs]](https://adiutor.dev/docs)',
+    '[\\[the docs\\]](https://adiutor.dev/docs)',
+    '[the docs]',
+    ['[the docs] → https://adiutor.dev/docs'],
+    ['[the docs] → https://adiutor.dev/docs'],
+  ],
+  [
+    'an escaped link in a link’s text, which is text',
+    '[the \\[x\\](https://adiutor.dev/a) docs](https://adiutor.dev/docs)',
+    '[the \\[x\\](https://adiutor.dev/a) docs](https://adiutor.dev/docs)',
+    'the [x](https://adiutor.dev/a) docs',
+    ['the [x](https://adiutor.dev/a) docs → https://adiutor.dev/docs'],
+    ['the [x](https://adiutor.dev/a) docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'code with a square bracket in a link’s text',
+    '[the `]` docs](https://adiutor.dev/docs)',
+    '[the `]` docs](https://adiutor.dev/docs)',
+    'the ] docs',
+    ['the ] docs → https://adiutor.dev/docs'],
+    ['the ] docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a mark of emphasis that a link’s brackets leave unpaired',
+    '*[the docs* now](https://adiutor.dev/docs)',
+    '\\*[the docs\\* now](https://adiutor.dev/docs)',
+    '*the docs* now',
+    ['the docs* now → https://adiutor.dev/docs'],
+    ['the docs* now → https://adiutor.dev/docs'],
+  ],
+  [
+    'a title on the next line',
+    '[the docs](https://adiutor.dev/docs\n"The docs")',
+    '[the docs](https://adiutor.dev/docs)',
+    'the docs',
+    ['the docs → https://adiutor.dev/docs'],
+    ['the docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a title in brackets',
+    '[the docs](https://adiutor.dev/docs (The docs))',
+    '[the docs](https://adiutor.dev/docs)',
+    'the docs',
+    ['the docs → https://adiutor.dev/docs'],
+    ['the docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'quotes right after an address, which are part of it',
+    '[the docs](https://adiutor.dev/docs"x")',
+    '[the docs](https://adiutor.dev/docs"x")',
+    'the docs',
+    ['the docs → https://adiutor.dev/docs%22x%22'],
+    ['the docs → https://adiutor.dev/docs%22x%22'],
+  ],
+  [
+    'a space between a link’s text and its address, which makes it no link',
+    '[the docs] (https://adiutor.dev/docs)',
+    '\\[the docs\\] ([https://adiutor.dev/docs](https://adiutor.dev/docs))',
+    '[the docs] (https://adiutor.dev/docs)',
+    ['https://adiutor.dev/docs → https://adiutor.dev/docs'],
+    ['https://adiutor.dev/docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'spaces around an address',
+    '[the docs]( https://adiutor.dev/docs )',
+    '[the docs](https://adiutor.dev/docs)',
+    'the docs',
+    ['the docs → https://adiutor.dev/docs'],
+    ['the docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a no-break space at the end of an address, which is part of it',
+    '[the docs](https://adiutor.dev/a )',
+    '[the docs](https://adiutor.dev/a&#xa0;)',
+    'the docs',
+    ['the docs → https://adiutor.dev/a%C2%A0'],
+    ['the docs → https://adiutor.dev/a%C2%A0'],
+  ],
+  [
+    'a no-break space at the start of an address, which makes it no whole address',
+    '[the docs]( https://adiutor.dev/docs )',
+    'the docs',
+    'the docs',
+    [],
+    [],
+  ],
+  [
+    'a link defined below the text, by its own text',
+    'See [the docs] now.\n\n[the docs]: https://adiutor.dev/docs',
+    'See [the docs](https://adiutor.dev/docs) now.',
+    'See the docs now.',
+    ['the docs → https://adiutor.dev/docs'],
+    ['the docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a link defined below the text, written with empty brackets',
+    'See [the docs][] now.\n\n[the docs]: https://adiutor.dev/docs',
+    'See [the docs](https://adiutor.dev/docs) now.',
+    'See the docs now.',
+    ['the docs → https://adiutor.dev/docs'],
+    ['the docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a link defined below the text, by a label in other letters and spaces',
+    'See [The Docs][ DOCS ] now.\n\n[docs]: https://adiutor.dev/docs',
+    'See [The Docs](https://adiutor.dev/docs) now.',
+    'See The Docs now.',
+    ['The Docs → https://adiutor.dev/docs'],
+    ['The Docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a link defined below the text, followed by an address that isn’t one',
+    'See [the docs](https://adiutor.dev/a(b now.\n\n[the docs]: https://adiutor.dev/docs',
+    'See [the docs](https://adiutor.dev/docs)([https://adiutor.dev/a(b](https://adiutor.dev/a\\(b) now.',
+    'See the docs(https://adiutor.dev/a(b now.',
+    ['the docs → https://adiutor.dev/docs', 'https://adiutor.dev/a(b → https://adiutor.dev/a(b'],
+    ['the docs → https://adiutor.dev/docs', 'https://adiutor.dev/a(b → https://adiutor.dev/a(b'],
+  ],
+  [
+    'a link defined below the text, followed by a label that isn’t',
+    'See [the docs][nothing] now.\n\n[the docs]: https://adiutor.dev/docs',
+    'See \\[the docs\\]\\[nothing\\] now.',
+    'See [the docs][nothing] now.',
+    [],
+    [],
+  ],
+  [
+    'a link inside the text of a link defined below the text',
+    '[see [the docs](https://adiutor.dev/docs) now][x]\n\n[x]: https://adiutor.dev/x',
+    '\\[see [the docs](https://adiutor.dev/docs) now\\][x](https://adiutor.dev/x)',
+    '[see the docs now]x',
+    ['the docs → https://adiutor.dev/docs', 'x → https://adiutor.dev/x'],
+    ['the docs → https://adiutor.dev/docs', 'x → https://adiutor.dev/x'],
+  ],
+  [
+    'an image inside a link’s text',
+    '[see ![the plan](https://adiutor.dev/plan.png) now](https://adiutor.dev/docs)',
+    '[see ![the plan](https://adiutor.dev/plan.png) now](https://adiutor.dev/docs)',
+    'see the plan (image) now',
+    ['see the plan (image) now → https://adiutor.dev/docs'],
+    [
+      'see the plan (image) now → https://adiutor.dev/docs',
+      'the plan (image) → https://adiutor.dev/plan.png',
+    ],
+  ],
+  [
+    'an image that is all of a link’s text',
+    '[![the plan](https://adiutor.dev/plan.png)](https://adiutor.dev/docs)',
+    '[![the plan](https://adiutor.dev/plan.png)](https://adiutor.dev/docs)',
+    'the plan (image)',
+    ['the plan (image) → https://adiutor.dev/docs'],
+    [
+      'the plan (image) → https://adiutor.dev/docs',
+      'the plan (image) → https://adiutor.dev/plan.png',
+    ],
+  ],
+  [
+    'an image with a link in its description inside a link’s text, which leaves that text',
+    '[a ![b [c](https://adiutor.dev/c)](https://adiutor.dev/b.png) d](https://adiutor.dev/x)',
+    '\\[a ![b [c](https://adiutor.dev/c)](https://adiutor.dev/b.png) d\\]([https://adiutor.dev/x](https://adiutor.dev/x))',
+    '[a b c (image) d](https://adiutor.dev/x)',
+    ['https://adiutor.dev/x → https://adiutor.dev/x'],
+    ['b c (image) → https://adiutor.dev/b.png', 'https://adiutor.dev/x → https://adiutor.dev/x'],
+  ],
+  [
+    'an image whose description has formatting, code, a link and a reference',
+    '![the *new* `plan` [v2](https://adiutor.dev/v2) &amp; more](https://adiutor.dev/plan.png)',
+    '![the *new* `plan` [v2](https://adiutor.dev/v2) &amp; more](https://adiutor.dev/plan.png)',
+    'the new plan v2 & more (image)',
+    [],
+    ['the new plan v2 & more (image) → https://adiutor.dev/plan.png'],
+  ],
+  [
+    'an image inside an image’s description',
+    '![a ![b](https://adiutor.dev/b.png) c](https://adiutor.dev/a.png)',
+    '![a ![b](https://adiutor.dev/b.png) c](https://adiutor.dev/a.png)',
+    'a b c (image)',
+    [],
+    ['a b c (image) → https://adiutor.dev/a.png'],
+  ],
+  [
+    'an image whose description holds square brackets',
+    '![[the plan]](https://adiutor.dev/plan.png)',
+    '![[the plan]](https://adiutor.dev/plan.png)',
+    '[the plan] (image)',
+    [],
+    ['[the plan] (image) → https://adiutor.dev/plan.png'],
+  ],
+  [
+    'square brackets inside an address written out, which are part of it',
+    'See [the docs](https://adiutor.dev/docs) and https://adiutor.dev/a[b][x]\n\n[x]: https://adiutor.dev/d',
+    'See [the docs](https://adiutor.dev/docs) and [https://adiutor.dev/a\\[b](https://adiutor.dev/a[b)\\][x](https://adiutor.dev/d)',
+    'See the docs and https://adiutor.dev/a[b]x',
+    [
+      'the docs → https://adiutor.dev/docs',
+      'https://adiutor.dev/a[b → https://adiutor.dev/a%5Bb',
+      'x → https://adiutor.dev/d',
+    ],
+    [
+      'the docs → https://adiutor.dev/docs',
+      'https://adiutor.dev/a[b → https://adiutor.dev/a%5Bb',
+      'x → https://adiutor.dev/d',
+    ],
+  ],
+  [
+    'an address with an image in a link’s text, where no address is read',
+    '[a https://adiutor.dev/x![i](https://adiutor.dev/i.png) b](https://adiutor.dev/y)',
+    '[a https://adiutor.dev/x![i](https://adiutor.dev/i.png) b](https://adiutor.dev/y)',
+    'a https://adiutor.dev/xi (image) b',
+    ['a https://adiutor.dev/xi (image) b → https://adiutor.dev/y'],
+    [
+      'a https://adiutor.dev/xi (image) b → https://adiutor.dev/y',
+      'i (image) → https://adiutor.dev/i.png',
+    ],
+  ],
+  [
+    'an address with a link in the text of a link it leaves text',
+    '[a https://adiutor.dev/x[b](https://adiutor.dev/b) c](https://adiutor.dev/y)',
+    '\\[a [https://adiutor.dev/x](https://adiutor.dev/x)[b](https://adiutor.dev/b) c\\]([https://adiutor.dev/y](https://adiutor.dev/y))',
+    '[a https://adiutor.dev/xb c](https://adiutor.dev/y)',
+    [
+      'https://adiutor.dev/x → https://adiutor.dev/x',
+      'b → https://adiutor.dev/b',
+      'https://adiutor.dev/y → https://adiutor.dev/y',
+    ],
+    [
+      'https://adiutor.dev/x → https://adiutor.dev/x',
+      'b → https://adiutor.dev/b',
+      'https://adiutor.dev/y → https://adiutor.dev/y',
+    ],
+  ],
+  [
+    'code in bold, italics and strikethrough',
+    '**`a`** and *`b`* and ~~`c`~~ and ***`d`***',
+    '**`a`** and *`b`* and ~~`c`~~ and ***`d`***',
+    'a and b and c and d',
+    [],
+    [],
+  ],
+  [
+    'links defined right under a footnote’s note, which the server reads into it',
+    'See [a][r] and [b][s].\n\n[^1]: https://adiutor.dev/n\n[r]: https://adiutor.dev/r\n\n[s]: https://adiutor.dev/s',
+    'See \\[a\\]\\[r\\] and [b](https://adiutor.dev/s).',
+    'See [a][r] and b.',
+    ['b → https://adiutor.dev/s'],
+    ['b → https://adiutor.dev/s'],
+  ],
+  [
+    'a label that starts with ^ and holds a space, which is no footnote’s',
+    'See [^a b] and [x][^a b].\n\n[^a b]: https://adiutor.dev/x',
+    'See [^a b](https://adiutor.dev/x) and [x](https://adiutor.dev/x).',
+    'See ^a b and x.',
+    ['^a b → https://adiutor.dev/x', 'x → https://adiutor.dev/x'],
+    ['^a b → https://adiutor.dev/x', 'x → https://adiutor.dev/x'],
+  ],
+  [
+    'a no-break space in a label, which is no space',
+    'See [a\u00a0b] and [c d].\n\n[a b]: https://adiutor.dev/x\n[c\u00a0d]: https://adiutor.dev/y',
+    'See \\[a\u00a0b\\] and \\[c d\\].',
+    // A no-break space shows as a space.
+    'See [a b] and [c d].',
+    [],
+    [],
+  ],
+  [
+    'images in bold, italics and strikethrough',
+    '**a ![b](https://adiutor.dev/b.png) d** and *![c](https://adiutor.dev/c.png)* and ~~e ![f](https://adiutor.dev/f.png)~~',
+    '**a ![b](https://adiutor.dev/b.png) d** and *![c](https://adiutor.dev/c.png)* and ~~e ![f](https://adiutor.dev/f.png)~~',
+    'a b (image) d and c (image) and e f (image)',
+    [],
+    [
+      'b (image) → https://adiutor.dev/b.png',
+      'c (image) → https://adiutor.dev/c.png',
+      'f (image) → https://adiutor.dev/f.png',
+    ],
+  ],
+  [
+    'an image in bold in a link’s text',
+    '[**a ![b](https://adiutor.dev/b.png)** d](https://adiutor.dev/e)',
+    '[**a ![b](https://adiutor.dev/b.png)** d](https://adiutor.dev/e)',
+    'a b (image) d',
+    ['a b (image) d → https://adiutor.dev/e'],
+    ['a b (image) d → https://adiutor.dev/e', 'b (image) → https://adiutor.dev/b.png'],
+  ],
+  [
+    'a mark of emphasis before a link with square brackets, closed in its text',
+    '*[a [b] c*](https://adiutor.dev/x)',
+    '\\*[a \\[b\\] c\\*](https://adiutor.dev/x)',
+    '*a [b] c*',
+    ['a [b] c* → https://adiutor.dev/x'],
+    ['a [b] c* → https://adiutor.dev/x'],
+  ],
+  [
+    'marks of strikethrough and underscores before links with square brackets',
+    '~~[a [b] c~~](https://adiutor.dev/x) and _[d [e] f_](https://adiutor.dev/y)',
+    '\\~\\~[a \\[b\\] c\\~\\~](https://adiutor.dev/x) and \\_[d \\[e\\] f\\_](https://adiutor.dev/y)',
+    '~~a [b] c~~ and _d [e] f_',
+    ['a [b] c~~ → https://adiutor.dev/x', 'd [e] f_ → https://adiutor.dev/y'],
+    ['a [b] c~~ → https://adiutor.dev/x', 'd [e] f_ → https://adiutor.dev/y'],
+  ],
+  [
+    'an address after a square bracket that stays open, which links nothing',
+    '[see http://intranet/docs',
+    '\\[see http\\://intranet/docs',
+    '[see http://intranet/docs',
+    [],
+    [],
+  ],
+  [
+    'an address after the square bracket of an image that stays text',
+    '![www.](()',
+    '!\\[www\\.\\](()',
+    '![www.](()',
+    [],
+    [],
+  ],
+  [
+    'addresses spelled with references',
+    'See https:&#47;&#47;adiutor.dev/docs and www&#46;adiutor.dev and h&#116;tps://adiutor.dev/a today',
+    'See [https://adiutor.dev/docs](https://adiutor.dev/docs) and [www.adiutor.dev](http://www.adiutor.dev) and [https://adiutor.dev/a](https://adiutor.dev/a) today',
+    'See https://adiutor.dev/docs and www.adiutor.dev and https://adiutor.dev/a today',
+    [
+      'https://adiutor.dev/docs → https://adiutor.dev/docs',
+      'www.adiutor.dev → http://www.adiutor.dev/',
+      'https://adiutor.dev/a → https://adiutor.dev/a',
+    ],
+    [
+      'https://adiutor.dev/docs → https://adiutor.dev/docs',
+      'www.adiutor.dev → http://www.adiutor.dev/',
+      'https://adiutor.dev/a → https://adiutor.dev/a',
+    ],
+  ],
+  [
+    'marks of emphasis that CommonMark’s rule of three leaves as text, also in an image’s words',
+    'a*b** c and ![a*b**]()',
+    'a\\*b\\*\\* c and ![a*b**]()',
+    'a*b** c and a*b** (image)',
+    [],
+    [],
+  ],
+  [
+    'marks of emphasis after the one emphasis before closed with, which the rule of three doesn’t count',
+    '*a****d**',
+    '*a*\\***d**',
+    'a*d',
+    [],
+    [],
+  ],
+  [
+    'an address written out after an escaped square bracket, which opens nothing',
+    'a.www.\\[ http://intranet',
+    'a.www.\\[ [http://intranet](http://intranet)',
+    'a.www.[ http://intranet',
+    ['http://intranet → http://intranet/'],
+    ['http://intranet → http://intranet/'],
+  ],
+  [
+    'a mark of emphasis that CommonMark’s rule of three pairs with a later one',
+    'foo*bar**baz*',
+    'foo*bar\\*\\*baz*',
+    'foobar**baz',
+    [],
+    [],
+  ],
+  [
+    'strikethrough around a link’s square brackets after an address',
+    'x ~~](http://intranet[]()~~[ and www.[[~~](http://intranet[]()~~[',
+    'x ~~\\](http\\://intranet\\[\\]()~~\\[ and www\\.\\[\\[~~\\](http\\://intranet~~\\[',
+    'x ](http://intranet[]()[ and www.[[](http://intranet[',
+    [],
+    [],
+  ],
+  [
+    'an address in emphasis and strikethrough that start inside a square bracket that stays open',
+    '[see *http://intranet[]()* and ~~www.adiutor.dev[the docs](https://adiutor.dev/docs)~~',
+    '\\[see *http\\://intranet* and ~~[www.adiutor.dev](http://www.adiutor.dev)[the docs](https://adiutor.dev/docs)~~',
+    '[see http://intranet and www.adiutor.devthe docs',
+    ['www.adiutor.dev → http://www.adiutor.dev/', 'the docs → https://adiutor.dev/docs'],
+    ['www.adiutor.dev → http://www.adiutor.dev/', 'the docs → https://adiutor.dev/docs'],
+  ],
+  [
+    'a mark of emphasis that pairs with a later one past a run the rule of three leaves as text',
+    '_see the __docs ]_. and see http://intranet[_]()__docs ]_.',
+    '*see the \\_\\_docs \\]*. and see http\\://intranet\\[*\\]()\\_\\_docs \\]*.',
+    'see the __docs ]. and see http://intranet[]()__docs ].',
+    [],
+    [],
+  ],
+  [
+    'a backslash at the end of an address, which escapes nothing after it',
+    '~see http://intranet\\~~ today',
+    '\\~see http\\://intranet\\\\\\~\\~ today',
+    '~see http://intranet\\~~ today',
+    [],
+    [],
+  ],
+  [
+    'a closing run of marks after an escaped mark, which isn’t one of them',
+    'see .*\\** today',
+    'see .*\\** today',
+    'see .* today',
+    [],
+    [],
+  ],
+  [
+    'an opening run of marks after an escaped mark, which isn’t one of them',
+    'see \\**\\the*s docs',
+    'see \\**\\\\the*s docs',
+    'see *\\thes docs',
+    [],
+    [],
+  ],
+  [
+    'a run of marks that marked starts reading in the middle of',
+    'see.__*the docs_',
+    'see.\\_\\_\\*the docs\\_',
+    'see.__*the docs_',
+    [],
+    [],
+  ],
+  [
+    'an address after strikethrough’s mark, before a link to nothing and a backtick',
+    '~www.[](http://intranet)~`',
+    '\\~www\\.\\[\\]([http://intranet)\\~\\`](http://intranet\\)~`)',
+    '~www.[](http://intranet)~`',
+    ['http://intranet)~` → http://intranet)~`/'],
+    ['http://intranet)~` → http://intranet)~`/'],
+  ],
+  [
+    'marks of emphasis and strikethrough right after an address, which can’t open there',
+    'see http://intranet*) and http://intranet/[*]() and http://intranet)[docs~~]~~',
+    'see [http://intranet](http://intranet)\\*) and [http://intranet/\\[](http://intranet/[)\\*\\]() and http\\://intranet)\\[docs\\~\\~\\]\\~\\~',
+    'see http://intranet*) and http://intranet/[*]() and http://intranet)[docs~~]~~',
+    ['http://intranet → http://intranet/', 'http://intranet/[ → http://intranet/%5B'],
+    ['http://intranet → http://intranet/', 'http://intranet/[ → http://intranet/%5B'],
+  ],
+  [
+    'strikethrough and emphasis around a link with formatting of its own inside',
+    '~~[*em* b](https://adiutor.dev/a) a~~ and *[a *b* c](https://adiutor.dev/d) e*',
+    '~~[*em* b](https://adiutor.dev/a) a~~ and *[a b c](https://adiutor.dev/d) e*',
+    'em b a and a b c e',
+    ['em b → https://adiutor.dev/a', 'a b c → https://adiutor.dev/d'],
+    ['em b → https://adiutor.dev/a', 'a b c → https://adiutor.dev/d'],
+  ],
+  [
+    'a no-break space after the www. of an address that stays text',
+    '![[www.\u00a0]](()',
+    '!\\[\\[www\\.\u00a0\\]\\](()',
+    '![[www. ]](()',
+    [],
+    [],
+  ],
+  [
+    'emphasis around a link that starts with an image',
+    '*[![b](https://adiutor.dev/i.png) c](https://adiutor.dev/d) e*',
+    '*[![b](https://adiutor.dev/i.png) c](https://adiutor.dev/d) e*',
+    'b (image) c e',
+    ['b (image) c → https://adiutor.dev/d'],
+    ['b (image) c → https://adiutor.dev/d', 'b (image) → https://adiutor.dev/i.png'],
+  ],
+  [
+    'a link defined with a no-break space before its address, which makes it none',
+    '[the docs][r]\n\n[r]:\u00a0https://adiutor.dev/docs',
+    'the docs',
+    'the docs',
+    [],
+    [],
+  ],
+  [
+    'images that refer to links defined below the text',
+    '![the plan][r] and ![the map][]\n\n[r]: https://adiutor.dev/plan.png "Plan"\n[the map]: <https://adiutor.dev/map.png>',
+    '![the plan](https://adiutor.dev/plan.png "Plan") and ![the map](<https://adiutor.dev/map.png>)',
+    'the plan (image) and the map (image)',
+    [],
+    [
+      'the plan (image) → https://adiutor.dev/plan.png',
+      'the map (image) → https://adiutor.dev/map.png',
+    ],
+  ],
+  [
+    'an address that ends in its dot before a square bracket',
+    'www.] and (see www.]http://intranet)',
+    '[www](http://www).\\] and (see www\\.\\]http\\://intranet)',
+    'www.] and (see www.]http://intranet)',
+    ['www → http://www/'],
+    ['www → http://www/'],
+  ],
+  [
+    'an address of remark’s that one of micromark’s ends, which links nothing',
+    ')www.]http://intranet[x',
+    ')[www](http://www).\\]http\\://intranet\\[x',
+    ')www.]http://intranet[x',
+    ['www → http://www/'],
+    ['www → http://www/'],
+  ],
+  [
+    'an address of remark’s in an image’s words up to the address micromark reads after them',
+    '![www.adiutor.dev/w](https://adiutor.dev/i.png(x)',
+    '!\\[[www.adiutor.dev/w\\](](http://www.adiutor.dev/w]\\()[https://adiutor.dev/i.png(x)](https://adiutor.dev/i.png\\(x\\))',
+    '![www.adiutor.dev/w](https://adiutor.dev/i.png(x)',
+    [
+      'www.adiutor.dev/w]( → http://www.adiutor.dev/w%5D(',
+      'https://adiutor.dev/i.png(x) → https://adiutor.dev/i.png(x)',
+    ],
+    [
+      'www.adiutor.dev/w]( → http://www.adiutor.dev/w%5D(',
+      'https://adiutor.dev/i.png(x) → https://adiutor.dev/i.png(x)',
+    ],
+  ],
+  [
+    'an address of remark’s inside a square bracket that stays open, with another address in it',
+    '[see www.adiutor.dev/http://intranet',
+    '\\[see [www.adiutor.dev/http://intranet](http://www.adiutor.dev/http://intranet)',
+    '[see www.adiutor.dev/http://intranet',
+    ['www.adiutor.dev/http://intranet → http://www.adiutor.dev/http://intranet'],
+    ['www.adiutor.dev/http://intranet → http://www.adiutor.dev/http://intranet'],
+  ],
+  [
+    'an address right before a link longer than the editor reads ahead',
+    `see:www.adiutor.dev/a[the docs](https://adiutor.dev/${'x'.repeat(130)})`,
+    `see:[www.adiutor.dev/a](http://www.adiutor.dev/a)[the docs](https://adiutor.dev/${'x'.repeat(130)})`,
+    'see:www.adiutor.dev/athe docs',
+    [
+      'www.adiutor.dev/a → http://www.adiutor.dev/a',
+      `the docs → https://adiutor.dev/${'x'.repeat(130)}`,
+    ],
+    [
+      'www.adiutor.dev/a → http://www.adiutor.dev/a',
+      `the docs → https://adiutor.dev/${'x'.repeat(130)}`,
+    ],
+  ],
+  [
+    'an image in italics with square brackets in its words and an address of its own',
+    '*![[]](https://adiutor.dev/a.png)*\\*',
+    '*![[]](https://adiutor.dev/a.png)*\\*',
+    '[] (image)*',
+    [],
+    ['[] (image) → https://adiutor.dev/a.png'],
+  ],
+  [
+    'an address in capitals right after marks that stay text',
+    'See ~~WWW.adiutor.dev',
+    'See \\~\\~[WWW.adiutor.dev](http://WWW.adiutor.dev)',
+    'See ~~WWW.adiutor.dev',
+    ['WWW.adiutor.dev → http://www.adiutor.dev/'],
+    ['WWW.adiutor.dev → http://www.adiutor.dev/'],
+  ],
+  [
+    'email addresses with an address in them, which is none',
+    'Ask sam@www.adiutor.dev or www.sam@adiutor.dev)[www](http://www)',
+    'Ask sam@www.adiutor.dev or www.sam@adiutor.dev)[www](http://www)',
+    'Ask sam@www.adiutor.dev or www.sam@adiutor.dev)www',
+    ['www → http://www/'],
+    ['www → http://www/'],
+  ],
+  [
+    'an email address with an `_` in its name, whose domain stays text once saved',
+    'Ask sam_lee@adiutor.www.adiutor.dev',
+    'Ask sam\\_lee@adiutor.[www.adiutor.dev]()',
+    'Ask sam_lee@adiutor.www.adiutor.dev',
+    [],
+    [],
+  ],
+  [
+    'an address that an email address ends, which stays text once saved',
+    'See www."sam@adiutor.dev',
+    'See [www]()."sam@adiutor.dev',
+    'See www."sam@adiutor.dev',
+    [],
+    [],
+  ],
+  [
+    'an email address inside a square bracket that stays open, where it’s none',
+    '[sam@adiutor.dev_https://adiutor.dev',
+    '\\[sam@adiutor.dev\\_[https://adiutor.dev](https://adiutor.dev)',
+    '[sam@adiutor.dev_https://adiutor.dev',
+    ['https://adiutor.dev → https://adiutor.dev/'],
+    ['https://adiutor.dev → https://adiutor.dev/'],
+  ],
+  [
+    'a backslash in an address before a mark of emphasis',
+    '*****~~http://intranet[a\\*.,',
+    '\\*\\*\\*\\*\\*\\~\\~http\\://intranet\\[a\\\\\\*.,',
+    '*****~~http://intranet[a\\*.,',
+    [],
+    [],
+  ],
+  [
+    'an address at the end of formatting, which ends where it would without it',
+    '**see http://intranet_**a and *www.adiutor.dev_*',
+    '\\*\\*see http\\://intranet\\_\\*\\*a and *[www.adiutor.dev](http://www.adiutor.dev)\\_*',
+    '**see http://intranet_**a and www.adiutor.dev_',
+    ['www.adiutor.dev → http://www.adiutor.dev/'],
+    ['www.adiutor.dev → http://www.adiutor.dev/'],
+  ],
+  [
+    'a link that stays text after an address, its own address spelled with references',
+    'http://a[a[see](https:&#47;&#47;docs.adiutor.dev)*](http://adiutor.dev/b(c))*[ x',
+    'http\\://a\\[a\\[see\\](https\\://docs.adiutor.dev)\\*\\]([http://adiutor.dev/b(c))\\*\\[](http://adiutor.dev/b\\(c\\)\\)*[) x',
+    'http://a[a[see](https://docs.adiutor.dev)*](http://adiutor.dev/b(c))*[ x',
+    ['http://adiutor.dev/b(c))*[ → http://adiutor.dev/b(c))*%5B'],
+    ['http://adiutor.dev/b(c))*[ → http://adiutor.dev/b(c))*%5B'],
+  ],
+  [
+    'an address spelled with references right after one that may not start there',
+    'xhttp://intranet(https:&#47;&#47;adiutor.dev)',
+    'xhttp://intranet([https://adiutor.dev](https://adiutor.dev))',
+    'xhttp://intranet(https://adiutor.dev)',
+    ['https://adiutor.dev → https://adiutor.dev/'],
+    ['https://adiutor.dev → https://adiutor.dev/'],
+  ],
+  [
+    'a backtick in an address, which starts no code',
+    'http://intranet/`a *see `]` now* and ~~https://adiutor.dev/`b `]`~~',
+    '[http://intranet/\\`a](http://intranet/`a) *see `]` now* and ~~[https://adiutor.dev/\\`b](https://adiutor.dev/`b) `]`~~',
+    'http://intranet/`a see ] now and https://adiutor.dev/`b ]',
+    [
+      'http://intranet/`a → http://intranet/%60a',
+      'https://adiutor.dev/`b → https://adiutor.dev/%60b',
+    ],
+    [
+      'http://intranet/`a → http://intranet/%60a',
+      'https://adiutor.dev/`b → https://adiutor.dev/%60b',
+    ],
+  ],
+  [
+    'code right after marks of strikethrough, and strikethrough right after backticks',
+    '~~`code` and ``~~old~~ now',
+    '\\~\\~`code` and \\`\\`~~old~~ now',
+    '~~code and ``old now',
+    [],
+    [],
+  ],
+  [
+    'a mark of emphasis in code that holds a backtick, and in a tag, which is text',
+    '*see ``a`*`` now* and *<b*> c',
+    '*see ``a`*`` now* and *&lt;b*&gt; c',
+    'see a`* now and <b> c',
+    [],
+    [],
+  ],
+  [
+    'an address at the end of formatting, read with the marks after it',
+    '**see www.adiutor.dev_**-b and *www.* and **www.adiutor.dev_**',
+    '**see www\\.adiutor.dev\\_**-b and *[www](http://www).* and **[www.adiutor.dev](http://www.adiutor.dev)\\_**',
+    'see www.adiutor.dev_-b and www. and www.adiutor.dev_',
+    ['www → http://www/', 'www.adiutor.dev → http://www.adiutor.dev/'],
+    ['www → http://www/', 'www.adiutor.dev → http://www.adiutor.dev/'],
+  ],
+  [
+    'an address in formatting that another at the formatting’s end ends',
+    '_/www.adiutor.devb__www.adiutor.dev_\\*',
+    '*/[www.adiutor.devb\\_\\_www.adiutor.dev](http://www.adiutor.devb__www.adiutor.dev)*\\*',
+    '/www.adiutor.devb__www.adiutor.dev*',
+    ['www.adiutor.devb__www.adiutor.dev → http://www.adiutor.devb__www.adiutor.dev/'],
+    ['www.adiutor.devb__www.adiutor.dev → http://www.adiutor.devb__www.adiutor.dev/'],
+  ],
+  [
+    'backticks that no others close, with some in them',
+    'See ``a` now',
+    'See \\`\\`a\\` now',
+    'See ``a` now',
+    [],
+    [],
+  ],
+  [
+    'italics further on in the word than the editor reads ahead',
+    `see:www.adiutor.dev/${'x'.repeat(130)}*now*`,
+    `see:[www.adiutor.dev/${'x'.repeat(130)}](http://www.adiutor.dev/${'x'.repeat(130)})*now*`,
+    `see:www.adiutor.dev/${'x'.repeat(130)}now`,
+    [`www.adiutor.dev/${'x'.repeat(130)} → http://www.adiutor.dev/${'x'.repeat(130)}`],
+    [`www.adiutor.dev/${'x'.repeat(130)} → http://www.adiutor.dev/${'x'.repeat(130)}`],
+  ],
+  [
+    'bold around a link that end together, with code before the last words',
+    '**see [`a` b](https://adiutor.dev)**',
+    '**see [`a` b](https://adiutor.dev)**',
+    'see a b',
+    ['a b → https://adiutor.dev/'],
+    ['a b → https://adiutor.dev/'],
+  ],
+  [
+    'formatting that ends together, with code before the last words',
+    '~~a *b `c` d*~~ and ~~a **b *c `d` e***~~',
+    '~~a *b `c` d*~~ and ~~a **b *c `d` e***~~',
+    'a b c d and a b c d e',
+    [],
+    [],
+  ],
+  [
+    'a link in bold that ends together with it, without code or with code last',
+    '**see [a b](https://adiutor.dev)**, **see [b `a`](https://adiutor.dev)** or **a [b `c` d](https://adiutor.dev) e**',
+    '**see [a b](https://adiutor.dev)**, **see [b `a`](https://adiutor.dev)** or **a [b `c` d](https://adiutor.dev) e**',
+    'see a b, see b a or a b c d e',
+    ['a b → https://adiutor.dev/', 'b a → https://adiutor.dev/', 'b c d → https://adiutor.dev/'],
+    ['a b → https://adiutor.dev/', 'b a → https://adiutor.dev/', 'b c d → https://adiutor.dev/'],
+  ],
+];
+
+/**
+ * Links whose address a browser would follow elsewhere than the page sends
+ * it if it were left as written: the address as the page's link (and the
+ * editor's) has it, percent-encoded as the server renders it.
+ */
+export const RENDERED_ADDRESS_CASES: readonly (readonly [
+  what: string,
+  markdown: string,
+  href: string,
+])[] = [
+  [
+    'a backslash in its path and query',
+    '[the docs](https://adiutor.dev/a\\\\b?c\\\\d)',
+    'https://adiutor.dev/a%5Cb?c%5Cd',
+  ],
+  ['a line break', '[the docs](https://adiutor.dev/&#10;a)', 'https://adiutor.dev/%0Aa'],
+  [
+    'a no-break space and a letter with an accent',
+    '[the docs](https://adiutor.dev/caf&eacute;&nbsp;)',
+    'https://adiutor.dev/caf%C3%A9%C2%A0',
+  ],
+];
+
+/** What a link's words end in on the page, for screen readers. */
+const NEW_TAB = / \(opens in a new tab\)/g;
+
+/**
+ * The text a page or the editor shows, without what a link adds for screen
+ * readers and with whitespace as one space.
+ *
+ * @param container - The page, or the editor's content.
+ * @returns The text.
+ */
+export function shownText(container: Element): string {
+  return (container.textContent ?? '').replace(NEW_TAB, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The links a page or the editor shows, each as `words → address`, the
+ * address as a browser reads it.
+ *
+ * @param container - The page, or the editor's content.
+ * @returns The links, in order.
+ */
+export function shownLinks(container: Element): string[] {
+  return [...container.querySelectorAll('a[href]')].map((link) => {
+    const href = link.getAttribute('href') ?? '';
+    const words = (link.textContent ?? '').replace(NEW_TAB, '');
+    return `${words} → ${URL.canParse(href) ? new URL(href).href : href}`;
+  });
+}
+
+export default LINK_READING_CASES;

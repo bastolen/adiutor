@@ -11,6 +11,9 @@
  *   `http://` and the address (`autolinkTarget`). Read from Markdown, it
  *   links only where the server lets it start, so never inside a word
  *   (`autolinksAfter`).
+ * - A link or an image written with square brackets is found where the
+ *   server finds one, by CommonMark's rules (`editor-bracket-links.ts`), and
+ *   so are italics, bold and strikethrough (`editor-emphasis.ts`).
  * - An image is kept as it was written and shown by its description; it's
  *   never loaded.
  * - A mention is the marker of someone picked from the list at "@": a link
@@ -23,7 +26,9 @@
  *   person's page.
  * - Tab and Shift+Tab are never taken: they leave the editor, like any field.
  */
+import { Bold } from '@tiptap/extension-bold';
 import { Heading } from '@tiptap/extension-heading';
+import { Italic } from '@tiptap/extension-italic';
 import { Link, type LinkOptions } from '@tiptap/extension-link';
 import {
   BulletList,
@@ -34,6 +39,7 @@ import {
   TaskList,
 } from '@tiptap/extension-list';
 import { Paragraph } from '@tiptap/extension-paragraph';
+import { Strike } from '@tiptap/extension-strike';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
 import {
@@ -86,11 +92,18 @@ import {
 
 import { writtenLinkClasses } from '../external-link';
 import {
+  ADDRESS_SCAN_LIMIT,
   bracketDepth,
+  emailAddressEnd,
+  emailNameStart,
   endsInAddress,
+  micromarkAddress,
+  type FoundAddress,
   serverAddress,
   serverAddresses,
-  withAddressMarksHidden,
+  spelledAddress,
+  spelledAddressStart,
+  spelledStartBefore,
 } from './editor-address-ends';
 import {
   blankLines,
@@ -100,7 +113,16 @@ import {
   withoutBlankEdges,
   withUnwrittenBlanksLeftOut,
 } from './editor-blank-lines';
+import {
+  bracketLinks,
+  definitionResource,
+  isFootnoteLabel,
+  type ReadRun,
+  readRun,
+  withMarksHidden,
+} from './editor-bracket-links';
 import editorCodeBlock from './editor-code-block';
+import { type Formatting, formattingIn } from './editor-emphasis';
 import { LAZY_JOIN, putLazyLinesApart } from './editor-lazy-lines';
 import {
   withHeadingEndAsText,
@@ -148,8 +170,21 @@ import withSpaceRunsApart from './editor-space-runs';
 import asMarkdownGrid, {
   startsTable,
   withCellEdgeSpacesAsReferences,
+  withPipesEscaped,
   writtenTable,
 } from './editor-tables';
+import {
+  type AddressRules,
+  holdsAddressMarks,
+  isNotedAsText,
+  linksTakenOff,
+  markWrittenBetween,
+  TextAddress,
+  withAddresses,
+  withMarksWritten,
+  withTextAddressesNoted,
+  withTextJoined,
+} from './editor-text-addresses';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
 
@@ -226,6 +261,13 @@ function nestingShortcuts(
 const LINES_LAZY = 'linesLazy';
 
 /**
+ * The attribute a paragraph gets while a text is written, with the Markdown
+ * of the images held in it ({@link withImagesHeld}): the paragraph puts them
+ * back itself, so each line of an image's Markdown is one of its lines.
+ */
+const IMAGES_HELD = 'imagesHeld';
+
+/**
  * Stand-ins for the spaces of code while Tiptap writes it: it drops the
  * formatting of a text of only spaces, so the code's box was lost, and
  * moves the spaces at the edges of formatting out of it, so code lost the
@@ -262,19 +304,6 @@ const asHeld = (spaces: string) => [...spaces].map((space) => HELD_SPACES[space]
 const isCode = (node: JSONContent | undefined) =>
   node?.type === 'text' && (node.marks ?? []).some((mark) => mark.type === 'code');
 
-/**
- * Whether a node of a paragraph's words ends in an address written out
- * ({@link endsInAddress}) that isn't a link: a link is written with its
- * address closed off where something follows it.
- *
- * @param node - The node.
- * @returns Whether it does.
- */
-const endsInPlainAddress = (node: JSONContent | undefined) =>
-  node?.type === 'text' &&
-  !(node.marks ?? []).some((mark) => mark.type === 'link') &&
-  endsInAddress(node.text ?? '');
-
 /** The stand-in for a tab written as it is ({@link HELD_SPACES}). */
 const HELD_TAB = HELD_SPACES['\t'] ?? '\t';
 
@@ -283,26 +312,23 @@ const HELD_TAB = HELD_SPACES['\t'] ?? '\t';
  * ({@link withSpacesAsCodeHeld}).
  *
  * @param code - The texts, in a row.
- * @param apart - Whether the spaces it starts with are left for Tiptap to write before it.
  * @param tabsHeld - Whether all of its tabs are held.
  * @returns The same, its spaces held.
  */
-function codeHeld(code: readonly JSONContent[], apart: boolean, tabsHeld: boolean): JSONContent[] {
+function codeHeld(code: readonly JSONContent[], tabsHeld: boolean): JSONContent[] {
   const whole = code.map((node) => node.text ?? '').join('');
-  const padded = !apart && !ONLY_SPACES.test(whole) && whole.startsWith(' ') && whole.endsWith(' ');
+  const padded = !ONLY_SPACES.test(whole) && whole.startsWith(' ') && whole.endsWith(' ');
   return code.map((node, index) => {
     const first = index === 0;
     const last = index === code.length - 1;
     const text = node.text ?? '';
     const written = padded ? `${first ? ' ' : ''}${text}${last ? ' ' : ''}` : text;
-    const before = apart && first ? (/^[ \t\u00a0]+/.exec(written)?.[0] ?? '') : '';
-    const words = written.slice(before.length);
-    const held = ONLY_SPACES.test(words)
-      ? asHeld(words)
-      : words.replace(EDGE_SPACES, (spaces, at: number) =>
+    const held = ONLY_SPACES.test(written)
+      ? asHeld(written)
+      : written.replace(EDGE_SPACES, (spaces, at: number) =>
           (at === 0 ? first : last) ? asHeld(spaces) : spaces,
         );
-    return { ...node, text: before + (tabsHeld ? held.replace(/\t/g, HELD_TAB) : held) };
+    return { ...node, text: tabsHeld ? held.replace(/\t/g, HELD_TAB) : held };
   });
 }
 
@@ -315,10 +341,7 @@ function codeHeld(code: readonly JSONContent[], apart: boolean, tabsHeld: boolea
  * space at each end then. In a list or a table's cell, all of its tabs are
  * held, so that every other tab, which is written as a reference there
  * ({@link withHeldSpacesBack}), is the words' own: a reference in code would
- * show as written. Code right after an address written out in plain words
- * ({@link endsInPlainAddress}) leaves the spaces it starts with to Tiptap,
- * which writes them before it: the address would run on into the code's
- * backtick, where the space ends it.
+ * show as written.
  *
  * @param content - The paragraph's words.
  * @param tabsHeld - Whether all the tabs of its code are held (in a list or a table's cell).
@@ -333,11 +356,7 @@ function withSpacesAsCodeHeld(content: readonly JSONContent[], tabsHeld: boolean
       end += 1;
     }
     const nodes = content.slice(start, end);
-    held.push(
-      ...(isCode(content[start])
-        ? codeHeld(nodes, endsInPlainAddress(content[start - 1]), tabsHeld)
-        : nodes),
-    );
+    held.push(...(isCode(content[start]) ? codeHeld(nodes, tabsHeld) : nodes));
     start = end;
   }
   return held;
@@ -386,6 +405,31 @@ function withSpaceLinesAsReferences(words: string): string {
 }
 
 /**
+ * The character that marks the place of an image held in a link's text or
+ * in formatting while a text is written ({@link withImagesHeld}): one for
+ * private use, which no keyboard types. A text that holds one anywhere (an
+ * address, a name, an image's Markdown) has no image held.
+ */
+const IMAGE_PLACE = '\uE000';
+
+/** The place of a held image, with its number. */
+const HELD_IMAGE = new RegExp(`${IMAGE_PLACE}(\\d+)${IMAGE_PLACE}`, 'g');
+
+/**
+ * A text as written with the held images' Markdown in their places
+ * ({@link withImagesHeld}).
+ *
+ * @param written - The text, or one paragraph of it.
+ * @param images - The images' Markdown by their number; anything else for a paragraph without any.
+ * @returns The same, the images back.
+ */
+function withImagesBack(written: string, images: unknown): string {
+  return Array.isArray(images) && images.length > 0
+    ? written.replace(HELD_IMAGE, (_place, index: string) => String(images[Number(index)] ?? ''))
+    : written;
+}
+
+/**
  * A paragraph, written as Markdown with each line's start kept as text
  * ({@link withLineStartsEscaped}): a line that starts like a heading, a list
  * or a rule stays the words it is once the text is saved, the spaces a line
@@ -424,7 +468,9 @@ const EditorParagraph = Paragraph.extend({
    * table's cell, its tabs are written as references ({@link withHeldSpacesBack}).
    * A paragraph that shows nothing ({@link isBlank}) is written as its blank
    * lines, or as nothing in a table's cell, which is one line (Tiptap writes
-   * a cell's paragraph as the table's child). In a list item nested deep
+   * a cell's paragraph as the table's child). The images held in its
+   * formatting and links ({@link IMAGES_HELD}) are back before its line starts
+   * are looked at, as one may run over lines. In a list item nested deep
    * ({@link LINES_LAZY}), its later lines are written without the item's
    * indentation where they may ({@link withLaterLinesLazy}).
    *
@@ -457,7 +503,10 @@ const EditorParagraph = Paragraph.extend({
     const written = defined(this.parent, "the paragraph's writer")(kept, helpers, context);
     return inPlace(
       withSpaceLinesAsReferences(
-        withLineStartsEscaped(withHeldSpacesBack(written, tabsHeld), inCell),
+        withLineStartsEscaped(
+          withImagesBack(withHeldSpacesBack(written, tabsHeld), node.attrs?.[IMAGES_HELD]),
+          inCell,
+        ),
       ),
     );
   },
@@ -1569,6 +1618,83 @@ function oneLineBlocks(): Plugin {
   });
 }
 
+/**
+ * The words and images read inside a mark (bold, italics, strikethrough, a
+ * link), with the mark on each, as the server reads them: Tiptap's own
+ * `applyMark` marks only words, so an image in bold or in a link's text was
+ * shown, and saved, outside it. A part that holds a link of its own already
+ * (an address between angle brackets in a link's text, a link to the server
+ * inside one) keeps it: the editor holds one link on a character, and that
+ * part goes where it goes for readers.
+ *
+ * @param content - What was read inside the mark, as the editor's JSON.
+ * @param mark - The mark.
+ * @param mark.type - Its name.
+ * @param mark.attrs - Its attributes.
+ * @returns The content, marked.
+ */
+function withMarkOnInline(
+  content: MarkdownParseResult,
+  mark: { type: string; attrs?: Record<string, unknown> },
+): JSONContent[] {
+  const nodes = (Array.isArray(content) ? content : [content]).filter(
+    (node): node is JSONContent => node !== null && typeof node === 'object' && !('mark' in node),
+  );
+  return nodes.map((node) => {
+    const marks = node.marks ?? [];
+    // Emphasis inside emphasis is the same italics, and a part with a link of its own keeps it.
+    const held = marks.some((own) => own.type === mark.type);
+    return (node.type === 'text' || node.type === 'writtenImage') && !held
+      ? { ...node, marks: [...marks, mark] }
+      : node;
+  });
+}
+
+/**
+ * Bold, read with the images in it bold too ({@link withMarkOnInline}).
+ */
+const EditorBold = Bold.extend({
+  /**
+   * Reads bold from Markdown.
+   *
+   * @param token - The parser's bold.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns What it holds, in bold.
+   */
+  parseMarkdown: (token, helpers) =>
+    withMarkOnInline(helpers.parseInline(token.tokens ?? []), { type: 'bold' }),
+});
+
+/**
+ * Italics, read with the images in them in italics too ({@link withMarkOnInline}).
+ */
+const EditorItalic = Italic.extend({
+  /**
+   * Reads italics from Markdown.
+   *
+   * @param token - The parser's italics.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns What they hold, in italics.
+   */
+  parseMarkdown: (token, helpers) =>
+    withMarkOnInline(helpers.parseInline(token.tokens ?? []), { type: 'italic' }),
+});
+
+/**
+ * Strikethrough, read with the images in it struck through too ({@link withMarkOnInline}).
+ */
+const EditorStrike = Strike.extend({
+  /**
+   * Reads strikethrough from Markdown.
+   *
+   * @param token - The parser's strikethrough.
+   * @param helpers - The Markdown reader's helpers.
+   * @returns What it holds, struck through.
+   */
+  parseMarkdown: (token, helpers) =>
+    withMarkOnInline(helpers.parseInline(token.tokens ?? []), { type: 'strike' }),
+});
+
 /** A part of a line as the Markdown reader hands it over: its text, and the parts inside it. */
 interface InlineToken {
   /** The part's own text, with what was escaped as the character it stands for. */
@@ -1655,13 +1781,30 @@ function wholeLinksOnly(link: MarkType): Plugin {
 const TYPED_WHITESPACE = /\s/;
 
 /**
+ * The character the editor writes at a place where marks start or end
+ * ({@link markWrittenBetween}).
+ *
+ * @param place - The place, between two characters of a paragraph.
+ * @returns The character, or nothing where there's none.
+ */
+const markWrittenAt = (place: ResolvedPos) =>
+  markWrittenBetween(
+    place.nodeBefore?.toJSON() as JSONContent | undefined,
+    place.nodeAfter?.toJSON() as JSONContent | undefined,
+  );
+
+/**
  * An editor plugin that links an address as it's typed, by the server's
  * rules ({@link serverAddresses}), in place of Tiptap's autolinker, which
  * finds addresses with linkify: that knows only public top-level domains, so
  * `www.intranet` or `www.adiutor.test` wasn't linked until the text was sent,
  * and took `www.intranet/@adiutor.dev` for an email address. Like Tiptap's,
  * it acts when the typed text ends in whitespace (or a paragraph is split),
- * and looks only at the last word before it, never inside code or a link.
+ * and looks only at the last word before it, never inside code or a link,
+ * nor at an address whose link was taken off ({@link isNotedAsText}).
+ * The text before an address is read as written ({@link markWrittenAt}), so
+ * one typed right after bold, italics, strikethrough, code or a link links,
+ * as it will once the text is sent.
  *
  * @param link - The link's mark.
  * @param mayLinkAsWritten - Whether an address written out may link here (`shouldAutoLink`).
@@ -1708,13 +1851,22 @@ function typedAddresses(link: MarkType, mayLinkAsWritten: (written: string) => b
           return;
         }
         // Where the word starts in the document: after the block's opening, as Tiptap counts it.
-        const offset = block.pos + typed.lastIndexOf(word) + 1;
-        serverAddresses(word, autolinksAfter)
-          .filter((address) => mayLinkAsWritten(address.text))
+        const wordAt = typed.lastIndexOf(word);
+        const offset = block.pos + wordAt + 1;
+        // A no-break space before the word decides how the server reads it, as no other space does.
+        serverAddresses(
+          word,
+          autolinksAfter,
+          (place) =>
+            markWrittenAt(state.doc.resolve(offset + place)) ??
+            (place === 0 ? typed.charAt(wordAt - 1) : undefined),
+        )
+          .filter((address) => mayLinkAsWritten(address.href))
           .forEach((address) => {
             const from = offset + address.start;
             const to = from + address.end;
             const taken =
+              isNotedAsText(state.doc, from) ||
               state.doc.rangeHasMark(from, to, link) ||
               (state.schema.marks.code !== undefined &&
                 state.doc.rangeHasMark(from, to, state.schema.marks.code));
@@ -1768,7 +1920,7 @@ function addressPastedOverSelection(
           more.length === 0 &&
           address.start === 0 &&
           address.end === pasted.length &&
-          mayLinkAsWritten(address.text);
+          mayLinkAsWritten(address.href);
         return whole && editor.commands.setMark(link, { href: address.href });
       },
     },
@@ -1848,14 +2000,17 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
   },
   /**
    * The link's editor plugins, with one that keeps every link to a whole
-   * address ({@link wholeLinksOnly}).
+   * address ({@link wholeLinksOnly}) and one that keeps an address text once
+   * its link is taken off ({@link linksTakenOff}).
    *
    * @returns The plugins.
    */
   addProseMirrorPlugins() {
-    const { shouldAutoLink } = this.options;
+    const { mayLink, shouldAutoLink } = this.options;
+    const note = defined(this.editor.schema.marks[TextAddress.name], "a text address's mark");
     return [
       ...(this.parent?.() ?? []),
+      linksTakenOff(this.type, note, mayLink),
       typedAddresses(this.type, shouldAutoLink),
       addressPastedOverSelection(this.editor, this.type, shouldAutoLink),
       wholeLinksOnly(this.type),
@@ -1880,7 +2035,7 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
          */
         find: (text) =>
           serverAddresses(text, autolinksAfter)
-            .filter((address) => shouldAutoLink(address.text))
+            .filter((address) => shouldAutoLink(address.href))
             .map((address) => ({
               index: address.start,
               text: text.slice(address.start, address.start + address.end),
@@ -1899,6 +2054,29 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
         },
       }),
     ];
+  },
+  /**
+   * How the link looks in the editor, and what's copied of it: with its
+   * address as the page renders it ({@link renderedAddress}), so it goes
+   * where it will for readers. A browser follows a `\` in an address as a
+   * `/` and drops a line break, where the page has `%5C` and `%0A`. Tiptap's
+   * own look still checks the address (`isAllowedUri`, the editor's
+   * `mayLink`), so an address with a user name before its host is no link.
+   *
+   * @param props - What's rendered.
+   * @param props.HTMLAttributes - The link's attributes, with its address.
+   * @param props.mark - The link.
+   * @returns The link's element.
+   */
+  renderHTML({ HTMLAttributes, mark }) {
+    const { href } = HTMLAttributes;
+    return defined(this.parent, "the link's look").call(this, {
+      mark,
+      HTMLAttributes: {
+        ...HTMLAttributes,
+        href: typeof href === 'string' ? renderedAddress(href) : href,
+      },
+    });
   },
   /**
    * Which elements of pasted HTML are links: an `<a>` whose address may be
@@ -1936,6 +2114,8 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
    * written, on the server too, in its address and in its words. A mention's
    * marker is matched as it was written, as the server matches it
    * ({@link markerKey}), so an `@` or a key behind a reference is none.
+   * An image in its text is linked with its words ({@link withMarkOnInline}),
+   * and an address between angle brackets in it keeps its own link.
    *
    * @param token - The parser's link.
    * @param helpers - The Markdown reader's helpers.
@@ -1958,8 +2138,11 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
     const text = asWritten
       ? [{ type: 'text', text: shown }]
       : helpers.parseInline(token.tokens ?? []);
-    const links = writtenOut ? this.options.shouldAutoLink(shown) : this.options.mayLink(address);
-    return links ? helpers.applyMark('link', text, { href: address }) : text;
+    // The reader's address is checked by where it links: `www.` ending in its dot shows `www`.
+    const links = writtenOut
+      ? this.options.shouldAutoLink(token.writtenOut === true ? href : shown)
+      : this.options.mayLink(address);
+    return links ? withMarkOnInline(text, { type: 'link', attrs: { href: address } }) : text;
   },
   /**
    * Writes the link as Markdown, with its address written so that the server
@@ -2484,6 +2667,9 @@ function mayNotInterrupt(src: string): boolean {
   return words === undefined || (number !== undefined && number !== '1');
 }
 
+/** A link defined below the text, up to its label's end: the label as written. */
+const DEFINITION_LABEL = /^ {0,3}\[((?:\\[\s\S]|[^[\]\\])+)\]/;
+
 /** Whether the Markdown reader was given the editor's rules (once is enough: all editors share it). */
 let readerIsSetUp = false;
 
@@ -2561,18 +2747,29 @@ const paragraphRule = (rule: RegExp) =>
 const tableRule = (rule: RegExp) =>
   changedRule(rule, [[DELIMITER_ROW_STARTS, DELIMITER_ROW_STARTS_NO_ITEM]]);
 
-/** The start of an address the Markdown reader links by itself: `www.` or `http://` and `https://`. */
+/** The start of an address written out: `www.`, `http://` or `https://`, in capitals or not. */
 const WRITTEN_ADDRESS_START = /^(?:www\.|https?:\/\/)/i;
 
 /**
- * The lexer the reader last read with: marked's hooks aren't handed it (its
- * `use()` calls them on the hooks), and a link's text is read by the same
- * lexer that the reader's extensions saw at its `[`.
+ * The text from the place the reader is at on, noted at every place: marked
+ * hands what cuts its text ({@link NEXT_RUN_CUT}) only what comes after the
+ * first character.
  */
-let lexerInUse: { state: { inLink: boolean } } | null = null;
+let placeInUse = '';
 
 /** Whether the reader is reading ahead for {@link plainTextLength}, when it reads no address itself. */
 let readingAhead = false;
+
+/**
+ * How many `[` are open before the pieces the reader is reading: where it
+ * reads ahead from an address ({@link addressTextRun}), or inside emphasis or
+ * strikethrough, whose text marked reads apart, where micromark reads the
+ * brackets of the whole run before its marks ({@link withBracketsAround}).
+ */
+let bracketDepthBefore = 0;
+
+/** An address or email address later in a word, which micromark may read ({@link plainTextLength}). */
+const LATER_ADDRESS = /www\.|https?:\/\/|@/i;
 
 /**
  * A character that may start formatting (emphasis, code, a link, a tag): only
@@ -2590,43 +2787,44 @@ const READ_AHEAD_LIMIT = 128;
 /**
  * How much of a word is plain text before emphasis, code, a link or a tag
  * starts in it: the piece the server reads as one, within which remark's
- * own pass looks for an address. The word is read ahead with marked's own
- * rules, an address in it read as text (the reader hands its start over as
- * text meanwhile), as it is to remark: only when it holds a character that
- * may start formatting, and no further than {@link READ_AHEAD_LIMIT}.
+ * own pass looks for an address. The text from the word on is read ahead
+ * with marked's own rules, past the word's end (a link's text may hold a
+ * space: `http://l.[ ]()` ends the piece at its `[`), an address in it read
+ * as text (the reader hands its start over as text meanwhile), as it is to
+ * remark, except where micromark would read one, which ends the piece
+ * whether it links or not, as an email address does: no further than
+ * {@link READ_AHEAD_LIMIT}.
  *
  * @param word - The word.
  * @param read - Reads a text into marked's pieces (the reader's own `inlineTokens`).
+ * @param ahead - The text from the word on, of which the word is the start.
  * @returns The length of its plain text from its start.
  */
 function plainTextLength(
   word: string,
   read: (text: string) => readonly { type: string; raw: string; text?: string }[],
+  ahead: string,
 ): number {
-  if (!MAY_FORMAT.test(word)) {
-    return word.length;
-  }
   readingAhead = true;
   let pieces: readonly { type: string; raw: string; text?: string }[];
   try {
-    pieces = read(word.slice(0, READ_AHEAD_LIMIT));
+    pieces = read(ahead.slice(0, READ_AHEAD_LIMIT));
   } finally {
     readingAhead = false;
   }
   let length = 0;
   for (const piece of pieces) {
-    const plain =
-      piece.type === 'text' ||
-      piece.type === 'escape' ||
-      (piece.type === 'link' && piece.raw === piece.text);
-    if (!plain) {
-      return length;
+    if (piece.type !== 'text' && piece.type !== 'escape') {
+      return Math.min(length, word.length);
     }
     length += piece.raw.length;
   }
   // Plain as far as it was read: an address longer than that is taken to run on.
-  return length >= READ_AHEAD_LIMIT ? word.length : length;
+  return length >= READ_AHEAD_LIMIT ? word.length : Math.min(length, word.length);
 }
+
+/** A backslash before an ASCII punctuation character, which escapes it. */
+const ESCAPED_PUNCTUATION = /\\([!-/:-@[-`{-~])/g;
 
 /** A piece marked has read, as {@link insideOpenBracket} looks at it. */
 interface BracketPiece {
@@ -2636,6 +2834,10 @@ interface BracketPiece {
   raw: string;
   /** The pieces inside it (emphasis, say). */
   tokens?: readonly BracketPiece[];
+  /** Whether it's an address written out (`addressWrittenOut`). */
+  writtenOut?: boolean;
+  /** Whether micromark read that address, as one piece. */
+  micromark?: boolean;
 }
 
 /** The pieces whose plain text inside counts for square brackets: emphasis, strong and struck-through text. */
@@ -2644,7 +2846,10 @@ const FORMATTING = new Set(['em', 'strong', 'del']);
 /**
  * How deep in square brackets a piece leaves the text, counting its plain
  * text only (a `[` in code, in a link or escaped opens nothing), also inside
- * emphasis, strong and struck-through text.
+ * emphasis, strong and struck-through text. An address written out that
+ * only remark's pass links (inside an open bracket, say) counts as plain
+ * text too: micromark has read its square brackets as text, where an
+ * escaped one is none (`www.\[`).
  *
  * @param piece - The piece.
  * @param depth - How deep the text is before it.
@@ -2654,6 +2859,9 @@ function plainBracketDepth(piece: BracketPiece, depth: number): number {
   if (piece.type === 'text') {
     return bracketDepth(piece.raw, depth);
   }
+  if (piece.writtenOut === true && piece.micromark !== true) {
+    return bracketDepth(piece.raw.replace(ESCAPED_PUNCTUATION, '..'), depth);
+  }
   if (FORMATTING.has(piece.type)) {
     return (piece.tokens ?? []).reduce((inside, child) => plainBracketDepth(child, inside), depth);
   }
@@ -2661,11 +2869,74 @@ function plainBracketDepth(piece: BracketPiece, depth: number): number {
 }
 
 /**
- * For each run of pieces the reader is reading, how many of them are read
- * for {@link insideOpenBracket} and how deep in square brackets they leave
- * it, so a run with many addresses is read once.
+ * The run of text the reader reads now (the pieces read so far, which name
+ * it), noted at every place: marked hands its emphasis readers no more.
  */
-const bracketsRead = new WeakMap<object, { read: number; depth: number }>();
+let runInUse: readonly BracketPiece[] | null = null;
+
+/** Each run of text's whole text, noted at its start, so the run's links are found from it. */
+const runTexts = new WeakMap<object, string>();
+
+/**
+ * For each run of pieces the reader is reading, how far they're read for
+ * {@link insideOpenBracket}: how many pieces and how deep in square brackets
+ * they leave it, and of the last piece, which may still grow (marked adds the
+ * next text to it), which one it was, how much of it was read and how deep
+ * that leaves it. So a run is read once, however often it's asked about (at
+ * every mark of emphasis, at every address).
+ */
+const bracketsRead = new WeakMap<
+  object,
+  {
+    read: number;
+    depth: number;
+    last: BracketPiece | undefined;
+    lastRead: number;
+    lastDepth: number;
+  }
+>();
+
+/**
+ * How many `[` read before this point in the same run of text are still
+ * open ({@link insideOpenBracket}), read on from where the run was read to
+ * before ({@link bracketsRead}).
+ *
+ * @param tokens - What was read before, in the same run of formatting.
+ * @param depth - How many were open before the run ({@link bracketDepthBefore}).
+ * @returns How many are open.
+ */
+function openBracketDepth(tokens: readonly BracketPiece[], depth: number): number {
+  const known = bracketsRead.get(tokens);
+  let read = known?.read ?? 0;
+  let readTo = known?.depth ?? depth;
+  let open = readTo;
+  let lastRead = 0;
+  for (let index = read; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token !== undefined) {
+      // Text marked has added to since: only what was added is read.
+      const grown = token === known?.last && token.raw.length >= known.lastRead;
+      open =
+        token.type === 'text' && grown
+          ? bracketDepth(token.raw.slice(known.lastRead), known.lastDepth)
+          : plainBracketDepth(token, open);
+      if (index < tokens.length - 1) {
+        read = index + 1;
+        readTo = open;
+      } else {
+        lastRead = token.raw.length;
+      }
+    }
+  }
+  bracketsRead.set(tokens, {
+    read,
+    depth: readTo,
+    last: tokens.at(-1),
+    lastRead,
+    lastDepth: open,
+  });
+  return open;
+}
 
 /**
  * Whether a `[` read before this point in the same run of text is still open,
@@ -2678,69 +2949,588 @@ const bracketsRead = new WeakMap<object, { read: number; depth: number }>();
  * @returns Whether a `[` is open.
  */
 function insideOpenBracket(tokens: readonly BracketPiece[]): boolean {
-  const known = bracketsRead.get(tokens) ?? { read: 0, depth: 0 };
-  let { depth } = known;
-  for (let index = known.read; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    if (token !== undefined) {
-      depth = plainBracketDepth(token, depth);
-    }
-    // The last piece may still grow (marked adds the next text to it), so it's read again next time.
-    if (index < tokens.length - 1) {
-      known.read = index + 1;
-      known.depth = depth;
-    }
-  }
-  bracketsRead.set(tokens, known);
-  return depth > 0;
+  return openBracketDepth(tokens, bracketDepthBefore) > 0;
 }
 
 /**
  * Where a run of text is cut so that what comes after it can be read (the
  * first group): before the next `www.`, which marked's own text reads past in
- * capitals; before a `:` or an `@`, which it also reads past unless an
- * address with a scheme or an email address starts there; and before an `&`,
- * which may start a character reference. The search ends at the first of
- * these, or at a character that always ends marked's text (a mark of
- * formatting, an escape, a link, code or a line break), so it never looks
- * further than the run goes.
+ * capitals; before a `:`, which it also reads past unless an address with a
+ * scheme starts there; before an `@`, or the email address it's in
+ * ({@link emailAddressEnd}); and before an `&`, which may start a character
+ * reference. The search ends at the first of these, or at a character that
+ * always ends marked's text (a mark of formatting, an escape, a link, code or
+ * a line break), so it never looks further than the run goes.
  */
 const NEXT_RUN_CUT = /([wW][wW][wW]\.|[:@&])|[\\<![`*~_\n]/;
 
 /**
- * Where marked could next read something of its own after an address that
- * may not start where it's written: the start of another address, a space,
- * a character reference, or a character it reads itself (a mark of
- * formatting, an escape, a link or code).
+ * The `~` or backticks a run of text starts with, which marked reads in one
+ * go with the text after them (`~~WWW.adiutor.dev`), and with each other, so
+ * a run is also cut where one follows the other (code in ``~~`c` ``).
  */
-const NEXT_READ_POINT = /[wW][wW][wW]\.|[hH][tT][tT][pP][sS]?:\/\/|[\s\\<![`*~_&]/;
-
-/** The marks of emphasis and strikethrough, which marked reads by the character before them. */
-const EMPHASIS_MARKS: ReadonlySet<string> = new Set(['*', '_', '~']);
+const RUN_START_MARKS = /^(?:~+|`+)/;
 
 /**
- * The text an address that may not start where it's written is read as: up
- * to where marked could next read something of its own ({@link
- * NEXT_READ_POINT}), so a `www.` later in the same word is weighed again
- * (`xhttps://www.adiutor.dev` links its `www.`, as on the server), and one
- * read of a long word is all it takes. Marked reads a mark of emphasis by the
- * character before it, which it knows only from text it read itself, so the
- * character before one is left to it (`xhttps://adiutor.dev/a_b_c` stays
- * free of emphasis).
+ * The link an address written out is read as, or nothing where the server
+ * finds none.
  *
  * @param src - The text from the address on.
- * @param start - How the address starts: `www.` or its scheme.
- * @returns The text to read as text.
+ * @param found - The address as the server finds it, or `null`.
+ * @returns The link, or nothing.
  */
-function refusedAddressText(src: string, start: string): string {
-  const next = NEXT_READ_POINT.exec(src.slice(start.length));
-  if (next === null) {
-    return src;
+function addressToken(src: string, found: FoundAddress | null) {
+  if (found === null) {
+    return undefined;
   }
-  const end = start.length + next.index;
-  return EMPHASIS_MARKS.has(next[0]) && end > start.length
-    ? src.slice(0, end - 1)
-    : src.slice(0, end);
+  const written = src.slice(0, found.end);
+  return {
+    type: 'link',
+    raw: written,
+    text: found.text,
+    href: found.href,
+    writtenOut: true,
+    micromark: found.micromark === true,
+    tokens: [{ type: 'text', raw: written, text: found.text }],
+  };
+}
+
+/**
+ * A character reference read as the server reads it ({@link referenceAt}),
+ * handed over as numeric references ({@link asNumericReferences}), or
+ * nothing where none starts.
+ *
+ * @param src - The text from here on.
+ * @returns The reference's character, or nothing.
+ */
+function referenceToken(src: string) {
+  const reference = referenceAt(src);
+  return reference === null
+    ? undefined
+    : { type: 'text', raw: reference.written, text: asNumericReferences(reference.character) };
+}
+
+/** A link defined below the text, as the reader holds it. */
+interface Definition {
+  /** Its address, as marked read it. */
+  href: string;
+  /** Its title, if any. */
+  title?: string | null;
+}
+
+/**
+ * The whitespace CommonMark takes for part of a definition's address or
+ * title (anything but a space, a tab or a line ending: a no-break space,
+ * say), where marked's rule ends them.
+ */
+const DEFINITION_SPACES =
+  '\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
+
+/** The first of the characters that stand in for {@link DEFINITION_SPACES} while marked reads a definition. */
+const SPACE_STAND_IN = 0xe100;
+
+/** One of {@link DEFINITION_SPACES}. */
+const DEFINITION_SPACE = new RegExp(`[${DEFINITION_SPACES}]`, 'g');
+
+/** One of the characters that stand in for them. */
+const SPACE_STAND_INS = new RegExp(
+  `[${String.fromCharCode(SPACE_STAND_IN)}-${String.fromCharCode(SPACE_STAND_IN + DEFINITION_SPACES.length - 1)}]`,
+  'g',
+);
+
+/** Whether a text holds one of {@link DEFINITION_SPACES}. */
+const HAS_DEFINITION_SPACE = new RegExp(DEFINITION_SPACE.source);
+
+/** Whether a text holds one of the characters that stand in for them. */
+const HAS_STAND_IN = new RegExp(SPACE_STAND_INS.source);
+
+/**
+ * How much of what's left to read a definition is looked for in with
+ * {@link DEFINITION_SPACES} in it: far more than a label (999 characters at
+ * most), an address and a title take.
+ */
+const DEFINITION_WINDOW = 8192;
+
+/**
+ * Puts the whitespace of {@link DEFINITION_SPACES} back in a text read with
+ * stand-ins for it.
+ *
+ * @param text - The text.
+ * @returns It with its whitespace.
+ */
+const withDefinitionSpaces = (text: string) =>
+  text.replace(SPACE_STAND_INS, (standIn) =>
+    DEFINITION_SPACES.charAt(standIn.charCodeAt(0) - SPACE_STAND_IN),
+  );
+
+/**
+ * For the links defined below each text (marked's own record of them), each
+ * definition the server takes ({@link definitionResource}: the first of its
+ * label), by its label as compared ({@link definitionKey}): its address and
+ * title as written, which marked doesn't keep, and as read. Marked keeps
+ * definitions CommonMark refuses too (`[r]: (`), and the first of a label
+ * even where the server takes a later one.
+ */
+const definitionsWritten = new WeakMap<
+  object,
+  Map<string, { destination: string; title: string | null; read: Definition }>
+>();
+
+/**
+ * A label of a link defined below the text, as the server compares them
+ * (micromark's `normalizeIdentifier`): spaces, tabs and line breaks as one
+ * space, none at its ends, and letters in any case alike. A no-break space
+ * is a character of its own. The reader keys its definitions so too (its
+ * `def` tokenizer); marked took any whitespace for a space.
+ *
+ * @param label - The label, as written.
+ * @returns The label as compared.
+ */
+const definitionKey = (label: string) =>
+  label
+    .replace(/[\t\n\r ]+/g, ' ')
+    .replace(/^ | $/g, '')
+    .toLowerCase()
+    .toUpperCase();
+
+/** The links and images a run of text writes with square brackets, as the reader keeps them. */
+interface BracketRun extends ReadRun {
+  /** The run's length when they were found: later places are read from the end. */
+  length: number;
+  /** The links defined below the text, by their label as compared ({@link definitionKey}). */
+  definitions: Map<string, Definition>;
+}
+
+/**
+ * For each run of text the reader reads, the links and images written with
+ * square brackets in it ({@link bracketRun}).
+ */
+const bracketLinksRead = new WeakMap<object, BracketRun>();
+
+/** A backslash before a square bracket, which marked takes out of a link's text. */
+const ESCAPED_BRACKET = /\\([[\]])/g;
+
+/**
+ * How long an image's description may be for the reader to read its pieces
+ * ({@link shownText}): far beyond any description someone writes, so that
+ * images inside images, which marked never read, cost no more than the
+ * text's length. A longer one shows its text as written, its references read.
+ */
+const DESCRIPTION_READ_LIMIT = 1000;
+
+/** The spaces and tabs the later lines of an image as written start with, which show nothing. */
+const IMAGE_LINE_INDENTS = /(?<=\n)[ \t]+/g;
+
+/** A line break as Markdown writes one (two spaces or a backslash before the line's end). */
+const HARD_BREAK = /^(?: {2,}|\\)\n/;
+
+/** A piece of a line as the reader hands it over, for {@link shownText}. */
+interface ShownPiece {
+  /** What kind of piece it is. */
+  type: string;
+  /** It as written. */
+  raw: string;
+  /** Its text. */
+  text?: string;
+  /** The pieces inside it (emphasis, a link's text). */
+  tokens?: readonly ShownPiece[];
+  /** An image's description, as the server shows it. */
+  description?: string;
+}
+
+/**
+ * The text a piece of a line shows as an image's description, as the
+ * server makes it (mdast's `toString`): its words with references and
+ * escapes read, without formatting, code by its code, a link by its text, an
+ * image inside by its own description, a line end as a line end and a
+ * written line break as nothing. Marked handed over the description as it
+ * was written, so `![a *b* [c](d)](e)` showed "a *b* [c](d)" where readers
+ * see "a b c".
+ *
+ * @param pieces - The pieces of the description, as the reader read them.
+ * @returns The text.
+ */
+function shownText(pieces: readonly ShownPiece[]): string {
+  return pieces
+    .map((piece) => {
+      if (piece.description !== undefined) {
+        return piece.description;
+      }
+      if (piece.type === 'codespan' || piece.type === 'escape') {
+        return piece.text ?? '';
+      }
+      if (piece.type === 'br') {
+        return HARD_BREAK.test(piece.raw) ? '' : '\n';
+      }
+      return piece.tokens ? shownText(piece.tokens) : decodeHtmlEntities(piece.text ?? '');
+    })
+    .join('');
+}
+
+/** A line ending at the end of a link's text, spaces after it and all. */
+const LINE_END_AT_END = /\n[\t ]*$/;
+
+/**
+ * What a link's text is read with after a line ending at its end
+ * ({@link readInLink}): a character for private use, which no keyboard types.
+ */
+const AFTER_LINE_END = '\uE004';
+
+/**
+ * Reads the text of a link or an image into its pieces, as marked reads one:
+ * as inside a link, where it reads no address written out. A line ending at
+ * its end is a line break, as the server reads it (the `]` comes after it),
+ * where marked reads none at the end of what it reads: it's read with a
+ * character after it ({@link AFTER_LINE_END}), whose piece is then left out.
+ *
+ * @param lexer - The reader's lexer.
+ * @param lexer.state - What it's reading inside.
+ * @param lexer.state.inLink - Whether it's reading a link's text.
+ * @param lexer.inlineTokens - Reads a text into its pieces.
+ * @param label - The text, as written.
+ * @template Piece - A piece as the reader hands it over.
+ * @returns Its pieces.
+ */
+function readInLink<Piece extends { raw: string }>(
+  lexer: { state: { inLink: boolean }; inlineTokens: (text: string) => Piece[] },
+  label: string,
+): Piece[] {
+  const { state } = lexer;
+  const wasInLink = state.inLink;
+  state.inLink = true;
+  try {
+    const lineEnd = LINE_END_AT_END.exec(label);
+    // A text that's only a line ending stays one, so the link keeps a character to be on.
+    if (
+      lineEnd === null ||
+      !label.slice(0, lineEnd.index).trim() ||
+      label.includes(AFTER_LINE_END)
+    ) {
+      return lexer.inlineTokens(label);
+    }
+    const pieces = lexer.inlineTokens(`${label.slice(0, lineEnd.index)}\n${AFTER_LINE_END}`);
+    return pieces.at(-1)?.raw === AFTER_LINE_END ? pieces.slice(0, -1) : lexer.inlineTokens(label);
+  } finally {
+    state.inLink = wasInLink;
+  }
+}
+
+/**
+ * How deep formatting may be nested, as deep as the server shows a text
+ * formatted (`MAX_NESTING` in `tree.ts`; it shows one nested deeper as plain
+ * text). Each level calls the reader again, so a text nested a thousand deep
+ * would overflow the stack.
+ */
+const FORMATTING_NESTING_LIMIT = 100;
+
+/** How deep in formatting the reader is. */
+let formattingNesting = 0;
+
+/**
+ * Reads emphasis or strikethrough with the `[` still open where it starts
+ * counted inside it ({@link bracketDepthBefore}): in `[ a ~~http://b~~`
+ * micromark takes no address, as the `[` is open. How deep it's nested is
+ * counted too ({@link formattingNesting}).
+ *
+ * @param read - Reads it.
+ * @returns What it read.
+ */
+function withBracketsAround<Read>(read: () => Read): Read {
+  const outside = bracketDepthBefore;
+  const pieces = runInUse;
+  formattingNesting += 1;
+  bracketDepthBefore = pieces === null ? outside : openBracketDepth(pieces, outside);
+  try {
+    return read();
+  } finally {
+    bracketDepthBefore = outside;
+    runInUse = pieces;
+    formattingNesting -= 1;
+  }
+}
+
+/**
+ * The links and images a run of text writes with square brackets
+ * ({@link readRun}), found once, from the run's whole text when it's
+ * known ({@link runTexts}), with the links defined below the text.
+ *
+ * @param lexer - The reader's lexer.
+ * @param lexer.state - What it's reading inside.
+ * @param lexer.state.inLink - Whether it's reading a link's text, where no address is read (nor
+ *   in a word read ahead for remark's pass, {@link readingAhead}).
+ * @param lexer.tokens - The text's pieces so far.
+ * @param lexer.tokens.links - The links defined below the text, as marked keeps them (the
+ *   key to the ones the server takes, {@link definitionsWritten}).
+ * @param tokens - The run's pieces read so far, which name it.
+ * @param src - The text from here on, which the run is read from when its whole text isn't known.
+ * @returns The run's links and images, its length when they were found, and its definitions.
+ */
+function bracketRun(
+  lexer: { state: { inLink: boolean }; tokens: { links: Record<string, Definition> } },
+  tokens: object,
+  src: string,
+): BracketRun {
+  const known = bracketLinksRead.get(tokens);
+  if (known !== undefined && known.length >= src.length) {
+    return known;
+  }
+  const whole = runTexts.get(tokens);
+  const text = whole !== undefined && whole.length >= src.length ? whole : src;
+  // Only the definitions the server takes: a link to one it refuses would go elsewhere.
+  const definitions = new Map<string, Definition>(
+    [...(definitionsWritten.get(lexer.tokens.links) ?? [])].map(([key, { read }]) => [key, read]),
+  );
+  const read = readRun(
+    text,
+    (label) => definitions.size > 0 && definitions.has(definitionKey(label)),
+    // Reading ahead, the word is one micromark reads no address in (remark's piece of text).
+    lexer.state.inLink || readingAhead,
+    bracketDepthBefore,
+  );
+  const run = { ...read, length: text.length, definitions };
+  bracketLinksRead.set(tokens, run);
+  return run;
+}
+
+/** For each run's links and images, where they start, in order ({@link nextLinkAt}). */
+const linkStartsRead = new WeakMap<BracketRun, number[]>();
+
+/**
+ * Where the first link or image of a run starts at or after a place.
+ *
+ * @param run - The run's links and images.
+ * @param from - The place, in the run.
+ * @returns Where it starts, or `Infinity` where none does.
+ */
+function nextLinkAt(run: BracketRun, from: number): number {
+  let starts = linkStartsRead.get(run);
+  if (starts === undefined) {
+    starts = [...run.links.keys()].sort((a, b) => a - b);
+    linkStartsRead.set(run, starts);
+  }
+  let low = 0;
+  let high = starts.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if ((starts[middle] ?? Infinity) < from) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return starts[low] ?? Infinity;
+}
+
+/**
+ * For each run of text, the formatting the server makes in it
+ * ({@link formattingOf}), and the run's text with the marks that are none
+ * hidden where there's too much to pair.
+ */
+const formattingRead = new WeakMap<
+  object,
+  { found: ReadonlyMap<number, Formatting>; masked?: undefined } | { found: null; masked: string }
+>();
+
+/**
+ * The formatting the server makes in a run of text ({@link formattingIn}),
+ * found once for the whole run: CommonMark reads links, code and addresses
+ * before formatting, so the marks in them are hidden first
+ * ({@link withMarksHidden}).
+ *
+ * @param lexer - The reader's lexer.
+ * @param lexer.state - What it's reading inside.
+ * @param lexer.state.inLink - Whether it's reading a link's text.
+ * @param lexer.tokens - What it read of the whole text.
+ * @param lexer.tokens.links - The links defined below the text.
+ * @param tokens - The run's pieces read so far, which name it.
+ * @param whole - The run's text.
+ * @returns The formatting, or the text with those marks hidden where there's too much to pair.
+ */
+function formattingOf(
+  lexer: { state: { inLink: boolean }; tokens: { links: Record<string, Definition> } },
+  tokens: object,
+  whole: string,
+) {
+  let read = formattingRead.get(tokens);
+  if (read === undefined) {
+    const masked = withMarksHidden(whole, bracketRun(lexer, tokens, whole).hidden);
+    const found = formattingIn(whole, masked, lexer.state.inLink);
+    read = found === null ? { found, masked } : { found };
+    formattingRead.set(tokens, read);
+  }
+  return read;
+}
+
+/**
+ * The formatting whose text the reader is about to read, as a run of its
+ * own: where that text starts in the run around it, that run, its text, and
+ * the formatting in it. Micromark pairs the marks of the whole run, so
+ * what's inside isn't paired anew ({@link noteRun}).
+ */
+let readingInside: {
+  at: number;
+  run: object;
+  around: string;
+  found: ReadonlyMap<number, Formatting>;
+} | null = null;
+
+/**
+ * For each run of text inside formatting, what comes after it in the runs
+ * around it, as far as an address is read.
+ */
+const textAfterRun = new WeakMap<object, string>();
+
+/**
+ * Notes a run of text at its start: its whole text ({@link runTexts}), and,
+ * inside formatting, the formatting the server makes in it as part of the run
+ * around it and what comes after it there (its closing marks and on), which
+ * tells micromark where an address at its end ends.
+ *
+ * @param tokens - The run's pieces, which name it.
+ * @param src - Its text.
+ */
+function noteRun(tokens: object, src: string) {
+  runTexts.set(tokens, src);
+  const inside = readingInside;
+  readingInside = null;
+  if (inside?.around.startsWith(src, inside.at) === true) {
+    const end = inside.at + src.length;
+    const after = inside.around.slice(end, end + ADDRESS_SCAN_LIMIT);
+    textAfterRun.set(
+      tokens,
+      after.length < ADDRESS_SCAN_LIMIT ? after + (textAfterRun.get(inside.run) ?? '') : after,
+    );
+    const found = [...inside.found.values()]
+      .filter((part) => part.start >= inside.at && part.end <= end)
+      .map((part) => ({ ...part, start: part.start - inside.at, end: part.end - inside.at }));
+    formattingRead.set(tokens, { found: new Map(found.map((part) => [part.start, part])) });
+  }
+}
+
+/**
+ * Whether formatting is italics or bold.
+ *
+ * @param type - What it is.
+ * @returns Whether it is.
+ */
+const isEmphasis = (type: Formatting['type']): type is 'em' | 'strong' => type !== 'del';
+
+/**
+ * Whether formatting is strikethrough.
+ *
+ * @param type - What it is.
+ * @returns Whether it is.
+ */
+const isStrikethrough = (type: Formatting['type']): type is 'del' => type === 'del';
+
+/**
+ * Reads the italics, bold or struck-through text that starts here, where
+ * the server makes some ({@link formattingOf}), at most
+ * {@link FORMATTING_NESTING_LIMIT} deep. A text with too many marks to pair is
+ * read by marked's own rule, with the same parts of it hidden.
+ *
+ * @param lexer - The reader's lexer.
+ * @param lexer.state - What it's reading inside.
+ * @param lexer.state.inLink - Whether it's reading a link's text.
+ * @param lexer.tokens - What it read of the whole text.
+ * @param lexer.tokens.links - The links defined below the text.
+ * @param lexer.inlineTokens - Reads a text into pieces.
+ * @param src - The text from here on.
+ * @param isType - Whether formatting is of the kind that's read.
+ * @param readByMarked - Reads it by marked's own rule, from the run's text with parts hidden.
+ * @template Type - The kinds of formatting that are read.
+ * @template Piece - A piece as the reader hands it over.
+ * @template Read - What marked's own rule reads.
+ * @returns The formatting, or nothing where none starts.
+ */
+function formattingToken<Type extends Formatting['type'], Piece, Read>(
+  lexer: {
+    state: { inLink: boolean };
+    tokens: { links: Record<string, Definition> };
+    inlineTokens: (text: string) => Piece[];
+  },
+  src: string,
+  isType: (type: Formatting['type']) => type is Type,
+  readByMarked: (masked: string) => Read,
+) {
+  const run = runInUse;
+  const whole = run === null ? undefined : runTexts.get(run);
+  // Every run is noted by now, at its first place.
+  if (run === null || whole === undefined || formattingNesting === FORMATTING_NESTING_LIMIT) {
+    return undefined;
+  }
+  const { found, masked } = formattingOf(lexer, run, whole);
+  if (found === null) {
+    return withBracketsAround(() => readByMarked(masked));
+  }
+  const formatting = found.get(whole.length - src.length);
+  if (formatting === undefined || !isType(formatting.type)) {
+    return undefined;
+  }
+  const { type, start, end, marks } = formatting;
+  const raw = src.slice(0, end - start);
+  const text = raw.slice(marks, -marks);
+  return withBracketsAround(() => {
+    readingInside = { at: start + marks, run, around: whole, found };
+    try {
+      return { type, raw, text, tokens: lexer.inlineTokens(text) };
+    } finally {
+      readingInside = null;
+    }
+  });
+}
+
+/**
+ * How much of a word an address starts is the server's one piece of text,
+ * where remark's pass looks for it: up to a link, an image or formatting of
+ * the run ({@link bracketRun}, {@link formattingOf}, read from the whole run,
+ * so one longer than the reading ahead counts too, and an address after it
+ * keeps its marks), and up to what else ends it ({@link plainTextLength}).
+ *
+ * @param lexer - The reader's lexer.
+ * @param lexer.state - What it's reading inside.
+ * @param lexer.state.inLink - Whether it's reading a link's text.
+ * @param lexer.tokens - What it read of the whole text.
+ * @param lexer.tokens.links - The links defined below the text.
+ * @param lexer.inlineTokens - Reads a text into pieces.
+ * @param tokens - What was read before the address in the same run, which names the run.
+ * @param src - The text from the address on.
+ * @param word - The word it starts.
+ * @returns The length of the word's plain text.
+ */
+function addressTextRun(
+  lexer: {
+    state: { inLink: boolean };
+    tokens: { links: Record<string, Definition> };
+    inlineTokens: (text: string) => { type: string; raw: string; text?: string }[];
+  },
+  tokens: readonly BracketPiece[],
+  src: string,
+  word: string,
+): number {
+  if (!MAY_FORMAT.test(word) && !LATER_ADDRESS.test(word.slice(1))) {
+    return word.length;
+  }
+  const whole = runTexts.get(tokens) ?? src;
+  const here = whole.length - src.length;
+  const { found } = formattingOf(lexer, tokens, whole);
+  const after = src.length < READ_AHEAD_LIMIT ? (textAfterRun.get(tokens) ?? '') : '';
+  const outside = bracketDepthBefore;
+  bracketDepthBefore = openBracketDepth(tokens, outside);
+  readingInside = found && { at: here, run: tokens, around: whole + after, found };
+  let plain: number;
+  try {
+    plain = plainTextLength(word, (ahead) => lexer.inlineTokens(ahead), src + after);
+  } finally {
+    bracketDepthBefore = outside;
+    readingInside = null;
+  }
+  found?.forEach(({ start }) => {
+    plain = start >= here ? Math.min(plain, start - here) : plain;
+  });
+  return word.slice(0, plain).includes('[')
+    ? Math.min(plain, nextLinkAt(bracketRun(lexer, tokens, src), here) - here)
+    : plain;
 }
 
 /** The tokenizers the editor's reader gives marked. */
@@ -2956,22 +3746,6 @@ function setUpReader(editor: Editor) {
     return;
   }
   sharedMarked.use({
-    hooks: {
-      /**
-       * Hides the marks of emphasis inside an address from marked's emphasis
-       * reader, as micromark reads an address first ({@link withAddressMarksHidden}).
-       * Not while reading ahead for remark's piece of text, which starts at
-       * an address without what's before it, nor in a link's own text.
-       *
-       * @param src - The text marked looks through for emphasis.
-       * @returns The text, with the marks inside addresses hidden.
-       */
-      emStrongMask: (src) =>
-        // Not in a link's own text either, where micromark reads no address (its `[` is open).
-        readingAhead || lexerInUse?.state.inLink === true
-          ? src
-          : withAddressMarksHidden(src, autolinksAfter),
-    },
     tokenizer: {
       /**
        * A block of HTML: never one.
@@ -2985,6 +3759,125 @@ function setUpReader(editor: Editor) {
        * @returns Nothing, so the tag is read as text.
        */
       tag: () => undefined,
+      /**
+       * An address or email address written out, by marked's own rule: never
+       * one, as the reader's own (`addressWrittenOut`) reads them all. Left
+       * on, it took an email address the server reads none in
+       * (`[x@a.dev_https://adiutor.dev`), and the address in it.
+       *
+       * @returns Nothing, so it's read as text.
+       */
+      url: () => undefined,
+      /**
+       * A link defined below the text, read by marked's own rule and kept by
+       * its label as the server compares it ({@link definitionKey}): marked
+       * compared a no-break space in a label with a space. A footnote's note
+       * (`[^1]: …`) is still read as one where marked reads it so, as the
+       * editor did before (read as text, it would take the lines after it
+       * into its paragraph), and the definitions right under it with it: the
+       * server reads them into the note, so they define nothing. A
+       * footnote's label is never a link's label ({@link readRun}).
+       * Only the definitions the server takes define a link
+       * ({@link definitionsWritten}): one CommonMark refuses (`[r]: (`, which
+       * marked takes) starts a paragraph on the server, so it and the
+       * definitions right under it define nothing. They're still read as
+       * definitions where marked reads them so, as before.
+       *
+       * @param src - The text left to read.
+       * @returns The definition, or nothing where none starts.
+       */
+      def(src) {
+        /**
+         * Reads a definition by marked's own rule.
+         *
+         * @param from - The text to read it from.
+         * @returns The definition, or nothing where none starts.
+         */
+        const read = (from: string) => {
+          const window = from.slice(0, DEFINITION_WINDOW);
+          // Marked's rule ends an address at a no-break space, CommonMark's doesn't.
+          if (
+            !/^ {0,3}\[/.test(from) ||
+            !HAS_DEFINITION_SPACE.test(window) ||
+            HAS_STAND_IN.test(window)
+          ) {
+            return sharedMarked.Tokenizer.prototype.def.call(this, from);
+          }
+          const standingIn = window.replace(DEFINITION_SPACE, (space) =>
+            String.fromCharCode(SPACE_STAND_IN + DEFINITION_SPACES.indexOf(space)),
+          );
+          const found = sharedMarked.Tokenizer.prototype.def.call(this, standingIn);
+          return found
+            ? {
+                ...found,
+                raw: from.slice(0, found.raw.length),
+                href: withDefinitionSpaces(found.href),
+                title:
+                  typeof found.title === 'string' ? withDefinitionSpaces(found.title) : found.title,
+              }
+            : found;
+        };
+        const definition = read(src);
+        const label = DEFINITION_LABEL.exec(definition?.raw ?? '')?.[1];
+        if (!definition || label === undefined) {
+          return definition;
+        }
+        const written = definitionsWritten.get(this.lexer.tokens.links) ?? new Map();
+        const resource = definitionResource(definition.raw);
+        // The first definition of a label the server takes is the one that counts (none in `[r]: (`).
+        if (resource !== null && !written.has(definitionKey(label))) {
+          written.set(definitionKey(label), {
+            ...resource,
+            read: { href: definition.href, title: definition.title },
+          });
+          definitionsWritten.set(this.lexer.tokens.links, written);
+        }
+        let { raw } = definition;
+        // Up to a blank line, which ends the note, or the paragraph a refused definition starts.
+        for (
+          let next =
+            isFootnoteLabel(label) || resource === null ? read(src.slice(raw.length)) : undefined;
+          next !== undefined && !/\n\s*\n$/.test(raw);
+          next = read(src.slice(raw.length))
+        ) {
+          raw += next.raw;
+        }
+        return { ...definition, raw, tag: definitionKey(label) };
+      },
+      /**
+       * Italics and bold, read as the server pairs their marks
+       * ({@link formattingToken}).
+       *
+       * @param src - The text from here on.
+       * @param _ - The run's text, as marked hides it.
+       * @param prevChar - The character before.
+       * @returns The italics or bold, or nothing where none starts.
+       */
+      emStrong(src, _, prevChar) {
+        // Marked tries it at every place: only a `*` or an `_` may start it.
+        return src.startsWith('*') || src.startsWith('_')
+          ? formattingToken(this.lexer, src, isEmphasis, (masked) =>
+              sharedMarked.Tokenizer.prototype.emStrong.call(this, src, masked, prevChar),
+            )
+          : undefined;
+      },
+      /**
+       * Struck-through text, read as the server pairs its marks
+       * ({@link formattingToken}).
+       *
+       * @param src - The text from here on.
+       * @param _ - The run's text, as marked hides it.
+       * @param prevChar - The character before.
+       * @returns The struck-through text, or nothing where none starts.
+       */
+      del(src, _, prevChar) {
+        // Marked tries it at every place: only a `~` may start it.
+        return src.startsWith('~')
+          ? formattingToken(this.lexer, src, isStrikethrough, (masked) =>
+              sharedMarked.Tokenizer.prototype.del.call(this, src, masked, prevChar),
+            )
+          : undefined;
+      },
       /**
        * A run of plain text, read by marked's own rule for it, in time with
        * its length ({@link TEXT_WITH_LINE_BREAKS}).
@@ -3250,8 +4143,31 @@ function setUpReader(editor: Editor) {
          * @returns Where to end the run, or -1 when it may go on.
          */
         start: (src) => {
-          const next = NEXT_RUN_CUT.exec(src);
-          return next?.[1] === undefined ? -1 : next.index;
+          const ownMarks = RUN_START_MARKS.exec(placeInUse)?.[0].length ?? 0;
+          // In the text after the run's first character.
+          const marks = Math.max(0, ownMarks - 1);
+          if (ownMarks > 0 && /[`~]/.test(src.charAt(marks))) {
+            return marks;
+          }
+          const next = NEXT_RUN_CUT.exec(src.slice(marks));
+          if (next === null) {
+            return -1;
+          }
+          const cut = marks + next.index;
+          if (next[1] !== undefined) {
+            // An email address may start before it, with it in its name or right after it.
+            const email = emailNameStart(src, marks, cut);
+            const before = src.charAt(email - 1) || placeInUse.charAt(0);
+            if (emailAddressEnd(src.slice(email), before, false) > 0) {
+              return email;
+            }
+          }
+          // An address whose start is spelled with a reference or an escape starts before them.
+          const spelled = spelledStartBefore(src, cut);
+          if (spelled !== -1) {
+            return spelled;
+          }
+          return next[1] === undefined ? -1 : cut;
         },
         /**
          * Reads an address written out by the server's rules: where it may
@@ -3259,76 +4175,143 @@ function setUpReader(editor: Editor) {
          * ({@link serverAddress}, micromark's literal autolinks and remark's
          * own pass), never inside a link's own text. Every address start ends
          * in a piece of its own, link or text, so the text before the next one
-         * stays short to look at, also in a long word.
+         * stays short to look at, also in a long word. An email address is
+         * read whole, as text ({@link emailAddressEnd}), before an address
+         * that starts with its name (`www.sam@adiutor.dev`).
          *
          * @param src - The text from here on.
          * @param tokens - What was read before it in the same run of formatting.
-         * @returns The address's link, the address as text where it doesn't link
-         *   ({@link refusedAddressText}), or nothing to leave the text to marked.
+         * @returns The address's link, its start as text where it doesn't link, or nothing to
+         *   leave the text to marked.
          */
         tokenizer(src, tokens) {
           const start = WRITTEN_ADDRESS_START.exec(src);
-          if (start !== null && readingAhead) {
-            // Reading ahead for remark's piece of text, an address is text, not marked's link.
-            return { type: 'text', raw: start[0], text: start[0] };
+          // Taken from the run: the text read last is joined anew each time it's looked at.
+          const whole = runTexts.get(tokens) ?? src;
+          const written = whole.charAt(whole.length - src.length - 1);
+          // Reading ahead, the first place is an address's, where no email address starts.
+          const email =
+            this.lexer.state.inLink || (readingAhead && tokens.length === 0)
+              ? 0
+              : emailAddressEnd(src, written, false);
+          if (email > 0 && !insideOpenBracket(tokens)) {
+            const raw = src.slice(0, email);
+            // Reading ahead, it ends the piece, as an address micromark reads does.
+            return readingAhead
+              ? { type: 'link', raw, text: '', href: '', tokens: [] }
+              : { type: 'text', raw, text: raw };
           }
-          if (this.lexer.state.inLink || start === null) {
+          if (start !== null && readingAhead) {
+            // Reading ahead for remark's piece of text, an address is text, not marked's link,
+            // but one micromark reads further on ends the piece, linked or not (its text isn't text).
+            const micromark =
+              tokens.length === 0
+                ? null
+                : micromarkAddress(src, written, insideOpenBracket(tokens));
+            return micromark === null
+              ? { type: 'text', raw: start[0], text: start[0] }
+              : { type: 'link', raw: src.slice(0, micromark.end), text: '', href: '', tokens: [] };
+          }
+          if (this.lexer.state.inLink || readingAhead) {
             return undefined;
           }
           const { lexer } = this;
           // What's before, as it reads: a reference before it is the character it stands for.
           const before = tokens.at(-1);
           const read = (before?.type === 'text' ? before.text : before?.raw) ?? '';
+          if (start === null) {
+            return spelledAddressStart(src)
+              ? (addressToken(
+                  src,
+                  spelledAddress(src, lastCharacterRead(read), (word) =>
+                    addressTextRun(lexer, tokens, src, word),
+                  ),
+                ) ?? referenceToken(src))
+              : undefined;
+          }
           const found = autolinksAfter(read, src)
             ? serverAddress(
                 src,
-                { written: (before?.raw ?? '').slice(-1), read: lastCharacterRead(read) },
+                { written, read: lastCharacterRead(read) },
                 insideOpenBracket(tokens),
-                (word) => plainTextLength(word, (ahead) => lexer.inlineTokens(ahead)),
+                (word) => addressTextRun(lexer, tokens, src, word),
+                textAfterRun.get(tokens),
               )
             : null;
-          if (found !== null) {
-            const written = src.slice(0, found.end);
-            return {
-              type: 'link',
-              raw: written,
-              text: found.text,
-              href: found.href,
-              writtenOut: true,
-              tokens: [{ type: 'text', raw: written, text: found.text }],
-            };
-          }
-          const text = refusedAddressText(src, start[0]);
-          return { type: 'text', raw: text, text };
+          // Its start alone, so what's after it is weighed again (`xhttps://www.adiutor.dev`).
+          return addressToken(src, found) ?? { type: 'text', raw: start[0], text: start[0] };
         },
       },
       {
-        name: 'characterReference',
+        name: 'linkInBrackets',
         level: 'inline',
         /**
-         * Reads a character reference in a text's words as the server does
-         * ({@link referenceAt}): `&eacute;` is "é" and `&#128;` "�", where
-         * Tiptap would keep the first as written (and write it back as
-         * `&amp;eacute;`) and read the second as "€". The character is handed
-         * over as numeric references ({@link asNumericReferences}), which
-         * Tiptap's own reading of the words then turns into exactly it. The
-         * run of text before it is cut at the `&` ({@link NEXT_RUN_CUT}). It
-         * runs at every place, so it also notes the lexer for the emphasis hook
-         * ({@link lexerInUse}).
+         * Reads a `[` or `![` as the server does ({@link readRun}, by
+         * CommonMark's rules), in place of marked's own link readers: a link
+         * or an image where the server makes one, and text everywhere else.
+         * Marked took `[a](https://adiutor.dev/b(c)` for a link (an
+         * unbalanced `(` makes it text), linked both `[a [b](c) d](e)` and
+         * the link inside it (the outer brackets are text), and took one
+         * level of square brackets in a link's text only. The run is read
+         * once, at its first `[`, for every place in it. A link's text is
+         * read as written (marked took the backslash out before a square
+         * bracket, so `\\[b\\](c)` became a link inside it), and so is an
+         * image's description, for the text it shows ({@link shownText}).
          *
          * @param src - The text from here on.
-         * @returns The reference's character, or nothing where no reference starts.
+         * @param tokens - What was read before it in the same run of text, which names the run.
+         * @returns The link, the image, the `[` or `![` as text, or nothing where neither starts.
          */
-        tokenizer(src) {
-          lexerInUse = this.lexer;
-          const reference = referenceAt(src);
-          return reference === null
-            ? undefined
-            : {
-                type: 'text',
-                raw: reference.written,
-                text: asNumericReferences(reference.character),
-              };
+        tokenizer(src, tokens) {
+          const image = src.startsWith('![');
+          if (!image && !src.startsWith('[')) {
+            return undefined;
+          }
+          const { lexer } = this;
+          const run = bracketRun(lexer, tokens, src);
+          const start = run.length - src.length;
+          const link = run.links.get(start);
+          if (link === undefined) {
+            const text = image ? '![' : '[';
+            return { type: 'text', raw: text, text };
+          }
+          const definition =
+            link.reference === null
+              ? undefined
+              : run.definitions.get(definitionKey(link.reference));
+          const raw = src.slice(0, link.end - start);
+          const href =
+            definition?.href ?? (link.destination ?? '').replace(ESCAPED_PUNCTUATION, '$1');
+          const title = definition
+            ? (definition.title ?? null)
+            : (link.title?.replace(ESCAPED_PUNCTUATION, '$1') ?? null);
+          const text = link.label.replace(ESCAPED_BRACKET, '$1');
+          if (!link.image) {
+            return { type: 'link', raw, href, title, text, tokens: readInLink(lexer, link.label) };
+          }
+          const description =
+            link.label.length > DESCRIPTION_READ_LIMIT
+              ? withReferencesRead(text.replace(IMAGE_LINE_INDENTS, ''))
+              : shownText(readInLink(lexer, link.label));
+          // An image that refers to a definition is written with its address, which isn't kept.
+          const resource =
+            link.reference === null
+              ? undefined
+              : definitionsWritten.get(lexer.tokens.links)?.get(definitionKey(link.reference));
+          const writtenTitle = resource?.title?.includes('\n') ? null : resource?.title;
+          return {
+            type: 'image',
+            raw,
+            href,
+            title,
+            text,
+            description,
+            written:
+              resource === undefined
+                ? raw
+                : `![${link.label}](${resource.destination}${writtenTitle ? ` ${writtenTitle}` : ''})`,
+            tokens: [{ type: 'text', raw: text, text }],
+          };
         },
       },
       {
@@ -3350,6 +4333,38 @@ function setUpReader(editor: Editor) {
         tokenizer(src) {
           const found = BREAK_BEFORE_SPACES_LINE.exec(src);
           return found === null ? undefined : { type: 'br', raw: found[0] };
+        },
+      },
+      // Marked tries these from the last to the first, so this one runs first at every place.
+      {
+        name: 'characterReference',
+        level: 'inline',
+        /**
+         * Reads a character reference in a text's words as the server does
+         * ({@link referenceAt}): `&eacute;` is "é" and `&#128;` "�", where
+         * Tiptap would keep the first as written (and write it back as
+         * `&amp;eacute;`) and read the second as "€". The character is handed
+         * over as numeric references ({@link asNumericReferences}), which
+         * Tiptap's own reading of the words then turns into exactly it. The
+         * run of text before it is cut at the `&` ({@link NEXT_RUN_CUT}). It
+         * runs at every place, so it also notes the place ({@link placeInUse}),
+         * the run it's in ({@link runInUse}) and, at the run's start, the run
+         * itself ({@link noteRun}).
+         *
+         * @param src - The text from here on.
+         * @param tokens - What was read before it in the same run of text, which names the run.
+         * @returns The reference's character, or nothing where no reference starts.
+         */
+        tokenizer(src, tokens) {
+          runInUse = tokens;
+          placeInUse = src;
+          if (!runTexts.has(tokens)) {
+            noteRun(tokens, src);
+          }
+          // An address spelled from here is the address reader's (`addressWrittenOut`).
+          return this.lexer.state.inLink || readingAhead || !spelledAddressStart(src)
+            ? referenceToken(src)
+            : undefined;
         },
       },
     ],
@@ -3389,9 +4404,6 @@ function pastedImage(
     description: String(image.attrs?.description ?? ''),
   };
 }
-
-/** The spaces and tabs the later lines of an image as written start with, which show nothing. */
-const IMAGE_LINE_INDENTS = /(?<=\n)[ \t]+/g;
 
 /**
  * An image someone wrote (`![description](address)`). The editor keeps the
@@ -3497,9 +4509,17 @@ const WrittenImage = Node.create<
    * @returns The node; for an image of a staff page, its description as text (nothing without one).
    */
   parseMarkdown(token) {
-    const description = withReferencesRead((token.text ?? '').replace(IMAGE_LINE_INDENTS, ''));
-    const raw = (token.raw ?? '').replace(IMAGE_LINE_INDENTS, '');
+    // The reader's own images carry the description as the server shows it (`linkInBrackets`).
+    const description =
+      typeof token.description === 'string'
+        ? token.description
+        : withReferencesRead((token.text ?? '').replace(IMAGE_LINE_INDENTS, ''));
     const href = typeof token.href === 'string' ? token.href : '';
+    // The reader's own images that refer to a definition are written with its address.
+    const raw = (typeof token.written === 'string' ? token.written : (token.raw ?? '')).replace(
+      IMAGE_LINE_INDENTS,
+      '',
+    );
     if (this.options.toStaffPage(addressAsRead(raw, href))) {
       return description ? { type: 'text', text: description } : [];
     }
@@ -3531,11 +4551,25 @@ function parsedMarkdown(editor: Editor, markdown: string): JSONContent {
 }
 
 /**
+ * Where an address may be a link in an editor, and where it links by itself.
+ *
+ * @param editor - The editor.
+ * @returns The rules, as its link has them.
+ */
+function addressRules(editor: Pick<Editor, 'extensionManager'>): AddressRules {
+  const link = editor.extensionManager.extensions.find(({ name }) => name === WrittenLink.name);
+  return defined(link, "the editor's link").options as WrittenLinkOptions;
+}
+
+/**
  * Puts a Markdown text in the editor, in place of what it holds
  * ({@link parsedMarkdown}), without blank paragraphs at its start and end,
  * which saving leaves out ({@link withoutBlankEdges}). It's where the editor
  * starts from, not something its writer did: undoing never takes it out
- * again.
+ * again. Its addresses are linked as the reader read them, not as typed
+ * ({@link typedAddresses}, which took a text that ends in an image for one
+ * typed up to a space, and linked the word before it), and those it shows as
+ * text are noted to stay so ({@link withTextAddressesNoted}).
  *
  * @param editor - The editor.
  * @param markdown - The text.
@@ -3544,11 +4578,194 @@ export function readMarkdown(editor: Editor, markdown: string) {
   if (!editor.markdown) {
     return;
   }
-  const doc = withoutBlankEdges(parsedMarkdown(editor, markdown));
+  const doc = withTextAddressesNoted(
+    withoutBlankEdges(parsedMarkdown(editor, markdown)),
+    addressRules(editor).mayLink,
+  );
   // A text of only blank paragraphs leaves the editor empty, as a document holds a block at least.
   const content: JSONContent =
     (doc.content ?? []).length === 0 ? { type: 'doc', content: [{ type: 'paragraph' }] } : doc;
-  editor.chain().setMeta('addToHistory', false).setContent(content, { emitUpdate: false }).run();
+  editor
+    .chain()
+    .setMeta('addToHistory', false)
+    .setMeta('preventAutolink', true)
+    .setContent(content, { emitUpdate: false })
+    .run();
+}
+
+/** The marks an image is held in a word for, to be written inside them. */
+const HELD_IN: ReadonlySet<string> = new Set(['bold', 'italic', 'strike', 'link']);
+
+/**
+ * A document with each image in bold, italics, strikethrough or a link's
+ * text held as a word in its place (its number between {@link IMAGE_PLACE}
+ * marks), with the image's marks: Tiptap writes an image (as any node that
+ * isn't text) after closing every mark around it, so `[a ![b](c) d](e)` was
+ * written as two links on either side of the image, and `**a ![b](c) d**`
+ * with the image outside the bold. A word keeps the marks open; the image's
+ * Markdown takes its place once its paragraph is written ({@link
+ * IMAGES_HELD}): it may run over lines, which an item around it indents and
+ * whose starts are kept as text. In a heading or a table's cell, it does once
+ * the whole text is. Not one in code, nor
+ * one in a link whose description holds a link of its own, which would
+ * leave the link around it text on the server (a link inside a link wins),
+ * nor any in a text that holds the mark itself: those lose their marks and
+ * are written beside them, as before (Tiptap would open the marks again
+ * after the image, and might leave a `[` or `**` behind). In a table's cell,
+ * a `|` in the image's Markdown is escaped here ({@link withPipesEscaped}),
+ * as the image takes its place once the table is written.
+ *
+ * @param document - The document, as the editor's JSON.
+ * @param images - The Markdown of each image held, by its number; filled in.
+ * @param holds - Whether images may be held (the text doesn't hold the mark).
+ * @param inCell - Whether it's inside a table's cell.
+ * @returns The document with the images held.
+ */
+function withImagesHeld(
+  document: JSONContent,
+  images: string[],
+  holds: boolean,
+  inCell = false,
+): JSONContent {
+  if (document.content === undefined) {
+    return document;
+  }
+  const imagesBefore = images.length;
+  const content = document.content.map((node) => {
+    const marks = node.marks ?? [];
+    if (node.type !== 'writtenImage' || marks.length === 0) {
+      return withImagesHeld(node, images, holds, inCell || TABLE_CELLS.has(node.type ?? ''));
+    }
+    const raw = String(node.attrs?.raw ?? '');
+    const held =
+      holds &&
+      marks.every((mark) => HELD_IN.has(mark.type)) &&
+      (!marks.some((mark) => mark.type === 'link') ||
+        [...bracketLinks(raw, () => false).values()].every((link) => link.image));
+    if (!held) {
+      return { ...node, marks: [] };
+    }
+    images.push(inCell ? withPipesEscaped(raw) : raw);
+    return { type: 'text', text: `${IMAGE_PLACE}${images.length - 1}${IMAGE_PLACE}`, marks };
+  });
+  const written = { ...document, content: withTextJoined(content) };
+  return document.type === 'paragraph' && !inCell && images.length > imagesBefore
+    ? { ...written, attrs: { ...document.attrs, [IMAGES_HELD]: images } }
+    : written;
+}
+
+/**
+ * For each mark of a text about to be written, how many pieces in a row it
+ * lasts from that text on ({@link withMarksMeasured}), so the marks that
+ * open together nest by how long they last ({@link serializedInLastingOrder}).
+ */
+const markLasts = new WeakMap<object, number>();
+
+/**
+ * Notes how long each mark of each text lasts in the text after it
+ * ({@link markLasts}), up to a piece that isn't text, before which Tiptap
+ * closes every mark.
+ *
+ * @param document - The document about to be written, as the editor's JSON.
+ */
+function withMarksMeasured(document: JSONContent): void {
+  const content = document.content ?? [];
+  for (let index = content.length - 1; index >= 0; index -= 1) {
+    const node = content[index];
+    if (node !== undefined) {
+      withMarksMeasured(node);
+      const next = node.type === 'text' ? content[index + 1] : undefined;
+      (node.marks ?? []).forEach((mark) => {
+        const same =
+          next?.type === 'text'
+            ? next.marks?.find(
+                (own) =>
+                  own.type === mark.type &&
+                  JSON.stringify(own.attrs) === JSON.stringify(mark.attrs),
+              )
+            : undefined;
+        markLasts.set(mark, 1 + (same === undefined ? 0 : (markLasts.get(same) ?? 0)));
+      });
+    }
+  }
+}
+
+/** A mark Tiptap opens while it writes a text: its name and the mark itself. */
+interface MarkToOpen {
+  /** The mark's name. */
+  type: string;
+  /** The mark, as the editor's JSON. */
+  mark: object;
+}
+
+/**
+ * Puts the marks of a text Tiptap is about to write in the order they were
+ * opened, for those still open from the text before: Tiptap closes the ones
+ * that end on it in the reverse of the text's own order, the editor's, so
+ * ``~~a *b `c` d*~~`` was written as ``~~a *b `c` d~~*``, and readers saw the
+ * marks.
+ *
+ * @param open - The marks that are open, the first opened first.
+ * @param marks - The text's marks, by name; put in order in place, as Tiptap reads them from it next.
+ */
+function orderMarksAsOpened(open: ReadonlyMap<string, object>, marks: Map<string, object>): void {
+  open.forEach((_mark, type) => {
+    const mark = marks.get(type);
+    if (mark !== undefined) {
+      marks.delete(type);
+      marks.set(type, mark);
+    }
+  });
+}
+
+/**
+ * Writes a document with the marks that open on one text nested by how long
+ * they last, the shortest inside ({@link markLasts}): Tiptap nests them by
+ * the next text only, so in `~~[*a* b](c) d~~` it opened the strikethrough
+ * inside the link, which the server, reading a link's text apart, showed as
+ * `~~`. Marks that last as long keep Tiptap's order. Marks that end together
+ * close the last opened first ({@link orderMarksAsOpened}).
+ *
+ * @param editor - The editor.
+ * @param document - The document, as the editor's JSON.
+ * @returns The Markdown.
+ */
+function serializedInLastingOrder(editor: Pick<Editor, 'markdown'>, document: JSONContent): string {
+  const manager = editor.markdown as unknown as {
+    getMarksToOpenForSerialization?: (
+      open: ReadonlyMap<string, object>,
+      marks: Map<string, object>,
+      next: unknown,
+    ) => MarkToOpen[];
+    serialize: (content: JSONContent) => string;
+  };
+  const own = manager.getMarksToOpenForSerialization;
+  if (typeof own !== 'function') {
+    return manager.serialize(document);
+  }
+  withMarksMeasured(document);
+  /**
+   * The marks Tiptap opens on a text, the shortest-lasting inside. It asks
+   * before it works out which marks to close.
+   *
+   * @param open - The marks that are open, the first opened first.
+   * @param marks - The text's marks, by name.
+   * @param next - What comes after the text.
+   * @returns The marks, innermost first.
+   */
+  manager.getMarksToOpenForSerialization = (open, marks, next) => {
+    orderMarksAsOpened(open, marks);
+    return own
+      .call(manager, open, marks, next)
+      .map((opening, at) => ({ opening, at, lasts: markLasts.get(opening.mark) ?? 0 }))
+      .sort((a, b) => a.lasts - b.lasts || a.at - b.at)
+      .map(({ opening }) => opening);
+  };
+  try {
+    return manager.serialize(document);
+  } finally {
+    manager.getMarksToOpenForSerialization = own;
+  }
 }
 
 /**
@@ -3595,23 +4812,38 @@ function withoutSurroundingSpace(text: string): string {
  * of its kind is written with the other marker ({@link withListsApart}), so
  * the server doesn't read the two as one. In a list nested deep, the lines of
  * an item's words go without its indentation ({@link withDeepLinesLazy}), and
- * get their line ends back last ({@link withLazyLineEnds}), once every item
- * around them is written. Writing takes time in step with the text's length,
- * also for long runs of spaces ({@link withSpaceRunsApart}).
+ * get their line ends back ({@link withLazyLineEnds}) once every item around
+ * them is written. Writing takes time in step with the text's length, also
+ * for long runs of spaces ({@link withSpaceRunsApart}). An image in a link's
+ * text or in formatting is written inside it ({@link withImagesHeld}). An
+ * address without a link is written to stay text only where it was read as
+ * text or its link was taken off, and otherwise so that readers get its link
+ * ({@link withAddresses}).
  *
  * @param editor - The editor, or what writing takes of it.
  * @returns The Markdown; nothing for an editor without text.
  */
 export function writeMarkdown(
-  editor: Pick<Editor, 'markdown'> & { getJSON: () => JSONContent },
+  editor: Pick<Editor, 'markdown' | 'extensionManager'> & { getJSON: () => JSONContent },
 ): string {
   if (!editor.markdown) {
     return '';
   }
-  const doc = withoutBlankEdges(withListsApart(withBlocksOnOneLine(editor.getJSON())));
-  return withoutSurroundingSpace(
-    withLazyLineEnds(editor.markdown.serialize(withSpaceRunsApart(withDeepLinesLazy(doc)))),
+  const images: string[] = [];
+  const shown = withoutBlankEdges(withListsApart(withBlocksOnOneLine(editor.getJSON())));
+  // Its addresses, names and images' Markdown too: a held image's place mustn't be anywhere else.
+  const json = JSON.stringify(shown);
+  const holds = !json.includes(IMAGE_PLACE);
+  const marksAddresses = !holdsAddressMarks(json);
+  const document = withAddresses(shown, marksAddresses ? addressRules(editor) : null);
+  const written = withLazyLineEnds(
+    serializedInLastingOrder(
+      editor,
+      withSpaceRunsApart(withImagesHeld(withDeepLinesLazy(document), images, holds)),
+    ),
   );
+  const withImages = withImagesBack(written, images);
+  return withoutSurroundingSpace(marksAddresses ? withMarksWritten(withImages) : withImages);
 }
 
 /**
@@ -3857,8 +5089,16 @@ export function editorExtensions(
       return target !== null && mayLink(target);
     });
   return [
+    // Before StarterKit's code, as StarterKit has them, so formatting around code is written
+    // outside it (`**`c`**`).
+    EditorBold,
+    EditorItalic,
+    EditorStrike,
     StarterKit.configure({
       // These come in their own form below; Markdown has no underline.
+      bold: false,
+      italic: false,
+      strike: false,
       codeBlock: false,
       link: false,
       listItem: false,
@@ -3915,6 +5155,7 @@ export function editorExtensions(
       shouldAutoLink: mayLinkAsWritten,
       HTMLAttributes: { class: writtenLinkClasses, rel: 'noopener noreferrer nofollow' },
     }),
+    TextAddress,
     WrittenImage.configure({
       image: labels.image,
       /**

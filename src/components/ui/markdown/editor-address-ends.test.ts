@@ -7,10 +7,16 @@ import { describe, expect, it } from 'vitest';
 import { autolinksAfter } from '@/lib/requests';
 
 import {
+  addressesKeptAsText,
   bracketDepth,
+  emailAddressEnd,
   endsInAddress,
+  micromarkAddress,
   serverAddress,
-  withAddressMarksHidden,
+  serverAddresses,
+  spelledAddress,
+  spelledAddressStart,
+  spelledStartBefore,
 } from './editor-address-ends';
 
 /**
@@ -64,16 +70,51 @@ describe('serverAddress', () => {
   });
 });
 
-describe('withAddressMarksHidden', () => {
-  it('hides the marks of emphasis inside an address micromark reads, keeping the length', () => {
-    const text = '*www.adiutor.dev/a*b*" and _x_';
-
-    expect(withAddressMarksHidden(text, autolinksAfter)).toBe('*www.adiutor.dev/aab*" and _x_');
+describe('serverAddresses', () => {
+  it('finds no address right after a letter as typed', () => {
+    expect(serverAddresses('bwww.intranet', autolinksAfter)).toEqual([]);
+    expect(serverAddresses('bhttps://adiutor.dev', autolinksAfter)).toEqual([]);
   });
 
-  it('leaves an address only remark reads, and the text around addresses, as it is', () => {
-    expect(withAddressMarksHidden('/www.x/a*b*x', autolinksAfter)).toBe('/www.x/a*b*x');
-    expect(withAddressMarksHidden('*bold* text', autolinksAfter)).toBe('*bold* text');
+  it.each([
+    ['the end of bold or italics', '*'],
+    ['the end of strikethrough', '~'],
+    ['the end of code', '`'],
+    ['the end of a link', ')'],
+  ])('finds an address after %s written before it, as the server does', (_what, written) => {
+    /**
+     * The character written before a place: the mark, before the address.
+     *
+     * @param place - The place.
+     * @returns The mark there, else nothing.
+     */
+    const before = (place: number) => (place === 1 ? written : undefined);
+
+    expect(serverAddresses('bwww.intranet', autolinksAfter, before)).toEqual([
+      { start: 1, end: 12, text: 'www.intranet', href: 'http://www.intranet' },
+    ]);
+    expect(serverAddresses('bhttps://adiutor.dev', autolinksAfter, before)).toEqual([
+      { start: 1, end: 19, text: 'https://adiutor.dev', href: 'https://adiutor.dev' },
+    ]);
+  });
+});
+
+describe('emailAddressEnd', () => {
+  it.each([
+    ['sam@adiutor.dev now', '', 15],
+    ['sam.lee+a_b@www.adiutor.dev.', '(', 27],
+    ['www.sam@adiutor.dev)', ' ', 19],
+    ['sam@adiutor', '', 0],
+    ['sam@adiutor.dev1', '', 0],
+    ['sam@adiutor.dev_', '', 0],
+    ['am@adiutor.dev', 's', 0],
+    ['sam@adiutor.dev', '/', 0],
+  ])('ends the email address in %j after %j where micromark does', (text, before, end) => {
+    expect(emailAddressEnd(text, before, false)).toBe(end);
+  });
+
+  it('finds none inside a square bracket that’s still open', () => {
+    expect(emailAddressEnd('sam@adiutor.dev', '[', true)).toBe(0);
   });
 });
 
@@ -110,4 +151,132 @@ describe('endsInAddress', () => {
     expect(endsInAddress('www.adiutor.dev\tx', 15)).toBe(true);
     expect(endsInAddress('a www.adiutor.dev', 1)).toBe(false);
   });
+});
+
+describe('micromarkAddress', () => {
+  it('links `www.` ending in its dot to `http://www`, as micromark does', () => {
+    expect(micromarkAddress('www.] and more', '', false)).toEqual({
+      end: 3,
+      href: 'http://www',
+      text: 'www',
+    });
+    expect(serverAddresses('see www.]', autolinksAfter)).toEqual([
+      { start: 4, end: 3, text: 'www', href: 'http://www' },
+    ]);
+  });
+
+  it('reads `www.` before whitespace, but not at the end of the text', () => {
+    expect(micromarkAddress('www.\u00a0]', '[', false)).toEqual({
+      end: 3,
+      href: 'http://www',
+      text: 'www',
+    });
+    expect(micromarkAddress('www. today', ' ', false)?.end).toBe(3);
+    expect(micromarkAddress('www.', ' ', false)).toBeNull();
+  });
+});
+
+describe('spelled addresses', () => {
+  it('finds an address that starts only once its references and escapes are read', () => {
+    expect(spelledAddressStart('https:&#47;&#47;adiutor.dev/docs')).toBe(true);
+    expect(spelledAddressStart('www&#46;adiutor.dev')).toBe(true);
+    expect(spelledAddressStart('www\\.adiutor.dev')).toBe(true);
+    expect(spelledAddressStart('https://adiutor.dev')).toBe(false);
+    expect(spelledAddressStart('docs&#46;adiutor.dev')).toBe(false);
+  });
+
+  it('ends it where remark’s pass does, after what may come before one', () => {
+    /**
+     * The plain text of a word: all of it.
+     *
+     * @param word - The word.
+     * @returns Its length.
+     */
+    const run = (word: string) => word.length;
+    expect(spelledAddress('https:&#47;&#47;adiutor.dev/docs, today', ' ', run)).toEqual({
+      end: 32,
+      href: 'https://adiutor.dev/docs',
+      text: 'https://adiutor.dev/docs',
+    });
+    expect(spelledAddress('https:&#47;&#47;adiutor.dev/docs', 'b', run)).toBeNull();
+  });
+
+  it('finds where one starts before a reference, an escape or a colon', () => {
+    expect(spelledStartBefore('see https:&#47;&#47;adiutor.dev', 10)).toBe(4);
+    expect(spelledStartBefore('see https://adiutor.dev', 9)).toBe(-1);
+  });
+});
+
+describe('addressesKeptAsText', () => {
+  it('writes one remark’s pass would link as a link to nothing', () => {
+    expect(addressesKeptAsText('see www.adiutor.dev today', () => true)).toEqual([
+      { start: 4, end: 19, escapeAt: null },
+    ]);
+  });
+
+  it('breaks the start of one micromark would read once the brackets are escaped', () => {
+    expect(addressesKeptAsText('[see http://intranet/docs', () => false)).toEqual([
+      { start: 5, end: 10, escapeAt: 9 },
+    ]);
+    expect(addressesKeptAsText('![www.](()', () => false)).toEqual([
+      { start: 2, end: 6, escapeAt: 5 },
+    ]);
+    // Micromark reads `www` before a no-break space, which ends its domain.
+    expect(addressesKeptAsText('![[www.\u00a0]](()', () => false)).toEqual([
+      { start: 3, end: 7, escapeAt: 6 },
+    ]);
+  });
+
+  it('writes one remark’s pass would link as the text of a link to nothing', () => {
+    expect(addressesKeptAsText('![www.](()', () => true)).toEqual([
+      { start: 2, end: 10, escapeAt: null },
+    ]);
+  });
+
+  it('breaks one remark’s pass would link where it may not be a link', () => {
+    expect(addressesKeptAsText('see http://sam@adiutor.dev', () => false)).toEqual([
+      { start: 4, end: 9, escapeAt: 8 },
+    ]);
+  });
+
+  it('leaves a text the server links nothing in as it is', () => {
+    expect(
+      addressesKeptAsText(
+        'see intranet/docs and wwwx.adiutor.dev and ahttp://intranet',
+        () => true,
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps no address inside one remark’s pass reads, which it reads on after', () => {
+    /**
+     * Whether an address may be a link: not with a square bracket in it.
+     *
+     * @param href - The address.
+     * @returns Whether it may.
+     */
+    const noBracket = (href: string) => !href.includes('[');
+
+    // `www.[https://adiutor.dev` is one address to remark's pass, which the server shows as text.
+    expect(addressesKeptAsText('[ www.[https://adiutor.dev', noBracket)).toEqual([
+      { start: 2, end: 6, escapeAt: 5 },
+      { start: 7, end: 13, escapeAt: 12 },
+    ]);
+    // Micromark's link to an email address ends the piece of text remark's pass reads.
+    expect(addressesKeptAsText('[ www.[x@adiutor.dev/www.adiutor.dev', noBracket)).toEqual([
+      { start: 2, end: 6, escapeAt: 5 },
+      { start: 21, end: 36, escapeAt: null },
+    ]);
+  });
+
+  it('reads a long word full of address starts in no more than its length', () => {
+    const texts = ['[www.'.repeat(40_000), 'www.a['.repeat(33_000), 'www._'.repeat(40_000)];
+    const started = performance.now();
+
+    texts.forEach((text) => addressesKeptAsText(text, () => false));
+
+    // Five seconds is far more than this takes; reading each start's address to the end of its
+    // word (or as far as an address is read) would take more.
+    expect(performance.now() - started).toBeLessThan(5000);
+  }, 60_000);
 });

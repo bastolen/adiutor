@@ -604,56 +604,67 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   selection, which then links to it) or read from Markdown: one rule for all of them
   (`autolinkTarget` in `src/lib/requests/text.ts`, the editor's `shouldAutoLink`), so
   `www.adiutor.dev` links to `http://www.adiutor.dev` while it's written, as it will once it's sent.
-  A link that's set (the Link dialog, `setLink`) still takes only a whole address, and whatever
-  puts a link in the text, the editor takes out a link to anything else in the same step
+  A link that's set (the Link dialog, `setLink`) still takes only a whole address, and whatever puts
+  a link in the text, the editor takes out a link to anything else in the same step
   (`wholeLinksOnly`). Read from Markdown, an address links only where the server lets it start
   (`autolinksAfter`): a `www.` (in capitals or not) at the start of a text or after a space, a
-  punctuation mark or a symbol, so never inside a word (`wwww.adiutor.dev`, `1www.adiutor.dev`),
-  and an `http://` or `https://` anywhere but after a letter from a to z
-  (`xhttps://adiutor.dev`). The editor's Markdown reader (marked) would link both anywhere, and
-  an edit saved from the editor would write the link in; the editor gives it this rule as a
-  reader extension of its own (`setUpReader`). Every editor shares one marked, and Tiptap adds its
-  reader extensions (task lists, ordered lists, tables) to it again for every editor that's made,
-  so the editor hands Tiptap a view of marked that adds each extension once, by its name
-  (`editorMarked` in `editor-marked.ts`); left to pile up, they made reading a text slower with
-  every editor. The editor reads with parsers of its own, so a
-  few rare addresses still differ until the text is sent, where the server's reading counts
-  ([decision 0021](decisions/0021-markdown-for-request-text.md)): a `www.` inside an `ftp://`
-  address isn't linked.
+  punctuation mark or a symbol, so never inside a word (`wwww.adiutor.dev`, `1www.adiutor.dev`), and
+  an `http://` or `https://` anywhere but after a letter from a to z (`xhttps://adiutor.dev`). The
+  editor's Markdown reader (marked) would link both anywhere, and an edit saved from the editor
+  would write the link in; the editor gives it this rule as a reader extension of its own
+  (`setUpReader`). Every editor shares one marked, and Tiptap adds its reader extensions (task
+  lists, ordered lists, tables) to it again for every editor that's made, so the editor hands Tiptap
+  a view of marked that adds each extension once, by its name (`editorMarked` in
+  `editor-marked.ts`); left to pile up, they made reading a text slower with every editor. Marked's
+  own rule for addresses is off (`url`). The editor reads with parsers of its own, so the server's
+  reading counts once a text is sent ([decision 0021](decisions/0021-markdown-for-request-text.md)).
 - **A typed or pasted address links as it will for readers:** the editor finds it by the server's
   rules (`serverAddresses` in `editor-address-ends.ts`), not Tiptap's linkify, which knew only
-  public top-level domains (`www.intranet` and `www.adiutor.test` weren't linked until the text
-  was sent, and `www.intranet/@adiutor.dev` was taken for an email address). As a word is
-  finished with a space (`typedAddresses`), in pasted text (the link's paste rule) and pasted over
-  a selection (`addressPastedOverSelection`, only a whole address), the text is read as the editor
-  will write it (`&`, `<` and `>` as references, so `<https://adiutor.dev/docs>` links without its
-  `>`; a mention or a line break ends an address), and an address that links is saved as a link to
-  what was typed. A test types a few hundred generated sentences, saves them, and finds the server
-  linking what the editor showed. Left: an address typed right after formatting without a space
-  (`**b**www.intranet`) isn't linked while it's typed, though the server links it once sent.
+  public top-level domains (`www.intranet` and `www.adiutor.test` weren't linked until the text was
+  sent, and `www.intranet/@adiutor.dev` was taken for an email address). As a word is finished with
+  a space (`typedAddresses`), in pasted text (the link's paste rule) and pasted over a selection
+  (`addressPastedOverSelection`, only a whole address), the text is read as the editor will write it
+  (`&`, `<` and `>` as references, so `<https://adiutor.dev/docs>` links without its `>`; a mention
+  or a line break ends an address), and an address that links is saved as a link to what was typed.
+  The character before an address is read as written too (`markWrittenBetween`): where bold,
+  italics, strikethrough, code or a link starts or ends right before it, the server sees the mark
+  the editor writes there (`*`, `~`, a backtick, `)`), so `**b**www.intranet` links while it's
+  typed, as it will once sent (it was read as `bwww.intranet`, inside a word). One that isn't linked
+  yet when the text is sent is a link for readers all the same (below, "Every other address without
+  a link"). A test types a few hundred generated sentences, also right after formatting or in it,
+  saves them, and finds the server linking what the editor showed. A text that's read is never
+  linked by these rules (`readMarkdown`): a text that ended in an image looked like a word typed up
+  to a space, and the word before the image was linked where readers get its text.
 - **An address written out ends where the server ends it** (`serverAddress` in
   `editor-address-ends.ts`), not by marked's rule: the reader copies micromark's literal autolinks
   (the domain, a path up to whitespace, a trail of punctuation left out, a `)` kept only when the
   address opened one) where micromark lets one start (it looks at the character before as written:
-  `;` after a reference, and only a space, a tab or a line ending counts as space), and remark's
-  own pass for the rest (after a `.` or a `/`, after a no-break space, or inside a `[` that's still
-  open in the plain text before it). Remark's pass reads the text with its references and escapes
-  read, and looks no further than the piece the server reads as one: up to emphasis or code, read
-  ahead with marked's rules (`plainTextLength`, at most 128 characters). Micromark reads an address
-  before it closes emphasis, so marked's emphasis reader is shown the text with the marks inside
-  such an address hidden (`withAddressMarksHidden`, its `emStrongMask` hook), never in a link's own
-  text, where micromark reads no address. `[www.adiutor.dev]` links as on the server, and
-  `www.!www.adiutor.dev` links whole. A domain longer than 255 characters isn't taken as an
-  address, and none is looked for further than 4,096 characters, so a long text full of address
-  starts costs no more than marked's own reading of it. A test reads 2,000 generated sentences
-  (also in link texts, lists, headings, tables, emphasis and after references) in the editor and
-  on the server and finds them linking the same addresses. Rare differences left, where marked
-  reads the text around an address otherwise: emphasis that closes in a later word
-  (`see:www.adiutor.dev/a*b and c*`), `*b**` (CommonMark's rule of three), a second address of
-  micromark's in the same word as one of remark's, a no-break space or a hard line break (`\`)
-  inside remark's address, a capital `www.` after `~` or code, a mark right after an address
-  (`www.adiutor.dev/a*, b*`), an address next to a tag, an escape or an email address in the same
-  word, and a link written oddly around it (a square bracket of its own in a link's text).
+  `;` after a reference, and only a space, a tab or a line ending counts as space), and remark's own
+  pass for the rest (after a `.` or a `/`, after a no-break space, or inside a `[` that's still open
+  in the plain text before it, where the square brackets in an address only remark's pass links
+  count, but for escaped ones, and those in micromark's own don't). Remark's pass reads the text
+  with its references and escapes read, so an address spelled with them links where it does
+  (`https:&#47;&#47;adiutor.dev`, `www\.adiutor.dev`; `spelledAddress`), and looks no further than
+  the piece the server reads as one (`addressTextRun`): up to formatting, a link or an image (found
+  in the whole run of text), and up to code, an email address or an address micromark reads, linked
+  or not (read ahead past the word, `plainTextLength`, at most 128 characters). An email address is
+  read whole, as text, as micromark reads it (`emailAddressEnd`), so no address starts inside it
+  (`sam@www.adiutor.dev` linked its `www.adiutor.dev`). A `www.` that ends in its dot (`www.]`, or
+  `www.` before a space or a no-break space) links `www` to `http://www`, as micromark's does. A `[`
+  still open where formatting starts counts inside it (`withBracketsAround`), as micromark reads the
+  brackets of the whole run before its marks: in `[see *http://intranet[]()*` no address takes in
+  the link to nothing. The brackets of a run are counted once, however often they're asked about
+  (`openBracketDepth`). Micromark reads an address before it pairs marks, so a mark inside one is
+  none (`readRun`; a backslash at its end is the address's, so the mark after it isn't escaped, as
+  in `~see http://intranet\~~`), but in a link's own text, where micromark reads no address, and
+  where an address at the end of formatting ends is read with what comes after the formatting
+  (`textAfterRun`). `[www.adiutor.dev]` links as on the server, and `www.!www.adiutor.dev` links
+  whole. A domain longer than 255 characters isn't taken as an address, and none is looked for
+  further than 4,096 characters, so a long text full of address starts costs no more than marked's
+  own reading of it. A test reads 2,000 generated sentences (also in link texts, lists, headings,
+  tables, emphasis and after references) in the editor and on the server and finds them linking the
+  same addresses. A rare difference left: a hard line break written as a backslash right after an
+  address only remark's pass reads (`see:www.adiutor.dev/a\`), which takes the backslash.
 - **Character references in a text's words are read as the server reads them** (the reader
   extension `characterReference`, `editor-references.ts`): every HTML named reference
   (`&eacute;` is "é", `&copy;` "©") and numbers by micromark's rule (`&#128;` is "�", where HTML
@@ -667,28 +678,28 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   with an `&` is written into a marker with a backslash before it (`writtenMentionMarker`).
 - **A line that starts like a block stays text when it's written** (`withLineStartsEscaped` in
   `editor-line-starts.ts`, through the editor's paragraph): Tiptap escapes only ``\ ` * _ [ ] ~``,
-  so `\# Heading`, `&num; Heading` or a `# ` left after undoing a heading became a heading once
-  the text was saved. On the first line of a paragraph and after each line break, the editor puts
-  a backslash before a start Markdown reads as a block (`#` to `######`, `-` or `+`, a number with
-  `.` or `)`, each followed by a space or the line's end; a line of only `=`, or of `-` with or
-  without spaces between them; a table's delimiter row such as `--- | ---`). A line that starts with
-  spaces or a tab gets a reference for the first (`&#x20;`, `&#x9;`): Markdown dropped them (or read
-  four at a paragraph's start as code), and a reference is a character of the line, so the spaces
-  after it stay, nothing after it starts a block, and a paragraph that starts with spaces right
-  after a nested list stays out of that list (marked, and the server, read it as the item's).
-  Readers see those spaces, as every space (above, "Spaces show as written"). A table's cell keeps
-  them too (a no-break space at either end as `&#xa0;` as well, since marked trims a cell as
-  JavaScript trims, `withEdgeSpacesAsReferences`, and its tabs as `&#x9;`, which marked turns into
-  spaces in a list item; a stored text's no-break space at a cell's end, or a row of only them, is
-  read the same way, by the reader's `table` tokenizer, `withCellEdgeSpacesAsReferences`): the
-  editor writes a table itself (`writtenTable` in `editor-tables.ts`), where Tiptap made a cell's
-  runs of spaces one and trimmed its ends. A tab in a list item's words, at any depth and in a quote
-  in an item, is written `&#x9;` too, for the same reason; at the edge of bold, italics or
-  strikethrough, Tiptap first moves it out of them, or they'd show their marks. A no-break space
-  that ends a paragraph is written `&#xa0;`, which marked's end of a list leaves alone. No reference
-  comes right after an address written out that isn't a link (`endsInAddress`), which would run on
-  into it: the tab or the no-break space stays as it is, and so do the spaces that code after it
-  starts with, written before the code. The other way round, the no-break spaces the reader gives
+  so `\# Heading`, `&num; Heading` or a `# ` left after undoing a heading became a heading once the
+  text was saved. On the first line of a paragraph and after each line break, the editor puts a
+  backslash before a start Markdown reads as a block (`#` to `######`, `-` or `+`, a number with `.`
+  or `)`, each followed by a space or the line's end; a line of only `=`, or of `-` with or without
+  spaces between them; a table's delimiter row such as `--- | ---`). A line that starts with spaces
+  or a tab gets a reference for the first (`&#x20;`, `&#x9;`): Markdown dropped them (or read four
+  at a paragraph's start as code), and a reference is a character of the line, so the spaces after
+  it stay, nothing after it starts a block, and a paragraph that starts with spaces right after a
+  nested list stays out of that list (marked, and the server, read it as the item's). Readers see
+  those spaces, as every space (above, "Spaces show as written"). A table's cell keeps them too (a
+  no-break space at either end as `&#xa0;` as well, since marked trims a cell as JavaScript trims,
+  `withEdgeSpacesAsReferences`, and its tabs as `&#x9;`, which marked turns into spaces in a list
+  item; a stored text's no-break space at a cell's end, or a row of only them, is read the same way,
+  by the reader's `table` tokenizer, `withCellEdgeSpacesAsReferences`): the editor writes a table
+  itself (`writtenTable` in `editor-tables.ts`), where Tiptap made a cell's runs of spaces one and
+  trimmed its ends. A tab in a list item's words, at any depth and in a quote in an item, is written
+  `&#x9;` too, for the same reason; at the edge of bold, italics or strikethrough, Tiptap first
+  moves it out of them, or they'd show their marks. A no-break space that ends a paragraph is
+  written `&#xa0;`, which marked's end of a list leaves alone. Right after an address that's written
+  as it is, as one that was typed and isn't linked yet (below, "Every other address without a
+  link"), no reference is written (`endsInAddress`), as the address would run on into it: the tab or
+  the no-break space stays as it is. The other way round, the no-break spaces the reader gives
   marked as references at the end of an item, a heading or a cell are read apart from the words
   before them, or a backslash there would escape the reference and an address would link it. On
   reading, the spaces and tabs each line of a paragraph starts with are taken off the text as
@@ -759,8 +770,8 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (`withoutSurroundingSpace`, `withoutSpaceAtTheEnd`), and Tiptap's writer, which looks for a
   formatted text's or a cell's spaces with regular expressions that try again from every space of a
   run, gets formatted texts cut after their runs of 100 spaces or more (`withSpaceRunsApart` in
-  `editor-space-runs.ts`; cut after a shorter one, a link in bold words, `**[a  b](…) c**`, would be
-  written around the bold's start), and a table is written by the editor's own writer
+  `editor-space-runs.ts`; a link cut so in bold words stays inside the bold, below,
+  `serializedInLastingOrder`), and a table is written by the editor's own writer
   (`writtenTable`). A paragraph with 40,000 spaces and tabs in it took 8 seconds. Reading is in step
   too: marked's rule for plain text with every line's end a line break looked for spaces and a
   line's end at every space of a run, so 40,000 spaces took 2.4 seconds; the reader's `inlineText`
@@ -984,8 +995,10 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (`editor-link-addresses.ts`), so what the editor checks and keeps is the address the server
   links to, also after it's saved:
   - **Reading.** The address of a link or an image written `[text](address)` is taken as it was
-    written and its backslash escapes and character references read in one go with micromark's
-    own `decodeString` (`addressAsRead`): `[x](https://sam&#x40;adiutor.dev/admin/users/1)` is
+    written (`writtenAddress`, without the spaces, tabs and line breaks around it; a no-break
+    space at either end is part of it, as on the server, where marked trimmed it) and its backslash
+    escapes and character references read in one go with micromark's own `decodeString`
+    (`addressAsRead`): `[x](https://sam&#x40;adiutor.dev/admin/users/1)` is
     the staff's page it stands for, and in a text the company reads it's no link (or image) in the
     editor either. A link defined below the text, whose escapes marked reads itself, has only its
     references read (`withReferencesRead`). An address written out, also between angle brackets,
@@ -1002,7 +1015,10 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     Read that way, a `\` before an `@` leaves a user name before the host, so a link set to
     `http://www.adiutor.dev\@docs.adiutor.dev`, where a browser would stay on `www.adiutor.dev`,
     is no link (no link has a user name, [decision 0065](decisions/0065-links-never-carry-a-user-name.md)).
-    An address written out is checked the same two ways.
+    An address written out is checked the same two ways. The editor's own link goes to the
+    address as rendered too (`WrittenLink`'s `renderHTML`), so `\` in an address's query or a
+    line break in it takes a click in the editor where it takes readers (`%5C`, `%0A`), where a
+    browser would read a `/` and drop the line break.
   - **Writing.** A link is written back (`markdownAddress`) with `&` as `&amp;`, a backslash
     before `\`, `(`, `)`, `<` and `>`, whitespace as a reference (`&#x20;`, which a table cell and
     marked's trimming keep) and any other control character percent-encoded. Tiptap wrote an
@@ -1012,6 +1028,127 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   One rare text still reads differently until it's sent: a link defined below the text with a
   backslash inside or just before a reference in its address (`\&amp;`, `&sol\;`), which marked
   hands over without its backslash.
+
+- **A link or an image written with square brackets is found as the server finds it**
+  (`readRun` in `editor-bracket-links.ts`, the reader extension `linkInBrackets`, which reads
+  every `[` and `![` in place of marked's own link readers), by CommonMark's rules: a `]` closes the
+  nearest `[` still open, at any depth (`[a [b [c]]](d)` is a link; marked took one level); a
+  backslash, code and an autolink between angle brackets hide the brackets in them, and so does an
+  address written out that the server reads where no `[` is open (`https://adiutor.dev/a[b][x]`
+  holds the link `[x]`, not `[b][x]`); an address ends at the `)` that balances it, at most 32
+  brackets deep, so `[a](https://adiutor.dev/b(c)` is text and its address written out (marked
+  linked "a" to `…/b(c`); and a link made inside another link's text wins, so `[a [b](c) d](e)` is
+  the text "[a ", the link "b" and the text " d](e)" (marked linked both, and saving lost the inner
+  link). An image's description may hold a link. A link's text is read as written (marked took the
+  backslash out before a square bracket, so `[a \[b\](c)](d)` held a link). Links defined below
+  the text are found by the same rules, kept and compared by their label as the server compares
+  them (spaces, tabs and line breaks as one space, none at the ends, letters in any case alike, at
+  most 999 characters; a no-break space is a character of its own, which marked took for a space;
+  `definitionKey`, through the reader's `def` tokenizer), and so is one at the edge of a
+  definition's address or title (marked's rule ended them there, so `[r]:` and a no-break space
+  before the address linked, where the server links nothing). An image that refers to a definition
+  is saved with the definition's address and title written in (`![a](address "title")`), as the
+  editor keeps no definitions: saved as written, it lost its address. A line ending at the end of a
+  link's text is a line break, as on the server (`readInLink`), where marked read none at the end
+  of what it read, so the second save wrote it otherwise. A footnote's label (`^` and then
+  characters with no space, tab, line break or `[`: `[^1]`) is never a link's, so the footnote stays
+  text, as the editor writes footnotes (marked linked it to a note that's an address); `[^a b]` is
+  an ordinary label, as on the server. A note that marked takes for a definition is still left out
+  of the editor, as before, now with the definitions right under it, which the server reads into
+  the note. Only a definition the server takes defines a link
+  (`definitionResource`): one CommonMark refuses (`[r]: (`, `[r]: a "b" c`), which marked takes,
+  starts a paragraph on the server, so it and the definitions right under it define nothing. Counted
+  as one, it turned `[[r]](https://adiutor.dev).evil.dev` into the address of another site. Such
+  lines are still left out of the editor, as before. The run of text is read once, at its first
+  `[`, however many it holds.
+  - **Italics, bold and strikethrough are what the server makes of their marks** (`formattingIn` in
+    `editor-emphasis.ts`, through the reader's `emStrong` and `del`), not what marked's own rules
+    do: the marks of a whole run of text are paired once, as micromark pairs them. Each run of marks
+    that may close, by the characters around it, closes the nearest one before it that CommonMark's
+    rule of three lets it, by what's left of both, and what's between them that isn't paired is
+    text; marks of emphasis and of strikethrough never cross, and those met first win. So `a*b** c`
+    stays text (marked made `*b*` italics), `*a **b*c` is italics around `a **b` (marked counted
+    `**` as one to close first), and `*a****d**` is an italic "a" and a bold "d". Links, images,
+    code, escapes and addresses are read before marks, as in CommonMark (`readRun`), so the marks in
+    them are hidden first (`withMarksHidden`): `*[a [b] c*](https://adiutor.dev/x)` is a `*` and a
+    link, and the backtick in ``http://intranet/`a`` starts no code. Marked reads `~` and backticks
+    in one go with each other, so its text is cut between them (code in ``~~`c` ``). A test pairs a
+    few thousand generated texts full of marks and finds the server's formatting in each. A
+    paragraph with more than 2,500 runs of marks, more than the server formats, is read by marked's
+    own rules, and formatting more than 100 levels deep, which the server shows as plain text too,
+    as text: each level calls the reader again, so a thousand would overflow the stack.
+  - **An image's description shows what readers see** (`shownText`): its words without
+    formatting, code by its code, a link by its text, an image inside by its own description
+    (`![a *b* [c](d)](e)` is "a b c"), where marked handed it over as written. A description over
+    1,000 characters shows its text as written, its references read, so images inside images cost
+    no more than the text's length.
+  - **An image in a link's text, in bold, in italics or struck through stays in it,** shown inside
+    it and saved inside it (`withMarkOnInline`, through the link, `EditorBold`, `EditorItalic` and
+    `EditorStrike`; `withImagesHeld`, through `writeMarkdown`): Tiptap marks only words, and writes
+    an image after closing every mark around it, so `[a ![b](c) d](e)` was saved as two links on
+    either side of the image, and `**a ![b](c) d**` with the image outside the bold. An image whose
+    description holds a link of its own, which would leave the link around it text on the server, is
+    saved beside the link, as one in code; so is any in a text that holds the editor's own mark for
+    a held image (a character for private use) anywhere, its addresses and names too. In a table's
+    cell, a `|` in a held image is escaped (`withPipesEscaped`), as in the cell's words. A held
+    image is joined to the words next to it with the same marks (`withTextJoined`): Tiptap nests the
+    marks it opens by the next piece of text only, so `*[![b](c) d](e) f*` was saved with the
+    italics inside the link, where the server shows their `*`. For the same reason, marks that open
+    on one piece of text are nested by how many pieces they last, the shortest inside
+    (`serializedInLastingOrder`): `~~[*em* b](c) d~~` was saved as `[~~*em* b](c) d~~`. Marks that
+    end together close the last opened first (`orderMarksAsOpened`): Tiptap closed them by the
+    editor's own order of marks, so ``~~a *b `c` d*~~`` was saved as ``~~a *b `c` d~~*``. Emphasis
+    inside emphasis is one mark of italics, so the words keep together (`withMarkOnInline`). Bold,
+    italics and strikethrough come before code in the editor's marks, so formatting around code is
+    written outside it: Tiptap wrote ``*`b`*`` as `` `*b*` ``, code the server shows with its stars.
+  - **An address between angle brackets in a link's text keeps its own link**
+    (`[a <https://adiutor.dev> b](c)`): the server shows a link inside a link, and the editor holds
+    one link on a character, so the link around it is split around it and each part goes where it
+    goes for readers, written as three links once saved. It used to be one link, and the inner one
+    was lost.
+  - **An address stays text once saved only where it was meant to be text**
+    (`editor-text-addresses.ts`): one in a text that was read, where the server shows it as text
+    (`[see http://intranet`, `withTextAddressesNoted`), and one whose link was taken off in the
+    editor, with **Remove link** or by undoing the link it got as it was typed (`linksTakenOff`).
+    Both are noted in the document with a mark that shows nothing (`TextAddress`), so undoing,
+    redoing, deleting and undoing that, splitting and joining carry the note along. It holds the
+    address, and counts only while that is there unchanged: once it's edited, or something typed
+    after it goes on with it, it counts as typed, until that's undone. A space after it doesn't link
+    it again. The note isn't saved or copied: an address that stays text is saved so that it's read
+    as text again (below). Making the address code, or its paragraph a block of code, takes the note
+    off.
+  - **Every other address without a link was typed, and readers get its link** (`typedAddressesIn`):
+    one that ends the text, or has a full stop after it, isn't linked yet while it's written
+    (`typedAddresses` waits for a space), and neither is a sentence put in at once (dictation,
+    autofill). It's read by the same rules as with a space after it and saved as it is
+    (`See https://adiutor.dev/docs`), or as a link where its word holds a character the writer
+    writes otherwise, or goes on in other formatting or code: `https://adiutor.dev/a_b` written out
+    would link to an address with a backslash in it. A test types a few hundred generated sentences
+    up to their last character, and puts them in at once, and finds readers' links the same as with
+    a space after them, and as in the same words written plainly.
+  - **How an address is kept as text** (`withAddresses`, through `writeMarkdown`, by
+    `addressesKeptAsText` in `editor-address-ends.ts`): Tiptap escapes the square brackets around
+    one, which let micromark read it (`[see http://intranet` was saved as `\[see http://intranet`, a
+    link), and a backslash it writes inside one of micromark's addresses shows as written
+    (`![www.](()` gained a `\`). One micromark would read once the text is written is saved with a
+    backslash before the `.` of its `www.` or the `:` of its scheme (`http\://intranet`); one
+    remark's pass would link, such as an address whose link was taken off, as the text of a link to
+    nothing (`[www.adiutor.dev]()`, after a `!` escaped), which the server shows as text, and so is
+    what that pass would find in front of an email address (`[www]()."sam@adiutor.dev`). What the
+    server would link only as it's written, not as it was typed (`www.a_b.c`, as `www.a\_b.c`), is
+    kept as text the same way. Nothing inside an email address changes, and remark's pass goes on
+    after an address it found, so a long word full of address starts costs no more than its length.
+    Not in code or a link's text, where the server links no address. An address is weighed as it
+    will be written: without the spaces around a heading's words, which aren't written
+    (`headingWordsSpan`), and those at the edge of formatting, which Tiptap writes outside it
+    (`weighedTexts`), as a no-break space right beside an address can decide whether the server
+    links it.
+
+  Shared cases are in `tests/ui/link-reading.ts`. Left: formatting whose marks CommonMark can't open
+  or close where Tiptap writes them, next to punctuation (`a*![b](c)*`, `a@adiutor.dev*)*`), which
+  the server shows with its marks, and so does the editor once the text is read again; and a line
+  ending that is the whole text of a link to nothing, saved as a soft line break once and as a hard
+  one after (both show as a line break).
 
 - **Pasting with formatting** (copied from the editor, or from a text where it's read) keeps the
   formatting, by the same rules: a pasted link stays one only for a whole `http` or `https`
