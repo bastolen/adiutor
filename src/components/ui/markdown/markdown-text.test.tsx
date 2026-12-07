@@ -14,6 +14,7 @@ import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
+import NESTED_LIST_CASES from '../../../../tests/ui/nested-lists';
 import REFERENCE_CASES from '../../../../tests/ui/references';
 import shownShape from '../../../../tests/ui/shown-shape';
 import UNLINKED_CASES from '../../../../tests/ui/unlinked-markdown';
@@ -344,6 +345,14 @@ describe('MarkdownText: links', () => {
         expect(container.querySelectorAll('li br')).toHaveLength(breaks);
         expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
       });
+    },
+  );
+
+  it.each(NESTED_LIST_CASES)(
+    'shows %s as the editor shows it, also as the editor writes it',
+    (_what, markdown, written, shown) => {
+      expect(shownShape(show(markdown))).toBe(shown);
+      expect(shownShape(show(written))).toBe(shown);
     },
   );
 

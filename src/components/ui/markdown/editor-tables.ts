@@ -463,30 +463,46 @@ function cellsOf(row: string): string[] {
   return pieces.slice(from, to);
 }
 
-/** A cell of a table's delimiter row: dashes, with a colon at either end for its alignment. */
-const DELIMITER_CELL = /^[ \t]*:?-+:?[ \t]*$/;
+/** A line shaped like a table's delimiter row: cells of dashes, a colon at either end of one for its alignment. */
+export const DELIMITER_ROW =
+  /^ {0,3}(?:\|[ \t]*)?:?-+:?(?:[ \t]*\|[ \t]*:?-+:?)*(?:[ \t]*\|)?[ \t]*$/;
+
+/** What tells a delimiter row from a heading's underline or a rule: a pipe or a colon. */
+const DELIMITER_MARK = /[|:]/;
+
+/** Indentation that makes a line code where no words go on: four columns. */
+const CODE_INDENT = /^(?: {4}| {0,3}\t)/;
 
 /**
- * Whether a table starts among a paragraph's lines: a line that's a table's
- * delimiter row (cells of dashes, at least one pipe, not indented as code)
- * under a line with as many cells, which GFM reads as the table's header,
- * breaking into the paragraph. A line shaped like a delimiter row under a
- * line with other cells is words (`a | b⏎| - |`), which an underline under
- * them makes a heading.
+ * Whether two lines of words start a table, as GFM reads them, also in the
+ * middle of a paragraph: a delimiter row ({@link DELIMITER_ROW}) with a pipe
+ * or a colon in it, under a line with as many cells, the table's header. A
+ * header indented as code isn't one: under words it's more of them. A line
+ * shaped like a delimiter row under a line with other cells is words
+ * (`a | b⏎| - |`).
+ *
+ * @param header - The line above.
+ * @param row - The line under it.
+ * @returns Whether they do.
+ */
+export function startsTableWith(header: string, row: string): boolean {
+  return (
+    DELIMITER_ROW.test(row) &&
+    DELIMITER_MARK.test(row) &&
+    !CODE_INDENT.test(header) &&
+    cellsOf(header).length === row.match(/-+/g)?.length
+  );
+}
+
+/**
+ * Whether a table starts among a paragraph's lines ({@link startsTableWith}),
+ * breaking into the paragraph. An underline under lines that start none
+ * makes them a heading.
  *
  * @param lines - The paragraph's lines, as written.
  * @returns Whether a table starts among them.
  */
 export function startsTable(lines: string): boolean {
   const rows = lines.split('\n');
-  return rows.some((row, index) => {
-    const header = rows[index - 1];
-    if (header === undefined || !row.includes('|') || /^(?: {4}| {0,3}\t)/.test(row)) {
-      return false;
-    }
-    const cells = cellsOf(row);
-    return (
-      cells.every((cell) => DELIMITER_CELL.test(cell)) && cellsOf(header).length === cells.length
-    );
-  });
+  return rows.some((row, index) => index > 0 && startsTableWith(rows[index - 1] ?? '', row));
 }

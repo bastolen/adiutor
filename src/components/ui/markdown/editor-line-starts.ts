@@ -11,7 +11,9 @@
  * paragraph's start) is written as a backslash, Markdown's other line break,
  * since an empty line would end the paragraph. A heading's end is kept as
  * text too: a `#` at its end after a space would be read as its closing
- * mark, and dropped.
+ * mark, and dropped. And in a list nested deep, a paragraph's later lines go
+ * without the item's indentation where they may ({@link withLaterLinesLazy}),
+ * so the text doesn't grow by the indentation of every line once it's saved.
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
 import type { JSONContent } from '@tiptap/react';
@@ -129,8 +131,61 @@ export function withoutSpaceAtTheEnd(text: string): string {
   return text.slice(0, end);
 }
 
-/** A heading's opening as Tiptap writes it: one to six `#` and a space. */
-const HEADING_OPENING = /^#{1,6} /;
+/**
+ * What the writer puts between a paragraph's lines in a list item nested
+ * deep, in place of the line end before a line that may go without the
+ * item's indentation ({@link withLaterLinesLazy}): a control character, which
+ * no saved text holds (`cleanMultilineText` takes them out). The item's
+ * writer sees one line, which it indents once, and the text's writer puts
+ * the line end back ({@link withLazyLineEnds}).
+ */
+export const LAZY_LINE_END = '\u0000';
+
+/**
+ * A line that needs the indentation of the items it's in to stay in its
+ * paragraph, as the server and the editor's reader read it: one that starts
+ * with a space or a tab (whose width would decide where it goes), a
+ * quotation's or a tag's mark or a `#`, or that holds a table's `|`. Every
+ * other start that would begin a block is escaped already
+ * ({@link withLineStartsEscaped}).
+ */
+const NEEDS_ITS_INDENTATION = /^[\s>#<]|\|/;
+
+/**
+ * A paragraph of a list item nested deep, its later lines going without the
+ * item's indentation where they may: a line that goes on in a paragraph is
+ * more of its words at any indentation (a lazy line, to CommonMark), unless it
+ * starts a block of its own ({@link NEEDS_ITS_INDENTATION}). Such a line is
+ * joined to the line above with {@link LAZY_LINE_END}, so the writers of the
+ * items around it see one line and indent it once: a paragraph in a list
+ * nested forty deep is written with its own lines only, not forty
+ * indentations before each, and costs no more to write.
+ *
+ * @param paragraph - The paragraph as written, its line starts kept as text.
+ * @returns The paragraph, its later lines that may go without indentation joined to the line above.
+ */
+export function withLaterLinesLazy(paragraph: string): string {
+  const [first = '', ...later] = paragraph.split('\n');
+  return later.reduce(
+    (written, line) =>
+      `${written}${NEEDS_ITS_INDENTATION.test(line) ? '\n' : LAZY_LINE_END}${line}`,
+    first,
+  );
+}
+
+/**
+ * A text as written with the line ends of its lazy lines back
+ * ({@link LAZY_LINE_END}), once every list item has been written.
+ *
+ * @param markdown - The text as written.
+ * @returns The same, each lazy line on a line of its own.
+ */
+export function withLazyLineEnds(markdown: string): string {
+  return markdown.replaceAll(LAZY_LINE_END, '\n');
+}
+
+/** A heading's opening as it's written: one to six `#`, and a space unless it has no words. */
+const HEADING_OPENING = /^#{1,6}(?: |$)/;
 
 /**
  * Whether a character is a space the editor's reader trims off a heading's
@@ -146,8 +201,9 @@ const isHeadingSpace = (character: string | undefined) =>
  * A heading as Markdown without the spaces around its words: spaces and
  * tabs, which the server never shows, and no-break spaces, which the
  * editor's reader trims. Written, they were dropped once the text was read
- * again, so the next save wrote the heading otherwise. Read from each end,
- * so a long run of spaces costs no more than its length.
+ * again, so the next save wrote the heading otherwise. One left without
+ * words is its marks alone, as the editor writes one without any. Read from
+ * each end, so a long run of spaces costs no more than its length.
  *
  * @param heading - The heading as Tiptap wrote it, its opening and its words.
  * @returns The heading, its words trimmed.
@@ -162,7 +218,7 @@ export function withHeadingWordsTrimmed(heading: string): string {
   while (end > start && isHeadingSpace(heading[end - 1])) {
     end -= 1;
   }
-  return opening + heading.slice(start, end);
+  return start === end ? opening.trimEnd() : opening + heading.slice(start, end);
 }
 
 /**

@@ -85,8 +85,8 @@ function markedSpaces(text: string, mode: SpaceMode): string {
 /**
  * What a page shows of a text: its blocks, words and line breaks, a
  * paragraph that shows nothing as a `␣` for each of its lines (in a cell or
- * list item one `␣`, and nothing for its first paragraph, which is the
- * item's own line), without the elements that only look (a table's
+ * list item one `␣`, and none for its first paragraph, which is the item's
+ * own line), without the elements that only look (a table's
  * wrapper, a paragraph in a cell or list item, a heading's level), and a
  * thing to do's box as ☑ or ☐. Spaces are marked as the part they're in
  * shows them ({@link markedSpaces}).
@@ -129,9 +129,10 @@ function shape(node: Node, mode: SpaceMode = 'collapsed'): string {
     // A paragraph that shows nothing (the server's holds a no-break space a line) is its blank lines.
     const blank = BLANK.test(inner);
     if (PARAGRAPH_HOLDERS.has(holder?.tagName ?? '')) {
-      // A blank line; an item's first paragraph is its own line, which a marker alone shows too.
+      // A blank line; an item's first paragraph is its own line, which a marker alone shows too in
+      // the editor, where the server's holds a no-break space (a line above the block after it).
       const firstLine = node.parentElement?.firstElementChild === node;
-      if (!blank) {
+      if (!blank || (firstLine && mode === 'collapsed')) {
         return `${inner}¶`;
       }
       return firstLine ? '¶' : '␣¶';
@@ -175,6 +176,15 @@ function withTabsAsSpaces(shaped: string): string {
 }
 
 /**
+ * A list item that starts with only a no-break space (a paragraph of one, or
+ * one as its words) before a block: a line of its own, which a reader sees
+ * as an empty line above the block. The editor's empty first paragraph in
+ * an item that starts with a block isn't one: it's what the editor holds of
+ * an item without words, as it holds one before a list.
+ */
+const LINE_OF_A_NO_BREAK_SPACE = /<LI>[^\S\u00a0]*\u00a0\s*¶?(?=<[A-Z])/g;
+
+/**
  * What a page shows of a text ({@link shape}), made comparable: spaces as a
  * reader sees them (a run of collapsible spaces as one, none at a line's
  * start or end, kept ones as they are), a space a reader sees where a page
@@ -182,9 +192,11 @@ function withTabsAsSpaces(shaped: string): string {
  * one), no spaces at a heading's start (the editor writes a heading without
  * them), no line break at the end of a block or a paragraph with words (the
  * server shows none there, and the editor's last one only makes an empty
- * line), a blank paragraph as its blank lines (`<P>␣␣</P>`, one `␣` in a
- * list item or a cell), and no blank paragraph at the text's start or end (the
- * editor keeps one after a table).
+ * line), no paragraph end before a block (a tight item's words have none on
+ * the server), a blank paragraph as its blank lines (`<P>␣␣</P>`, one `␣` in a
+ * list item or a cell), a line of only a no-break space at an item's start
+ * before a block as `⍽` ({@link LINE_OF_A_NO_BREAK_SPACE}), and no blank
+ * paragraph at the text's start or end (the editor keeps one after a table).
  *
  * @param node - The page, or a part of it.
  * @returns What it shows, as a line of text.
@@ -192,6 +204,7 @@ function withTabsAsSpaces(shaped: string): string {
 export default function shownShape(node: Node): string {
   return (
     withTabsAsSpaces(shape(node))
+      .replace(LINE_OF_A_NO_BREAK_SPACE, '<LI>⍽')
       // A run of spaces the page collapses is one.
       .replace(/[ \t\n\r]+/g, ' ')
       // Spaces at a line's end show nothing, kept ones neither; nor collapsed ones at its start.

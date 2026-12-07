@@ -282,6 +282,7 @@ describe('startsTable', () => {
     ['an escaped pipe in the header, which is no cell’s end', 'a \\| b\n| - |'],
     ['an escaped backslash before a pipe, which ends a cell', 'a \\\\| b\n| - | - |'],
     ['an escaped backslash before the header’s last pipe', '| a \\\\|\n| - |'],
+    ['a delimiter row with a colon and no pipe', 'a\n:-'],
   ])('finds %s', (_what, lines) => {
     expect(startsTable(lines)).toBe(true);
   });
@@ -293,6 +294,7 @@ describe('startsTable', () => {
     ['cells without dashes', 'a\n|  |'],
     ['dashes without a pipe', 'a\n---'],
     ['a delimiter row indented as code', 'a\n    | - |'],
+    ['a header indented as code', 'x\n    a\n| - |'],
   ])('finds none for %s', (_what, lines) => {
     expect(startsTable(lines)).toBe(false);
   });
