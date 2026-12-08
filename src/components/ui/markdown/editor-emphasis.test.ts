@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import seeded from '../../../../tests/ui/seeded';
 import { type Formatting, formattingIn } from './editor-emphasis';
 import { markdownReader } from './tree';
 
@@ -83,23 +84,14 @@ const PIECES = ['*', '*', '**', '***', '****', '_', '__', '___', '~', '~~', '~~'
   .concat(['.', ')', '(', '-', '€']);
 
 /**
- * Generates texts from a seed (Park and Miller's minimal standard generator).
+ * Generates texts from a seed ({@link seeded}).
  *
  * @param seed - The seed, from 1 to 2,147,483,646.
  * @param count - How many.
  * @returns The texts.
  */
 function generated(seed: number, count: number): string[] {
-  let state = seed;
-  /**
-   * The next number from 0 to 1.
-   *
-   * @returns It.
-   */
-  const random = () => {
-    state = (state * 48271) % 2147483647;
-    return state / 2147483647;
-  };
+  const random = seeded(seed);
   return Array.from({ length: count }, () =>
     Array.from(
       { length: 3 + Math.floor(random() * 14) },

@@ -133,6 +133,7 @@ export {
   splitLinks,
   textLinkTarget,
   webAddress,
+  withoutHiddenCharacters,
 } from './text';
 export { staffLinksAsLabels } from './staff-link-labels';
 export type { TextPart } from './text';

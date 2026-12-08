@@ -15,13 +15,28 @@ import { HIDDEN_CHARACTER, withoutControlCharacters } from '../character-rules';
 /** Every way a line can end, including the Unicode line and paragraph separators. */
 const LINE_BREAKS = /\r\n|[\r\u{2028}\u{2029}]/gu;
 
-/** Every character that hides or reorders text ({@link HIDDEN_CHARACTER}), to remove them all. */
-const HIDDEN_CHARACTERS = new RegExp(HIDDEN_CHARACTER.source, 'gu');
+/**
+ * Every character that hides or reorders text ({@link HIDDEN_CHARACTER}), to
+ * remove them all, but for the line and paragraph separators, which end a line.
+ */
+const HIDDEN_CHARACTERS = new RegExp(`(?![\\u{2028}\\u{2029}])${HIDDEN_CHARACTER.source}`, 'gu');
+
+/**
+ * A text without the characters nobody can see: control characters, other
+ * than tabs and the ends of lines, invisible characters and text direction
+ * marks. The editor takes them out before it writes a text too, as what
+ * stands next to formatting decides how it's written.
+ *
+ * @param text - The text.
+ * @returns The text without them.
+ */
+export const withoutHiddenCharacters = (text: string) =>
+  withoutControlCharacters(text.replace(HIDDEN_CHARACTERS, ''), '', '\t\n\r');
 
 /**
  * Cleans a text of several lines, as a form sent it: every line ending
- * becomes a line break, and characters nobody can see (control characters,
- * invisible characters, text direction marks) are dropped. People paste text
+ * becomes a line break, and characters nobody can see
+ * ({@link withoutHiddenCharacters}) are dropped. People paste text
  * that carries such characters without knowing; removing them is kinder than
  * refusing the text for something they can't find.
  *
@@ -29,9 +44,7 @@ const HIDDEN_CHARACTERS = new RegExp(HIDDEN_CHARACTER.source, 'gu');
  * @returns The text, trimmed, with only line breaks and tabs as control characters.
  */
 export function cleanMultilineText(value: string): string {
-  const text = value.replace(LINE_BREAKS, '\n').replace(HIDDEN_CHARACTERS, '');
-  // Every C0 and C1 control but the tab and the line break.
-  return withoutControlCharacters(text, '', '\t\n').trim();
+  return withoutHiddenCharacters(value.replace(LINE_BREAKS, '\n')).trim();
 }
 
 /** A piece of a text: plain text, or a web address to show as a link. */

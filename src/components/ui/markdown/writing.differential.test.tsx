@@ -20,6 +20,7 @@ import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import seeded from '../../../../tests/ui/seeded';
 import shownShape from '../../../../tests/ui/shown-shape';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
 import MarkdownText from './markdown-text';
@@ -42,21 +43,6 @@ const STARTS = [1, 1, 9, 10, 99, 100, 999_999_998, 999_999_999];
 
 /** What a line may start with: spaces or a tab, which Markdown drops unless they're kept. */
 const INDENTS = [' ', '  ', '   ', '    ', '\t'];
-
-/**
- * A generator of numbers from 0 to 1 that gives the same ones for the same
- * seed (Park and Miller's minimal standard generator).
- *
- * @param seed - The seed, from 1 to 2,147,483,646.
- * @returns The generator.
- */
-function seeded(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 48271) % 2147483647;
-    return state / 2147483647;
-  };
-}
 
 describe('what the editor writes, against what the server shows', () => {
   it('shows the same blocks, line breaks and blank lines in a few hundred generated documents, written the same again', () => {

@@ -85,7 +85,11 @@ function characterGroup(character: string): 0 | 1 | 2 {
  * @param after - The character after it.
  * @returns Whether it may open and whether it may close.
  */
-function runSides(mark: string, before: string, after: string): { open: boolean; close: boolean } {
+export function runSides(
+  mark: string,
+  before: string,
+  after: string,
+): { open: boolean; close: boolean } {
   const groupBefore = characterGroup(before);
   const groupAfter = characterGroup(after);
   const open =

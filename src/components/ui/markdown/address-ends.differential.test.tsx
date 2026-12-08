@@ -9,6 +9,7 @@ import { render } from '@testing-library/react';
 import { Editor } from '@tiptap/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import seeded from '../../../../tests/ui/seeded';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
 import { renderedAddress } from './editor-link-addresses';
 import MarkdownText from './markdown-text';
@@ -130,21 +131,6 @@ const KNOWN = [
   // Marked trims a no-break space off the edge of a table's cell, which the server keeps.
   '| \u00a0',
 ];
-
-/**
- * A generator of numbers from 0 to 1 that gives the same ones for the same
- * seed (Park and Miller's minimal standard generator).
- *
- * @param seed - The seed, from 1 to 2,147,483,646.
- * @returns The generator.
- */
-function seeded(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 48271) % 2147483647;
-    return state / 2147483647;
-  };
-}
 
 /** The address of the images some sentences stand beside or in. */
 const IMAGE_ADDRESS = 'https://adiutor.dev/plan.png';

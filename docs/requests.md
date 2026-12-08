@@ -761,8 +761,8 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   around it (the editor keeps an empty one after a table or a list that ends the text); a quote or a
   task without words that's all of a text is written, where Tiptap counted the editor as empty. Code
   of only spaces shows its box, so it isn't blank, and is written as code (Tiptap dropped the
-  formatting of a text of only spaces), and code keeps the spaces it starts and ends with, which
-  Tiptap wrote outside it (`withSpacesAsCodeHeld`). Shared cases are in `tests/ui/blank-lines.ts`,
+  formatting of a text of only spaces), and code keeps the spaces it starts and ends with, in a
+  heading too, which Tiptap wrote outside it (`withSpacesAsCodeHeld`). Shared cases are in `tests/ui/blank-lines.ts`,
   and the writing test generates blank paragraphs everywhere and checks that every document is
   written the same once read back.
 - **Writing takes time in step with a text's length,** also for long runs of spaces: the spaces
@@ -771,7 +771,7 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   formatted text's or a cell's spaces with regular expressions that try again from every space of a
   run, gets formatted texts cut after their runs of 100 spaces or more (`withSpaceRunsApart` in
   `editor-space-runs.ts`; a link cut so in bold words stays inside the bold, below,
-  `serializedInLastingOrder`), and a table is written by the editor's own writer
+  `withMarksNested`), and a table is written by the editor's own writer
   (`writtenTable`). A paragraph with 40,000 spaces and tabs in it took 8 seconds. Reading is in step
   too: marked's rule for plain text with every line's end a line break looked for spaces and a
   line's end at every space of a run, so 40,000 spaces took 2.4 seconds; the reader's `inlineText`
@@ -1113,14 +1113,39 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     cell, a `|` in a held image is escaped (`withPipesEscaped`), as in the cell's words. A held
     image is joined to the words next to it with the same marks (`withTextJoined`): Tiptap nests the
     marks it opens by the next piece of text only, so `*[![b](c) d](e) f*` was saved with the
-    italics inside the link, where the server shows their `*`. For the same reason, marks that open
-    on one piece of text are nested by how many pieces they last, the shortest inside
-    (`serializedInLastingOrder`): `~~[*em* b](c) d~~` was saved as `[~~*em* b](c) d~~`. Marks that
-    end together close the last opened first (`orderMarksAsOpened`): Tiptap closed them by the
-    editor's own order of marks, so ``~~a *b `c` d*~~`` was saved as ``~~a *b `c` d~~*``. Emphasis
-    inside emphasis is one mark of italics, so the words keep together (`withMarkOnInline`). Bold,
-    italics and strikethrough come before code in the editor's marks, so formatting around code is
-    written outside it: Tiptap wrote ``*`b`*`` as `` `*b*` ``, code the server shows with its stars.
+    italics inside the link, where the server shows their `*`. Emphasis inside emphasis is one mark
+    of italics, so the words keep together (`withMarkOnInline`). A mention in bold, in italics or
+    struck through is read and saved inside it the same way: bold words that ended in one were saved
+    with a `**` readers saw. A mention in a link's text is saved beside the link, as a mention is
+    written as a link too.
+  - **Formatting that overlaps is saved nested** (`withMarksNested` in `editor-mark-nesting.ts`,
+    through `writeMarkdown`). In the editor "one two" can be bold and "two three" in italics; in
+    Markdown one can only stand inside the other, and Tiptap wrote the rest as HTML tags, which
+    readers saw (`**one *two*** <em>three</em>`). Now a mark that ends closes the ones opened inside
+    it, and those that go on open again after it: `**one *two*** *three*`. Marks that open together
+    nest by how many pieces of text they last, the shortest inside: `~~[*em* b](c) d~~` was saved as
+    `[~~*em* b](c) d~~`. Code is always innermost, so formatting around it is written outside it
+    (Tiptap wrote ``*`b`*`` as `` `*b*` ``), and code next to bold code is a piece of its own, with
+    the backticks its own text needs. A line break closes every mark, the last opened first, and the
+    words after it open them again (bold struck words were saved as `**~~one**~~` before one). A
+    space at the edge of formatting is written outside it, and no mark opens before one. Tiptap
+    still writes the text, with the marks in the order they come in (`serializedAsNested`), and its
+    HTML tags are off (`EditorBold`, `EditorItalic`).
+  - **Where the server would show a mark's characters, the letter next to it is saved as a character
+    reference** (`letterReferences`): `**Price:**50` shows its asterisks, because formatting can't
+    end after punctuation with a letter or digit right after it, nor start before punctuation with
+    one right before it. Saved as `**Price:**&#x35;0`, it shows **Price:** and 50, as the server
+    counts a reference as punctuation there. The rule is the one the reader follows (`runSides` in
+    `editor-emphasis.ts`), and only a letter that needs it is saved so. A character of an address
+    written out never is, as it would change or break the address's link: an address right after
+    such formatting is saved as a link (`**See:**[https://adiutor.dev](https://adiutor.dev)`,
+    `typedAddressesIn`), and formatting may still show its marks only where words are glued to an
+    address that stays text. Characters nobody can see are left out before any of this
+    (`withoutHiddenText`), as they are once the text is saved: a reference would keep one, and what
+    stands next to a mark would be another character after saving. A test compares the formatting
+    and the link of every character, in the editor, for readers and read back, for every combination
+    of bold, italics and strikethrough over three pieces of text and for generated texts with links,
+    code, line breaks and mentions (`formatting.differential.test.tsx`).
   - **An address between angle brackets in a link's text keeps its own link**
     (`[a <https://adiutor.dev> b](c)`): the server shows a link inside a link, and the editor holds
     one link on a character, so the link around it is split around it and each part goes where it
