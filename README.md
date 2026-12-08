@@ -174,7 +174,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Where the code lives](docs/project-structure.md)         | The folders of the repository                                                             |
 | [Testing](docs/testing.md)                                | Unit, integration and end-to-end tests                                                    |
 | [Code style and tooling](docs/code-style.md)              | Linters, formatting, JSDoc, editor setup, Git hooks                                       |
-| [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main`, Vercel, security advisories, releases, dependency updates          |
+| [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main` and `production`, security advisories, releases, dependency updates |
 | [Companies, users and roles](docs/companies-and-roles.md) | Roles and permissions, staff screens, invitations                                         |
 | [Requests](docs/requests.md)                              | Statuses, types and priorities, numbers, text, who may do what, the pages                 |
 | [Sign-in and accounts](docs/authentication.md)            | Sign-in methods, sessions, account pages, security emails                                 |

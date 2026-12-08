@@ -16,9 +16,8 @@ and [Docker](https://docs.adiutor.dev/self-hosting/docker/); every new release i
 ## Vercel
 
 Deploying Adiutor on Vercel, and what differs there:
-[Vercel](https://docs.adiutor.dev/self-hosting/vercel/). How this repository's own Production and
-Preview deployments work, and what `vercel.json` does line by line:
-[Vercel](ci-and-releases.md#vercel) in CI, releases and dependencies.
+[Vercel](https://docs.adiutor.dev/self-hosting/vercel/). What `vercel.json` does, setting by setting:
+[vercel.json](ci-and-releases.md#verceljson) in CI, releases and dependencies.
 
 ## Docker
 
