@@ -13,7 +13,7 @@ This page is for operators who run Adiutor on a server of their own without cont
 ## What you need
 
 - **Node.js 26.13 or newer**, the current LTS.
-- **pnpm {PNPM_VERSION}**, the version Adiutor names. Node.js no longer ships Corepack, so install exactly that version for every user: <code>npm install --global pnpm@{PNPM_VERSION}</code>. Every user then runs the same pnpm, which root owns, instead of downloading one of their own.
+- **pnpm {PNPM_VERSION}**, exactly the version Adiutor names, [installed](https://pnpm.io/installation) for every user, so the app's user doesn't download one of its own.
 - **PostgreSQL 18**, which you run and back up.
 - **git**, to get a release.
 - **A reverse proxy** in front, with HTTPS: see [Reverse proxy](/self-hosting/reverse-proxy/).
