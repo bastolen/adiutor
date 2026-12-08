@@ -118,7 +118,13 @@ export function format(editor: Editor, command: FormattingCommand) {
       break;
     }
     case 'codeLanguage':
-      chain.updateAttributes('codeBlock', { language: command.language }).run();
+      chain
+        .updateAttributes('codeBlock', {
+          language: command.language,
+          // Without a language, what followed it is gone too.
+          ...(command.language === null ? { info: null } : {}),
+        })
+        .run();
       break;
     default:
       link(editor, command.address);

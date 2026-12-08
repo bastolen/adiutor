@@ -8,9 +8,10 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { defined } from '@/lib/defined';
+import { cleanMultilineText } from '@/lib/requests';
 
 import BLANK_LINE_CASES from '../../../../tests/ui/blank-lines';
-import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
+import CODE_BLOCK_CASES, { INFO_STRING_CASES } from '../../../../tests/ui/code-blocks';
 import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
@@ -34,6 +35,7 @@ import {
   withoutOwnLooks,
   writeMarkdown,
 } from './editor-extensions';
+import { format } from './editor-formatting';
 import type { MentionList } from './editor-mentions';
 import MarkdownText from './markdown-text';
 
@@ -2949,6 +2951,362 @@ describe('blocks of code', () => {
 
     expect(writeMarkdown(editor)).toBe('`````md\na\n````\nb\n`````');
     expect(codeIn(editorWith(writeMarkdown(editor)))).toEqual(['a\n````\nb']);
+  });
+
+  it.each(INFO_STRING_CASES)(
+    'takes the language of a block whose info string has %s as the server does, and writes it all back',
+    (_what, markdown, written, language) => {
+      const editor = editorWith(markdown);
+      let read: unknown;
+      editor.state.doc.descendants((node) => {
+        if (node.type.name === 'codeBlock') {
+          read = node.attrs.language;
+        }
+        return true;
+      });
+
+      expect(read).toBe(language);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it('keeps what follows the language when the toolbar changes it, and drops it with the language', () => {
+    const editor = editorWith('```js {1-3}\nconst a = 1;\n```');
+    editor.commands.setTextSelection(1);
+
+    format(editor, { type: 'codeLanguage', language: 'ts' });
+    expect(writeMarkdown(editor)).toBe('```ts {1-3}\nconst a = 1;\n```');
+
+    format(editor, { type: 'codeLanguage', language: 'js' });
+    expect(writeMarkdown(editor)).toBe('```js {1-3}\nconst a = 1;\n```');
+
+    format(editor, { type: 'codeLanguage', language: null });
+    expect(writeMarkdown(editor)).toBe('```\nconst a = 1;\n```');
+
+    format(editor, { type: 'codeLanguage', language: 'js' });
+    expect(writeMarkdown(editor)).toBe('```js\nconst a = 1;\n```');
+  });
+
+  it('starts a block at a fence on a table’s last line, as the server does', () => {
+    const editor = editorWith('| a |\n| - |\n| b |\n```');
+
+    expect(codeIn(editor)).toEqual(['']);
+    expect(editor.view.dom.querySelectorAll('tr')).toHaveLength(2);
+    expect(codeIn(editorWith(writeMarkdown(editor)))).toEqual(['']);
+  });
+
+  /**
+   * What the server shows of a text, as `shownShape` has it.
+   *
+   * @param markdown - The text.
+   * @returns What it shows.
+   */
+  const serverShows = (markdown: string) => {
+    const { container, unmount } = render(
+      createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+    );
+    const shown = shownShape(container);
+    unmount();
+    return shown;
+  };
+
+  /**
+   * What the server shows of a text: the code of its blocks of code, and the
+   * rest as `shownShape` has it (the blocks' own looks left out, as the
+   * editor's view of a block isn't drawn without a page).
+   *
+   * @param markdown - The text.
+   * @returns Its code and what it shows besides.
+   */
+  const serverReads = (markdown: string) => {
+    const { container, unmount } = render(
+      createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+    );
+    const code = [...container.querySelectorAll('pre code')].map((element) =>
+      (element.textContent ?? '').replace(/\n$/, ''),
+    );
+    container.querySelectorAll('figure').forEach((figure) => {
+      figure.remove();
+    });
+    const shown = shownShape(container);
+    unmount();
+    return { code, shown };
+  };
+
+  /**
+   * What the editor shows of a text, as {@link serverReads} has it.
+   *
+   * @param editor - The editor.
+   * @returns Its code and what it shows besides.
+   */
+  const editorReads = (editor: Editor) => {
+    const view = editor.view.dom.cloneNode(true);
+    if (view instanceof Element) {
+      view.querySelectorAll('pre').forEach((block) => {
+        block.remove();
+      });
+    }
+    return { code: codeIn(editor), shown: shownShape(view) };
+  };
+
+  it.each([
+    ['a tab two columns after a quotation’s `>` as words', '> Run:\n>\n> \tpnpm test'],
+    ['a line of backticks with a backtick after them as an item’s words', '- Run:\n```a`b'],
+    ['a lazy line with a tab under a quotation as its words', '> a\n \t~~~'],
+    ['quotations with no space after their `>`', '>>> \tx'],
+    ['a quotation whose `>` stands at another column on a later line', '  > a\n> > \tcode'],
+    ['a tab after a list item’s marker in a quotation', '>\t- \tx'],
+    ['a quotation with a tab in a task', '- [ ] a\n\n  > \tcode'],
+    ['a line break at the end of a block of code that isn’t closed', '```\na\n'],
+    ['a blank line at the end of a quotation’s block of code', '> ```\n> a\n>'],
+    ['a blank line at the end of a list item’s block of code', '- ```\n  a\n\n- b'],
+    [
+      'a blank line in a quotation at the end of a list item’s block of code',
+      '- > ```\n  > a\n  >\n- b',
+    ],
+    [
+      'a blank line at the end of a quotation’s block of code, with words under it in its item',
+      '- > ```\n  > a\n  >\n\n  b\n- c',
+    ],
+    [
+      'a blank line at the end of a quotation’s block of code, in a list with words after it',
+      '- - > ```\n    > a\n    >\n\n  b\n- c',
+    ],
+    [
+      'a blank line after a quotation’s block of code that ends a nested list',
+      '- 1. > ~~~\n     > a\n     >\n\n- c',
+    ],
+    [
+      'a blank line at the end of a quotation’s block of code that ends a nested item',
+      '- - > ```\n    > a\n    >\n- c',
+    ],
+    ['a tab a fence’s indentation takes in part in a list item', '- a\n\n   ```\n  \tx\n   ```'],
+    ['a tab a fence’s indentation takes in part in a quotation', '>  ```\n> \tx\n>  ```'],
+    ['a tab two columns wide before a heading in a quotation', '> \t# h'],
+    ['a tab two columns wide before a heading in a list item', '- a\n\n  \t# h'],
+    ['a line that isn’t indented under a block of code in a list item', '- Run:\n    ```\nx'],
+    ['a tab in a list item’s code that looks like a heading', '- a\n  ```\n  \t# x\n  ```'],
+    [
+      'a fence after a tab on a line indented less than a list item, as its words',
+      '100. a\n\t```\nb',
+    ],
+    [
+      'a fence after a tab on a line indented less than a nested item, as its words',
+      '10. a\n      1. y\n    \t```',
+    ],
+    [
+      'a rule on a quotation’s line without a `>` under a list item, as its words',
+      '> 10. b\n    \t***',
+    ],
+    [
+      'a heading on a quotation’s line without a `>` under a list item, as its words',
+      '> - a\n \t   # h',
+    ],
+    [
+      'a block of code in quotations whose `>` stand at other columns on a later line',
+      '> > >   ```js\n  > > > \tRun:\n  > > > ```',
+    ],
+    [
+      'a list item’s words in a quotation whose `>` stands at another column',
+      '>  - Run:\n > \t\t\t1. y',
+    ],
+  ])('reads %s, as the server does', (_what, markdown) => {
+    const editor = editorWith(markdown);
+
+    expect(editorReads(editor)).toEqual(serverReads(markdown));
+  });
+
+  it.each([
+    [
+      'a line under a task in a list item, indented with a tab, as the task’s words',
+      '- a\n\n  - [ ] c\n    \t- x',
+    ],
+    ['the words after a task with a line indented with a tab, whole', '- [ ] a\n\tb\n\ncdef'],
+    ['a line indented less under a nested item whose words follow a tab', '>- -\ta\n  b'],
+    ['a line indented less under a numbered item whose words follow a tab', '100.\ta\nb'],
+    ['a line indented less under an item whose words follow four spaces', '-    a\nb'],
+    ['a line indented less under a rule in an item after a tab, outside it', '   - \t***\nb'],
+    ['an empty line at the end of a quotation’s block of code after a tab', '>\t~~~\n>\tx\n>'],
+    [
+      'a table’s lines under a quotation’s line without a `>`, as its words',
+      '> q\n    | a |\n    | - |',
+    ],
+    ['a line with fewer cells under one with a `|`, as words', '| a | b | c\n| - | -'],
+    ['a line of only a tab between two paragraphs, as a blank one', 'First\n\t\nSecond'],
+    ['a line of only a tab under a table, as its end', '| a |\n| - |\n\t\nSecond'],
+    ['words over a row of dashes with other cells, as one paragraph', 'x\n| a | b |\n| - |\ny'],
+    ['words over a table', 'x\n| a |\n| - |\n| b |'],
+    ...(
+      [
+        ['nested lists', '- a\n  - b\n    ', '    '],
+        ['nested quotations', '> > ', '> > '],
+        ['a list in a quotation', '> - ', '>   '],
+        ['a quotation in a list', '- > ', '  > '],
+        ['a task in a list', '- a\n  - [ ] b\n    ', '    '],
+      ] as const
+    ).flatMap(([where, first, later]) =>
+      ['```', '~~~'].map((fence) => [
+        `a fence after a tab of four columns in code of ${where} (${fence}), as code`,
+        `${first}${fence}\n${later}\t${fence}\n${later}[l](https://adiutor.dev)\n${later}${fence}`,
+      ]),
+    ),
+    ['a task’s marks after a word, as words', 'x- [ ] a'],
+    [
+      'lists in a quotation that start the same way, each with its words after it',
+      '> - a\n>\n> b\n>\n> - a\n>\n> b',
+    ],
+    ['a quotation’s line without a `>` under a task in a list item', '> *\t- [ ]\ta\n  b'],
+    [
+      'a tab in a list item’s code in a quotation whose `>` stands at another column',
+      '  > - ```\n>   \tx',
+    ],
+    [
+      'code under a number other than 1 indented less than a bullet’s words, in a quotation whose `>` stands at another column',
+      '  > - a\n> 2. b\n>\n>   \t\tc',
+    ],
+    [
+      'code under a number other than 1 that goes on with a bullet’s words, in a quotation whose `>` stands at another column',
+      '  > - a\n>   2. b\n>\n>     \t\tc',
+    ],
+  ])('reads %s, as the server does, and saves it so', (_what, markdown) => {
+    const editor = editorWith(markdown);
+
+    expect(editorReads(editor)).toEqual(serverReads(markdown));
+    expect(serverReads(writeMarkdown(editor))).toEqual(serverReads(markdown));
+  });
+
+  it('writes what a quotation shows of a line of only a tab, and keeps it so', () => {
+    expect(roundTrip('> a\n>\t')).toBe('> a');
+    expect(roundTrip('> a')).toBe('> a');
+  });
+
+  it('never writes an info string from pasted HTML, which could end the fence', () => {
+    const editor = editorWith();
+    editor.commands.setContent('<pre info="x&#10;```&#10;# H"><code>a</code></pre>');
+    const written = writeMarkdown(editor);
+
+    expect(codeIn(editor)).toEqual(['a']);
+    expect(written).toBe('```\na\n```');
+    expect(serverReads(written)).toEqual({ code: ['a'], shown: '' });
+  });
+
+  it('reads only the language of a pasted block, not an info string its HTML names', () => {
+    const editor = editorWith();
+    editor.commands.setContent('<pre info="js {1-3}"><code class="language-js">a</code></pre>');
+
+    expect(writeMarkdown(editor)).toBe('```js\na\n```');
+  });
+
+  it('never writes an info string that saving would break into lines, as a copied block may hold', () => {
+    const editor = editorWith();
+    ['\\u2028', '\\u2029', '\\n', '\\r'].forEach((lineEnd) => {
+      const info = `js${lineEnd}~~~${lineEnd}[l](https://adiutor.dev)`;
+      const context = `["codeBlock",{"language":"js","info":"${info}"}]`;
+      editor.commands.setContent('');
+      editor.view.pasteHTML(
+        `<span data-pm-slice='0 0 ${context}'>code</span>`,
+        new Event('paste') as ClipboardEvent,
+      );
+
+      expect(editor.getJSON().content?.[0]?.attrs?.info).toBe(JSON.parse(`"${info}"`));
+      expect(writeMarkdown(editor)).toBe('```js\ncode\n```');
+    });
+  });
+
+  it.each(['\u200b```', '`\u200b``', '\u0001```', 'a\u2028```'])(
+    'writes a fence no line of the code ends once saving took its hidden characters out: %j',
+    (line) => {
+      const editor = editorWith();
+      editor.commands.setContent({
+        type: 'doc',
+        content: [{ type: 'codeBlock', content: [{ type: 'text', text: `${line}\n# h` }] }],
+      });
+
+      expect(serverReads(cleanMultilineText(writeMarkdown(editor))).shown).toBe('');
+    },
+  );
+
+  it('writes an info string that starts with a tilde after a space, so the fence keeps its length', () => {
+    const markdown = '~~~ ~a`b\nx\n~~~\n\nAfter';
+    const written = roundTrip(markdown);
+
+    expect(written).toBe(markdown);
+    expect(roundTrip(written)).toBe(markdown);
+    expect(serverReads(written).code).toEqual(['x']);
+  });
+
+  it('reads a long run of spaces and tabs after a fence in no time', () => {
+    const markdown = `\`\`\`x${' \t'.repeat(20_000)}y\ncode\n\`\`\``;
+    const started = performance.now();
+    const editor = editorWith(markdown);
+
+    expect(performance.now() - started).toBeLessThan(2500);
+    expect(codeIn(editor)).toEqual(['code']);
+  });
+
+  it.each([
+    ['a bullet’s', '- a\n\n   \tx\nz'],
+    ['a numbered item’s', '1. a\n\n   \tx\nz'],
+    ['a nested item’s', '- a\n  1. b\n\n   \tx\nz'],
+  ])(
+    'takes a line after %s words indented with a tab as more of them, as the server does',
+    (_what, markdown) => {
+      const editor = editorWith(markdown);
+
+      expect(codeIn(editor)).toEqual([]);
+      expect(shownShape(editor.view.dom)).toBe(serverShows(markdown));
+    },
+  );
+
+  it('ends a list item at a line under its code that isn’t indented, also with a tab in the code', () => {
+    // From the item's column, three spaces and a tab are five columns: code " x".
+    const editor = editorWith('1. a\n\n      \tx\ny');
+
+    expect(codeIn(editor)).toEqual([' x']);
+    expect(editor.getJSON().content?.at(-1)).toEqual({
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'y' }],
+    });
+  });
+});
+
+describe('reading long and deeply nested texts', () => {
+  it('reads the next text as before after one nested too deep to read', () => {
+    expect(() => editorWith(`- a\n- ${'>'.repeat(5000)} a\n- b`)).toThrow();
+
+    const editor = editorWith('```\na\n');
+    expect(editor.getJSON().content?.[0]?.content).toEqual([{ type: 'text', text: 'a' }]);
+  });
+
+  it('reads lists nested 200 deep', () => {
+    expect(editorWith(`${'- '.repeat(200)}a`).view.dom.querySelectorAll('li')).toHaveLength(200);
+  });
+
+  it('reads quotations nested 700 deep', () => {
+    expect(editorWith(`${'>'.repeat(700)} a`).view.dom.querySelectorAll('blockquote')).toHaveLength(
+      700,
+    );
+  });
+
+  it.each([
+    ['many list items', '- a\n'.repeat(10_000)],
+    ['a list item of many lines', `1. a\n${'    b\n'.repeat(6_400)}`],
+    ['a list item of many lines indented with a tab', `1. a\n${'   \tb\n'.repeat(6_400)}`],
+    ['a list item of many blocks of code', `- a\n${'  ```\n'.repeat(6_600)}`],
+    ['a list item of many blocks of code indented with a tab', `- a\n${'  \t```\n'.repeat(5_700)}`],
+    ['a quotation of many lists', '> - a\n>\n> b\n>\n'.repeat(2_500)],
+    ['many paragraphs', 'a\n\n'.repeat(12_000)],
+    ['a list item in a quotation with many lines without a `>`', `> - a\n${'b\n'.repeat(20_000)}`],
+    [
+      'a quotation of many empty list items with a line without a `>` after them',
+      `${'>-\n'.repeat(15_000)}b`,
+    ],
+  ])('reads %s in no time', (_what, markdown) => {
+    const started = performance.now();
+    editorWith(markdown);
+
+    expect(performance.now() - started).toBeLessThan(2500);
   });
 });
 

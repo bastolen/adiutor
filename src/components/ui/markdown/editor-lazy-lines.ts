@@ -35,9 +35,10 @@ export interface WordsAtTheEnd {
    * Up to where in the last line taken, which had no tab
    * ({@link withTabsAsSpaces}), its columns tell what blocks it's in: the
    * marks and indentation of the quotations and list items it goes on in or
-   * starts, and up to four spaces after them that may make it code (none of a
-   * line fenced as code, all of them before a lazy line's words). What's after
-   * that is the line's own, also a tab in code.
+   * starts, and up to four spaces after them that may make it code (of a line
+   * fenced as code only as many as its fence is indented by, and those before
+   * the fence that closes it; all of them before a lazy line's words). What's
+   * after that is the line's own, also a tab in code.
    *
    * @returns The place in the line.
    */
@@ -93,6 +94,9 @@ const BLANK_LINE = /^[ \t]*$/;
  */
 const tabWidth = (column: number) => 4 - (column % 4);
 
+/** How wide a tab left in the content of a list item or a quotation counts ({@link withTabsAsSpaces}). */
+const TAB_INSIDE = 4;
+
 /** A line with its tabs as spaces, and as it's handed on ({@link withTabsAsSpaces}). */
 export interface SpacedLine {
   /** The line, each tab the spaces up to its next stop of four columns. */
@@ -113,13 +117,17 @@ export interface SpacedLine {
  * to its next stop of four, in the line as written. A reader of a list item or
  * a quotation hands the line on without the marks and indentation before its
  * content, so the stops move: the tabs the blocks inside are told by are
- * handed on as the spaces they take, the others as written.
+ * handed on as the spaces they take, the others as written. One that's left
+ * before a line's words is therefore code, and counts as four columns in the
+ * blocks inside, so it never stands before a fence that closes the code (one
+ * that does was handed on as spaces).
  *
  * @param line - The line.
  * @param column - The column it starts at.
+ * @param inside - Whether the line is one of a list item's or a quotation's content.
  * @returns The line as spaces, and what's handed on of it.
  */
-export function withTabsAsSpaces(line: string, column = 0): SpacedLine {
+export function withTabsAsSpaces(line: string, column = 0, inside = false): SpacedLine {
   if (!line.includes('\t')) {
     return {
       spaced: line,
@@ -132,9 +140,16 @@ export function withTabsAsSpaces(line: string, column = 0): SpacedLine {
       written: (from) => line.slice(from),
     };
   }
+  /**
+   * How many columns a tab takes.
+   *
+   * @param at - Where it stands in the line as spaces.
+   * @returns Its width.
+   */
+  const width = (at: number) => (inside ? TAB_INSIDE : tabWidth(column + at));
   let spaced = '';
   for (const character of line) {
-    spaced += character === '\t' ? ' '.repeat(tabWidth(column + spaced.length)) : character;
+    spaced += character === '\t' ? ' '.repeat(width(spaced.length)) : character;
   }
   return {
     spaced,
@@ -147,12 +162,12 @@ export function withTabsAsSpaces(line: string, column = 0): SpacedLine {
      */
     written: (from, to) => {
       let at = 0;
-      let width = 0;
-      while (width < to && at < line.length) {
-        width += line.charAt(at) === '\t' ? tabWidth(column + width) : 1;
+      let taken = 0;
+      while (taken < to && at < line.length) {
+        taken += line.charAt(at) === '\t' ? width(taken) : 1;
         at += 1;
       }
-      return spaced.slice(from, width) + line.slice(at);
+      return spaced.slice(from, taken) + line.slice(at);
     },
   };
 }
@@ -333,7 +348,8 @@ export function wordsAtTheEnd(breaksIntoWords = false): WordsAtTheEnd {
   /** The quotations and list items open inside the content, the outermost first. */
   const open: (typeof QUOTATION | number)[] = [];
   let words = false;
-  let fence: string | null = null;
+  /** The fence of the code that's open, and the spaces it's indented by. */
+  let fence: { marks: string; indent: number } | null = null;
   let table = false;
   /** The line of words above, which may be a table's first row. */
   let above = '';
@@ -425,11 +441,13 @@ export function wordsAtTheEnd(breaksIntoWords = false): WordsAtTheEnd {
       words = false;
       if (fence !== null) {
         const closing = FENCE.exec(content)?.[1];
-        if (
-          closing !== undefined &&
-          closing.startsWith(fence) &&
-          BLANK_LINE.test(content.replace(FENCE, ''))
-        ) {
+        const closes =
+          closing?.startsWith(fence.marks) === true && BLANK_LINE.test(content.replace(FENCE, ''));
+        const indentation = indentationOf(content);
+        if (lastShown >= place.at) {
+          counted += closes ? indentation : Math.min(fence.indent, indentation);
+        }
+        if (closes) {
           fence = null;
         }
         return 'fenced';
@@ -440,7 +458,7 @@ export function wordsAtTheEnd(breaksIntoWords = false): WordsAtTheEnd {
       }
       const opening = FENCE.exec(content)?.[1];
       if (opening !== undefined) {
-        fence = opening.charAt(0).repeat(opening.length);
+        fence = { marks: opening, indent: indentationOf(content) };
         table = false;
         return 'other';
       }

@@ -261,11 +261,15 @@ function indentationAt(src: string, at: number, end: number): number {
  * are code), and its first line's content, its tabs as spaces.
  *
  * @param start - The line, matched by {@link ITEM_START}.
+ * @param inside - Whether the list is in another item or a quotation.
  * @returns What it holds.
  */
-function itemStartOf(start: RegExpExecArray): { marker: string; indent: number; content: string } {
+function itemStartOf(
+  start: RegExpExecArray,
+  inside: boolean,
+): { marker: string; indent: number; content: string } {
   const lead = start[1] ?? '';
-  const line = withTabsAsSpaces(start[2] ?? '', lead.length).spaced;
+  const line = withTabsAsSpaces(start[2] ?? '', lead.length, inside).spaced;
   const marker = lead.trim();
   if (BLANK.test(line)) {
     return { marker, indent: lead.length + 1, content: '' };
@@ -321,9 +325,10 @@ export interface ListExtent {
  *
  * @param src - The text from the list's start.
  * @param breaksIn - Whether the list breaks into words or something else open above it.
+ * @param inside - Whether the list is in another item or a quotation.
  * @returns Where the list ends, and its lazy lines.
  */
-export function listTakesUpTo(src: string, breaksIn = false): ListExtent {
+export function listTakesUpTo(src: string, breaksIn = false, inside = false): ListExtent {
   const lazyLines: number[] = [];
   const lazyApart = new Set<number>();
   /**
@@ -343,7 +348,7 @@ export function listTakesUpTo(src: string, breaksIn = false): ListExtent {
     // No list: a rule of dashes starts like one (`- --`).
     return { end: src.length, lazyLines, lazyApart };
   }
-  let item = itemStartOf(first);
+  let item = itemStartOf(first, inside);
   const { marker } = item;
   let content = wordsAtTheEnd(breaksIn);
   content.push(item.content);
@@ -359,7 +364,7 @@ export function listTakesUpTo(src: string, breaksIn = false): ListExtent {
   const follow = (): boolean => {
     let table = false;
     for (const at of unread) {
-      const line = withTabsAsSpaces(src.slice(at, lineEnd(at))).spaced;
+      const line = withTabsAsSpaces(src.slice(at, lineEnd(at)), 0, inside).spaced;
       table = content.push(line, Math.min(item.indent, indentationOf(line))) === 'table';
       definitions.push(line);
     }
@@ -384,7 +389,7 @@ export function listTakesUpTo(src: string, breaksIn = false): ListExtent {
       const line = src.slice(offset, end);
       const start = ITEM_START.exec(line);
       if (start !== null && !RULE.test(line) && sameList(marker, start[1]?.trim() ?? '')) {
-        item = itemStartOf(start);
+        item = itemStartOf(start, inside);
         content = wordsAtTheEnd();
         content.push(item.content);
         definitions = definitionsIn();
@@ -488,9 +493,10 @@ export const withCharacterSpacesHidden = (text: string) =>
  * @param raw - The item as written, its marker and its lines.
  * @param breaksIn - Whether the item starts where its list breaks into words
  *   or something else open above it.
+ * @param inside - Whether its list is in another item or a quotation.
  * @returns Its text.
  */
-export function itemTextAsWritten(raw: string, breaksIn = false): string {
+export function itemTextAsWritten(raw: string, breaksIn = false, inside = false): string {
   const lines = raw.split('\n');
   if (lines.at(-1) === '') {
     lines.pop();
@@ -500,7 +506,7 @@ export function itemTextAsWritten(raw: string, breaksIn = false): string {
   if (start === null) {
     return raw;
   }
-  const { indent, content } = itemStartOf(start);
+  const { indent, content } = itemStartOf(start, inside);
   if (content === '' && BLANK.test(later[0] ?? '')) {
     // An empty item that a blank line ends holds nothing, as marked reads it.
     return '';
@@ -523,14 +529,14 @@ export function itemTextAsWritten(raw: string, breaksIn = false): string {
   return [
     content === ''
       ? ''
-      : inItem(withTabsAsSpaces(start[2] ?? '', lead.length), indent - lead.length),
+      : inItem(withTabsAsSpaces(start[2] ?? '', lead.length, inside), indent - lead.length),
     ...later.map((lineAsWritten) => {
       const indentation = indentationAt(lineAsWritten, 0, lineAsWritten.length);
       if (indentation !== -1 && indentation < indent) {
         return asLazyWords(lineAsWritten);
       }
       // No further than its words: marked takes every tab for four columns, so it may give the item one indented less.
-      const line = withTabsAsSpaces(lineAsWritten);
+      const line = withTabsAsSpaces(lineAsWritten, 0, inside);
       return inItem(line, Math.min(indent, indentationOf(line.spaced)));
     }),
   ].join('\n');
@@ -550,12 +556,14 @@ const CHANGED_BY_MARKED = /[^\S\n\r ]/;
  * @param lazyApart - Whether the list takes a lazy line that stays apart.
  * @param breaksIn - Whether the list breaks into words or something else open
  *   above it, where its first item starts.
+ * @param inside - Whether the list is in another item or a quotation.
  */
 export function withItemsAsWritten<B extends LazyBlock>(
   list: ListRead<B>,
   text: string,
   lazyApart: boolean,
   breaksIn: boolean,
+  inside: boolean,
 ): void {
   let at = 0;
   list.items.forEach((item, index) => {
@@ -565,7 +573,7 @@ export function withItemsAsWritten<B extends LazyBlock>(
       raw,
       text:
         lazyApart || CHANGED_BY_MARKED.test(raw)
-          ? itemTextAsWritten(raw, breaksIn && index === 0)
+          ? itemTextAsWritten(raw, breaksIn && index === 0, inside)
           : item.text,
     });
   });

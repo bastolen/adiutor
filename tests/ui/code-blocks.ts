@@ -1,9 +1,10 @@
 /**
  * @file Blocks of code the editor reads and writes as the server does,
  * shared by the tests of the server's renderer and of the editor: a fence
- * may be indented, code holding a line of backticks stays one block, and a
- * tab in code in a list item or a quotation stays, where one before it
- * counts up to its next stop of four columns.
+ * may be indented, code holding a line of backticks stays one block, a block
+ * ends where the server ends it, a tab in code in a list item or a quotation
+ * stays, where one before it counts up to its next stop of four columns, and
+ * a block's language is the one the server takes from its info string.
  */
 
 /** One text: what's in it, the Markdown, what the editor writes back, and the code a reader sees. */
@@ -88,6 +89,89 @@ const CODE_BLOCK_CASES: readonly CodeBlockCase[] = [
     '> - Run:\n>\n>   \tpnpm test',
     '> - Run:\n>   ```\n>   pnpm test\n>   ```',
     'pnpm test',
+  ],
+  [
+    'a closing fence followed by other marks of a fence',
+    '```\na\n```~\nb\n```',
+    '````\na\n```~\nb\n````',
+    'a\n```~\nb',
+  ],
+  ['a closing fence followed by a tab', '```\na\n```\t\nb', '```\na\n```\n\nb', 'a'],
+  ['a fence on a paragraph’s last line', 'Run:\n```', 'Run:\n\n```\n\n```', ''],
+  ['a fence on a quotation’s last line', '> Run:\n~~~sh', '> Run:\n\n```sh\n\n```', ''],
+  [
+    'indented code with a tab after spaces',
+    '    pnpm test\n  \t--run',
+    '```\npnpm test\n--run\n```',
+    'pnpm test\n--run',
+  ],
+  [
+    'a tab in a list item’s code',
+    '- Run:\n\n  ```go\n  func main() {\n  \tfmt.Println(1)\n  }\n  ```',
+    '- Run:\n  ```go\n  func main() {\n  \tfmt.Println(1)\n  }\n  ```',
+    'func main() {\n\tfmt.Println(1)\n}',
+  ],
+  [
+    'a tab inside a line of a numbered item’s code',
+    '1. Run:\n   ```\n   a\tb\n   ```',
+    '1. Run:\n   ```\n   a\tb\n   ```',
+    'a\tb',
+  ],
+  [
+    'indented code in a list item with a tab two columns from its stop',
+    '- Run:\n\n    \tpnpm test',
+    '- Run:\n  ```\n    pnpm test\n  ```',
+    '  pnpm test',
+  ],
+  [
+    'a closing fence after a tab in a list item',
+    '- ```\n  pnpm test\n  \t```',
+    '-\n  ```\n  pnpm test\n  ```',
+    'pnpm test',
+  ],
+  [
+    'a tab after a quotation’s `>`',
+    '> Run:\n>\n>\t  \tpnpm test',
+    '> Run:\n>\n> ```\n> \tpnpm test\n> ```',
+    '\tpnpm test',
+  ],
+];
+
+/** One text: what's in it, the Markdown, what the editor writes back, and the language readers see it in. */
+export type InfoStringCase = readonly [
+  what: string,
+  markdown: string,
+  written: string,
+  language: string | null,
+];
+
+/**
+ * Blocks whose info string says more than a language: the language is its
+ * first word, its references and escapes read, and the editor writes back
+ * the whole info string.
+ */
+export const INFO_STRING_CASES: readonly InfoStringCase[] = [
+  [
+    'words after the language',
+    '```js {1-3}\nconst a = 1;\n```',
+    '```js {1-3}\nconst a = 1;\n```',
+    'js',
+  ],
+  [
+    'a character reference',
+    '```c&plus;&plus;\nint a;\n```',
+    '```c&plus;&plus;\nint a;\n```',
+    'c++',
+  ],
+  ['a reference to a space', '```ts&#x20;js\nx\n```', '```ts&#x20;js\nx\n```', 'ts'],
+  ['a no-break space', '```ts\u00a0x\nx\n```', '```ts\u00a0x\nx\n```', 'ts'],
+  ['a reference to a space first', '```&#x20;ts\nx\n```', '```&#x20;ts\nx\n```', null],
+  ['an escape', '```js\\{\nx\n```', '```js\\{\nx\n```', 'js{'],
+  [
+    'backticks after the language, in a tilde fence',
+    '~~~sh `pnpm test`\npnpm test\n~~~',
+    '~~~sh `pnpm test`\npnpm test\n~~~',
+    'sh',
   ],
 ];
 

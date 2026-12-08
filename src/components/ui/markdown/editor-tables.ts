@@ -11,7 +11,7 @@
  * the step that brought it (`oneLineBlocks` in `editor-extensions.ts`).
  * It's written as Tiptap writes a table, but with each cell's spaces as the
  * editor shows them ({@link writtenTable}), and where one starts among a
- * paragraph's lines is read as GFM reads it ({@link startsTable}).
+ * paragraph's lines is read as GFM reads it ({@link tableStartIn}).
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
 import type { Attrs, Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model';
@@ -505,14 +505,23 @@ export function startsTableWith(header: string, row: string): boolean {
 }
 
 /**
- * Whether a table starts among a paragraph's lines ({@link startsTableWith}),
- * breaking into the paragraph. An underline under lines that start none
- * makes them a heading.
+ * Where a table starts among a paragraph's lines, as the server reads it
+ * ({@link startsTableWith}).
  *
- * @param lines - The paragraph's lines, as written.
- * @returns Whether a table starts among them.
+ * @param lines - The paragraph's lines.
+ * @returns Where the line that's the table's header starts, or -1.
  */
-export function startsTable(lines: string): boolean {
-  const rows = lines.split('\n');
-  return rows.some((row, index) => index > 0 && startsTableWith(rows[index - 1] ?? '', row));
+export function tableStartIn(lines: string): number {
+  let at = 0;
+  for (let end = lines.indexOf('\n'); end !== -1;) {
+    const next = lines.indexOf('\n', end + 1);
+    if (
+      startsTableWith(lines.slice(at, end), lines.slice(end + 1, next === -1 ? undefined : next))
+    ) {
+      return at;
+    }
+    at = end + 1;
+    end = next;
+  }
+  return -1;
 }

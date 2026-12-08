@@ -67,13 +67,13 @@ A mention you copy from a request into a new text stays a mention, if you may wr
 
 ## Code
 
-A block of code that names its language is highlighted, and shows the language's name above it. A language is never guessed: a block without a language, or in a language not on this list, is shown without colours. The usual short names work too (`ts` for TypeScript, `sh` for Bash).
+A block of code that names its language is highlighted, and shows the language's name above it. A language is never guessed: a block without a language, or in a language not on this list, is shown without colours. The usual short names work too (`ts` for TypeScript, `sh` for Bash). The language is the first word after the opening backticks: anything after it, as in ` ```js {1-3} `, is kept in the text but not shown. Tabs in code are kept, also in a list item.
 
 The languages are: Apache config, Arduino, Bash (`sh`), C, C#, C++, CSS, Diff, Dockerfile, Go, GraphQL, HTML and XML (`html`, `xml`), HTTP, Java, JavaScript (`js`), JSON, Kotlin, Less, Lua, Makefile, Markdown (`md`), Nginx config, Objective-C, Perl, PHP, PHP template (`php-template`), Plain text (`txt`), PowerShell (`ps1`), `.properties`, Python (`py`), Python REPL (`python-repl`, `pycon`), R, Ruby (`rb`), Rust (`rs`), SCSS, Shell Session (`console`), SQL, Swift, TOML and INI (`toml`, `ini`), TypeScript (`ts`), Visual Basic .NET, WebAssembly, YAML (`yml`).
 
 - **Copy code.** Every block has a **Copy code** button before the code. It copies the code as written, without the line break at its end, so a pasted command does not run by itself. For most languages the copy starts with a comment naming the request's address, who wrote the text and when, so the code can be traced once it sits in a file. Where a comment can't go or could break what's pasted, such as JSON, plain text, Markdown, a diff, an HTTP message, PHP, a shell or Python session, or a block without a language we know, the code is copied alone. Selecting the code by hand copies it without a note.
 - **Loaded when needed.** The editor and the code languages load only when a page needs them, so a page without code never downloads the languages.
-- **In the editor.** Code is coloured while you write it. While the cursor is in a block, a menu after **Block of code** in the toolbar picks its language, or **No language**.
+- **In the editor.** Code is coloured while you write it. While the cursor is in a block, a menu after **Block of code** in the toolbar picks its language, or **No language**. A language you pick keeps what was written after the old one; **No language** removes it.
 
 ## The editor
 
