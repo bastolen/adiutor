@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.6.0](https://github.com/bastolen/adiutor/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* attach files to requests ([#163](https://github.com/bastolen/adiutor/issues/163)) ([1621442](https://github.com/bastolen/adiutor/commit/16214423407c45c79e2e16192b8985fb909cf0a7))
+* **attachments:** open a request's files in a viewer ([#182](https://github.com/bastolen/adiutor/issues/182)) ([98b9d21](https://github.com/bastolen/adiutor/commit/98b9d21d732040422c4aa8e52a97cc07faa61c32))
+* **attachments:** show small previews of the files on a request ([#181](https://github.com/bastolen/adiutor/issues/181)) ([de211ca](https://github.com/bastolen/adiutor/commit/de211ca370bce04264b8471b77f22bc8ddf6db83))
+* **companies:** give a company an SLA on its own tab ([#208](https://github.com/bastolen/adiutor/issues/208)) ([5a395f1](https://github.com/bastolen/adiutor/commit/5a395f1b0cb2bdc01c3cb842ddcb4311229930dc))
+* **install:** add a one-line install with Docker Compose ([#206](https://github.com/bastolen/adiutor/issues/206)) ([493cdab](https://github.com/bastolen/adiutor/commit/493cdab63cab82e8d13a07537ef2972845349e8a))
+* let staff Admins choose the brand colours ([#161](https://github.com/bastolen/adiutor/issues/161)) ([36a7ca2](https://github.com/bastolen/adiutor/commit/36a7ca25f775a6dc203702dcd6743c54f4164f9d))
+* let staff Admins keep every page in light or dark mode ([#175](https://github.com/bastolen/adiutor/issues/175)) ([5b5c38c](https://github.com/bastolen/adiutor/commit/5b5c38c7c284c720f919516aa747ac932cd11c89))
+* let staff Admins upload the logo, with a browser tab icon made from it ([#170](https://github.com/bastolen/adiutor/issues/170)) ([ef1be5b](https://github.com/bastolen/adiutor/commit/ef1be5b2d34d9293850eb602863340c79b99a6f7))
+* regroup Settings into four tabs: General, Staff, Requests and Integrations ([#179](https://github.com/bastolen/adiutor/issues/179)) ([a784ceb](https://github.com/bastolen/adiutor/commit/a784ceb45e3690d5818f6eb72da1c58a28812755))
+* **requests:** deadlines from the company's SLA ([#210](https://github.com/bastolen/adiutor/issues/210)) ([071d1a0](https://github.com/bastolen/adiutor/commit/071d1a0dc370fac9d19e06ef01f0783773440437))
+* **requests:** due first, overdue and the dashboard tile ([#219](https://github.com/bastolen/adiutor/issues/219)) ([b380c37](https://github.com/bastolen/adiutor/commit/b380c372d07ad9ae042f77f97dc71351eded1b3a))
+* **requests:** email the staff about new requests, and confirm them to the raiser ([#224](https://github.com/bastolen/adiutor/issues/224)) ([546f4e7](https://github.com/bastolen/adiutor/commit/546f4e798f1f28c16c305453f36085de154dd6c8))
+* **requests:** internal requests for the staff ([#162](https://github.com/bastolen/adiutor/issues/162)) ([8f7f829](https://github.com/bastolen/adiutor/commit/8f7f829caaedb604e96b73388934e60af4c52b52))
+* **requests:** list every file on a request in a Files card ([#187](https://github.com/bastolen/adiutor/issues/187)) ([884af28](https://github.com/bastolen/adiutor/commit/884af28de2844a670866dcc9a0deb2f8eef827e5))
+* **requests:** note missed deadlines and tell webhooks ([#217](https://github.com/bastolen/adiutor/issues/217)) ([25e1db8](https://github.com/bastolen/adiutor/commit/25e1db8e51e1f6291e76f986880f83df18687db1))
+* **requests:** raise a request for someone at a company ([#159](https://github.com/bastolen/adiutor/issues/159)) ([96c4e61](https://github.com/bastolen/adiutor/commit/96c4e61e14baba33284c295f02a8208399eb216f))
+* send news about requests to webhooks ([#160](https://github.com/bastolen/adiutor/issues/160)) ([b1a92ba](https://github.com/bastolen/adiutor/commit/b1a92bac0b6318ccc32af53cbe2e34cdb9773842))
+* set up the mail server in Settings, unless the environment names one ([#165](https://github.com/bastolen/adiutor/issues/165)) ([5bb5b2b](https://github.com/bastolen/adiutor/commit/5bb5b2b34f73e1507eaa2fe1733b0c8ac464c516))
+* show the staff's name instead of Adiutor, with Powered by Adiutor ([#166](https://github.com/bastolen/adiutor/issues/166)) ([ca7af55](https://github.com/bastolen/adiutor/commit/ca7af55bdabe47c97d8fe19078d4b708d3d1468b))
+* **slas:** manage SLAs, business hours and closed days in Settings ([#204](https://github.com/bastolen/adiutor/issues/204)) ([fa405fb](https://github.com/bastolen/adiutor/commit/fa405fbd8417b79f333304cec4f5cf291fa0d2eb))
+* **slas:** report the SLA deadlines met and missed ([#221](https://github.com/bastolen/adiutor/issues/221)) ([622f37f](https://github.com/bastolen/adiutor/commit/622f37f082dc9c8ce9ae49e81c6e2e1de2847145))
+
+
+### Bug Fixes
+
+* **account:** leave account names off the Picture card for staff who don't see them ([#174](https://github.com/bastolen/adiutor/issues/174)) ([0788bc8](https://github.com/bastolen/adiutor/commit/0788bc8484c995f9a0db4cd7cb7f5c843e19ef73))
+* **account:** load every picture someone can choose on the account page ([#167](https://github.com/bastolen/adiutor/issues/167)) ([f1dfcfa](https://github.com/bastolen/adiutor/commit/f1dfcfa1c26671a27c38e2b8c1b8bd8fbc63cac3))
+* **account:** offer the account whose picture shows when a provider's first has none ([#171](https://github.com/bastolen/adiutor/issues/171)) ([6865822](https://github.com/bastolen/adiutor/commit/6865822b6228661b2b18a87ecd679fe107d168e9))
+* **editor:** end an address written out where the server ends it ([#228](https://github.com/bastolen/adiutor/issues/228)) ([fc8dcec](https://github.com/bastolen/adiutor/commit/fc8dcec407f51fdb5679a1c5c73b2fb522f6e602))
+* **editor:** keep a line that starts like a block as text on saving ([#223](https://github.com/bastolen/adiutor/issues/223)) ([1a129b1](https://github.com/bastolen/adiutor/commit/1a129b1ce510c1dacc18dd2f52ecd63de6519b5e))
+* **editor:** keep every block of code and write it whole ([#230](https://github.com/bastolen/adiutor/issues/230)) ([8b617b0](https://github.com/bastolen/adiutor/commit/8b617b028942c2ea2ca031330adfbf39f121ef18))
+* **editor:** keep headings, tasks, items and tables as shown on saving ([#233](https://github.com/bastolen/adiutor/issues/233)) ([2f9a6a3](https://github.com/bastolen/adiutor/commit/2f9a6a309aee16476757ec7978c37855fafa8a06))
+* **editor:** keep one copy of each Markdown reader extension ([#218](https://github.com/bastolen/adiutor/issues/218)) ([9afdf6e](https://github.com/bastolen/adiutor/commit/9afdf6ea85343756120910d498e86450e16eca3e))
+* **editor:** link a typed or pasted address as it will for readers ([#231](https://github.com/bastolen/adiutor/issues/231)) ([3bd3b74](https://github.com/bastolen/adiutor/commit/3bd3b740967dc1b58c97ae4ee8f553c7a18b4159))
+* **editor:** link a typed www. address where the server links it ([#207](https://github.com/bastolen/adiutor/issues/207)) ([b09be2c](https://github.com/bastolen/adiutor/commit/b09be2c4033b0034ca40e4baf9347a1252e25466))
+* **editor:** link an address read from Markdown only where the server does ([#209](https://github.com/bastolen/adiutor/issues/209)) ([d6b5ec0](https://github.com/bastolen/adiutor/commit/d6b5ec0a9171a494bcd1a8ce1019b245cdb2596d))
+* **editor:** read and write a link's address as the server does ([#220](https://github.com/bastolen/adiutor/issues/220)) ([8731507](https://github.com/bastolen/adiutor/commit/8731507276f2a30f530532b7882ced4774f2bed8))
+* **editor:** read and write blocks of code as the server does ([#241](https://github.com/bastolen/adiutor/issues/241)) ([0ad7499](https://github.com/bastolen/adiutor/commit/0ad7499ff6d1f0145c7ab90381560c3ab33f1d7f))
+* **editor:** read and write links and formatting as the server does ([#240](https://github.com/bastolen/adiutor/issues/240)) ([fbe6904](https://github.com/bastolen/adiutor/commit/fbe6904dbe0257cfaddd95fcec173e24aa5cee4e))
+* **editor:** read and write nested lists as the server does ([#239](https://github.com/bastolen/adiutor/issues/239)) ([4f5774f](https://github.com/bastolen/adiutor/commit/4f5774fdaa73c1051a6ae1e8525ec55088b67b33))
+* **editor:** read character references in a text as the server does ([#222](https://github.com/bastolen/adiutor/issues/222)) ([166f1af](https://github.com/bastolen/adiutor/commit/166f1af11921ddd8a09ed6068bc5aecf50eeb67b))
+* **editor:** save overlapping formatting so readers see it ([#244](https://github.com/bastolen/adiutor/issues/244)) ([2ea6953](https://github.com/bastolen/adiutor/commit/2ea695304b0b890211ff341e370d815026d1385d))
+* **editor:** show readers every space and blank line as typed ([#238](https://github.com/bastolen/adiutor/issues/238)) ([97ca3ab](https://github.com/bastolen/adiutor/commit/97ca3ab1ba37b8ceb4203798efca65330a31a49a))
+* **editor:** write and read lists as the server does ([#232](https://github.com/bastolen/adiutor/issues/232)) ([c444f20](https://github.com/bastolen/adiutor/commit/c444f20d187e7760548dcb31f531141ad6bbd8e6))
+* **editor:** write line breaks where the server shows them ([#229](https://github.com/bastolen/adiutor/issues/229)) ([9fc943a](https://github.com/bastolen/adiutor/commit/9fc943a6c3e2bb2f0b254fe135bb9a0b3225f23d))
+* **i18n:** bring four out-of-date texts in line with the app ([#211](https://github.com/bastolen/adiutor/issues/211)) ([c96c940](https://github.com/bastolen/adiutor/commit/c96c94002bfae70553041ee5a99bc16219832f64))
+* keep Claude Security scan reports out of the Docker image ([#164](https://github.com/bastolen/adiutor/issues/164)) ([2f37bdf](https://github.com/bastolen/adiutor/commit/2f37bdfc65a34f7b6f8cb79d9921b21dbe4cf2cc))
+* paste a request's headings and code without the page's looks ([#158](https://github.com/bastolen/adiutor/issues/158)) ([7633876](https://github.com/bastolen/adiutor/commit/76338760ffb153b5472c5b159f6c84361dd5937d))
+* **people:** don't email someone about a staff role change they made ([#212](https://github.com/bastolen/adiutor/issues/212)) ([472a1de](https://github.com/bastolen/adiutor/commit/472a1de192b6dbff7ef96a544b473f30c33fe3fe))
+* **requests:** count a staff page behind repeated slashes ([#205](https://github.com/bastolen/adiutor/issues/205)) ([4e6c281](https://github.com/bastolen/adiutor/commit/4e6c281abaf5744e7909e984cf35d63e0b8dad55))
+* **requests:** don't offer Waiting for the company on internal requests ([#213](https://github.com/bastolen/adiutor/issues/213)) ([fe555fd](https://github.com/bastolen/adiutor/commit/fe555fdd28d6c5e9061780eab12742d53e149e56))
+* **requests:** never link an address with a user name or password ([#227](https://github.com/bastolen/adiutor/issues/227)) ([09e9c9e](https://github.com/bastolen/adiutor/commit/09e9c9e2c4b18e06f282d3282eee631b645744d6))
+* send S3 uploads with their length, so Cloudflare R2 accepts them ([#173](https://github.com/bastolen/adiutor/issues/173)) ([def74aa](https://github.com/bastolen/adiutor/commit/def74aaaa2201af07b82aef0e2ea87e320c8d2d4))
+* **settings:** keep the chosen storage on the way back from confirming it's you ([#169](https://github.com/bastolen/adiutor/issues/169)) ([e6b2591](https://github.com/bastolen/adiutor/commit/e6b25914d991110649195a924d2fab3a826dea0e))
+* show the colours in use in the brand colour fields, and allow a dark accent on its own ([#168](https://github.com/bastolen/adiutor/issues/168)) ([afed8bd](https://github.com/bastolen/adiutor/commit/afed8bd749208642890b2e6d6edbe746cc458205))
+* **slas:** keep a missed deadline when its request loses its SLA time ([#225](https://github.com/bastolen/adiutor/issues/225)) ([8b4636f](https://github.com/bastolen/adiutor/commit/8b4636f638875ec29118667074c8537e21f23fa9))
+* **webhooks:** name the priority only to webhooks that chose it ([#202](https://github.com/bastolen/adiutor/issues/202)) ([50e6cf8](https://github.com/bastolen/adiutor/commit/50e6cf8c73b9ba10bda153b387518544ab9ddbc8))
+* work out mention keys and picture versions from the current auth secret ([#154](https://github.com/bastolen/adiutor/issues/154)) ([7a27be7](https://github.com/bastolen/adiutor/commit/7a27be7cd01317ebbbc7c84d9ba0f7109d34fcf8))
+
+
+### Performance Improvements
+
+* **attachments:** let browsers keep files and check them with the server each time ([#176](https://github.com/bastolen/adiutor/issues/176)) ([da6f51f](https://github.com/bastolen/adiutor/commit/da6f51f07db615654d0233e0245a0cc939a5e87d))
+* **storage:** keep one SFTP connection while it's used, and a minute after ([#188](https://github.com/bastolen/adiutor/issues/188)) ([f744f0c](https://github.com/bastolen/adiutor/commit/f744f0c88f807c1730545085521d41da1f1459cc))
+* **storage:** read at most 64 files at once from one SFTP storage ([#192](https://github.com/bastolen/adiutor/issues/192)) ([0480346](https://github.com/bastolen/adiutor/commit/0480346929c064c4b1bf23a0630e08090888e945))
+
 ## [0.5.0](https://github.com/bastolen/adiutor/compare/v0.4.0...v0.5.0) (2026-11-25)
 
 
