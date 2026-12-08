@@ -24,13 +24,16 @@ auditConfig:
     # old esbuild 0.18 (through @esbuild-kit) has it, and nothing starts that server. Drops out with
     # drizzle-kit 1.0, which Renovate will propose once it's stable.
     - GHSA-67mh-4wv8-2f99
-    # glob 9.0.0 to 14.0.1 (cancelling a walk doesn't stop it) and minimatch < 11.0.1 (crafted
-    # patterns take very long): only react-email's command-line tool loads glob (`pnpm email:dev`,
-    # the local preview server, with fixed patterns); the app's emails import react-email's
-    # runtime, which never does. Drops out when react-email depends on glob 14.0.2 or newer, which
-    # Renovate will propose.
-    - GHSA-3g3m-2fjr-6pw4
-    - GHSA-g3hv-75wg-m249
+
+# Versions a package's own range holds back, each only for the package that needs it. Remove an entry
+# once that package allows a fixed version itself (see "Security advisories" in
+# docs/ci-and-releases.md).
+overrides:
+  # glob <= 14.0.5 and the minimatch 10 it brings in have advisories, and the translation checker
+  # (`pnpm lint:messages`) still asks for glob 13 in its latest release, 0.9.5. Its two calls work the
+  # same with glob 14. Goes away with its next release, which Renovate will propose: its main branch
+  # already uses tinyglobby instead of glob.
+  '@lingual/i18n-check>glob': ^14.0.6
 
 # ssh2's optional cpu-features, which only picks the order of its ciphers: unbuilt (as nothing is
 # built here), its entry file requires a native file that isn't there, which keeps Next's
