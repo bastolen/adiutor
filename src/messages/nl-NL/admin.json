@@ -253,7 +253,7 @@
     },
     "settings": {
       "title": "Instellingen",
-      "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, en waar e-mails, bijlagen en webhooks naartoe gaan.",
+      "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, wat jullie SLA’s beloven, en waar e-mails, bijlagen en webhooks naartoe gaan.",
       "sections": "Onderdelen van de instellingen",
       "tabs": {
         "general": "Algemeen",

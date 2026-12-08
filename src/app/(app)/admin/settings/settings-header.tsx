@@ -11,7 +11,8 @@ import SegmentTabNav from '@/components/ui/segment-tab-nav';
  * The "Settings" heading, with a tab for each of its pages (decision 0055):
  * General (how users see the staff: the name, the languages, the time zone,
  * the logo, the browser tab icon and the brand colours), Staff (the staff,
- * their invitations and invite links), Requests (request numbers and types)
+ * their invitations and invite links), Requests (request numbers and types,
+ * and the SLAs with the business hours and closed days they're counted with)
  * and Integrations (what Adiutor works with outside itself: the mail server,
  * where attached files are kept, and the webhooks, whose pages keep
  * Integrations current).
