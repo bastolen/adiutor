@@ -7,8 +7,7 @@
  * formatted text is cut after each such long run that more words follow, so
  * the run ends a text of its own. Only long runs, as each piece costs some
  * time of its own. A link cut in two in bold words stays inside the bold, as
- * the writer nests formatting by how long it lasts
- * (`serializedInLastingOrder`). (A table is written by the editor's own
+ * formatting is nested by how long it lasts (`withMarksNested`). (A table is written by the editor's own
  * writer, `writtenTable`.)
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */

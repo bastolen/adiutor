@@ -13,7 +13,16 @@ import {
   splitLinks,
   textLinkTarget,
   webAddress,
+  withoutHiddenCharacters,
 } from './text';
+
+describe('withoutHiddenCharacters', () => {
+  it('drops what nobody can see, and keeps tabs, every end of a line and the spaces around a text', () => {
+    expect(
+      withoutHiddenCharacters(' \u{202E}one\u{200B}\r\ntwo\t\u0007\u{2028}three\u{2029} '),
+    ).toBe(' one\r\ntwo\t\u{2028}three\u{2029} ');
+  });
+});
 
 describe('cleanMultilineText', () => {
   it('turns every line ending into a line break', () => {

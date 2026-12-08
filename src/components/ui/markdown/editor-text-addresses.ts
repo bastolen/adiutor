@@ -23,7 +23,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { RemoveMarkStep, StepMap } from '@tiptap/pm/transform';
 import { type JSONContent, Mark } from '@tiptap/react';
 
-import { autolinksAfter } from '@/lib/requests';
+import { autolinksAfter, withoutHiddenCharacters } from '@/lib/requests';
 
 import {
   ADDRESS_SCAN_LIMIT,
@@ -371,7 +371,9 @@ interface MarkedPlace extends Place {
 
 /**
  * A block's words with a mark on the text at some places, each in as many
- * pieces as its formatting makes.
+ * pieces as its formatting makes. The mark comes first, as a link does in
+ * the editor: marks that last as long are written in their order, so an
+ * address is written the same before and after it's linked.
  *
  * @param words - The words, as the editor's JSON.
  * @param places - The places, in order, none over another.
@@ -397,7 +399,7 @@ function withMarksAt(
       const end = Math.min(place.end - from, own.length);
       pieces.push(
         { ...node, text: own.slice(copied, start) },
-        { ...node, text: own.slice(start, end), marks: [...(node.marks ?? []), place.mark] },
+        { ...node, text: own.slice(start, end), marks: [place.mark, ...(node.marks ?? [])] },
       );
       copied = end;
       // The rest of it is in the next piece, in other formatting.
@@ -640,6 +642,13 @@ export function markWrittenBetween(
 /** A character the writer writes with a backslash or as a reference, which an address written out would take in. */
 const WRITTEN_OTHERWISE = /[\\`*_[\]~&<>\uFFFC]/;
 
+/**
+ * A character after which the server takes formatting's end for text when an
+ * address comes right after it, written out (`**See:**https://adiutor.dev`):
+ * punctuation, and a mention or an image.
+ */
+const NO_END_BEFORE_ADDRESS = /[^\s\p{L}\p{N}]/u;
+
 /** What ends the word of an address that's written out, as the server reads it. */
 const WRITTEN_WORD_END = /[\t\n\r ]/;
 
@@ -660,6 +669,8 @@ interface TypedAddresses {
  * linked is) where the word holds what the writer writes otherwise
  * ({@link WRITTEN_OTHERWISE}) or goes on in other formatting: written out,
  * `https://adiutor.dev/a\_b` links to an address with the backslash in it.
+ * So is one right after formatting that couldn't end there otherwise
+ * ({@link NO_END_BEFORE_ADDRESS}): a link starts with a bracket.
  *
  * @param words - The block's words without the notes, as the editor's JSON.
  * @param noted - The places noted as text.
@@ -701,9 +712,11 @@ function typedAddressesIn(
         }
         otherwiseAt = WRITTEN_OTHERWISE.test(character) ? wordEnd : otherwiseAt;
       }
-      if (!crossesEdge(start, wordEnd) && otherwiseAt < start) {
+      const links = shouldAutoLink(address.href);
+      const endsFormatting = edges.has(start) && NO_END_BEFORE_ADDRESS.test(text.charAt(start - 1));
+      if (!crossesEdge(start, wordEnd) && otherwiseAt < start && !(links && endsFormatting)) {
         found.asTyped.push({ start, end });
-      } else if (shouldAutoLink(address.href)) {
+      } else if (links) {
         const mark = { type: 'link', attrs: { href: address.href } };
         found.asLink.push({ start, end, mark });
       }
@@ -804,6 +817,37 @@ export function withAddresses(document: JSONContent, rules: AddressRules | null)
   return {
     ...document,
     content: [...(rules === null ? withoutNotes(words) : withAddressesWritten(words, rules))],
+  };
+}
+
+/**
+ * A document without the characters nobody can see, which are dropped once
+ * the text is saved ({@link withoutHiddenCharacters}): what stands next to
+ * formatting decides how it's written, and a reference would keep one. The
+ * notes on addresses go without them too ({@link TextAddress}), so an address
+ * that stays text is still the one it was noted for.
+ *
+ * @param node - The document, or a node in it.
+ * @returns The same, without them.
+ */
+export function withoutHiddenText(node: JSONContent): JSONContent {
+  if (node.type !== 'text') {
+    return node.content === undefined
+      ? node
+      : {
+          ...node,
+          content: node.content.map(withoutHiddenText).filter((child) => child.text !== ''),
+        };
+  }
+  const address = notedAddress(node);
+  const words = { ...node, text: withoutHiddenCharacters(node.text ?? '') };
+  if (address === null) {
+    return words;
+  }
+  const note = { type: TEXT_ADDRESS, attrs: { address: withoutHiddenCharacters(address) } };
+  return {
+    ...words,
+    marks: node.marks?.map((mark) => (mark.type === TEXT_ADDRESS ? note : mark)),
   };
 }
 

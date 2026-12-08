@@ -364,6 +364,19 @@ describe('an address that was read as text', () => {
 });
 
 describe('an address whose link was taken off', () => {
+  it('stays text with a character in it that nobody can see, which isn’t saved', () => {
+    const editor = editorWith();
+    const marks = [{ type: 'link', attrs: { href: DOCS } }];
+    editor.commands.setContent({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: `${DOCS}\u200E`, marks }] }],
+    });
+
+    takeLinksOff(editor);
+
+    expect(writeMarkdown(editor)).toBe(`[${DOCS}]()`);
+  });
+
   it('stays text for readers, with whatever is typed after it but the rest of an address', () => {
     const editor = editorWith(`See ${DOCS}`);
     takeLinksOff(editor);

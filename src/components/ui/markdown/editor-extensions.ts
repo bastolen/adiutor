@@ -167,6 +167,11 @@ import {
   withWordsRightUnder,
   WORDS_RIGHT_UNDER,
 } from './editor-lists';
+import withMarksNested, {
+  codePiece,
+  holdsReferenceMark,
+  withReferencesWritten,
+} from './editor-mark-nesting';
 import editorMarked, { sharedMarked } from './editor-marked';
 import type { MentionList } from './editor-mentions';
 import { ONE_LINE_BLOCKS, onOneLine, TABLE_CELLS, withBlocksOnOneLine } from './editor-one-line';
@@ -191,6 +196,7 @@ import {
   withMarksWritten,
   withTextAddressesNoted,
   withTextJoined,
+  withoutHiddenText,
 } from './editor-text-addresses';
 import type { MentionChoice } from './mentions';
 import { markdownStyles } from './styles';
@@ -279,14 +285,26 @@ const IMAGES_HELD = 'imagesHeld';
  * formatting of a text of only spaces, so the code's box was lost, and
  * moves the spaces at the edges of formatting out of it, so code lost the
  * spaces it starts or ends with (and `x``\u237D\u237D` was written `` `x``` ``,
- * which shows its backticks). Characters of Unicode's private use area,
- * which no text holds.
+ * which shows its backticks). Characters of Unicode's private use area:
+ * in words that hold one themselves ({@link holdsHeldSpaces}), no space is held.
  */
 const HELD_SPACES: Readonly<Record<string, string>> = {
   ' ': '\uE001',
   '\t': '\uE002',
   '\u00a0': '\uE003',
 };
+
+/** Any of the stand-ins ({@link HELD_SPACES}). */
+const HELD_SPACE = /[\uE001-\uE003]/;
+
+/**
+ * Whether a block's words, their addresses and names hold one of the
+ * stand-ins ({@link HELD_SPACES}) themselves, which would be written as a space.
+ *
+ * @param words - The words, as the editor's JSON.
+ * @returns Whether they do.
+ */
+const holdsHeldSpaces = (words: readonly JSONContent[]) => HELD_SPACE.test(JSON.stringify(words));
 
 /** Code of only spaces, tabs and no-break spaces. */
 const ONLY_SPACES = /^[ \t\u00a0]+$/;
@@ -342,10 +360,10 @@ function codeHeld(code: readonly JSONContent[], tabsHeld: boolean): JSONContent[
 /**
  * A paragraph's words with the spaces of its code held as stand-ins
  * ({@link HELD_SPACES}), so Tiptap writes them inside the code: those a
- * piece of code (one text, or several in a row) starts and ends with, and
- * every space of code of only spaces. Code that starts and ends with a
- * space gets one more at each end, as CommonMark reads code without one
- * space at each end then. In a list or a table's cell, all of its tabs are
+ * piece of code (one text, or several in a row, {@link codePiece}) starts and
+ * ends with, and every space of code of only spaces. Code that starts and
+ * ends with a space gets one more at each end, as CommonMark reads code
+ * without one space at each end then. In a list or a table's cell, all of its tabs are
  * held, so that every other tab, which is written as a reference there
  * ({@link withHeldSpacesBack}), is the words' own: a reference in code would
  * show as written.
@@ -359,7 +377,7 @@ function withSpacesAsCodeHeld(content: readonly JSONContent[], tabsHeld: boolean
   let start = 0;
   while (start < content.length) {
     let end = start + 1;
-    while (isCode(content[start]) && isCode(content[end])) {
+    while (isCode(content[end]) && codePiece(content[end]) === codePiece(content[start])) {
       end += 1;
     }
     const nodes = content.slice(start, end);
@@ -386,7 +404,7 @@ function withHeldSpacesBack(written: string, tabsHeld: boolean): string {
     ? written.replace(/\t/g, (tab, at: number) => (endsInAddress(written, at) ? tab : '&#x9;'))
     : written;
   return tabsWritten.replace(
-    /[\uE001-\uE003]/g,
+    new RegExp(HELD_SPACE.source, 'g'),
     (held) => Object.keys(HELD_SPACES).find((space) => HELD_SPACES[space] === held) ?? held,
   );
 }
@@ -500,20 +518,14 @@ const EditorParagraph = Paragraph.extend({
       return inCell ? '' : inPlace(blankLines(node.content));
     }
     const tabsHeld = inCell || context.level > 0;
-    const kept =
-      node.content === undefined
-        ? node
-        : {
-            ...node,
-            content: withSpacesAsCodeHeld(withLineEndsTrimmed(node.content), tabsHeld),
-          };
+    const words = withLineEndsTrimmed(node.content ?? []);
+    const holds = !holdsHeldSpaces(words);
+    const kept = { ...node, content: holds ? withSpacesAsCodeHeld(words, tabsHeld) : words };
     const written = defined(this.parent, "the paragraph's writer")(kept, helpers, context);
+    const withSpaces = holds ? withHeldSpacesBack(written, tabsHeld) : written;
     return inPlace(
       withSpaceLinesAsReferences(
-        withLineStartsEscaped(
-          withImagesBack(withHeldSpacesBack(written, tabsHeld), node.attrs?.[IMAGES_HELD]),
-          inCell,
-        ),
+        withLineStartsEscaped(withImagesBack(withSpaces, node.attrs?.[IMAGES_HELD]), inCell),
       ),
     );
   },
@@ -529,8 +541,10 @@ const EditorParagraph = Paragraph.extend({
 const EditorHeading = Heading.extend({
   /**
    * Writes the heading as Tiptap does, its words trimmed and its end kept
-   * as text. Tiptap wrote a heading without words as nothing, which left
-   * the blank lines around it, so a text grew shorter on the next save.
+   * as text, and the spaces of its code inside the code, as in a paragraph
+   * ({@link withSpacesAsCodeHeld}). Tiptap wrote a heading without words as
+   * nothing, which left the blank lines around it, so a text grew shorter on
+   * the next save.
    *
    * @param node - The heading.
    * @param helpers - The Markdown writer's helpers.
@@ -538,13 +552,17 @@ const EditorHeading = Heading.extend({
    * @returns The heading as Markdown.
    */
   renderMarkdown(node, helpers, context) {
-    if ((node.content ?? []).length === 0) {
+    const words = node.content ?? [];
+    if (words.length === 0) {
       const level: unknown = node.attrs?.level;
       return '#'.repeat(typeof level === 'number' ? level : 1);
     }
-    return withHeadingEndAsText(
-      withHeadingWordsTrimmed(defined(this.parent, "the heading's writer")(node, helpers, context)),
+    const holds = !holdsHeldSpaces(words);
+    const kept = { ...node, content: holds ? withSpacesAsCodeHeld(words, false) : words };
+    const written = withHeadingWordsTrimmed(
+      defined(this.parent, "the heading's writer")(kept, helpers, context),
     );
+    return withHeadingEndAsText(holds ? withHeldSpacesBack(written, false) : written);
   },
 });
 
@@ -1609,14 +1627,17 @@ function oneLineBlocks(): Plugin {
   });
 }
 
+/** What's read inside a mark that gets the mark: words, images and mentions. */
+const MARKED_INLINE: ReadonlySet<string> = new Set(['text', 'writtenImage', 'writtenMention']);
+
 /**
- * The words and images read inside a mark (bold, italics, strikethrough, a
- * link), with the mark on each, as the server reads them: Tiptap's own
- * `applyMark` marks only words, so an image in bold or in a link's text was
- * shown, and saved, outside it. A part that holds a link of its own already
- * (an address between angle brackets in a link's text, a link to the server
- * inside one) keeps it: the editor holds one link on a character, and that
- * part goes where it goes for readers.
+ * The words, images and mentions read inside a mark (bold, italics,
+ * strikethrough, a link), with the mark on each, as the server reads them:
+ * Tiptap's own `applyMark` marks only words, so an image in bold or in a
+ * link's text was shown, and saved, outside it. A part that holds a link of
+ * its own already (an address between angle brackets in a link's text, a link
+ * to the server inside one) keeps it: the editor holds one link on a
+ * character, and that part goes where it goes for readers.
  *
  * @param content - What was read inside the mark, as the editor's JSON.
  * @param mark - The mark.
@@ -1635,16 +1656,20 @@ function withMarkOnInline(
     const marks = node.marks ?? [];
     // Emphasis inside emphasis is the same italics, and a part with a link of its own keeps it.
     const held = marks.some((own) => own.type === mark.type);
-    return (node.type === 'text' || node.type === 'writtenImage') && !held
+    return MARKED_INLINE.has(node.type ?? '') && !held
       ? { ...node, marks: [...marks, mark] }
       : node;
   });
 }
 
 /**
- * Bold, read with the images in it bold too ({@link withMarkOnInline}).
+ * Bold, read with the images in it bold too ({@link withMarkOnInline}), and
+ * never written as the HTML tag Tiptap falls back on, which readers would
+ * see: its marks nest before it's written (`withMarksNested`).
  */
 const EditorBold = Bold.extend({
+  /** No HTML tags for where marks overlap. */
+  markdownOptions: {},
   /**
    * Reads bold from Markdown.
    *
@@ -1657,9 +1682,12 @@ const EditorBold = Bold.extend({
 });
 
 /**
- * Italics, read with the images in them in italics too ({@link withMarkOnInline}).
+ * Italics, read with the images in them in italics too ({@link withMarkOnInline}),
+ * and never written as an HTML tag, like {@link EditorBold}.
  */
 const EditorItalic = Italic.extend({
+  /** No HTML tags for where marks overlap. */
+  markdownOptions: {},
   /**
    * Reads italics from Markdown.
    *
@@ -4682,8 +4710,24 @@ export function readMarkdown(editor: Editor, markdown: string) {
     .run();
 }
 
-/** The marks an image is held in a word for, to be written inside them. */
+/** The marks an image or a mention is held in a word for, to be written inside them. */
 const HELD_IN: ReadonlySet<string> = new Set(['bold', 'italic', 'strike', 'link']);
+
+/**
+ * The Markdown of an image or a mention that's held in a word
+ * ({@link withImagesHeld}).
+ *
+ * @param node - A node among a paragraph's words.
+ * @returns Its Markdown, or `null` for one of another kind.
+ */
+function heldMarkdown(node: JSONContent): string | null {
+  if (node.type === 'writtenImage') {
+    return String(node.attrs?.raw ?? '');
+  }
+  return node.type === 'writtenMention'
+    ? writtenMentionMarker(String(node.attrs?.name ?? ''), String(node.attrs?.key ?? ''))
+    : null;
+}
 
 /**
  * A document with each image in bold, italics, strikethrough or a link's
@@ -4691,13 +4735,16 @@ const HELD_IN: ReadonlySet<string> = new Set(['bold', 'italic', 'strike', 'link'
  * marks), with the image's marks: Tiptap writes an image (as any node that
  * isn't text) after closing every mark around it, so `[a ![b](c) d](e)` was
  * written as two links on either side of the image, and `**a ![b](c) d**`
- * with the image outside the bold. A word keeps the marks open; the image's
+ * with the image outside the bold. A mention in formatting is held the same
+ * way: one that ended bold words was written with the `**` that follows it
+ * open, which readers saw. A word keeps the marks open; the image's
  * Markdown takes its place once its paragraph is written ({@link
  * IMAGES_HELD}): it may run over lines, which an item around it indents and
  * whose starts are kept as text. In a heading or a table's cell, it does once
  * the whole text is. Not one in code, nor
  * one in a link whose description holds a link of its own, which would
  * leave the link around it text on the server (a link inside a link wins),
+ * nor a mention in a link, as its marker is a link too,
  * nor any in a text that holds the mark itself: those lose their marks and
  * are written beside them, as before (Tiptap would open the marks again
  * after the image, and might leave a `[` or `**` behind). In a table's cell,
@@ -4722,10 +4769,10 @@ function withImagesHeld(
   const imagesBefore = images.length;
   const content = document.content.map((node) => {
     const marks = node.marks ?? [];
-    if (node.type !== 'writtenImage' || marks.length === 0) {
+    const raw = heldMarkdown(node);
+    if (raw === null || marks.length === 0) {
       return withImagesHeld(node, images, holds, inCell || TABLE_CELLS.has(node.type ?? ''));
     }
-    const raw = String(node.attrs?.raw ?? '');
     const held =
       holds &&
       marks.every((mark) => HELD_IN.has(mark.type)) &&
@@ -4743,42 +4790,6 @@ function withImagesHeld(
     : written;
 }
 
-/**
- * For each mark of a text about to be written, how many pieces in a row it
- * lasts from that text on ({@link withMarksMeasured}), so the marks that
- * open together nest by how long they last ({@link serializedInLastingOrder}).
- */
-const markLasts = new WeakMap<object, number>();
-
-/**
- * Notes how long each mark of each text lasts in the text after it
- * ({@link markLasts}), up to a piece that isn't text, before which Tiptap
- * closes every mark.
- *
- * @param document - The document about to be written, as the editor's JSON.
- */
-function withMarksMeasured(document: JSONContent): void {
-  const content = document.content ?? [];
-  for (let index = content.length - 1; index >= 0; index -= 1) {
-    const node = content[index];
-    if (node !== undefined) {
-      withMarksMeasured(node);
-      const next = node.type === 'text' ? content[index + 1] : undefined;
-      (node.marks ?? []).forEach((mark) => {
-        const same =
-          next?.type === 'text'
-            ? next.marks?.find(
-                (own) =>
-                  own.type === mark.type &&
-                  JSON.stringify(own.attrs) === JSON.stringify(mark.attrs),
-              )
-            : undefined;
-        markLasts.set(mark, 1 + (same === undefined ? 0 : (markLasts.get(same) ?? 0)));
-      });
-    }
-  }
-}
-
 /** A mark Tiptap opens while it writes a text: its name and the mark itself. */
 interface MarkToOpen {
   /** The mark's name. */
@@ -4787,73 +4798,84 @@ interface MarkToOpen {
   mark: object;
 }
 
-/**
- * Puts the marks of a text Tiptap is about to write in the order they were
- * opened, for those still open from the text before: Tiptap closes the ones
- * that end on it in the reverse of the text's own order, the editor's, so
- * ``~~a *b `c` d*~~`` was written as ``~~a *b `c` d~~*``, and readers saw the
- * marks.
- *
- * @param open - The marks that are open, the first opened first.
- * @param marks - The text's marks, by name; put in order in place, as Tiptap reads them from it next.
- */
-function orderMarksAsOpened(open: ReadonlyMap<string, object>, marks: Map<string, object>): void {
-  open.forEach((_mark, type) => {
-    const mark = marks.get(type);
-    if (mark !== undefined) {
-      marks.delete(type);
-      marks.set(type, mark);
-    }
-  });
+/** What writing takes of Tiptap's Markdown writer: the parts it asks for each text's marks. */
+interface MarkWriter {
+  /** Which marks open on a text, the innermost first. */
+  getMarksToOpenForSerialization?: (
+    open: ReadonlyMap<string, object>,
+    marks: ReadonlyMap<string, object>,
+    next: unknown,
+  ) => MarkToOpen[];
+  /** What a mark starts with, code by its text. */
+  getMarkOpening?: MarkEnd;
+  /** What a mark ends with, code by its text. */
+  getMarkClosing?: MarkEnd;
+  /** Writes a document. */
+  serialize: (content: JSONContent) => string;
 }
 
+/** Gives what a mark starts or ends with in Markdown. */
+type MarkEnd = (
+  type: string,
+  mark: { attrs?: Record<string, unknown> },
+  mode?: string,
+  text?: string,
+) => string;
+
 /**
- * Writes a document with the marks that open on one text nested by how long
- * they last, the shortest inside ({@link markLasts}): Tiptap nests them by
- * the next text only, so in `~~[*a* b](c) d~~` it opened the strikethrough
- * inside the link, which the server, reading a link's text apart, showed as
- * `~~`. Marks that last as long keep Tiptap's order. Marks that end together
- * close the last opened first ({@link orderMarksAsOpened}).
+ * Writes a document whose marks are nested ({@link withMarksNested}), in
+ * their order: Tiptap nests the marks that open on one text by the next text
+ * only, so in `~~[*a* b](c) d~~` it opened the strikethrough inside the link,
+ * which the server, reading a link's text apart, showed as `~~`. Code gets as
+ * many backticks as its own piece needs, not all the code in a row, which
+ * formatting may cut in pieces.
  *
  * @param editor - The editor.
  * @param document - The document, as the editor's JSON.
  * @returns The Markdown.
  */
-function serializedInLastingOrder(editor: Pick<Editor, 'markdown'>, document: JSONContent): string {
-  const manager = editor.markdown as unknown as {
-    getMarksToOpenForSerialization?: (
-      open: ReadonlyMap<string, object>,
-      marks: Map<string, object>,
-      next: unknown,
-    ) => MarkToOpen[];
-    serialize: (content: JSONContent) => string;
-  };
-  const own = manager.getMarksToOpenForSerialization;
-  if (typeof own !== 'function') {
+function serializedAsNested(editor: Pick<Editor, 'markdown'>, document: JSONContent): string {
+  const manager = editor.markdown as unknown as MarkWriter;
+  const {
+    getMarksToOpenForSerialization: toOpen,
+    getMarkOpening: opening,
+    getMarkClosing: closing,
+  } = manager;
+  if (toOpen === undefined || opening === undefined || closing === undefined) {
     return manager.serialize(document);
   }
-  withMarksMeasured(document);
   /**
-   * The marks Tiptap opens on a text, the shortest-lasting inside. It asks
-   * before it works out which marks to close.
+   * What a mark starts or ends with, code by its own piece's text.
    *
-   * @param open - The marks that are open, the first opened first.
-   * @param marks - The text's marks, by name.
+   * @param own - Tiptap's way to tell.
+   * @returns The same, for nested marks.
+   */
+  const byPiece =
+    (own: MarkEnd): MarkEnd =>
+    (type, mark, mode, text) =>
+      own.call(manager, type, mark, mode, (mark.attrs?.code as string | undefined) ?? text);
+  /**
+   * The marks Tiptap opens on a text, in the order the text has them.
+   *
+   * @param open - The marks that are open.
+   * @param marks - The text's marks by name, the outermost first.
    * @param next - What comes after the text.
-   * @returns The marks, innermost first.
+   * @returns The marks to open, the innermost first.
    */
   manager.getMarksToOpenForSerialization = (open, marks, next) => {
-    orderMarksAsOpened(open, marks);
-    return own
+    const order = [...marks.keys()];
+    return toOpen
       .call(manager, open, marks, next)
-      .map((opening, at) => ({ opening, at, lasts: markLasts.get(opening.mark) ?? 0 }))
-      .sort((a, b) => a.lasts - b.lasts || a.at - b.at)
-      .map(({ opening }) => opening);
+      .sort((one, other) => order.indexOf(other.type) - order.indexOf(one.type));
   };
+  manager.getMarkOpening = byPiece(opening);
+  manager.getMarkClosing = byPiece(closing);
   try {
     return manager.serialize(document);
   } finally {
-    manager.getMarksToOpenForSerialization = own;
+    manager.getMarksToOpenForSerialization = toOpen;
+    manager.getMarkOpening = opening;
+    manager.getMarkClosing = closing;
   }
 }
 
@@ -4904,10 +4926,14 @@ function withoutSurroundingSpace(text: string): string {
  * get their line ends back ({@link withLazyLineEnds}) once every item around
  * them is written. Writing takes time in step with the text's length, also
  * for long runs of spaces ({@link withSpaceRunsApart}). An image in a link's
- * text or in formatting is written inside it ({@link withImagesHeld}). An
- * address without a link is written to stay text only where it was read as
- * text or its link was taken off, and otherwise so that readers get its link
- * ({@link withAddresses}).
+ * text or in formatting is written inside it ({@link withImagesHeld}), and
+ * formatting that overlaps is nested, with the letter next to a mark as a
+ * reference where the server would take the mark for text
+ * ({@link withMarksNested}). An address without a link is written to stay
+ * text only where it was read as text or its link was taken off, and
+ * otherwise so that readers get its link ({@link withAddresses}). Characters
+ * nobody can see are left out, as they are once the text is saved
+ * ({@link withoutHiddenText}).
  *
  * @param editor - The editor, or what writing takes of it.
  * @returns The Markdown; nothing for an editor without text.
@@ -4919,20 +4945,22 @@ export function writeMarkdown(
     return '';
   }
   const images: string[] = [];
-  const shown = withoutBlankEdges(withListsApart(withBlocksOnOneLine(editor.getJSON())));
+  const shown = withoutBlankEdges(
+    withListsApart(withBlocksOnOneLine(withoutHiddenText(editor.getJSON()))),
+  );
   // Its addresses, names and images' Markdown too: a held image's place mustn't be anywhere else.
   const json = JSON.stringify(shown);
   const holds = !json.includes(IMAGE_PLACE);
   const marksAddresses = !holdsAddressMarks(json);
+  const refers = !holdsReferenceMark(json);
   const document = withAddresses(shown, marksAddresses ? addressRules(editor) : null);
-  const written = withLazyLineEnds(
-    serializedInLastingOrder(
-      editor,
-      withSpaceRunsApart(withImagesHeld(withDeepLinesLazy(document), images, holds)),
-    ),
+  const held = withImagesHeld(withDeepLinesLazy(document), images, holds);
+  const serialized = withLazyLineEnds(
+    serializedAsNested(editor, withMarksNested(withSpaceRunsApart(held), refers)),
   );
-  const withImages = withImagesBack(written, images);
-  return withoutSurroundingSpace(marksAddresses ? withMarksWritten(withImages) : withImages);
+  const withImages = withImagesBack(serialized, images);
+  const written = refers ? withReferencesWritten(withImages) : withImages;
+  return withoutSurroundingSpace(marksAddresses ? withMarksWritten(written) : written);
 }
 
 /**
