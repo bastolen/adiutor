@@ -15,26 +15,22 @@
 import { decodeString } from 'micromark-util-decode-string';
 import { normalizeUri } from 'micromark-util-sanitize-uri';
 
-import { sharedMarked } from './editor-marked';
+import { inlineLinkDestination } from './editor-bracket-links';
 import { withReferencesRead } from './editor-references';
-
-/** Marked's own rule for a link or an image written `[text](address "title")`. */
-const LINK_WITH_ADDRESS = sharedMarked.Lexer.rules.inline.normal.link;
 
 /**
  * The address of a link or an image written `[text](address)`, exactly as it
  * was written (between its angle brackets, when it has them), from the
- * Markdown marked read it from.
+ * Markdown it was read from, as CommonMark reads it ({@link
+ * inlineLinkDestination}): only spaces, tabs and line breaks around it are
+ * left out, so a no-break space at its start or end stays, as on the server
+ * (marked's rule trimmed it).
  *
- * @param raw - The link's Markdown, as marked hands it over.
+ * @param raw - The link's Markdown, as the reader hands it over.
  * @returns The address as written, or `null` for a link written any other way.
  */
 export function writtenAddress(raw: string): string | null {
-  const address = LINK_WITH_ADDRESS.exec(raw)?.[2]?.trim();
-  if (address === undefined) {
-    return null;
-  }
-  return address.startsWith('<') && address.endsWith('>') ? address.slice(1, -1) : address;
+  return inlineLinkDestination(raw);
 }
 
 /**

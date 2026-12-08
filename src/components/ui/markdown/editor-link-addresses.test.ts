@@ -23,9 +23,26 @@ describe('writtenAddress', () => {
     expect(writtenAddress('[x][docs]')).toBeNull();
     expect(writtenAddress('<https://adiutor.dev>')).toBeNull();
   });
+
+  it('keeps a no-break space at either end, as the server does', () => {
+    expect(writtenAddress('[x](\u00a0https://adiutor.dev/a\u00a0)')).toBe(
+      '\u00a0https://adiutor.dev/a\u00a0',
+    );
+    expect(writtenAddress('[x]( https://adiutor.dev/a\t)')).toBe('https://adiutor.dev/a');
+  });
+
+  it('gives nothing for an address with an unbalanced bracket, which is no link', () => {
+    expect(writtenAddress('[x](https://adiutor.dev/a(b)')).toBeNull();
+  });
 });
 
 describe('addressAsRead', () => {
+  it('reads a no-break space at the end of an address as part of it', () => {
+    expect(addressAsRead('[x](https://adiutor.dev/a&nbsp;\u00a0)', '')).toBe(
+      'https://adiutor.dev/a\u00a0\u00a0',
+    );
+  });
+
   it('reads escapes and references from how the address was written, in one go', () => {
     expect(addressAsRead('[x](https://adiutor.dev/a&sol\\;b)', 'https://adiutor.dev/a&sol;b')).toBe(
       'https://adiutor.dev/a&sol;b',

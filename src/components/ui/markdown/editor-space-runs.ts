@@ -5,10 +5,11 @@
  * space of a run that doesn't end the text, so a run of 40,000 spaces and
  * tabs inside bold words took seconds. Before the text is written, a
  * formatted text is cut after each such long run that more words follow, so
- * the run ends a text of its own. Only long runs: Tiptap writes formatting
- * that goes on in the next text around formatting that doesn't, so a link
- * cut in two in bold words would be written around the bold's start. (A
- * table is written by the editor's own writer, `writtenTable`.)
+ * the run ends a text of its own. Only long runs, as each piece costs some
+ * time of its own. A link cut in two in bold words stays inside the bold, as
+ * the writer nests formatting by how long it lasts
+ * (`serializedInLastingOrder`). (A table is written by the editor's own
+ * writer, `writtenTable`.)
  * Loaded only with the editor (`MarkdownField`'s `import()`).
  */
 import type { JSONContent } from '@tiptap/react';

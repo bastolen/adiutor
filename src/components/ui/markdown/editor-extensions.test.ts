@@ -15,6 +15,11 @@ import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-s
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
+import LINK_READING_CASES, {
+  RENDERED_ADDRESS_CASES,
+  shownLinks,
+  shownText,
+} from '../../../../tests/ui/link-reading';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
 import NESTED_LIST_CASES from '../../../../tests/ui/nested-lists';
@@ -509,13 +514,35 @@ describe('links', () => {
       'http://www.adiutor.dev/a*b',
     ],
     [
-      // The server renders it as `…/a%5D(x)`: the same address.
+      // As the server renders it, with the `]` percent-encoded.
       'a no-break space before it',
       'x&nbsp;www.adiutor.dev/a](x) now',
-      'http://www.adiutor.dev/a](x)',
+      'http://www.adiutor.dev/a%5D(x)',
     ],
   ])('ends an address with %s where the server does', (_what, markdown, href) => {
     expect(linkedAddresses(editorWith(markdown))).toEqual([href]);
+  });
+
+  it.each([
+    [
+      // Micromark reads the `]` in the first address, which only remark links, so no `[` is open.
+      'a square bracket closed in an address only remark links',
+      '[a https://adiutor.dev/x]y https://adiutor.dev/c[~~d~~ now',
+      ['https://adiutor.dev/x%5Dy', 'https://adiutor.dev/c%5B~~d'],
+      '[a https://adiutor.dev/x]y https://adiutor.dev/c[~~d~~ now',
+    ],
+    [
+      // Micromark's first address is one piece, so its `[` opens nothing.
+      'a square bracket in an address micromark links',
+      'https://adiutor.dev/a[b *https://adiutor.dev/c*d* now',
+      ['https://adiutor.dev/a%5Bb', 'https://adiutor.dev/c*d'],
+      'https://adiutor.dev/a[b https://adiutor.dev/c*d now',
+    ],
+  ])('counts %s as the server does', (_what, markdown, hrefs, text) => {
+    const editor = editorWith(markdown);
+
+    expect(linkedAddresses(editor)).toEqual(hrefs);
+    expect(editor.getText()).toBe(text);
   });
 
   it('keeps a WWW. address in a link’s own text part of that link', () => {
@@ -550,9 +577,9 @@ describe('links', () => {
     // Tiptap's three (tasks, numbered lists, tables) and the editor's two: lists, and lines indented
     // as code that go on a paragraph.
     expect(reader?.block).toHaveLength(5);
-    // The editor's own three: addresses written out, character references, and a line break
-    // before a line that starts with a no-break space.
-    expect(reader?.inline).toHaveLength(3);
+    // The editor's own four: addresses written out, links in brackets, character references, and a
+    // line break before a line that starts with a no-break space.
+    expect(reader?.inline).toHaveLength(4);
     readMarkdown(
       editor,
       '- [ ] Call Sam\n\n1. First\n\n| a |\n| - |\n| b |\n\nSee wwww.adiutor.dev',
@@ -693,6 +720,333 @@ describe('links', () => {
       expect(linkedAddresses(editorWith(written))).toEqual([href]);
     },
   );
+
+  it.each(LINK_READING_CASES)(
+    'reads %s as the server does, and writes it so it reads back the same',
+    (_what, markdown, written, text, links) => {
+      const editor = editorWith(markdown);
+      const again = editorWith(writeMarkdown(editor));
+
+      expect(shownText(editor.view.dom)).toBe(text);
+      expect(shownLinks(editor.view.dom)).toEqual(links);
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(shownText(again.view.dom)).toBe(text);
+      expect(shownLinks(again.view.dom)).toEqual(links);
+      expect(writeMarkdown(again)).toBe(written);
+    },
+  );
+
+  it.each(RENDERED_ADDRESS_CASES)(
+    'gives a link with %s the address the page gives it, so it goes where it will for readers',
+    (_what, markdown, href) => {
+      const editor = editorWith(markdown);
+
+      expect(editor.view.dom.querySelector('a')).toHaveAttribute('href', href);
+      // The address is kept as written, and goes to the same place once saved.
+      expect(writeMarkdown(editorWith(writeMarkdown(editor)))).toBe(writeMarkdown(editor));
+      expect(editorWith(writeMarkdown(editor)).view.dom.querySelector('a')).toHaveAttribute(
+        'href',
+        href,
+      );
+    },
+  );
+
+  it('writes an image in a link’s text inside the link, also one linked in the editor', () => {
+    const editor = editorWith('See ![the plan](https://adiutor.dev/plan.png) now.');
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+
+    editor.commands.setLink({ href: 'https://adiutor.dev/docs' });
+
+    expect(shownLinks(editor.view.dom)).toEqual([
+      'See the plan (image) now. → https://adiutor.dev/docs',
+    ]);
+    expect(writeMarkdown(editor)).toBe(
+      '[See ![the plan](https://adiutor.dev/plan.png) now.](https://adiutor.dev/docs)',
+    );
+  });
+
+  it('writes an image with a link of its own beside the link around it, which would be text', () => {
+    const editor = editorWith('See ![the [new] plan](https://adiutor.dev/plan.png) now.');
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+    editor.commands.setLink({ href: 'https://adiutor.dev/docs' });
+    const inner = editorWith(
+      'See ![a [b](https://adiutor.dev/b) c](https://adiutor.dev/plan.png).',
+    );
+    inner.commands.setTextSelection({ from: 1, to: inner.state.doc.content.size - 1 });
+    inner.commands.setLink({ href: 'https://adiutor.dev/docs' });
+
+    expect(writeMarkdown(editor)).toBe(
+      '[See ![the [new] plan](https://adiutor.dev/plan.png) now.](https://adiutor.dev/docs)',
+    );
+    expect(writeMarkdown(inner)).toBe(
+      '[See](https://adiutor.dev/docs) ![a [b](https://adiutor.dev/b) c](https://adiutor.dev/plan.png)[.](https://adiutor.dev/docs)',
+    );
+  });
+
+  it.each([
+    [
+      'a list item',
+      '- **a ![b\n  c](https://adiutor.dev/b.png) d**',
+      '- **a ![b\n  c](https://adiutor.dev/b.png) d**',
+    ],
+    [
+      'a task nested in a list, with a line that starts like a list',
+      '- a\n  - [x] **[![x\n    *\n    see](https://adiutor.dev/p.png)](https://adiutor.dev/x) y**',
+      '- a\n  - [x] **[![x\n    *\n    see](https://adiutor.dev/p.png)](https://adiutor.dev/x) y**',
+    ],
+    [
+      'a quotation in a list, with a line that starts like a numbered list',
+      '- > *a ![b\n  > 2) c](https://adiutor.dev/b.png)*',
+      '-\n  > *a ![b\n  > 2\\) c](https://adiutor.dev/b.png)*',
+    ],
+    [
+      'a list nested deep, whose later lines go without its indentation',
+      `${nestedItems(7)}${'  '.repeat(7)}- ~~a ![b\nc](https://adiutor.dev/b.png)~~`,
+      `${nestedItems(7)}${'  '.repeat(7)}- ~~a ![b\nc](https://adiutor.dev/b.png)~~`,
+    ],
+  ])(
+    'writes an image over lines inside formatting or a link in %s in its place',
+    (_where, markdown, written) => {
+      const editor = editorWith(markdown);
+      const { container: page } = render(
+        createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+      );
+      const { container: saved } = render(
+        createElement(MarkdownText, { text: written, id: 'saved', fallback: null }),
+      );
+
+      expect(writeMarkdown(editor)).toBe(written);
+      expect(writeMarkdown(editorWith(written))).toBe(written);
+      expect(shownShape(saved)).toBe(shownShape(page));
+    },
+  );
+
+  it.each([
+    [
+      'its words',
+      'See \uE0000\uE000 and [the ![plan](https://adiutor.dev/plan.png)](https://adiutor.dev/docs)',
+    ],
+    [
+      'a link’s address',
+      '[a ![b](https://adiutor.dev/b.png) c](https://adiutor.dev/\uE0000\uE000)',
+    ],
+    [
+      'a mention’s name',
+      '[a ![b](https://adiutor.dev/b.png) c](https://adiutor.dev/x) [@A\uE0000\uE000](mention:Ren0000000000000000000)',
+    ],
+    [
+      'an image’s description',
+      '[a ![b \uE0000\uE000](https://adiutor.dev/b.png) c](https://adiutor.dev/x)',
+    ],
+  ])(
+    'keeps a text whose %s hold the editor’s own mark for a held image as it is',
+    (_what, markdown) => {
+      const editor = editorWith(markdown);
+
+      // Such a text holds no image in its place: the image is written beside the link, as before.
+      const written = writeMarkdown(editor);
+      const again = editorWith(written);
+      expect(written.match(/!\[/g)).toHaveLength(1);
+      expect(new Set(linkedAddresses(again))).toEqual(new Set(linkedAddresses(editor)));
+      expect(again.getText()).toBe(editor.getText());
+      expect(writeMarkdown(again)).toBe(written);
+    },
+  );
+
+  it('keeps an address between angle brackets in a link’s text a link of its own', () => {
+    const editor = editorWith('[see <https://adiutor.dev/a> now](https://adiutor.dev/docs)');
+    const saved = writeMarkdown(editor);
+
+    // The editor holds one link on a character: the words around it link where the server's do.
+    expect(shownLinks(editor.view.dom)).toEqual([
+      'see  → https://adiutor.dev/docs',
+      'https://adiutor.dev/a → https://adiutor.dev/a',
+      ' now → https://adiutor.dev/docs',
+    ]);
+    expect(saved).toBe(
+      '[see](https://adiutor.dev/docs) [https://adiutor.dev/a](https://adiutor.dev/a) [now](https://adiutor.dev/docs)',
+    );
+  });
+
+  it.each([
+    ['bold', 'bold', '**b**'],
+    ['italics', 'italic', '*b*'],
+    ['strikethrough', 'strike', '~~b~~'],
+    ['code', 'code', '`b`'],
+  ])('links an address typed right after %s, as the server links it', (_what, mark, written) => {
+    const editor = editorWith();
+
+    ['www.intranet', 'https://adiutor.dev/docs'].forEach((address) => {
+      insertAsTyped(editor, 'See ');
+      editor.commands.setMark(mark);
+      insertAsTyped(editor, 'b');
+      editor.commands.unsetMark(mark);
+      insertAsTyped(editor, `${address} now. `);
+    });
+
+    const saved = writeMarkdown(editor);
+    expect(linkedAddresses(editor)).toEqual(['http://www.intranet/', 'https://adiutor.dev/docs']);
+    expect(saved).toBe(
+      `See ${written}[www.intranet](http://www.intranet) now. See ${written}[https://adiutor.dev/docs](https://adiutor.dev/docs) now.`,
+    );
+    expect(
+      shownLinks(
+        render(createElement(MarkdownText, { text: saved, id: 'text', fallback: null })).container,
+      ),
+    ).toEqual(shownLinks(editor.view.dom));
+  });
+
+  it('links an address typed right after a link, and one typed in bold right after a word', () => {
+    const editor = editorWith('See [the docs](https://adiutor.dev/docs)');
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+
+    insertAsTyped(editor, 'www.intranet then b');
+    editor.commands.setMark('bold');
+    insertAsTyped(editor, 'www.adiutor.test');
+    editor.commands.unsetMark('bold');
+    insertAsTyped(editor, ' now. ');
+
+    const saved = writeMarkdown(editor);
+    expect(linkedAddresses(editor)).toEqual([
+      'https://adiutor.dev/docs',
+      'http://www.intranet/',
+      'http://www.adiutor.test/',
+    ]);
+    expect(
+      shownLinks(
+        render(createElement(MarkdownText, { text: saved, id: 'text', fallback: null })).container,
+      ),
+    ).toEqual(shownLinks(editor.view.dom));
+  });
+
+  it('reads a long text full of square brackets and images inside images quickly', () => {
+    /**
+     * Images nested inside each other's descriptions.
+     *
+     * @param depth - How many.
+     * @returns Their Markdown.
+     */
+    const nested = (depth: number) =>
+      `${'![x '.repeat(depth)}${'](https://adiutor.dev/i)'.repeat(depth)}`;
+    const text = [
+      '[a '.repeat(5000),
+      '[b](https://adiutor.dev/b) '.repeat(2000),
+      '](https://adiutor.dev/c)'.repeat(2000),
+      `${nested(36)} `.repeat(30),
+      nested(3000),
+    ].join('\n');
+    const started = performance.now();
+
+    editorWith(text);
+
+    // Two and a half seconds is far more than this takes; a reading that grew with the square of
+    // the text's length, or read each image's description again inside each image around it,
+    // would take many seconds.
+    expect(performance.now() - started).toBeLessThan(2500);
+  });
+
+  it('links no word read before an image at a text’s end as if it were typed', () => {
+    // The text of a link the server shows as text, ending in an address, then an image.
+    const editor = editorWith('[x www.adiutor.dev](javascript:x)![i](https://adiutor.dev/i.png)');
+
+    expect(editor.view.dom.querySelector('a')).toBeNull();
+    expect(editor.getText()).toBe('x www.adiutor.dev');
+  });
+
+  it.each([
+    [
+      'square brackets in a link’s text that a refused definition would make a link',
+      '[[r]](https://adiutor.dev).evil.dev\n\n[r]: (',
+      ['[r] → https://adiutor.dev/'],
+    ],
+    [
+      'a link’s text that a refused definition would make text',
+      '[the docs [r]](https://adiutor.dev)\n\n[r]: )',
+      ['the docs [r] → https://adiutor.dev/'],
+    ],
+    [
+      'a definition right under a refused one, which is text to the server',
+      '[r] and [[r]](https://adiutor.dev).evil.dev\n\n[r]: a)b\n[r]: https://adiutor.dev/b',
+      ['[r] → https://adiutor.dev/'],
+    ],
+    [
+      'the first definition the server takes, after one it refuses',
+      '[r] and [a][r]\n\n[r]: (\n\n[r]: https://adiutor.dev/b "t"',
+      ['r → https://adiutor.dev/b', 'a → https://adiutor.dev/b'],
+    ],
+  ])('links only by definitions the server takes: %s', (_what, markdown, links) => {
+    const editor = editorWith(markdown);
+    const written = writeMarkdown(editor);
+    const page = render(
+      createElement(MarkdownText, { text: markdown, id: 'text', fallback: null }),
+    );
+    const saved = render(
+      createElement(MarkdownText, { text: written, id: 'saved', fallback: null }),
+    );
+
+    // A link the server doesn't make would go elsewhere: `https://adiutor.dev).evil.dev`.
+    expect(shownLinks(editor.view.dom)).toEqual(links);
+    expect(shownLinks(saved.container)).toEqual(links);
+    // The server shows a refused definition and what's under it as text; the editor, as before,
+    // leaves them out.
+    expect(shownLinks(page.container).slice(0, links.length)).toEqual(links);
+  });
+
+  it('links no footnote to its note, also a note that is an address', () => {
+    const editor = editorWith('Checked[^1] and [see][^1].\n\n[^1]: https://adiutor.dev/a');
+
+    // Marked takes the note for a link defined below the text, as before; the footnote stays text.
+    expect(linkedAddresses(editor)).toEqual([]);
+    expect(writeMarkdown(editor)).toBe('Checked\\[^1\\] and \\[see\\]\\[^1\\].');
+  });
+
+  it('writes an address whose link was taken off as text, so the server links it no more', () => {
+    const editor = editorWith(
+      'See www.adiutor.dev and !www.adiutor.dev/a and http://intranet today',
+    );
+    editor.chain().selectAll().unsetLink().run();
+
+    const written = writeMarkdown(editor);
+    // Remark's pass would link the first two as they are; micromark the third.
+    expect(written).toBe(
+      'See [www.adiutor.dev]() and \\![www.adiutor.dev/a]() and http\\://intranet today',
+    );
+    expect(linkedAddresses(editorWith(written))).toEqual([]);
+    expect(shownText(editorWith(written).view.dom)).toBe(
+      'See www.adiutor.dev and !www.adiutor.dev/a and http://intranet today',
+    );
+    expect(writeMarkdown(editorWith(written))).toBe(written);
+  });
+
+  it('reads a line break at the end of a link’s text, and writes it the same each time', () => {
+    const editor = editorWith('[the docs\n](https://adiutor.dev/docs) today and [a\n]() b');
+
+    expect(editor.getHTML()).toContain('<br>');
+    expect(writeMarkdown(editorWith(writeMarkdown(editor)))).toBe(writeMarkdown(editor));
+    expect(writeMarkdown(editor)).toBe(
+      '[the docs](https://adiutor.dev/docs)  \n&#x20;today and a  \n&#x20;b',
+    );
+  });
+
+  it('pairs marks of emphasis by CommonMark’s rule of three, as the server does', () => {
+    const editor = editorWith('a*b** c\n\na**b* c\n\n*a**b*\n\n_a__b_');
+
+    // A run that may open and close pairs with no other whose length makes three together.
+    expect(editor.getHTML()).toBe(
+      '<p>a*b** c</p><p>a**b* c</p><p><em>a**b</em></p><p><em>a__b</em></p>',
+    );
+  });
+
+  it('keeps one mark of a kind on words in emphasis inside emphasis in a link’s text', () => {
+    const editor = editorWith('*[a *b* c](https://adiutor.dev/d) e*');
+    const texts = editor.getJSON().content?.[0]?.content ?? [];
+
+    // Two marks of italics on `b` kept it apart from the words around it.
+    expect(texts.map((text) => (text.marks ?? []).map((mark) => mark.type))).toEqual([
+      ['link', 'italic'],
+      ['italic'],
+    ]);
+  });
 
   it('writes no title, so a pasted one can’t add a link the editor never showed', () => {
     const editor = editorWith();
@@ -2447,6 +2801,7 @@ describe('lists and quotations across nesting', () => {
     const read = markdown.parse(text);
     writeMarkdown({
       markdown,
+      extensionManager: editor.extensionManager,
       /**
        * The document as it was just read, in place of the one the editor shows.
        *
@@ -3393,59 +3748,176 @@ describe('saving keeps what the editor shows', () => {
     [
       'code that starts with a no-break space',
       'paragraph',
-      [{ type: 'text', text: 'www.adiutor.dev' }, code('\u00a0x')],
-      'www.adiutor.dev\u00a0`x`',
+      [],
+      [code('\u00a0x')],
+      '[www.adiutor.dev](http://www.adiutor.dev)`\u00a0x`',
+      '[www.adiutor.dev]()`\u00a0x`',
     ],
     [
       'code of only a tab and words in an item',
       'bulletList',
-      [{ type: 'text', text: 'www.adiutor.dev' }, code('\t'), { type: 'text', text: 'x' }],
-      '- www.adiutor.dev\tx',
+      [],
+      [code('\t'), { type: 'text', text: 'x' }],
+      '- [www.adiutor.dev](http://www.adiutor.dev)`\t`x',
+      '- [www.adiutor.dev]()`\t`x',
     ],
     [
       'a tab after bold in an item',
       'bulletList',
-      [
-        { type: 'text', text: 'www.adiutor.dev', marks: [{ type: 'bold' }] },
-        { type: 'text', text: '\tx' },
-      ],
+      [{ type: 'bold' }],
+      [{ type: 'text', text: '\tx' }],
       '- **www.adiutor.dev**\tx',
+      '- **[www.adiutor.dev]()**&#x9;x',
     ],
-  ])('ends an address that isn’t a link before %s', (_what, type, content, written) => {
-    const words = { type: 'paragraph', content };
-    const editor = editorHolding([
-      type === 'paragraph' ? words : { type, content: [{ type: 'listItem', content: [words] }] },
-    ]);
+  ])(
+    'ends an address that isn’t linked yet before %s, and keeps one whose link was taken off as text',
+    (_what, type, marks, after, typed, keptAsText) => {
+      /**
+       * An editor holding the address and what's after it.
+       *
+       * @param own - The marks on the address.
+       * @returns The editor.
+       */
+      const holding = (own: NonNullable<JSONContent['marks']>) => {
+        const words = {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'www.adiutor.dev', marks: own }, ...after],
+        };
+        return editorHolding([
+          type === 'paragraph'
+            ? words
+            : { type, content: [{ type: 'listItem', content: [words] }] },
+        ]);
+      };
+      const taken = holding([
+        ...marks,
+        { type: 'link', attrs: { href: 'http://www.adiutor.dev' } },
+      ]);
+      taken.chain().selectAll().unsetLink().run();
 
-    expect(writeMarkdown(editor)).toBe(written);
-    expect(linkedAddresses(editorWith(written))).toEqual(['http://www.adiutor.dev/']);
-  });
+      expect(writeMarkdown(holding(marks))).toBe(typed);
+      expect(linkedAddresses(editorWith(typed))).toEqual(['http://www.adiutor.dev/']);
+      expect(writeMarkdown(taken)).toBe(keptAsText);
+      expect(serverShows(keptAsText)).toBe(shownShape(taken.view.dom));
+      expect(roundTrip(keptAsText)).toBe(keptAsText);
+      expect(linkedAddresses(editorWith(keptAsText))).toEqual([]);
+    },
+  );
 
-  it('ends an address that isn’t a link before a no-break space at the end of a table’s cell', () => {
+  it('ends an address before a no-break space at a cell’s end, as text once its link is taken off', () => {
     /**
      * A table's cell.
      *
      * @param type - The kind of cell.
-     * @param text - Its words.
+     * @param words - Its words.
      * @returns The cell.
      */
-    const cell = (type: string, text: string) => ({
+    const cell = (type: string, words: JSONContent[]) => ({
       type,
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      content: [{ type: 'paragraph', content: words }],
     });
-    const editor = editorHolding([
+    /**
+     * An editor holding a table with the address in a cell.
+     *
+     * @param words - The cell's words.
+     * @returns The editor.
+     */
+    const holding = (words: JSONContent[]) =>
+      editorHolding([
+        {
+          type: 'table',
+          content: [
+            { type: 'tableRow', content: [cell('tableHeader', [{ type: 'text', text: 'a' }])] },
+            { type: 'tableRow', content: [cell('tableCell', words)] },
+          ],
+        },
+      ]);
+    const typed = writeMarkdown(holding([{ type: 'text', text: 'www.adiutor.dev\u00a0' }]));
+    const taken = holding([
       {
-        type: 'table',
-        content: [
-          { type: 'tableRow', content: [cell('tableHeader', 'a')] },
-          { type: 'tableRow', content: [cell('tableCell', 'www.adiutor.dev\u00a0')] },
-        ],
+        type: 'text',
+        text: 'www.adiutor.dev',
+        marks: [{ type: 'link', attrs: { href: 'http://www.adiutor.dev' } }],
       },
+      { type: 'text', text: '\u00a0' },
     ]);
-    const written = writeMarkdown(editor);
+    taken.chain().selectAll().unsetLink().run();
+    const keptAsText = writeMarkdown(taken);
 
-    expect(written).toContain('| www.adiutor.dev\u00a0 |');
-    expect(linkedAddresses(editorWith(written))).toEqual(['http://www.adiutor.dev/']);
+    expect(typed).toContain('| www.adiutor.dev\u00a0 |');
+    expect(linkedAddresses(editorWith(typed))).toEqual(['http://www.adiutor.dev/']);
+    expect(keptAsText).toContain('| www\\.adiutor.dev&#xa0; |');
+    expect(serverShows(keptAsText)).toBe(shownShape(taken.view.dom));
+    expect(roundTrip(keptAsText)).toBe(keptAsText);
+    expect(linkedAddresses(editorWith(keptAsText))).toEqual([]);
+  });
+
+  it('writes a heading without the spaces around its words, also those in a link’s text', () => {
+    const written = '## [~~b~~](https://adiutor.dev/y)';
+
+    // Tiptap moves the space out of the strikethrough, to the end of the link's text.
+    expect(roundTrip('## [~~b&#x20;~~&nbsp;](https://adiutor.dev/y)&#x20;')).toBe(written);
+    expect(roundTrip(written)).toBe(written);
+  });
+
+  it.each([
+    ['at its end', '## x&#x20;www.adiutor.dev&nbsp;', '## x [www.adiutor.dev]()'],
+    ['at its start', '## &nbsp;www.a_b.c', '## www\\.a\\_b.c'],
+  ])(
+    'keeps an address beside a no-break space as text in a heading, which loses one %s',
+    (_where, markdown, written) => {
+      expect(writeMarkdown(editorWith(markdown))).toBe(written);
+      expect(linkedAddresses(editorWith(written))).toEqual([]);
+      expect(serverShows(written)).toBe(serverShows(markdown));
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['at its end', '**x&#x20;www.adiutor.dev&nbsp;** y', '**x [www.adiutor.dev]()**\u00a0 y'],
+    ['at its start', 'x&#x20;**&nbsp;www.a_b.c** y', 'x \u00a0**www\\.a\\_b.c** y'],
+    [
+      'where bold goes on and italics end',
+      '**a&#x20;*x&#x20;www.adiutor.dev&nbsp;* c** y',
+      '**a *x [www.adiutor.dev]()*\u00a0 c** y',
+    ],
+  ])(
+    'keeps an address beside a no-break space as text in formatting, which loses one %s',
+    (_where, markdown, written) => {
+      expect(writeMarkdown(editorWith(markdown))).toBe(written);
+      expect(linkedAddresses(editorWith(written))).toEqual([]);
+      expect(serverShows(written)).toBe(serverShows(markdown));
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it.each([
+    ['bold', '**![a\\|b](https://adiutor.dev/x.png)**'],
+    ['a link', '[![a\\|b](https://adiutor.dev/x.png) c](https://adiutor.dev/y)'],
+  ])(
+    'writes a | in an image in %s in a table’s cell escaped, so the cell goes on',
+    (_what, cell) => {
+      const table = `| a |\n| - |\n| ${cell} |`;
+      const written = writeMarkdown(editorWith(table));
+
+      expect(written).toContain(`| ${cell} |`);
+      expect(serverShows(written)).toBe(serverShows(table));
+      expect(roundTrip(written)).toBe(written);
+    },
+  );
+
+  it('keeps a link with a long run of spaces inside the bold around it', () => {
+    const text = `**[a${' '.repeat(120)}b](https://adiutor.dev) c**`;
+
+    expect(writeMarkdown(editorWith(text))).toBe(text);
+  });
+
+  it('shows no spaces that a later line of a long image description starts with', () => {
+    const words = 'word '.repeat(220).trim();
+    const editor = editorWith(`![${words}\n   b](https://adiutor.dev/x.png)`);
+
+    expect(editor.view.dom.textContent).toContain('word\nb');
+    expect(writeMarkdown(editor)).toBe(`![${words}\nb](https://adiutor.dev/x.png)`);
   });
 
   it.each([
@@ -3588,6 +4060,46 @@ describe('character references', () => {
 
     expect(editor.view.dom.querySelector('[data-mention]')).toHaveTextContent('@Renée');
   });
+
+  it('reads formatting nested deeper than the server shows it as text, however deep', () => {
+    const editor = editorWith(`${'*a '.repeat(2000)}${'a* '.repeat(2000)}`);
+
+    // A level of the reader for each would overflow the stack.
+    expect(editor.view.dom.textContent.startsWith('a a')).toBe(true);
+    expect(editor.view.dom.textContent.match(/\*/g)).toHaveLength(3800);
+  });
+
+  it('reads long texts full of marks, angle brackets and addresses quickly', () => {
+    const text = [
+      '<'.repeat(300_000),
+      '<a:a'.repeat(25_000),
+      'a@'.repeat(40_000),
+      'a*** '.repeat(10_000),
+      'a_b_c '.repeat(10_000),
+      'a~~~ '.repeat(10_000),
+      '*a '.repeat(2500),
+      'a* '.repeat(2500),
+      'a*** [b http://intranet '.repeat(5000),
+    ].join('\n\n');
+    const started = performance.now();
+
+    editorWith(text);
+
+    // Five seconds is far more than this takes; a reading that looked again at the text before
+    // each place (whether a `[` is open, the character before) would take more than ten.
+    expect(performance.now() - started).toBeLessThan(5000);
+  }, 60_000);
+
+  it('saves long texts full of address starts shown as text quickly', () => {
+    const editor = editorWith(['[www.'.repeat(40_000), 'www.a['.repeat(33_000)].join('\n\n'));
+    const started = performance.now();
+
+    const written = writeMarkdown(editor);
+
+    // An address read again from each start inside it would take about ten seconds.
+    expect(performance.now() - started).toBeLessThan(5000);
+    expect(written.startsWith('\\[www\\.\\[www\\.')).toBe(true);
+  }, 60_000);
 
   it('reads a long text full of ampersands quickly', () => {
     const text = 'A &amp; B &adiutor; & C &#x40; '.repeat(4000);

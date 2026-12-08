@@ -12,6 +12,11 @@ import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-s
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
 import LINK_ADDRESS_CASES from '../../../../tests/ui/link-addresses';
+import LINK_READING_CASES, {
+  RENDERED_ADDRESS_CASES,
+  shownLinks,
+  shownText,
+} from '../../../../tests/ui/link-reading';
 import LINKED_CASES from '../../../../tests/ui/linked-markdown';
 import LIST_CASES, { NOT_LIST_CASES } from '../../../../tests/ui/lists';
 import NESTED_LIST_CASES from '../../../../tests/ui/nested-lists';
@@ -301,6 +306,36 @@ describe('MarkdownText: links', () => {
 
         expect(new URL(link?.getAttribute('href') ?? '').href).toBe(href);
       });
+    },
+  );
+
+  it.each(LINK_READING_CASES)(
+    'shows %s as the editor reads it, also as the editor writes it',
+    (_what, markdown, written, text, _links, links) => {
+      [markdown, written].forEach((source) => {
+        const container = show(source);
+
+        expect(shownText(container)).toBe(text);
+        expect(shownLinks(container)).toEqual(links);
+      });
+    },
+  );
+
+  it('shows an address the editor keeps as text as text, as the editor writes it', () => {
+    const container = show(
+      'See [www.adiutor.dev]() and \\![www.adiutor.dev/a]() and http\\://intranet today',
+    );
+
+    expect(shownText(container)).toBe(
+      'See www.adiutor.dev and !www.adiutor.dev/a and http://intranet today',
+    );
+    expect(shownLinks(container)).toEqual([]);
+  });
+
+  it.each(RENDERED_ADDRESS_CASES)(
+    'links an address with %s where the editor’s link goes',
+    (_what, markdown, href) => {
+      expect(show(markdown).querySelector('a')).toHaveAttribute('href', href);
     },
   );
 
