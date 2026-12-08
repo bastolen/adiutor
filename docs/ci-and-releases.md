@@ -21,7 +21,7 @@ app's.
 | Static checks                 | the schema checks below, `pnpm audit --prod`, lint, format check, type-check and `pnpm sites:check-reference` (below)                                                                                        | none       |
 | Unit tests                    | `pnpm test`                                                                                                                                                                                                  | none       |
 | Integration tests             | `pnpm test:integration`, then the migrations applied to a fresh database                                                                                                                                     | PostgreSQL |
-| End-to-end tests (1/2), (2/2) | a production build, then half the specs each (`pnpm test:e2e --shard=1/2`), with a report per shard                                                                                                          | PostgreSQL |
+| End-to-end tests (three jobs) | a production build, then the accessibility specs or half of the others (below), with a report per job                                                                                                        | PostgreSQL |
 | Sites                         | in `sites/`: `pnpm audit --prod`, lint, format check, type-check, both builds with their CSP checks, and `pnpm check` (axe and the CSP on every page, light and dark; [sites/README.md](../sites/README.md)) | none       |
 | CI passed                     | passes only when every other job passed; fails when any failed, was cancelled or was skipped                                                                                                                 | none       |
 
@@ -37,16 +37,22 @@ the PR title check stays on GitHub. When a job in `ci.yml` changes, change the s
 so jobs and shards can change without touching the rules. Each job has its own time limit (15 to 30
 minutes; Release Please's is 5), so a hung step can't hold a runner for GitHub's default of 6 hours.
 
-The end-to-end specs run in two shards, split by spec file, so a file whose tests build on each other
-(like `e2e/security.spec.ts`) stays together. Each shard has its own PostgreSQL service, which the
-Playwright global setup migrates and seeds, and makes its own production build. That build starts
-warm from Next's build cache (`.next/cache`), following
-[Next's CI guide](https://nextjs.org/docs/app/guides/ci-build-caching): keyed on the lockfile and
-the app's own files (`src/`, `public/`, `next.config.ts`, `tsconfig.json`). Both shards restore it,
-and the first saves a new entry when the source changed. Pull requests start from `main`'s cache and
-only write their own. Each shard then downloads only Playwright's Chromium, without `--with-deps`:
-the runner image ships Google Chrome, so the libraries Chromium needs are already installed, and
-installing them again with `apt-get` would fail whenever Ubuntu's package servers can't be reached.
+The end-to-end specs run in three jobs, split by spec file, so a file whose tests build on each other
+(like `e2e/security.spec.ts`) stays together. Playwright's own split (`--shard`) goes by number of
+tests, whatever they take, and the accessibility specs (`*a11y.spec.ts`) hold more than half of them,
+each far quicker than the others. So those get a job of their own, and Playwright halves the rest
+(`--grep-invert=a11y.spec.ts --shard=1/2`): a new spec lands in one of the jobs by itself. When one
+job takes much longer than the others again, change the split in the job's `matrix`.
+
+Each job has its own PostgreSQL service, which the Playwright global setup migrates and seeds, and
+makes its own production build. That build starts warm from Next's build cache (`.next/cache`),
+following [Next's CI guide](https://nextjs.org/docs/app/guides/ci-build-caching): keyed on the
+lockfile and the app's own files (`src/`, `public/`, `next.config.ts`, `tsconfig.json`). Every job
+restores it, and the accessibility one saves a new entry when the source changed. Pull requests start
+from `main`'s cache and only write their own. Each job then downloads only Playwright's Chromium,
+without `--with-deps`: the runner image ships Google Chrome, so the libraries Chromium needs are
+already installed, and installing them again with `apt-get` would fail whenever Ubuntu's package
+servers can't be reached.
 
 **PR titles** (`.github/workflows/pr-title.yml`): a squash merge lands on `main` with the pull
 request's title, and Release Please reads it, but the commit-msg hook never sees it. So every pull
