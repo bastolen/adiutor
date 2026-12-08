@@ -253,7 +253,7 @@
     },
     "settings": {
       "title": "Ajustes",
-      "description": "Cómo os ven los usuarios, quién forma parte del personal, cómo se numeran y clasifican las solicitudes, y adónde van los correos, los archivos adjuntos y los webhooks.",
+      "description": "Cómo os ven los usuarios, quién forma parte del personal, cómo se numeran y clasifican las solicitudes, qué prometen vuestros SLA, y adónde van los correos, los archivos adjuntos y los webhooks.",
       "sections": "Secciones de los ajustes",
       "tabs": {
         "general": "General",
