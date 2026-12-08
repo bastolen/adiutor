@@ -185,6 +185,14 @@ describe('withTabsAsSpaces', () => {
   it('hands on a line without tabs as it is', () => {
     expect(withTabsAsSpaces('> - x').written(2, 4)).toBe('- x');
   });
+
+  it('counts a tab left in an item’s or a quotation’s content as four columns, wherever it stands', () => {
+    const line = withTabsAsSpaces('> \tx', 0, true);
+
+    expect(line.spaced).toBe('>     x');
+    expect(line.written(2, 6)).toBe('    x');
+    expect(line.written(2, 2)).toBe('\tx');
+  });
 });
 
 describe('wordsAtTheEnd with lazy lines', () => {

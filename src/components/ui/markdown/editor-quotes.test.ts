@@ -34,7 +34,14 @@ describe('quotationLines', () => {
   });
 
   it('reads a tab at the start of fenced code as it is', () => {
-    expect(quotationOf('> ```', '> \tx', '> ```').text).toBe('```\n\tx\n```\n');
+    expect(quotationOf('> ```', '> \tx', '> ```').text).toBe('```\n\tx\n```');
+  });
+
+  it('ends code at a fence after a tab of two columns, and not after a tab left in what it’s in', () => {
+    const lines = '> ```\n> \t```\n> x';
+
+    expect(quotationLines(lines)?.text).toBe('```\n  ```\nx');
+    expect(quotationLines(lines, false, true)?.text).toBe('```\n\t```\nx');
   });
 
   it('takes a line without > that goes on in its words, and its own lines after it', () => {
@@ -42,14 +49,6 @@ describe('quotationLines', () => {
       raw: '> Call\nback\n> 2. Close',
       text: 'Call\0back\n2. Close',
     });
-  });
-
-  it('reads a fence on its last line with a line end after it, which marked wants to end words', () => {
-    expect(quotationOf('> Call', '    back', '> ```')).toEqual({
-      raw: '> Call\n    back\n> ```',
-      text: 'Call\0\x01\x01\x01\x01back\n```\n',
-    });
-    expect(quotationOf('> Call', '> ~~~sh').text).toBe('Call\n~~~sh\n');
   });
 
   it('joins a lazy line to the line above, where it starts no block', () => {

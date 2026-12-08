@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { editorExtensions } from './editor-extensions';
 import asMarkdownGrid, {
-  startsTable,
+  tableStartIn,
   withCellEdgeSpacesAsReferences,
   writtenTable,
 } from './editor-tables';
@@ -273,18 +273,19 @@ describe('writtenTable', () => {
   });
 });
 
-describe('startsTable', () => {
+describe('tableStartIn', () => {
   it.each([
-    ['a header and a delimiter row of one cell', 'a\n| - |'],
-    ['a header and a delimiter row of two', 'a | b\n|-|-|'],
-    ['a delimiter row without pipes at its ends', 'a | b\n:- | -:'],
-    ['a table under the paragraph’s first line', 'x\na\n| :- |'],
-    ['an escaped pipe in the header, which is no cell’s end', 'a \\| b\n| - |'],
-    ['an escaped backslash before a pipe, which ends a cell', 'a \\\\| b\n| - | - |'],
-    ['an escaped backslash before the header’s last pipe', '| a \\\\|\n| - |'],
-    ['a delimiter row with a colon and no pipe', 'a\n:-'],
-  ])('finds %s', (_what, lines) => {
-    expect(startsTable(lines)).toBe(true);
+    ['a header and a delimiter row of one cell', 'a\n| - |', 0],
+    ['a header and a delimiter row of two', 'a | b\n|-|-|', 0],
+    ['a delimiter row without pipes at its ends', 'a | b\n:- | -:', 0],
+    ['a table under the paragraph’s first line', 'x\na\n| :- |', 2],
+    ['a table under a delimiter row that matches no header', 'a | b\n| - |\nc\n| - |\nd', 12],
+    ['an escaped pipe in the header, which is no cell’s end', 'a \\| b\n| - |', 0],
+    ['an escaped backslash before a pipe, which ends a cell', 'a \\\\| b\n| - | - |', 0],
+    ['an escaped backslash before the header’s last pipe', '| a \\\\|\n| - |', 0],
+    ['a delimiter row with a colon and no pipe', 'a\n:-', 0],
+  ])('finds %s', (_what, lines, at) => {
+    expect(tableStartIn(lines)).toBe(at);
   });
 
   it.each([
@@ -296,7 +297,7 @@ describe('startsTable', () => {
     ['a delimiter row indented as code', 'a\n    | - |'],
     ['a header indented as code', 'x\n    a\n| - |'],
   ])('finds none for %s', (_what, lines) => {
-    expect(startsTable(lines)).toBe(false);
+    expect(tableStartIn(lines)).toBe(-1);
   });
 });
 

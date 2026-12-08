@@ -778,7 +778,11 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   uses marked's rule looking there only where a run starts (`TEXT_WITH_LINE_BREAKS`). Tiptap's reader
   of a table looked for one by splitting all the text left into lines at every block, and its reader
   of tasks did the same, so 3,000 paragraphs took 0.6 seconds to read and 20,000 took half a minute:
-  the table's start is found from the next two lines (`tableStart`), and tasks are told from the
+  a table is read only where the next two lines start one for the server (`startsWithTable`), and
+  never looked for inside a line of words (Tiptap's did, and cut `| a | b⏎| - ` after its first
+  character): the reader of a paragraph ends the words where one starts among their lines
+  (`tableStartIn`), which marked's rule also did at a row of dashes with other cells than the line
+  above it, looking through all the rows below it each time. Tasks are told from the
   lists marked reads (`taskOf`, below). marked looks for a heading's underline from every line of an
   item's words, so thousands of them under nested items took five seconds: where one look finds
   none, the lines it looked at are skipped by the next (`noSetextHeading`). The lines of a list and of
@@ -795,7 +799,7 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   and ended them at a line indented as code and at a numbered list from another number than 1, which
   can't break into a paragraph, but went on past a rule of `*` or `_` and took a line of only a
   no-break space for a blank one. The editor's rule follows CommonMark; a table that starts among
-  the lines is checked apart (`startsTable` in `editor-tables.ts`, which splits a row as GFM does:
+  the lines is checked apart (`tableStartIn` in `editor-tables.ts`, which splits a row as GFM does:
   `\\|` is a backslash and a cell's end). A lazy line of an item or a quote is never an underline
   (below, "Lazy lines"), so `1. a⏎#tag⏎=` keeps its `=`. A heading is written with
   `#`, and a paragraph's line of only `-` or `=` with a backslash (above), so neither changes on
@@ -865,9 +869,7 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     `> - a  ⏎b⏎> c` one item). Two kinds of lazy line stay on a line of their own, with a backslash
     before what would start a block there (`asLazyWords`): one after what may be a link's definition
     (`[x]: …`, `definitionsIn`), which would take it for its address, and one above a row of dashes
-    of the block's own, which makes it a table's header (`> a⏎| x |⏎> | - |`). A fence on a
-    quotation's last line starts code right under its words too (marked's rule wants a line end
-    after it).
+    of the block's own, which makes it a table's header (`> a⏎| x |⏎> | - |`).
   - **Whether something ends in words** is read from its lines, each once (`wordsAtTheEnd`),
     following the quotations and list items open in it, so a line indented as far as an item is the
     item's (`> - a⏎>⏎>     b⏎c` keeps `c` in `b`). Two lines start a table there only as they do on
@@ -878,8 +880,12 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     is a character, as in CommonMark: marked took a line of one for an empty line, and trimmed it
     off a list's end and read it as a paragraph of its own, so it's hidden from marked
     (`withCharacterSpacesHidden`). A tab counts up to its next stop of four columns where it tells
-    what blocks a line is in, and is kept in words, in code and in a table's cells, in items and
-    quotations alike (`withTabsAsSpaces`, and `counted` in `wordsAtTheEnd`): marked made every tab
+    what blocks a line is in, and before the fence that ends a block of code, and is kept in words,
+    in code and in a table's cells, in items and quotations alike (`withTabsAsSpaces`, and `counted`
+    in `wordsAtTheEnd`). A tab left in an item's or a quotation's content, whose stops moved with the
+    marks and indentation taken off, counts as four columns in what's inside it, so it never makes a
+    line of code the end of its block. A line of only tabs is a blank line, which ends a paragraph
+    and a table (marked's rules knew only spaces). marked made every tab
     of an item spaces (four of each on its later lines), so a tab in words or code was saved as
     spaces, and one after a nested item's marker could make code of its words.
   - **An item's blocks.** An item that starts with a heading or a list (`- # a`, an underlined
@@ -912,20 +918,34 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     the other, as the one tight list they were read from, with its marker.
 
 - **A block of code is read and written as the server reads it** (`editor-code-fences.ts`, through
-  the editor's block of code in `editor-code-block.tsx`). Every block marked reads is kept, also one
-  whose fence is indented by up to three spaces (Tiptap's own reading dropped it, and saving deleted
-  it). For a fence indented by N spaces, the code is read again from the block as written, with up
-  to N columns of indentation taken off each line as CommonMark does (`codeAsRead`): marked did it
-  only for backtick fences and only for lines indented as far as the fence, so a line indented less,
-  a tab or a no-break space came out otherwise. A block is written with a fence one mark longer than
-  the longest run of its marks that starts a line of its code, and at least three (`codeFence`), so
-  code holding its own fence (a Markdown example) stays one block, and with tildes when its language
-  holds a backtick, which a backtick fence can't hold (`writtenCodeBlock`). Shared cases are in
-  `tests/ui/code-blocks.ts`. Left, as before: the whole info string is the language (`js {1-3}`
-  isn't highlighted, a reference in it isn't read), and marked ends a few fences otherwise than
-  micromark (one followed by more fence marks, one with a tab after it, one right under a text's last
-  words that ends the text), so the editor shows them, and saves them, as it reads them; indented code
-  with a tab keeps it.
+  the editor's block of code in `editor-code-block.tsx` and the reader's `fences` and `code` in
+  `setUpReader`). Shared cases are in `tests/ui/code-blocks.ts`:
+  - **Its fences** (`fencedCodeAt`). A fence may be indented by up to three columns (Tiptap's own
+    reading dropped such a block, and saving deleted it), and the code loses up to as many columns of
+    indentation as its fence has. A block ends only at a fence of the same mark, as long or longer,
+    with nothing but spaces and tabs after it: marked also ended it at one followed by other marks of
+    a fence (` ```~ `), and not at one followed by a tab. A fence on the last line of a paragraph or
+    a table starts an empty block (`FENCE_ON_LAST_LINE`), where marked read more words or another row.
+  - **Indented code** loses four columns of indentation, a tab counted up to its stop
+    (`indentedCodeAt`): marked took off the spaces before a tab and kept the tab.
+  - **Its language** is the info string's first word with its references and escapes read, as the
+    server takes it (`codeLanguageOf`): `js {1-3}` is highlighted as `js`, and `c&plus;&plus;` is C++.
+    The info string is kept as written in the block's `info` attribute, which isn't shown, and
+    written back while it still names the block's language (`writtenInfo`), so nothing after the
+    language is lost. A language picked in the toolbar is written with what followed the old one, and
+    "No language" drops it. It isn't read from the HTML of a pasted block, but ProseMirror takes the
+    attributes of the blocks around a copied part from that HTML as they are, so an info string that
+    holds a line break, or that saving would change (it makes other separators of lines line breaks
+    and takes out characters that hide text), is never written: nothing in it can end the fence. The
+    fence's length is told from the code as saving leaves it too (`asSaved`).
+  - **It's written** with a fence one mark longer than the longest run of its marks that starts a
+    line of its code, and at least three (`codeFence`), so code holding its own fence (a Markdown
+    example) stays one block; with tildes when its info string holds a backtick, which a backtick
+    fence can't; and with a space before an info string that starts with the fence's own mark
+    (`writtenCodeBlock`).
+  - **Left:** the empty lines and spaces at the end of a block that isn't closed, in a list's last
+    item, are dropped, and a line indented as code right under a link's definition is read as code,
+    where the server shows words.
 - **Saving keeps what the editor shows,** also where Markdown has no way of its own to write it
   (`editor-extensions.ts`, `editor-line-starts.ts`, `editor-lists.ts`):
   - **A heading that ends in a `#`** after a space or a tab (`Step #`), or is only `#`, is written

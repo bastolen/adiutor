@@ -122,6 +122,12 @@ import {
   withMarksHidden,
 } from './editor-bracket-links';
 import editorCodeBlock from './editor-code-block';
+import {
+  fencedCodeAt,
+  FENCE_BEFORE_LINE_BREAK,
+  FENCE_BEFORE_LINE_END,
+  indentedCodeAt,
+} from './editor-code-fences';
 import { type Formatting, formattingIn } from './editor-emphasis';
 import { LAZY_JOIN, putLazyLinesApart } from './editor-lazy-lines';
 import {
@@ -168,7 +174,8 @@ import { quotationLines } from './editor-quotes';
 import { asNumericReferences, referenceAt, withReferencesRead } from './editor-references';
 import withSpaceRunsApart from './editor-space-runs';
 import asMarkdownGrid, {
-  startsTable,
+  startsTableWith,
+  tableStartIn,
   withCellEdgeSpacesAsReferences,
   withPipesEscaped,
   writtenTable,
@@ -1174,46 +1181,24 @@ const EditorListKeymap = ListKeymap.extend({
   },
 });
 
-/** A line of a table's delimiter row, as Tiptap's reader of a table finds one. */
-const TABLE_DELIMITER_LINE = /^[ \t|:]*-[ \t|:-]*$/;
-
-/** Such a line that starts a list item (`- | -`), which it's read as first. */
-const DELIMITER_LINE_STARTS_AN_ITEM = /^ {0,3}-[ \t]/;
+/** A table's row of dashes that starts a list item (`- | -`), which it's read as first. */
+const DELIMITER_ROW_IS_AN_ITEM = /^ {0,3}-[ \t]/;
 
 /**
- * Where a text's first line ends when its second is a table's delimiter
- * row, as Tiptap's reader of a table finds one, from those two lines only.
+ * Whether a text starts with a table, as the server reads one
+ * ({@link startsTableWith}), told from its first two lines alone.
  *
  * @param src - The text.
- * @returns Where its first line ends, or -1 when the second is no delimiter row.
+ * @returns Whether it does.
  */
-function delimiterRowSecond(src: string): number {
+function startsWithTable(src: string): boolean {
   const firstEnd = src.indexOf('\n');
-  if (firstEnd < 0) {
-    return -1;
+  if (firstEnd === -1) {
+    return false;
   }
   const secondEnd = src.indexOf('\n', firstEnd + 1);
-  const delimiter = src.slice(firstEnd + 1, secondEnd < 0 ? src.length : secondEnd);
-  return TABLE_DELIMITER_LINE.test(delimiter) &&
-    delimiter.includes('|') &&
-    !DELIMITER_LINE_STARTS_AN_ITEM.test(delimiter)
-    ? firstEnd
-    : -1;
-}
-
-/**
- * Where a table may start in a run of text, as Tiptap's reader of a table
- * finds one (here, when the first line has a pipe and the second is a
- * delimiter row, {@link delimiterRowSecond}), from those two lines only:
- * Tiptap's split all the text left into lines at every block, so a text of
- * many blocks took seconds.
- *
- * @param src - The text.
- * @returns Here, or nowhere.
- */
-function tableStart(src: string): number {
-  const firstEnd = delimiterRowSecond(src);
-  return firstEnd >= 0 && src.slice(0, firstEnd).includes('|') ? 0 : -1;
+  const second = src.slice(firstEnd + 1, secondEnd === -1 ? src.length : secondEnd);
+  return !DELIMITER_ROW_IS_AN_ITEM.test(second) && startsTableWith(src.slice(0, firstEnd), second);
 }
 
 /** Tiptap's own reader of a table in Markdown. */
@@ -1222,20 +1207,28 @@ const tiptapTableTokenizer = Table.config.markdownTokenizer;
 /** A table. The arrow keys move between its cells; Tab leaves the editor. */
 const EditorTable = Table.extend({
   /**
-   * Tiptap's reader of a table, finding where one starts in time with its
-   * lines ({@link tableStart}), and reading one only where its second line
-   * is a delimiter row ({@link delimiterRowSecond}), which Tiptap's needs
-   * too: it looked for a blank line in all the text left first, at every
-   * block, so a list item's many lines (read one by one) took seconds.
+   * Tiptap's reader of a table, reading one only where the server does
+   * ({@link startsWithTable}): it looked for a blank line in all the text left
+   * first, at every block, so a list item's many lines (read one by one) took
+   * seconds.
    */
   markdownTokenizer:
     tiptapTableTokenizer === undefined
       ? undefined
       : {
           ...tiptapTableTokenizer,
-          start: tableStart,
           /**
-           * Reads a table as Tiptap does, where its delimiter row is.
+           * Where a table starts inside a paragraph's words: never, as it
+           * starts at a line's start, where the reader of a paragraph
+           * ends the words. Tiptap's looked from the words' second
+           * character, so a line of cells that don't match the delimiter row
+           * under it (`| a | b⏎| -`) was cut after its first one.
+           *
+           * @returns Nowhere.
+           */
+          start: () => -1,
+          /**
+           * Reads a table as Tiptap does, where one starts.
            *
            * @param src - The text left to read.
            * @param tokens - The blocks read before it.
@@ -1243,9 +1236,7 @@ const EditorTable = Table.extend({
            * @returns The table, or nothing where none starts.
            */
           tokenize: (src, tokens, helper) =>
-            delimiterRowSecond(src) < 0
-              ? undefined
-              : tiptapTableTokenizer.tokenize(src, tokens, helper),
+            startsWithTable(src) ? tiptapTableTokenizer.tokenize(src, tokens, helper) : undefined,
         },
   /**
    * The table's shortcuts.
@@ -2511,7 +2502,7 @@ const SETEXT_FIRST_LINE_BLOCK =
  * thematic break. marked's own rule also ended them at a `#` with no space
  * after it, a line shaped like a table's delimiter row, an indented line and
  * any list, and went on past a rule of `*` or `_`; a table that does start
- * is checked apart ({@link startsTable}).
+ * is checked apart ({@link tableStartIn}).
  */
 const PARAGRAPH_INTERRUPTION =
   /[ \t]*\n| {0,3}(?:[*+-]|1[.)])[ \t]+[^ \t\n]| {0,3}(?:`{3,}(?=[^`\n]*(?:\n|$))|~{3,})| {0,3}>| {0,3}#{1,6}(?=[ \t\n]|$)| {0,3}<[^\n>]+>\n| {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n|$)/
@@ -2593,9 +2584,8 @@ const noSetextHeading = new WeakMap<object, { from: number; to: number }>();
 let openedInterrupting = false;
 
 /**
- * Whether a block marked read takes in an empty line after it: a definition
- * takes in every one, and a paragraph one with a tab in it, as only one of
- * spaces ends a paragraph to marked. It looks at the last line alone, as it's
+ * Whether a block the reader read takes in an empty line after it, as a
+ * definition takes in every one. It looks at the last line alone, as it's
  * asked again at every line of an item's words.
  *
  * @param raw - The block as written.
@@ -2615,8 +2605,8 @@ const LISTS = new Set(['list', 'taskList']);
  * it's words (marked's `paragraph`, or `text` in a list item, either of which
  * takes in a single line end after them) or a definition with no empty line
  * after it ({@link endsInEmptyLine}), or code indented by four spaces (which
- * stays open across empty lines, and which marked's own reader of code takes
- * them into). Such code
+ * stays open across empty lines, which the block takes in, `indentedCodeAt`).
+ * Such code
  * whose only line ended a list or a quotation (a list is still open after
  * empty lines, a quotation isn't) leaves nothing open: micromark takes that
  * line as one the list or quotation may have gone on in (a lazy line), where
@@ -2669,6 +2659,43 @@ function mayNotInterrupt(src: string): boolean {
 
 /** A link defined below the text, up to its label's end: the label as written. */
 const DEFINITION_LABEL = /^ {0,3}\[((?:\\[\s\S]|[^[\]\\])+)\]/;
+
+/** What the content the reader is reading belongs to. */
+interface ReaderContainer {
+  /** Whether it's a list item's or a quotation's, whose tabs that count are spaces (`withTabsAsSpaces`). */
+  inside: boolean;
+  /**
+   * Whether another list item follows it: it's an item's, or that of a
+   * quotation or a list the item ends with. A block of code that isn't closed
+   * there holds an empty line at its end ({@link fencedCodeAt}).
+   */
+  itemFollows: boolean;
+}
+
+/** A text of its own. */
+const NO_CONTAINER: ReaderContainer = { inside: false, itemFollows: false };
+
+/** What the content the reader is reading belongs to, changed only by {@link readInContainer}. */
+let container = NO_CONTAINER;
+
+/**
+ * Reads the content of a list item or a quotation, and puts back what the
+ * reader was reading also when that fails (a text nested too deep does):
+ * every editor shares the reader.
+ *
+ * @param itemFollows - Whether another list item follows the content.
+ * @param read - Reads the content.
+ * @returns What was read.
+ */
+function readInContainer<Read>(itemFollows: boolean, read: () => Read): Read {
+  const around = container;
+  container = { inside: true, itemFollows };
+  try {
+    return read();
+  } finally {
+    container = around;
+  }
+}
 
 /** Whether the Markdown reader was given the editor's rules (once is enough: all editors share it). */
 let readerIsSetUp = false;
@@ -2723,29 +2750,51 @@ function changedRule(rule: RegExp, changes: readonly (readonly [string, string])
   return ours;
 }
 
+/** The change to marked's rules that lets a fence break in on the text's last line too. */
+const FENCE_ON_LAST_LINE = [FENCE_BEFORE_LINE_BREAK, FENCE_BEFORE_LINE_END] as const;
+
+/** The change to marked's rule for a paragraph that ends it at a blank line of tabs too, not only of spaces. */
+const PARAGRAPH_ENDS_AT_TABS = ['| +\\n)', '|[ \\t]+\\n)'] as const;
+
+/** The same change to its rule for a table. */
+const TABLE_ENDS_AT_TABS = ['(?! *\\n|', '(?![ \\t]*\\n|'] as const;
+
 /**
  * marked's rule for a paragraph, with an empty list item no end to its words
- * ({@link ITEM_WITH_WORDS_ENDING_WORDS}), nor a table whose delimiter row
- * starts an item ({@link DELIMITER_ROW_STARTS_NO_ITEM}).
+ * ({@link ITEM_WITH_WORDS_ENDING_WORDS}), but a fence on its last line
+ * ({@link FENCE_ON_LAST_LINE}) and a line of only tabs
+ * ({@link PARAGRAPH_ENDS_AT_TABS}) one. Where a table ends its words is found
+ * apart ({@link tableStartIn}): marked's rule ended them at any line over a
+ * row of dashes, also one with other cells, and looked through all the rows
+ * after it at each.
  *
  * @param rule - marked's rule.
+ * @param table - marked's rule for a table, which the one for a paragraph holds.
  * @returns The reader's.
  */
-const paragraphRule = (rule: RegExp) =>
+const paragraphRule = (rule: RegExp, table: RegExp) =>
   changedRule(rule, [
+    [`|${table.source.replace(/^\^/, '')}`, ''],
     [ITEM_ENDING_WORDS, ITEM_WITH_WORDS_ENDING_WORDS],
-    [DELIMITER_ROW_STARTS, DELIMITER_ROW_STARTS_NO_ITEM],
+    FENCE_ON_LAST_LINE,
+    PARAGRAPH_ENDS_AT_TABS,
   ]);
 
 /**
  * marked's rule for a table, whose delimiter row starts no list item
- * ({@link DELIMITER_ROW_STARTS_NO_ITEM}).
+ * ({@link DELIMITER_ROW_STARTS_NO_ITEM}), and which ends at a fence, also one
+ * on the text's last line ({@link FENCE_ON_LAST_LINE}), and at a line of only
+ * tabs ({@link TABLE_ENDS_AT_TABS}).
  *
  * @param rule - marked's rule.
  * @returns The reader's.
  */
 const tableRule = (rule: RegExp) =>
-  changedRule(rule, [[DELIMITER_ROW_STARTS, DELIMITER_ROW_STARTS_NO_ITEM]]);
+  changedRule(rule, [
+    [DELIMITER_ROW_STARTS, DELIMITER_ROW_STARTS_NO_ITEM],
+    FENCE_ON_LAST_LINE,
+    TABLE_ENDS_AT_TABS,
+  ]);
 
 /** The start of an address written out: `www.`, `http://` or `https://`, in capitals or not. */
 const WRITTEN_ADDRESS_START = /^(?:www\.|https?:\/\/)/i;
@@ -3592,7 +3641,7 @@ function giveReaderRules(tokenizer: MarkedTokenizer): void {
       block: {
         ...rules.block,
         list: LIST_START,
-        paragraph: paragraphRule(rules.block.paragraph),
+        paragraph: paragraphRule(rules.block.paragraph, rules.block.table),
         table: tableRule(rules.block.table),
       },
       other: {
@@ -3648,13 +3697,17 @@ function linesOfList(tokenizer: MarkedTokenizer, src: string): MarkedList | unde
  *
  * @param lexer - The Markdown reader's lexer.
  * @param list - The list, its items' blocks not read yet, changed in place.
+ * @param endsContent - Whether nothing comes after the list in what it's in.
  */
-function readItems(lexer: MarkedLexer, list: MarkedList): void {
+function readItems(lexer: MarkedLexer, list: MarkedList, endsContent: boolean): void {
   const { state } = lexer;
   const { top } = state;
-  list.items.forEach((item) => {
+  const followed = endsContent && container.itemFollows;
+  list.items.forEach((item, index) => {
     state.top = false;
-    lexer.blockTokens(item.text, item.tokens);
+    readInContainer(index < list.items.length - 1 || followed, () =>
+      lexer.blockTokens(item.text, item.tokens),
+    );
   });
   state.top = top;
 }
@@ -3687,7 +3740,8 @@ function readList(lexer: MarkedLexer, src: string): ReaderBlock | undefined {
   const tokenizer = defined(lexer.options.tokenizer, "the reader's tokenizer");
   giveReaderRules(tokenizer);
   const { interrupting } = place;
-  const { end, lazyLines, lazyApart } = listTakesUpTo(src, interrupting);
+  const { inside } = container;
+  const { end, lazyLines, lazyApart } = listTakesUpTo(src, interrupting, inside);
   const joined = withLazyLinesJoined(src, end, lazyLines);
   const list = linesOfList(tokenizer, withCharacterSpacesHidden(joined));
   if (list === undefined) {
@@ -3701,11 +3755,11 @@ function readList(lexer: MarkedLexer, src: string): ReaderBlock | undefined {
           end,
           lazyLines.filter((at) => !lazyApart.has(at)),
         );
-  withItemsAsWritten(list, text, lazyApart.size > 0, interrupting);
+  withItemsAsWritten(list, text, lazyApart.size > 0, interrupting, inside);
   Object.assign(list, { raw: src.slice(0, list.raw.length) });
   const queuedAt = lexer.inlineQueue.length;
   openedInterrupting = interrupting;
-  readItems(lexer, list);
+  readItems(lexer, list, list.raw.length === src.length);
   openedInterrupting = false;
   if (text.includes(LAZY_JOIN)) {
     putLazyLinesApart(
@@ -3768,6 +3822,32 @@ function setUpReader(editor: Editor) {
        * @returns Nothing, so it's read as text.
        */
       url: () => undefined,
+      /**
+       * Indented code, read as the server reads it ({@link indentedCodeAt}).
+       *
+       * @param src - The text left to read.
+       * @returns The code, or nothing where none starts.
+       */
+      code(src) {
+        const found = indentedCodeAt(src);
+        return found === null
+          ? undefined
+          : { type: 'code', raw: found.raw, codeBlockStyle: 'indented', text: found.code };
+      },
+      /**
+       * A block of code with fences, read as the server reads it
+       * ({@link fencedCodeAt}), its info string handed over as written for
+       * the editor's block of code to read.
+       *
+       * @param src - The text left to read.
+       * @returns The block, or nothing where none starts.
+       */
+      fences(src) {
+        const found = fencedCodeAt(src, container.itemFollows);
+        return found === null
+          ? undefined
+          : { type: 'code', raw: found.raw, lang: found.info, text: found.code };
+      },
       /**
        * A link defined below the text, read by marked's own rule and kept by
        * its label as the server compares it ({@link definitionKey}): marked
@@ -3914,7 +3994,8 @@ function setUpReader(editor: Editor) {
        * A paragraph, read as marked reads one, without the spaces and tabs
        * it starts with ({@link wordsAsRead}), unless it goes on with the one
        * above, which marked joins it to. An empty list item doesn't end it
-       * ({@link giveReaderRules}).
+       * ({@link giveReaderRules}), and a table among its lines does
+       * ({@link tableStartIn}).
        *
        * @param src - The text left to read.
        * @returns The paragraph, or nothing where none starts.
@@ -3925,8 +4006,10 @@ function setUpReader(editor: Editor) {
         if (found === null) {
           return undefined;
         }
-        const [raw, lines = ''] = found;
-        const text = wordsAsRead(lines, goesOnWith('paragraph', src));
+        const [all, lines = ''] = found;
+        const table = tableStartIn(lines);
+        const raw = table > 0 ? lines.slice(0, table - 1) : all;
+        const text = wordsAsRead(table > 0 ? raw : lines, goesOnWith('paragraph', src));
         return { type: 'paragraph', raw, text, tokens: this.lexer.inline(text) };
       },
       /**
@@ -3952,7 +4035,7 @@ function setUpReader(editor: Editor) {
        * read `#tag⏎---` as words and a rule, `a⏎***⏎b⏎---` as one heading,
        * and an underline under a line shaped like a table's delimiter row
        * (`a | b⏎| - |⏎===`) as no heading, where the server shows one. Lines
-       * where a table starts aren't a heading's ({@link startsTable}). Its
+       * where a table starts aren't a heading's ({@link tableStartIn}). Its
        * words are trimmed as marked trims them. marked looks at every line
        * of a list item's words, so where a look finds none, the lines it
        * looked at are skipped by the next ({@link noSetextHeading}).
@@ -3975,7 +4058,7 @@ function setUpReader(editor: Editor) {
           return undefined;
         }
         const [raw, lines = '', underline = ''] = found;
-        if (startsTable(lines)) {
+        if (tableStartIn(lines) !== -1) {
           return undefined;
         }
         const text = lines.trim();
@@ -3995,8 +4078,8 @@ function setUpReader(editor: Editor) {
        */
       list: () => undefined,
       /**
-       * A table, read by marked's own rule (but not where its row of dashes
-       * starts a list item, {@link tableRule}), with the spaces Markdown
+       * A table, read by marked's own rule where the server starts one
+       * ({@link startsWithTable}, {@link tableRule}), with the spaces Markdown
        * counts as characters at its cells' edges read as references
        * ({@link withCellEdgeSpacesAsReferences}): marked trims a cell as
        * JavaScript trims, a no-break space too, where the server keeps it.
@@ -4007,6 +4090,9 @@ function setUpReader(editor: Editor) {
        */
       table(src) {
         giveReaderRules(this);
+        if (!startsWithTable(src)) {
+          return undefined;
+        }
         markedTable ??= new sharedMarked.Tokenizer().table;
         const found = this.rules.block.table.exec(src);
         if (found === null || !CHARACTER_SPACE.test(found[0])) {
@@ -4046,7 +4132,7 @@ function setUpReader(editor: Editor) {
       blockquote(src) {
         const { lexer } = this;
         const { interrupting } = place;
-        const quotation = quotationLines(src, interrupting);
+        const quotation = quotationLines(src, interrupting, container.inside);
         if (quotation === undefined) {
           return undefined;
         }
@@ -4054,7 +4140,10 @@ function setUpReader(editor: Editor) {
         lexer.state.top = true;
         openedInterrupting = interrupting;
         const queuedAt = lexer.inlineQueue.length;
-        const tokens = lexer.blockTokens(quotation.text, []);
+        const tokens = readInContainer(
+          container.itemFollows && quotation.raw.length === src.length,
+          () => lexer.blockTokens(quotation.text, []),
+        );
         openedInterrupting = false;
         lexer.state.top = top;
         if (quotation.text.includes(LAZY_JOIN)) {

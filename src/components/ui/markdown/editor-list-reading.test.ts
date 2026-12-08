@@ -297,6 +297,11 @@ describe('itemTextAsWritten', () => {
     expect(itemTextAsWritten(raw)).toBe(text);
   });
 
+  it('ends code at a fence after a tab of two columns, and not after a tab left in what it’s in', () => {
+    expect(itemTextAsWritten('- ```\n  \t```\n  x')).toBe('```\n  ```\nx');
+    expect(itemTextAsWritten('- ```\n  \t```\n  x', false, true)).toBe('```\n\t```\nx');
+  });
+
   it('keeps a tab after a marker that starts no list where the item breaks into words', () => {
     expect(itemTextAsWritten('- 2.\ta')).toBe('2.    a');
     expect(itemTextAsWritten('- 2.\ta', true)).toBe('2.\ta');
@@ -337,7 +342,7 @@ describe('withItemsAsWritten', () => {
       ],
     };
 
-    withItemsAsWritten(list, text, false, false);
+    withItemsAsWritten(list, text, false, false, false);
 
     expect(list.items.map(({ raw }) => raw)).toEqual(['- a\u00a0\n', '- b c\n', '- d\te']);
     expect(list.items.map((read) => read.text)).toEqual(['a\u00a0', 'as marked has it', 'd\te']);
@@ -352,7 +357,7 @@ describe('withItemsAsWritten', () => {
       items: [item(text, '[x]: /a\n===', [])],
     };
 
-    withItemsAsWritten(list, text, true, false);
+    withItemsAsWritten(list, text, true, false, false);
 
     expect(list.items[0]?.text).toBe('[x]: /a\n\\===');
   });
@@ -366,7 +371,7 @@ describe('withItemsAsWritten', () => {
       items: [item('- 2.\ta\n', '2.  a', []), item('- 2.\tb', '2.  b', [])],
     };
 
-    withItemsAsWritten(list, text, false, true);
+    withItemsAsWritten(list, text, false, true, false);
 
     expect(list.items.map((read) => read.text)).toEqual(['2.\ta', '2.    b']);
   });

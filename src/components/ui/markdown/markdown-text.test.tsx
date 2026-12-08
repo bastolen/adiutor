@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import BLANK_LINE_CASES from '../../../../tests/ui/blank-lines';
-import CODE_BLOCK_CASES from '../../../../tests/ui/code-blocks';
+import CODE_BLOCK_CASES, { INFO_STRING_CASES } from '../../../../tests/ui/code-blocks';
 import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
@@ -405,8 +405,22 @@ describe('MarkdownText: links', () => {
         const container = show(text);
 
         expect(container.querySelectorAll('pre')).toHaveLength(1);
-        // A block of code's element ends with the line's end, as HTML writes it.
-        expect(container.querySelector('pre code')?.textContent).toBe(`${code}\n`);
+        // A block of code's element ends with the line's end, as HTML writes it, unless it's empty.
+        expect(container.querySelector('pre code')?.textContent).toBe(code ? `${code}\n` : '');
+      });
+    },
+  );
+
+  it.each(INFO_STRING_CASES)(
+    'shows a block whose info string has %s in its language, also as the editor writes it',
+    (_what, markdown, written, language) => {
+      [markdown, written].forEach((text) => {
+        const container = show(text);
+        const classes = [...(container.querySelector('pre code')?.classList ?? [])];
+
+        expect(classes.filter((name) => name.startsWith('language-'))).toEqual(
+          language === null ? [] : [`language-${language}`],
+        );
       });
     },
   );

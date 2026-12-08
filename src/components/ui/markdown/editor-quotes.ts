@@ -28,21 +28,13 @@ export interface QuotationLines {
   raw: string;
   /**
    * Its lines without their `>` ({@link withTabsAsSpaces}), its lazy lines
-   * joined to the lines above them ({@link joinedLazyLine}), with a line end
-   * after a fence on the last one ({@link ENDS_IN_A_FENCE}).
+   * joined to the lines above them ({@link joinedLazyLine}).
    */
   text: string;
 }
 
 /** What a line of the quotation itself starts with, its tabs as spaces: `>` and a space. */
 const QUOTE_MARK = /^ {0,3}> ?/;
-
-/**
- * A fence, as a quotation's last line: marked's rule for a paragraph ends
- * words at one only where a line end follows it, so it read a fence right
- * under a quotation's words as more of them at the quotation's end.
- */
-const ENDS_IN_A_FENCE = /^ {0,3}(?:`{3}|~{3})/;
 
 /**
  * The lines of a quotation that starts a text, as the server reads them:
@@ -59,9 +51,14 @@ const ENDS_IN_A_FENCE = /^ {0,3}(?:`{3}|~{3})/;
  *
  * @param src - The text left to read.
  * @param breaksIn - Whether the quotation breaks into words or something else open above it.
+ * @param inside - Whether the text is a list item's or another quotation's content.
  * @returns The quotation's lines, or nothing where the text doesn't start with one.
  */
-export function quotationLines(src: string, breaksIn = false): QuotationLines | undefined {
+export function quotationLines(
+  src: string,
+  breaksIn = false,
+  inside = false,
+): QuotationLines | undefined {
   const text: string[] = [];
   const content = wordsAtTheEnd(breaksIn);
   const definitions = definitionsIn();
@@ -72,7 +69,7 @@ export function quotationLines(src: string, breaksIn = false): QuotationLines | 
     const lineEnd = src.indexOf('\n', at);
     const next = lineEnd === -1 ? src.length : lineEnd;
     const line = src.slice(at, next);
-    const { spaced, written } = withTabsAsSpaces(line);
+    const { spaced, written } = withTabsAsSpaces(line, 0, inside);
     const mark = QUOTE_MARK.exec(spaced);
     if (mark !== null) {
       const from = mark[0].length;
@@ -98,9 +95,5 @@ export function quotationLines(src: string, breaksIn = false): QuotationLines | 
     end = next;
     at = next + 1;
   }
-  let read = text.join('\n');
-  if (ENDS_IN_A_FENCE.test(text.at(-1) ?? '')) {
-    read += '\n';
-  }
-  return end === -1 ? undefined : { raw: src.slice(0, end), text: read };
+  return end === -1 ? undefined : { raw: src.slice(0, end), text: text.join('\n') };
 }
