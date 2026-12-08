@@ -1,7 +1,6 @@
-# Production branch: moves the `production` branch to every published release, so Vercel deploys
-# the release as production (vercel.json and "Vercel" in docs/ci-and-releases.md). `main` is Vercel's
-# preview branch; only releases reach `production`. The one-line install reads install.sh from this
-# branch too (decision 0062), so it gives the latest release's script.
+# Production branch: moves the `production` branch to every published release, so it always points at
+# the latest one ("The production branch" in docs/ci-and-releases.md). The one-line install reads
+# install.sh from this branch (decision 0062), so it gives the latest release's script.
 #
 # Release Please publishes releases with its app's token, and only events made with the built-in
 # GITHUB_TOKEN can't start other workflows, so its releases start this one. Running it by hand
@@ -9,14 +8,14 @@
 # first time or after a failed run.
 #
 # The branch only moves forward (a fast-forward): an older release can't replace a newer one here.
-# To roll back, use Vercel's Instant Rollback.
+# To undo a release, publish a new one that fixes it.
 #
 # The move is made as Release Please's app (adiutor-releases), with a token from the same app
 # release-please.yml uses (the variable RELEASE_APP_CLIENT_ID and the secret
 # RELEASE_APP_PRIVATE_KEY). Besides repository admins, it's the only account the production ruleset
 # (.github/rulesets/production.json, "Protecting production" in docs/ci-and-releases.md) lets
 # update the branch. A push made with an app's token can start workflows, but none runs on pushes
-# to `production`; Vercel builds it. The job doesn't use the built-in token at all.
+# to `production`. The job doesn't use the built-in token at all.
 #
 # Actions are pinned to exact commits (version in a comment); Dependabot keeps them up to date.
 name: Production branch
@@ -42,7 +41,7 @@ concurrency:
 jobs:
   move:
     name: Move production to the release
-    # Only this repository deploys from its production branch.
+    # A fork moves its own production branch, if it has one.
     if: ${{ github.repository == 'bastolen/adiutor' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
