@@ -208,6 +208,8 @@
     },
     "setByEnvironment": "Chosen in the server's environment ({variable}), so it can't be changed here.",
     "signOutFailed": "Signing out failed. Please try again.",
-    "poweredBy": "Powered by Adiutor"
+    "poweredBy": "Powered by Adiutor",
+    "poweredByBuild": "Powered by Adiutor {build}",
+    "adiutorBuild": "Adiutor {build}"
   }
 }

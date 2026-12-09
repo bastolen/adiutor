@@ -208,6 +208,8 @@
     },
     "setByEnvironment": "Gekozen in de omgeving van de server ({variable}), dus je kunt het hier niet wijzigen.",
     "signOutFailed": "Uitloggen is mislukt. Probeer het opnieuw.",
-    "poweredBy": "Mogelijk gemaakt door Adiutor"
+    "poweredBy": "Mogelijk gemaakt door Adiutor",
+    "poweredByBuild": "Mogelijk gemaakt door Adiutor {build}",
+    "adiutorBuild": "Adiutor {build}"
   }
 }

@@ -53,10 +53,12 @@ const DEVELOPMENT_ONLY: readonly string[] = [
 
 /**
  * Variables the page lists although the schema doesn't read them: `next start`
- * and the Docker image's health check read `PORT` (`Dockerfile`), and Vercel's
- * build migrates through `DATABASE_URL_UNPOOLED` when it's set (`vercel.json`).
+ * and the Docker image's health check read `PORT` (`Dockerfile`), Vercel's
+ * build migrates through `DATABASE_URL_UNPOOLED` when it's set (`vercel.json`),
+ * and a build that isn't a release compiles in `ADIUTOR_COMMIT`
+ * (`next.config.ts`), which the running app never reads.
  */
-const OUTSIDE_SCHEMA: readonly string[] = ['PORT', 'DATABASE_URL_UNPOOLED'];
+const OUTSIDE_SCHEMA: readonly string[] = ['PORT', 'DATABASE_URL_UNPOOLED', 'ADIUTOR_COMMIT'];
 
 /** Where the format of the checked pages is described, for the messages. */
 const FORMAT_HELP = 'sites/docs/README.md, "Writing a page"';

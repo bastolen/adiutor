@@ -39,6 +39,9 @@ const KEEPS_ADIUTOR: Readonly<Record<string, string>> = {
   'auth.setup.staffNamePlaceholder': 'the name the staff get unless setup names them',
   'auth.setup.staffNameHint': 'what the name replaces, Adiutor, before the staff have a name',
   'common.poweredBy': 'the credit to the software, once the staff have a name of their own',
+  'common.poweredByBuild':
+    'the credit to the software with its version or commit, for staff Admins',
+  'common.adiutorBuild': 'the software’s version or commit, for staff Admins',
   'emails.layout.poweredBy': 'the credit to the software, once the staff have a name of their own',
 };
 

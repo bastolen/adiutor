@@ -4,8 +4,10 @@
  * @see https://nextjs.org/docs/app/api-reference/config/next-config-js
  */
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { COMMIT_PATTERN } from './src/lib/build-info';
 import { IMAGE_FILE_POLICY } from './src/lib/request/csp';
 
 /**
@@ -153,4 +155,44 @@ const nextConfig: NextConfig = {
  */
 const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
 
-export default withNextIntl(nextConfig);
+/**
+ * The commit a development build is made from (decision 0067): the build
+ * variable `ADIUTOR_COMMIT` (the Docker image's build argument, or set for
+ * `pnpm build`). Given one, the app is named by that commit; without one
+ * it's a release, named by its version. Never read from `.git`, so neither
+ * the build nor the image needs it.
+ *
+ * @returns The hash in lower case, or `''` for a release.
+ * @throws {Error} When the value isn't a commit hash, so a mistake in a build
+ *   command stops the build instead of showing a wrong commit.
+ */
+function buildCommit(): string {
+  // An empty build argument (the Dockerfile's default) counts as none.
+  const given = (process.env.ADIUTOR_COMMIT ?? '').trim();
+  if (given === '') {
+    return '';
+  }
+  if (!COMMIT_PATTERN.test(given)) {
+    // Without the value, in case something else was pasted in, into a public build log.
+    throw new Error('ADIUTOR_COMMIT must be a commit hash (7 to 40 hexadecimal characters).');
+  }
+  return given.toLowerCase();
+}
+
+/**
+ * The configuration for each phase. Building and the dev server compile a
+ * development build's commit into the server's code (`compiler.defineServer`, never a browser
+ * bundle; read through `src/server/build-info.ts`). Starting a build reads
+ * nothing of it, so a variable set at run time can neither stop the app nor
+ * change what it shows.
+ *
+ * @param phase - What Next.js is loading the configuration for.
+ * @returns The configuration.
+ */
+export default function config(phase: string): NextConfig {
+  const compiles = phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER;
+  return withNextIntl({
+    ...nextConfig,
+    compiler: { defineServer: { ADIUTOR_BUILD_COMMIT: compiles ? buildCommit() : '' } },
+  });
+}

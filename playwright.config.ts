@@ -88,6 +88,10 @@ export default defineConfig({
       EMAIL_OUTBOX_DIR: OUTBOX_DIR,
       // Allows the email outbox in this production build.
       E2E_TESTS: '1',
+      // A commit for the build to compile in (only `pnpm build` reads it), so a local run is a
+      // development build, which shows staff Admins its commit. CI builds in a step of its own,
+      // without one, as a release, which shows the version.
+      ADIUTOR_COMMIT: '0123456789abcdef0123456789abcdef01234567',
       // Settings choose the mail server and its sender (the mail server card is tested), even if .env names
       // them; the outbox takes every email anyway.
       SMTP_URL: '',

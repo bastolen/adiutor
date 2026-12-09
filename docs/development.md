@@ -201,7 +201,7 @@ Things that can look like a problem but aren't:
 | Command                      | What it does                                                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`                   | Start the dev server                                                                                                                        |
-| `pnpm build`                 | Build for production                                                                                                                        |
+| `pnpm build`                 | Build for production (`ADIUTOR_COMMIT=<hash> pnpm build` for a build that isn't a release: staff Admins see the commit, not the version)    |
 | `pnpm start`                 | Serve the production build                                                                                                                  |
 | `pnpm lint`                  | Check JS/TS with ESLint and CSS with Stylelint                                                                                              |
 | `pnpm lint:fix`              | Fix and format JS/TS and CSS where possible                                                                                                 |
