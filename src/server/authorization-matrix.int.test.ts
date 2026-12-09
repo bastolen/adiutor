@@ -1864,10 +1864,11 @@ const EXPECTED: Record<string, string> = {
   // Logging time and how it's rounded are staff settings, like the request types.
   'view time settings': 'FFFFFFA',
   'set time settings': 'FFFFFFA',
-  // Every staff role reads a company's prepaid hours (decision 0068); its Admins only from PR 4.
-  'view company hours (own)': 'FFFAAAA',
+  // Every staff role reads a company's prepaid hours (decision 0068), and its own Admins once it
+  // has a bundle, as company A does (decision 0069).
+  'view company hours (own)': 'FFAAAAA',
   'view company hours (other)': 'NNNAAAA',
-  'list company time (own)': 'FFFAAAA',
+  'list company time (own)': 'FFAAAAA',
   'list company time (other)': 'NNNAAAA',
   // Staff Admins, Managers and Finance keep the bundles, also of a company nobody's in.
   'add bundle (own)': 'FFFFAAA',

@@ -1,11 +1,14 @@
 /**
- * @file What the staff read of a company's prepaid hours (decision 0068):
- * whether its Hours tab shows, its balance, its bundles with what's used and
- * left of each and how each changed, and all the time logged on its
- * requests. The balance is worked out from the bundles and the counted time
- * (`hoursBalance` in `src/lib/hours`), never stored. Only while logging time
- * is on, and only for readers with `hours:view`; nothing here imports the
- * requests' services.
+ * @file What the staff and the company's Admins read of a company's prepaid
+ * hours (decisions 0068 and 0069): whether its Hours tab shows, its balance,
+ * its bundles with what's used and left of each and how each changed, and
+ * the time logged on its requests. The balance is worked out from the
+ * bundles and the counted time (`hoursBalance` in `src/lib/hours`), never
+ * stored. Only while logging time is on, and only for readers with
+ * `hours:view`. The staff (readers with `requests:view-internal`) read it
+ * all; the company's Admins read it once the company has a bundle, without
+ * removed bundles, notes or changes, and only the time the company sees
+ * (`seenByCompany`). Nothing here imports the requests' services.
  */
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -34,6 +37,7 @@ import { orderTerms, paginate } from '../pagination';
 import getRequestPrefix from '../people/request-prefix';
 import { readSettings } from '../settings';
 import type { BundleValues } from './bundles';
+import { seenByCompany } from './company-time';
 import { readHoursSettings } from './settings';
 
 /** A version of a bundle, as its "Changed" mark lists them. */
@@ -48,22 +52,30 @@ export interface BundleVersionView extends BundleValues {
   at: Date;
 }
 
-/** A bundle on the Hours tab. */
+/**
+ * A bundle on the Hours tab; its note and version only for the staff (`null`
+ * for the company's Admins).
+ */
 export interface BundleView extends BundleValues {
   /** Its ID. */
   id: string;
-  /** Its version, which a change or removal sends back. */
-  version: number;
+  /**
+   * Its version, which a change or removal sends back; `null` for the
+   * company's Admins, who never learn how often a bundle changed.
+   */
+  version: number | null;
   /** When it was removed, or `null`. */
   removedAt: Date | null;
   /** What's used and left of it today; `null` for a removed bundle, which counts for nothing. */
   use: BundleUse | null;
-  /** How it was added and each change since, newest first, once it has changed. */
+  /** How it was added and each change since, newest first, once it has changed; for the staff. */
   versions?: BundleVersionView[];
 }
 
-/** A company's prepaid hours, as the staff read them on its Hours tab. */
+/** A company's prepaid hours, as its Hours tab shows them to the staff or its Admins. */
 export interface CompanyHoursView {
+  /** Who reads them: the staff, or the company's Admins. */
+  audience: 'staff' | 'company';
   /** Today in Adiutor's default time zone, which the days follow. */
   today: string;
   /** What prepaid hours are low below, in minutes. */
@@ -72,7 +84,7 @@ export interface CompanyHoursView {
   balance: HoursBalance;
   /** How the balance stands against the low limit. */
   level: HoursLevel;
-  /** Every bundle, the removed ones too, the latest first day first. */
+  /** Every bundle, the latest first day first: for the staff the removed ones too. */
   bundles: BundleView[];
   /** Whether the reader adds, changes and removes bundles (`hours:manage`). */
   mayManage: boolean;
@@ -91,7 +103,7 @@ export interface CompanyBalanceView {
   level: HoursLevel;
 }
 
-/** One entry of time on the Hours tab's list. */
+/** One entry of time on the Hours tab's list, as its reader sees it. */
 export interface CompanyTimeRow {
   /** The entry's ID. */
   id: string;
@@ -103,12 +115,20 @@ export interface CompanyTimeRow {
   requestTitle: string;
   /** Who worked it, or `null` once their account is gone. */
   worker: string | null;
-  /** The time as typed, in minutes. */
+  /**
+   * The time it shows as, in minutes: what it counts as, rounded up; for the company's Admins, time
+   * that doesn't count shows as typed.
+   */
   minutes: number;
-  /** The time it counts as, in minutes. */
-  roundedMinutes: number;
+  /** The time as typed, in minutes, for the staff; `null` for the company's Admins. */
+  typedMinutes: number | null;
   /** Whether it counts. */
   counts: boolean;
+  /**
+   * Whether it's shown to the company although it doesn't count, for the
+   * staff; always `false` for the company's Admins, who see "Not counted".
+   */
+  shown: boolean;
   /** What was done. */
   description: string;
 }
@@ -178,8 +198,25 @@ async function readBundleTerms(
 }
 
 /**
+ * Whether a company has a bundle that isn't removed.
+ *
+ * @param db - The database.
+ * @param companyId - The company's ID.
+ * @returns Whether it has one.
+ */
+async function hasBundle(db: DatabaseOrTransaction, companyId: string): Promise<boolean> {
+  return (
+    (await db.$count(
+      hoursBundle,
+      and(eq(hoursBundle.companyId, companyId), isNull(hoursBundle.removedAt)),
+    )) > 0
+  );
+}
+
+/**
  * Whether the company's Hours tab shows to a reader: while logging time is
- * on, for readers with `hours:view` in it (the staff).
+ * on, for readers with `hours:view` in it; to the staff always, to the
+ * company's Admins once it has a bundle that isn't removed.
  *
  * @param ctx - Service context.
  * @param access - The reader's access to the company.
@@ -187,24 +224,25 @@ async function readBundleTerms(
  */
 export async function showsCompanyHours(
   ctx: ServiceContext,
-  access: Pick<CompanyAccess, 'permissions'>,
+  access: Pick<CompanyAccess, 'company' | 'permissions'>,
 ): Promise<boolean> {
-  if (!access.permissions.has('hours:view')) {
+  if (!access.permissions.has('hours:view') || !(await readHoursSettings(ctx.db)).enabled) {
     return false;
   }
-  return (await readHoursSettings(ctx.db)).enabled;
+  return access.permissions.has('requests:view-internal') || hasBundle(ctx.db, access.company.id);
 }
 
 /**
  * Checks that a reader may read the company's prepaid hours, while logging
- * time is on.
+ * time is on: the staff always, the company's Admins once it has a bundle
+ * that isn't removed.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
  * @param company - The company's ID or URL name.
- * @returns Their access and the settings.
- * @throws {ServiceError} `not_found` (a company they can't see, or logging time is off),
- *   `forbidden`.
+ * @returns Their access, the settings, and whether they read it as the staff.
+ * @throws {ServiceError} `not_found` (a company they can't see, logging time is off, or someone
+ *   at the company and it has no bundle), `forbidden`.
  */
 async function hoursToRead(ctx: ServiceContext, actor: Actor, company: string) {
   const access = await getCompanyAccess(ctx.db, actor, company);
@@ -213,14 +251,19 @@ async function hoursToRead(ctx: ServiceContext, actor: Actor, company: string) {
   if (!settings.enabled) {
     throw notFoundError();
   }
-  return { access, settings };
+  const staff = access.permissions.has('requests:view-internal');
+  if (!staff && !(await hasBundle(ctx.db, access.company.id))) {
+    throw notFoundError();
+  }
+  return { access, settings, staff };
 }
 
 /**
  * Reads a company's prepaid hours for its Hours tab: the balance, every
  * bundle with what's used and left of it and how it changed, and, for those
  * who change bundles, the counted time per day the bundle dialog works the
- * balance out from.
+ * balance out from. The company's Admins get the bundles that aren't removed, without their notes
+ * and changes.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `hours:view` in the company.
@@ -234,9 +277,11 @@ export async function getCompanyHours(
   actor: Actor,
   ref: { company: string },
 ): Promise<CompanyHoursView> {
-  const { access, settings } = await hoursToRead(ctx, actor, ref.company);
+  const { access, settings, staff } = await hoursToRead(ctx, actor, ref.company);
   const companyId = access.company.id;
   const changer = alias(user, 'changer');
+  const mayManage = access.permissions.has('hours:manage');
+  const ofCompany = eq(hoursBundle.companyId, companyId);
   const [today, usage, bundles, versions] = await Promise.all([
     readToday(ctx.db),
     readUsage(ctx.db, companyId),
@@ -252,33 +297,37 @@ export async function getCompanyHours(
         removedAt: hoursBundle.removedAt,
       })
       .from(hoursBundle)
-      .where(eq(hoursBundle.companyId, companyId))
+      // The company's Admins see only the bundles that count.
+      .where(staff ? ofCompany : and(ofCompany, isNull(hoursBundle.removedAt)))
       .orderBy(desc(hoursBundle.startsOn), desc(hoursBundle.id)),
-    ctx.db
-      .select({
-        bundleId: hoursBundleVersion.bundleId,
-        version: hoursBundleVersion.version,
-        change: hoursBundleVersion.change,
-        minutes: hoursBundleVersion.minutes,
-        startsOn: hoursBundleVersion.startsOn,
-        endsOn: hoursBundleVersion.endsOn,
-        reference: hoursBundleVersion.reference,
-        note: hoursBundleVersion.note,
-        by: changer.name,
-        at: hoursBundleVersion.createdAt,
-      })
-      .from(hoursBundleVersion)
-      .innerJoin(hoursBundle, eq(hoursBundle.id, hoursBundleVersion.bundleId))
-      .leftJoin(changer, eq(changer.id, hoursBundleVersion.userId))
-      .where(and(eq(hoursBundle.companyId, companyId), gt(hoursBundle.version, 1)))
-      .orderBy(asc(hoursBundleVersion.bundleId), desc(hoursBundleVersion.version)),
+    // How bundles were changed is for the staff, like the notes in it.
+    staff
+      ? ctx.db
+          .select({
+            bundleId: hoursBundleVersion.bundleId,
+            version: hoursBundleVersion.version,
+            change: hoursBundleVersion.change,
+            minutes: hoursBundleVersion.minutes,
+            startsOn: hoursBundleVersion.startsOn,
+            endsOn: hoursBundleVersion.endsOn,
+            reference: hoursBundleVersion.reference,
+            note: hoursBundleVersion.note,
+            by: changer.name,
+            at: hoursBundleVersion.createdAt,
+          })
+          .from(hoursBundleVersion)
+          .innerJoin(hoursBundle, eq(hoursBundle.id, hoursBundleVersion.bundleId))
+          .leftJoin(changer, eq(changer.id, hoursBundleVersion.userId))
+          .where(and(ofCompany, gt(hoursBundle.version, 1)))
+          .orderBy(asc(hoursBundleVersion.bundleId), desc(hoursBundleVersion.version))
+      : [],
   ]);
   const current = bundles.filter(({ removedAt }) => removedAt === null);
   const balance = hoursBalance(current, usage, today);
   const uses = new Map(balance.bundles.map((use) => [use.id, use]));
   const versionsOf = Map.groupBy(versions, ({ bundleId }) => bundleId);
-  const mayManage = access.permissions.has('hours:manage');
   return {
+    audience: staff ? 'staff' : 'company',
     today,
     lowMinutes: settings.lowMinutes,
     balance,
@@ -287,6 +336,8 @@ export async function getCompanyHours(
       const changes = versionsOf.get(bundle.id);
       return {
         ...bundle,
+        note: staff ? bundle.note : null,
+        version: staff ? bundle.version : null,
         use: uses.get(bundle.id) ?? null,
         ...(changes && {
           versions: changes.map(({ bundleId: _bundleId, ...version }) => version),
@@ -300,7 +351,9 @@ export async function getCompanyHours(
 
 /**
  * Lists the time logged on a company's requests, the removed time left out,
- * for its Hours tab: one page of it, the latest day first.
+ * for its Hours tab: one page of it, the latest day first. The company's
+ * Admins get only the time the company sees (`seenByCompany`), without the
+ * time as typed, and time that doesn't count as typed.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `hours:view` in the company.
@@ -316,9 +369,12 @@ export async function listCompanyTime(
   ref: { company: string },
   options: Partial<TableState<CompanyTimeSort>> = {},
 ): Promise<{ time: Paged<CompanyTimeRow>; prefix: string }> {
-  const { access } = await hoursToRead(ctx, actor, ref.company);
+  const { access, staff } = await hoursToRead(ctx, actor, ref.company);
   const state = resolveTableState(COMPANY_TIME_TABLE, options);
-  const ofCompany = and(eq(request.companyId, access.company.id), isNull(requestTime.removedAt));
+  const ofCompany = and(
+    eq(request.companyId, access.company.id),
+    staff ? isNull(requestTime.removedAt) : seenByCompany(access.company.id),
+  );
   const worker = alias(user, 'worker');
   const [time, prefix] = await Promise.all([
     paginate(
@@ -338,9 +394,15 @@ export async function listCompanyTime(
             requestNumber: request.number,
             requestTitle: request.title,
             worker: worker.name,
-            minutes: requestTime.minutes,
-            roundedMinutes: requestTime.roundedMinutes,
+            // Someone at the company sees time that doesn't count as it was typed.
+            minutes: staff
+              ? requestTime.roundedMinutes
+              : sql<number>`case when ${requestTime.counts} then ${requestTime.roundedMinutes} else ${requestTime.minutes} end`.mapWith(
+                  Number,
+                ),
+            typedMinutes: staff ? requestTime.minutes : sql<null>`null`,
             counts: requestTime.counts,
+            shown: staff ? requestTime.shown : sql<boolean>`false`,
             description: requestTime.description,
           })
           .from(requestTime)

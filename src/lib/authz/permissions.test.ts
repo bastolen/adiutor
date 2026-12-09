@@ -151,9 +151,17 @@ describe('staff in companies they are not members of', () => {
 
 describe('members of a company', () => {
   it.each<[CompanyRole, Permission[]]>([
+    // An Admin also reads the company's prepaid hours (decision 0069).
     [
       'admin',
-      ['company:view', 'members:manage', 'members:view', 'requests:contribute', 'requests:view'],
+      [
+        'company:view',
+        'hours:view',
+        'members:manage',
+        'members:view',
+        'requests:contribute',
+        'requests:view',
+      ],
     ],
     ['client', ['company:view', 'requests:contribute', 'requests:view']],
     // A Watcher follows requests without taking part, and nobody in a company sees the priority.

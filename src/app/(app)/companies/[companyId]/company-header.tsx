@@ -45,7 +45,10 @@ interface CompanyHeaderProps {
   role: Role | null;
   /** Whether the SLA tab is shown (`showsCompanySla`): to the staff always, to the company once it has one. */
   slaTab: boolean;
-  /** Whether the Hours tab is shown (`showsCompanyHours`): to the staff while logging time is on. */
+  /**
+   * Whether the Hours tab is shown (`showsCompanyHours`): while logging time is on, to the staff
+   * always, to the company's Admins once it has a bundle.
+   */
   hoursTab: boolean;
 }
 
