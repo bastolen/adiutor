@@ -8,8 +8,9 @@
  * reads requests. Someone at the company can mention their colleagues and
  * the staff members whose names the request already shows them: who raised
  * it (or raised it for someone), replied to it, changed it, is assigned to
- * it or was assigned. They
- * learn nothing else about who is on the staff. Nobody mentions themselves,
+ * it or was assigned, and, while logging time is on, who worked the time it
+ * shows the company (decision 0069, `seenByCompany`). They learn nothing
+ * else about who is on the staff. Nobody mentions themselves,
  * a deactivated account, or someone without a name to show. In an internal
  * request, which has no company (decision 0048), only the staff are
  * mentioned.
@@ -28,6 +29,7 @@ import {
   requestParticipant,
   requestEntry,
   requestMention,
+  requestTime,
   user,
 } from '@/db/schema';
 import {
@@ -47,6 +49,7 @@ import { assertPermission, getCompanyAccess } from '../access';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
+import { readHoursSettings, seenByCompany } from '../hours';
 import { getRequestAccess, READING_STAFF_ROLES } from './access';
 import mentionKey, { byNameThenKey } from './mention-key';
 import { ASSIGNED } from './participants';
@@ -119,6 +122,25 @@ async function mentionable(
     // The staff members the request shows someone at the company by name: not the authors of
     // what only the staff see (a change of priority, an internal note).
     const entries = eq(requestEntry.requestId, place.requestId);
+    // Who worked the time the company sees, while logging time is on (decision 0069).
+    const timeWorkers =
+      place.companyId !== null && (await readHoursSettings(db)).enabled
+        ? [
+            inArray(
+              user.id,
+              db
+                .select({ id: requestTime.userId })
+                .from(requestTime)
+                .where(
+                  and(
+                    eq(requestTime.requestId, place.requestId),
+                    seenByCompany(place.companyId),
+                    isNotNull(requestTime.userId),
+                  ),
+                ),
+            ),
+          ]
+        : [];
     staff = await db
       .select(person)
       .from(user)
@@ -175,6 +197,7 @@ async function mentionable(
                 .from(request)
                 .where(and(eq(request.id, place.requestId), isNotNull(request.createdOnBehalfBy))),
             ),
+            ...timeWorkers,
           ),
         ),
       );

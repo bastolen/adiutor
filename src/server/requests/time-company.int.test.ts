@@ -17,6 +17,7 @@ import {
   storeTime,
 } from '../../../tests/integration/helpers';
 import { getRequest } from './detail';
+import { listMentionable } from './mentions';
 import { ctx, db, logTestTime, storedTime, storeRequest, TIME_DAY, timeOn } from './test-helpers';
 import { changeTime } from './time';
 
@@ -191,5 +192,28 @@ describe('Show to the company', () => {
     expect(await storedTime(raised.id)).toEqual([
       expect.objectContaining({ version: 3, counts: true, shown: false }),
     ]);
+  });
+});
+
+describe('the staff someone at the company may mention', () => {
+  it('include who worked the time it sees, and nobody whose time it does not', async () => {
+    const { company, raised } = await setUp();
+    const client = await memberActor(db, company.id, 'client');
+
+    /**
+     * The names of the staff the client may mention.
+     *
+     * @returns Their names.
+     */
+    const staffNames = async () =>
+      (await listMentionable(ctx, client, { request: raised.id }))
+        .filter(({ staff }) => staff)
+        .map(({ name }) => name)
+        .sort();
+
+    expect(await staffNames()).toEqual(['counted.time', 'shown.time']);
+
+    await saveSettings(db, { 'hours.enabled': false });
+    expect(await staffNames()).toEqual([]);
   });
 });
