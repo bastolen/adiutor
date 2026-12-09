@@ -1,0 +1,227 @@
+/**
+ * @file Tests for the dialog that adds or changes a bundle of prepaid hours
+ * on a company's Hours tab: its fields and what they start as, what the
+ * balance becomes as they're typed, and what the actions get.
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { defined } from '@/lib/defined';
+import { BUNDLE_NOTE_MAX_LENGTH, BUNDLE_REFERENCE_MAX_LENGTH } from '@/lib/input-rules';
+
+import { addBundleAction, changeBundleAction } from './actions';
+import BundleDialog from './bundle-dialog';
+
+vi.mock('./actions', () => ({ addBundleAction: vi.fn(), changeBundleAction: vi.fn() }));
+
+afterEach(() => {
+  vi.mocked(addBundleAction).mockReset();
+  vi.mocked(changeBundleAction).mockReset();
+});
+
+/** The company's ID. */
+const COMPANY = '019abcde-0000-7000-8000-000000000001';
+
+/** The bundle's ID. */
+const BUNDLE = '019abcde-0000-7000-8000-000000000002';
+
+/** Today, as the page gives it. */
+const TODAY = '2026-12-09';
+
+/** Five hours counted in November. */
+const USAGE = [{ day: '2026-11-15', minutes: 300 }];
+
+/**
+ * The fields the last call of an action was sent.
+ *
+ * @param action - The mocked action.
+ * @returns The form's fields.
+ */
+const sent = (action: typeof addBundleAction) =>
+  Object.fromEntries(defined(vi.mocked(action).mock.calls.at(-1), 'the last call')[1]);
+
+/**
+ * Sets a date field, as the browser's date picker does.
+ *
+ * @param field - The field.
+ * @param value - The day, `YYYY-MM-DD`, or empty.
+ */
+const setDay = (field: HTMLElement, value: string) =>
+  fireEvent.change(field, { target: { value } });
+
+/**
+ * The line that says what the balance becomes.
+ *
+ * @param dialog - The dialog.
+ * @returns Its text.
+ */
+const preview = (dialog: HTMLElement) =>
+  within(dialog).getByText(/today|Fill in/, { selector: 'p' }).textContent;
+
+describe('BundleDialog', () => {
+  it('adds a bundle from today, saying what the balance becomes as it is typed', async () => {
+    vi.mocked(addBundleAction).mockResolvedValue({ ok: true, message: 'Bundle added.' });
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={USAGE}
+        others={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add bundle' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+    expect(within(dialog).getByLabelText('First day')).toHaveValue(TODAY);
+    expect(within(dialog).getByLabelText('Last day')).toHaveValue('');
+    expect(within(dialog).getByRole('textbox', { name: 'Reference' })).toHaveAttribute(
+      'maxlength',
+      String(BUNDLE_REFERENCE_MAX_LENGTH),
+    );
+    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveAttribute(
+      'maxlength',
+      String(BUNDLE_NOTE_MAX_LENGTH),
+    );
+    expect(preview(dialog)).toBe("Fill in the hours and the first day to see what's left today.");
+
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '10');
+    // Time worked before the bundle's first day never counts.
+    expect(preview(dialog)).toBe('With this, Adiutor Tests has 10 h left today.');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Reference' }), 'INV-2026-12');
+    await user.click(within(dialog).getByRole('button', { name: 'Add bundle' }));
+
+    await waitFor(() => expect(addBundleAction).toHaveBeenCalledOnce());
+    expect(sent(addBundleAction)).toEqual({
+      company: COMPANY,
+      hours: '10',
+      minutes: '',
+      startsOn: TODAY,
+      endsOn: '',
+      reference: 'INV-2026-12',
+      note: '',
+    });
+  });
+
+  it('takes the counted time since a first day in the past off, also going over', async () => {
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={USAGE}
+        others={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add bundle' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '8');
+    setDay(within(dialog).getByLabelText('First day'), '2026-11-01');
+    expect(preview(dialog)).toBe('With this, Adiutor Tests has 3 h left today.');
+
+    await user.clear(within(dialog).getByRole('spinbutton', { name: 'Hours' }));
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '2');
+    expect(preview(dialog)).toBe('With this, Adiutor Tests is 3 h over today.');
+  });
+
+  it('says there is no balance yet for a bundle that starts later', async () => {
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={[]}
+        others={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add bundle' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '8');
+    setDay(within(dialog).getByLabelText('First day'), '2027-01-01');
+
+    expect(preview(dialog)).toBe("No bundle has started by today, so there's no balance yet.");
+  });
+
+  it('asks for a last day on or after the first', async () => {
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={[]}
+        others={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add bundle' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '8');
+    setDay(within(dialog).getByLabelText('Last day'), '2026-12-01');
+
+    expect(preview(dialog)).toBe(
+      "Choose a last day on or after the first day to see what's left today.",
+    );
+  });
+
+  it('changes a bundle from what it holds, without counting it twice', async () => {
+    vi.mocked(changeBundleAction).mockResolvedValue({ ok: true, message: 'Bundle changed.' });
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={USAGE}
+        others={[{ id: 'other', minutes: 120, startsOn: '2026-10-01', endsOn: null }]}
+        bundle={{
+          id: BUNDLE,
+          version: 3,
+          label: 'Change the bundle of 10 h from 1 Nov 2026',
+          values: {
+            minutes: 630,
+            startsOn: '2026-11-01',
+            endsOn: '2027-01-31',
+            reference: 'INV-1',
+            note: 'Paid in advance.',
+          },
+        }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Change the bundle of 10 h from 1 Nov 2026' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Change the bundle' });
+    expect(within(dialog).getByRole('spinbutton', { name: 'Hours' })).toHaveValue(10);
+    expect(within(dialog).getByRole('spinbutton', { name: 'Minutes' })).toHaveValue(30);
+    expect(within(dialog).getByLabelText('First day')).toHaveValue('2026-11-01');
+    expect(within(dialog).getByLabelText('Last day')).toHaveValue('2027-01-31');
+    expect(within(dialog).getByRole('textbox', { name: 'Reference' })).toHaveValue('INV-1');
+    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue('Paid in advance.');
+    // The other bundle ends later, so this one is used first: 10 h 30 min and 2 h, 5 h used.
+    expect(preview(dialog)).toBe('With this, Adiutor Tests has 7 h 30 min left today.');
+
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Note' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(changeBundleAction).toHaveBeenCalledOnce());
+    expect(sent(changeBundleAction)).toEqual({
+      company: COMPANY,
+      bundle: BUNDLE,
+      version: '3',
+      hours: '10',
+      minutes: '30',
+      startsOn: '2026-11-01',
+      endsOn: '2027-01-31',
+      reference: 'INV-1',
+      note: '',
+    });
+  });
+});

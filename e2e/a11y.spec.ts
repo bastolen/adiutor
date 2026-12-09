@@ -27,8 +27,11 @@ import expectAccessible from './support/axe';
 import {
   backdateMfaConfirmation,
   giveCompanySla,
+  removeBundles,
   removeSlas,
   removeWebhooks,
+  setLoggingTime,
+  storeBundle,
   storeSla,
   storeWebhookToLookAt,
   findCompanyId,
@@ -1094,6 +1097,23 @@ test.describe('in forced-colours mode', () => {
           await expectAccessible(page);
         } finally {
           await removeSlas([name]);
+        }
+      });
+
+      test('a company’s Hours tab, with a bundle of prepaid hours', async ({ page }) => {
+        try {
+          await setLoggingTime(true, 15);
+          await storeBundle(COMPANY_SLUG, {
+            minutes: 600,
+            startsOn: '2026-01-01',
+            reference: 'INV-E2E-A11Y',
+          });
+          await page.goto(`/companies/${COMPANY_SLUG}/hours`);
+          await expect(page.getByRole('region', { name: 'Bundles' })).toContainText('INV-E2E-A11Y');
+          await expectAccessible(page);
+        } finally {
+          await removeBundles(COMPANY_SLUG);
+          await setLoggingTime(false);
         }
       });
 

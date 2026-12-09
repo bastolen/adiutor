@@ -1,6 +1,7 @@
 /**
  * @file Tests for a company's header: its tabs by what the reader may do,
- * with the SLA tab only when it's shown to them (`showsCompanySla`).
+ * with the SLA tab only when it's shown to them (`showsCompanySla`) and the
+ * Hours tab only while it shows (`showsCompanyHours`).
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,22 +50,45 @@ const tabs = () =>
     .map((link) => [link.textContent, link.getAttribute('href')]);
 
 describe('CompanyHeader', () => {
-  it('gives the staff who edit companies every tab, the SLA tab after Requests', () => {
+  it('gives the staff who edit companies every tab, the SLA and Hours tabs after Requests', () => {
     const permissions = new Set<Permission>([
       'requests:view',
       'requests:view-internal',
       'members:view',
       'company:update',
+      'hours:view',
     ]);
     const staff = { company: COMPANY, permissions, role: null };
-    render(<CompanyHeader {...staff} slaTab />);
+    render(<CompanyHeader {...staff} slaTab hoursTab />);
 
     expect(tabs()).toEqual([
       ['Requests', '/companies/adiutor-tests'],
       ['SLA', '/companies/adiutor-tests/sla'],
+      ['Hours', '/companies/adiutor-tests/hours'],
       ['Members', '/companies/adiutor-tests/members'],
       ['Settings', '/companies/adiutor-tests/settings'],
     ]);
+  });
+
+  it('leaves the Hours tab out while it does not show, or without the permission', () => {
+    const staff = {
+      company: COMPANY,
+      permissions: new Set<Permission>(['requests:view', 'hours:view']),
+      role: null,
+    };
+    const { unmount } = render(<CompanyHeader {...staff} slaTab hoursTab={false} />);
+    expect(tabs().map(([name]) => name)).toEqual(['Requests', 'SLA']);
+    unmount();
+
+    render(
+      <CompanyHeader
+        {...staff}
+        permissions={new Set<Permission>(['requests:view'])}
+        slaTab
+        hoursTab
+      />,
+    );
+    expect(tabs().map(([name]) => name)).toEqual(['Requests', 'SLA']);
   });
 
   it('shows someone at the company the SLA tab only once it is shown to them', () => {
@@ -73,12 +97,12 @@ describe('CompanyHeader', () => {
       permissions: new Set<Permission>(['requests:view']),
       role: 'watcher' as const,
     };
-    const { unmount } = render(<CompanyHeader {...watcher} slaTab={false} />);
+    const { unmount } = render(<CompanyHeader {...watcher} slaTab={false} hoursTab={false} />);
     // One tab is no tabs at all.
     expect(screen.queryByRole('navigation', { name: 'Company sections' })).not.toBeInTheDocument();
     unmount();
 
-    render(<CompanyHeader {...watcher} slaTab />);
+    render(<CompanyHeader {...watcher} slaTab hoursTab={false} />);
     expect(tabs()).toEqual([
       ['Requests', '/companies/adiutor-tests'],
       ['SLA', '/companies/adiutor-tests/sla'],

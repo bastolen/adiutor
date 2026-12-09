@@ -463,6 +463,88 @@ export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 
 }
 
 /**
+ * Stores logged time directly, to the minute and counting, for a test that
+ * reads it somewhere else than where it's logged (decision 0066).
+ *
+ * @param number - The request's number.
+ * @param email - Who worked it.
+ * @param time - The time.
+ * @param time.minutes - How long, in minutes.
+ * @param time.day - The day it was worked, `YYYY-MM-DD`.
+ * @param time.description - What was done.
+ */
+export async function storeTime(
+  number: number,
+  email: string,
+  { minutes, day, description }: { minutes: number; day: string; description: string },
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.requestTime).values({
+      requestId: await requestIdOf(db, number),
+      userId: await userIdOf(db, email),
+      workedOn: day,
+      minutes,
+      rounding: 1,
+      roundedMinutes: minutes,
+      counts: true,
+      description,
+    });
+  });
+}
+
+/**
+ * Stores a bundle of prepaid hours of a company directly, with its first
+ * version, for a test that reads its Hours tab (decision 0068);
+ * {@link removeBundles} takes them away again.
+ *
+ * @param slug - The company's URL name.
+ * @param bundle - The bundle.
+ * @param bundle.minutes - The time bought, in minutes.
+ * @param bundle.startsOn - Its first day, `YYYY-MM-DD`.
+ * @param bundle.reference - Its reference, or none.
+ */
+export async function storeBundle(
+  slug: string,
+  {
+    minutes,
+    startsOn,
+    reference = null,
+  }: { minutes: number; startsOn: string; reference?: string | null },
+): Promise<void> {
+  const companyId = await findCompanyId(slug);
+  await withTestDatabase(async (db) => {
+    const bundle = firstRow(
+      await db
+        .insert(schema.hoursBundle)
+        .values({ companyId, minutes, startsOn, reference })
+        .returning({ id: schema.hoursBundle.id }),
+      'the bundle',
+    );
+    await db.insert(schema.hoursBundleVersion).values({
+      bundleId: bundle.id,
+      version: 1,
+      change: 'added',
+      minutes,
+      startsOn,
+      reference,
+    });
+  });
+}
+
+/**
+ * Removes a company's bundles of prepaid hours outright, with their
+ * versions, after a test that stored or added them.
+ *
+ * @param slug - The company's URL name.
+ */
+export async function removeBundles(slug: string): Promise<void> {
+  const companyId = await findCompanyId(slug);
+  await withTestDatabase(async (db) => {
+    await db.delete(schema.hoursBundle).where(eq(schema.hoursBundle.companyId, companyId));
+  });
+}
+
+/**
  * Sets Adiutor's default time zone directly, e.g. to put it back after a test
  * changed it in Settings.
  *
