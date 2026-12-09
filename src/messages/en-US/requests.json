@@ -409,7 +409,9 @@
       "versionsTitle": "Changes to this time",
       "versionsDescription": "How this time was logged and each change since, newest first. Only the staff see these.",
       "versionLine": "{change, select, logged {{name} logged it on {time}.} other {{name} changed it on {time}.}}",
-      "versionCurrent": "Current"
+      "versionCurrent": "Current",
+      "companyBalance": "{kind, select, over {{company} has used {time} more than its <link>prepaid hours</link>.} usedUp {{company} has no <link>prepaid hours</link> left.} low {{company} has {time} of <link>prepaid hours</link> left, which is low.} none {{company}'s <link>prepaid hours</link> haven't started yet.} other {{company} has {time} of <link>prepaid hours</link> left.}}",
+      "usedUp": "{company} has no prepaid hours left. The time is logged all the same."
     }
   }
 }

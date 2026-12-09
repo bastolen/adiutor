@@ -21,7 +21,7 @@ import {
   timeCountsByDefault,
 } from '@/lib/requests';
 
-import type { HoursSettings } from '../hours';
+import type { CompanyBalanceView, HoursSettings } from '../hours';
 import { type RequestPerson, requestPerson } from './access';
 import {
   type PageReader,
@@ -120,6 +120,11 @@ export interface RequestTimeView {
    * in it when it opens, the latest day time can be logged for.
    */
   dayZone: string;
+  /**
+   * What the request's company has left of its prepaid hours (decision 0068), for readers with
+   * `hours:view` once it has a bundle; `null` otherwise, and on an internal request.
+   */
+  balance: CompanyBalanceView | null;
 }
 
 /**
@@ -210,6 +215,7 @@ export type TimeRows = Awaited<ReturnType<typeof loadTimeRows>>;
  * @param context.hours - The settings of logged time.
  * @param context.timeZone - Adiutor's default time zone, which days follow.
  * @param context.pictures - The pictures of the people the page names.
+ * @param context.balance - What the company has left, for readers who may know.
  * @returns The view.
  */
 export function timeView(
@@ -221,9 +227,10 @@ export function timeView(
     hours: HoursSettings;
     timeZone: string;
     pictures: ReadonlyMap<string, string | null>;
+    balance: CompanyBalanceView | null;
   },
 ): RequestTimeView {
-  const { reader, place, deactivated, hours, timeZone, pictures } = context;
+  const { reader, place, deactivated, hours, timeZone, pictures, balance } = context;
   const mayLog = mayLogTime(reader.permissions) && !deactivated;
   /**
    * A staff member as the reader sees them.
@@ -267,5 +274,6 @@ export function timeView(
     mayCount: place === 'company',
     rounding: hours.rounding,
     dayZone: timeZone,
+    balance,
   };
 }

@@ -2,7 +2,8 @@
  * @file Integration tests for logging time on a request (decision 0066):
  * rounding, what counts, whose time it is, the days and amounts it takes,
  * the switch in Settings, the history it leaves, and who reads it on the
- * request's page. Which roles may log time is in the authorization matrix,
+ * request's page, with what the company has left of its prepaid hours
+ * (decision 0068). Which roles may log time is in the authorization matrix,
  * and logging it while signed in as someone in `signed-in-as.int.test.ts`.
  */
 import { eq } from 'drizzle-orm';
@@ -19,6 +20,7 @@ import {
   minutesAgo,
   saveSettings,
   staffActor,
+  storeBundle,
 } from '../../../tests/integration/helpers';
 import { RATE_LIMITS } from '../rate-limit';
 import { getRequest } from './detail';
@@ -415,6 +417,32 @@ describe('the time on a request’s page', () => {
     const raised = await storeRequest(company.id);
 
     expect((await getRequest(ctx, support, raised.id)).time).toMatchObject({ mayLog: false });
+  });
+
+  it('tells the staff who read prepaid hours what the company has left', async () => {
+    await timeOn();
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const client = await memberActor(db, company.id, 'admin');
+    const raised = await storeRequest(company.id);
+    expect((await getRequest(ctx, support, raised.id)).time).toMatchObject({ balance: null });
+    await storeBundle(db, company.id, { minutes: 120, startsOn: '2026-11-01' });
+    await logTestTime(support, raised.id);
+
+    expect((await getRequest(ctx, support, raised.id)).time).toMatchObject({
+      balance: { left: 45, level: 'low' },
+    });
+    expect((await getRequest(ctx, client, raised.id)).time).toBeNull();
+    await saveSettings(db, { 'hours.enabled': false });
+    expect((await getRequest(ctx, support, raised.id)).time).toBeNull();
+  });
+
+  it('gives an internal request no balance, as it has no company', async () => {
+    await timeOn();
+    const support = await staffActor(db, 'support');
+    const internal = await storeRequest(null, { createdBy: support.id });
+
+    expect((await getRequest(ctx, support, internal.id)).time).toMatchObject({ balance: null });
   });
 
   it('says an internal request’s time can’t count', async () => {

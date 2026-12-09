@@ -409,7 +409,9 @@
       "versionsTitle": "Wijzigingen in deze tijd",
       "versionsDescription": "Hoe deze tijd is geregistreerd en elke wijziging sindsdien, de nieuwste eerst. Alleen medewerkers zien deze.",
       "versionLine": "{change, select, logged {{name} heeft dit geregistreerd op {time}.} other {{name} heeft dit gewijzigd op {time}.}}",
-      "versionCurrent": "Huidig"
+      "versionCurrent": "Huidig",
+      "companyBalance": "{kind, select, over {{company} heeft {time} meer gebruikt dan de <link>prepaid uren</link>.} usedUp {{company} heeft geen <link>prepaid uren</link> meer over.} low {{company} heeft nog {time} <link>prepaid uren</link> over, en dat is bijna op.} none {De <link>prepaid uren</link> van {company} zijn nog niet begonnen.} other {{company} heeft nog {time} <link>prepaid uren</link> over.}}",
+      "usedUp": "{company} heeft geen prepaid uren meer over. De tijd wordt toch geregistreerd."
     }
   }
 }

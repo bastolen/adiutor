@@ -23,7 +23,7 @@ import {
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
-import { readHoursSettings } from '../hours';
+import { readCompanyBalance, readHoursSettings } from '../hours';
 import { orderTerms, textOrder } from '../pagination';
 import { loadPictures } from '../people/pictures';
 import getRequestPrefix from '../people/request-prefix';
@@ -297,8 +297,10 @@ export async function getRequest(
     globalPermissions: getGlobalPermissions(actor),
     internal: permissions.has('requests:view-internal'),
   };
-  // The time logged on it is for the staff, while logging time is turned on.
+  // The time logged on it is for the staff, while logging time is turned on, and what its
+  // company has left of its prepaid hours for those of them who may know (decision 0068).
   const showsTime = reader.internal && hours.enabled;
+  const showsBalance = showsTime && company !== null && permissions.has('hours:view');
   const [
     people,
     textRows,
@@ -310,6 +312,7 @@ export async function getRequest(
     deadlines,
     timeRows,
     zone,
+    balance,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -321,6 +324,7 @@ export async function getRequest(
     loadDeadlinesOf(ctx.db, found.id),
     showsTime ? loadTimeRows(ctx.db, found.id, found.type) : null,
     showsTime ? readSettings(ctx.db, ['staff.default_time_zone']) : null,
+    showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
   ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -428,6 +432,7 @@ export async function getRequest(
             hours,
             timeZone: zone['staff.default_time_zone'],
             pictures,
+            balance,
           })
         : null,
   };

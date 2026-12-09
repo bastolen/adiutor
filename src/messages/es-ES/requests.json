@@ -409,7 +409,9 @@
       "versionsTitle": "Cambios en este tiempo",
       "versionsDescription": "Cómo se registró este tiempo y cada cambio desde entonces, el más reciente primero. Solo el personal los ve.",
       "versionLine": "{change, select, logged {{name} lo registró el {time}.} other {{name} lo cambió el {time}.}}",
-      "versionCurrent": "Actual"
+      "versionCurrent": "Actual",
+      "companyBalance": "{kind, select, over {{company} ha usado {time} más que sus <link>horas prepagadas</link>.} usedUp {A {company} no le quedan <link>horas prepagadas</link>.} low {A {company} le quedan {time} de <link>horas prepagadas</link>, y son pocas.} none {Las <link>horas prepagadas</link> de {company} aún no han empezado.} other {A {company} le quedan {time} de <link>horas prepagadas</link>.}}",
+      "usedUp": "A {company} no le quedan horas prepagadas. El tiempo se registra igualmente."
     }
   }
 }

@@ -1,10 +1,10 @@
 /**
- * @file Inline message for confirmations, errors and information, optionally
- * with a dismiss button.
+ * @file Inline message for confirmations, errors, information and warnings,
+ * optionally with a dismiss button.
  */
 'use client';
 
-import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef } from 'react';
 
@@ -20,13 +20,14 @@ const tones = {
   success: { icon: CircleCheck, classes: 'border-success/30 bg-success-soft text-success' },
   error: { icon: CircleAlert, classes: 'border-danger/30 bg-danger-soft text-danger' },
   info: { icon: Info, classes: 'border-border bg-muted text-foreground' },
+  warning: { icon: TriangleAlert, classes: 'border-warning/30 bg-warning-soft text-warning' },
 } as const;
 
 /**
  * Props for {@link Alert}.
  */
 interface AlertProps {
-  /** `success`, `error` or `info`. */
+  /** `success`, `error`, `info` or `warning` (something to know before going on, not a refusal). */
   tone: keyof typeof tones;
   /** The message. Nothing renders when it's empty. */
   children: ReactNode;

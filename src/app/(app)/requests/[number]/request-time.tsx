@@ -6,7 +6,9 @@
  * staff get it, while logging time is turned on (`getRequest`'s `time`), and
  * those who log time get Log time, and Change and Remove on the time they
  * may correct. Time that was changed says so, and shows how it was logged
- * and changed. Its text comes from `requests.time`.
+ * and changed. For the staff who read prepaid hours, it also says what the
+ * company has left of them (decision 0068), and Log time warns once they're
+ * used up. Its text comes from `requests.time`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -15,6 +17,7 @@ import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import RowAction from '@/components/ui/row-action';
 import ShowMoreList from '@/components/ui/show-more-list';
+import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes } from '@/lib/calendar';
 import { formatCalendarDay, formatDateTime } from '@/lib/format';
 import { KEEP_TIME_WORKER } from '@/lib/requests';
@@ -41,6 +44,20 @@ type TimeShown = Pick<
   TimeEntryView,
   'roundedMinutes' | 'minutes' | 'counts' | 'description' | 'worker' | 'day'
 >;
+
+/**
+ * Makes the renderer of the `<link>` tag in what the company has left: a
+ * link, inside the sentence, to its Hours tab. Defined outside the card, so
+ * React never sees a new component type on a render.
+ *
+ * @param slug - The company's URL name.
+ * @returns The renderer `t.rich` takes for the tag.
+ */
+function hoursLink(slug: string) {
+  return function HoursLink(chunks: ReactNode) {
+    return <TextLink href={`/companies/${encodeURIComponent(slug)}/hours`}>{chunks}</TextLink>;
+  };
+}
 
 /**
  * The Time card.
@@ -154,6 +171,21 @@ export default async function RequestTime({
     kind = 'none';
   }
   const givenTo = time.mayLogForOthers ? workers : [];
+  const { balance } = time;
+  const { company } = detail;
+  /** What the company has left of its prepaid hours, for the staff who read them. */
+  const balanceLine = balance && company && (
+    <p className="text-sm text-foreground">
+      {t.rich('companyBalance', {
+        kind: balance.left < 0 ? 'over' : balance.level,
+        company: company.name,
+        time: duration(Math.abs(balance.left)),
+        link: hoursLink(company.slug),
+      })}
+    </p>
+  );
+  // Log time warns once they're used up: a bundle has started and nothing is left.
+  const usedUp = balance?.level === 'usedUp';
   /**
    * The words that say which time a control is about, for its accessible name.
    *
@@ -179,14 +211,19 @@ export default async function RequestTime({
             countsByDefault={time.countsByDefault}
             mayCount={time.mayCount}
             workers={givenTo}
+            usedUpOf={usedUp && company ? company.name : null}
           />
         )
       }
     >
       {time.count === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('none')}</p>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">{t('none')}</p>
+          {balanceLine}
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
+          {balanceLine}
           <p className="text-sm text-foreground">
             {t('total', {
               kind,

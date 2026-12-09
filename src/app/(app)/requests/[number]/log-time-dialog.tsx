@@ -9,6 +9,7 @@
 import { useTranslations } from 'next-intl';
 
 import ActionDialog from '@/components/ui/action-dialog';
+import Alert from '@/components/ui/alert';
 
 import { logTimeAction } from './actions';
 import TimeFields, { type TimeWorkerChoice } from './time-fields';
@@ -30,13 +31,19 @@ interface LogTimeDialogProps {
    * for everyone else, who log their own.
    */
   workers: readonly TimeWorkerChoice[];
+  /**
+   * The company's name when its prepaid hours are used up (decision 0068), which the dialog warns
+   * of without refusing anything; `null` (the default) otherwise.
+   */
+  usedUpOf?: string | null;
 }
 
 /**
  * A button that opens a dialog to log time worked on the request
  * ({@link TimeFields}): staff Admins and Managers also choose who worked it,
- * themselves to begin with. A success is a toast; a refusal stays in the
- * dialog, with what was typed.
+ * themselves to begin with. When the company's prepaid hours are used up,
+ * the dialog says so first, and logs the time all the same. A success is a
+ * toast; a refusal stays in the dialog, with what was typed.
  *
  * @param props - Component props.
  * @param props.request - The request's number.
@@ -46,6 +53,7 @@ interface LogTimeDialogProps {
  * @param props.countsByDefault - Whether the time counts unless the box is unticked.
  * @param props.mayCount - Whether time here can count at all.
  * @param props.workers - Who the time can be logged for; empty for someone who logs their own.
+ * @param props.usedUpOf - The company's name when its prepaid hours are used up.
  */
 export default function LogTimeDialog({
   request,
@@ -54,6 +62,7 @@ export default function LogTimeDialog({
   countsByDefault,
   mayCount,
   workers,
+  usedUpOf = null,
 }: LogTimeDialogProps) {
   const t = useTranslations('requests.time');
   return (
@@ -67,6 +76,7 @@ export default function LogTimeDialog({
       tone="primary"
       allowedWhileSignedInAs
     >
+      {usedUpOf !== null && <Alert tone="warning">{t('usedUp', { company: usedUpOf })}</Alert>}
       <TimeFields
         timeZone={timeZone}
         countsByDefault={countsByDefault}
