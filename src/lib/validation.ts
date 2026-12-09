@@ -17,6 +17,7 @@ import { COMPANY_ROLES, isRole, PLATFORM_ROLES } from './authz/roles';
 import { isHexColour, tidyHexColour } from './branding';
 import { isCalendarDay, MINUTES_PER_DAY } from './calendar';
 import { hasControlCharacter, hasHiddenCharacter, hasVisibleCharacter } from './character-rules';
+import { TIME_ROUNDINGS } from './hours';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
 import { isTimeZone } from './i18n/time-zones';
@@ -691,6 +692,15 @@ export const businessHoursFormSchema = z
       .max(WEEKDAYS.length * 2, { error: 'validation.checkInput' satisfies ValidationMessageKey }),
   })
   .pipe(businessHoursSchema);
+
+/**
+ * The minutes logged time is rounded up to (`TIME_ROUNDINGS`), as Settings
+ * keeps it (`hours.rounding`). The select offers only these, so anything
+ * else is refused without a message of its own.
+ */
+export const timeRoundingSchema = z.literal(TIME_ROUNDINGS, {
+  error: 'validation.checkInput' satisfies ValidationMessageKey,
+});
 
 /** A request's priority, which only staff choose. */
 export const requestPrioritySchema = z.enum(REQUEST_PRIORITIES, {

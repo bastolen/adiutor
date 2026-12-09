@@ -440,6 +440,17 @@
           "removeDescription": "{date} will count as a working day again.",
           "removeConfirm": "Remove day",
           "removed": "{name} removed."
+        },
+        "time": {
+          "title": "Logged time",
+          "description": "Let the staff log the time they spend on requests. Only the staff see it. While it's off, nothing about logged time shows, and what was logged is kept.",
+          "enabledLabel": "Log time on requests",
+          "enabledHint": "The staff who work on requests log their time with Log time on a request's page.",
+          "roundingLabel": "Round time up to",
+          "roundingHint": "Each entry is rounded up when it's logged. A new rounding is for time logged from then on.",
+          "roundingOption": "{minutes, plural, =1 {The minute (no rounding)} other {# minutes}}",
+          "save": "Save time settings",
+          "saved": "{changed, select, yes {Time settings saved.} other {Nothing changed.}}"
         }
       },
       "webhooks": {

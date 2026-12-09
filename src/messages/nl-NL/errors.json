@@ -110,6 +110,9 @@
       "time": "Controleer de {time, select, response {reactietijd} other {oplostijd}} voor {type}: gebruik hele uren van 0 tot 999 en minuten van 0 tot 59, in totaal minstens 1 minuut, of laat beide leeg.",
       "closedDayTaken": "Die dag is al een sluitingsdag."
     },
+    "time": {
+      "off": "Tijd registreren staat uit."
+    },
     "webhooks": {
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je wijzigt waar webhooks naartoe sturen.",
       "unreadable": "Het adres of geheim van deze webhook is niet meer te lezen. Vul het adres opnieuw in en vernieuw daarna het geheim.",

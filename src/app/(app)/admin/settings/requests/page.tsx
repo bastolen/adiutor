@@ -1,8 +1,9 @@
 /**
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
  * the prefix request numbers are shown with, the request types companies
- * pick from, and SLAs (decision 0061) with the business hours and closed
- * days their times are counted with. Platform Admins only (`staff:manage`).
+ * pick from, SLAs (decision 0061) with the business hours and closed days
+ * their times are counted with, and the settings of logged time (decision
+ * 0066). Platform Admins only (`staff:manage`).
  * The heading and tabs come from the Settings layout.
  */
 import { getTranslations } from 'next-intl/server';
@@ -17,6 +18,7 @@ import { parseTableState } from '@/lib/tables/table-state';
 import { SLA_CLOSED_DAYS_TABLE } from '@/lib/tables/tables';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
+import { getHoursSettings } from '@/server/hours';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
 import { listRequestTypes } from '@/server/requests';
@@ -24,6 +26,7 @@ import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
 import BusinessHoursForm from './business-hours-form';
 import ClosedDaysCard from './closed-days-card';
+import HoursSettingsForm from './hours-settings-form';
 import RequestPrefixForm from './request-prefix-form';
 import RequestTypesCard from './request-types-card';
 import SlasCard from './slas-card';
@@ -50,12 +53,13 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
   const t = await getTranslations('admin.settings.requests');
   const actor = await requireGlobalPermission('staff:manage');
   const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, await searchParams);
-  const [settings, types, slas, hours, days] = await Promise.all([
+  const [settings, types, slas, hours, days, time] = await Promise.all([
     getStaffSettings(appContext, actor),
     listRequestTypes(appContext, actor),
     listSlas(appContext, actor),
     getBusinessHours(appContext, actor),
     listClosedDays(appContext, actor, requested),
+    getHoursSettings(appContext, actor),
   ]);
   const url = createPageUrl('/admin/settings/requests', {}, await getTranslations('tables'));
   return (
@@ -83,6 +87,10 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
         days={days}
         table={url.table(SLA_CLOSED_DAYS_TABLE, { ...requested, page: days.page })}
       />
+
+      <Card id="hours" title={t('time.title')} description={t('time.description')}>
+        <HoursSettingsForm enabled={time.enabled} rounding={time.rounding} />
+      </Card>
     </ClientMessages>
   );
 }

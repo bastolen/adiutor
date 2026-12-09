@@ -98,6 +98,7 @@ import {
   setForcedTheme,
 } from './branding';
 import { notFoundError, ServiceError, type ServiceErrorCode } from './errors';
+import { getHoursSettings, setHoursSettings } from './hours';
 import {
   discardFailedJobs,
   listFailedJobs,
@@ -1176,6 +1177,8 @@ function listOperations(): Operation[] {
       'list who can be subscribed to a request (other)',
       (w) => listSubscribable(ctx, w.actor, w.requests.other),
     ],
+    ['view time settings', (w) => getHoursSettings(ctx, w.actor)],
+    ['set time settings', (w) => setHoursSettings(ctx, w.actor, { enabled: true, rounding: '15' })],
     [
       'deactivate own account',
       async (w) => {
@@ -1197,6 +1200,7 @@ const OPERATIONS = new Map(listOperations());
  * something is refused unless it's listed here.
  */
 const READS: ReadonlySet<string> = new Set([
+  'view time settings',
   'list SLAs',
   'view business hours',
   'view company SLA (own)',
@@ -1633,6 +1637,9 @@ const EXPECTED: Record<string, string> = {
   'unsubscribe from request (internal)': 'NNNAAAA',
   'change request subscribers (internal)': 'NNNAFAA',
   'list who can be subscribed to a request (internal)': 'NNNAFAA',
+  // Logging time and how it's rounded are staff settings, like the request types.
+  'view time settings': 'FFFFFFA',
+  'set time settings': 'FFFFFFA',
   // Everyone may deactivate their own account (each world has other Admins).
   'deactivate own account': 'AAAAAAA',
 };

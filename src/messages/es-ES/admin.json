@@ -440,6 +440,17 @@
           "removeDescription": "{date} volverá a contar como día laborable.",
           "removeConfirm": "Quitar día",
           "removed": "{name} quitado."
+        },
+        "time": {
+          "title": "Tiempo registrado",
+          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo registrado y lo registrado se conserva.",
+          "enabledLabel": "Registrar tiempo en las solicitudes",
+          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud.",
+          "roundingLabel": "Redondear el tiempo hacia arriba a",
+          "roundingHint": "Cada registro se redondea hacia arriba al guardarlo. Un nuevo redondeo vale para el tiempo que se registre a partir de entonces.",
+          "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
+          "save": "Guardar ajustes de tiempo",
+          "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
         }
       },
       "webhooks": {
