@@ -245,6 +245,13 @@ export function isTimeChange(value: unknown): value is TimeChange {
 }
 
 /**
+ * What the Change form of logged time sends as who worked it to keep
+ * whoever did: someone who is no longer among the colleagues it can be given
+ * to (who left, or whose account is gone).
+ */
+export const KEEP_TIME_WORKER = 'keep';
+
+/**
  * The formats a description or comment is stored in: plain text, as every
  * text was written before Markdown, and Markdown. The format is stored with
  * each text, so a text is never read as a format it wasn't written in.
