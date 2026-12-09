@@ -43,11 +43,11 @@ describe('staff permissions outside any company', () => {
       'platform_admin',
       [
         'audit:view',
-        'billing:manage',
-        'billing:view',
         'company:create',
         'company:view',
         'errors:view',
+        'hours:manage',
+        'hours:view',
         'jobs:manage',
         'jobs:view',
         'reports:view',
@@ -64,14 +64,16 @@ describe('staff permissions outside any company', () => {
         'audit:view',
         'company:create',
         'company:view',
+        'hours:manage',
+        'hours:view',
         'jobs:view',
         'reports:view',
         'users:create',
         'users:view',
       ],
     ],
-    ['finance', ['billing:manage', 'billing:view', 'company:view', 'reports:view', 'users:view']],
-    ['support', ['company:view', 'reports:view', 'users:view']],
+    ['finance', ['company:view', 'hours:manage', 'hours:view', 'reports:view', 'users:view']],
+    ['support', ['company:view', 'hours:view', 'reports:view', 'users:view']],
   ])('%s', (role, expected) => {
     expect(
       sorted(getPermissions({ platformRole: role, companyRole: null, company: null })),
@@ -93,6 +95,9 @@ describe('staff in companies they are not members of', () => {
         'company:deactivate',
         'company:update',
         'company:view',
+        // The company's prepaid hours (decision 0068).
+        'hours:manage',
+        'hours:view',
         'members:manage',
         'members:view',
         // Their request work, with logging time for a colleague (decision 0066).
@@ -109,6 +114,9 @@ describe('staff in companies they are not members of', () => {
         'company:deactivate',
         'company:update',
         'company:view',
+        // The company's prepaid hours (decision 0068).
+        'hours:manage',
+        'hours:view',
         'members:manage',
         'members:view',
         // Their request work, with logging time for a colleague (decision 0066).
@@ -119,9 +127,20 @@ describe('staff in companies they are not members of', () => {
         'requests:view-internal',
       ],
     ],
-    // Finance reads requests, with what only staff see, but can't take part.
-    ['finance', ['company:view', 'members:view', 'requests:view', 'requests:view-internal']],
-    ['support', ['company:view', 'members:view', ...REQUEST_WORK]],
+    // Finance reads requests, with what only staff see, but can't take part; it keeps the prepaid
+    // hours.
+    [
+      'finance',
+      [
+        'company:view',
+        'hours:manage',
+        'hours:view',
+        'members:view',
+        'requests:view',
+        'requests:view-internal',
+      ],
+    ],
+    ['support', ['company:view', 'hours:view', 'members:view', ...REQUEST_WORK]],
   ])('%s', (role, expected) => {
     const input = { platformRole: role, companyRole: null };
     expect(sorted(getPermissions({ ...input, company: activeClient }))).toEqual(expected);
@@ -182,6 +201,8 @@ describe('members of a company', () => {
     });
     expect(sorted(permissions)).toEqual([
       'company:view',
+      'hours:manage',
+      'hours:view',
       'members:view',
       'requests:contribute',
       'requests:view',

@@ -47,10 +47,10 @@ export const PERMISSIONS = [
   'members:view',
   /** Invite, change roles of and remove a company's members. */
   'members:manage',
-  /** See billing (reserved for later). */
-  'billing:view',
-  /** Manage billing (reserved for later). */
-  'billing:manage',
+  /** See the prepaid hours a company bought, what's left of them and its time (decision 0068). */
+  'hours:view',
+  /** Add, change and remove a company's bundles of prepaid hours (decision 0068). */
+  'hours:manage',
   /** See a company's requests and their conversations. */
   'requests:view',
   /** Raise requests in a company, comment on them, mark them done, cancel and reopen them. */
@@ -103,8 +103,8 @@ const STAFF_GLOBAL: Record<PlatformRole, Permission[]> = {
     'reports:view',
     'jobs:view',
     'jobs:manage',
-    'billing:view',
-    'billing:manage',
+    'hours:view',
+    'hours:manage',
   ],
   manager: [
     'company:create',
@@ -114,9 +114,11 @@ const STAFF_GLOBAL: Record<PlatformRole, Permission[]> = {
     'audit:view',
     'reports:view',
     'jobs:view',
+    'hours:view',
+    'hours:manage',
   ],
-  finance: ['company:view', 'users:view', 'reports:view', 'billing:view', 'billing:manage'],
-  support: ['company:view', 'users:view', 'reports:view'],
+  finance: ['company:view', 'users:view', 'reports:view', 'hours:view', 'hours:manage'],
+  support: ['company:view', 'users:view', 'reports:view', 'hours:view'],
 };
 
 /**
@@ -141,6 +143,8 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'members:manage',
     ...STAFF_REQUEST_WORK,
     'requests:manage-time',
+    'hours:view',
+    'hours:manage',
   ],
   manager: [
     'company:view',
@@ -150,10 +154,20 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'members:manage',
     ...STAFF_REQUEST_WORK,
     'requests:manage-time',
+    'hours:view',
+    'hours:manage',
   ],
-  // Finance reads requests, with what staff see on them, but doesn't work on them.
-  finance: ['company:view', 'members:view', 'requests:view', 'requests:view-internal'],
-  support: ['company:view', 'members:view', ...STAFF_REQUEST_WORK],
+  // Finance reads requests, with what staff see on them, but doesn't work on them; it keeps the
+  // companies' prepaid hours.
+  finance: [
+    'company:view',
+    'members:view',
+    'requests:view',
+    'requests:view-internal',
+    'hours:view',
+    'hours:manage',
+  ],
+  support: ['company:view', 'members:view', ...STAFF_REQUEST_WORK, 'hours:view'],
 };
 
 /** What members of a company may do in it while it's active. */

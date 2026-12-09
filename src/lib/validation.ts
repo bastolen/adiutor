@@ -17,11 +17,13 @@ import { COMPANY_ROLES, isRole, PLATFORM_ROLES } from './authz/roles';
 import { isHexColour, tidyHexColour } from './branding';
 import { isCalendarDay, MINUTES_PER_DAY } from './calendar';
 import { hasControlCharacter, hasHiddenCharacter, hasVisibleCharacter } from './character-rules';
-import { LOW_MAX_MINUTES, TIME_ROUNDINGS } from './hours';
+import { isBundleDay, LOW_MAX_MINUTES, TIME_ROUNDINGS } from './hours';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
 import { isTimeZone } from './i18n/time-zones';
 import {
+  BUNDLE_NOTE_MAX_LENGTH,
+  BUNDLE_REFERENCE_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -314,6 +316,8 @@ type NameField =
   | 'slaName'
   | 'slaClosedDayName'
   | 'timeDescription'
+  | 'bundleReference'
+  | 'bundleNote'
   | 'webhookName';
 
 /**
@@ -358,6 +362,8 @@ function withNameSafety<T extends z.ZodType<string>>(
     | 'requestTitle'
     | 'requestTypeDescription'
     | 'timeDescription'
+    | 'bundleReference'
+    | 'bundleNote'
   >,
 ) {
   return withCharacterSafety(schema, field)
@@ -637,6 +643,44 @@ export const timeDescriptionSchema = withCharacterSafety(
   }),
   'timeDescription',
 );
+
+/**
+ * An optional line of a bundle of prepaid hours (decision 0068): its
+ * reference or the staff's note, empty when there's none.
+ *
+ * @param max - The longest it may be.
+ * @param field - Which line it is, for the messages.
+ * @returns The schema.
+ */
+function bundleLineSchema(max: number, field: 'bundleReference' | 'bundleNote') {
+  return withCharacterSafety(
+    z
+      .string()
+      .trim()
+      .max(max, {
+        error: `validation.${field}.tooLong` satisfies ValidationMessageKey,
+        abort: true,
+      }),
+    field,
+  );
+}
+
+/** A bundle's reference, such as an order number; may be empty. */
+export const bundleReferenceSchema = bundleLineSchema(
+  BUNDLE_REFERENCE_MAX_LENGTH,
+  'bundleReference',
+);
+
+/** The staff's note on a bundle, which only the staff see; may be empty. */
+export const bundleNoteSchema = bundleLineSchema(BUNDLE_NOTE_MAX_LENGTH, 'bundleNote');
+
+/** A bundle's first or last day, as its date field sends it: a day that exists, 2000 to 2099. */
+export const bundleDaySchema = z
+  .string()
+  .trim()
+  .refine((text) => isCalendarDay(text) && isBundleDay(text), {
+    error: 'validation.bundleDay' satisfies ValidationMessageKey,
+  });
 
 /**
  * What a company's prepaid hours are low below, in minutes, as Settings

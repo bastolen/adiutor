@@ -20,8 +20,8 @@ export function hoursAndMinutes(total: number): { hours: number; minutes: number
   return { hours: Math.floor(total / 60), minutes: total % 60 };
 }
 
-/** Whole hours as a field sends them: one to three digits. */
-const HOURS = /^\d{1,3}$/;
+/** Whole hours as a field sends them: digits only, as many as the field's most hours has. */
+const HOURS = /^\d+$/;
 
 /** Minutes as a field sends them: one or two digits. */
 const MINUTES = /^\d{1,2}$/;
@@ -34,7 +34,8 @@ const MINUTES = /^\d{1,2}$/;
  * @param minutes - The minutes as typed.
  * @param maxHours - The most whole hours the field takes.
  * @returns The time in minutes, `null` for none, or `undefined` when it isn't a time: hours from 0
- *   to `maxHours` and minutes from 0 to 59, at least a minute in all.
+ *   to `maxHours`, with no more digits than `maxHours` has, and minutes from 0 to 59, at least a
+ *   minute in all.
  */
 export function minutesFromFields(
   hours: string,
@@ -45,7 +46,8 @@ export function minutesFromFields(
   if (h === '' && m === '') {
     return null;
   }
-  if ((h !== '' && !HOURS.test(h)) || (m !== '' && !MINUTES.test(m))) {
+  const hoursOff = h !== '' && (h.length > String(maxHours).length || !HOURS.test(h));
+  if (hoursOff || (m !== '' && !MINUTES.test(m))) {
     return undefined;
   }
   const [wholeHours, rest] = [Number(h || '0'), Number(m || '0')];

@@ -59,6 +59,18 @@ export const REQUEST_TYPE_DESCRIPTION_MAX_LENGTH = 200;
  */
 export const TIME_DESCRIPTION_MAX_LENGTH = 300;
 
+/**
+ * The longest reference of a bundle of prepaid hours, such as an order
+ * number (`bundleReferenceSchema`, and its field's `maxLength`): one line.
+ */
+export const BUNDLE_REFERENCE_MAX_LENGTH = 100;
+
+/**
+ * The longest note the staff keep on a bundle (`bundleNoteSchema`, and its
+ * field's `maxLength`): one line.
+ */
+export const BUNDLE_NOTE_MAX_LENGTH = 300;
+
 /** The longest name of an SLA (`slaNameSchema`, and its field's `maxLength`). */
 export const SLA_NAME_MAX_LENGTH = 60;
 

@@ -118,7 +118,11 @@
       "changed": "Someone changed or removed this time in the meantime. Check it and try again."
     },
     "hours": {
-      "lowLimit": "Enter when prepaid hours are low: whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute and at most 999 hours in all."
+      "lowLimit": "Enter when prepaid hours are low: whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute and at most 999 hours in all.",
+      "bundleTime": "Enter the hours bought: whole hours from 0 to 9,999 and minutes from 0 to 59, at least 1 minute and at most 9,999 hours in all.",
+      "bundleEnds": "Choose a last day on or after the first day, or leave it empty for a bundle that doesn’t end.",
+      "tooMany": "A company can have at most {maximum, number} bundles that aren’t removed. Remove one that was added by mistake first.",
+      "bundleChanged": "Someone changed or removed this bundle in the meantime. Check it and try again."
     },
     "webhooks": {
       "confirmationRequired": "Confirm it’s you with your second step before changing where webhooks send.",

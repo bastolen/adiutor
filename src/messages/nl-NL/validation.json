@@ -111,6 +111,17 @@
       "controlCharacters": "Haal regeleinden en stuurtekens weg uit wat er is gedaan.",
       "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting weg uit wat er is gedaan."
     },
+    "bundleReference": {
+      "tooLong": "Gebruik hoogstens {maximum, number} tekens voor de referentie.",
+      "controlCharacters": "Haal regeleinden en stuurtekens weg uit de referentie.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting weg uit de referentie."
+    },
+    "bundleNote": {
+      "tooLong": "Gebruik hoogstens {maximum, number} tekens voor de notitie.",
+      "controlCharacters": "Haal regeleinden en stuurtekens weg uit de notitie.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting weg uit de notitie."
+    },
+    "bundleDay": "Vul een datum in die bestaat, van 2000 tot en met 2099.",
     "timeDay": "Vul een datum in die bestaat.",
     "businessHours": {
       "opensAt": "Vul een openingstijd in.",
