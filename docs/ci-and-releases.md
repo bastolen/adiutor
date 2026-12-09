@@ -293,6 +293,9 @@ token, so they start this workflow (events made with the built-in token don't st
   pulls it.
 - **What's attached:** build provenance and an SBOM (the list of what's in the image), and the
   standard labels (source, version, commit).
+- **What staff Admins see:** the release's version (decision
+  [0067](decisions/0067-the-version-for-staff-admins.md)). The image is built without
+  `ADIUTOR_COMMIT`, which only a build that isn't a release is given, to show its commit instead.
 - **Pull requests** don't build the image; build it locally after changing the `Dockerfile`, the
   dependencies or the build.
 

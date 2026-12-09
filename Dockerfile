@@ -30,6 +30,12 @@ RUN pnpm install --frozen-lockfile
 # nothing, so these are placeholders, not secrets; the real values come with `docker run`.
 FROM dependencies AS build
 COPY . .
+# For a development build (one of `main`, say), the commit it's built from
+# (`--build-arg ADIUTOR_COMMIT=$(git rev-parse HEAD)`): staff Admins then see that commit instead of
+# the version (decision 0067). A release leaves it out and shows its version. The build compiles it
+# into the app, so it's never in the image's environment, and .git stays out of the build
+# (.dockerignore).
+ARG ADIUTOR_COMMIT=""
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
     BETTER_AUTH_SECRET=build-only-placeholder-not-a-secret-0123456789 \
     BETTER_AUTH_URL=http://localhost:3000 \
