@@ -37,6 +37,8 @@ import {
   storeRequest as storeRequestIn,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import type { RequestDetail } from './detail';
+import type { RequestTimeView } from './detail-time';
 import type { QueuedRequestNews } from './request-update';
 import { type LogTimeInput, logTime } from './time';
 
@@ -335,6 +337,16 @@ export function logTestTime(
     counts: true,
     ...input,
   });
+}
+
+/**
+ * The time on a request as the staff read it.
+ *
+ * @param detail - The request, as a reader got it.
+ * @returns The staff's view of its time, or `null` when the reader got none or the company's.
+ */
+export function staffTime(detail: Pick<RequestDetail, 'time'>): RequestTimeView | null {
+  return detail.time?.audience === 'staff' ? detail.time : null;
 }
 
 /**

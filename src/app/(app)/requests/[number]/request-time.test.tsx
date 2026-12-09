@@ -13,6 +13,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defined } from '@/lib/defined';
 import type {
+  CompanyTimeEntryView,
+  CompanyTimeView,
   RequestDetail,
   RequestPerson,
   RequestTimeView,
@@ -93,6 +95,7 @@ function versionOf(version: Partial<TimeVersionView> = {}): TimeVersionView {
  */
 function timeOf(entries: TimeEntryView[], time: Partial<RequestTimeView> = {}): RequestTimeView {
   return {
+    audience: 'staff',
     entries,
     count: entries.length,
     totalMinutes: entries.reduce((sum, { roundedMinutes }) => sum + roundedMinutes, 0),
@@ -135,10 +138,49 @@ function detailOf(): RequestDetail {
  * @param workers - Who time may be logged for.
  */
 async function renderCard(
-  time: RequestTimeView,
+  time: RequestTimeView | CompanyTimeView,
   workers: Parameters<typeof RequestTime>[0]['workers'] = [],
 ) {
   render(await RequestTime({ detail: detailOf(), time, workers }));
+}
+
+/**
+ * An entry of time as someone at the company sees it: 30 minutes, counting.
+ *
+ * @param n - Which one, for its ID and what was done.
+ * @param entry - What differs.
+ * @returns The entry.
+ */
+function companyEntryOf(
+  n: number,
+  entry: Partial<CompanyTimeEntryView> = {},
+): CompanyTimeEntryView {
+  return {
+    id: `019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6d${String(n).padStart(2, '0')}`,
+    day: '2026-12-08',
+    worker: SAM,
+    minutes: 30,
+    counts: true,
+    description: `Did thing ${n}.`,
+    ...entry,
+  };
+}
+
+/**
+ * The time someone at the company sees, with what counts worked out from its entries.
+ *
+ * @param entries - Its entries.
+ * @returns The time.
+ */
+function companyTimeOf(entries: CompanyTimeEntryView[]): CompanyTimeView {
+  return {
+    audience: 'company',
+    entries,
+    count: entries.length,
+    countedMinutes: entries
+      .filter(({ counts }) => counts)
+      .reduce((sum, { minutes }) => sum + minutes, 0),
+  };
 }
 
 describe('RequestTime', () => {
@@ -380,5 +422,51 @@ describe('RequestTime', () => {
     expect(versions[1]).toHaveTextContent('Did a thing.');
     expect(versions[1]).toHaveTextContent('Not counted');
     expect(versions[1]).toHaveTextContent('Typed as 20 min');
+  });
+
+  describe('for someone at the company', () => {
+    it('says how much is taken off the prepaid hours, and shows each entry without controls', async () => {
+      await renderCard(
+        companyTimeOf([companyEntryOf(1), companyEntryOf(2, { minutes: 90, day: '2026-11-30' })]),
+      );
+
+      expect(screen.getByRole('heading', { name: 'Time' })).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "The time worked on this request, the latest day first. Time that counts is taken off Adiutor Tests Alpha's prepaid hours.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("2 h of it is taken off Adiutor Tests Alpha's prepaid hours."),
+      ).toBeInTheDocument();
+      const items = within(screen.getByRole('list', { name: 'Logged time' })).getAllByRole(
+        'listitem',
+      );
+      expect(items[1]).toHaveTextContent('1 h 30 min');
+      expect(items[1]).toHaveTextContent('Did thing 2.');
+      expect(items[1]).toHaveTextContent('Sam Support, Mon, Nov 30, 2026');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Typed as /)).not.toBeInTheDocument();
+    });
+
+    it('marks the time that does not count, and leaves it out of the total', async () => {
+      await renderCard(
+        companyTimeOf([companyEntryOf(1), companyEntryOf(2, { counts: false, minutes: 20 })]),
+      );
+
+      expect(
+        screen.getByText("30 min of it is taken off Adiutor Tests Alpha's prepaid hours."),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText('Not counted')).toHaveLength(1);
+      expect(screen.getByText('Not counted').closest('li')).toHaveTextContent('20 min');
+    });
+
+    it('says none of it is taken off when none of it counts', async () => {
+      await renderCard(companyTimeOf([companyEntryOf(1, { counts: false })]));
+
+      expect(
+        screen.getByText("None of it is taken off Adiutor Tests Alpha's prepaid hours."),
+      ).toBeInTheDocument();
+    });
   });
 });

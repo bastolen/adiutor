@@ -1,11 +1,14 @@
 /**
  * @file The time logged on a request as its page shows it in the Time card
- * (decision 0066): the entries that weren't removed, newest day first, with
- * how much there is in all and how much of it counts, each with how it was
- * logged and changed once it was changed, and whether the reader may change
- * it. Part of reading one request (`getRequest` in `detail.ts`), only for
- * the staff (readers with `requests:view-internal`) while logging time is
- * turned on: someone at the company sees none of it yet.
+ * (decisions 0066 and 0069), while logging time is turned on. Part of
+ * reading one request (`getRequest` in `detail.ts`). The staff (readers with
+ * `requests:view-internal`) get the entries that weren't removed, newest day
+ * first, with how much there is in all and how much of it counts, each with
+ * how it was logged and changed once it was changed, and whether the reader
+ * may change it. Someone at the company gets only the time it sees
+ * (`seenByCompany`): who worked it, the day, what it counts as (time that
+ * doesn't count as it was typed), what was done, and how much counts; never
+ * the time as typed of time that counts, the rounding or the changes.
  */
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -21,7 +24,7 @@ import {
   timeCountsByDefault,
 } from '@/lib/requests';
 
-import type { CompanyBalanceView, HoursSettings } from '../hours';
+import { type CompanyBalanceView, type HoursSettings, seenByCompany } from '../hours';
 import { type RequestPerson, requestPerson } from './access';
 import {
   type PageReader,
@@ -95,8 +98,10 @@ export interface TimeVersionView {
   description: string;
 }
 
-/** The time on a request, as its Time card shows it. */
+/** The time on a request, as its Time card shows it to the staff. */
 export interface RequestTimeView {
+  /** Who it's for: the staff. */
+  audience: 'staff';
   /** The entries, newest day first, at most {@link TIME_ENTRIES_SHOWN}. */
   entries: TimeEntryView[];
   /** How many entries there are in all. */
@@ -125,6 +130,34 @@ export interface RequestTimeView {
    * `hours:view` once it has a bundle; `null` otherwise, and on an internal request.
    */
   balance: CompanyBalanceView | null;
+}
+
+/** One entry of logged time, as someone at the company reads it. */
+export interface CompanyTimeEntryView {
+  /** Its ID. */
+  id: string;
+  /** The day it was worked, `YYYY-MM-DD`. */
+  day: string;
+  /** Who worked it, on the staff's side (without a name once their account is gone). */
+  worker: RequestPerson;
+  /** The time it shows as, in minutes: what it counts as, or as typed when it doesn't count. */
+  minutes: number;
+  /** Whether it counts. */
+  counts: boolean;
+  /** What was done. */
+  description: string;
+}
+
+/** The time on a request, as its Time card shows it to someone at the company. */
+export interface CompanyTimeView {
+  /** Who it's for: someone at the company. */
+  audience: 'company';
+  /** The entries the company sees, newest day first, at most {@link TIME_ENTRIES_SHOWN}. */
+  entries: CompanyTimeEntryView[];
+  /** How many entries it sees in all. */
+  count: number;
+  /** What of it counts, in minutes: what's taken off the company's prepaid hours. */
+  countedMinutes: number;
 }
 
 /**
@@ -205,6 +238,84 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
 export type TimeRows = Awaited<ReturnType<typeof loadTimeRows>>;
 
 /**
+ * Loads the time logged on a request that its company sees
+ * (`seenByCompany`): the entries, and how many there are and how much of
+ * them counts.
+ *
+ * @param db - The database.
+ * @param requestId - The request.
+ * @param companyId - Its company.
+ * @returns The rows.
+ */
+export async function loadCompanyTimeRows(
+  db: DatabaseOrTransaction,
+  requestId: string,
+  companyId: string,
+) {
+  const seen = and(eq(requestTime.requestId, requestId), seenByCompany(companyId));
+  const [entries, totals] = await Promise.all([
+    db
+      .select({
+        id: requestTime.id,
+        day: requestTime.workedOn,
+        // Time that doesn't count shows as it was typed: its rounding is the staff's business.
+        minutes:
+          sql<number>`case when ${requestTime.counts} then ${requestTime.roundedMinutes} else ${requestTime.minutes} end`.mapWith(
+            Number,
+          ),
+        counts: requestTime.counts,
+        description: requestTime.description,
+        worker: { id: worker.id, name: worker.name },
+      })
+      .from(requestTime)
+      .leftJoin(worker, eq(worker.id, requestTime.userId))
+      .where(seen)
+      .orderBy(desc(requestTime.workedOn), desc(requestTime.id))
+      .limit(TIME_ENTRIES_SHOWN),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        counted: sql<number>`coalesce(sum(${requestTime.roundedMinutes}) filter (where ${requestTime.counts}), 0)::int`,
+      })
+      .from(requestTime)
+      .where(seen),
+  ]);
+  return { entries, totals: firstRow(totals, 'the time the company sees') };
+}
+
+/** The time a company sees on a request, as {@link loadCompanyTimeRows} loads it. */
+export type CompanyTimeRows = Awaited<ReturnType<typeof loadCompanyTimeRows>>;
+
+/**
+ * The time on a request as someone at the company sees it in the Time card.
+ *
+ * @param rows - The time, as {@link loadCompanyTimeRows} loaded it.
+ * @param context - What else it needs.
+ * @param context.reader - Who reads it.
+ * @param context.pictures - The pictures of the people the page names.
+ * @returns The view.
+ */
+export function companyTimeView(
+  rows: CompanyTimeRows,
+  context: { reader: PageReader; pictures: ReadonlyMap<string, string | null> },
+): CompanyTimeView {
+  return {
+    audience: 'company',
+    entries: rows.entries.map(({ worker: person, ...entry }) => ({
+      ...entry,
+      worker: requestPerson(
+        person ?? { id: null, name: null },
+        'staff',
+        context.reader.actor,
+        context.pictures,
+      ),
+    })),
+    count: rows.totals.count,
+    countedMinutes: rows.totals.counted,
+  };
+}
+
+/**
  * The time on a request as its reader sees it in the Time card.
  *
  * @param rows - The time, as {@link loadTimeRows} loaded it.
@@ -242,6 +353,7 @@ export function timeView(
     requestPerson(person ?? { id: null, name: null }, 'staff', reader.actor, pictures);
   const versions = Map.groupBy(rows.versions, ({ timeId }) => timeId);
   return {
+    audience: 'staff',
     entries: rows.entries.map(({ worker: person, ...entry }) => {
       const changes = versions.get(entry.id);
       return {

@@ -372,6 +372,8 @@
       "title": "Tiempo",
       "none": "Todavía no se ha registrado tiempo.",
       "total": "{kind, select, internal {{total} registrados. El tiempo de las solicitudes internas nunca cuenta.} all {{total} registrados, que cuentan todos.} none {{total} registrados, de los que no cuenta nada.} other {{total} registrados, de los que cuentan {counted}.}}",
+      "companyDescription": "El tiempo trabajado en esta solicitud, primero el día más reciente. El tiempo que cuenta se descuenta de las horas prepagadas de {company}.",
+      "companyTotal": "{kind, select, none {Nada de esto se descuenta de las horas prepagadas de {company}.} other {De esto, se descuentan {total} de las horas prepagadas de {company}.}}",
       "listLabel": "Tiempo registrado",
       "showAll": "Mostrar los {count, number}",
       "notCounted": "No cuenta",

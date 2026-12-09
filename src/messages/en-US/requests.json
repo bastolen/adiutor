@@ -372,6 +372,8 @@
       "title": "Time",
       "none": "No time logged yet.",
       "total": "{kind, select, internal {{total} logged. Time on internal requests never counts.} all {{total} logged, all of it counting.} none {{total} logged, none of it counting.} other {{total} logged, of which {counted} counts.}}",
+      "companyDescription": "The time worked on this request, the latest day first. Time that counts is taken off {company}'s prepaid hours.",
+      "companyTotal": "{kind, select, none {None of it is taken off {company}'s prepaid hours.} other {{total} of it is taken off {company}'s prepaid hours.}}",
       "listLabel": "Logged time",
       "showAll": "Show all {count, number}",
       "notCounted": "Not counted",

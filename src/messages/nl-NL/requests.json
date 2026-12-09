@@ -372,6 +372,8 @@
       "title": "Tijd",
       "none": "Nog geen tijd geregistreerd.",
       "total": "{kind, select, internal {{total} geregistreerd. Tijd op interne verzoeken telt nooit mee.} all {{total} geregistreerd, die allemaal meetelt.} none {{total} geregistreerd, waarvan niets meetelt.} other {{total} geregistreerd, waarvan {counted} meetelt.}}",
+      "companyDescription": "De tijd die aan dit verzoek is gewerkt, de laatste dag eerst. Tijd die meetelt, gaat af van de prepaid uren van {company}.",
+      "companyTotal": "{kind, select, none {Niets ervan gaat af van de prepaid uren van {company}.} other {Daarvan gaat {total} af van de prepaid uren van {company}.}}",
       "listLabel": "Geregistreerde tijd",
       "showAll": "Alle {count, number} tonen",
       "notCounted": "Telt niet mee",
