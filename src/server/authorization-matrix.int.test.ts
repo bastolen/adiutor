@@ -1314,7 +1314,16 @@ function listOperations(): Operation[] {
         }),
     ],
     ['view time settings', (w) => getHoursSettings(ctx, w.actor)],
-    ['set time settings', (w) => setHoursSettings(ctx, w.actor, { enabled: true, rounding: '15' })],
+    [
+      'set time settings',
+      (w) =>
+        setHoursSettings(ctx, w.actor, {
+          enabled: true,
+          rounding: '15',
+          lowHours: '2',
+          lowMinutes: '',
+        }),
+    ],
     [
       'deactivate own account',
       async (w) => {

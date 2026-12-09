@@ -55,7 +55,10 @@ async function logTime(
 test('a staff Admin turns logging time on and chooses how it’s rounded', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/requests');
-  const card = page.getByRole('region', { name: 'Logged time' });
+  const card = page.getByRole('region', { name: 'Time and prepaid hours' });
+  // Prepaid hours are low below 2 hours to begin with.
+  const low = card.getByRole('group', { name: 'Prepaid hours are low below' });
+  await expect(low.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('2');
   await card.getByRole('checkbox', { name: 'Log time on requests' }).check();
   await card.getByRole('combobox', { name: 'Round time up to' }).click();
   await page.getByRole('option', { name: '15 minutes' }).click();

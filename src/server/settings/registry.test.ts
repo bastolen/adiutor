@@ -26,6 +26,7 @@ const FALLBACKS: SettingValues = {
   'slas.business_hours': { opensAt: 540, closesAt: 1020, workingDays: [1, 2, 3, 4, 5] },
   'hours.enabled': false,
   'hours.rounding': 1,
+  'hours.low_minutes': 120,
   'brand.accent': null,
   'brand.accent_dark': null,
   'brand.tint': null,

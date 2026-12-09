@@ -1,7 +1,8 @@
 /**
- * @file Form for the settings of logged time (decision 0066), on the Requests
- * tab of Settings: whether the staff log time on requests, and what it's
- * rounded up to. Its text comes from `admin.settings.requests.time`, which
+ * @file Form for the settings of logged time and prepaid hours (decisions
+ * 0066 and 0068), on the Requests tab of Settings: whether the staff log
+ * time on requests, what it's rounded up to, and what a company's prepaid
+ * hours are low below. Its text comes from `admin.settings.requests.time`, which
  * the page passes through `ClientMessages`.
  */
 'use client';
@@ -10,11 +11,12 @@ import { useTranslations } from 'next-intl';
 
 import Button from '@/components/ui/button';
 import CheckboxField from '@/components/ui/checkbox-field';
+import DurationFields from '@/components/ui/duration-fields';
 import ResultAlert from '@/components/ui/result-alert';
 import SelectField from '@/components/ui/select-field';
 import { ChangesFieldset, useSignedInAs } from '@/components/ui/signed-in-as';
 import { useTransientActionState } from '@/components/ui/use-transient-state';
-import { TIME_ROUNDINGS, type TimeRounding } from '@/lib/hours';
+import { LOW_MAX_HOURS, TIME_ROUNDINGS, type TimeRounding } from '@/lib/hours';
 
 import { setHoursSettingsAction } from './actions';
 
@@ -24,11 +26,14 @@ interface HoursSettingsFormProps {
   enabled: boolean;
   /** What logged time is rounded up to now, in minutes. */
   rounding: TimeRounding;
+  /** What prepaid hours are low below now, in minutes. */
+  lowMinutes: number;
 }
 
 /**
- * A checkbox that turns logging time on or off and a select for what each
- * entry is rounded up to, with a save button. Saving says so in a toast;
+ * A checkbox that turns logging time on or off, a select for what each
+ * entry is rounded up to and the hours and minutes prepaid hours are low
+ * below, with a save button. Saving says so in a toast;
  * errors stay in the form, as alert and toast.
  *
  * The form isn't cleared after a save (`resetOnSuccess: false`): it edits a
@@ -38,8 +43,13 @@ interface HoursSettingsFormProps {
  * @param props - Component props.
  * @param props.enabled - Whether the staff log time now.
  * @param props.rounding - What it's rounded up to now.
+ * @param props.lowMinutes - What prepaid hours are low below now, in minutes.
  */
-export default function HoursSettingsForm({ enabled, rounding }: HoursSettingsFormProps) {
+export default function HoursSettingsForm({
+  enabled,
+  rounding,
+  lowMinutes,
+}: HoursSettingsFormProps) {
   const t = useTranslations('admin.settings.requests.time');
   // Changes are turned off while a staff member is signed in as the user.
   const changesOff = useSignedInAs();
@@ -75,6 +85,15 @@ export default function HoursSettingsForm({ enabled, rounding }: HoursSettingsFo
             disabled={changesOff}
           />
         </div>
+        <DurationFields
+          legend={t('lowLabel')}
+          hoursName="lowHours"
+          minutesName="lowMinutes"
+          maxHours={LOW_MAX_HOURS}
+          minutes={lowMinutes}
+          description={t('lowHint')}
+          disabled={changesOff}
+        />
         <div>
           <Button type="submit" loading={pending} disabled={changesOff}>
             {t('save')}

@@ -17,7 +17,7 @@ import { COMPANY_ROLES, isRole, PLATFORM_ROLES } from './authz/roles';
 import { isHexColour, tidyHexColour } from './branding';
 import { isCalendarDay, MINUTES_PER_DAY } from './calendar';
 import { hasControlCharacter, hasHiddenCharacter, hasVisibleCharacter } from './character-rules';
-import { TIME_ROUNDINGS } from './hours';
+import { LOW_MAX_MINUTES, TIME_ROUNDINGS } from './hours';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
 import { isTimeZone } from './i18n/time-zones';
@@ -637,6 +637,12 @@ export const timeDescriptionSchema = withCharacterSafety(
   }),
   'timeDescription',
 );
+
+/**
+ * What a company's prepaid hours are low below, in minutes, as Settings
+ * keeps it (`hours.low_minutes`): at least one minute, at most `LOW_MAX_MINUTES`.
+ */
+export const lowMinutesSchema = z.int().min(1).max(LOW_MAX_MINUTES);
 
 /** The day logged time was worked, as its date field sends it; whether it has passed is the service's. */
 export const timeDaySchema = z

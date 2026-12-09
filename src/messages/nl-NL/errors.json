@@ -117,6 +117,9 @@
       "notWorker": "Tijd kan alleen worden geregistreerd voor actieve medewerkers die aan verzoeken werken. Controleer wie je hebt gekozen en probeer het opnieuw.",
       "changed": "Iemand heeft deze tijd in de tussentijd gewijzigd of verwijderd. Controleer het en probeer het opnieuw."
     },
+    "hours": {
+      "lowLimit": "Vul in wanneer prepaid uren bijna op zijn: hele uren van 0 tot 999 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 999 uur."
+    },
     "webhooks": {
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je wijzigt waar webhooks naartoe sturen.",
       "unreadable": "Het adres of geheim van deze webhook is niet meer te lezen. Vul het adres opnieuw in en vernieuw daarna het geheim.",
