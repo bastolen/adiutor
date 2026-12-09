@@ -37,6 +37,7 @@ The role labels and the short descriptions the app shows when you choose a role:
 | See the staff, invite people to the staff, make staff invite links, change staff roles, remove from staff | Yes   | No      | No      | No      |
 | Add, change, move, archive and restore request types                                                      | Yes   | No      | No      | No      |
 | Add, change, test and remove webhooks                                                                     | Yes   | No      | No      | No      |
+| See which version runs, at the bottom of the sidebar and in the health check                              | Yes   | No      | No      | No      |
 
 ### Companies
 

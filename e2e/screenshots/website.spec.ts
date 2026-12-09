@@ -1,8 +1,9 @@
 /**
  * @file The pictures of Adiutor in the README and on adiutor.dev: a request
- * and the board, as Alex Admin of the docs seed sees them, in light and dark.
- * Each is written once, 1600 pixels wide, to `sites/shared/screens/`, which
- * both the README and the website show.
+ * and the board, as Alex Admin of the docs seed sees them, in light and dark,
+ * without the version line staff Admins see (`hideBuildInfo`). Each is
+ * written once, 1600 pixels wide, to `sites/shared/screens/`, which both the
+ * README and the website show.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,6 +20,7 @@ import { storageStateFor } from '../support/helpers';
 import { inOrder } from '../support/sequence';
 import { expect, test } from '../support/test';
 import { SHARED_SCREENS_DIR } from './settings';
+import { hideBuildInfo } from './shots';
 
 /** The two modes every picture is taken in. */
 const MODES = ['light', 'dark'] as const;
@@ -92,6 +94,7 @@ test('the README and the website', async ({ browser }) => {
     await inOrder(MODES, async (colorScheme) => {
       await page.emulateMedia({ colorScheme });
       await shot.open(page);
+      await hideBuildInfo(page);
       await page.evaluate(async () => {
         await document.fonts.ready;
       });

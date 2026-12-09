@@ -376,7 +376,11 @@ test('the staff’s name shows instead of Adiutor everywhere, with Powered by Ad
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings');
     await expect(page).toHaveTitle(new RegExp(`· ${name}$`));
-    await expect(page.getByText('Powered by Adiutor', { exact: true })).toBeVisible();
+    // With the release's version or the development build's commit, which a staff Admin sees
+    // (decision 0067).
+    await expect(
+      page.getByText(/^Powered by Adiutor (?:\d+\.\d+\.\d+|[0-9a-f]{7})$/),
+    ).toBeVisible();
 
     // Signed out, and in the emails sent from there.
     await visitor.goto('/auth');

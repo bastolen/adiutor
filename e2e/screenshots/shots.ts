@@ -184,9 +184,22 @@ async function loadImages(targets: Locator[]): Promise<void> {
 }
 
 /**
+ * Leaves the version line out of a picture (`data-build-info`, decision 0067): it tells staff
+ * Admins which commit runs, so it would change with every build the pictures are taken from. It's
+ * hidden as if it weren't there, which is how the sidebar of the docs seed's staff (named Adiutor)
+ * looks without it.
+ *
+ * @param page - The page about to be pictured.
+ */
+export async function hideBuildInfo(page: Page): Promise<void> {
+  await page.addStyleTag({ content: '[data-build-info] { display: none !important; }' });
+}
+
+/**
  * Takes pictures on one page, in both modes, into a section's folder: each shot is opened once,
- * nothing is left focused or hovered, then it's pictured in light and in dark (the theme follows
- * the system's mode, which the browser switches without a reload).
+ * nothing is left focused or hovered, the version line is left out (`hideBuildInfo`), then it's
+ * pictured in light and in dark (the theme follows the system's mode, which the browser switches
+ * without a reload).
  *
  * @param page - The page, signed in as whoever the pictures show.
  * @param section - The guide's section, the folder the pictures go in (e.g. `using`).
@@ -200,6 +213,7 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
     });
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await shot.open(page);
+    await hideBuildInfo(page);
     if (!shot.keepFocus) {
       await page.evaluate(() => {
         if (document.activeElement instanceof HTMLElement) {

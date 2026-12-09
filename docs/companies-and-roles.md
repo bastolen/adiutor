@@ -38,6 +38,7 @@ and screens for company users talk about their company by name and about **reque
 | See recorded errors (`errors:view`)       |   ✓   |    –    |    –    |    –    |
 | See background jobs (`jobs:view`)         |   ✓   |    ✓    |    –    |    –    |
 | Run, pause and retry jobs (`jobs:manage`) |   ✓   |    –    |    –    |    –    |
+| See which version runs (decision 0067)    |   ✓   |    –    |    –    |    –    |
 | Billing (reserved for later)              |   ✓   |    –    |    ✓    |    –    |
 | Join a company with an invite link        |   ✓   |    ✓    |    –    |    –    |
 | Sign in as a user (see below)             |   ✓   |    ✓    |    –    |    ✓    |
