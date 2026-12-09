@@ -10,7 +10,7 @@
  * removed bundles, notes or changes, and only the time the company sees
  * (`seenByCompany`). Nothing here imports the requests' services.
  */
-import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { DatabaseOrTransaction } from '@/db';
@@ -20,6 +20,7 @@ import {
   type BundleChange,
   type BundleTerms,
   type BundleUse,
+  type DayEntries,
   type DayUsage,
   type HoursBalance,
   hoursBalance,
@@ -93,6 +94,11 @@ export interface CompanyHoursView {
    * readers who change bundles.
    */
   usage: DayUsage[] | null;
+  /**
+   * The entries per day the company would see once its prepaid hours cover them, for the bundle
+   * dialog to say how many a new first day shows it; only for readers who change bundles.
+   */
+  seenEntries: DayEntries[] | null;
 }
 
 /** What the Time card on a request says the company has left. */
@@ -198,6 +204,37 @@ async function readBundleTerms(
 }
 
 /**
+ * Reads the entries per day a company would see once its prepaid hours
+ * cover them: the time on its requests that counts or is shown to it, the
+ * removed time left out.
+ *
+ * @param db - The database.
+ * @param companyId - The company's ID.
+ * @returns The entries per day, oldest first.
+ */
+async function readSeenEntries(
+  db: DatabaseOrTransaction,
+  companyId: string,
+): Promise<DayEntries[]> {
+  return db
+    .select({
+      day: requestTime.workedOn,
+      entries: sql<number>`count(*)::int`.mapWith(Number),
+    })
+    .from(requestTime)
+    .innerJoin(request, eq(request.id, requestTime.requestId))
+    .where(
+      and(
+        eq(request.companyId, companyId),
+        or(eq(requestTime.counts, true), eq(requestTime.shown, true)),
+        isNull(requestTime.removedAt),
+      ),
+    )
+    .groupBy(requestTime.workedOn)
+    .orderBy(asc(requestTime.workedOn));
+}
+
+/**
  * Whether a company has a bundle that isn't removed.
  *
  * @param db - The database.
@@ -262,7 +299,8 @@ async function hoursToRead(ctx: ServiceContext, actor: Actor, company: string) {
  * Reads a company's prepaid hours for its Hours tab: the balance, every
  * bundle with what's used and left of it and how it changed, and, for those
  * who change bundles, the counted time per day the bundle dialog works the
- * balance out from. The company's Admins get the bundles that aren't removed, without their notes
+ * balance out from and the entries per day the company would see. The
+ * company's Admins get the bundles that aren't removed, without their notes
  * and changes.
  *
  * @param ctx - Service context.
@@ -282,7 +320,7 @@ export async function getCompanyHours(
   const changer = alias(user, 'changer');
   const mayManage = access.permissions.has('hours:manage');
   const ofCompany = eq(hoursBundle.companyId, companyId);
-  const [today, usage, bundles, versions] = await Promise.all([
+  const [today, usage, bundles, versions, seenEntries] = await Promise.all([
     readToday(ctx.db),
     readUsage(ctx.db, companyId),
     ctx.db
@@ -321,6 +359,7 @@ export async function getCompanyHours(
           .where(and(ofCompany, gt(hoursBundle.version, 1)))
           .orderBy(asc(hoursBundleVersion.bundleId), desc(hoursBundleVersion.version))
       : [],
+    mayManage ? readSeenEntries(ctx.db, companyId) : null,
   ]);
   const current = bundles.filter(({ removedAt }) => removedAt === null);
   const balance = hoursBalance(current, usage, today);
@@ -346,6 +385,7 @@ export async function getCompanyHours(
     }),
     mayManage,
     usage: mayManage ? usage : null,
+    seenEntries,
   };
 }
 

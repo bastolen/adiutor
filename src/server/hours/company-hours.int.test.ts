@@ -119,15 +119,23 @@ describe('a company’s prepaid hours', () => {
     ]);
   });
 
-  it('give the counted time per day only to those who change bundles', async () => {
+  it('give the counted time and the entries per day only to those who change bundles', async () => {
     const { company } = await setUp();
     const support = await staffActor(db, 'support');
+    const finance = await staffActor(db, 'finance');
 
     expect(await getCompanyHours(ctx, support, { company: company.id })).toMatchObject({
       audience: 'staff',
       mayManage: false,
       usage: null,
+      seenEntries: null,
     });
+    // What the company would see: what counts or is shown, removed time left out.
+    expect((await getCompanyHours(ctx, finance, { company: company.id })).seenEntries).toEqual([
+      { day: '2025-12-31', entries: 1 },
+      { day: '2026-01-15', entries: 1 },
+      { day: '2026-02-10', entries: 1 },
+    ]);
   });
 
   it('give the company’s Admins the bundles that count, without notes or changes', async () => {
@@ -153,6 +161,7 @@ describe('a company’s prepaid hours', () => {
       balance: { left: 1080 },
       mayManage: false,
       usage: null,
+      seenEntries: null,
     });
     expect(
       hours.bundles.map(({ id, reference, note, version }) => ({ id, reference, note, version })),

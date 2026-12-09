@@ -63,6 +63,7 @@
       "noteLabel": "Nota",
       "noteHint": "Solo la ve el personal.",
       "preview": "{kind, select, none {Hoy aún no ha empezado ningún paquete, así que todavía no hay saldo.} left {Con esto, a {company} le quedan hoy {time}.} over {Con esto, {company} lleva hoy {time} de más.} ends {Elige un último día igual o posterior al primero para ver lo que queda hoy.} other {Rellena las horas y el primer día para ver lo que queda hoy.}}",
+      "previewSeen": "{count, plural, one {Con esto, {company} ve # registro de tiempo más, trabajado desde el {day}.} other {Con esto, {company} ve # registros de tiempo más, trabajados desde el {day}.}}",
       "timeTitle": "Tiempo",
       "timeDescription": "{audience, select, staff {Todo el tiempo registrado en las solicitudes de {company}, primero el día más reciente. El tiempo quitado no aparece.} other {El tiempo trabajado en las solicitudes de {company} desde el primer día de sus horas prepagadas, primero el día más reciente. El tiempo que no cuenta solo aparece si el personal lo muestra.}}",
       "timeRows": "Registros de tiempo",

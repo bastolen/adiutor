@@ -63,6 +63,7 @@
       "noteLabel": "Notitie",
       "noteHint": "Alleen de medewerkers zien die.",
       "preview": "{kind, select, none {Er is vandaag nog geen bundel begonnen, dus er is nog geen saldo.} left {Hiermee heeft {company} vandaag nog {time} over.} over {Hiermee zit {company} vandaag {time} te veel.} ends {Kies een laatste dag op of na de eerste dag om te zien wat er vandaag over is.} other {Vul de uren en de eerste dag in om te zien wat er vandaag over is.}}",
+      "previewSeen": "{count, plural, one {Hiermee krijgt {company} # tijdregel meer te zien, gewerkt vanaf {day}.} other {Hiermee krijgt {company} # tijdregels meer te zien, gewerkt vanaf {day}.}}",
       "timeTitle": "Tijd",
       "timeDescription": "{audience, select, staff {Alle tijd die op de verzoeken van {company} is geregistreerd, de laatste dag eerst. Verwijderde tijd staat er niet bij.} other {De tijd die vanaf de eerste dag van de prepaid uren aan de verzoeken van {company} is gewerkt, de laatste dag eerst. Tijd die niet meetelt, staat er alleen bij als de medewerkers die laten zien.}}",
       "timeRows": "Tijdregels",

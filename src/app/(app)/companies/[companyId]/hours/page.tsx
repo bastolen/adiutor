@@ -197,6 +197,7 @@ async function CompanyHours({
     .filter(({ removedAt }) => removedAt === null)
     .map(({ id, minutes, startsOn, endsOn }) => ({ id, minutes, startsOn, endsOn }));
   const usage = hours.usage ?? [];
+  const seenEntries = hours.seenEntries ?? [];
   const { balance, level } = hours;
 
   return (
@@ -213,6 +214,7 @@ async function CompanyHours({
               today={hours.today}
               usage={usage}
               others={terms}
+              seenEntries={seenEntries}
             />
           )
         }
@@ -321,6 +323,7 @@ async function CompanyHours({
                         today={hours.today}
                         usage={usage}
                         others={terms.filter(({ id }) => id !== bundle.id)}
+                        seenEntries={seenEntries}
                         bundle={{
                           id: bundle.id,
                           version: bundle.version,
