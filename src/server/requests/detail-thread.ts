@@ -9,7 +9,7 @@
 import { and, count, desc, eq, gt, gte, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { requestEntry, user } from '@/db/schema';
+import { requestEntry, requestTimeVersion, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import {
   type ActivityView,
@@ -34,6 +34,9 @@ import { type PageContext, requestText, type RequestText } from './detail-texts'
 
 /** The account an `assignee` entry is about, joined next to its author's. */
 const subjectUser = alias(user, 'subject_user');
+
+/** The staff member who worked the time a `time` entry is about, joined next to its author's. */
+const timeWorker = alias(user, 'entry_time_worker');
 
 /** How many entries of a request's history are loaded at a time: the latest ones first. */
 export const THREAD_CHUNK = 50;
@@ -78,6 +81,25 @@ export interface RequestEntryView {
    * since readers at the company get none.
    */
   subjectIsAuthor: boolean;
+  /**
+   * The logged time a `time` entry is about, as the change left it (its version), for the staff
+   * who read it; `null` for every other kind.
+   */
+  time: EntryTimeView | null;
+}
+
+/** The logged time a `time` entry is about, as the change left it. */
+export interface EntryTimeView {
+  /** The day it was worked, `YYYY-MM-DD`. */
+  day: string;
+  /** The time it counts as, rounded up, in minutes. */
+  roundedMinutes: number;
+  /** Whether it counts. */
+  counts: boolean;
+  /** Who worked it, on the staff's side (without a name once their account is gone). */
+  worker: RequestPerson;
+  /** Whether whoever made the change worked it themselves. */
+  workerIsAuthor: boolean;
 }
 
 /**
@@ -137,10 +159,18 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
       subject: { id: subjectUser.id, name: subjectUser.name },
       signedInAs: requestEntry.signedInAs,
       signedInAsStaff: { name: signedInAsStaff.name },
+      timeVersion: {
+        day: requestTimeVersion.workedOn,
+        roundedMinutes: requestTimeVersion.roundedMinutes,
+        counts: requestTimeVersion.counts,
+      },
+      timeWorker: { id: timeWorker.id, name: timeWorker.name },
     })
     .from(requestEntry)
     .leftJoin(user, eq(requestEntry.authorId, user.id))
     .leftJoin(subjectUser, eq(requestEntry.subjectUserId, subjectUser.id))
+    .leftJoin(requestTimeVersion, eq(requestTimeVersion.entryId, requestEntry.id))
+    .leftJoin(timeWorker, eq(timeWorker.id, requestTimeVersion.userId))
     .leftJoin(signedInAsStaff, eq(requestEntry.signedInAsStaffId, signedInAsStaff.id))
     .where(shown)
     .orderBy(desc(requestEntry.id))
@@ -176,6 +206,8 @@ interface ShownThread {
  * @param options - What the page asks for (see `getRequest`).
  * @param options.earlier - How many earlier chunks to add.
  * @param options.entry - The ID of the entry a link points at.
+ * @param options.withoutTime - Whether to leave out the changes of logged time: while logging
+ *   time is turned off, nothing about it shows.
  * @returns The entries shown, and how.
  */
 export async function loadThread(
@@ -183,7 +215,7 @@ export async function loadThread(
   requestId: string,
   reader: PageReader,
   saved: ActivityView,
-  options: { earlier?: number; entry?: string | null },
+  options: { earlier?: number; entry?: string | null; withoutTime?: boolean },
 ): Promise<ShownThread> {
   const { permissions, internal } = reader;
   const earlier = Number.isSafeInteger(options.earlier)
@@ -201,9 +233,13 @@ export async function loadThread(
   // (`ofShownText`). The reader's groups narrow the entries and the count further, never widen
   // them; the entry a link points at stays, within what the reader may see.
   const ofGroups = kinds ? inArray(requestEntry.kind, kinds) : undefined;
+  const hidden: RequestEntryKind[] = [
+    ...(internal ? [] : STAFF_ONLY_ENTRY_KINDS),
+    ...(options.withoutTime ? ['time' as const] : []),
+  ];
   const shown = and(
     eq(requestEntry.requestId, requestId),
-    internal ? undefined : notInArray(requestEntry.kind, [...STAFF_ONLY_ENTRY_KINDS]),
+    hidden.length > 0 ? notInArray(requestEntry.kind, hidden) : undefined,
     ofGroups && linked.success ? or(ofGroups, eq(requestEntry.id, linked.data)) : ofGroups,
   );
   // The earlier chunks shown: the ones asked for, or as many as reach the entry a link points at
@@ -244,6 +280,8 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     editedAt,
     signedInAs,
     signedInAsStaff: staff,
+    timeVersion,
+    timeWorker: worked,
     ...entry
   } = row;
   const mark = signedInAsMark(reader, { signedInAs, staff }, author?.id);
@@ -279,5 +317,19 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
         : null,
     subjectIsAuthor:
       entry.kind === 'assignee' && Boolean(subject?.id) && subject?.id === author?.id,
+    // Every `time` entry has its version; the worker is always on the staff's side.
+    time:
+      entry.kind === 'time' && timeVersion
+        ? {
+            ...timeVersion,
+            worker: requestPerson(
+              worked ?? { id: null, name: null },
+              'staff',
+              reader.actor,
+              pictures,
+            ),
+            workerIsAuthor: Boolean(worked?.id) && worked?.id === author?.id,
+          }
+        : null,
   };
 }

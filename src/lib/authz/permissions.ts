@@ -59,6 +59,11 @@ export const PERMISSIONS = [
   'requests:manage',
   /** See what only staff see on a request: its priority and its internal notes. */
   'requests:view-internal',
+  /**
+   * Log time on a request for a colleague who works on requests, besides one's own (decision
+   * 0066). Logging one's own time comes with `requests:manage`.
+   */
+  'requests:manage-time',
 ] as const;
 
 /** One permission. */
@@ -135,6 +140,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'members:view',
     'members:manage',
     ...STAFF_REQUEST_WORK,
+    'requests:manage-time',
   ],
   manager: [
     'company:view',
@@ -143,6 +149,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'members:view',
     'members:manage',
     ...STAFF_REQUEST_WORK,
+    'requests:manage-time',
   ],
   // Finance reads requests, with what staff see on them, but doesn't work on them.
   finance: ['company:view', 'members:view', 'requests:view', 'requests:view-internal'],

@@ -148,8 +148,10 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
  * The kinds of entry in a request's history: a comment (a reply), an
  * internal note only the staff read (`note`), a change of its status,
  * title, type or priority, someone assigned to it or removed from it
- * (`assignee`), or one of its SLA deadlines passing (`deadline`, by nobody:
- * its value is which deadline, `DEADLINE_KINDS` in `src/lib/slas/`).
+ * (`assignee`), one of its SLA deadlines passing (`deadline`, by nobody:
+ * its value is which deadline, `DEADLINE_KINDS` in `src/lib/slas/`), or time
+ * logged on it, changed or removed (`time`, decision 0066: its value is
+ * which, `TIME_CHANGES`, and the time itself is a `request_time_version`).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -160,6 +162,7 @@ export const REQUEST_ENTRY_KINDS = [
   'priority',
   'assignee',
   'deadline',
+  'time',
 ] as const;
 
 /** One kind of history entry. */
@@ -179,14 +182,16 @@ export type WrittenEntryKind = (typeof WRITTEN_ENTRY_KINDS)[number];
 
 /**
  * The kinds of entry only readers with `requests:view-internal` (the staff)
- * see: a change of priority and an internal note. The services leave them
- * out of everything a company user gets (the conversation, the count of
- * earlier entries, the staff a company writer may mention), and they never
- * count as the request's last activity.
+ * see: a change of priority, an internal note and a change of the time
+ * logged on the request. The services leave them out of everything a
+ * company user gets (the conversation, the count of earlier entries, the
+ * staff a company writer may mention), and they never count as the
+ * request's last activity.
  */
 export const STAFF_ONLY_ENTRY_KINDS = [
   'priority',
   'note',
+  'time',
 ] as const satisfies readonly RequestEntryKind[];
 
 /**
@@ -217,6 +222,26 @@ export type AssignmentChange = (typeof ASSIGNMENT_CHANGES)[number];
  */
 export function isAssignmentChange(value: unknown): value is AssignmentChange {
   return isOneOf(ASSIGNMENT_CHANGES, value);
+}
+
+/**
+ * What a `time` entry records about the time it's about (decision 0066):
+ * that it was logged, changed or removed. Stored as the entry's new value;
+ * the time as it was after the change is the entry's `request_time_version`.
+ */
+export const TIME_CHANGES = ['logged', 'changed', 'removed'] as const;
+
+/** One change of logged time. */
+export type TimeChange = (typeof TIME_CHANGES)[number];
+
+/**
+ * Whether a value is a change of logged time.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TIME_CHANGES}.
+ */
+export function isTimeChange(value: unknown): value is TimeChange {
+  return isOneOf(TIME_CHANGES, value);
 }
 
 /**

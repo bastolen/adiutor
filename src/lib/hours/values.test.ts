@@ -1,9 +1,15 @@
 /**
- * @file Tests for the values of logged time: its roundings.
+ * @file Tests for the values of logged time: its roundings and limits.
  */
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TIME_ROUNDING, isTimeRounding, roundUpMinutes, TIME_ROUNDINGS } from './values';
+import {
+  DEFAULT_TIME_ROUNDING,
+  isTimeRounding,
+  roundUpMinutes,
+  TIME_MAX_MINUTES,
+  TIME_ROUNDINGS,
+} from './values';
 
 describe('isTimeRounding', () => {
   it('knows the roundings and nothing else', () => {
@@ -24,5 +30,12 @@ describe('roundUpMinutes', () => {
     expect(roundUpMinutes(16, 15)).toBe(30);
     expect(roundUpMinutes(1, 30)).toBe(30);
     expect(roundUpMinutes(61, 5)).toBe(65);
+  });
+
+  it('never goes past a day, whatever the rounding', () => {
+    for (const rounding of TIME_ROUNDINGS) {
+      expect(roundUpMinutes(TIME_MAX_MINUTES, rounding)).toBe(TIME_MAX_MINUTES);
+      expect(roundUpMinutes(TIME_MAX_MINUTES - 1, rounding)).toBeLessThanOrEqual(TIME_MAX_MINUTES);
+    }
   });
 });

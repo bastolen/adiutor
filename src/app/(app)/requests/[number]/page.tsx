@@ -99,9 +99,11 @@ import ChangeSubscribers from './change-subscribers';
 import EditDetails, { type EditableType } from './edit-details';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
+import type { TimeWorkerChoice } from './log-time-dialog';
 import ReplyForm from './reply-form';
 import RequestDetails from './request-details';
 import RequestFiles from './request-files';
+import RequestTime from './request-time';
 import SolutionNotice from './solution-notice';
 import StatusSelect from './status-select';
 import Thread from './thread';
@@ -212,6 +214,8 @@ async function RequestContent({
   // be (gone meanwhile), so the dialog can still remove them.
   const assigned = detail.assignees.flatMap(({ userId }) => (userId ? [userId] : []));
   const assigneeChoices: AssigneeChoice[] = [];
+  // Who staff Admins and Managers may log time for: everyone who can be assigned.
+  const timeWorkers: TimeWorkerChoice[] = [];
   // The types the request can be given: the active ones, and the one it has, archived or not.
   const typeChoices: EditableType[] = [];
   if (manages) {
@@ -225,6 +229,9 @@ async function RequestContent({
       }
     });
     assigneeChoices.push(...staff.map(({ id, name }) => ({ id, name, isViewer: id === actor.id })));
+    if (detail.time?.mayLogForOthers) {
+      timeWorkers.push(...staff.map(({ id, name }) => ({ id, name, isViewer: id === actor.id })));
+    }
     detail.assignees.forEach(({ userId, name, isViewer }) => {
       if (userId && !staff.some(({ id }) => id === userId)) {
         assigneeChoices.push({ id: userId, name, isViewer });
@@ -532,6 +539,9 @@ async function RequestContent({
                 )
               }
             />
+            {detail.time && (
+              <RequestTime detail={detail} time={detail.time} workers={timeWorkers} />
+            )}
             <RequestFiles detail={detail} />
           </div>
 

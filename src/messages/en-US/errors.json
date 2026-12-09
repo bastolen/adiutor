@@ -111,7 +111,10 @@
       "closedDayTaken": "That day is a closed day already."
     },
     "time": {
-      "off": "Logging time is turned off."
+      "off": "Logging time is turned off.",
+      "amount": "Enter the time worked: whole hours from 0 to 24 and minutes from 0 to 59, at least 1 minute and at most 24 hours in all.",
+      "day": "Choose today or a day that has passed, from January 1, 2000 on.",
+      "notWorker": "Time can only be logged for active staff who work on requests. Check who you chose and try again."
     },
     "webhooks": {
       "confirmationRequired": "Confirm it’s you with your second step before changing where webhooks send.",

@@ -21,6 +21,7 @@ export {
   isRequestStatus,
   isRequestStatusFilter,
   isRequestTypeKey,
+  isTimeChange,
   ONLY_STATUS_PARAM,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
@@ -33,6 +34,7 @@ export {
   requestTypeKeyFromName,
   STAFF_ONLY_ENTRY_KINDS,
   statusesOfFilter,
+  TIME_CHANGES,
   WRITTEN_ENTRY_KINDS,
   WRITTEN_TEXT_FORMAT,
 } from './values';
@@ -45,17 +47,20 @@ export type {
   RequestStatus,
   RequestStatusFilter,
   RequestTextFormat,
+  TimeChange,
   WrittenEntryKind,
 } from './values';
 export {
   isReopening,
   mayAnswerSolution,
   mayBeAssigned,
+  mayChangeStatus,
+  mayContribute,
   mayEditDescription,
   mayEditNote,
   mayEditReply,
-  mayChangeStatus,
-  mayContribute,
+  mayLogTime,
+  mayLogTimeForOthers,
   mayProposeSolution,
   mayRemoveAttachment,
   mayReplyWithStatus,
@@ -70,6 +75,7 @@ export {
   statusChangeKind,
   statusChoices,
   subscriberScope,
+  timeCountsByDefault,
 } from './rules';
 export type { RequestAudience, RequestPlace, SolutionAnswer, SubscriberScope } from './rules';
 export {

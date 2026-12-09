@@ -34,6 +34,7 @@ import {
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
+  TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
 } from './input-rules';
@@ -312,6 +313,7 @@ type NameField =
   | 'requestTypeDescription'
   | 'slaName'
   | 'slaClosedDayName'
+  | 'timeDescription'
   | 'webhookName';
 
 /**
@@ -351,7 +353,11 @@ function withNameSafety<T extends z.ZodType<string>>(
   schema: T,
   field: Exclude<
     NameField,
-    'passkeyName' | 'impersonationReason' | 'requestTitle' | 'requestTypeDescription'
+    | 'passkeyName'
+    | 'impersonationReason'
+    | 'requestTitle'
+    | 'requestTypeDescription'
+    | 'timeDescription'
   >,
 ) {
   return withCharacterSafety(schema, field)
@@ -617,6 +623,28 @@ export const slaClosedDayNameSchema = withNameSafety(
   }),
   'slaClosedDayName',
 );
+
+/**
+ * What was done in the time someone logged (decision 0066): one line of
+ * plain text, which the company may read once its time is shown to it.
+ */
+export const timeDescriptionSchema = withCharacterSafety(
+  lengthLimited({
+    min: 1,
+    max: TIME_DESCRIPTION_MAX_LENGTH,
+    tooShort: 'validation.timeDescription.empty',
+    tooLong: 'validation.timeDescription.tooLong',
+  }),
+  'timeDescription',
+);
+
+/** The day logged time was worked, as its date field sends it; whether it has passed is the service's. */
+export const timeDaySchema = z
+  .string()
+  .trim()
+  .refine((text) => isCalendarDay(text), {
+    error: 'validation.timeDay' satisfies ValidationMessageKey,
+  });
 
 /** A day of the calendar as a date field sends it (`2026-12-25`), one that exists. */
 export const calendarDaySchema = z

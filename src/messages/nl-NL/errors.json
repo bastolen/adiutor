@@ -111,7 +111,10 @@
       "closedDayTaken": "Die dag is al een sluitingsdag."
     },
     "time": {
-      "off": "Tijd registreren staat uit."
+      "off": "Tijd registreren staat uit.",
+      "amount": "Vul de gewerkte tijd in: hele uren van 0 tot 24 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 24 uur.",
+      "day": "Kies vandaag of een dag die voorbij is, vanaf 1 januari 2000.",
+      "notWorker": "Tijd kan alleen worden geregistreerd voor actieve medewerkers die aan verzoeken werken. Controleer wie je hebt gekozen en probeer het opnieuw."
     },
     "webhooks": {
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je wijzigt waar webhooks naartoe sturen.",

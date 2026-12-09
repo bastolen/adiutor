@@ -1,9 +1,9 @@
 /**
  * @file Lengths of time in hours and minutes, and days of the calendar, as
- * forms send them and pages write them, as for SLA times (decision 0061). A
- * day here belongs to no zone, like a date on a wall calendar. Free of zod
- * and of server code, so the database schema, the services and client
- * components can all import it.
+ * forms send them and pages write them: for SLA times (decision 0061) and
+ * the time logged on requests (decision 0066). A day here belongs to no
+ * zone, like a date on a wall calendar. Free of zod and of server code, so
+ * the database schema, the services and client components can all import it.
  */
 
 /** The minutes in a day, the end of the last minute a clock time can name. */

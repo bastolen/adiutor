@@ -33,9 +33,10 @@ export const WEBHOOK_EVENTS = [
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
 /**
- * The event each kind of entry of a request's history is for a webhook. A
- * new kind of entry fails to typecheck here until someone decides what
- * webhooks hear of it.
+ * The event each kind of entry of a request's history is for a webhook, or
+ * `null` for an entry no webhook hears of (logged time, for now). A new kind
+ * of entry fails to typecheck here until someone decides what webhooks hear
+ * of it.
  */
 export const WEBHOOK_EVENT_OF_ENTRY = {
   comment: 'reply',
@@ -46,7 +47,8 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   priority: 'details',
   assignee: 'assignee',
   deadline: 'deadline',
-} as const satisfies Record<RequestEntryKind, WebhookEvent>;
+  time: null,
+} as const satisfies Record<RequestEntryKind, WebhookEvent | null>;
 
 /** What decides whether a webhook hears of a piece of news. */
 export interface WebhookChoices {

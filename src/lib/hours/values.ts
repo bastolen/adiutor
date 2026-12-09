@@ -1,7 +1,8 @@
 /**
  * @file The values of logged time (decision 0066): how a logged time is
- * rounded up. Free of zod and of server code, so the database schema, the
- * services and client components can all import it.
+ * rounded up, how long one entry may be, and the earliest day it may be
+ * for. Free of zod and of server code, so the database schema, the services
+ * and client components can all import it.
  */
 
 /**
@@ -27,6 +28,22 @@ export const DEFAULT_TIME_ROUNDING: TimeRounding = 1;
 export function isTimeRounding(value: unknown): value is TimeRounding {
   return (TIME_ROUNDINGS as readonly unknown[]).includes(value);
 }
+
+/** The most hours one entry of logged time may have: a whole day. */
+export const TIME_MAX_HOURS = 24;
+
+/**
+ * The most minutes one entry may have, typed and rounded alike: every
+ * rounding divides a day, so rounding up never goes past it.
+ */
+export const TIME_MAX_MINUTES = TIME_MAX_HOURS * 60;
+
+/**
+ * The earliest day time may be logged for. Long before anyone logs time in
+ * Adiutor, and a year typed with two digits (`0026`) comes before it, so
+ * that slip is refused rather than stored as time nobody counts.
+ */
+export const TIME_EARLIEST_DAY = '2000-01-01';
 
 /**
  * Rounds a logged time up to the rounding: 7 minutes is 15 with a rounding
