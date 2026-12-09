@@ -355,6 +355,9 @@
           "descriptionLabel": "Waar het voor is",
           "descriptionHint": "Staat bij het type als iemand een verzoek indient.",
           "priorityLabel": "Beginprioriteit",
+          "timeCountsLabel": "Tijd telt mee",
+          "timeCountsHint": "Tijd die op verzoeken van dit type wordt geregistreerd, telt mee, tenzij wie hem registreert iets anders kiest.",
+          "timeDoesNotCount": "Tijd telt niet mee",
           "moveUp": "Omhoog",
           "moveUpLabel": "{name} omhoog",
           "moveDown": "Omlaag",
@@ -396,8 +399,6 @@
           "counting": "Geteld op",
           "response": "Reactietijd",
           "resolution": "Oplostijd",
-          "hours": "Uren",
-          "minutes": "Minuten",
           "archive": "Archiveren",
           "archiveLabel": "{name} archiveren",
           "archiveTitle": "{name} archiveren?",
@@ -442,6 +443,17 @@
           "removeDescription": "{date} telt dan weer als werkdag.",
           "removeConfirm": "Dag verwijderen",
           "removed": "{name} verwijderd."
+        },
+        "time": {
+          "title": "Geregistreerde tijd",
+          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van geregistreerde tijd te zien, en blijft wat er is geregistreerd bewaard.",
+          "enabledLabel": "Tijd registreren op verzoeken",
+          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek.",
+          "roundingLabel": "Tijd naar boven afronden op",
+          "roundingHint": "Elke registratie wordt naar boven afgerond als die wordt vastgelegd. Een nieuwe afronding geldt voor tijd die daarna wordt geregistreerd.",
+          "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
+          "save": "Tijdinstellingen opslaan",
+          "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }
       },
       "webhooks": {

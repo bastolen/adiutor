@@ -2,7 +2,8 @@
  * @file Server actions for the Requests tab of Settings: the prefix request
  * numbers are shown with; adding, editing, reordering, archiving and
  * restoring request types; adding, editing, archiving and restoring SLAs;
- * and the business hours and closed days SLA times are counted with.
+ * the business hours and closed days SLA times are counted with; and the
+ * settings of logged time.
  */
 'use server';
 
@@ -15,6 +16,7 @@ import { SLA_TIMES_MAX_TYPES } from '@/lib/input-rules';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
+import { setHoursSettings } from '@/server/hours';
 import { setRequestPrefix } from '@/server/people/staff';
 import {
   addRequestType,
@@ -57,14 +59,18 @@ export async function saveRequestPrefixAction(
 /**
  * The fields of a request type's form.
  *
- * @param formData - Fields `name`, `description` and `startingPriority`.
- * @returns The fields.
+ * @param formData - Fields `name`, `description` and `startingPriority`, and, while logging time
+ *   is turned on, `timeCountsShown` with the `timeCounts` checkbox (`yes` when ticked).
+ * @returns The fields; whether time counts only when the form showed it.
  */
 function typeFields(formData: FormData) {
   return {
     name: field(formData, 'name'),
     description: field(formData, 'description'),
     startingPriority: field(formData, 'startingPriority'),
+    ...(field(formData, 'timeCountsShown') === 'yes' && {
+      timeCounts: field(formData, 'timeCounts') === 'yes',
+    }),
   };
 }
 
@@ -72,7 +78,8 @@ function typeFields(formData: FormData) {
  * Adds a request type.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `name`, `description` and `startingPriority`.
+ * @param formData - Fields `name`, `description` and `startingPriority`, and, while logging time
+ *   is on, `timeCountsShown` and `timeCounts` (see `typeFields`).
  * @returns A confirmation, or why it failed.
  */
 export async function addRequestTypeAction(
@@ -89,10 +96,12 @@ export async function addRequestTypeAction(
 }
 
 /**
- * Changes a request type's name, what it's for and starting priority.
+ * Changes a request type's name, what it's for, its starting priority and
+ * whether its time counts.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `type` (its key), `name`, `description` and `startingPriority`.
+ * @param formData - Fields `type` (its key), `name`, `description` and `startingPriority`, and,
+ *   while logging time is on, `timeCountsShown` and `timeCounts` (see `typeFields`).
  * @returns A confirmation, or why it failed.
  */
 export async function updateRequestTypeAction(
@@ -314,6 +323,29 @@ export async function setBusinessHoursAction(
     });
     refresh();
     const t = await getTranslations('admin.settings.requests.businessHours');
+    return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * Turns logging time on or off, and sets what it's rounded up to.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `enabled` (`yes` when ticked) and `rounding` (minutes).
+ * @returns A confirmation, or why it failed.
+ */
+export async function setHoursSettingsAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await setHoursSettings(appContext, actor, {
+      enabled: field(formData, 'enabled') === 'yes',
+      rounding: field(formData, 'rounding'),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.time');
     return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
   });
 }

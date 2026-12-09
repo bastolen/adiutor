@@ -16,19 +16,23 @@ import {
   type LucideIcon,
   Pencil,
   Tag,
+  Timer,
   UserRound,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import Badge from '@/components/ui/badge';
 import RelativeTime from '@/components/ui/relative-time';
 import { focusRing } from '@/components/ui/styles';
+import { hoursAndMinutes } from '@/lib/calendar';
 import cn from '@/lib/cn';
+import { formatCalendarDay } from '@/lib/format';
 import {
   entryAnchor,
   isRequestPriority,
   isRequestStatus,
+  isTimeChange,
   type RequestAudience,
   statusChangeKind,
   type WrittenEntryKind,
@@ -62,6 +66,7 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   priority: Flag,
   assignee: UserRound,
   deadline: Clock,
+  time: Timer,
 };
 
 /**
@@ -136,15 +141,29 @@ function Entry({
  * Closing and reopening a request have sentences of their own, and so does
  * someone who assigned or removed themselves. Someone assigned or removed
  * whose account is gone is "a staff member". A deadline that passed is said
- * without anyone ("The response deadline was missed."). A value this
- * version doesn't know is shown as it was stored.
+ * without anyone ("The response deadline was missed."). A change of logged
+ * time names the time it left, the day it was worked and, when it's a
+ * colleague's, who worked it. A value this version doesn't know is shown as
+ * it was stored.
  *
  * @param props - Component props.
  * @param props.entry - The change.
  * @param props.audience - Who reads it, for the wording of a status.
+ * @param props.internal - Whether it's an internal request, whose time never counts: its time
+ *   then isn't marked as not counted.
  */
-function ChangeText({ entry, audience }: { entry: RequestEntryView; audience: RequestAudience }) {
+function ChangeText({
+  entry,
+  audience,
+  internal,
+}: {
+  entry: RequestEntryView;
+  audience: RequestAudience;
+  internal: boolean;
+}) {
   const t = useTranslations('requests');
+  const tDuration = useTranslations('common.duration');
+  const locale = useLocale();
   const from = entry.from ?? '';
   const to = entry.to ?? '';
   /**
@@ -182,6 +201,27 @@ function ChangeText({ entry, audience }: { entry: RequestEntryView; audience: Re
       });
     case 'deadline':
       return t('entry.deadline', { deadline: to });
+    case 'time':
+      // A change of time this version doesn't know (the database's check allows none) is told as
+      // logged time: the entry's version still says how much, by whom and for which day.
+      return entry.time ? (
+        <>
+          {t('entry.time', {
+            change: isTimeChange(to) ? to : 'logged',
+            self: entry.time.workerIsAuthor ? 'yes' : 'no',
+            known: entry.time.worker.name ? 'yes' : 'no',
+            name: entry.time.worker.name ?? '',
+            time: tDuration('text', hoursAndMinutes(entry.time.roundedMinutes)),
+            day: formatCalendarDay(entry.time.day, locale),
+          })}
+          {!entry.time.counts && !internal && (
+            <>
+              {' '}
+              <Badge>{t('entry.timeNotCounted')}</Badge>
+            </>
+          )}
+        </>
+      ) : null;
     default:
       return t('entry.title', { from, to });
   }
@@ -343,7 +383,11 @@ export default function Thread({
             }
           >
             <p className="text-sm wrap-anywhere text-muted-foreground">
-              <ChangeText entry={entry} audience={detail.audience} />
+              <ChangeText
+                entry={entry}
+                audience={detail.audience}
+                internal={detail.company === null}
+              />
             </p>
           </Entry>
         );

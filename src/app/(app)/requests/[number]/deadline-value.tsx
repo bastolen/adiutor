@@ -4,13 +4,13 @@
  * (with "Due soon" or "Overdue" as it gets close or passes), the counted time
  * left or over while it's paused, how long the staff took when it was met,
  * how much over it went when it was missed, or that it no longer applies.
- * Its text comes from `requests.deadline` and `slas.duration`.
+ * Its text comes from `requests.deadline` and `common.duration`.
  */
 import { useTranslations } from 'next-intl';
 
+import { hoursAndMinutes } from '@/lib/calendar';
 import { formatDateTime } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
-import { hoursAndMinutes } from '@/lib/slas';
 import type { RequestDeadlineView } from '@/server/requests';
 
 import { DeadlineBadge } from '../../_requests/request-badges';
@@ -35,7 +35,7 @@ export default function DeadlineValue({
   timeZone: string;
 }) {
   const t = useTranslations('requests.deadline');
-  const tSlas = useTranslations('slas');
+  const tDuration = useTranslations('common.duration');
   /**
    * A counted time in hours and minutes, at least a minute.
    *
@@ -43,7 +43,7 @@ export default function DeadlineValue({
    * @returns The time, e.g. "3 h 20 min".
    */
   const duration = (seconds: number) =>
-    tSlas('duration', hoursAndMinutes(Math.max(1, Math.round(Math.abs(seconds) / 60))));
+    tDuration('text', hoursAndMinutes(Math.max(1, Math.round(Math.abs(seconds) / 60))));
   const remaining = deadline.remainingSeconds ?? 0;
   const { kind, status } = deadline;
 

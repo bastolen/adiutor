@@ -1,7 +1,6 @@
 {
   "slas": {
     "counting": "{counting, select, all_days {Alle dagen} working_days {Werkdagen} other {Openingstijden}}",
-    "duration": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} u} other {{hours, number} u {minutes, number} min}}}}",
     "company": {
       "title": "SLA",
       "descriptionStaff": "De reactie- en oplostijden die aan {company} zijn beloofd, per verzoektype.",

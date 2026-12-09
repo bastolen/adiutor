@@ -10,10 +10,11 @@
 import { useTranslations } from 'next-intl';
 
 import ActionDialog from '@/components/ui/action-dialog';
+import DurationFields from '@/components/ui/duration-fields';
 import SelectField from '@/components/ui/select-field';
 import TextField from '@/components/ui/text-field';
 import { SLA_NAME_MAX_LENGTH } from '@/lib/input-rules';
-import { hoursAndMinutes, SLA_COUNTINGS, SLA_MAX_HOURS, type SlaCounting } from '@/lib/slas';
+import { SLA_COUNTINGS, SLA_MAX_HOURS, type SlaCounting } from '@/lib/slas';
 
 import { addSlaAction, updateSlaAction } from './actions';
 
@@ -55,64 +56,6 @@ interface SlaDialogProps {
   sla?: EditedSla;
   /** Every request type, in order, archived ones too. */
   types: readonly SlaDialogType[];
-}
-
-/**
- * One time's two fields, hours and minutes, in a group named after the time.
- *
- * @param props - Component props.
- * @param props.legend - The time's name, e.g. "Response time".
- * @param props.typeKey - The type's key, for the fields' names.
- * @param props.prefix - The fields' name before the key: `response` or `resolution`.
- * @param props.minutes - The time now, or `null` for none.
- * @param props.disabled - Whether the fields are off.
- */
-function TimeFields({
-  legend,
-  typeKey,
-  prefix,
-  minutes,
-  disabled,
-}: {
-  legend: string;
-  typeKey: string;
-  prefix: 'response' | 'resolution';
-  minutes: number | null;
-  disabled: boolean;
-}) {
-  const t = useTranslations('admin.settings.requests.slas');
-  const split = minutes === null ? null : hoursAndMinutes(minutes);
-  return (
-    <fieldset className="flex flex-col">
-      <legend className="mb-2 text-sm font-medium text-foreground">{legend}</legend>
-      <div className="flex gap-3">
-        <TextField
-          label={t('hours')}
-          name={`${prefix}Hours.${typeKey}`}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={SLA_MAX_HOURS}
-          step={1}
-          defaultValue={split ? String(split.hours) : ''}
-          className="w-20"
-          disabled={disabled}
-        />
-        <TextField
-          label={t('minutes')}
-          name={`${prefix}Minutes.${typeKey}`}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={59}
-          step={1}
-          defaultValue={split ? String(split.minutes) : ''}
-          className="w-20"
-          disabled={disabled}
-        />
-      </div>
-    </fieldset>
-  );
 }
 
 /**
@@ -175,17 +118,19 @@ export default function SlaDialog({ sla = undefined, types }: SlaDialogProps) {
                   defaultValue={target?.counting ?? 'all_days'}
                   disabled={timesOff}
                 />
-                <TimeFields
+                <DurationFields
                   legend={t('response')}
-                  typeKey={type.key}
-                  prefix="response"
+                  hoursName={`responseHours.${type.key}`}
+                  minutesName={`responseMinutes.${type.key}`}
+                  maxHours={SLA_MAX_HOURS}
                   minutes={target?.responseMinutes ?? null}
                   disabled={timesOff}
                 />
-                <TimeFields
+                <DurationFields
                   legend={t('resolution')}
-                  typeKey={type.key}
-                  prefix="resolution"
+                  hoursName={`resolutionHours.${type.key}`}
+                  minutesName={`resolutionMinutes.${type.key}`}
+                  maxHours={SLA_MAX_HOURS}
                   minutes={target?.resolutionMinutes ?? null}
                   disabled={timesOff}
                 />

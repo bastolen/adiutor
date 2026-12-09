@@ -105,6 +105,13 @@
       "webAddress": "Quita las direcciones web del nombre del día de cierre."
     },
     "slaClosedDay": "Escribe una fecha que exista.",
+    "timeDescription": {
+      "empty": "Indica qué se hizo.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para indicar qué se hizo.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control de lo que se hizo.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de lo que se hizo."
+    },
+    "timeDay": "Escribe una fecha que exista.",
     "businessHours": {
       "opensAt": "Escribe una hora de apertura.",
       "closesAt": "Escribe una hora de cierre.",

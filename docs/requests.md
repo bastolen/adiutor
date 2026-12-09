@@ -36,14 +36,15 @@ in [decision 0044](decisions/0044-attachments.md).
 
 ## Who may do what
 
-Four permissions in the request's company (`src/lib/authz/permissions.ts`):
+Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 
 | Permission               | What it allows                                                                                                                              | Who has it                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `requests:view`          | See the company's requests and their conversations                                                                                          | Everyone in an active company; every staff role    |
 | `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies | Company Admin and Client; staff who work on them   |
 | `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes                    | Staff Admin, Manager and Support                   |
-| `requests:view-internal` | See what only the staff see: the priority and internal notes                                                                                | Every staff role (Finance reads, but doesn't work) |
+| `requests:view-internal` | See what only the staff see: the priority, internal notes and logged time                                                                   | Every staff role (Finance reads, but doesn't work) |
+| `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                          | Staff Admin and Manager                            |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.
 - **Finance** reads every company's requests, with the priority and the internal notes, and
@@ -1263,7 +1264,8 @@ Why it's built this way is in [decision 0026](decisions/0026-internal-notes-as-a
 
 - **A note is an entry of its own kind** (`note`), in the conversation with the replies. Only
   readers with `requests:view-internal` get it: `getRequest` leaves out every kind in
-  `STAFF_ONLY_ENTRY_KINDS` (`src/lib/requests/values.ts`: a change of priority and a note) for
+  `STAFF_ONLY_ENTRY_KINDS` (`src/lib/requests/values.ts`: a change of priority, a note and a
+  change of logged time, see [Logged time](hours.md)) for
   anyone else, from the entries, from the count of earlier ones, and from the mentions and
   versions it loads. So nobody at the company learns that a note exists.
 - **Who writes them:** the staff who work on requests (`mayWriteNote`, `requests:manage`), with
@@ -1602,8 +1604,8 @@ Conversation card's heading (`activity-view.tsx`):
 
 - **Show** has a checkbox for each group the reader is offered, under "Everything", which is where
   it starts: Replies, Internal notes (only the staff are offered it), Status changes, and Other
-  changes (who it's assigned to, its title, type and priority, and a deadline that was missed:
-  see [SLAs](slas.md#missed-deadlines)). Any mix works, and unticking the
+  changes (who it's assigned to, its title, type and priority, a deadline that was missed (see
+  [SLAs](slas.md#missed-deadlines)), and, for the staff, logged time (see [Logged time](hours.md))). Any mix works, and unticking the
   last group shows everything again. For the staff, Replies includes the internal notes: while
   it's ticked, Internal notes is ticked along with it ("Included in Replies", `aria-disabled` but
   focusable) and pressing it changes nothing; unticking Replies leaves the notes alone. Ticking a

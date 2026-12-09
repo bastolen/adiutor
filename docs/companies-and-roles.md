@@ -29,6 +29,8 @@ and screens for company users talk about their company by name and about **reque
 | Work on every company's requests          |   ✓   |    ✓    |    –    |    ✓    |
 | Be assigned to requests                   |   ✓   |    ✓    |    –    |    ✓    |
 | Change who is subscribed to a request     |   ✓   |    ✓    |    –    |    ✓    |
+| Log time on requests (their own)          |   ✓   |    ✓    |    –    |    ✓    |
+| Log time for a colleague                  |   ✓   |    ✓    |    –    |    –    |
 | Read every company's requests             |   ✓   |    ✓    |    ✓    |    ✓    |
 | Subscribe to a request                    |   ✓   |    ✓    |    ✓    |    ✓    |
 | Reset MFA, sign out, (de)activate         |   ✓   |    –    |    –    |    –    |

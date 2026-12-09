@@ -155,7 +155,9 @@
       "type": "Type gewijzigd van {from} naar {to}.",
       "priority": "Prioriteit gewijzigd van {from} naar {to}.",
       "assignee": "{change, select, assigned {{self, select, yes {Zichzelf aan dit verzoek toegewezen.} other {{known, select, yes {{name} aan dit verzoek toegewezen.} other {Een medewerker aan dit verzoek toegewezen.}}}}} other {{self, select, yes {Zichzelf van dit verzoek gehaald.} other {{known, select, yes {{name} van dit verzoek gehaald.} other {Een medewerker van dit verzoek gehaald.}}}}}}",
-      "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}"
+      "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
+      "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
+      "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {
       "source": "Bron: {url}",
@@ -365,6 +367,31 @@
       "over": "{time} over tijd",
       "met": "Gehaald in {time}",
       "ended": "Niet meer van toepassing"
+    },
+    "time": {
+      "title": "Tijd",
+      "none": "Nog geen tijd geregistreerd.",
+      "total": "{kind, select, internal {{total} geregistreerd. Tijd op interne verzoeken telt nooit mee.} all {{total} geregistreerd, die allemaal meetelt.} none {{total} geregistreerd, waarvan niets meetelt.} other {{total} geregistreerd, waarvan {counted} meetelt.}}",
+      "listLabel": "Geregistreerde tijd",
+      "showAll": "Alle {count, number} tonen",
+      "notCounted": "Telt niet mee",
+      "workedBy": "{name}, {day}",
+      "typed": "Ingevuld als {time}",
+      "log": "Tijd registreren",
+      "logTitle": "Tijd registreren",
+      "logDescription": "{rounding, plural, =1 {De tijd wordt op de minuut geregistreerd.} other {De tijd wordt naar boven afgerond op # minuten.}} Alleen de medewerkers zien die.",
+      "logConfirm": "Tijd registreren",
+      "workerLabel": "Wie heeft gewerkt",
+      "workerYou": "Jij",
+      "workerUnnamed": "Een medewerker zonder naam",
+      "dayLabel": "Dag",
+      "workedLabel": "Gewerkte tijd",
+      "descriptionLabel": "Wat er is gedaan",
+      "descriptionHint": "Eén regel. Het bedrijf kan die te lezen krijgen.",
+      "countsLabel": "Telt mee",
+      "countsHint": "Tijd die niet meetelt, wordt wel geregistreerd, los van de rest.",
+      "neverCounts": "Tijd op interne verzoeken telt nooit mee.",
+      "logged": "Tijd geregistreerd."
     }
   }
 }

@@ -41,7 +41,7 @@ describe('RequestTypeDialog', () => {
   it('adds a type with its name, what it’s for and a starting priority (Normal to begin with)', async () => {
     vi.mocked(addRequestTypeAction).mockResolvedValue({ ok: true, message: 'Type added.' });
     const user = userEvent.setup();
-    render(<RequestTypeDialog priorities={PRIORITIES} />);
+    render(<RequestTypeDialog priorities={PRIORITIES} timeOn={false} />);
 
     await user.click(screen.getByRole('button', { name: 'Add type' }));
     const dialog = screen.getByRole('dialog', { name: 'Add a request type' });
@@ -71,11 +71,13 @@ describe('RequestTypeDialog', () => {
     render(
       <RequestTypeDialog
         priorities={PRIORITIES}
+        timeOn={false}
         type={{
           key: 'printers',
           name: 'Printers',
           description: 'A printer acts up.',
           startingPriority: 'high',
+          timeCounts: true,
         }}
       />,
     );
@@ -105,7 +107,7 @@ describe('RequestTypeDialog', () => {
       message: 'Remove web addresses from the type’s name.',
     });
     const user = userEvent.setup();
-    render(<RequestTypeDialog priorities={PRIORITIES} />);
+    render(<RequestTypeDialog priorities={PRIORITIES} timeOn={false} />);
 
     await user.click(screen.getByRole('button', { name: 'Add type' }));
     const dialog = screen.getByRole('dialog', { name: 'Add a request type' });
@@ -117,5 +119,84 @@ describe('RequestTypeDialog', () => {
       'Remove web addresses from the type’s name.',
     );
     expect(screen.getByRole('textbox', { name: 'What it’s for' })).toHaveValue('Kept.');
+  });
+
+  describe('while the staff log time', () => {
+    /** A type whose time doesn't count. */
+    const UNCOUNTED = {
+      key: 'internal_work',
+      name: 'Internal work',
+      description: 'Work for ourselves.',
+      startingPriority: 'low',
+      timeCounts: false,
+    } as const;
+
+    it('asks whether the time counts, ticked for a new type, and sends the answer', async () => {
+      vi.mocked(addRequestTypeAction).mockResolvedValue({ ok: true, message: 'Type added.' });
+      const user = userEvent.setup();
+      render(<RequestTypeDialog priorities={PRIORITIES} timeOn />);
+
+      await user.click(screen.getByRole('button', { name: 'Add type' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add a request type' });
+      expect(within(dialog).getByRole('checkbox', { name: 'Time counts' })).toBeChecked();
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Printers');
+      await user.type(screen.getByRole('textbox', { name: 'What it’s for' }), 'A printer acts up.');
+      await user.click(within(dialog).getByRole('button', { name: 'Add type' }));
+
+      await waitFor(() => expect(addRequestTypeAction).toHaveBeenCalledOnce());
+      expect(sent(addRequestTypeAction)).toMatchObject({
+        timeCountsShown: 'yes',
+        timeCounts: 'yes',
+      });
+    });
+
+    it('starts as the type is and sends only the shown marker once it is unticked', async () => {
+      vi.mocked(updateRequestTypeAction).mockResolvedValue({ ok: true, message: 'Type saved.' });
+      const user = userEvent.setup();
+      render(
+        <RequestTypeDialog
+          priorities={PRIORITIES}
+          timeOn
+          type={{ ...UNCOUNTED, timeCounts: true }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Edit Internal work' }));
+      const box = screen.getByRole('checkbox', { name: 'Time counts' });
+      expect(box).toBeChecked();
+      await user.click(box);
+      await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+      await waitFor(() => expect(updateRequestTypeAction).toHaveBeenCalledOnce());
+      const fields = sent(updateRequestTypeAction);
+      expect(fields.timeCountsShown).toBe('yes');
+      expect(fields).not.toHaveProperty('timeCounts');
+    });
+
+    it('shows a type whose time does not count unticked', async () => {
+      const user = userEvent.setup();
+      render(<RequestTypeDialog priorities={PRIORITIES} timeOn type={UNCOUNTED} />);
+
+      await user.click(screen.getByRole('button', { name: 'Edit Internal work' }));
+
+      expect(screen.getByRole('checkbox', { name: 'Time counts' })).not.toBeChecked();
+    });
+  });
+
+  it('asks nothing about time while the staff do not log it', async () => {
+    vi.mocked(addRequestTypeAction).mockResolvedValue({ ok: true, message: 'Type added.' });
+    const user = userEvent.setup();
+    render(<RequestTypeDialog priorities={PRIORITIES} timeOn={false} />);
+
+    await user.click(screen.getByRole('button', { name: 'Add type' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a request type' });
+    expect(screen.queryByRole('checkbox', { name: 'Time counts' })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Printers');
+    await user.type(screen.getByRole('textbox', { name: 'What it’s for' }), 'A printer acts up.');
+    await user.click(within(dialog).getByRole('button', { name: 'Add type' }));
+
+    await waitFor(() => expect(addRequestTypeAction).toHaveBeenCalledOnce());
+    expect(sent(addRequestTypeAction)).not.toHaveProperty('timeCountsShown');
+    expect(sent(addRequestTypeAction)).not.toHaveProperty('timeCounts');
   });
 });

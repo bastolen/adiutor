@@ -53,6 +53,12 @@ export const REQUEST_TYPE_NAME_MAX_LENGTH = 40;
  */
 export const REQUEST_TYPE_DESCRIPTION_MAX_LENGTH = 200;
 
+/**
+ * The longest text that says what was done in logged time
+ * (`timeDescriptionSchema`, and its field's `maxLength`): one line.
+ */
+export const TIME_DESCRIPTION_MAX_LENGTH = 300;
+
 /** The longest name of an SLA (`slaNameSchema`, and its field's `maxLength`). */
 export const SLA_NAME_MAX_LENGTH = 60;
 

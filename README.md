@@ -181,6 +181,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                         |
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
 | [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
+| [Logged time](docs/hours.md)                              | Turning it on, rounding, what counts, logging time on a request, who sees it              |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |

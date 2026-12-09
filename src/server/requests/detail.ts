@@ -4,8 +4,9 @@
  * conversation, filtered and ordered the way the reader reads it (their
  * saved activity view), and every file on it the reader may open. Its parts
  * are in the files next to it: who reads the page (`detail-reader.ts`), its
- * texts (`detail-texts.ts`), its files (`detail-files.ts`) and its
- * conversation (`detail-thread.ts`).
+ * texts (`detail-texts.ts`), its files (`detail-files.ts`), its
+ * conversation (`detail-thread.ts`) and the time logged on it
+ * (`detail-time.ts`).
  */
 import { and, eq, min } from 'drizzle-orm';
 
@@ -22,10 +23,12 @@ import {
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
+import { readHoursSettings } from '../hours';
 import { orderTerms, textOrder } from '../pagination';
 import { loadPictures } from '../people/pictures';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
+import { readSettings } from '../settings';
 import {
   getRequestAccess,
   requestAudienceIn,
@@ -45,6 +48,7 @@ import {
   shownTexts,
 } from './detail-texts';
 import { entryView, loadThread, type RequestEntryView } from './detail-thread';
+import { loadTimeRows, type RequestTimeView, timeView } from './detail-time';
 import { ASSIGNED, loadSubscribers } from './participants';
 import { requestTypeNames } from './types';
 
@@ -139,6 +143,11 @@ export interface RequestDetail {
    * points at when that's further back. "Show earlier" goes on from there.
    */
   earlierChunks: number;
+  /**
+   * The time logged on it (decision 0066), for the staff (`requests:view-internal`) while
+   * logging time is turned on; `null` otherwise.
+   */
+  time: RequestTimeView | null;
 }
 
 /**
@@ -277,9 +286,10 @@ export async function getRequest(
   ref: string,
   options: { earlier?: number; entry?: string | null } = {},
 ): Promise<RequestDetail> {
-  const [{ request: found, company, permissions }, saved] = await Promise.all([
+  const [{ request: found, company, permissions }, saved, hours] = await Promise.all([
     getRequestAccess(ctx.db, actor, ref),
     readActivityView(ctx.db, actor.id),
+    readHoursSettings(ctx.db),
   ]);
   const reader: PageReader = {
     actor,
@@ -287,17 +297,31 @@ export async function getRequest(
     globalPermissions: getGlobalPermissions(actor),
     internal: permissions.has('requests:view-internal'),
   };
-  const [people, textRows, thread, staffName, prefix, firstResponseAt, typeNames, deadlines] =
-    await Promise.all([
-      loadPeople(ctx, found),
-      loadTextRows(ctx, found.id, reader.internal),
-      loadThread(ctx, found.id, reader, saved, options),
-      getStaffName(ctx.db),
-      getRequestPrefix(ctx.db),
-      firstStaffReplyAt(ctx, found.id),
-      requestTypeNames(ctx.db),
-      loadDeadlinesOf(ctx.db, found.id),
-    ]);
+  // The time logged on it is for the staff, while logging time is turned on.
+  const showsTime = reader.internal && hours.enabled;
+  const [
+    people,
+    textRows,
+    thread,
+    staffName,
+    prefix,
+    firstResponseAt,
+    typeNames,
+    deadlines,
+    timeRows,
+    zone,
+  ] = await Promise.all([
+    loadPeople(ctx, found),
+    loadTextRows(ctx, found.id, reader.internal),
+    loadThread(ctx, found.id, reader, saved, { ...options, withoutTime: !hours.enabled }),
+    getStaffName(ctx.db),
+    getRequestPrefix(ctx.db),
+    firstStaffReplyAt(ctx, found.id),
+    requestTypeNames(ctx.db),
+    loadDeadlinesOf(ctx.db, found.id),
+    showsTime ? loadTimeRows(ctx.db, found.id, found.type) : null,
+    showsTime ? readSettings(ctx.db, ['staff.default_time_zone']) : null,
+  ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
   // never someone the request is assigned to, who is listed as that.
@@ -311,7 +335,12 @@ export async function getRequest(
     found.createdOnBehalfBy,
     ...people.assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
-    ...thread.latest.flatMap(({ author, subject }) => [author?.id ?? null, subject?.id ?? null]),
+    ...thread.latest.flatMap(({ author, subject, timeWorker }) => [
+      author?.id ?? null,
+      subject?.id ?? null,
+      timeWorker?.id ?? null,
+    ]),
+    ...(timeRows?.entries.map(({ worker }) => worker?.id ?? null) ?? []),
   ]);
   const page: PageContext = {
     reader,
@@ -390,5 +419,16 @@ export async function getRequest(
     entries,
     earlierEntries: thread.total - entries.length,
     earlierChunks: thread.earlierChunks,
+    time:
+      timeRows && zone
+        ? timeView(timeRows, {
+            reader,
+            place: company ? 'company' : 'internal',
+            deactivated: company?.deactivatedAt != null,
+            hours,
+            timeZone: zone['staff.default_time_zone'],
+            pictures,
+          })
+        : null,
   };
 }

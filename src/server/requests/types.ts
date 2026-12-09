@@ -28,6 +28,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
+import { readHoursSettings } from '../hours';
 
 /** A request type as the pages show it. */
 export interface RequestTypeView {
@@ -42,6 +43,12 @@ export interface RequestTypeView {
    * without `requests:view-internal` (company users never see a priority).
    */
   startingPriority: RequestPriority | null;
+  /**
+   * Whether the time logged on its requests counts unless whoever logs it
+   * says otherwise (decision 0066); `null` for readers without
+   * `requests:view-internal`.
+   */
+  timeCounts: boolean | null;
   /** Whether it's archived: no longer offered for new requests or edits. */
   archived: boolean;
 }
@@ -54,6 +61,11 @@ interface RequestTypeInput {
   description: string;
   /** The priority a new request of this type starts with (`REQUEST_PRIORITIES`). */
   startingPriority: string;
+  /**
+   * Whether its time counts by default: left out, or while logging time is turned off (when the
+   * form doesn't ask it) ignored, so a new type's counts and a type keeps what it had.
+   */
+  timeCounts?: boolean;
 }
 
 /** The types that were built in before the staff managed them, with the keys requests hold. */
@@ -62,8 +74,8 @@ const BUILT_IN_KEYS = ['hotfix', 'bug', 'support', 'new_feature'] as const;
 /**
  * Lists every request type in its order, archived ones too, for everyone who
  * reads requests: the forms offer the active ones, and the lists and the
- * conversation name every type a request can have. The starting priorities
- * are only for the staff.
+ * conversation name every type a request can have. The starting priorities,
+ * and whether their time counts, are only for the staff.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -80,13 +92,15 @@ export async function listRequestTypes(
       name: requestType.name,
       description: requestType.description,
       startingPriority: requestType.startingPriority,
+      timeCounts: requestType.timeCounts,
       archivedAt: requestType.archivedAt,
     })
     .from(requestType)
     .orderBy(asc(requestType.position));
-  return rows.map(({ archivedAt, startingPriority, ...type }) => ({
+  return rows.map(({ archivedAt, startingPriority, timeCounts, ...type }) => ({
     ...type,
     startingPriority: internal ? startingPriority : null,
+    timeCounts: internal ? timeCounts : null,
     archived: archivedAt !== null,
   }));
 }
@@ -155,7 +169,24 @@ function parseTypeInput(input: RequestTypeInput) {
     name: requestTypeNameSchema.parse(input.name),
     description: requestTypeDescriptionSchema.parse(input.description),
     startingPriority: requestPrioritySchema.parse(input.startingPriority),
+    ...(input.timeCounts !== undefined && { timeCounts: input.timeCounts === true }),
   };
+}
+
+/**
+ * What the form said about whether a type's time counts, taken only while
+ * logging time is on (`hours.enabled`, decision 0066): the dialog asks it only
+ * then, so nothing changes it while the staff don't see it.
+ *
+ * @param tx - The change's transaction.
+ * @param timeCounts - What the form said, if it said anything.
+ * @returns It while logging time is on, else nothing.
+ */
+async function timeCountsGiven(
+  tx: DatabaseTransaction,
+  timeCounts: boolean | undefined,
+): Promise<boolean | undefined> {
+  return (await readHoursSettings(tx)).enabled ? timeCounts : undefined;
 }
 
 /**
@@ -174,6 +205,7 @@ async function lockTypes(tx: DatabaseTransaction) {
       name: requestType.name,
       description: requestType.description,
       startingPriority: requestType.startingPriority,
+      timeCounts: requestType.timeCounts,
       position: requestType.position,
       archivedAt: requestType.archivedAt,
     })
@@ -221,13 +253,19 @@ export async function addRequestType(
     const keys = new Set(types.map(({ key }) => key));
     const key = requestTypeKeyFromName(values.name, (candidate) => keys.has(candidate));
     const position = Math.max(0, ...types.map((type) => type.position)) + 1;
-    await tx.insert(requestType).values({ ...values, key, position });
+    const timeCounts = (await timeCountsGiven(tx, values.timeCounts)) ?? true;
+    await tx.insert(requestType).values({ ...values, timeCounts, key, position });
     await recordEvent(
       ctx,
       {
         action: 'request_type_added',
         actorUserId: actor.id,
-        details: { type: key, name: values.name, startingPriority: values.startingPriority },
+        details: {
+          type: key,
+          name: values.name,
+          startingPriority: values.startingPriority,
+          timeCounts,
+        },
       },
       tx,
     );
@@ -236,9 +274,10 @@ export async function addRequestType(
 }
 
 /**
- * Changes a type's name, what it's for and its starting priority. Its key
- * stays, so its requests, their history and links to the list keep it; a
- * new starting priority is for requests raised from now on.
+ * Changes a type's name, what it's for, its starting priority and whether
+ * its time counts. Its key stays, so its requests, their history and links
+ * to the list keep it; a new starting priority is for requests raised from
+ * now on, and whether time counts for time logged from now on.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -261,24 +300,30 @@ export async function updateRequestType(
       name: found.name,
       description: found.description,
       startingPriority: found.startingPriority,
+      timeCounts: found.timeCounts,
+    };
+    const to = {
+      ...values,
+      timeCounts: (await timeCountsGiven(tx, values.timeCounts)) ?? found.timeCounts,
     };
     if (
-      from.name === values.name &&
-      from.description === values.description &&
-      from.startingPriority === values.startingPriority
+      from.name === to.name &&
+      from.description === to.description &&
+      from.startingPriority === to.startingPriority &&
+      from.timeCounts === to.timeCounts
     ) {
       return { changed: false };
     }
     await tx
       .update(requestType)
-      .set({ ...values, updatedAt: sql`now()` })
+      .set({ ...to, updatedAt: sql`now()` })
       .where(eq(requestType.id, found.id));
     await recordEvent(
       ctx,
       {
         action: 'request_type_changed',
         actorUserId: actor.id,
-        details: { type: found.key, from, to: values },
+        details: { type: found.key, from, to },
       },
       tx,
     );

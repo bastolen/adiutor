@@ -135,6 +135,11 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       (current) => [card(current, 'Business hours'), card(current, 'Closed days')],
     ),
     shotOf(
+      'logged-time',
+      (current) => openTab(current, '/admin/settings/requests', 'Logged time'),
+      (current) => [card(current, 'Logged time')],
+    ),
+    shotOf(
       // The seeded storage is a folder on this computer, whose path must never show: the picture
       // shows a bucket typed in instead, as an Admin would before testing and saving it.
       'attachments',

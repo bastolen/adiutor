@@ -67,6 +67,7 @@ function entryOf(id: string, entry: Partial<RequestEntryView>): RequestEntryView
     to: null,
     subject: null,
     subjectIsAuthor: false,
+    time: null,
     ...entry,
   };
 }
@@ -111,6 +112,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     entries: [],
     earlierEntries: 0,
     earlierChunks: 0,
+    time: null,
     ...detail,
   };
 }
@@ -265,6 +267,97 @@ describe('Thread', () => {
     const [changed] = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(changed).toHaveTextContent('Casey Client');
     expect(changed).toHaveTextContent(sentence);
+  });
+
+  describe('a time entry', () => {
+    /**
+     * A time entry of Sam's: 1 h 30 min worked on 8 December.
+     *
+     * @param time - What differs about the time.
+     * @returns The entry.
+     */
+    const timeEntry = (time: Partial<NonNullable<RequestEntryView['time']>> = {}) =>
+      entryOf('1', {
+        kind: 'time',
+        to: 'logged',
+        time: {
+          day: '2026-12-08',
+          roundedMinutes: 90,
+          counts: true,
+          worker: SAM,
+          workerIsAuthor: true,
+          ...time,
+        },
+      });
+
+    it('says the author logged their own time, and the day it was worked', () => {
+      render(
+        <Thread
+          address={ADDRESS}
+          detail={detailOf({ entries: [timeEntry()] })}
+          earlierHref={null}
+        />,
+      );
+
+      const [logged] = within(screen.getByRole('list')).getAllByRole('listitem');
+      expect(logged).toHaveTextContent('Sam Support');
+      expect(logged).toHaveTextContent('Logged 1 h 30 min worked on Tue, Dec 8, 2026.');
+      expect(screen.queryByText('Not counted')).not.toBeInTheDocument();
+    });
+
+    it('names the colleague who worked it when someone else logged it', () => {
+      render(
+        <Thread
+          address={ADDRESS}
+          detail={detailOf({
+            entries: [timeEntry({ worker: MORGAN, workerIsAuthor: false })],
+          })}
+          earlierHref={null}
+        />,
+      );
+
+      const [logged] = within(screen.getByRole('list')).getAllByRole('listitem');
+      expect(logged).toHaveTextContent(
+        'Logged 1 h 30 min that Morgan Manager worked on Tue, Dec 8, 2026.',
+      );
+    });
+
+    it('names a colleague without a name as a staff member', () => {
+      render(
+        <Thread
+          address={ADDRESS}
+          detail={detailOf({
+            entries: [timeEntry({ worker: { ...MORGAN, name: null }, workerIsAuthor: false })],
+          })}
+          earlierHref={null}
+        />,
+      );
+
+      const [logged] = within(screen.getByRole('list')).getAllByRole('listitem');
+      expect(logged).toHaveTextContent('Logged 1 h 30 min that a staff member worked on');
+    });
+
+    it('marks time that does not count, except on an internal request', () => {
+      const { rerender } = render(
+        <Thread
+          address={ADDRESS}
+          detail={detailOf({ entries: [timeEntry({ counts: false })] })}
+          earlierHref={null}
+        />,
+      );
+
+      expect(screen.getByText('Not counted')).toBeInTheDocument();
+
+      rerender(
+        <Thread
+          address={ADDRESS}
+          detail={detailOf({ company: null, entries: [timeEntry({ counts: false })] })}
+          earlierHref={null}
+        />,
+      );
+
+      expect(screen.queryByText('Not counted')).not.toBeInTheDocument();
+    });
   });
 
   it('says a deadline was missed by itself, with its time and no one’s name', () => {

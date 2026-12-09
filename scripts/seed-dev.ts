@@ -67,6 +67,9 @@
  * keep their default. The sample requests get the deadlines their history
  * gives them (met, missed, paused, overdue or ended), and a line in their
  * conversation for each miss, as the job would have noted it.
+ * Logging time is on, rounded up to a quarter of an hour, and Sam and Morgan
+ * have logged time on a few sample requests (`scripts/sample-time.ts`): one
+ * entry that doesn't count, and one on an internal request.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -109,6 +112,7 @@ import runScript from './run-script';
 import attachSampleFiles, { noStorageMessage, summaryLines } from './sample-attachments';
 import { sampleErrors } from './sample-errors';
 import sampleRequests from './sample-requests';
+import storeSampleTime, { SAMPLE_TIME_ROUNDING } from './sample-time';
 import {
   ADMIN_BACKUP_CODES,
   ADMIN_TOTP_SECRET,
@@ -873,6 +877,18 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
 }
 
 /**
+ * Turns logging time on, rounded up to a quarter of an hour, as a staff Admin
+ * would in Settings, and adds the sample time (decision 0066).
+ *
+ * @param tx - The seed's transaction.
+ * @param staff - The staff, who logged the time.
+ */
+async function seedTime(tx: DatabaseTransaction, staff: SeededStaff): Promise<void> {
+  await writeSettings(tx, { 'hours.enabled': true, 'hours.rounding': SAMPLE_TIME_ROUNDING });
+  await storeSampleTime(tx, staff, DEV_TIME_ZONE);
+}
+
+/**
  * Attaches the sample files once the data is saved, in the storage
  * attachments go to now. A failing storage doesn't undo the seeding: the
  * files can be added later with `pnpm db:seed:attachments`.
@@ -1158,6 +1174,7 @@ async function main(): Promise<number> {
     await seedHistory(tx, companies, people, names);
     await seedAttachmentStorage(tx, names);
     await seedSlas(tx, companies);
+    await seedTime(tx, staff);
     return seedInvites(tx, companies, people, names);
   });
 

@@ -14,6 +14,8 @@ import {
   mayEditDescription,
   mayEditNote,
   mayEditReply,
+  mayLogTime,
+  mayLogTimeForOthers,
   mayProposeSolution,
   mayReplyWithStatus,
   maySetStatus,
@@ -26,6 +28,7 @@ import {
   statusChangeKind,
   statusChoices,
   subscriberScope,
+  timeCountsByDefault,
 } from './rules';
 import { REQUEST_STATUSES, type RequestStatus } from './values';
 
@@ -332,6 +335,37 @@ describe('mayWriteNote', () => {
     expect(mayWriteNote(client)).toBe(false);
     expect(mayWriteNote(permissionsOf(null, 'admin'))).toBe(false);
     expect(mayWriteNote(watcher)).toBe(false);
+  });
+});
+
+describe('logging time', () => {
+  /** A staff Manager, who may log time for colleagues too. */
+  const manager = permissionsOf('manager', null);
+
+  it('lets only the staff who work on requests log time', () => {
+    expect(mayLogTime(support)).toBe(true);
+    expect(mayLogTime(manager)).toBe(true);
+    expect(mayLogTime(permissionsOf('platform_admin', null))).toBe(true);
+    // Finance reads the time but logs none; nobody at a company logs any.
+    expect(mayLogTime(finance)).toBe(false);
+    expect(mayLogTime(client)).toBe(false);
+    expect(mayLogTime(permissionsOf(null, 'admin'))).toBe(false);
+    expect(mayLogTime(watcher)).toBe(false);
+  });
+
+  it('lets only staff Admins and Managers log time for a colleague', () => {
+    expect(mayLogTimeForOthers(manager)).toBe(true);
+    expect(mayLogTimeForOthers(permissionsOf('platform_admin', null))).toBe(true);
+    expect(mayLogTimeForOthers(support)).toBe(false);
+    expect(mayLogTimeForOthers(finance)).toBe(false);
+    expect(mayLogTimeForOthers(client)).toBe(false);
+  });
+
+  it('counts time by default as the type says, and never on an internal request', () => {
+    expect(timeCountsByDefault('company', true)).toBe(true);
+    expect(timeCountsByDefault('company', false)).toBe(false);
+    expect(timeCountsByDefault('internal', true)).toBe(false);
+    expect(timeCountsByDefault('internal', false)).toBe(false);
   });
 });
 

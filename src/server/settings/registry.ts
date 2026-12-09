@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 
+import { DEFAULT_TIME_ROUNDING } from '@/lib/hours';
 import { type Locale, LOCALES } from '@/lib/i18n/locales';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
@@ -22,6 +23,7 @@ import {
   staffNameSchema,
   storedSmtpSchema,
   storedStorageSchema,
+  timeRoundingSchema,
   timeZoneSchema,
 } from '@/lib/validation';
 
@@ -86,6 +88,19 @@ export const SETTINGS = {
    * 17:00, Monday to Friday, until a staff Admin sets others.
    */
   'slas.business_hours': defineSetting(businessHoursSchema, DEFAULT_BUSINESS_HOURS),
+  /**
+   * Whether the staff log time on requests and keep companies' prepaid hours
+   * (decision 0066), "Log time on requests" on the Requests tab of
+   * Settings: off until a staff Admin turns it on. Off, nothing about time
+   * shows and nothing about it can change, and what's stored stays.
+   */
+  'hours.enabled': defineSetting(z.boolean(), false),
+  /**
+   * The minutes logged time is rounded up to (`TIME_ROUNDINGS`), set on the
+   * Requests tab of Settings: to the minute until a staff Admin chooses
+   * another. Each entry keeps the rounding it was logged with.
+   */
+  'hours.rounding': defineSetting(timeRoundingSchema, DEFAULT_TIME_ROUNDING),
   /**
    * The brand colours (decision 0049), set on the General tab of Settings
    * and worked out into the palette every page and email uses

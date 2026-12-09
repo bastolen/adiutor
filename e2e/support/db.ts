@@ -17,6 +17,7 @@ import type { AuditAction } from '../../src/lib/audit-actions';
 import type { CompanyRole } from '../../src/lib/authz/roles';
 import type { HexColour } from '../../src/lib/branding';
 import { firstRow } from '../../src/lib/defined';
+import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
 import { INVITATION_VALID_DAYS } from '../../src/lib/invitation-lifetimes';
 import type { RequestPriority, RequestStatus } from '../../src/lib/requests';
@@ -441,6 +442,22 @@ export async function setDefaultLocale(
   await withTestDatabase(async (db) => {
     await db.transaction((tx) =>
       writeSettings(tx, { 'staff.default_locale': locale, 'staff.offered_locales': offered }),
+    );
+  });
+}
+
+/**
+ * Turns logging time on or off directly, with its rounding (decision 0066):
+ * on for a test that logs time, and off again after it, as on a fresh
+ * install, so later specs don't show the Time card.
+ *
+ * @param enabled - Whether the staff log time on requests.
+ * @param rounding - What the time is rounded up to, in minutes; to the minute when left out.
+ */
+export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 1): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) =>
+      writeSettings(tx, { 'hours.enabled': enabled, 'hours.rounding': rounding }),
     );
   });
 }

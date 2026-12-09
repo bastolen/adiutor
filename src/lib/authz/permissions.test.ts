@@ -95,7 +95,12 @@ describe('staff in companies they are not members of', () => {
         'company:view',
         'members:manage',
         'members:view',
-        ...REQUEST_WORK,
+        // Their request work, with logging time for a colleague (decision 0066).
+        'requests:contribute',
+        'requests:manage',
+        'requests:manage-time',
+        'requests:view',
+        'requests:view-internal',
       ],
     ],
     [
@@ -106,7 +111,12 @@ describe('staff in companies they are not members of', () => {
         'company:view',
         'members:manage',
         'members:view',
-        ...REQUEST_WORK,
+        // Their request work, with logging time for a colleague (decision 0066).
+        'requests:contribute',
+        'requests:manage',
+        'requests:manage-time',
+        'requests:view',
+        'requests:view-internal',
       ],
     ],
     // Finance reads requests, with what only staff see, but can't take part.
@@ -225,11 +235,23 @@ describe('getInternalRequestPermissions', () => {
   it.each<[PlatformRole, string[]]>([
     [
       'platform_admin',
-      ['requests:contribute', 'requests:manage', 'requests:view', 'requests:view-internal'],
+      [
+        'requests:contribute',
+        'requests:manage',
+        'requests:manage-time',
+        'requests:view',
+        'requests:view-internal',
+      ],
     ],
     [
       'manager',
-      ['requests:contribute', 'requests:manage', 'requests:view', 'requests:view-internal'],
+      [
+        'requests:contribute',
+        'requests:manage',
+        'requests:manage-time',
+        'requests:view',
+        'requests:view-internal',
+      ],
     ],
     [
       'support',

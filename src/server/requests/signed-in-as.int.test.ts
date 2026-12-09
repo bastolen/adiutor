@@ -16,6 +16,7 @@ import {
   request,
   requestEntry,
   requestTextVersion,
+  requestTime,
   user,
 } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
@@ -23,6 +24,7 @@ import { firstRow } from '@/lib/defined';
 import {
   createCompany,
   memberActor,
+  saveSettings,
   staffActor,
   auditEvents,
 } from '../../../tests/integration/helpers';
@@ -39,6 +41,7 @@ import replyToRequest from './reply';
 import changeRequestStatus from './status';
 import { subscribe, unsubscribe } from './subscribers';
 import { ctx, db, storeRequest, entriesOf } from './test-helpers';
+import { logTime } from './time';
 import { addRequestType } from './types';
 
 /**
@@ -139,6 +142,36 @@ describe('request work while a staff member is signed in as a user', () => {
       createdSignedInAs: true,
       createdSignedInAsStaffId: admin.id,
     });
+  });
+
+  it('records the staff member on logged time, which is the user’s own', async () => {
+    const company = await createCompany(db);
+    const admin = await staffActor(db, 'platform_admin');
+    const manager = await staffActor(db, 'manager');
+    const raised = await storeRequest(company.id);
+    await saveSettings(db, { 'hours.enabled': true });
+    const asManager = await signInAs(admin, manager);
+
+    await logTime(ctx, asManager, {
+      request: raised.id,
+      worker: '',
+      day: '2026-11-30',
+      hours: '1',
+      minutes: '',
+      description: 'Called the supplier.',
+      counts: true,
+    });
+
+    const [logged] = await db.select().from(requestTime);
+    expect(logged?.userId).toBe(manager.id);
+    expect(await entriesOf(raised.id)).toEqual([
+      expect.objectContaining({
+        kind: 'time',
+        authorId: manager.id,
+        signedInAs: true,
+        signedInAsStaffId: admin.id,
+      }),
+    ]);
   });
 
   it('records the staff member on a reply, a status change and both edits', async () => {
