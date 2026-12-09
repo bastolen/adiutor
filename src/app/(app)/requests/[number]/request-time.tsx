@@ -4,23 +4,43 @@
  * and every entry, newest day first, with who worked it, when, what was
  * done and whether it counts. The first few show, then "Show all". Only the
  * staff get it, while logging time is turned on (`getRequest`'s `time`), and
- * those who log time get Log time. Its text comes from `requests.time`.
+ * those who log time get Log time, and Change and Remove on the time they
+ * may correct. Time that was changed says so, and shows how it was logged
+ * and changed. Its text comes from `requests.time`.
  */
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
+import RowAction from '@/components/ui/row-action';
 import ShowMoreList from '@/components/ui/show-more-list';
 import { hoursAndMinutes } from '@/lib/calendar';
-import { formatCalendarDay } from '@/lib/format';
-import type { RequestDetail, RequestTimeView } from '@/server/requests';
+import { formatCalendarDay, formatDateTime } from '@/lib/format';
+import { KEEP_TIME_WORKER } from '@/lib/requests';
+import type {
+  RequestDetail,
+  RequestTimeView,
+  TimeEntryView,
+  TimeVersionView,
+} from '@/server/requests';
 
 import { personName, requestSideNames } from '../../_requests/request-person';
+import SignedInAsMark from '../../_requests/signed-in-as-mark';
+import { removeTimeAction } from './actions';
+import ChangeTimeDialog from './change-time-dialog';
+import EditedMark from './edited-mark';
 import LogTimeDialog from './log-time-dialog';
 import type { TimeWorkerChoice } from './time-fields';
 
 /** How many entries the card shows until "Show all" is pressed. */
 export const TIME_SHOWN = 5;
+
+/** What an entry or one of its versions shows: the time, what was done, who worked it and when. */
+type TimeShown = Pick<
+  TimeEntryView,
+  'roundedMinutes' | 'minutes' | 'counts' | 'description' | 'worker' | 'day'
+>;
 
 /**
  * The Time card.
@@ -40,10 +60,11 @@ export default async function RequestTime({
   time: RequestTimeView;
   workers: readonly TimeWorkerChoice[];
 }) {
-  const [t, tDuration, locale] = await Promise.all([
+  const [t, tDuration, locale, timeZone] = await Promise.all([
     getTranslations('requests.time'),
     getTranslations('common.duration'),
     getLocale(),
+    getTimeZone(),
   ]);
   const names = requestSideNames(detail);
   /**
@@ -53,6 +74,76 @@ export default async function RequestTime({
    * @returns It as the reader reads it, e.g. "1 h 30 min".
    */
   const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
+  /**
+   * The lines of logged time: how long (and "Not counted" where time can
+   * count), what was done, who worked it on which day, with what follows
+   * that line, and the time as typed when rounding changed it.
+   *
+   * @param shown - The time, as it is or as a version left it.
+   * @param afterWorker - What follows who worked it, e.g. the "Changed" mark.
+   * @returns The lines.
+   */
+  const timeLines = (shown: TimeShown, afterWorker: ReactNode = null) => (
+    <>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
+        {duration(shown.roundedMinutes)}
+        {time.mayCount && !shown.counts && <Badge>{t('notCounted')}</Badge>}
+      </p>
+      <p className="text-sm wrap-anywhere text-foreground">{shown.description}</p>
+      <p className="flex flex-wrap items-center gap-x-1.5 text-xs wrap-anywhere text-muted-foreground">
+        <span>
+          {t('workedBy', {
+            name: personName(shown.worker, names),
+            day: formatCalendarDay(shown.day, locale),
+          })}
+        </span>
+        {afterWorker}
+      </p>
+      {shown.minutes !== shown.roundedMinutes && (
+        <p className="text-xs text-muted-foreground">
+          {t('typed', { time: duration(shown.minutes) })}
+        </p>
+      )}
+    </>
+  );
+  /**
+   * How changed time was logged and changed, newest first, the time as it
+   * is now marked as such, each with who did it and when: the content of
+   * the "Changed" mark's dialog.
+   *
+   * @param versions - The versions, newest first.
+   * @returns The list.
+   */
+  const timeVersions = (versions: TimeVersionView[]) => (
+    <ol className="flex flex-col gap-5">
+      {versions.map((version, index) => (
+        // eslint-disable-next-line react/no-array-index-key -- Versions only ever come newest first, and none has an ID of its own on the page.
+        <li key={index} className="flex flex-col gap-2">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {t('versionLine', {
+              change: version.change,
+              name: personName(version.by, names),
+              time: formatDateTime(version.at, locale, timeZone),
+            })}
+            {index === 0 && <Badge>{t('versionCurrent')}</Badge>}
+          </p>
+          {version.signedInAs && (
+            <p className="text-xs">
+              <SignedInAsMark
+                mark={version.signedInAs}
+                author={version.by}
+                names={names}
+                separated={false}
+              />
+            </p>
+          )}
+          <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2">
+            {timeLines(version)}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
   /** How the totals read: all of it counts, some of it, none of it, or none can (an internal request). */
   let kind: 'internal' | 'all' | 'none' | 'some' = 'some';
   if (!time.mayCount) {
@@ -62,6 +153,18 @@ export default async function RequestTime({
   } else if (time.countedMinutes === 0) {
     kind = 'none';
   }
+  const givenTo = time.mayLogForOthers ? workers : [];
+  /**
+   * The words that say which time a control is about, for its accessible name.
+   *
+   * @param entry - The time.
+   * @returns Its time, who worked it and the day.
+   */
+  const which = (entry: TimeEntryView) => ({
+    time: duration(entry.roundedMinutes),
+    name: personName(entry.worker, names),
+    day: formatCalendarDay(entry.day, locale),
+  });
 
   return (
     <Card
@@ -75,7 +178,7 @@ export default async function RequestTime({
             rounding={time.rounding}
             countsByDefault={time.countsByDefault}
             mayCount={time.mayCount}
-            workers={time.mayLogForOthers ? workers : []}
+            workers={givenTo}
           />
         )
       }
@@ -95,29 +198,73 @@ export default async function RequestTime({
             label={t('listLabel')}
             shown={TIME_SHOWN}
             moreLabel={t('showAll', { count: time.count })}
-            items={time.entries.map((entry) => ({
-              key: entry.id,
-              content: (
-                <div className="flex flex-col gap-0.5 border-t border-border py-2">
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
-                    {duration(entry.roundedMinutes)}
-                    {time.mayCount && !entry.counts && <Badge>{t('notCounted')}</Badge>}
-                  </p>
-                  <p className="text-sm wrap-anywhere text-foreground">{entry.description}</p>
-                  <p className="text-xs wrap-anywhere text-muted-foreground">
-                    {t('workedBy', {
-                      name: personName(entry.worker, names),
-                      day: formatCalendarDay(entry.day, locale),
-                    })}
-                  </p>
-                  {entry.minutes !== entry.roundedMinutes && (
-                    <p className="text-xs text-muted-foreground">
-                      {t('typed', { time: duration(entry.minutes) })}
-                    </p>
-                  )}
-                </div>
-              ),
-            }))}
+            items={time.entries.map((entry) => {
+              const latest = entry.versions?.[0];
+              // Someone no longer among the choices (who left, or whose account is gone) is kept.
+              const workerId = entry.worker.userId;
+              const among = workerId !== null && givenTo.some(({ id }) => id === workerId);
+              return {
+                key: entry.id,
+                content: (
+                  <div className="flex flex-col gap-0.5 border-t border-border py-2">
+                    {timeLines(
+                      entry,
+                      entry.versions && latest && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <EditedMark
+                            of="time"
+                            editedAt={latest.at}
+                            versions={timeVersions(entry.versions)}
+                          />
+                        </>
+                      ),
+                    )}
+                    {entry.mayChange && (
+                      <div className="flex flex-wrap gap-2 pt-1.5">
+                        <ChangeTimeDialog
+                          request={detail.number}
+                          time={entry.id}
+                          version={entry.version}
+                          label={t('changeLabel', which(entry))}
+                          timeZone={time.dayZone}
+                          rounding={entry.rounding}
+                          mayCount={time.mayCount}
+                          workers={givenTo}
+                          values={{
+                            worker: among ? workerId : KEEP_TIME_WORKER,
+                            ...(!among && {
+                              keptWorker: entry.worker.name ?? t('workerUnnamed'),
+                            }),
+                            day: entry.day,
+                            minutes: entry.minutes,
+                            description: entry.description,
+                            counts: entry.counts,
+                          }}
+                        />
+                        <RowAction
+                          action={removeTimeAction}
+                          fields={{
+                            request: String(detail.number),
+                            time: entry.id,
+                            version: String(entry.version),
+                          }}
+                          label={t('remove')}
+                          ariaLabel={t('removeLabel', which(entry))}
+                          variant="danger-subtle"
+                          confirm={{
+                            title: t('removeTitle'),
+                            description: t('removeDescription', which(entry)),
+                            confirmLabel: t('removeConfirm'),
+                          }}
+                          allowedWhileSignedInAs
+                        />
+                      </div>
+                    )}
+                  </div>
+                ),
+              };
+            })}
           />
         </div>
       )}

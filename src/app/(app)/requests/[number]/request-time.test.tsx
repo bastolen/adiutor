@@ -2,22 +2,31 @@
  * @file Tests for the Time card of a request's page: nothing logged yet, the
  * total in its three wordings, each entry with its rounded time, what was
  * done, who and the day (and the time as typed when rounding changed it),
- * the badge for time that doesn't count, five entries until "Show all", and
- * Log time only for those who may log.
+ * the badge for time that doesn't count, five entries until "Show all",
+ * Log time only for those who may log, Change and Remove only on the time
+ * the reader may correct, and the "Changed" mark with how the time was
+ * logged and changed.
  */
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { defined } from '@/lib/defined';
 import type {
   RequestDetail,
   RequestPerson,
   RequestTimeView,
   TimeEntryView,
+  TimeVersionView,
 } from '@/server/requests';
 
 import RequestTime from './request-time';
 
-vi.mock('./actions', () => ({ logTimeAction: vi.fn() }));
+vi.mock('./actions', () => ({
+  logTimeAction: vi.fn(),
+  changeTimeAction: vi.fn(),
+  removeTimeAction: vi.fn(),
+}));
 
 /** Two staff members, one without a name. */
 const SAM: RequestPerson = {
@@ -28,6 +37,8 @@ const SAM: RequestPerson = {
   picture: null,
 };
 const NAMELESS: RequestPerson = { ...SAM, name: null };
+/** A staff Admin. */
+const ALEX: RequestPerson = { ...SAM, name: 'Alex Admin' };
 
 /**
  * An entry of logged time: 20 minutes typed and rounded up to 30, counting.
@@ -46,7 +57,30 @@ function entryOf(n: number, entry: Partial<TimeEntryView> = {}): TimeEntryView {
     rounding: 15,
     counts: true,
     description: `Did thing ${n}.`,
+    version: 1,
+    mayChange: false,
     ...entry,
+  };
+}
+
+/**
+ * A version of logged time, as a change left it.
+ *
+ * @param version - What differs.
+ * @returns The version.
+ */
+function versionOf(version: Partial<TimeVersionView> = {}): TimeVersionView {
+  return {
+    change: 'changed',
+    by: ALEX,
+    at: new Date('2026-12-08T14:30:00Z'),
+    day: '2026-12-08',
+    worker: SAM,
+    minutes: 30,
+    roundedMinutes: 30,
+    counts: true,
+    description: 'Did thing 1.',
+    ...version,
   };
 }
 
@@ -200,5 +234,82 @@ describe('RequestTime', () => {
     await renderCard(timeOf([1, 2, 3, 4, 5].map((n) => entryOf(n))));
 
     expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument();
+  });
+
+  it('offers Change and Remove only on the time the reader may correct, saying which time', async () => {
+    await renderCard(timeOf([entryOf(1, { mayChange: true }), entryOf(2)]));
+
+    const [own, other] = within(screen.getByRole('list', { name: 'Logged time' })).getAllByRole(
+      'listitem',
+    );
+    expect(
+      within(defined(own, 'the own time')).getByRole('button', {
+        name: 'Change 30 min by Sam Support on Tue, Dec 8, 2026',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(defined(own, 'the own time')).getByRole('button', {
+        name: 'Remove 30 min by Sam Support on Tue, Dec 8, 2026',
+      }),
+    ).toBeInTheDocument();
+    expect(within(defined(other, 'the other time')).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks before removing time', async () => {
+    const user = userEvent.setup();
+    await renderCard(timeOf([entryOf(1, { mayChange: true })]));
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove 30 min by Sam Support on Tue, Dec 8, 2026' }),
+    );
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Remove logged time?' });
+    expect(dialog).toHaveTextContent(
+      '30 min by Sam Support on Tue, Dec 8, 2026 no longer shows or counts.',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Remove time' })).toBeInTheDocument();
+  });
+
+  it('marks nothing as changed on time that was never changed', async () => {
+    await renderCard(timeOf([entryOf(1)]));
+
+    expect(screen.queryByText('Changed')).not.toBeInTheDocument();
+  });
+
+  it('marks changed time, and shows how it was logged and changed, newest first', async () => {
+    const user = userEvent.setup();
+    await renderCard(
+      timeOf([
+        entryOf(1, {
+          version: 2,
+          versions: [
+            versionOf(),
+            versionOf({
+              change: 'logged',
+              by: SAM,
+              at: new Date('2026-12-08T09:00:00Z'),
+              minutes: 20,
+              roundedMinutes: 30,
+              counts: false,
+              description: 'Did a thing.',
+            }),
+          ],
+        }),
+      ]),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Changed' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Changes to this time' });
+    const versions = within(dialog).getAllByRole('listitem');
+    expect(versions).toHaveLength(2);
+    expect(versions[0]).toHaveTextContent('Alex Admin changed it on');
+    expect(versions[0]).toHaveTextContent('Current');
+    expect(versions[0]).toHaveTextContent('Did thing 1.');
+    expect(versions[1]).toHaveTextContent('Sam Support logged it on');
+    expect(versions[1]).not.toHaveTextContent('Current');
+    expect(versions[1]).toHaveTextContent('Did a thing.');
+    expect(versions[1]).toHaveTextContent('Not counted');
+    expect(versions[1]).toHaveTextContent('Typed as 20 min');
   });
 });

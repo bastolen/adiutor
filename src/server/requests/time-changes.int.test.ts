@@ -2,13 +2,14 @@
  * @file Integration tests for correcting and removing logged time (decision
  * 0066): what a correction keeps and changes, whose time who may correct,
  * the colleagues it may be given to, a colleague who left, changes made
- * meanwhile, the switch in Settings, and the history and versions they
- * leave. Which roles may do it is in the authorization matrix.
+ * meanwhile, the switch in Settings, the history and versions they leave,
+ * and how the request's page shows changed time and who may change it.
+ * Which roles may do it is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { queuedJob, requestTimeVersion, user } from '@/db/schema';
+import { company as companyTable, queuedJob, requestTimeVersion, user } from '@/db/schema';
 import { KEEP_TIME_WORKER } from '@/lib/requests';
 
 import {
@@ -463,5 +464,86 @@ describe('removeTime', () => {
       removeTime(ctx, support, { request: raised.id, time: id, version: 1 }),
     ).rejects.toMatchObject({ code: 'conflict', key: 'errors.time.changed' });
     expect((await storedTime(raised.id))[0]?.removedAt).toBeNull();
+  });
+});
+
+describe('changed time on a request’s page', () => {
+  it('shows how changed time was logged and changed, newest first, to every staff role', async () => {
+    await timeOn(15);
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const support = await staffActor(db, 'support');
+    const finance = await staffActor(db, 'finance');
+    const raised = await storeRequest(company.id);
+    const { id } = await logTestTime(support, raised.id, { minutes: '7', counts: false });
+    const never = await logTestTime(manager, raised.id, { day: '2026-11-01' });
+    await change(manager, raised.id, id, { minutes: '20' });
+
+    const [changed, unchanged] = (await getRequest(ctx, finance, raised.id)).time?.entries ?? [];
+    expect(changed).toMatchObject({ id, version: 2, mayChange: false });
+    expect(changed?.versions).toEqual([
+      expect.objectContaining({
+        change: 'changed',
+        by: expect.objectContaining({ name: manager.name }),
+        minutes: 20,
+        roundedMinutes: 30,
+        counts: true,
+        worker: expect.objectContaining({ name: support.name }),
+      }),
+      expect.objectContaining({
+        change: 'logged',
+        by: expect.objectContaining({ name: support.name }),
+        minutes: 67,
+        roundedMinutes: 75,
+        counts: false,
+      }),
+    ]);
+    expect(unchanged).toMatchObject({ id: never.id, version: 1 });
+    expect(unchanged).not.toHaveProperty('versions');
+  });
+
+  it('lets each reader change only the time they may correct', async () => {
+    await timeOn();
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    await logTestTime(support, raised.id, { day: '2026-11-02' });
+    await logTestTime(manager, raised.id, { day: '2026-11-01' });
+
+    /**
+     * Whether a reader may change each entry, the newest day first.
+     *
+     * @param reader - Who reads the page.
+     * @returns What they may change.
+     */
+    const mayChange = async (reader: Actor) =>
+      (await getRequest(ctx, reader, raised.id)).time?.entries.map((entry) => entry.mayChange);
+    expect(await mayChange(support)).toEqual([true, false]);
+    expect(await mayChange(manager)).toEqual([true, true]);
+    // Nobody changes the time of a deactivated company's request.
+    await db
+      .update(companyTable)
+      .set({ deactivatedAt: new Date() })
+      .where(eq(companyTable.id, company.id));
+    expect(await mayChange(manager)).toEqual([false, false]);
+  });
+
+  it('shows each correction and removal in the staff’s conversation, as it left the time', async () => {
+    await timeOn();
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    const { id } = await logTestTime(support, raised.id);
+    await change(manager, raised.id, id, { minutes: '30' });
+    await removeTime(ctx, manager, { request: raised.id, time: id, version: 2 });
+
+    const { entries } = await getRequest(ctx, manager, raised.id);
+    expect(entries.map(({ to, time }) => ({ to, minutes: time?.roundedMinutes }))).toEqual([
+      { to: 'logged', minutes: 75 },
+      { to: 'changed', minutes: 30 },
+      { to: 'removed', minutes: 30 },
+    ]);
   });
 });

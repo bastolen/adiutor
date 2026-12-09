@@ -39,7 +39,7 @@ export type {
 } from './detail-texts';
 export { MAX_EARLIER_CHUNKS } from './detail-thread';
 export type { EntryTimeView, RequestEntryView } from './detail-thread';
-export type { RequestTimeView, TimeEntryView } from './detail-time';
+export type { RequestTimeView, TimeEntryView, TimeVersionView } from './detail-time';
 export {
   changeTime,
   type ChangeTimeInput,
