@@ -121,7 +121,14 @@ beforeEach(() => {
   );
   vi.mocked(listAssignableStaff).mockResolvedValue([]);
   vi.mocked(listRequestTypes).mockResolvedValue([
-    { key: 'bug', name: 'Bug', description: '', startingPriority: null, archived: false },
+    {
+      key: 'bug',
+      name: 'Bug',
+      description: '',
+      startingPriority: null,
+      timeCounts: null,
+      archived: false,
+    },
   ]);
   vi.mocked(getRequestSettings).mockResolvedValue({ prefix: 'AD', staffName: 'Adiutor Tests' });
   vi.mocked(listRequestCompanies).mockResolvedValue([

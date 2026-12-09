@@ -13,6 +13,7 @@ import { requestType } from '@/db/schema';
 import {
   createCompany,
   memberActor,
+  saveSettings,
   staffActor,
   auditEvents,
 } from '../../../tests/integration/helpers';
@@ -63,13 +64,15 @@ describe('the request types to begin with', () => {
     ]);
   });
 
-  it('come without their starting priorities for someone at a company', async () => {
+  it('come without their starting priorities or whether their time counts for someone at a company', async () => {
     const company = await createCompany(db);
     const client = await memberActor(db, company.id, 'client');
 
     const types = await listRequestTypes(ctx, client);
     expect(types).toHaveLength(4);
-    types.forEach((type) => expect(type.startingPriority).toBeNull());
+    types.forEach((type) =>
+      expect(type).toMatchObject({ startingPriority: null, timeCounts: null }),
+    );
   });
 });
 
@@ -101,8 +104,99 @@ describe('managing request types', () => {
     ]);
     expect((await events())[0]).toEqual({
       action: 'request_type_added',
-      details: { type: 'printers', name: 'Printers', startingPriority: 'high' },
+      details: { type: 'printers', name: 'Printers', startingPriority: 'high', timeCounts: true },
     });
+  });
+
+  it('says whether a type’s time counts, which it does unless the form said otherwise', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+    await saveSettings(db, { 'hours.enabled': true });
+
+    await addRequestType(ctx, admin, {
+      name: 'Printers',
+      description: 'A printer acts up.',
+      startingPriority: 'normal',
+    });
+    await addRequestType(ctx, admin, {
+      name: 'Training',
+      description: 'Teaching someone.',
+      startingPriority: 'low',
+      timeCounts: false,
+    });
+
+    const types = await listRequestTypes(ctx, admin);
+    expect(types.find(({ key }) => key === 'printers')?.timeCounts).toBe(true);
+    expect(types.find(({ key }) => key === 'training')?.timeCounts).toBe(false);
+    expect(types.find(({ key }) => key === 'bug')?.timeCounts).toBe(true);
+  });
+
+  it('changes whether a type’s time counts, and keeps it when the form doesn’t ask', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+    const fields = {
+      type: 'support',
+      name: 'Support',
+      description: 'A question about something.',
+      startingPriority: 'normal',
+    };
+    await saveSettings(db, { 'hours.enabled': true });
+    await updateRequestType(ctx, admin, { ...fields, description: 'A question.' });
+
+    expect(
+      await updateRequestType(ctx, admin, {
+        ...fields,
+        description: 'A question.',
+        timeCounts: false,
+      }),
+    ).toEqual({ changed: true });
+    // Without the field, it stays as it is.
+    expect(await updateRequestType(ctx, admin, { ...fields, description: 'A question.' })).toEqual({
+      changed: false,
+    });
+    expect(
+      (await listRequestTypes(ctx, admin)).find(({ key }) => key === 'support')?.timeCounts,
+    ).toBe(false);
+    expect((await events()).at(-1)).toEqual({
+      action: 'request_type_changed',
+      details: {
+        type: 'support',
+        from: {
+          name: 'Support',
+          description: 'A question.',
+          startingPriority: 'normal',
+          timeCounts: true,
+        },
+        to: {
+          name: 'Support',
+          description: 'A question.',
+          startingPriority: 'normal',
+          timeCounts: false,
+        },
+      },
+    });
+  });
+
+  it('leaves whether a type’s time counts alone while logging time is off', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+
+    await addRequestType(ctx, admin, {
+      name: 'Printers',
+      description: 'A printer acts up.',
+      startingPriority: 'normal',
+      timeCounts: false,
+    });
+    expect(
+      await updateRequestType(ctx, admin, {
+        type: 'support',
+        name: 'Support',
+        description: 'A question, or help with something.',
+        startingPriority: 'normal',
+        timeCounts: false,
+      }),
+    ).toEqual({ changed: false });
+
+    const types = await listRequestTypes(ctx, admin);
+    expect(types.find(({ key }) => key === 'printers')?.timeCounts).toBe(true);
+    expect(types.find(({ key }) => key === 'support')?.timeCounts).toBe(true);
   });
 
   it('edits a type and keeps its key, so its requests keep it', async () => {
@@ -138,8 +232,14 @@ describe('managing request types', () => {
             name: 'Bug',
             description: 'Something doesn’t work as it should.',
             startingPriority: 'normal',
+            timeCounts: true,
           },
-          to: { name: 'Defect', description: 'Something is wrong.', startingPriority: 'high' },
+          to: {
+            name: 'Defect',
+            description: 'Something is wrong.',
+            startingPriority: 'high',
+            timeCounts: true,
+          },
         },
       },
     ]);

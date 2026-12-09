@@ -56,6 +56,16 @@ test('a staff Admin turns logging time on and chooses how it’s rounded', async
   await page.getByRole('option', { name: '15 minutes' }).click();
   await card.getByRole('button', { name: 'Save time settings' }).click();
   await expect(toasts(page)).toContainText('Time settings saved.');
+
+  // Each request type now says whether its time counts.
+  await page
+    .getByRole('region', { name: 'Request types' })
+    .getByRole('button', { name: 'Add type' })
+    .click();
+  const add = page.getByRole('dialog', { name: 'Add a request type' });
+  await expect(add.getByRole('checkbox', { name: 'Time counts' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(add).toHaveCount(0);
 });
 
 test('Support logs time on a request, rounded up, which the company doesn’t see', async ({

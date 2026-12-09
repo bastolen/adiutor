@@ -68,7 +68,7 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
         <RequestPrefixForm prefix={settings.requestPrefix} />
       </Card>
 
-      <RequestTypesCard types={types} />
+      <RequestTypesCard types={types} timeOn={time.enabled} />
 
       <SlasCard
         slas={slas}

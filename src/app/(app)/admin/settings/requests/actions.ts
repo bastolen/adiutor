@@ -59,14 +59,18 @@ export async function saveRequestPrefixAction(
 /**
  * The fields of a request type's form.
  *
- * @param formData - Fields `name`, `description` and `startingPriority`.
- * @returns The fields.
+ * @param formData - Fields `name`, `description` and `startingPriority`, and, while logging time
+ *   is turned on, `timeCountsShown` with the `timeCounts` checkbox (`yes` when ticked).
+ * @returns The fields; whether time counts only when the form showed it.
  */
 function typeFields(formData: FormData) {
   return {
     name: field(formData, 'name'),
     description: field(formData, 'description'),
     startingPriority: field(formData, 'startingPriority'),
+    ...(field(formData, 'timeCountsShown') === 'yes' && {
+      timeCounts: field(formData, 'timeCounts') === 'yes',
+    }),
   };
 }
 
@@ -74,7 +78,8 @@ function typeFields(formData: FormData) {
  * Adds a request type.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `name`, `description` and `startingPriority`.
+ * @param formData - Fields `name`, `description` and `startingPriority`, and, while logging time
+ *   is on, `timeCountsShown` and `timeCounts` (see `typeFields`).
  * @returns A confirmation, or why it failed.
  */
 export async function addRequestTypeAction(
@@ -91,10 +96,12 @@ export async function addRequestTypeAction(
 }
 
 /**
- * Changes a request type's name, what it's for and starting priority.
+ * Changes a request type's name, what it's for, its starting priority and
+ * whether its time counts.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `type` (its key), `name`, `description` and `startingPriority`.
+ * @param formData - Fields `type` (its key), `name`, `description` and `startingPriority`, and,
+ *   while logging time is on, `timeCountsShown` and `timeCounts` (see `typeFields`).
  * @returns A confirmation, or why it failed.
  */
 export async function updateRequestTypeAction(
