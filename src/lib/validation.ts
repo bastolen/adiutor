@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { COMPANY_ROLES, isRole, PLATFORM_ROLES } from './authz/roles';
 import { isHexColour, tidyHexColour } from './branding';
+import { isCalendarDay, MINUTES_PER_DAY } from './calendar';
 import { hasControlCharacter, hasHiddenCharacter, hasVisibleCharacter } from './character-rules';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
@@ -44,14 +45,7 @@ import {
   REQUEST_STATUSES,
   REQUEST_TYPE_KEY_PATTERN,
 } from './requests';
-import {
-  businessHoursProblem,
-  isCalendarDay,
-  MINUTES_PER_DAY,
-  minutesOfClockTime,
-  SLA_COUNTINGS,
-  WEEKDAYS,
-} from './slas';
+import { businessHoursProblem, minutesOfClockTime, SLA_COUNTINGS, WEEKDAYS } from './slas';
 import { DEFAULT_SMTP_PORTS, SMTP_FIELD_MAX_LENGTH, SMTP_SECURITIES } from './smtp';
 import {
   DEFAULT_S3_REGION,

@@ -1,7 +1,6 @@
 {
   "slas": {
     "counting": "{counting, select, all_days {All days} working_days {Working days} other {Business hours}}",
-    "duration": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} h} other {{hours, number} h {minutes, number} min}}}}",
     "company": {
       "title": "SLA",
       "descriptionStaff": "The response and resolution times promised to {company}, per request type.",

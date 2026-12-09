@@ -396,8 +396,6 @@
           "counting": "Counted on",
           "response": "Response time",
           "resolution": "Resolution time",
-          "hours": "Hours",
-          "minutes": "Minutes",
           "archive": "Archive",
           "archiveLabel": "Archive {name}",
           "archiveTitle": "Archive {name}?",

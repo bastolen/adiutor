@@ -14,10 +14,10 @@ import { Suspense } from 'react';
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import { PageSkeleton } from '@/components/ui/skeleton';
+import { hoursAndMinutes } from '@/lib/calendar';
 import { formatCalendarDay, formatClockTime, formatList, formatWeekday } from '@/lib/format';
 import ClientMessages from '@/lib/i18n/client-messages';
 import { type SearchParams, searchParam } from '@/lib/search-params';
-import { hoursAndMinutes } from '@/lib/slas';
 import appContext from '@/server/app-context';
 import { requireCompanyAccess } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
@@ -36,7 +36,7 @@ import SlaChoiceForm from './sla-choice-form';
  * everyone else.
  */
 // i18n-check t('companies.sla.title')
-// i18n-check t('slas.duration')
+// i18n-check t('common.duration.text')
 export const generateMetadata = companyPermissionMetadata('requests:view', 'companies.sla.title');
 
 /**
@@ -72,11 +72,12 @@ async function CompanySla({
 }) {
   const [{ companyId }, query] = await Promise.all([params, searchParams]);
   const { actor, company, permissions } = await requireCompanyAccess(companyId, 'requests:view');
-  const [view, types, t, tSlas, locale] = await Promise.all([
+  const [view, types, t, tSlas, tDuration, locale] = await Promise.all([
     orNotFound(getCompanySla(appContext, actor, { company: company.id })),
     listRequestTypes(appContext, actor),
     getTranslations('slas.company'),
     getTranslations('slas'),
+    getTranslations('common.duration'),
     getLocale(),
   ]);
   // The report narrowed to a type only when it's one of the types.
@@ -90,7 +91,7 @@ async function CompanySla({
    * @param minutes - The time in minutes.
    * @returns The time.
    */
-  const duration = (minutes: number) => tSlas('duration', hoursAndMinutes(minutes));
+  const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
   const targets = new Map(view.sla?.targets.map((target) => [target.type, target]));
   const listed = types.filter(({ key }) => targets.has(key));
   const hours = view.businessHours;

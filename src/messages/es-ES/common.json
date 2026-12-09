@@ -31,6 +31,11 @@
       "justNow": "hace un momento",
       "never": "Nunca"
     },
+    "duration": {
+      "text": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} h} other {{hours, number} h {minutes, number} min}}}}",
+      "hours": "Horas",
+      "minutes": "Minutos"
+    },
     "pagination": {
       "showing": "{first, number}–{last, number} de {total, number}",
       "pages": "Páginas de {rows}",

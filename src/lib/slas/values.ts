@@ -1,9 +1,9 @@
 /**
  * @file The values of SLAs (decision 0061): the ways an SLA's times are
- * counted, how long a time may be, the business hours and their working
- * days, and the hours and minutes a time is written as. Free of zod and of
- * server code, so the database schema, the services and client components
- * can all import it.
+ * counted, how long a time may be, and the business hours and their working
+ * days. Free of zod and of server code, so the database schema, the services
+ * and client components can all import it. The hours and minutes a time is
+ * written as, and calendar days, are in `src/lib/calendar.ts`.
  */
 
 /**
@@ -36,9 +36,6 @@ export const SLA_MIN_MINUTES = 1;
 
 /** The longest response or resolution time, in minutes: 999 hours and 59 minutes. */
 export const SLA_MAX_MINUTES = SLA_MAX_HOURS * 60 + 59;
-
-/** The minutes in a day, the end of the last minute a clock time can name. */
-export const MINUTES_PER_DAY = 24 * 60;
 
 /** The days of the week, numbered as ISO 8601 does: Monday is 1 and Sunday 7. */
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -124,39 +121,4 @@ export function minutesOfClockTime(text: string): number | null {
 export function clockTime(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   return `${String(hours).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-}
-
-/**
- * Splits a time into whole hours and the minutes left, as the fields show it.
- *
- * @param total - The time in minutes.
- * @returns Its hours and minutes (90 is 1 hour and 30 minutes).
- */
-export function hoursAndMinutes(total: number): { hours: number; minutes: number } {
-  return { hours: Math.floor(total / 60), minutes: total % 60 };
-}
-
-/** The form of a calendar day, `YYYY-MM-DD`, as a date field sends it. */
-const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/**
- * Checks whether a text is a day of the calendar, as a date field sends it
- * (`2026-12-25`): the form, and a day that exists (no 31 April).
- *
- * @param text - The text.
- * @returns Whether it's a day.
- */
-export function isCalendarDay(text: string): boolean {
-  const match = CALENDAR_DAY.exec(text);
-  if (!match) {
-    return false;
-  }
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    year >= 1 &&
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
 }

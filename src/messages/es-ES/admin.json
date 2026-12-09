@@ -396,8 +396,6 @@
           "counting": "Se cuenta en",
           "response": "Tiempo de respuesta",
           "resolution": "Tiempo de resolución",
-          "hours": "Horas",
-          "minutes": "Minutos",
           "archive": "Archivar",
           "archiveLabel": "Archivar {name}",
           "archiveTitle": "¿Archivar {name}?",

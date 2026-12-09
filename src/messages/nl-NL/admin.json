@@ -396,8 +396,6 @@
           "counting": "Geteld op",
           "response": "Reactietijd",
           "resolution": "Oplostijd",
-          "hours": "Uren",
-          "minutes": "Minuten",
           "archive": "Archiveren",
           "archiveLabel": "{name} archiveren",
           "archiveTitle": "{name} archiveren?",
