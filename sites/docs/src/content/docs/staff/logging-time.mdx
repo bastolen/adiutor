@@ -1,6 +1,6 @@
 ---
 title: 'Logging time'
-description: 'Logging the time you spend on a request: the Log time dialog, rounding, whether time counts, and the Time card.'
+description: 'Logging the time you spend on a request: the Log time dialog, rounding, whether time counts, the Time card, and correcting or removing time.'
 sidebar:
   order: 8
 ---
@@ -11,8 +11,10 @@ import timeDark from '../../../assets/screens/staff/time-dark.png';
 import timeLight from '../../../assets/screens/staff/time-light.png';
 import logTimeDark from '../../../assets/screens/staff/log-time-dark.png';
 import logTimeLight from '../../../assets/screens/staff/log-time-light.png';
+import timeChangesDark from '../../../assets/screens/staff/time-changes-dark.png';
+import timeChangesLight from '../../../assets/screens/staff/time-changes-light.png';
 
-This page is for every staff role: Admins, Managers and Support log time, and Finance reads it. It explains how to log the time you spent on a request, how it's rounded and counted, and where it shows.
+This page is for every staff role: Admins, Managers and Support log time, and Finance reads it. It explains how to log the time you spent on a request, how it's rounded and counted, where it shows, and how to correct or remove it.
 
 Logging time is off until a staff Admin turns it on in **Settings** › **Requests** ([Logged time](/settings/requests/#logged-time)). While it's off, nothing on this page shows.
 
@@ -23,14 +25,16 @@ A request's page has a **Time** card under its details. It says how much time wa
 - the time it counts as, with **Not counted** when it doesn't count;
 - what was done;
 - who worked and on which day, such as "Sam Support, Dec 4, 2026";
-- **Typed as 1 h 35 min** when rounding changed the time that was typed.
+- **Typed as 1 h 35 min** when rounding changed the time that was typed;
+- **Changed** when someone corrected it since it was logged;
+- **Change** and **Remove** on the time you may correct.
 
 The first five entries show, then **Show all**. Before anyone logs time, the card says "No time logged yet."
 
 <GuideScreenshot
   light={timeLight}
   dark={timeDark}
-  alt="The Time card of Move the intranet to the new server: 4 h 15 min logged, of which 3 h 45 min counts, with three entries by Sam Support and Morgan Manager, one of them marked Not counted and one typed as 1 h 35 min."
+  alt="The Time card of Move the intranet to the new server: 4 h 15 min logged, of which 3 h 45 min counts, with three entries by Sam Support and Morgan Manager, each with Change and Remove, one of them marked Not counted and one typed as 1 h 35 min and marked Changed."
 />
 
 ## Log time
@@ -65,29 +69,59 @@ The dialog says how time is rounded: "The time is logged to the minute." or, for
 
 On an [internal request](/staff/internal-requests/), time never counts. The dialog says "Time on internal requests never counts." instead of showing **Counts**, and the card says so under the total.
 
+## Correct or remove time
+
+You can correct and remove the time you logged. Staff Admins and Managers can correct and remove anyone's time.
+
+<Steps>
+
+1. Press **Change** under the time in the **Time** card.
+2. Correct what's wrong: the **Day**, the **Time worked**, **What was done** or **Counts**. Staff Admins and Managers can also choose someone else in **Who worked**.
+3. Press **Save changes**. You see "Time changed."
+
+</Steps>
+
+The time keeps the rounding it was logged with: "The time stays rounded up to 15 minutes, as when it was logged." If a colleague who worked it has left, their time stays theirs, and you can still correct it.
+
+To remove time, press **Remove** and then **Remove time**. It no longer shows or counts, and you see "Time removed." The conversation keeps a line about it for the staff.
+
+### See how time was changed
+
+Time that was corrected says **Changed**. Press it to see how the time was logged and each change since, the newest first, with who did it and when. Every staff role can see this.
+
+<GuideScreenshot
+  light={timeChangesLight}
+  dark={timeChangesDark}
+  alt="The Changes to this time dialog: Morgan Manager changed the time to 1 h 45 min for Moved the database and tested every page, marked Current, after logging 1 h 30 min for Moved the database."
+/>
+
 ## In the conversation
 
-Logging time adds a line to the request's **Conversation**, such as "Logged 1 h 15 min worked on Dec 4, 2026." or "Logged 2 h that Sam Support worked on Dec 4, 2026.", with **Not counted** when it doesn't count. These lines are under **Other changes** in the **Show** menu ([The conversation menus](/staff/handling-a-request/#the-conversation-menus)).
+Logging time adds a line to the request's **Conversation**, such as "Logged 1 h 15 min worked on Dec 4, 2026." or "Logged 2 h that Sam Support worked on Dec 4, 2026.", with **Not counted** when it doesn't count. Correcting and removing time add one too, such as "Changed time logged for Dec 4, 2026 to 45 min." and "Removed 45 min logged for Dec 4, 2026." These lines are under **Other changes** in the **Show** menu ([The conversation menus](/staff/handling-a-request/#the-conversation-menus)).
 
-Logging time emails nobody and doesn't move **Last activity**.
+Logging, correcting and removing time email nobody and don't move **Last activity**.
 
 ## Example
 
-Sam Support spent two hours copying Adiutor Alpha's intranet to the new server for "Move the intranet to the new server". On the request, Sam presses **Log time**, leaves the **Day** at today, fills in 2 in **Hours** and "Copied the intranet’s files to the new server." in **What was done**, and presses **Log time**. The next day Morgan Manager logs 1 h 35 min for moving the database, which the 15-minute rounding makes 1 h 45 min. Later, Sam logs 30 minutes for showing Avery Alpha around and unticks **Counts**. The **Time** card now says "4 h 15 min logged, of which 3 h 45 min counts." Avery and Casey Client see none of it.
+Sam Support spent two hours copying Adiutor Alpha's intranet to the new server for "Move the intranet to the new server". On the request, Sam presses **Log time**, leaves the **Day** at today, fills in 2 in **Hours** and "Copied the intranet’s files to the new server." in **What was done**, and presses **Log time**. The next day Morgan Manager logs 1 h 20 min for moving the database, then remembers the testing and changes it to 1 h 35 min, which the 15-minute rounding makes 1 h 45 min. Later, Sam logs 30 minutes for showing Avery Alpha around and unticks **Counts**. The **Time** card now says "4 h 15 min logged, of which 3 h 45 min counts." Avery and Casey Client see none of it.
 
 ## Who can do this
 
-|                          | Admin | Manager | Finance | Support |
-| ------------------------ | ----- | ------- | ------- | ------- |
-| See the **Time** card    | Yes   | Yes     | Yes     | Yes     |
-| Log your own time        | Yes   | Yes     | No      | Yes     |
-| Log time for a colleague | Yes   | Yes     | No      | No      |
+|                                      | Admin | Manager | Finance | Support |
+| ------------------------------------ | ----- | ------- | ------- | ------- |
+| See the **Time** card                | Yes   | Yes     | Yes     | Yes     |
+| See how time was changed             | Yes   | Yes     | Yes     | Yes     |
+| Log your own time                    | Yes   | Yes     | No      | Yes     |
+| Correct or remove your own time      | Yes   | Yes     | No      | Yes     |
+| Log time for a colleague             | Yes   | Yes     | No      | No      |
+| Correct or remove a colleague's time | Yes   | Yes     | No      | No      |
 
 Nobody at a company sees logged time: neither the card nor the lines in the conversation.
 
 ## Good to know
 
-- While you're [signed in as a staff member](/staff/signing-in-as-a-user/) who logs time, you can log time as theirs, and the conversation records that it was you.
+- While you're [signed in as a staff member](/staff/signing-in-as-a-user/) who logs time, you can log, correct and remove time as theirs, and the conversation records that it was you.
+- If someone changed or removed the time while you were correcting it, you read "Someone changed or removed this time in the meantime. Check it and try again." and the page shows the time as it is now.
 - If something isn't right, you read why in the dialog, for example "Choose today or a day that has passed, from January 1, 2000 on." or "Time can only be logged for active staff who work on requests. Check who you chose and try again."
 
 ## Related

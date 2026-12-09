@@ -82,8 +82,11 @@ These apply to every company's requests, and to internal requests except where [
 | Change who is subscribed to a request                                                                                | Yes   | Yes     | No      | Yes     |
 | Remove a file from a request                                                                                         | Yes   | Yes     | No      | Yes     |
 | See the time logged on a request                                                                                     | Yes   | Yes     | Yes     | Yes     |
+| See how logged time was changed                                                                                      | Yes   | Yes     | Yes     | Yes     |
 | Log your own time on a request                                                                                       | Yes   | Yes     | No      | Yes     |
+| Correct or remove your own logged time                                                                               | Yes   | Yes     | No      | Yes     |
 | Log time for a colleague                                                                                             | Yes   | Yes     | No      | No      |
+| Correct or remove a colleague's logged time                                                                          | Yes   | Yes     | No      | No      |
 | Approve or deny a solution                                                                                           | No    | No      | No      | No      |
 
 The staff never approve their own solution: that's the company's. Finance reads everything about requests and changes nothing. A Finance member who is also a Client of a company takes part in that company's requests as the company, with a Client's abilities. See [Statuses](/reference/statuses/) for what each role may do to a request's status.

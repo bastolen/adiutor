@@ -151,6 +151,16 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
     ]),
     shotOf('time', openIntranetRequest, (current) => [card(current, 'Time')]),
     shotOf(
+      'time-changes',
+      async (current) => {
+        await openIntranetRequest(current);
+        await card(current, 'Time').getByRole('button', { name: 'Changed' }).click();
+        await expect(current.getByRole('dialog', { name: 'Changes to this time' })).toBeVisible();
+      },
+      (current) => [current.getByRole('dialog')],
+      DIALOG,
+    ),
+    shotOf(
       'log-time',
       async (current) => {
         await openIntranetRequest(current);
