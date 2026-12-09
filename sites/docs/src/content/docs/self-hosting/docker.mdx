@@ -124,6 +124,7 @@ With Compose, that is `docker compose run --rm app pnpm db:migrate`. Until you d
 - The image's own health check calls it, so `docker ps` shows the container as healthy or unhealthy.
 - A database host that doesn't answer at all makes it answer 503 after 10 seconds, rather than hanging.
 - It works signed out and says nothing more than that. The reason goes to the logs as the migration state or an error code, never connection details. See [Logs and errors](/self-hosting/logs-and-errors/).
+- It says which version runs only to a staff Admin signed in in the same browser: `{"status":"ok","version":"0.6.0"}`, or `{"status":"ok","commit":"d1af0a4"}` for a build that isn't a release (see [`ADIUTOR_COMMIT`](/reference/environment-variables/#building)). Set `HEALTH_SHOWS_VERSION=true` to tell everyone, for example a monitor that checks an upgrade went out. Staff Admins also see it at the bottom of the sidebar.
 - It's never cached.
 
 ## The Server Functions key
@@ -156,7 +157,9 @@ You rarely need to, as releases publish the image. To build it from a checkout o
 docker build -t adiutor .
 ```
 
-`.dockerignore` keeps your `node_modules`, builds, test output, database files and every `.env` file out of the image, wherever they are in the folder. The build uses placeholder settings and connects to nothing. Use `adiutor` as the image name in the commands above.
+`.dockerignore` keeps your `node_modules`, builds, test output, database files, Git's own folder and every `.env` file out of the image, wherever they are in the folder. The build uses placeholder settings and connects to nothing. Use `adiutor` as the image name in the commands above.
+
+Building something other than a release, such as `main`? Add `--build-arg ADIUTOR_COMMIT="$(git rev-parse HEAD)"`, so staff Admins see the commit it's made from instead of the last release's version (see [`ADIUTOR_COMMIT`](/reference/environment-variables/#building)).
 
 ## Example
 

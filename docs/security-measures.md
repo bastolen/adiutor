@@ -172,7 +172,9 @@ Only the endpoints the browser uses under `/api/auth` are open; the rest answer 
 server code can still call them (`disabledPaths`, listed in `src/lib/sign-in/auth-endpoints.ts`, with a
 test that fails when Better Auth adds one that's in neither list). The other API routes open
 signed out are the health check (`/api/health`, see [The health check](https://docs.adiutor.dev/self-hosting/docker/#the-health-check) in the guide), which answers
-only whether the app is up, and the background jobs' tick (`/api/jobs`, see
+only whether the app is up (which version or commit runs only for a signed-in staff Admin, or for
+everyone once the operator sets `HEALTH_SHOWS_VERSION=true`; decision
+[0067](decisions/0067-the-version-for-staff-admins.md)), and the background jobs' tick (`/api/jobs`, see
 [Background jobs](jobs.md#the-endpoint)), which runs only with `Authorization: Bearer <CRON_SECRET>`
 (compared in constant time) and answers with counts only; without `CRON_SECRET` it's off. When it
 continues a tick on itself, it sends the secret only to the app's configured address
