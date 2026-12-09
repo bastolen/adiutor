@@ -319,7 +319,7 @@ export async function timeOn(rounding: 1 | 5 | 10 | 15 | 30 = 1): Promise<void> 
  * @param actor - Who logs it.
  * @param requestRef - The request's ID or number.
  * @param input - What differs from an hour and a quarter of the actor's own, on {@link TIME_DAY},
- *   that counts.
+ *   that counts (and so isn't marked as shown).
  * @returns The logged time's ID.
  */
 export function logTestTime(
@@ -335,6 +335,7 @@ export function logTestTime(
     minutes: '15',
     description: 'Replaced the toner.',
     counts: true,
+    shown: false,
     ...input,
   });
 }

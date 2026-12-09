@@ -61,7 +61,7 @@ function renderDialog(props: Partial<React.ComponentProps<typeof LogTimeDialog>>
       timeZone={ZONE}
       rounding={15}
       countsByDefault
-      mayCount
+      company="Adiutor Tests Alpha"
       workers={[]}
       {...props}
     />,
@@ -217,12 +217,67 @@ describe('LogTimeDialog', () => {
 
   it('says time on an internal request never counts, instead of asking', async () => {
     const user = userEvent.setup();
-    renderDialog({ mayCount: false, countsByDefault: false });
+    renderDialog({ company: null, countsByDefault: false });
 
     const dialog = await openDialog(user);
 
     expect(within(dialog).queryByRole('checkbox', { name: 'Counts' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('checkbox', { name: /^Show to/ })).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent('Time on internal requests never counts.');
+    expect(dialog).toHaveAccessibleDescription(
+      'The time is rounded up to 15 minutes. Only the staff see it.',
+    );
+  });
+
+  it('says the company sees the time that counts and the time shown to it', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    const dialog = await openDialog(user);
+
+    expect(dialog).toHaveAccessibleDescription(
+      'The time is rounded up to 15 minutes. Adiutor Tests Alpha sees time that counts, and time you show to it, from the first day of its prepaid hours.',
+    );
+  });
+
+  it('offers to show the company time only while it does not count, and sends it', async () => {
+    vi.mocked(logTimeAction).mockResolvedValue({ ok: true, message: 'Time logged.' });
+    const user = userEvent.setup();
+    renderDialog();
+
+    const dialog = await openDialog(user);
+    const shown = { name: 'Show to Adiutor Tests Alpha' };
+    expect(within(dialog).queryByRole('checkbox', shown)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Counts' }));
+    expect(within(dialog).getByRole('checkbox', shown)).not.toBeChecked();
+    await user.click(within(dialog).getByRole('checkbox', shown));
+    await user.type(within(dialog).getByLabelText('Minutes'), '10');
+    await user.type(within(dialog).getByRole('textbox', { name: 'What was done' }), 'Showed.');
+    await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
+
+    await waitFor(() => expect(logTimeAction).toHaveBeenCalledOnce());
+    expect(sent()).toMatchObject({ shown: 'yes' });
+    expect(sent()).not.toHaveProperty('counts');
+  });
+
+  it('sends no Show to the company once the time counts again', async () => {
+    vi.mocked(logTimeAction).mockResolvedValue({ ok: true, message: 'Time logged.' });
+    const user = userEvent.setup();
+    renderDialog({ countsByDefault: false });
+
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Show to Adiutor Tests Alpha' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Counts' }));
+    expect(
+      within(dialog).queryByRole('checkbox', { name: 'Show to Adiutor Tests Alpha' }),
+    ).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Minutes'), '10');
+    await user.type(within(dialog).getByRole('textbox', { name: 'What was done' }), 'Counted.');
+    await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
+
+    await waitFor(() => expect(logTimeAction).toHaveBeenCalledOnce());
+    expect(sent()).toMatchObject({ counts: 'yes' });
+    expect(sent()).not.toHaveProperty('shown');
   });
 
   it('keeps the dialog open, with what was typed, when the time is refused', async () => {

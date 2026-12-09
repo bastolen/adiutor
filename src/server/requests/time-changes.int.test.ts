@@ -65,6 +65,7 @@ function change(
     minutes: '40',
     description: 'Replaced the toner.',
     counts: true,
+    shown: false,
     ...input,
   });
 }

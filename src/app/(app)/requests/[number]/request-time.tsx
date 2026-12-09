@@ -6,8 +6,9 @@
  * while logging time is turned on (`getRequest`'s `time`). The staff get
  * all of it; those who log time get Log time, and Change and Remove on the
  * time they may correct. Time that was changed says so, and shows how it was
- * logged and changed. For the staff who read prepaid hours, it also says
- * what the company has left of them (decision 0068), and Log time warns once they're
+ * logged and changed; time shown to the company although it doesn't count
+ * says so too. For the staff who read prepaid hours, it also says what the
+ * company has left of them (decision 0068), and Log time warns once they're
  * used up. Someone at the company gets the time it sees, once there is some
  * (decision 0069): what it counts as (time that doesn't count as it was
  * typed), what was done, who worked it and when, and how much of it is taken
@@ -46,7 +47,7 @@ export const TIME_SHOWN = 5;
 /** What an entry or one of its versions shows: the time, what was done, who worked it and when. */
 type TimeShown = Pick<
   TimeEntryView,
-  'roundedMinutes' | 'minutes' | 'counts' | 'description' | 'worker' | 'day'
+  'roundedMinutes' | 'minutes' | 'counts' | 'shown' | 'description' | 'worker' | 'day'
 >;
 
 /**
@@ -161,6 +162,7 @@ export default async function RequestTime({
    * @returns It as the reader reads it, e.g. "1 h 30 min".
    */
   const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
+  const { company } = detail;
   /**
    * The lines of logged time: how long (and "Not counted" where time can
    * count), what was done, who worked it on which day, with what follows
@@ -175,6 +177,7 @@ export default async function RequestTime({
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
         {duration(shown.roundedMinutes)}
         {time.mayCount && !shown.counts && <Badge>{t('notCounted')}</Badge>}
+        {shown.shown && company && <Badge>{t('shown', { company: company.name })}</Badge>}
       </p>
       <p className="text-sm wrap-anywhere text-foreground">{shown.description}</p>
       <p className="flex flex-wrap items-center gap-x-1.5 text-xs wrap-anywhere text-muted-foreground">
@@ -242,7 +245,8 @@ export default async function RequestTime({
   }
   const givenTo = time.mayLogForOthers ? workers : [];
   const { balance } = time;
-  const { company } = detail;
+  // Time can count, and be shown, only on a company's request.
+  const countsFor = time.mayCount && company ? company.name : null;
   /** What the company has left of its prepaid hours, for the staff who read them. */
   const balanceLine = balance && company && (
     <p className="text-sm text-foreground">
@@ -279,7 +283,7 @@ export default async function RequestTime({
             timeZone={time.dayZone}
             rounding={time.rounding}
             countsByDefault={time.countsByDefault}
-            mayCount={time.mayCount}
+            company={countsFor}
             workers={givenTo}
             usedUpOf={usedUp && company ? company.name : null}
           />
@@ -336,7 +340,7 @@ export default async function RequestTime({
                           label={t('changeLabel', which(entry))}
                           timeZone={time.dayZone}
                           rounding={entry.rounding}
-                          mayCount={time.mayCount}
+                          company={countsFor}
                           workers={givenTo}
                           values={{
                             worker: among ? workerId : KEEP_TIME_WORKER,
@@ -347,6 +351,7 @@ export default async function RequestTime({
                             minutes: entry.minutes,
                             description: entry.description,
                             counts: entry.counts,
+                            shown: entry.shown,
                           }}
                         />
                         <RowAction

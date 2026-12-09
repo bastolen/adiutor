@@ -17,7 +17,8 @@ import {
   storeTime,
 } from '../../../tests/integration/helpers';
 import { getRequest } from './detail';
-import { ctx, db, logTestTime, storeRequest, TIME_DAY, timeOn } from './test-helpers';
+import { ctx, db, logTestTime, storedTime, storeRequest, TIME_DAY, timeOn } from './test-helpers';
+import { changeTime } from './time';
 
 /**
  * A company's request with time of every kind on it, worked by three staff
@@ -130,5 +131,65 @@ describe('the time someone at the company reads on a request', () => {
     await logTestTime(support, raised.id, { counts: false });
 
     expect((await getRequest(ctx, client, raised.id)).time).toBeNull();
+  });
+});
+
+describe('Show to the company', () => {
+  it('is stored only for time that does not count, on a company’s request', async () => {
+    await timeOn();
+    const company = await createCompany(db);
+    const raised = await storeRequest(company.id);
+    const internal = await storeRequest(null);
+    const support = await staffActor(db, 'support');
+
+    await logTestTime(support, raised.id, { counts: false, shown: true, day: '2026-11-01' });
+    await logTestTime(support, raised.id, { counts: true, shown: true, day: '2026-11-02' });
+    await logTestTime(support, internal.id, { counts: true, shown: true });
+
+    expect(
+      (await storedTime(raised.id)).map(({ workedOn, counts, shown }) => ({
+        workedOn,
+        counts,
+        shown,
+      })),
+    ).toEqual(
+      expect.arrayContaining([
+        { workedOn: '2026-11-01', counts: false, shown: true },
+        { workedOn: '2026-11-02', counts: true, shown: false },
+      ]),
+    );
+    expect(await storedTime(internal.id)).toEqual([
+      expect.objectContaining({ counts: false, shown: false }),
+    ]);
+  });
+
+  it('is a change of its own, and is dropped once the time counts', async () => {
+    await timeOn();
+    const company = await createCompany(db);
+    const raised = await storeRequest(company.id);
+    const support = await staffActor(db, 'support');
+    const { id } = await logTestTime(support, raised.id, { counts: false });
+    const fields = {
+      request: raised.id,
+      time: id,
+      worker: '',
+      day: TIME_DAY,
+      hours: '1',
+      minutes: '15',
+      description: 'Replaced the toner.',
+    };
+
+    expect(
+      await changeTime(ctx, support, { ...fields, version: 1, counts: false, shown: true }),
+    ).toMatchObject({ changed: true });
+    expect(await storedTime(raised.id)).toEqual([
+      expect.objectContaining({ version: 2, counts: false, shown: true }),
+    ]);
+    expect(
+      await changeTime(ctx, support, { ...fields, version: 2, counts: true, shown: true }),
+    ).toMatchObject({ changed: true });
+    expect(await storedTime(raised.id)).toEqual([
+      expect.objectContaining({ version: 3, counts: true, shown: false }),
+    ]);
   });
 });

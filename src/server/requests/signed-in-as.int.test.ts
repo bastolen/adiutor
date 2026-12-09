@@ -160,6 +160,7 @@ describe('request work while a staff member is signed in as a user', () => {
       minutes: '',
       description: 'Called the supplier.',
       counts: true,
+      shown: false,
     });
 
     const [logged] = await db.select().from(requestTime);
@@ -176,6 +177,7 @@ describe('request work while a staff member is signed in as a user', () => {
       minutes: '30',
       description: 'Called the supplier.',
       counts: true,
+      shown: false,
     });
     await removeTime(ctx, asManager, { request: raised.id, time, version: 2 });
     const marked = expect.objectContaining({

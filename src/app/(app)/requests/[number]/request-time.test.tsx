@@ -58,6 +58,7 @@ function entryOf(n: number, entry: Partial<TimeEntryView> = {}): TimeEntryView {
     roundedMinutes: 30,
     rounding: 15,
     counts: true,
+    shown: false,
     description: `Did thing ${n}.`,
     version: 1,
     mayChange: false,
@@ -81,6 +82,7 @@ function versionOf(version: Partial<TimeVersionView> = {}): TimeVersionView {
     minutes: 30,
     roundedMinutes: 30,
     counts: true,
+    shown: false,
     description: 'Did thing 1.',
     ...version,
   };
@@ -324,6 +326,15 @@ describe('RequestTime', () => {
 
     expect(screen.getAllByText('Not counted')).toHaveLength(1);
     expect(screen.getByText('Not counted').closest('li')).toHaveTextContent('Did thing 2.');
+  });
+
+  it('marks the time shown to the company although it does not count', async () => {
+    await renderCard(timeOf([entryOf(1), entryOf(2, { counts: false, shown: true })]));
+
+    expect(screen.getAllByText('Shown to Adiutor Tests Alpha')).toHaveLength(1);
+    expect(screen.getByText('Shown to Adiutor Tests Alpha').closest('li')).toHaveTextContent(
+      'Did thing 2.',
+    );
   });
 
   it('marks nothing as not counted on an internal request', async () => {

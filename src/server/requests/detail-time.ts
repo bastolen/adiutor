@@ -61,6 +61,8 @@ export interface TimeEntryView {
   rounding: number;
   /** Whether it counts. */
   counts: boolean;
+  /** Whether it's shown to the company although it doesn't count. */
+  shown: boolean;
   /** What was done. */
   description: string;
   /** Its version, which a change or removal sends back so a change made meanwhile isn't lost. */
@@ -94,6 +96,8 @@ export interface TimeVersionView {
   roundedMinutes: number;
   /** Whether it counted. */
   counts: boolean;
+  /** Whether it was shown to the company although it didn't count. */
+  shown: boolean;
   /** What was done. */
   description: string;
 }
@@ -180,6 +184,7 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
         roundedMinutes: requestTime.roundedMinutes,
         rounding: requestTime.rounding,
         counts: requestTime.counts,
+        shown: requestTime.shown,
         description: requestTime.description,
         version: requestTime.version,
         worker: { id: worker.id, name: worker.name },
@@ -203,6 +208,7 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
         minutes: requestTimeVersion.minutes,
         roundedMinutes: requestTimeVersion.roundedMinutes,
         counts: requestTimeVersion.counts,
+        shown: requestTimeVersion.shown,
         description: requestTimeVersion.description,
       })
       .from(requestTimeVersion)

@@ -1,8 +1,9 @@
 /**
- * @file The fields of logged time (decision 0066), which "Log time" and
- * "Change" share: who worked it (for staff Admins and Managers), the day,
- * the time worked, what was done and whether it counts. Its text comes from
- * the `requests` namespace, which the page passes through `ClientMessages`.
+ * @file The fields of logged time (decisions 0066 and 0069), which "Log
+ * time" and "Change" share: who worked it (for staff Admins and Managers),
+ * the day, the time worked, what was done, whether it counts, and whether
+ * time that doesn't count is shown to the company. Its text comes from the
+ * `requests` namespace, which the page passes through `ClientMessages`.
  */
 'use client';
 
@@ -45,6 +46,8 @@ export interface TimeFieldValues {
   description: string;
   /** Whether it counts. */
   counts: boolean;
+  /** Whether it's shown to the company although it doesn't count. */
+  shown: boolean;
 }
 
 /** Props for {@link TimeFields}. */
@@ -53,8 +56,11 @@ interface TimeFieldsProps {
   timeZone: string;
   /** Whether new time counts unless the box is unticked. */
   countsByDefault: boolean;
-  /** Whether time here can count at all: never on an internal request. */
-  mayCount: boolean;
+  /**
+   * The request's company's name, which time that doesn't count can be shown to; `null` for an
+   * internal request, whose time never counts.
+   */
+  company: string | null;
   /**
    * Who the time can be logged for, the viewer among them, for staff Admins and Managers; empty
    * for everyone else, whose own time it is.
@@ -96,25 +102,28 @@ function DayField({ timeZone, day = null }: { timeZone: string; day?: string | n
  * the day (today to begin with, never a day to come), the hours and
  * minutes, what was done in one line, and whether it counts (as the
  * request's type says for new time; an internal request's never does, which
- * the fields say instead).
+ * the fields say instead). While Counts is unticked, "Show to" the company
+ * follows it: the company sees time that counts anyway.
  *
  * @param props - Component props.
  * @param props.timeZone - Adiutor's default time zone, which the days follow.
  * @param props.countsByDefault - Whether new time counts unless the box is unticked.
- * @param props.mayCount - Whether time here can count at all.
+ * @param props.company - The request's company's name; `null` for an internal request.
  * @param props.workers - Who the time can be logged for; empty for someone whose own time it is.
  * @param props.values - The time as it is, when it's being changed.
  */
 export default function TimeFields({
   timeZone,
   countsByDefault,
-  mayCount,
+  company,
   workers,
   values = null,
 }: TimeFieldsProps) {
   const t = useTranslations('requests.time');
   const viewer = workers.find(({ isViewer }) => isViewer);
   const kept = values?.keptWorker;
+  // The fields mount each time the dialog opens, so this starts from the time as it is then.
+  const [counts, setCounts] = useState(values?.counts ?? countsByDefault);
   return (
     <>
       {workers.length > 0 && (
@@ -148,16 +157,28 @@ export default function TimeFields({
         autoComplete="off"
         required
       />
-      {mayCount ? (
-        <CheckboxField
-          name="counts"
-          value="yes"
-          label={t('countsLabel')}
-          description={t('countsHint')}
-          defaultChecked={values?.counts ?? countsByDefault}
-        />
-      ) : (
+      {company === null ? (
         <p className="text-sm text-muted-foreground">{t('neverCounts')}</p>
+      ) : (
+        <>
+          <CheckboxField
+            name="counts"
+            value="yes"
+            label={t('countsLabel')}
+            description={t('countsHint')}
+            defaultChecked={values?.counts ?? countsByDefault}
+            onChange={(event) => setCounts(event.currentTarget.checked)}
+          />
+          {!counts && (
+            <CheckboxField
+              name="shown"
+              value="yes"
+              label={t('shownLabel', { company })}
+              description={t('shownHint', { company })}
+              defaultChecked={values?.shown ?? false}
+            />
+          )}
+        </>
       )}
     </>
   );

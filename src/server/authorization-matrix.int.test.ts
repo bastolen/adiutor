@@ -382,6 +382,7 @@ const CHANGED_TIME = {
   minutes: '30',
   description: 'Replaced the toner.',
   counts: true,
+  shown: false,
 };
 
 /**
@@ -1240,6 +1241,7 @@ function listOperations(): Operation[] {
           minutes: '',
           description: 'Replaced the toner.',
           counts: true,
+          shown: false,
         }),
     ],
     [
@@ -1253,6 +1255,7 @@ function listOperations(): Operation[] {
           minutes: '',
           description: 'Replaced the toner.',
           counts: true,
+          shown: false,
         }),
     ],
     [
@@ -1266,6 +1269,7 @@ function listOperations(): Operation[] {
           minutes: '',
           description: 'Replaced the toner.',
           counts: true,
+          shown: false,
         }),
     ],
     // For a colleague who works on requests.
@@ -1280,6 +1284,7 @@ function listOperations(): Operation[] {
           minutes: '',
           description: 'Replaced the toner.',
           counts: true,
+          shown: false,
         }),
     ],
     // Correcting and removing logged time, the actor's own and a colleague's.

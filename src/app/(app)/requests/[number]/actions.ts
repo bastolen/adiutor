@@ -223,8 +223,8 @@ export async function changeAssigneesAction(
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `request` (its number), `day` (`YYYY-MM-DD`), `hours`, `minutes`,
- *   `description`, `counts` (`yes` when ticked) and, for staff Admins and Managers, `worker` (a
- *   user ID).
+ *   `description`, `counts` and `shown` (`yes` when ticked) and, for staff Admins and Managers,
+ *   `worker` (a user ID).
  * @returns A confirmation, or why it failed.
  */
 export async function logTimeAction(
@@ -241,6 +241,7 @@ export async function logTimeAction(
       minutes: field(formData, 'minutes'),
       description: field(formData, 'description'),
       counts: field(formData, 'counts') === 'yes',
+      shown: field(formData, 'shown') === 'yes',
     });
     refresh();
     const t = await getTranslations('requests.time');
@@ -267,8 +268,8 @@ function sentVersion(formData: FormData): number {
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `request` (its number), `time` (its ID), `version`, `day`, `hours`,
- *   `minutes`, `description`, `counts` (`yes` when ticked) and, for staff Admins and Managers,
- *   `worker` (a user ID, or `keep` to keep who worked it).
+ *   `minutes`, `description`, `counts` and `shown` (`yes` when ticked) and, for staff Admins and
+ *   Managers, `worker` (a user ID, or `keep` to keep who worked it).
  * @returns A confirmation, or why it failed.
  */
 export async function changeTimeAction(
@@ -288,6 +289,7 @@ export async function changeTimeAction(
         minutes: field(formData, 'minutes'),
         description: field(formData, 'description'),
         counts: field(formData, 'counts') === 'yes',
+        shown: field(formData, 'shown') === 'yes',
       }),
     );
     refresh();

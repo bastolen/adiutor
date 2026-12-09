@@ -4,7 +4,9 @@
  * Log time and correct or remove their own, and staff Admins and Managers do
  * the same for a colleague's. Each entry is rounded up as Settings says when
  * it's logged (a correction keeps that rounding), keeps the time as typed,
- * and says whether it counts; an internal request's time never does. Each
+ * and says whether it counts; an internal request's time never does. Time
+ * that doesn't count can be shown to the company all the same (decision
+ * 0069); time that counts always is, once the company has prepaid hours. Each
  * of these is a change to the request like any other (`changeRequest`), so
  * it's refused in a deactivated company, and allowed while a staff member is
  * signed in as the actor, as their own work (decision 0028). Each leaves a
@@ -60,6 +62,11 @@ export interface LogTimeInput {
   description: string;
   /** Whether it counts; left out for an internal request, where it never does. */
   counts: boolean;
+  /**
+   * Whether the company sees it although it doesn't count; ignored for time that counts (which it
+   * sees anyway) and on an internal request.
+   */
+  shown: boolean;
 }
 
 /** The Change form's fields, as sent: the time as it should be, and which entry and version. */
@@ -95,6 +102,25 @@ function isTimeWorker(person: LockedUser | undefined): boolean {
     person.deactivatedAt === null &&
     mayBeAssigned(getStaffPermissionsInCompanies(person))
   );
+}
+
+/**
+ * Whether time counts, and whether it's shown to the company although it
+ * doesn't: an internal request's time never counts and has no company to
+ * show it to, and time that counts is shown anyway.
+ *
+ * @param companyId - The request's company; `null` for an internal request.
+ * @param input - The form's fields.
+ * @param input.counts - Whether it counts, as ticked.
+ * @param input.shown - Whether it's shown to the company, as ticked.
+ * @returns What's stored.
+ */
+function countsAndShown(
+  companyId: string | null,
+  input: { counts: boolean; shown: boolean },
+): { counts: boolean; shown: boolean } {
+  const counts = companyId !== null && input.counts;
+  return { counts, shown: companyId !== null && !counts && input.shown };
 }
 
 /**
@@ -260,7 +286,8 @@ async function recordTimeChange(
  * Adiutor's default time zone (and be in 2000 or later), the time between a
  * minute and a day, and what was done one line of text. It's rounded up as
  * the `hours.rounding` setting says by then, and keeps the time as typed
- * and the rounding it got. Time on an internal request never counts.
+ * and the rounding it got. Time on an internal request never counts, and
+ * time that doesn't count is shown to the company only when asked.
  *
  * The time is the actor's own, or, for staff Admins and Managers
  * (`requests:manage-time`), a colleague's: someone whose account is active
@@ -324,8 +351,7 @@ export async function logTime(
         rounding: hours.rounding,
         roundedMinutes: roundUpMinutes(minutes, hours.rounding),
         // An internal request's time never counts: no company pays for it.
-        counts: locked.companyId !== null && input.counts,
-        shown: false,
+        ...countsAndShown(locked.companyId, input),
         description,
       };
       const logged = firstRow(
@@ -348,7 +374,9 @@ export async function logTime(
 
 /**
  * Corrects logged time: who worked it, the day, the time worked, what was
- * done and whether it counts, with the same rules as logging it. It keeps
+ * done, whether it counts and whether it's shown to the company, with the
+ * same rules as logging it (time that comes to count is no longer marked as
+ * shown). It keeps
  * the rounding it was logged with (a new rounding is for time logged from
  * then on), and is refused when the time was changed or removed since the
  * form opened. A correction that changes nothing changes nothing, and
@@ -419,8 +447,7 @@ export async function changeTime(
         minutes,
         rounding: current.rounding,
         roundedMinutes: roundUpMinutes(minutes, current.rounding),
-        counts: locked.companyId !== null && input.counts,
-        shown: current.shown,
+        ...countsAndShown(locked.companyId, input),
         description,
       };
       if (
@@ -428,6 +455,7 @@ export async function changeTime(
         values.workedOn === current.workedOn &&
         values.minutes === current.minutes &&
         values.counts === current.counts &&
+        values.shown === current.shown &&
         values.description === current.description
       ) {
         return { changed: false };

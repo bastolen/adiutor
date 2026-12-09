@@ -60,7 +60,7 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ChangeTimeDialo
       label="Change 1 h 15 min by Sam Support on Mon, Dec 7, 2026"
       timeZone="Europe/Amsterdam"
       rounding={15}
-      mayCount
+      company="Adiutor Tests Alpha"
       workers={[]}
       values={{
         worker: WORKERS[1].id,
@@ -68,6 +68,7 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ChangeTimeDialo
         minutes: 75,
         description: 'Looked into it.',
         counts: false,
+        shown: true,
       }}
       {...props}
     />,
@@ -102,6 +103,9 @@ describe('ChangeTimeDialog', () => {
       'Looked into it.',
     );
     expect(within(dialog).getByRole('checkbox', { name: 'Counts' })).not.toBeChecked();
+    expect(
+      within(dialog).getByRole('checkbox', { name: 'Show to Adiutor Tests Alpha' }),
+    ).toBeChecked();
     expect(dialog).toHaveTextContent(
       'The time stays rounded up to 15 minutes, as when it was logged.',
     );
@@ -134,6 +138,19 @@ describe('ChangeTimeDialog', () => {
     expect(dialog).not.toBeInTheDocument();
   });
 
+  it('keeps the time shown to the company while it still does not count', async () => {
+    vi.mocked(changeTimeAction).mockResolvedValue({ ok: true, message: 'Time changed.' });
+    const user = userEvent.setup();
+    renderDialog();
+
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(changeTimeAction).toHaveBeenCalledOnce());
+    expect(sent()).toMatchObject({ shown: 'yes' });
+    expect(sent()).not.toHaveProperty('counts');
+  });
+
   it('lets staff Admins and Managers give the time to a colleague, whoever worked it to begin with', async () => {
     vi.mocked(changeTimeAction).mockResolvedValue({ ok: true, message: 'Time changed.' });
     const user = userEvent.setup();
@@ -162,6 +179,7 @@ describe('ChangeTimeDialog', () => {
         minutes: 75,
         description: 'Looked into it.',
         counts: true,
+        shown: false,
       },
     });
 
