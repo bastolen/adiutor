@@ -1,23 +1,28 @@
-# Logged time
+# Logged time and prepaid hours
 
 Back to the [documentation](README.md).
 
 The staff log the time they spend on requests, on each request's page, and correct or remove it
 there. Each entry is rounded up as Settings says, says whether it counts, and keeps every version of
-itself. Why it works this way is
-in [decision 0066](decisions/0066-time-logged-on-requests.md).
+itself. Companies buy hours in advance in bundles, and the counted time is taken off them, so the
+staff see what each company has left. Why it works this way is in
+[decision 0066](decisions/0066-time-logged-on-requests.md) (logged time) and
+[decision 0068](decisions/0068-prepaid-hours-with-a-worked-out-balance.md) (prepaid hours).
 
 ## Turning it on
 
-Logging time is off until a staff Admin turns it on, on **Settings › Requests**, in the **Logged
-time** card (`/admin/settings/requests#hours`; `setHoursSettings` in `src/server/hours/`):
+Logging time is off until a staff Admin turns it on, on **Settings › Requests**, in the **Time and
+prepaid hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `src/server/hours/`):
 
-- **Log time on requests** (`hours.enabled`). While it's off, nothing about logged time shows
-  anywhere (the Time card, the history lines, "Time counts" on the request types), every change to
-  it is refused (`errors.time.off`), and what was logged is kept for when it's turned on again.
+- **Log time on requests** (`hours.enabled`). While it's off, nothing about logged time or prepaid
+  hours shows anywhere (the Time card, the history lines, "Time counts" on the request types, the
+  companies' Hours tab), every change to them is refused (`errors.time.off`), and what was logged
+  and the bundles are kept for when it's turned on again.
 - **Round time up to** (`hours.rounding`): the minute (no rounding, to begin with), or 5, 10, 15 or
   30 minutes (`TIME_ROUNDINGS` in `src/lib/hours/`). Each entry is rounded up when it's logged and
   keeps that rounding; a new one is for time logged from then on.
+- **Prepaid hours are low below** (`hours.low_minutes`): 2 hours to begin with, from 1 minute to
+  999 hours (`errors.hours.lowLimit`). One limit for every company: a balance below it is **Low**.
 
 Only staff Admins (`staff:manage`) see the card, and a staff member signed in as a user can't
 change it. A change is in the audit log (`hours_settings_changed`, with what it was and what it
@@ -119,16 +124,94 @@ opens how it was logged and each change since, newest first, with who did it and
 role sees these. Someone at the company sees no time yet: neither the card
 nor the history lines.
 
+## Prepaid hours
+
+A company buys hours in advance in **bundles**, which the staff add on its **Hours** tab
+(`/companies/[companyId]/hours`). The tab shows while logging time is on, to every staff role
+(`hours:view`; `showsCompanyHours`); its people don't see it yet.
+
+### Bundles
+
+The staff who keep prepaid hours (`hours:manage`: staff Admins, Managers and Finance) add, change
+and remove bundles (`addBundle`, `changeBundle` and `removeBundle` in
+`src/server/hours/bundles.ts`), also of a deactivated company. A bundle has:
+
+- **Hours bought**, in hours and minutes (`DurationFields`): at least 1 minute, at most 9,999
+  hours (`errors.hours.bundleTime`).
+- **First day** and an optional **last day**, from 2000 to 2099 (`validation.bundleDay`); the last
+  day is on or after the first (`errors.hours.bundleEnds`). What's left after the last day expires;
+  without one, the hours don't expire.
+- An optional **reference**, such as an order number (100 characters), and an optional **note**
+  for the staff (300 characters), each one line by the rules for short texts.
+
+A company has at most 200 bundles that aren't removed (`BUNDLES_MAX`, `errors.hours.tooMany`): far
+more than anyone buys, and a bound on the work every balance does. It's counted without a lock, so
+two bundles added at the same moment can pass it by one; it bounds work, it isn't a rule anyone
+relies on.
+
+Every change, the first too, leaves the bundle as it then is in `hours_bundle_version` (`added`,
+`changed` or `removed`; `BUNDLE_CHANGES`), with who made it, and an audit event
+(`hours_bundle_added`, `hours_bundle_changed`, `hours_bundle_removed`, with the company, and what
+the bundle was and became). A change that changes nothing leaves nothing. A removed bundle keeps its
+row (`removed_at`), stays in the list marked **Removed**, and counts for nothing. A change or
+removal sends the version the page showed, and is refused when the bundle was changed or removed
+meanwhile (`conflict`, `errors.hours.bundleChanged`); the page is then refreshed. The rights are
+checked before the transaction, which then locks only the bundle's row, never the company's. A
+staff member signed in as a user can't change bundles.
+
+### The balance
+
+The balance is worked out every time it's read, never stored (`hoursBalance` in
+`src/lib/hours/balance.ts`), from the bundles that aren't removed and the counted time of the
+company's requests: the rounded minutes of the entries that count and weren't removed, per day
+(`company-hours.ts`). It walks the days in order:
+
+- A bundle's hours are there from its first day. Counted time is taken off the bundle that ends
+  first: one with a last day before one without, then the one that started first
+  (`bundleTakeOrder`).
+- What's left of a bundle after its last day expires.
+- Time can go over: the balance goes below zero, and the next bundle to start makes that up first.
+- Time worked before the company's first bundle starts is never taken off.
+- Bundles that start after today are counted apart (**upcoming**).
+
+For example, 10 hours from 1 January to 31 March and 20 hours from 1 February without a last day,
+with 4 hours worked in January and 8 in February: the first bundle is used up, 2 hours come off the
+second, and 18 hours are left. A bundle added or changed with a first day in the past takes off the
+time counted since that day at once, so its dialog says what the balance becomes as it's typed
+(worked out in the browser with the same function, from the counted time per day the page passes
+only to those who change bundles).
+
+How the balance stands (`hoursLevel`): **none** before a bundle has started, **used up** once
+nothing is left (at zero, or over: below it), **low** below the low limit, and enough otherwise.
+Every screen that says the hours are used up asks this one rule, so they agree at exactly zero.
+
+### Where it shows
+
+- **The Hours tab:** the balance, with **Low** or **Used up**, the time counted since the first
+  bundle started and what bundles still to come add; the bundles, the latest first day first, with
+  what's used and left of each (or what expired), their reference and note, and **Changed**, which
+  opens how a bundle was added and changed; and a table of all the time logged on the company's
+  requests (`COMPANY_TIME_TABLE`), the latest day first, removed time left out.
+- **A request's Time card:** for the staff with `hours:view`, what the company has left, with a
+  link to its Hours tab (`readCompanyBalance`, `getRequest`'s `time.balance`); none before a bundle,
+  nor on an internal request. Once the hours are used up, Log time says so, and logs the time all
+  the same.
+
 ## In the code
 
-- `src/lib/hours/`: the roundings, the limits and `roundUpMinutes`, free of server code.
+- `src/lib/hours/`: the roundings, the limits and `roundUpMinutes`, and the balance
+  (`hoursBalance`, `hoursLevel`), free of server code.
 - `src/lib/calendar.ts`: hours and minutes, the duration fields' values and today in a zone, which
   SLAs use too.
 - `src/lib/requests/rules.ts`: `mayLogTime`, `mayLogTimeForOthers`, `mayChangeTime` and
   `timeCountsByDefault`.
-- `src/db/schema/hours.ts`: `request_time` and `request_time_version`.
-- `src/server/hours/`: the settings. It never imports the requests.
+- `src/db/schema/hours.ts`: `request_time`, `request_time_version`, `hours_bundle` and
+  `hours_bundle_version`.
+- `src/server/hours/`: the settings, the bundles (`bundles.ts`) and what the staff read of a
+  company's prepaid hours (`company-hours.ts`). It never imports the requests.
 - `src/server/requests/time.ts`: logging, correcting and removing time; `detail-time.ts`: the Time
   card's data, with each changed entry's versions.
 - `src/app/(app)/requests/[number]/request-time.tsx`, `log-time-dialog.tsx`,
-  `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields; `src/app/(app)/admin/settings/requests/hours-settings-form.tsx`: the settings.
+  `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields;
+  `src/app/(app)/admin/settings/requests/hours-settings-form.tsx`: the settings;
+  `src/app/(app)/companies/[companyId]/hours/`: the Hours tab and its bundle dialog.

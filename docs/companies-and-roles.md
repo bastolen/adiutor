@@ -31,6 +31,8 @@ and screens for company users talk about their company by name and about **reque
 | Change who is subscribed to a request     |   ✓   |    ✓    |    –    |    ✓    |
 | Log time on requests (their own)          |   ✓   |    ✓    |    –    |    ✓    |
 | Log time for a colleague                  |   ✓   |    ✓    |    –    |    –    |
+| See prepaid hours (`hours:view`)          |   ✓   |    ✓    |    ✓    |    ✓    |
+| Keep prepaid hours (`hours:manage`)       |   ✓   |    ✓    |    ✓    |    –    |
 | Read every company's requests             |   ✓   |    ✓    |    ✓    |    ✓    |
 | Subscribe to a request                    |   ✓   |    ✓    |    ✓    |    ✓    |
 | Reset MFA, sign out, (de)activate         |   ✓   |    –    |    –    |    –    |
@@ -41,7 +43,6 @@ and screens for company users talk about their company by name and about **reque
 | See background jobs (`jobs:view`)         |   ✓   |    ✓    |    –    |    –    |
 | Run, pause and retry jobs (`jobs:manage`) |   ✓   |    –    |    –    |    –    |
 | See which version runs (decision 0067)    |   ✓   |    –    |    –    |    –    |
-| Billing (reserved for later)              |   ✓   |    –    |    ✓    |    –    |
 | Join a company with an invite link        |   ✓   |    ✓    |    –    |    –    |
 | Sign in as a user (see below)             |   ✓   |    ✓    |    –    |    ✓    |
 
