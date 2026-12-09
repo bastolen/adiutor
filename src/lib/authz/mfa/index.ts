@@ -65,7 +65,14 @@ export {
 } from './session';
 export type { MfaMethod, SessionMfa, SessionMfaInput } from './session';
 export { hasStrongMfa, strongMfaConfirmedUntil, strongStepUpMethods } from './strong';
-export { mustSetUpMfa, mustStepUp, needsRecentConfirmation, needsFreshSignIn } from './actor-gates';
+export {
+  mustConfirmSession,
+  mustFinishSignIn,
+  mustSetUpMfa,
+  mustStepUp,
+  needsRecentConfirmation,
+  needsFreshSignIn,
+} from './actor-gates';
 export type { ActorMfa } from './actor-gates';
 export { signInMethodFromPath } from './sign-in-method';
 export type { SignInMethod } from './sign-in-method';

@@ -38,6 +38,7 @@ The role labels and the short descriptions the app shows when you choose a role:
 | Add, change, move, archive and restore request types                                                      | Yes   | No      | No      | No      |
 | Turn logging time on or off, and choose how it's rounded                                                  | Yes   | No      | No      | No      |
 | Add, change, test and remove webhooks                                                                     | Yes   | No      | No      | No      |
+| See which version runs, at the bottom of the sidebar and in the health check                              | Yes   | No      | No      | No      |
 
 ### Companies
 

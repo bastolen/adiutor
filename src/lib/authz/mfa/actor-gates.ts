@@ -78,6 +78,40 @@ export function mustStepUp(
   );
 }
 
+/** The facts {@link mustConfirmSession} and {@link mustFinishSignIn} read. */
+type SessionGateFacts = Pick<
+  ActorMfa,
+  'canConfirmSessions' | 'mfaEnabled' | 'mfaRequired' | 'sessionMfaVerified' | 'fromRequestLink'
+> & {
+  /** Who is signed in as the user, when a staff member is (`Actor.signedInAs`), else `null`. */
+  signedInAs: object | null;
+};
+
+/**
+ * Checks whether this request's session must be confirmed before it goes on
+ * ({@link mustStepUp}). Never while a staff member is signed in as the user:
+ * the session is the staff member's, and it was checked when it was read.
+ *
+ * @param actor - The user's MFA facts, and who is signed in as them.
+ * @returns Whether the session is sent to the step-up page.
+ */
+export function mustConfirmSession(actor: SessionGateFacts): boolean {
+  return actor.signedInAs === null && mustStepUp(actor);
+}
+
+/**
+ * Checks whether a session doesn't count yet, for anything outside the
+ * account pages: it must be confirmed ({@link mustConfirmSession}), or the
+ * user must set up MFA ({@link mustSetUpMfa}). `getActor()` sends such a
+ * user to do that; what answers without sending them gives nothing away.
+ *
+ * @param actor - The user's MFA facts, and who is signed in as them.
+ * @returns Whether the user must finish signing in first.
+ */
+export function mustFinishSignIn(actor: SessionGateFacts): boolean {
+  return mustConfirmSession(actor) || mustSetUpMfa(actor);
+}
+
 /**
  * Checks whether changing how a user signs in (passkeys, connected
  * accounts, two-step verification, backup codes, a first password) needs a

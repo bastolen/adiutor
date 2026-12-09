@@ -227,6 +227,13 @@ const envSchema = z
         )
         .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
     ),
+    /**
+     * `true` to have the health check (`/api/health`) tell everyone which
+     * build runs (a release's version, or another build's short commit), e.g.
+     * for an uptime monitor that checks a deploy. Unset or `false`, only a
+     * signed-in staff Admin gets it there (decision 0067).
+     */
+    HEALTH_SHOWS_VERSION: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
     /** `1` on Vercel, which sets it itself: its disk doesn't keep files, and it caps request bodies. */
     VERCEL: optionalString,
     /**

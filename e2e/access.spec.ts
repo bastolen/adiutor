@@ -1,8 +1,10 @@
 /**
  * @file End-to-end tests for which pages need signing in, what a Watcher can
- * see, and what staff see on a company's page.
+ * see, what staff see on a company's page, and who learns which version runs
+ * (decision 0067).
  */
 
+import packageJson from '../package.json';
 import {
   CLIENT_WATCHER,
   COMPANY_NAME,
@@ -43,6 +45,45 @@ test('a Watcher can view the company but not manage its members', async ({ page 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await page.goto('/admin/companies');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
+test('a staff Admin sees which version runs, in the sidebar and the health check, and nobody else does', async ({
+  page,
+  browser,
+}) => {
+  const { version } = packageJson;
+  // A local run's build is a development build, given a commit (`playwright.config.ts`), so it
+  // shows the commit alone; CI's is built as a release, which shows the version alone.
+  const line = new RegExp(
+    `^Powered by Adiutor (?:${version.replaceAll('.', '\\.')}|([0-9a-f]{7}))$`,
+  );
+  await signIn(page, PLATFORM_ADMIN);
+  const shown = page.getByRole('complementary').getByText(line);
+  await expect(shown).toBeVisible();
+  const commit = line.exec((await shown.textContent()) ?? '')?.[1];
+  const health = await page.request.get('/api/health');
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toEqual(
+    commit === undefined ? { status: 'ok', version } : { status: 'ok', commit },
+  );
+
+  const watcher = await browser.newPage();
+  try {
+    await signIn(watcher, CLIENT_WATCHER);
+    await expect(
+      watcher.getByRole('complementary').getByText('Powered by Adiutor', { exact: true }),
+    ).toBeVisible();
+    expect(await (await watcher.request.get('/api/health')).json()).toEqual({ status: 'ok' });
+  } finally {
+    await watcher.close();
+  }
+
+  const visitor = await browser.newPage();
+  try {
+    expect(await (await visitor.request.get('/api/health')).json()).toEqual({ status: 'ok' });
+  } finally {
+    await visitor.close();
+  }
 });
 
 test('staff see a company’s requests on its page, and can raise one for it', async ({ page }) => {

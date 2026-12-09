@@ -16,7 +16,7 @@
  */
 import { connection } from 'next/server';
 
-import { mustSetUpMfa, mustStepUp } from '@/lib/authz/mfa';
+import { mustFinishSignIn } from '@/lib/authz/mfa';
 import requestLocale from '@/lib/i18n/request-locale';
 import isOwnPageFetch from '@/lib/request/own-page-fetch';
 import { ATTACHMENT_NAME_HEADER } from '@/lib/requests';
@@ -154,7 +154,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!actor) {
     return refusal(401, 'errors.attachments.signedOut');
   }
-  if ((actor.signedInAs === null && mustStepUp(actor)) || mustSetUpMfa(actor)) {
+  if (mustFinishSignIn(actor)) {
     return refusal(403, 'errors.attachments.confirmFirst');
   }
 

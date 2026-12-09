@@ -208,6 +208,8 @@
     },
     "setByEnvironment": "Elegido en el entorno del servidor ({variable}), así que no puedes cambiarlo aquí.",
     "signOutFailed": "No se ha podido cerrar sesión. Vuelve a intentarlo.",
-    "poweredBy": "Con la tecnología de Adiutor"
+    "poweredBy": "Con la tecnología de Adiutor",
+    "poweredByBuild": "Con la tecnología de Adiutor {build}",
+    "adiutorBuild": "Adiutor {build}"
   }
 }

@@ -14,6 +14,7 @@ import Button from '@/components/ui/button';
 import Sheet from '@/components/ui/sheet';
 import { focusRing } from '@/components/ui/styles';
 import { useTransientState } from '@/components/ui/use-transient-state';
+import type { BuildInfo } from '@/lib/build-info';
 
 import AccountMenu from './account-menu';
 import NavLinks from './nav-links';
@@ -36,12 +37,14 @@ interface AppNavigationProps {
   signedInAs: boolean;
   /** Their picture's address, or `null` for their initials. */
   picture: string | null;
+  /** Which version runs, for a staff Admin (`buildInfoFor`); `null` for everyone else. */
+  build: BuildInfo | null;
 }
 
 /**
  * Logo, main navigation, "Powered by Adiutor" (once the staff have a name of
- * their own, `PoweredBy`) and account menu, used in both the sidebar and the
- * mobile menu.
+ * their own, `PoweredBy`, with which build runs for a staff Admin) and account
+ * menu, used in both the sidebar and the mobile menu.
  */
 function NavigationPanel({
   name,
@@ -49,6 +52,7 @@ function NavigationPanel({
   sections,
   signedInAs,
   picture,
+  build,
   onNavigate = undefined,
 }: AppNavigationProps & { onNavigate?: () => void }) {
   const t = useTranslations('navigation');
@@ -65,7 +69,7 @@ function NavigationPanel({
       <nav aria-label={t('main')} className="flex-1">
         <NavLinks sections={sections} onNavigate={onNavigate} />
       </nav>
-      <PoweredBy className="px-1.5" />
+      <PoweredBy className="px-1.5" build={build} />
       <AccountMenu
         name={name}
         email={email}
@@ -89,6 +93,7 @@ export default function AppNavigation({
   sections,
   signedInAs,
   picture,
+  build,
 }: AppNavigationProps) {
   const t = useTranslations('navigation');
   const [open, setOpen] = useTransientState(false);
@@ -102,6 +107,7 @@ export default function AppNavigation({
           sections={sections}
           signedInAs={signedInAs}
           picture={picture}
+          build={build}
         />
       </aside>
 
@@ -132,6 +138,7 @@ export default function AppNavigation({
             sections={sections}
             signedInAs={signedInAs}
             picture={picture}
+            build={build}
             onNavigate={() => setOpen(false)}
           />
         </Sheet>
