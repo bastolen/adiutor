@@ -16,7 +16,8 @@ import { formatCalendarDay } from '@/lib/format';
 import type { RequestDetail, RequestTimeView } from '@/server/requests';
 
 import { personName, requestSideNames } from '../../_requests/request-person';
-import LogTimeDialog, { type TimeWorkerChoice } from './log-time-dialog';
+import LogTimeDialog from './log-time-dialog';
+import type { TimeWorkerChoice } from './time-fields';
 
 /** How many entries the card shows until "Show all" is pressed. */
 export const TIME_SHOWN = 5;
