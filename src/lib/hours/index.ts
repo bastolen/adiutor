@@ -1,6 +1,7 @@
 /**
- * @file Logged time and prepaid hours (decision 0066). This is the module's
- * public API: how logged time is rounded and how long an entry may be. The
+ * @file Logged time and prepaid hours (decisions 0066 and 0068). This is the
+ * module's public API: how logged time is rounded and how long an entry may
+ * be, the limits of a bundle, and how a company's balance is worked out. The
  * code lives in the files next to it, and nothing outside this folder
  * imports them directly.
  *
@@ -8,8 +9,30 @@
  * the services and client components can all import it.
  */
 export {
+  type BundleState,
+  bundleState,
+  bundleTakeOrder,
+  type BundleTerms,
+  type BundleUse,
+  type DayUsage,
+  type HoursBalance,
+  hoursBalance,
+  type HoursLevel,
+  hoursLevel,
+} from './balance';
+export {
+  type BundleChange,
+  BUNDLE_CHANGES,
+  BUNDLE_LATEST_DAY,
+  BUNDLE_MAX_HOURS,
+  BUNDLE_MAX_MINUTES,
+  BUNDLES_MAX,
+  DEFAULT_LOW_MINUTES,
   DEFAULT_TIME_ROUNDING,
+  isBundleDay,
   isTimeRounding,
+  LOW_MAX_HOURS,
+  LOW_MAX_MINUTES,
   roundUpMinutes,
   TIME_EARLIEST_DAY,
   TIME_MAX_HOURS,
