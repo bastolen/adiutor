@@ -5,9 +5,11 @@ Back to the [documentation](README.md).
 The staff log the time they spend on requests, on each request's page, and correct or remove it
 there. Each entry is rounded up as Settings says, says whether it counts, and keeps every version of
 itself. Companies buy hours in advance in bundles, and the counted time is taken off them, so the
-staff see what each company has left. Why it works this way is in
-[decision 0066](decisions/0066-time-logged-on-requests.md) (logged time) and
-[decision 0068](decisions/0068-prepaid-hours-with-a-worked-out-balance.md) (prepaid hours).
+staff see what each company has left. Once a company has a bundle, its people see the time on its
+requests that counts or is shown to them, and its Admins its Hours tab. Why it works this way is in
+[decision 0066](decisions/0066-time-logged-on-requests.md) (logged time),
+[decision 0068](decisions/0068-prepaid-hours-with-a-worked-out-balance.md) (prepaid hours) and
+[decision 0069](decisions/0069-what-companies-see-of-their-hours.md) (what companies see).
 
 ## Turning it on
 
@@ -56,10 +58,16 @@ the card has no button). The dialog (`logTime` in `src/server/requests/time.ts`)
 - **Time worked**, in hours and minutes (`DurationFields`): at least 1 minute, at most 24 hours
   (`errors.time.amount`).
 - **What was done:** one line of plain text, at most 300 characters, by the rules for short texts
-  (`timeDescriptionSchema`). The dialog says the company may get to read it.
+  (`timeDescriptionSchema`). The field says the company may get to read it.
 - **Counts:** ticked as the request type says (`timeCountsByDefault`). On an internal request the
   dialog says its time never counts instead, and the service stores it as not counting whatever
   the form sent.
+- **Show to** the company, only while Counts is unticked: the company then sees the time, marked
+  **Not counted** (see [What a company sees](#what-a-company-sees)). Time that counts is shown
+  anyway, so the service stores `shown` only for time that doesn't count, on a company's request.
+
+The dialog's description says what the company sees: time that counts, and time shown to it, from
+the first day of its prepaid hours; on an internal request, that only the staff see it.
 
 Logging time is a change to the request like any other (`changeRequest`): it counts against the
 limit of request changes, checks the actor's rights again in its transaction (the right to log for
@@ -75,7 +83,8 @@ Managers (`requests:manage-time`) anyone's. Nobody changes the time of a deactiv
 request.
 
 - **Change** (`changeTime`) opens the Log time fields as the entry is now (`TimeFields`, shared
-  with Log time), and takes the same days, times and descriptions. The entry keeps the rounding it
+  with Log time), and takes the same days, times and descriptions. Time that comes to count is no
+  longer marked as shown; ticking or unticking **Show to** alone is a change of its own. The entry keeps the rounding it
   was logged with, so its rounded time is worked out again with that rounding, never a newer one.
   Staff Admins and Managers may give it to a colleague: someone newly chosen must be active and
   work on requests (`errors.time.notWorker`), but a colleague who left, or whose account is gone,
@@ -97,9 +106,9 @@ user's time, and each change records them.
 - **The entry** (`request_time`): the request, who worked (`user_id`, empty once their account is
   gone), the day (`worked_on`), the time as typed (`minutes`), the rounding it got and the rounded
   time (`rounded_minutes`, checked against the two in the database), whether it counts, what was
-  done, a version number (1 when it's logged, one more with each change), and `removed_at`, which
-  stays empty while it counts for anything. `shown` stays off: it's for time the company may read,
-  which comes later.
+  done, whether it's shown to the company although it doesn't count (`shown`, which the database
+  refuses together with `counts`), a version number (1 when it's logged, one more with each
+  change), and `removed_at`, which stays empty while it counts for anything.
 - **A line in the history:** a `time` entry (`logged`, `changed` or `removed`; `TIME_CHANGES`), by
   whoever made the change, on the staff's side. It's in `STAFF_ONLY_ENTRY_KINDS`, so
   nobody at a company gets it, and it's under **Other changes** in the activity groups. It emails
@@ -114,21 +123,43 @@ user's time, and each change records them.
 
 ## Who sees it
 
-The Time card is only for the staff (`requests:view-internal`, every staff role) while logging
-time is on (`getRequest`'s `time`, `src/server/requests/detail-time.ts`). It shows how much time
-was logged and how much of it counts (on an internal request, that it never counts), and every
-entry that wasn't removed, newest day first: the rounded time, **Not counted** when it doesn't
-count, what was done, who worked it and the day, and the time as typed when rounding changed it.
-The first five show, then **Show all**. An entry that was changed says **Changed**, a button that
-opens how it was logged and each change since, newest first, with who did it and when; every staff
-role sees these. Someone at the company sees no time yet: neither the card
-nor the history lines.
+The Time card shows while logging time is on (`getRequest`'s `time`,
+`src/server/requests/detail-time.ts`). The staff (`requests:view-internal`, every staff role) see
+all of it (`audience: 'staff'`): how much time was logged and how much of it counts (on an
+internal request, that it never counts), and every entry that wasn't removed, newest day first:
+the rounded time, **Not counted** when it doesn't count, **Shown to** the company when it's shown,
+what was done, who worked it and the day, and the time as typed when rounding changed it. The
+first five show, then **Show all**. An entry that was changed says **Changed**, a button that opens
+how it was logged and each change since, newest first, with who did it and when; every staff role
+sees these. Someone at the company gets the company's view of the card, described next, and never
+the history lines.
+
+### What a company sees
+
+A company sees time only once it has a bundle that isn't removed, and then only time worked from
+the first day of its earliest bundle that counts, or that is shown to it, and wasn't removed. One
+SQL condition says so, `seenByCompany` (`src/server/hours/company-time.ts`), and every query that
+reads time for someone at the company uses it:
+
+- **A request's Time card** for everyone at the company (`audience: 'company'`,
+  `loadCompanyTimeRows`), once it sees some time on the request: how much of it is taken off the
+  company's prepaid hours, and each entry with what it counts as (time that doesn't count as it was
+  typed, marked **Not counted**, outside the total), what was done, who worked it and the day.
+  Never the time as typed of time that counts, the rounding, the versions, controls or the balance.
+- **The Hours tab** for its Admins (`hours:view` in the company's Admin role,
+  `showsCompanyHours`), described under [Where it shows](#where-it-shows).
+- **Mentions:** someone at the company may mention the staff whose time on the request it sees
+  (`listMentionable`), as they may mention the staff who replied.
+
+What's for the staff only is decided with `requests:view-internal` in the services, never with
+`hours:view`, which a company's Admin has too.
 
 ## Prepaid hours
 
 A company buys hours in advance in **bundles**, which the staff add on its **Hours** tab
-(`/companies/[companyId]/hours`). The tab shows while logging time is on, to every staff role
-(`hours:view`; `showsCompanyHours`); its people don't see it yet.
+(`/companies/[companyId]/hours`). The tab shows while logging time is on (`showsCompanyHours`), to
+every staff role (`hours:view`), and to the company's Admins once it has a bundle that isn't
+removed. Its Clients and Watchers don't get it.
 
 ### Bundles
 
@@ -141,8 +172,9 @@ and remove bundles (`addBundle`, `changeBundle` and `removeBundle` in
 - **First day** and an optional **last day**, from 2000 to 2099 (`validation.bundleDay`); the last
   day is on or after the first (`errors.hours.bundleEnds`). What's left after the last day expires;
   without one, the hours don't expire.
-- An optional **reference**, such as an order number (100 characters), and an optional **note**
-  for the staff (300 characters), each one line by the rules for short texts.
+- An optional **reference**, such as an order number (100 characters), which the company's Admins
+  see, and an optional **note** for the staff (300 characters), each one line by the rules for
+  short texts.
 
 A company has at most 200 bundles that aren't removed (`BUNDLES_MAX`, `errors.hours.tooMany`): far
 more than anyone buys, and a bound on the work every balance does. It's counted without a lock, so
@@ -179,7 +211,9 @@ with 4 hours worked in January and 8 in February: the first bundle is used up, 2
 second, and 18 hours are left. A bundle added or changed with a first day in the past takes off the
 time counted since that day at once, so its dialog says what the balance becomes as it's typed
 (worked out in the browser with the same function, from the counted time per day the page passes
-only to those who change bundles).
+only to those who change bundles). It also shows the company the time since that day, so the dialog
+says how many more entries the company gets to see (`entriesNewlySeen` in `src/lib/hours/seen.ts`,
+from the entries per day the company would see, `seenEntries`).
 
 How the balance stands (`hoursLevel`): **none** before a bundle has started, **used up** once
 nothing is left (at zero, or over: below it), **low** below the low limit, and enough otherwise.
@@ -191,7 +225,10 @@ Every screen that says the hours are used up asks this one rule, so they agree a
   bundle started and what bundles still to come add; the bundles, the latest first day first, with
   what's used and left of each (or what expired), their reference and note, and **Changed**, which
   opens how a bundle was added and changed; and a table of all the time logged on the company's
-  requests (`COMPANY_TIME_TABLE`), the latest day first, removed time left out.
+  requests (`COMPANY_TIME_TABLE`), the latest day first, removed time left out. The company's
+  Admins (`audience: 'company'`) get the balance, the bundles that aren't removed with their
+  references, without notes, **Changed** or how often a bundle changed (its `version`), and only
+  the time the company sees, as it sees it.
 - **A request's Time card:** for the staff with `hours:view`, what the company has left, with a
   link to its Hours tab (`readCompanyBalance`, `getRequest`'s `time.balance`); none before a bundle,
   nor on an internal request. Once the hours are used up, Log time says so, and logs the time all
@@ -207,10 +244,12 @@ Every screen that says the hours are used up asks this one rule, so they agree a
   `timeCountsByDefault`.
 - `src/db/schema/hours.ts`: `request_time`, `request_time_version`, `hours_bundle` and
   `hours_bundle_version`.
-- `src/server/hours/`: the settings, the bundles (`bundles.ts`) and what the staff read of a
-  company's prepaid hours (`company-hours.ts`). It never imports the requests.
+- `src/server/hours/`: the settings, the bundles (`bundles.ts`), what the staff and the company's
+  Admins read of a company's prepaid hours (`company-hours.ts`), and which time a company sees
+  (`company-time.ts`, `seenByCompany`). It never imports the requests.
+- `src/lib/hours/seen.ts`: the pure mirror of `seenByCompany` the bundle dialog works with.
 - `src/server/requests/time.ts`: logging, correcting and removing time; `detail-time.ts`: the Time
-  card's data, with each changed entry's versions.
+  card's data, the staff's with each changed entry's versions and the company's.
 - `src/app/(app)/requests/[number]/request-time.tsx`, `log-time-dialog.tsx`,
   `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields;
   `src/app/(app)/admin/settings/requests/hours-settings-form.tsx`: the settings;

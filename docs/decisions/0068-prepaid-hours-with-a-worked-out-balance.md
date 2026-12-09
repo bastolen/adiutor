@@ -1,6 +1,7 @@
 # 0068. Prepaid hours in bundles, with a balance that's worked out
 
-- **Status:** Accepted
+- **Status:** Accepted; what a company sees of its prepaid hours is decided in
+  [0069](0069-what-companies-see-of-their-hours.md)
 - **Date:** 2026-12-09
 
 ## Context

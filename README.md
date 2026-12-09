@@ -66,7 +66,8 @@ solution the company approves. Your staff see every company's requests; each com
 - **Logged time and prepaid hours.** The staff log the time they spend on each request, rounded
   as Settings says, and correct it with every version kept. Companies buy hours in advance in
   bundles, and the time that counts comes off them, so the staff see on a company's Hours tab and
-  on each request what it has left, and when it runs low. See
+  on each request what it has left, and when it runs low. The company sees what its hours went to
+  on each request, and its Admins see the Hours tab too. See
   [Logged time and prepaid hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click. The staff can send a reply as the solution,
