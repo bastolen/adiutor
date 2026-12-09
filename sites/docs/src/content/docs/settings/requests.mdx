@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, and the SLAs with their business hours and closed days.'
+description: 'The prefix of request numbers, the request types companies choose from, the SLAs with their business hours and closed days, and logged time.'
 sidebar:
   order: 4
 ---
@@ -17,8 +17,10 @@ import addSlaDark from '../../../assets/screens/settings/add-sla-dark.png';
 import addSlaLight from '../../../assets/screens/settings/add-sla-light.png';
 import businessHoursDark from '../../../assets/screens/settings/business-hours-and-closed-days-dark.png';
 import businessHoursLight from '../../../assets/screens/settings/business-hours-and-closed-days-light.png';
+import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
+import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, and the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, and whether the staff log their time on requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
@@ -62,21 +64,22 @@ A type's starting priority is the priority a new request of that type gets. Only
 
 1. Press **Add type**. The **Add a request type** dialog says "It’s offered for new requests right away, at the end of the list."
 2. Fill in **Name** (at most 40 characters), **What it’s for** (at most 200 characters; "Shown with the type when someone raises a request.") and **Starting priority** (Low, Normal or High; it starts as Normal).
-3. Press **Add type**. You see "Type added."
+3. While logging time is on, **Time counts** says whether time logged on requests of this type counts: "Time logged on requests of this type counts unless whoever logs it says otherwise." It starts ticked.
+4. Press **Add type**. You see "Type added."
 
 </Steps>
 
 <GuideScreenshot
   light={addRequestTypeLight}
   dark={addRequestTypeDark}
-  alt="The Add a request type dialog filled in with the name Account access, the description 'Signing in, passwords and two-step verification.' and the starting priority High, before it is added."
+  alt="The Add a request type dialog filled in with the name Account access, the description 'Signing in, passwords and two-step verification.', the starting priority High and Time counts ticked, before it is added."
 />
 
 Names don't have to be unique, but give each type its own. Names with web addresses, line breaks or invisible characters are refused.
 
 ### Editing a type
 
-Press **Edit** in the type's row, change the name, what it's for or the starting priority, and press **Save type**. You see "Type saved." The requests that have the type keep it. A new starting priority is for requests raised from now on. If nothing changed, you see "Nothing changed."
+Press **Edit** in the type's row, change the name, what it's for, the starting priority or, while logging time is on, **Time counts**, and press **Save type**. You see "Type saved." The requests that have the type keep it. A new starting priority is for requests raised from now on, and a change to **Time counts** for time logged from now on. A type whose time doesn't count shows a **Time doesn't count** badge in the list. If nothing changed, you see "Nothing changed."
 
 ### Changing the order
 
@@ -157,6 +160,26 @@ The **Business hours** card holds one **Opens at** and one **Closes at** time, a
 
 The **Closed days** card lists days such as public holidays, the latest first. Press **Add closed day**, fill in the **Date** and the **Name** (for example Christmas Day) and press **Add day**. **Remove** asks first and then counts the day as a working day again. Past days stay in the list, since requests raised before them are counted without them. A day can be closed once: "That day is a closed day already."
 
+## Logged time
+
+The **Logged time** card turns on logging time: the staff then log the time they spend on requests with **Log time** on a request's page ([Logging time](/staff/logging-time/)). Only the staff see it.
+
+<Steps>
+
+1. Tick **Log time on requests**.
+2. Choose what to **Round time up to**: **The minute (no rounding)**, or 5, 10, 15 or 30 minutes. "Each entry is rounded up when it's logged. A new rounding is for time logged from then on."
+3. Press **Save time settings**. You see "Time settings saved."
+
+</Steps>
+
+<GuideScreenshot
+  light={loggedTimeLight}
+  dark={loggedTimeDark}
+  alt="The Logged time card with Log time on requests ticked, Round time up to set to 15 minutes, and its Save time settings button."
+/>
+
+When you turn it off again, nothing about logged time shows anywhere, not even **Time counts** on the request types, and nobody can log time. What was logged is kept, and shows again once you turn it back on.
+
 ## Example
 
 Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
@@ -173,7 +196,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - Nothing here asks you to confirm it's you, and nothing sends an email.
 - Adding, editing, archiving and restoring a type are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
-- Every change to an SLA, the business hours and the closed days is recorded in the audit log too.
+- Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of logged time.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.
 
@@ -185,3 +208,4 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 - [Companies](/staff/companies/#a-companys-sla): giving a company its SLA.
 - [Following a request](/using/following-a-request/#deadlines): a request's deadlines, as everyone on it sees them.
 - [Reports](/staff/reports/): the deadlines met and missed.
+- [Logging time](/staff/logging-time/): the Time card and the Log time dialog.

@@ -38,6 +38,19 @@ const SECTION = 'staff';
 /** The seeded request most pictures show: in progress, with an internal note and its files. */
 const CHECKOUT_REQUEST = 'Checkout shows an error after paying';
 
+/** The seeded request with logged time on it: Sam's and Morgan's, one entry that doesn't count. */
+const INTRANET_REQUEST = 'Move the intranet to the new server';
+
+/**
+ * Opens the request with logged time on it, from the staff's list.
+ *
+ * @param page - The page, signed in as Alex.
+ */
+async function openIntranetRequest(page: Page): Promise<void> {
+  await page.goto('/requests');
+  await openRequest(page, INTRANET_REQUEST);
+}
+
 /** Each test takes many pictures, opening a page for each: more than the 30-second default. */
 test.describe.configure({ timeout: 240_000 });
 
@@ -136,6 +149,22 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         .getByRole('listitem')
         .filter({ hasText: 'Logs from the payment provider' }),
     ]),
+    shotOf('time', openIntranetRequest, (current) => [card(current, 'Time')]),
+    shotOf(
+      'log-time',
+      async (current) => {
+        await openIntranetRequest(current);
+        await card(current, 'Time').getByRole('button', { name: 'Log time' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Log time' });
+        const worked = dialog.getByRole('group', { name: 'Time worked' });
+        await worked.getByRole('spinbutton', { name: 'Minutes' }).fill('40');
+        await dialog
+          .getByRole('textbox', { name: 'What was done' })
+          .fill('Set up the redirects from the old addresses.');
+      },
+      (current) => [current.getByRole('dialog')],
+      DIALOG,
+    ),
     shotOf(
       'edit-details',
       withDialog('Edit details'),

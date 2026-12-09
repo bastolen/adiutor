@@ -36,6 +36,7 @@ The role labels and the short descriptions the app shows when you choose a role:
 | Open Settings: the name users see, languages, appearance, mail server, attachments and webhooks           | Yes   | No      | No      | No      |
 | See the staff, invite people to the staff, make staff invite links, change staff roles, remove from staff | Yes   | No      | No      | No      |
 | Add, change, move, archive and restore request types                                                      | Yes   | No      | No      | No      |
+| Turn logging time on or off, and choose how it's rounded                                                  | Yes   | No      | No      | No      |
 | Add, change, test and remove webhooks                                                                     | Yes   | No      | No      | No      |
 
 ### Companies
@@ -80,6 +81,9 @@ These apply to every company's requests, and to internal requests except where [
 | Write internal notes                                                                                                 | Yes   | Yes     | No      | Yes     |
 | Change who is subscribed to a request                                                                                | Yes   | Yes     | No      | Yes     |
 | Remove a file from a request                                                                                         | Yes   | Yes     | No      | Yes     |
+| See the time logged on a request                                                                                     | Yes   | Yes     | Yes     | Yes     |
+| Log your own time on a request                                                                                       | Yes   | Yes     | No      | Yes     |
+| Log time for a colleague                                                                                             | Yes   | Yes     | No      | No      |
 | Approve or deny a solution                                                                                           | No    | No      | No      | No      |
 
 The staff never approve their own solution: that's the company's. Finance reads everything about requests and changes nothing. A Finance member who is also a Client of a company takes part in that company's requests as the company, with a Client's abilities. See [Statuses](/reference/statuses/) for what each role may do to a request's status.
