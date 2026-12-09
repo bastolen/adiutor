@@ -13,7 +13,7 @@ import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 
 import { auth } from '@/lib/auth';
-import { mustSetUpMfa, mustStepUp, sessionMfaOf } from '@/lib/authz/mfa';
+import { mustConfirmSession, mustSetUpMfa, sessionMfaOf } from '@/lib/authz/mfa';
 import type { Permission } from '@/lib/authz/permissions';
 import { getSafeRedirectPath } from '@/lib/redirect';
 import PATHNAME_HEADER from '@/lib/request/pathname-header';
@@ -118,7 +118,7 @@ const MFA_SETUP_PATH = '/account/security?setup=required';
  * Returns the signed-in user with their roles, or redirects to sign-in. The
  * MFA rules it applies are in `src/lib/authz/mfa/`:
  *
- * - Users who must confirm their session (`mustStepUp`: anyone with MFA on
+ * - Users who must confirm their session (`mustConfirmSession`: anyone with MFA on
  *   their account who signed in without a second factor that counts, and
  *   Admins and Managers whose only second step doesn't count as MFA yet) are
  *   sent to the step-up page first, from every page, the account pages
@@ -143,7 +143,7 @@ export async function getActor({
   if (!actor) {
     redirect('/auth');
   }
-  if (actor.signedInAs === null && mustStepUp(actor)) {
+  if (mustConfirmSession(actor)) {
     const current = (await headers()).get(PATHNAME_HEADER);
     redirect(`/auth/verify?callbackURL=${encodeURIComponent(getSafeRedirectPath(current))}`);
   }

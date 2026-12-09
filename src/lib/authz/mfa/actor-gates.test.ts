@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   FRESH_SIGN_IN_MS,
+  mustConfirmSession,
+  mustFinishSignIn,
   mustSetUpMfa,
   mustStepUp,
   needsFreshSignIn,
@@ -62,6 +64,54 @@ describe('mustStepUp', () => {
   it('never asks users without a second step, or without MFA whose role allows that', () => {
     expect(mustStepUp({ ...unconfirmed, canConfirmSessions: false })).toBe(false);
     expect(mustStepUp({ ...unconfirmed, mfaEnabled: false })).toBe(false);
+  });
+});
+
+/** A session whose user counts: MFA on, confirmed with a second factor, nobody signed in as them. */
+const counting = {
+  canConfirmSessions: true,
+  mfaEnabled: true,
+  mfaRequired: true,
+  sessionMfaVerified: true,
+  fromRequestLink: false,
+  signedInAs: null,
+};
+
+/** Someone signed in as the user (`Actor.signedInAs`). */
+const SIGNED_IN_AS = { staffId: 'staff-id' };
+
+describe('mustConfirmSession', () => {
+  it('asks a session that must step up to confirm', () => {
+    expect(mustConfirmSession({ ...counting, sessionMfaVerified: false })).toBe(true);
+    expect(mustConfirmSession(counting)).toBe(false);
+  });
+
+  it('never asks while a staff member is signed in as the user', () => {
+    expect(
+      mustConfirmSession({ ...counting, sessionMfaVerified: false, signedInAs: SIGNED_IN_AS }),
+    ).toBe(false);
+  });
+});
+
+describe('mustFinishSignIn', () => {
+  it('lets a session that counts go on', () => {
+    expect(mustFinishSignIn(counting)).toBe(false);
+  });
+
+  it('stops a session that must be confirmed', () => {
+    expect(mustFinishSignIn({ ...counting, sessionMfaVerified: false })).toBe(true);
+  });
+
+  it('stops a user who must set up MFA, also while signed in as them', () => {
+    const withoutMfa = { ...counting, mfaEnabled: false, canConfirmSessions: false };
+    expect(mustFinishSignIn(withoutMfa)).toBe(true);
+    expect(mustFinishSignIn({ ...withoutMfa, signedInAs: SIGNED_IN_AS })).toBe(true);
+  });
+
+  it('lets a staff member signed in as the user go on without confirming', () => {
+    expect(
+      mustFinishSignIn({ ...counting, sessionMfaVerified: false, signedInAs: SIGNED_IN_AS }),
+    ).toBe(false);
   });
 });
 
