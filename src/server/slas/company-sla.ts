@@ -7,6 +7,7 @@
 import { asc, eq, gte, isNull, or, sql } from 'drizzle-orm';
 
 import { company, companySla, sla, slaClosedDay, slaTarget } from '@/db/schema';
+import { todayIn } from '@/lib/calendar';
 import type { BusinessHours } from '@/lib/slas';
 
 import {
@@ -83,21 +84,6 @@ export async function showsCompanySla(
     return true;
   }
   return (await ctx.db.$count(companySla, eq(companySla.companyId, access.company.id))) > 0;
-}
-
-/**
- * Today in a time zone, as a calendar day.
- *
- * @param timeZone - The zone.
- * @returns The day, `YYYY-MM-DD`.
- */
-function todayIn(timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
 }
 
 /**

@@ -105,6 +105,13 @@
       "webAddress": "Haal webadressen uit de naam van de sluitingsdag."
     },
     "slaClosedDay": "Vul een datum in die bestaat.",
+    "timeDescription": {
+      "empty": "Vul in wat er is gedaan.",
+      "tooLong": "Gebruik hoogstens {maximum, number} tekens voor wat er is gedaan.",
+      "controlCharacters": "Haal regeleinden en stuurtekens weg uit wat er is gedaan.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting weg uit wat er is gedaan."
+    },
+    "timeDay": "Vul een datum in die bestaat.",
     "businessHours": {
       "opensAt": "Vul een openingstijd in.",
       "closesAt": "Vul een sluitingstijd in.",

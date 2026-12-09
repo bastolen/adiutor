@@ -155,7 +155,9 @@
       "type": "Changed the type from {from} to {to}.",
       "priority": "Changed the priority from {from} to {to}.",
       "assignee": "{change, select, assigned {{self, select, yes {Assigned themselves to this request.} other {{known, select, yes {Assigned {name} to this request.} other {Assigned a staff member to this request.}}}}} other {{self, select, yes {Removed themselves from this request.} other {{known, select, yes {Removed {name} from this request.} other {Removed a staff member from this request.}}}}}}",
-      "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}"
+      "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}",
+      "time": "{change, select, logged {{self, select, yes {Logged {time} worked on {day}.} other {{known, select, yes {Logged {time} that {name} worked on {day}.} other {Logged {time} that a staff member worked on {day}.}}}}} changed {Changed time logged for {day} to {time}.} other {Removed {time} logged for {day}.}}",
+      "timeNotCounted": "Not counted"
     },
     "codeNote": {
       "source": "Source: {url}",
@@ -365,6 +367,31 @@
       "over": "{time} over",
       "met": "Met in {time}",
       "ended": "No longer applies"
+    },
+    "time": {
+      "title": "Time",
+      "none": "No time logged yet.",
+      "total": "{kind, select, internal {{total} logged. Time on internal requests never counts.} all {{total} logged, all of it counting.} none {{total} logged, none of it counting.} other {{total} logged, of which {counted} counts.}}",
+      "listLabel": "Logged time",
+      "showAll": "Show all {count, number}",
+      "notCounted": "Not counted",
+      "workedBy": "{name}, {day}",
+      "typed": "Typed as {time}",
+      "log": "Log time",
+      "logTitle": "Log time",
+      "logDescription": "{rounding, plural, =1 {The time is logged to the minute.} other {The time is rounded up to # minutes.}} Only the staff see it.",
+      "logConfirm": "Log time",
+      "workerLabel": "Who worked",
+      "workerYou": "You",
+      "workerUnnamed": "A staff member without a name",
+      "dayLabel": "Day",
+      "workedLabel": "Time worked",
+      "descriptionLabel": "What was done",
+      "descriptionHint": "One line. The company may get to read it.",
+      "countsLabel": "Counts",
+      "countsHint": "Time that doesn't count is still logged, apart from the rest.",
+      "neverCounts": "Time on internal requests never counts.",
+      "logged": "Time logged."
     }
   }
 }

@@ -30,9 +30,18 @@ import RequestTypeDialog from './request-type-dialog';
  * archived: the service refuses it, and says why.
  *
  * @param props - Component props.
- * @param props.types - Every type, in order, with its starting priority (staff Admins get it).
+ * @param props.types - Every type, in order, with its starting priority and whether its time counts
+ *   (staff Admins get both).
+ * @param props.timeOn - Whether the staff log time: only then does a type say whether its time
+ *   counts.
  */
-export default function RequestTypesCard({ types }: { types: readonly RequestTypeView[] }) {
+export default function RequestTypesCard({
+  types,
+  timeOn,
+}: {
+  types: readonly RequestTypeView[];
+  timeOn: boolean;
+}) {
   const t = useTranslations('admin.settings.requests.requestTypes');
   const tRequests = useTranslations('requests');
   const priorities = REQUEST_PRIORITIES.map((value) => ({
@@ -45,7 +54,7 @@ export default function RequestTypesCard({ types }: { types: readonly RequestTyp
       id="request-types"
       title={t('title')}
       description={t('description')}
-      actions={<RequestTypeDialog priorities={priorities} />}
+      actions={<RequestTypeDialog priorities={priorities} timeOn={timeOn} />}
     >
       <ul aria-label={t('listLabel')} className="-my-3 divide-y divide-border">
         {types.map((type, index) => {
@@ -59,6 +68,7 @@ export default function RequestTypesCard({ types }: { types: readonly RequestTyp
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium wrap-anywhere text-foreground">
                   {type.name}
                   {type.startingPriority && <PriorityBadge priority={type.startingPriority} />}
+                  {timeOn && type.timeCounts === false && <Badge>{t('timeDoesNotCount')}</Badge>}
                   {type.archived && <Badge>{t('archived')}</Badge>}
                 </p>
                 <p className="text-sm wrap-anywhere text-muted-foreground">{type.description}</p>
@@ -66,8 +76,13 @@ export default function RequestTypesCard({ types }: { types: readonly RequestTyp
               <div className="flex flex-wrap items-center gap-2">
                 {type.startingPriority && (
                   <RequestTypeDialog
-                    type={{ ...type, startingPriority: type.startingPriority }}
+                    type={{
+                      ...type,
+                      startingPriority: type.startingPriority,
+                      timeCounts: type.timeCounts ?? true,
+                    }}
                     priorities={priorities}
+                    timeOn={timeOn}
                   />
                 )}
                 <RowAction

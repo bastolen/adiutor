@@ -15,7 +15,9 @@ import { z } from 'zod';
 
 import { COMPANY_ROLES, isRole, PLATFORM_ROLES } from './authz/roles';
 import { isHexColour, tidyHexColour } from './branding';
+import { isCalendarDay, MINUTES_PER_DAY } from './calendar';
 import { hasControlCharacter, hasHiddenCharacter, hasVisibleCharacter } from './character-rules';
+import { TIME_ROUNDINGS } from './hours';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
 import { isTimeZone } from './i18n/time-zones';
@@ -32,6 +34,7 @@ import {
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
+  TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
 } from './input-rules';
@@ -44,14 +47,7 @@ import {
   REQUEST_STATUSES,
   REQUEST_TYPE_KEY_PATTERN,
 } from './requests';
-import {
-  businessHoursProblem,
-  isCalendarDay,
-  MINUTES_PER_DAY,
-  minutesOfClockTime,
-  SLA_COUNTINGS,
-  WEEKDAYS,
-} from './slas';
+import { businessHoursProblem, minutesOfClockTime, SLA_COUNTINGS, WEEKDAYS } from './slas';
 import { DEFAULT_SMTP_PORTS, SMTP_FIELD_MAX_LENGTH, SMTP_SECURITIES } from './smtp';
 import {
   DEFAULT_S3_REGION,
@@ -317,6 +313,7 @@ type NameField =
   | 'requestTypeDescription'
   | 'slaName'
   | 'slaClosedDayName'
+  | 'timeDescription'
   | 'webhookName';
 
 /**
@@ -356,7 +353,11 @@ function withNameSafety<T extends z.ZodType<string>>(
   schema: T,
   field: Exclude<
     NameField,
-    'passkeyName' | 'impersonationReason' | 'requestTitle' | 'requestTypeDescription'
+    | 'passkeyName'
+    | 'impersonationReason'
+    | 'requestTitle'
+    | 'requestTypeDescription'
+    | 'timeDescription'
   >,
 ) {
   return withCharacterSafety(schema, field)
@@ -623,6 +624,28 @@ export const slaClosedDayNameSchema = withNameSafety(
   'slaClosedDayName',
 );
 
+/**
+ * What was done in the time someone logged (decision 0066): one line of
+ * plain text, which the company may read once its time is shown to it.
+ */
+export const timeDescriptionSchema = withCharacterSafety(
+  lengthLimited({
+    min: 1,
+    max: TIME_DESCRIPTION_MAX_LENGTH,
+    tooShort: 'validation.timeDescription.empty',
+    tooLong: 'validation.timeDescription.tooLong',
+  }),
+  'timeDescription',
+);
+
+/** The day logged time was worked, as its date field sends it; whether it has passed is the service's. */
+export const timeDaySchema = z
+  .string()
+  .trim()
+  .refine((text) => isCalendarDay(text), {
+    error: 'validation.timeDay' satisfies ValidationMessageKey,
+  });
+
 /** A day of the calendar as a date field sends it (`2026-12-25`), one that exists. */
 export const calendarDaySchema = z
   .string()
@@ -697,6 +720,15 @@ export const businessHoursFormSchema = z
       .max(WEEKDAYS.length * 2, { error: 'validation.checkInput' satisfies ValidationMessageKey }),
   })
   .pipe(businessHoursSchema);
+
+/**
+ * The minutes logged time is rounded up to (`TIME_ROUNDINGS`), as Settings
+ * keeps it (`hours.rounding`). The select offers only these, so anything
+ * else is refused without a message of its own.
+ */
+export const timeRoundingSchema = z.literal(TIME_ROUNDINGS, {
+  error: 'validation.checkInput' satisfies ValidationMessageKey,
+});
 
 /** A request's priority, which only staff choose. */
 export const requestPrioritySchema = z.enum(REQUEST_PRIORITIES, {

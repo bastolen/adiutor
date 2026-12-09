@@ -155,7 +155,9 @@
       "type": "Tipo cambiado de {from} a {to}.",
       "priority": "Prioridad cambiada de {from} a {to}.",
       "assignee": "{change, select, assigned {{self, select, yes {Se asignó esta solicitud.} other {{known, select, yes {Asignó esta solicitud a {name}.} other {Asignó esta solicitud a un miembro del personal.}}}}} other {{self, select, yes {Se quitó de esta solicitud.} other {{known, select, yes {Quitó a {name} de esta solicitud.} other {Quitó a un miembro del personal de esta solicitud.}}}}}}",
-      "deadline": "{deadline, select, response {Se incumplió el plazo de respuesta.} other {Se incumplió el plazo de resolución.}}"
+      "deadline": "{deadline, select, response {Se incumplió el plazo de respuesta.} other {Se incumplió el plazo de resolución.}}",
+      "time": "{change, select, logged {{self, select, yes {Registró {time} trabajados el {day}.} other {{known, select, yes {Registró {time} que {name} trabajó el {day}.} other {Registró {time} que un miembro del personal trabajó el {day}.}}}}} changed {Cambió a {time} el tiempo registrado del {day}.} other {Quitó {time} registrados del {day}.}}",
+      "timeNotCounted": "No cuenta"
     },
     "codeNote": {
       "source": "Fuente: {url}",
@@ -365,6 +367,31 @@
       "over": "{time} de retraso",
       "met": "Cumplida en {time}",
       "ended": "Ya no se aplica"
+    },
+    "time": {
+      "title": "Tiempo",
+      "none": "Todavía no se ha registrado tiempo.",
+      "total": "{kind, select, internal {{total} registrados. El tiempo de las solicitudes internas nunca cuenta.} all {{total} registrados, que cuentan todos.} none {{total} registrados, de los que no cuenta nada.} other {{total} registrados, de los que cuentan {counted}.}}",
+      "listLabel": "Tiempo registrado",
+      "showAll": "Mostrar los {count, number}",
+      "notCounted": "No cuenta",
+      "workedBy": "{name}, {day}",
+      "typed": "Escrito como {time}",
+      "log": "Registrar tiempo",
+      "logTitle": "Registrar tiempo",
+      "logDescription": "{rounding, plural, =1 {El tiempo se registra al minuto.} other {El tiempo se redondea hacia arriba a # minutos.}} Solo lo ve el personal.",
+      "logConfirm": "Registrar tiempo",
+      "workerLabel": "Quién trabajó",
+      "workerYou": "Tú",
+      "workerUnnamed": "Un miembro del personal sin nombre",
+      "dayLabel": "Día",
+      "workedLabel": "Tiempo trabajado",
+      "descriptionLabel": "Qué se hizo",
+      "descriptionHint": "Una línea. La empresa podría llegar a leerla.",
+      "countsLabel": "Cuenta",
+      "countsHint": "El tiempo que no cuenta también se registra, aparte del resto.",
+      "neverCounts": "El tiempo de las solicitudes internas nunca cuenta.",
+      "logged": "Tiempo registrado."
     }
   }
 }

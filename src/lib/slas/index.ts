@@ -2,8 +2,8 @@
  * @file SLAs: the response and resolution times the staff promise companies,
  * per request type (decision 0061). This is the module's public API: the
  * ways times are counted, their limits, the business hours and the clock
- * times and calendar days they're written with. The code lives in the files
- * next to it, and nothing outside this folder imports them directly.
+ * times they're written with. The code lives in the files next to it, and
+ * nothing outside this folder imports them directly.
  *
  * Everything here is free of zod and of server code, so the database schema,
  * the services and client components can all import it.
@@ -35,11 +35,8 @@ export {
   type BusinessHoursProblem,
   clockTime,
   DEFAULT_BUSINESS_HOURS,
-  hoursAndMinutes,
-  isCalendarDay,
   isSlaCounting,
   isWeekday,
-  MINUTES_PER_DAY,
   minutesOfClockTime,
   SLA_COUNTINGS,
   SLA_MAX_HOURS,

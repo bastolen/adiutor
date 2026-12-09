@@ -35,6 +35,7 @@ import {
   REQUEST_STATUSES,
   REQUEST_TEXT_FORMATS,
   SOLUTION_ANSWERS,
+  TIME_CHANGES,
   WRITTEN_ENTRY_KINDS,
   WRITTEN_TEXT_FORMAT,
 } from '../../lib/requests';
@@ -48,6 +49,9 @@ const WRITTEN_KINDS = WRITTEN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', ');
 
 /** The deadlines a `deadline` entry can name, as a list for a check constraint. */
 const DEADLINES = DEADLINE_KINDS.map((kind) => `'${kind}'`).join(', ');
+
+/** What a `time` entry can say of its time, as a list for a check constraint. */
+const TIME_CHANGE_LIST = TIME_CHANGES.map((change) => `'${change}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -72,6 +76,12 @@ export const requestType = pgTable(
     description: text('description').notNull(),
     /** The priority a request of this type starts with, until the staff change it. */
     startingPriority: text('starting_priority', { enum: REQUEST_PRIORITIES }).notNull(),
+    /**
+     * Whether time logged on a request of this type counts against the
+     * company's prepaid hours, until whoever logs it says otherwise for
+     * that entry (decision 0066). Changing it changes no time already logged.
+     */
+    timeCounts: boolean('time_counts').default(true).notNull(),
     /** Its place in every list of types, from 1. */
     position: integer('position').notNull(),
     /** When it was archived, or `null` while it can be picked. */
@@ -371,6 +381,15 @@ export const requestEntry = pgTable(
     check(
       'request_entry_deadline_fits_values',
       sql`${table.kind} <> 'deadline' or (${table.toValue} in (${sql.raw(DEADLINES)}) and ${table.fromValue} is null and ${table.authorId} is null and ${table.authorSide} = 'staff' and not ${table.signedInAs})`,
+    ),
+    /**
+     * A change of logged time is the staff's, says whether the time was
+     * logged, changed or removed (`TIME_CHANGES`), and replaces no value:
+     * the time itself is its `request_time_version`.
+     */
+    check(
+      'request_entry_time_fits_values',
+      sql`${table.kind} <> 'time' or (${table.toValue} in (${sql.raw(TIME_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff')`,
     ),
     /** Each deadline of a request passes once in its history, however often it's worked out again. */
     uniqueIndex('request_entry_deadline_idx')

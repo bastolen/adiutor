@@ -9,6 +9,7 @@ import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { companySla, requestType, sla, slaTarget } from '@/db/schema';
+import { minutesFromFields } from '@/lib/calendar';
 import { firstRow } from '@/lib/defined';
 import { SLA_TIMES_MAX_TYPES } from '@/lib/input-rules';
 import { SLA_MAX_HOURS, type SlaCounting } from '@/lib/slas';
@@ -159,36 +160,6 @@ async function refusingTakenName<T>(change: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Whole hours as a field sends them: one to three digits. */
-const HOURS = /^\d{1,3}$/;
-
-/** Minutes as a field sends them: one or two digits. */
-const MINUTES = /^\d{1,2}$/;
-
-/**
- * Reads one time from its two fields. Both empty is no time; one empty
- * counts as nothing (2 hours and no minutes is 2 hours).
- *
- * @param hours - The hours as typed.
- * @param minutes - The minutes as typed.
- * @returns The time in minutes, `null` for none, or `undefined` when it isn't a time: hours from 0
- *   to 999 and minutes from 0 to 59, at least a minute in all.
- */
-function minutesOf(hours: string, minutes: string): number | null | undefined {
-  const [h, m] = [hours.trim(), minutes.trim()];
-  if (h === '' && m === '') {
-    return null;
-  }
-  if ((h !== '' && !HOURS.test(h)) || (m !== '' && !MINUTES.test(m))) {
-    return undefined;
-  }
-  const [wholeHours, rest] = [Number(h || '0'), Number(m || '0')];
-  if (wholeHours > SLA_MAX_HOURS || rest > 59 || wholeHours * 60 + rest < 1) {
-    return undefined;
-  }
-  return wholeHours * 60 + rest;
-}
-
 /**
  * Reads the input before any query: the name, and each type's key and
  * counting, once per type.
@@ -293,7 +264,7 @@ async function timesChanges(
      * @returns The time in minutes, or `null` for none.
      */
     const timeOf = (kind: 'response' | 'resolution', hours: string, minutes: string) => {
-      const time = minutesOf(hours, minutes);
+      const time = minutesFromFields(hours, minutes, SLA_MAX_HOURS);
       if (time === undefined) {
         throw new ServiceError('invalid', 'errors.slas.time', {
           type: byKey.get(type)?.name ?? type,

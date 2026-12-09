@@ -394,6 +394,42 @@ export function mayWriteNote(permissions: ReadonlySet<Permission>): boolean {
 }
 
 /**
+ * Whether someone may log time on a request (decision 0066): the staff who
+ * work on requests, whatever the request's status, internal requests too.
+ * Finance reads the time but logs none, and nobody at a company logs any.
+ *
+ * @param permissions - Their permissions in the request's company.
+ * @returns Whether they may.
+ */
+export function mayLogTime(permissions: ReadonlySet<Permission>): boolean {
+  return permissions.has('requests:manage');
+}
+
+/**
+ * Whether someone may log time on a request for a colleague, besides their
+ * own: staff Admins and Managers (`requests:manage-time`).
+ *
+ * @param permissions - Their permissions in the request's company.
+ * @returns Whether they may.
+ */
+export function mayLogTimeForOthers(permissions: ReadonlySet<Permission>): boolean {
+  return mayLogTime(permissions) && permissions.has('requests:manage-time');
+}
+
+/**
+ * Whether time logged on a request counts unless whoever logs it says
+ * otherwise: as its type says, and never on an internal request, which no
+ * company pays for.
+ *
+ * @param place - Where the request is.
+ * @param typeTimeCounts - Whether its type's time counts (`request_type.time_counts`).
+ * @returns Whether it counts by default.
+ */
+export function timeCountsByDefault(place: RequestPlace, typeTimeCounts: boolean): boolean {
+  return place === 'company' && typeTimeCounts;
+}
+
+/**
  * Whether someone may remove a file attached to a request's text: only the
  * staff who work on requests (`requests:manage`), whoever attached it and
  * whatever the request's status (decision 0044). Its file is deleted then,

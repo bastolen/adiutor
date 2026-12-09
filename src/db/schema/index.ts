@@ -4,6 +4,7 @@
 export * from './auth';
 export * from './branding';
 export * from './companies';
+export * from './hours';
 export * from './jobs';
 export * from './requests';
 export * from './security';

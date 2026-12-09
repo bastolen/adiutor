@@ -2,7 +2,7 @@
  * @file Server actions for a request's page: replying, adding an internal
  * note, changing the status, changing the details, changing who it's
  * assigned to, editing a text, removing an attachment, subscribing to it,
- * and saving how the reader reads its activity. The services check who may do what; these read the
+ * logging time on it, and saving how the reader reads its activity. The services check who may do what; these read the
  * form, refresh the page and word the confirmation in the request's language
  * (`requests.reply`, `requests.note`, `requests.saved`).
  */
@@ -24,6 +24,7 @@ import {
   changeSubscribers,
   editReply,
   editRequestDescription,
+  logTime,
   removeAttachment,
   replyToRequest,
   setActivityView,
@@ -211,6 +212,36 @@ export async function changeAssigneesAction(
     refresh();
     const t = await getTranslations('requests.saved');
     return { ok: true, message: t('assignees', { changed: added + removed }) };
+  });
+}
+
+/**
+ * Logs time worked on a request (decision 0066).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `day` (`YYYY-MM-DD`), `hours`, `minutes`,
+ *   `description`, `counts` (`yes` when ticked) and, for staff Admins and Managers, `worker` (a
+ *   user ID).
+ * @returns A confirmation, or why it failed.
+ */
+export async function logTimeAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await logTime(appContext, actor, {
+      request: field(formData, 'request'),
+      worker: field(formData, 'worker'),
+      day: field(formData, 'day'),
+      hours: field(formData, 'hours'),
+      minutes: field(formData, 'minutes'),
+      description: field(formData, 'description'),
+      counts: field(formData, 'counts') === 'yes',
+    });
+    refresh();
+    const t = await getTranslations('requests.time');
+    return { ok: true, message: t('logged') };
   });
 }
 

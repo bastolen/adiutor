@@ -31,6 +31,11 @@
       "justNow": "zojuist",
       "never": "Nooit"
     },
+    "duration": {
+      "text": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} u} other {{hours, number} u {minutes, number} min}}}}",
+      "hours": "Uren",
+      "minutes": "Minuten"
+    },
     "pagination": {
       "showing": "{first, number}–{last, number} van {total, number}",
       "pages": "Pagina's met {rows}",

@@ -88,6 +88,7 @@ beforeEach(() => {
       name: 'Bug',
       description: 'Something doesn’t work.',
       startingPriority: null,
+      timeCounts: null,
       archived: false,
     },
     {
@@ -95,6 +96,7 @@ beforeEach(() => {
       name: 'Printers',
       description: 'A printer acts up.',
       startingPriority: null,
+      timeCounts: null,
       archived: true,
     },
   ]);

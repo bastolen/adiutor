@@ -17,7 +17,8 @@ import { REQUEST_ENTRY_KINDS, type RequestEntryKind, STAFF_ONLY_ENTRY_KINDS } fr
  * The groups of a request's activity, in the order the page offers them:
  * replies (`comment`; for the staff, internal notes too), internal notes
  * (`note`, the staff only), status changes, and every other change (who it's
- * assigned to, its title, type and priority, and a deadline that passed).
+ * assigned to, its title, type and priority, a deadline that passed, and,
+ * for the staff, the time logged on it).
  */
 export const ACTIVITY_GROUPS = ['replies', 'notes', 'status', 'changes'] as const;
 
@@ -60,6 +61,7 @@ const ENTRY_KIND_GROUP: Record<RequestEntryKind, ActivityGroup> = {
   priority: 'changes',
   assignee: 'changes',
   deadline: 'changes',
+  time: 'changes',
 };
 
 /** The groups that, chosen together, show everything (for the staff, Replies holds the notes). */

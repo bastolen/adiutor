@@ -695,8 +695,9 @@ deadlocking:
    (`assertStillManages` in `src/server/access.ts`: creating, resending and revoking invitations
    and invite links, `addMember` and `registerCompany`), plus the staff members a change assigns to
    a request (`changeAssignees`, so a role change, deactivation or deletion of one of them takes
-   turns with being assigned) and the people a change subscribes to one (`changeSubscribers`, for
-   the same reason); the link's creator `FOR KEY SHARE`
+   turns with being assigned), the people a change subscribes to one (`changeSubscribers`, for
+   the same reason) and the colleague time is logged for (`logTime`, see
+   [Logged time](hours.md)); the link's creator `FOR KEY SHARE`
    (`claimInviteLink` in `src/server/people/invite-links/claim.ts`, before it uses the link up), or
    `FOR SHARE` with their rights checked again when a claim is undone because its email couldn't
    be sent (`undoClaim` there, so a link is never freed for a creator who lost their rights

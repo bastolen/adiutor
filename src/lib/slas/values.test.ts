@@ -1,15 +1,14 @@
 /**
  * @file Tests for the values of SLAs: the countings, the business hours'
- * rules, clock times, hours and minutes, and calendar days.
+ * rules and clock times.
  */
 import { describe, expect, it } from 'vitest';
 
+import { hoursAndMinutes } from '../calendar';
 import {
   businessHoursProblem,
   clockTime,
   DEFAULT_BUSINESS_HOURS,
-  hoursAndMinutes,
-  isCalendarDay,
   isSlaCounting,
   isWeekday,
   minutesOfClockTime,
@@ -77,26 +76,5 @@ describe('clock times', () => {
     expect(clockTime(570)).toBe('09:30');
     expect(clockTime(0)).toBe('00:00');
     expect(clockTime(1439)).toBe('23:59');
-  });
-});
-
-describe('hoursAndMinutes', () => {
-  it('splits a time into whole hours and the minutes left', () => {
-    expect(hoursAndMinutes(90)).toEqual({ hours: 1, minutes: 30 });
-    expect(hoursAndMinutes(45)).toEqual({ hours: 0, minutes: 45 });
-    expect(hoursAndMinutes(120)).toEqual({ hours: 2, minutes: 0 });
-  });
-});
-
-describe('isCalendarDay', () => {
-  it('accepts a day that exists, as a date field sends it', () => {
-    expect(isCalendarDay('2026-12-25')).toBe(true);
-    expect(isCalendarDay('2028-02-29')).toBe(true);
-  });
-
-  it('refuses a day that does not exist, or another form', () => {
-    for (const text of ['2026-04-31', '2027-02-29', '2026-13-01', '2026-1-5', '25-12-2026', '']) {
-      expect(isCalendarDay(text)).toBe(false);
-    }
   });
 });

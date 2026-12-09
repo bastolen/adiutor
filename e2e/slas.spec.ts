@@ -223,9 +223,10 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
   await expect(detail(page, 'Response')).toContainText('Due ');
   await expect(detail(page, 'Resolution')).toContainText('Due ');
 
-  // Two hours later, the response is overdue, and the list says so under its title.
+  // Two hours later, the response is overdue, and the list says so under its title. Searched for:
+  // backdated, it sorts after every request other specs stored since, which can fill a page.
   await backdateRequest(number, 120);
-  await page.goto('/requests');
+  await page.goto(`/requests?q=${encodeURIComponent(`AD-${number}`)}`);
   const row = page
     .getByRole('main')
     .getByRole('row')

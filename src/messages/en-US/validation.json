@@ -105,6 +105,13 @@
       "webAddress": "Remove web addresses from the closed day’s name."
     },
     "slaClosedDay": "Enter a date that exists.",
+    "timeDescription": {
+      "empty": "Say what was done.",
+      "tooLong": "Use at most {maximum, number} characters to say what was done.",
+      "controlCharacters": "Remove line breaks and control characters from what was done.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from what was done."
+    },
+    "timeDay": "Enter a date that exists.",
     "businessHours": {
       "opensAt": "Enter an opening time.",
       "closesAt": "Enter a closing time.",

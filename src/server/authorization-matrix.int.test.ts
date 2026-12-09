@@ -98,6 +98,7 @@ import {
   setForcedTheme,
 } from './branding';
 import { notFoundError, ServiceError, type ServiceErrorCode } from './errors';
+import { getHoursSettings, setHoursSettings } from './hours';
 import {
   discardFailedJobs,
   listFailedJobs,
@@ -187,6 +188,7 @@ import {
   listRequests,
   listRequestTypes,
   listSubscribable,
+  logTime,
   moveRequestType,
   raiseRequest,
   replyToRequest,
@@ -331,6 +333,8 @@ interface World {
   raiseFor: { own: string; other: string };
   /** An SLA to edit, archive and restore, and a closed day to remove. */
   slas: { kept: string; closedDay: string };
+  /** A Support staff member nothing else changes, to log time for (decision 0066). */
+  timeWorker: string;
 }
 
 /**
@@ -1177,6 +1181,61 @@ function listOperations(): Operation[] {
       (w) => listSubscribable(ctx, w.actor, w.requests.other),
     ],
     [
+      'log time (own)',
+      (w) =>
+        logTime(ctx, w.actor, {
+          request: w.requests.own,
+          worker: '',
+          day: '2026-11-30',
+          hours: '1',
+          minutes: '',
+          description: 'Replaced the toner.',
+          counts: true,
+        }),
+    ],
+    [
+      'log time (other)',
+      (w) =>
+        logTime(ctx, w.actor, {
+          request: w.requests.other,
+          worker: '',
+          day: '2026-11-30',
+          hours: '1',
+          minutes: '',
+          description: 'Replaced the toner.',
+          counts: true,
+        }),
+    ],
+    [
+      'log time (internal)',
+      (w) =>
+        logTime(ctx, w.actor, {
+          request: w.requests.internal,
+          worker: '',
+          day: '2026-11-30',
+          hours: '1',
+          minutes: '',
+          description: 'Replaced the toner.',
+          counts: true,
+        }),
+    ],
+    // For a colleague who works on requests.
+    [
+      'log time for a colleague (own)',
+      (w) =>
+        logTime(ctx, w.actor, {
+          request: w.requests.own,
+          worker: w.timeWorker,
+          day: '2026-11-30',
+          hours: '1',
+          minutes: '',
+          description: 'Replaced the toner.',
+          counts: true,
+        }),
+    ],
+    ['view time settings', (w) => getHoursSettings(ctx, w.actor)],
+    ['set time settings', (w) => setHoursSettings(ctx, w.actor, { enabled: true, rounding: '15' })],
+    [
       'deactivate own account',
       async (w) => {
         await addPassword(db, w.actor.id, OWN_PASSWORD);
@@ -1197,6 +1256,7 @@ const OPERATIONS = new Map(listOperations());
  * something is refused unless it's listed here.
  */
 const READS: ReadonlySet<string> = new Set([
+  'view time settings',
   'list SLAs',
   'view business hours',
   'view company SLA (own)',
@@ -1323,6 +1383,11 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'subscribe to request (internal)',
   'unsubscribe from request (internal)',
   'change request subscribers (internal)',
+  // Logging time is request work too (decision 0066).
+  'log time (own)',
+  'log time (other)',
+  'log time (internal)',
+  'log time for a colleague (own)',
 ]);
 
 /** What happens when a role tries an operation. */
@@ -1633,6 +1698,15 @@ const EXPECTED: Record<string, string> = {
   'unsubscribe from request (internal)': 'NNNAAAA',
   'change request subscribers (internal)': 'NNNAFAA',
   'list who can be subscribed to a request (internal)': 'NNNAFAA',
+  // The staff who work on requests log time (decision 0066); Finance reads it and logs none.
+  'log time (own)': 'FFFAFAA',
+  'log time (other)': 'NNNAFAA',
+  'log time (internal)': 'NNNAFAA',
+  // Only staff Admins and Managers log it for a colleague.
+  'log time for a colleague (own)': 'FFFFFAA',
+  // Logging time and how it's rounded are staff settings, like the request types.
+  'view time settings': 'FFFFFFA',
+  'set time settings': 'FFFFFFA',
   // Everyone may deactivate their own account (each world has other Admins).
   'deactivate own account': 'AAAAAAA',
 };
@@ -1750,6 +1824,8 @@ async function createWorld(role: MatrixRole): Promise<World> {
   await createStaffSettings(db);
   // Attaching is on, with the test file's own folder as the storage.
   await saveSettings(db, { 'attachments.enabled': true });
+  // Logging time is on (decision 0066).
+  await saveSettings(db, { 'hours.enabled': true });
   const own = await createCompany(db, { name: 'Adiutor Tests A' });
   const other = await createCompany(db, { name: 'Adiutor Tests B' });
   // Each company keeps an admin, so changes never hit the last-admin rule.
@@ -1766,6 +1842,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
   };
   const staffMember = (await staffActor(db, 'support', 'staff.member@adiutor.test')).id;
   const staffToRemove = (await staffActor(db, 'support', 'staff.removable@adiutor.test')).id;
+  const timeWorker = (await staffActor(db, 'support', 'staff.time@adiutor.test')).id;
   // Another staff Admin, so the platform Admin is never the last one.
   await staffActor(db, 'platform_admin');
   const deactivated = await createUser(db, 'deactivated@adiutor.test');
@@ -1869,6 +1946,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
     },
     webhooks: await storeMatrixWebhooks(),
     slas: await storeMatrixSlas(own.id),
+    timeWorker,
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),

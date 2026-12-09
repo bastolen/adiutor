@@ -15,6 +15,7 @@ import {
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
+  TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
 } from './input-rules';
@@ -53,6 +54,8 @@ import {
   slugSchema,
   staffNameSchema,
   staffRoleSchema,
+  timeDaySchema,
+  timeDescriptionSchema,
   maxFileMbSchema,
   smtpFormSchema,
   storageFormSchema,
@@ -346,6 +349,7 @@ describe('a name far too long', () => {
     ['webhookUrlSchema', webhookUrlSchema(true), 'validation.webhookUrl.tooLong'],
     ['passkeyNameSchema', passkeyNameSchema, 'validation.passkeyName.tooLong'],
     ['requestTitleSchema', requestTitleSchema, 'validation.requestTitle.tooLong'],
+    ['timeDescriptionSchema', timeDescriptionSchema, 'validation.timeDescription.tooLong'],
     [
       'requestTypeDescriptionSchema',
       requestTypeDescriptionSchema,
@@ -680,6 +684,24 @@ describe('messages', () => {
     });
     expect(issueFor(calendarDaySchema, '2026-02-30')?.message).toBe('validation.slaClosedDay');
     expect(issueFor(calendarDaySchema, ' 2026-12-25 ')).toBeUndefined();
+  });
+
+  it('name the logged time’s description and day in their messages', () => {
+    expect(issueFor(timeDescriptionSchema, ' ')?.message).toBe('validation.timeDescription.empty');
+    expect(
+      issueFor(timeDescriptionSchema, 'a'.repeat(TIME_DESCRIPTION_MAX_LENGTH + 1)),
+    ).toMatchObject({
+      message: 'validation.timeDescription.tooLong',
+      maximum: TIME_DESCRIPTION_MAX_LENGTH,
+    });
+    expect(issueFor(timeDescriptionSchema, 'Two\nlines')?.message).toBe(
+      'validation.timeDescription.controlCharacters',
+    );
+    expect(timeDescriptionSchema.parse('  Fixed the printer ')).toBe('Fixed the printer');
+    expect(issueFor(timeDaySchema, '2026-02-30')?.message).toBe('validation.timeDay');
+    expect(issueFor(timeDaySchema, 'yesterday')?.message).toBe('validation.timeDay');
+    expect(issueFor(timeDaySchema, '')?.message).toBe('validation.timeDay');
+    expect(issueFor(timeDaySchema, ' 2026-12-08 ')).toBeUndefined();
   });
 
   it('refuse a URL name that looks like an ID, since the company’s address takes both', () => {

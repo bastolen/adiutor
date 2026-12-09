@@ -35,6 +35,8 @@ detail, one topic each.
 - [SLAs](slas.md): the response and resolution times the staff promise companies per request
   type, how they're counted, the business hours and the closed days, a company's SLA, a request's
   deadlines, missed deadlines, the staff's views and the reports.
+- [Logged time](hours.md): turning it on, rounding, whether time counts, logging time on a
+  request, what it leaves in the history and who sees it.
 - [Webhooks](webhooks.md): who sets them up, what a webhook has, how news reaches it, retries and
   turning off, tests and sending again, what's sent (JSON and chat), why its changes are security changes, its address and
   secret, and verifying a delivery.

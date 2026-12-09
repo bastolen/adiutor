@@ -61,6 +61,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     entries: [],
     earlierEntries: 0,
     earlierChunks: 0,
+    time: null,
     ...detail,
   };
 }
