@@ -1,6 +1,6 @@
 ---
 title: 'Logging time'
-description: 'Logging the time you spend on a request: the Log time dialog, rounding, whether time counts, the Time card, and correcting or removing time.'
+description: 'Logging the time you spend on a request: the Log time dialog, rounding, whether time counts, what the company sees, the Time card, and correcting or removing time.'
 sidebar:
   order: 8
 ---
@@ -22,7 +22,7 @@ Logging time is off until a staff Admin turns it on in **Settings** › **Reques
 
 A request's page has a **Time** card under its details. It says how much time was logged and how much of it counts, such as "4 h 15 min logged, of which 3 h 45 min counts.", and lists every entry, the latest day first:
 
-- the time it counts as, with **Not counted** when it doesn't count;
+- the time it counts as, with **Not counted** when it doesn't count, and **Shown to Adiutor Alpha** when it's shown to the company although it doesn't count;
 - what was done;
 - who worked and on which day, such as "Sam Support, Dec 4, 2026";
 - **Typed as 1 h 35 min** when rounding changed the time that was typed;
@@ -36,7 +36,7 @@ Once the company has bought [prepaid hours](/staff/prepaid-hours/), the card als
 <GuideScreenshot
   light={timeLight}
   dark={timeDark}
-  alt="The Time card of Move the intranet to the new server: 4 h 15 min logged, of which 3 h 45 min counts, with three entries by Sam Support and Morgan Manager, each with Change and Remove, one of them marked Not counted and one typed as 1 h 35 min and marked Changed, and the line Adiutor Alpha has 4 h 30 min of prepaid hours left."
+  alt="The Time card of Move the intranet to the new server: 4 h 15 min logged, of which 3 h 45 min counts, with three entries by Sam Support and Morgan Manager, each with Change and Remove, one of them marked Not counted and Shown to Adiutor Alpha and one typed as 1 h 35 min and marked Changed, and the line Adiutor Alpha has 4 h 30 min of prepaid hours left."
 />
 
 ## Log time
@@ -49,7 +49,8 @@ Once the company has bought [prepaid hours](/staff/prepaid-hours/), the card als
 4. Fill in the **Time worked** in **Hours** and **Minutes**, at least 1 minute and at most 24 hours. 2 hours and no minutes is 2 hours.
 5. Say **What was done** in one line: "One line. The company may get to read it."
 6. Leave **Counts** ticked, or untick it for time the company doesn't use up, such as showing someone around. "Time that doesn't count is still logged, apart from the rest."
-7. Press **Log time**. You see "Time logged."
+7. With **Counts** unticked, tick **Show to Adiutor Alpha** if the company should see the time all the same: "Adiutor Alpha sees it marked as not counted, apart from its total."
+8. Press **Log time**. You see "Time logged."
 
 </Steps>
 
@@ -58,7 +59,7 @@ When the company has no prepaid hours left, the dialog says so: "Adiutor Alpha h
 <GuideScreenshot
   light={logTimeLight}
   dark={logTimeDark}
-  alt="The Log time dialog: Who worked set to You, today's date, 40 minutes, the line 'Set up the redirects from the old addresses.' and Counts ticked, with the Log time button."
+  alt="The Log time dialog, which says what Adiutor Alpha sees: Who worked set to You, today's date, 40 minutes, the line 'Set up the redirects from the old addresses.' and Counts ticked, with the Log time button."
 />
 
 You can log time on a done or cancelled request too. Nobody can log time on a deactivated company's requests: the card has no **Log time** there.
@@ -73,6 +74,10 @@ The dialog says how time is rounded: "The time is logged to the minute." or, for
 
 On an [internal request](/staff/internal-requests/), time never counts. The dialog says "Time on internal requests never counts." instead of showing **Counts**, and the card says so under the total.
 
+### What the company sees
+
+Once the company has bought [prepaid hours](/staff/prepaid-hours/), its people see time on its requests: the time that counts, and the time you showed it, worked from the first day of its prepaid hours. The dialog says so: "Adiutor Alpha sees time that counts, and time you show to it, from the first day of its prepaid hours." They see the day, who worked, the time it counts as (time that doesn't count as you typed it, marked **Not counted**), what was done, and how much is taken off their hours; never the time as you typed it for time that counts, how it was changed, or what they have left on the request. A company without prepaid hours sees no time at all, and only the staff see the time on an internal request: "Only the staff see it." What it looks like for them is in [Prepaid hours for companies](/using/prepaid-hours/).
+
 ## Correct or remove time
 
 You can correct and remove the time you logged. Staff Admins and Managers can correct and remove anyone's time.
@@ -80,7 +85,7 @@ You can correct and remove the time you logged. Staff Admins and Managers can co
 <Steps>
 
 1. Press **Change** under the time in the **Time** card.
-2. Correct what's wrong: the **Day**, the **Time worked**, **What was done** or **Counts**. Staff Admins and Managers can also choose someone else in **Who worked**.
+2. Correct what's wrong: the **Day**, the **Time worked**, **What was done**, **Counts** or **Show to Adiutor Alpha**. Staff Admins and Managers can also choose someone else in **Who worked**.
 3. Press **Save changes**. You see "Time changed."
 
 </Steps>
@@ -107,7 +112,7 @@ Logging, correcting and removing time email nobody and don't move **Last activit
 
 ## Example
 
-Sam Support spent two hours copying Adiutor Alpha's intranet to the new server for "Move the intranet to the new server". On the request, Sam presses **Log time**, leaves the **Day** at today, fills in 2 in **Hours** and "Copied the intranet’s files to the new server." in **What was done**, and presses **Log time**. The next day Morgan Manager logs 1 h 20 min for moving the database, then remembers the testing and changes it to 1 h 35 min, which the 15-minute rounding makes 1 h 45 min. Later, Sam logs 30 minutes for showing Avery Alpha around and unticks **Counts**. The **Time** card now says "4 h 15 min logged, of which 3 h 45 min counts." Avery and Casey Client see none of it.
+Sam Support spent two hours copying Adiutor Alpha's intranet to the new server for "Move the intranet to the new server". On the request, Sam presses **Log time**, leaves the **Day** at today, fills in 2 in **Hours** and "Copied the intranet’s files to the new server." in **What was done**, and presses **Log time**. The next day Morgan Manager logs 1 h 20 min for moving the database, then remembers the testing and changes it to 1 h 35 min, which the 15-minute rounding makes 1 h 45 min. Later, Sam logs 30 minutes for showing Avery Alpha around, unticks **Counts** and ticks **Show to Adiutor Alpha**. The **Time** card now says "4 h 15 min logged, of which 3 h 45 min counts." Adiutor Alpha has prepaid hours, so Avery and Casey Client see all three entries, the last one marked **Not counted**, with "3 h 45 min of it is taken off Adiutor Alpha's prepaid hours."
 
 ## Who can do this
 
@@ -120,7 +125,7 @@ Sam Support spent two hours copying Adiutor Alpha's intranet to the new server f
 | Log time for a colleague             | Yes   | Yes     | No      | No      |
 | Correct or remove a colleague's time | Yes   | Yes     | No      | No      |
 
-Nobody at a company sees logged time: neither the card nor the lines in the conversation.
+Nobody at a company sees the lines in the conversation. Once it has prepaid hours, its people see the time described in [What the company sees](#what-the-company-sees).
 
 ## Good to know
 

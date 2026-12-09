@@ -1,6 +1,6 @@
 /**
  * @file The pictures in the guide's "Using Adiutor" section (`sites/docs`): the screens people at
- * a company see, as the docs seed's Avery Alpha (an Admin of Adiutor Alpha, with an authenticator
+ * a company see (its prepaid hours among them), as the docs seed's Avery Alpha (an Admin of Adiutor Alpha, with an authenticator
  * app) sees them, plus the sign-in pages signed out. Each picture is a crop of the part a page
  * explains, at twice the screen's pixels, in light and dark, written to
  * `sites/docs/src/assets/screens/using/<name>-<mode>.png` (`shots.ts`).
@@ -38,6 +38,9 @@ const SECTION = 'using';
 /** The seeded request most pictures show: reopened, with replies from both sides and files. */
 const INVOICES_REQUEST = 'Wrong address on invoices';
 
+/** The seeded request with logged time on it, some of it counting and some shown to the company. */
+const INTRANET_REQUEST = 'Move the intranet to the new server';
+
 /** Each test takes many pictures, opening a page for each: more than the 30-second default. */
 test.describe.configure({ timeout: 180_000 });
 
@@ -53,6 +56,16 @@ test.beforeAll(async () => {
 async function openInvoicesRequest(page: Page): Promise<void> {
   await page.goto(ALPHA);
   await openRequest(page, INVOICES_REQUEST);
+}
+
+/**
+ * Opens the request with logged time on it, from Adiutor Alpha's list.
+ *
+ * @param page - The page, signed in as Avery.
+ */
+async function openIntranetRequest(page: Page): Promise<void> {
+  await page.goto(ALPHA);
+  await openRequest(page, INTRANET_REQUEST);
 }
 
 test('signing in', async ({ browser }) => {
@@ -151,6 +164,20 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       ],
       // The list of people shows only while the editor has the focus.
       { keepFocus: true },
+    ),
+    shotOf('company-time', openIntranetRequest, (current) => [card(current, 'Time')]),
+    shotOf(
+      'company-hours',
+      async (current) => {
+        await current.goto(`${ALPHA}/hours`);
+        await expect(card(current, 'Bundles')).toContainText('ORD-0042');
+      },
+      (current) => [
+        card(current, 'Prepaid hours'),
+        card(current, 'Bundles'),
+        card(current, 'Time'),
+      ],
+      { maxHeight: 1300 },
     ),
     shotOf(
       'members',

@@ -125,6 +125,8 @@ These apply in the company where the person has the role, while it's active. Not
 | Mark a request as done, cancel it and reopen it                                               | Yes   | Yes    | No      |
 | Approve or deny a solution                                                                    | Yes   | Yes    | No      |
 | Change who of your company is subscribed to a request                                         | Yes   | No     | No      |
+| See the time on a request, once the company has bought hours in advance                       | Yes   | Yes    | Yes     |
+| See the company's **Hours** tab, with what's left of its prepaid hours                        | Yes   | No     | No      |
 | See the company's Members page, invite people, make invite links, change roles, remove people | Yes   | No     | No      |
 | Step down to a lower role, or leave the company (another Admin must remain)                   | Yes   | No     | No      |
 | Change the company's name or details, or deactivate it                                        | No    | No     | No      |
