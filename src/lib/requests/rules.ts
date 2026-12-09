@@ -417,6 +417,19 @@ export function mayLogTimeForOthers(permissions: ReadonlySet<Permission>): boole
 }
 
 /**
+ * Whether someone may correct or remove time logged on a request: whoever
+ * logs time, their own; staff Admins and Managers (`requests:manage-time`)
+ * anyone's, and they may give it to a colleague.
+ *
+ * @param permissions - Their permissions in the request's company.
+ * @param own - Whether it's their own time, and stays theirs.
+ * @returns Whether they may.
+ */
+export function mayChangeTime(permissions: ReadonlySet<Permission>, own: boolean): boolean {
+  return own ? mayLogTime(permissions) : mayLogTimeForOthers(permissions);
+}
+
+/**
  * Whether time logged on a request counts unless whoever logs it says
  * otherwise: as its type says, and never on an internal request, which no
  * company pays for.

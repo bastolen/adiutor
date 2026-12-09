@@ -9,7 +9,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { queuedJob, requestTime, requestTimeVersion, user } from '@/db/schema';
+import { queuedJob, requestTimeVersion, user } from '@/db/schema';
 
 import {
   atTheSameMoment,
@@ -20,7 +20,6 @@ import {
   saveSettings,
   staffActor,
 } from '../../../tests/integration/helpers';
-import type { Actor } from '../actor';
 import { RATE_LIMITS } from '../rate-limit';
 import { getRequest } from './detail';
 import {
@@ -29,58 +28,13 @@ import {
   deactivatedMeanwhile,
   entriesOf,
   storedRequest,
+  logTestTime,
+  storedTime,
   storeRequest,
   storeRequestType,
+  TIME_DAY,
+  timeOn,
 } from './test-helpers';
-import { type LogTimeInput, logTime } from './time';
-
-/** A day that has passed, whatever the zone. */
-const DAY = '2026-11-30';
-
-/**
- * Turns logging time on, with a rounding.
- *
- * @param rounding - What it's rounded up to; to the minute by default.
- */
-async function timeOn(rounding: 1 | 5 | 10 | 15 | 30 = 1): Promise<void> {
-  await saveSettings(db, { 'hours.enabled': true, 'hours.rounding': rounding });
-}
-
-/**
- * Logs time as the form sends it.
- *
- * @param actor - Who logs it.
- * @param request - The request's ID.
- * @param input - What differs from an hour and a quarter of the actor's own, on {@link DAY}, that
- *   counts.
- * @returns The logged time's ID.
- */
-function log(actor: Actor, request: string, input: Partial<Omit<LogTimeInput, 'request'>> = {}) {
-  return logTime(ctx, actor, {
-    request,
-    worker: '',
-    day: DAY,
-    hours: '1',
-    minutes: '15',
-    description: 'Replaced the toner.',
-    counts: true,
-    ...input,
-  });
-}
-
-/**
- * The time logged on a request, as it's stored.
- *
- * @param requestId - The request.
- * @returns The rows, oldest first.
- */
-async function timeOf(requestId: string) {
-  return db
-    .select()
-    .from(requestTime)
-    .where(eq(requestTime.requestId, requestId))
-    .orderBy(requestTime.id);
-}
 
 describe('logTime', () => {
   it('logs time, rounded up as Settings says, and keeps the time as typed', async () => {
@@ -90,17 +44,17 @@ describe('logTime', () => {
     const raisedAt = minutesAgo(60);
     const raised = await storeRequest(company.id, { lastActivityAt: raisedAt });
 
-    const { id } = await log(support, String(raised.number), {
+    const { id } = await logTestTime(support, String(raised.number), {
       hours: '1',
       minutes: '7',
       description: '  Replaced the toner.  ',
     });
 
-    expect(await timeOf(raised.id)).toEqual([
+    expect(await storedTime(raised.id)).toEqual([
       expect.objectContaining({
         id,
         userId: support.id,
-        workedOn: DAY,
+        workedOn: TIME_DAY,
         minutes: 67,
         rounding: 15,
         roundedMinutes: 75,
@@ -131,7 +85,7 @@ describe('logTime', () => {
         entryId: entry?.id,
         version: 1,
         userId: support.id,
-        workedOn: DAY,
+        workedOn: TIME_DAY,
         minutes: 67,
         rounding: 15,
         roundedMinutes: 75,
@@ -151,11 +105,11 @@ describe('logTime', () => {
     const raised = await storeRequest(company.id);
     const internal = await storeRequest(null, { createdBy: support.id });
 
-    await log(support, raised.id, { counts: false });
-    await log(support, internal.id, { counts: true });
+    await logTestTime(support, raised.id, { counts: false });
+    await logTestTime(support, internal.id, { counts: true });
 
-    expect((await timeOf(raised.id)).map(({ counts }) => counts)).toEqual([false]);
-    expect((await timeOf(internal.id)).map(({ counts }) => counts)).toEqual([false]);
+    expect((await storedTime(raised.id)).map(({ counts }) => counts)).toEqual([false]);
+    expect((await storedTime(internal.id)).map(({ counts }) => counts)).toEqual([false]);
   });
 
   it('logs time on a closed request', async () => {
@@ -164,9 +118,9 @@ describe('logTime', () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id, { status: 'done' });
 
-    await log(support, raised.id);
+    await logTestTime(support, raised.id);
 
-    expect(await timeOf(raised.id)).toHaveLength(1);
+    expect(await storedTime(raised.id)).toHaveLength(1);
   });
 
   it('refuses everything while logging time is turned off', async () => {
@@ -174,11 +128,11 @@ describe('logTime', () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
 
-    await expect(log(support, raised.id)).rejects.toMatchObject({
+    await expect(logTestTime(support, raised.id)).rejects.toMatchObject({
       code: 'invalid',
       key: 'errors.time.off',
     });
-    expect(await timeOf(raised.id)).toEqual([]);
+    expect(await storedTime(raised.id)).toEqual([]);
     expect(await entriesOf(raised.id)).toEqual([]);
   });
 
@@ -196,11 +150,11 @@ describe('logTime', () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
 
-    await expect(log(support, raised.id, { hours, minutes })).rejects.toMatchObject({
+    await expect(logTestTime(support, raised.id, { hours, minutes })).rejects.toMatchObject({
       code: 'invalid',
       key: 'errors.time.amount',
     });
-    expect(await timeOf(raised.id)).toEqual([]);
+    expect(await storedTime(raised.id)).toEqual([]);
   });
 
   it('takes a whole day, and minutes alone', async () => {
@@ -209,10 +163,10 @@ describe('logTime', () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
 
-    await log(support, raised.id, { hours: '24', minutes: '0' });
-    await log(support, raised.id, { hours: '', minutes: '5' });
+    await logTestTime(support, raised.id, { hours: '24', minutes: '0' });
+    await logTestTime(support, raised.id, { hours: '', minutes: '5' });
 
-    expect((await timeOf(raised.id)).map(({ minutes }) => minutes)).toEqual([1440, 5]);
+    expect((await storedTime(raised.id)).map(({ minutes }) => minutes)).toEqual([1440, 5]);
   });
 
   it.each([
@@ -224,7 +178,7 @@ describe('logTime', () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
 
-    await expect(log(support, raised.id, { day })).rejects.toMatchObject({
+    await expect(logTestTime(support, raised.id, { day })).rejects.toMatchObject({
       code: 'invalid',
       key: 'errors.time.day',
     });
@@ -243,8 +197,8 @@ describe('logTime', () => {
     const manager = await staffActor(db, 'manager');
     const raised = await storeRequest(company.id);
 
-    await expect(log(manager, raised.id, input)).rejects.toBeInstanceOf(ZodError);
-    expect(await timeOf(raised.id)).toEqual([]);
+    await expect(logTestTime(manager, raised.id, input)).rejects.toBeInstanceOf(ZodError);
+    expect(await storedTime(raised.id)).toEqual([]);
   });
 
   it('logs time for a colleague, for a Manager', async () => {
@@ -254,13 +208,16 @@ describe('logTime', () => {
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
 
-    await log(manager, raised.id, { worker: support.id });
+    await logTestTime(manager, raised.id, { worker: support.id });
 
-    expect((await timeOf(raised.id)).map(({ userId }) => userId)).toEqual([support.id]);
+    expect((await storedTime(raised.id)).map(({ userId }) => userId)).toEqual([support.id]);
     expect((await entriesOf(raised.id)).map(({ authorId }) => authorId)).toEqual([manager.id]);
     // Their own ID is their own time.
-    await log(manager, raised.id, { worker: manager.id });
-    expect((await timeOf(raised.id)).map(({ userId }) => userId)).toEqual([support.id, manager.id]);
+    await logTestTime(manager, raised.id, { worker: manager.id });
+    expect((await storedTime(raised.id)).map(({ userId }) => userId)).toEqual([
+      support.id,
+      manager.id,
+    ]);
   });
 
   it('logs time only for a colleague who works on requests and is active', async () => {
@@ -275,13 +232,13 @@ describe('logTime', () => {
 
     await Promise.all(
       [finance.id, client.id, gone.id, '0198a8c0-0000-7000-8000-000000000099'].map((worker) =>
-        expect(log(manager, raised.id, { worker })).rejects.toMatchObject({
+        expect(logTestTime(manager, raised.id, { worker })).rejects.toMatchObject({
           code: 'invalid',
           key: 'errors.time.notWorker',
         }),
       ),
     );
-    expect(await timeOf(raised.id)).toEqual([]);
+    expect(await storedTime(raised.id)).toEqual([]);
   });
 
   it('refuses a colleague whose role lost request work, or a Manager who lost the right, meanwhile', async () => {
@@ -295,7 +252,7 @@ describe('logTime', () => {
     const lostWork = await atTheSameMoment(
       db,
       (tx) => tx.select({ id: user.id }).from(user).where(eq(user.id, support.id)).for('update'),
-      () => log(manager, raised.id, { worker: support.id }),
+      () => logTestTime(manager, raised.id, { worker: support.id }),
       async (tx) => {
         await tx.update(user).set({ platformRole: 'finance' }).where(eq(user.id, support.id));
       },
@@ -309,13 +266,13 @@ describe('logTime', () => {
     const lostRight = await atTheSameMoment(
       db,
       (tx) => tx.select({ id: user.id }).from(user).where(eq(user.id, manager.id)).for('update'),
-      () => log(manager, raised.id, { worker: colleague.id }),
+      () => logTestTime(manager, raised.id, { worker: colleague.id }),
       async (tx) => {
         await tx.update(user).set({ platformRole: 'support' }).where(eq(user.id, manager.id));
       },
     );
     expect(lostRight.second).toMatchObject({ status: 'rejected', reason: { code: 'forbidden' } });
-    expect(await timeOf(raised.id)).toEqual([]);
+    expect(await storedTime(raised.id)).toEqual([]);
   });
 
   it('refuses a deactivated company’s request, also when it’s deactivated meanwhile', async () => {
@@ -326,12 +283,12 @@ describe('logTime', () => {
     const company = await createCompany(db);
     const raised = await storeRequest(company.id);
 
-    await expect(log(support, before.id)).rejects.toMatchObject({ code: 'invalid' });
+    await expect(logTestTime(support, before.id)).rejects.toMatchObject({ code: 'invalid' });
     const meanwhile = await deactivatedMeanwhile(support.id, company.id, () =>
-      log(support, raised.id),
+      logTestTime(support, raised.id),
     );
     expect(meanwhile).toMatchObject({ status: 'rejected', reason: { code: 'invalid' } });
-    expect(await timeOf(raised.id)).toEqual([]);
+    expect(await storedTime(raised.id)).toEqual([]);
   });
 
   it('counts against the actor’s limit of request changes', async () => {
@@ -345,8 +302,8 @@ describe('logTime', () => {
       RATE_LIMITS.requestChangesPerUser.limit,
     );
 
-    await expect(log(support, raised.id)).rejects.toMatchObject({ code: 'rate_limited' });
-    expect(await timeOf(raised.id)).toEqual([]);
+    await expect(logTestTime(support, raised.id)).rejects.toMatchObject({ code: 'rate_limited' });
+    expect(await storedTime(raised.id)).toEqual([]);
   });
 });
 
@@ -359,8 +316,13 @@ describe('the time on a request’s page', () => {
     const support = await staffActor(db, 'support');
     const finance = await staffActor(db, 'finance');
     const raised = await storeRequest(company.id, { type: type.key });
-    await log(support, raised.id, { day: '2026-11-02', hours: '', minutes: '50' });
-    await log(manager, raised.id, { day: '2026-11-03', hours: '2', minutes: '', counts: false });
+    await logTestTime(support, raised.id, { day: '2026-11-02', hours: '', minutes: '50' });
+    await logTestTime(manager, raised.id, {
+      day: '2026-11-03',
+      hours: '2',
+      minutes: '',
+      counts: false,
+    });
 
     const { time } = await getRequest(ctx, manager, raised.id);
     expect(time).toMatchObject({
@@ -403,14 +365,14 @@ describe('the time on a request’s page', () => {
     const manager = await staffActor(db, 'manager');
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
-    await log(manager, raised.id, { worker: support.id, counts: false });
+    await logTestTime(manager, raised.id, { worker: support.id, counts: false });
 
     const [entry] = (await getRequest(ctx, manager, raised.id)).entries;
     expect(entry).toMatchObject({
       kind: 'time',
       to: 'logged',
       time: {
-        day: DAY,
+        day: TIME_DAY,
         roundedMinutes: 75,
         counts: false,
         worker: { userId: support.id, side: 'staff' },
@@ -425,7 +387,7 @@ describe('the time on a request’s page', () => {
     const support = await staffActor(db, 'support');
     const client = await memberActor(db, company.id, 'client');
     const raised = await storeRequest(company.id);
-    await log(support, raised.id);
+    await logTestTime(support, raised.id);
 
     const detail = await getRequest(ctx, client, raised.id);
     expect(detail.time).toBeNull();
@@ -437,13 +399,13 @@ describe('the time on a request’s page', () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');
     const raised = await storeRequest(company.id);
-    await log(support, raised.id);
+    await logTestTime(support, raised.id);
     await saveSettings(db, { 'hours.enabled': false });
 
     const detail = await getRequest(ctx, support, raised.id);
     expect(detail.time).toBeNull();
     expect(detail.entries).toEqual([]);
-    expect(await timeOf(raised.id)).toHaveLength(1);
+    expect(await storedTime(raised.id)).toHaveLength(1);
   });
 
   it('lets nobody log time on a deactivated company’s request', async () => {

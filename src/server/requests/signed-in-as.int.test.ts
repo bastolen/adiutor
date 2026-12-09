@@ -19,7 +19,7 @@ import {
   requestTime,
   user,
 } from '@/db/schema';
-import { firstRow } from '@/lib/defined';
+import { defined, firstRow } from '@/lib/defined';
 
 import {
   createCompany,
@@ -41,7 +41,7 @@ import replyToRequest from './reply';
 import changeRequestStatus from './status';
 import { subscribe, unsubscribe } from './subscribers';
 import { ctx, db, storeRequest, entriesOf } from './test-helpers';
-import { logTime } from './time';
+import { changeTime, logTime, removeTime } from './time';
 import { addRequestType } from './types';
 
 /**
@@ -144,7 +144,7 @@ describe('request work while a staff member is signed in as a user', () => {
     });
   });
 
-  it('records the staff member on logged time, which is the user’s own', async () => {
+  it('records the staff member on logged, corrected and removed time, which is the user’s own', async () => {
     const company = await createCompany(db);
     const admin = await staffActor(db, 'platform_admin');
     const manager = await staffActor(db, 'manager');
@@ -164,14 +164,27 @@ describe('request work while a staff member is signed in as a user', () => {
 
     const [logged] = await db.select().from(requestTime);
     expect(logged?.userId).toBe(manager.id);
-    expect(await entriesOf(raised.id)).toEqual([
-      expect.objectContaining({
-        kind: 'time',
-        authorId: manager.id,
-        signedInAs: true,
-        signedInAsStaffId: admin.id,
-      }),
-    ]);
+    // Correcting and removing it are the user's own work too.
+    const time = defined(logged, 'the logged time').id;
+    await changeTime(ctx, asManager, {
+      request: raised.id,
+      time,
+      version: 1,
+      worker: '',
+      day: '2026-11-30',
+      hours: '',
+      minutes: '30',
+      description: 'Called the supplier.',
+      counts: true,
+    });
+    await removeTime(ctx, asManager, { request: raised.id, time, version: 2 });
+    const marked = expect.objectContaining({
+      kind: 'time',
+      authorId: manager.id,
+      signedInAs: true,
+      signedInAsStaffId: admin.id,
+    });
+    expect(await entriesOf(raised.id)).toEqual([marked, marked, marked]);
   });
 
   it('records the staff member on a reply, a status change and both edits', async () => {

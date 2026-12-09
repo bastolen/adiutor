@@ -3,14 +3,23 @@
  * helpers that store requests, people on them and history entries directly,
  * for tests that are about reading them, helpers that read assignees,
  * assignment entries, history and a person's queued news back, the five
- * kinds of reader a request can have, and one that deactivates a company
- * while a change is under way. The ones about requests and people are the
- * shared helpers of `tests/integration/helpers`, bound to this context's
+ * kinds of reader a request can have, one that deactivates a company while
+ * a change is under way, and ones that turn logging time on, log it as the
+ * form sends it and read it back. The ones about requests and people are
+ * the shared helpers of `tests/integration/helpers`, bound to this context's
  * database.
  */
 import { desc, eq } from 'drizzle-orm';
 
-import { company, queuedJob, request, requestEntry, requestType, user } from '@/db/schema';
+import {
+  company,
+  queuedJob,
+  request,
+  requestEntry,
+  requestTime,
+  requestType,
+  user,
+} from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 
 import {
@@ -21,12 +30,15 @@ import {
   atTheSameMoment,
   memberActor,
   type RequestValues,
+  saveSettings,
   setupTestContext,
   staffActor,
   storeParticipants,
   storeRequest as storeRequestIn,
 } from '../../../tests/integration/helpers';
+import type { Actor } from '../actor';
 import type { QueuedRequestNews } from './request-update';
+import { type LogTimeInput, logTime } from './time';
 
 /**
  * The test database context these tests share. Each test file imports this
@@ -285,4 +297,56 @@ export async function storeRequestType(values: Partial<typeof requestType.$infer
       .returning(),
     'the stored type',
   );
+}
+
+/** A day that has passed, whatever the zone: the day logged time was worked, unless said. */
+export const TIME_DAY = '2026-11-30';
+
+/**
+ * Turns logging time on, with a rounding.
+ *
+ * @param rounding - What it's rounded up to; to the minute by default.
+ */
+export async function timeOn(rounding: 1 | 5 | 10 | 15 | 30 = 1): Promise<void> {
+  await saveSettings(db, { 'hours.enabled': true, 'hours.rounding': rounding });
+}
+
+/**
+ * Logs time as the form sends it.
+ *
+ * @param actor - Who logs it.
+ * @param requestRef - The request's ID or number.
+ * @param input - What differs from an hour and a quarter of the actor's own, on {@link TIME_DAY},
+ *   that counts.
+ * @returns The logged time's ID.
+ */
+export function logTestTime(
+  actor: Actor,
+  requestRef: string,
+  input: Partial<Omit<LogTimeInput, 'request'>> = {},
+) {
+  return logTime(ctx, actor, {
+    request: requestRef,
+    worker: '',
+    day: TIME_DAY,
+    hours: '1',
+    minutes: '15',
+    description: 'Replaced the toner.',
+    counts: true,
+    ...input,
+  });
+}
+
+/**
+ * The time logged on a request, as it's stored.
+ *
+ * @param requestId - The request.
+ * @returns The rows, oldest first.
+ */
+export async function storedTime(requestId: string) {
+  return db
+    .select()
+    .from(requestTime)
+    .where(eq(requestTime.requestId, requestId))
+    .orderBy(requestTime.id);
 }

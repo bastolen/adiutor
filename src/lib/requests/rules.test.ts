@@ -10,6 +10,7 @@ import {
   mayAnswerSolution,
   mayBeAssigned,
   mayChangeStatus,
+  mayChangeTime,
   mayContribute,
   mayEditDescription,
   mayEditNote,
@@ -359,6 +360,16 @@ describe('logging time', () => {
     expect(mayLogTimeForOthers(support)).toBe(false);
     expect(mayLogTimeForOthers(finance)).toBe(false);
     expect(mayLogTimeForOthers(client)).toBe(false);
+  });
+
+  it('lets whoever logs time correct their own, and staff Admins and Managers anyone’s', () => {
+    expect(mayChangeTime(support, true)).toBe(true);
+    expect(mayChangeTime(support, false)).toBe(false);
+    expect(mayChangeTime(manager, true)).toBe(true);
+    expect(mayChangeTime(manager, false)).toBe(true);
+    expect(mayChangeTime(permissionsOf('platform_admin', null), false)).toBe(true);
+    expect(mayChangeTime(finance, true)).toBe(false);
+    expect(mayChangeTime(client, true)).toBe(false);
   });
 
   it('counts time by default as the type says, and never on an internal request', () => {

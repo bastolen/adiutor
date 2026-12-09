@@ -49,6 +49,7 @@ import {
   membership,
   companySla,
   requestEntry,
+  requestTime,
   sla,
   slaClosedDay,
   user,
@@ -187,10 +188,12 @@ import {
   listRequestCompanies,
   listRequests,
   listRequestTypes,
+  changeTime,
   listSubscribable,
   logTime,
   moveRequestType,
   raiseRequest,
+  removeTime,
   replyToRequest,
   restoreRequestType,
   setActivityView,
@@ -335,6 +338,18 @@ interface World {
   slas: { kept: string; closedDay: string };
   /** A Support staff member nothing else changes, to log time for (decision 0066). */
   timeWorker: string;
+  /**
+   * Logged time to correct or remove, one entry for each operation that does: the actor's own on
+   * each request, and that colleague's on the own request.
+   */
+  times: {
+    own: string;
+    other: string;
+    internal: string;
+    removable: string;
+    colleagues: string;
+    colleaguesRemovable: string;
+  };
 }
 
 /**
@@ -346,6 +361,16 @@ const NEW_DETAILS = {
   type: 'hotfix',
   priority: 'high',
   was: { title: 'The printer is broken', type: 'bug', priority: 'normal' },
+};
+
+/** How the time to correct is changed: to half an hour, keeping who worked it. */
+const CHANGED_TIME = {
+  worker: '',
+  day: '2026-11-30',
+  hours: '',
+  minutes: '30',
+  description: 'Replaced the toner.',
+  counts: true,
 };
 
 /** A request as its form sends it, without its company. */
@@ -1233,6 +1258,61 @@ function listOperations(): Operation[] {
           counts: true,
         }),
     ],
+    // Correcting and removing logged time, the actor's own and a colleague's.
+    [
+      'change time (own)',
+      (w) =>
+        changeTime(ctx, w.actor, {
+          request: w.requests.own,
+          time: w.times.own,
+          version: 1,
+          ...CHANGED_TIME,
+        }),
+    ],
+    [
+      'change time (other)',
+      (w) =>
+        changeTime(ctx, w.actor, {
+          request: w.requests.other,
+          time: w.times.other,
+          version: 1,
+          ...CHANGED_TIME,
+        }),
+    ],
+    [
+      'change time (internal)',
+      (w) =>
+        changeTime(ctx, w.actor, {
+          request: w.requests.internal,
+          time: w.times.internal,
+          version: 1,
+          ...CHANGED_TIME,
+        }),
+    ],
+    [
+      'change a colleague’s time (own)',
+      (w) =>
+        changeTime(ctx, w.actor, {
+          request: w.requests.own,
+          time: w.times.colleagues,
+          version: 1,
+          ...CHANGED_TIME,
+        }),
+    ],
+    [
+      'remove time (own)',
+      (w) =>
+        removeTime(ctx, w.actor, { request: w.requests.own, time: w.times.removable, version: 1 }),
+    ],
+    [
+      'remove a colleague’s time (own)',
+      (w) =>
+        removeTime(ctx, w.actor, {
+          request: w.requests.own,
+          time: w.times.colleaguesRemovable,
+          version: 1,
+        }),
+    ],
     ['view time settings', (w) => getHoursSettings(ctx, w.actor)],
     ['set time settings', (w) => setHoursSettings(ctx, w.actor, { enabled: true, rounding: '15' })],
     [
@@ -1388,6 +1468,12 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'log time (other)',
   'log time (internal)',
   'log time for a colleague (own)',
+  'change time (own)',
+  'change time (other)',
+  'change time (internal)',
+  'change a colleague’s time (own)',
+  'remove time (own)',
+  'remove a colleague’s time (own)',
 ]);
 
 /** What happens when a role tries an operation. */
@@ -1704,6 +1790,13 @@ const EXPECTED: Record<string, string> = {
   'log time (internal)': 'NNNAFAA',
   // Only staff Admins and Managers log it for a colleague.
   'log time for a colleague (own)': 'FFFFFAA',
+  // They correct and remove their own; staff Admins and Managers anyone's.
+  'change time (own)': 'FFFAFAA',
+  'change time (other)': 'NNNAFAA',
+  'change time (internal)': 'NNNAFAA',
+  'change a colleague’s time (own)': 'FFFFFAA',
+  'remove time (own)': 'FFFAFAA',
+  'remove a colleague’s time (own)': 'FFFFFAA',
   // Logging time and how it's rounded are staff settings, like the request types.
   'view time settings': 'FFFFFFA',
   'set time settings': 'FFFFFFA',
@@ -1875,6 +1968,31 @@ async function createWorld(role: MatrixRole): Promise<World> {
       .returning({ id: requestEntry.id }),
     'the note',
   );
+  const internalRequest = await storeRequest(db, null, { createdBy: staffMember });
+  /**
+   * Stores an hour of logged time, as logging it would.
+   *
+   * @param requestId - The request.
+   * @param userId - Who worked it.
+   * @returns Its ID.
+   */
+  const storeTime = async (requestId: string, userId: string) =>
+    firstRow(
+      await db
+        .insert(requestTime)
+        .values({
+          requestId,
+          userId,
+          workedOn: '2026-11-30',
+          minutes: 60,
+          rounding: 1,
+          roundedMinutes: 60,
+          counts: true,
+          description: 'Replaced the toner.',
+        })
+        .returning({ id: requestTime.id }),
+      'the logged time',
+    ).id;
   const keyFinder = await actorFor(db, staffToRemove);
   /**
    * Finds a company's Admin by the key the staff's form names them by.
@@ -1936,7 +2054,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       own: String(ownRequest.number),
       other: String(otherRequest.number),
       // Stored as a staff member raised it, so the world doesn't depend on raising one.
-      internal: String((await storeRequest(db, null, { createdBy: staffMember })).number),
+      internal: String(internalRequest.number),
     },
     attachments: {
       own: await storeAttachment(db, storage, { requestId: ownRequest.id }),
@@ -1947,6 +2065,14 @@ async function createWorld(role: MatrixRole): Promise<World> {
     webhooks: await storeMatrixWebhooks(),
     slas: await storeMatrixSlas(own.id),
     timeWorker,
+    times: {
+      own: await storeTime(ownRequest.id, actor.id),
+      other: await storeTime(otherRequest.id, actor.id),
+      internal: await storeTime(internalRequest.id, actor.id),
+      removable: await storeTime(ownRequest.id, actor.id),
+      colleagues: await storeTime(ownRequest.id, timeWorker),
+      colleaguesRemovable: await storeTime(ownRequest.id, timeWorker),
+    },
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),

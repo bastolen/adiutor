@@ -3,10 +3,12 @@
  * request's Time card and its history have something to show: time by Sam
  * Support and Morgan Manager on a few sample requests, rounded up to a
  * quarter of an hour, one entry that doesn't count and one on an internal
- * request, which never counts. Used by `scripts/seed-dev.ts`, after the
- * sample requests (`scripts/sample-requests.ts`) are stored. Each entry is
- * stored as `logTime` (`src/server/requests/time.ts`) would have: the time,
- * a `time` entry in the request's history and its first version. Each was
+ * request, which never counts, and one that was corrected after it was
+ * logged. Used by `scripts/seed-dev.ts`, after the sample requests
+ * (`scripts/sample-requests.ts`) are stored. Each entry is stored as
+ * `logTime` (`src/server/requests/time.ts`) would have: the time, a `time`
+ * entry in the request's history and its first version; the corrected one
+ * also as `changeTime` would have, with a second entry and version. Each was
  * logged after its request's last sample entry (for a day worked earlier),
  * since the history is read in ID order and the sample requests' entries got
  * their IDs as they were stored, before these.
@@ -43,6 +45,11 @@ interface SampleTime {
   workedDaysAgo: number;
   /** How many days ago it was logged: after its request's last sample entry. */
   loggedDaysAgo: number;
+  /**
+   * How it was logged at first, when whoever logged it corrected it to what this sample says, and
+   * how many days ago they did: before the next sample entry on the request was logged.
+   */
+  correctedFrom?: { minutes: number; description: string; correctedDaysAgo: number };
   /** The time as typed, in minutes. */
   minutes: number;
   /** What was done. */
@@ -88,6 +95,7 @@ const SAMPLE_TIME: readonly SampleTime[] = [
     minutes: 95,
     description: 'Moved the database and tested every page.',
     counts: true,
+    correctedFrom: { minutes: 80, description: 'Moved the database.', correctedDaysAgo: 2.75 },
   },
   {
     request: 'Move the intranet to the new server',
@@ -150,8 +158,9 @@ export default async function storeSampleTime(
       `the sample request "${sample.request}"`,
     );
     const at = new Date(Date.now() - sample.loggedDaysAgo * DAY);
-    const values = {
-      userId: workers[sample.by],
+    const userId = workers[sample.by];
+    const final = {
+      userId,
       workedOn: todayIn(timeZone, new Date(Date.now() - sample.workedDaysAgo * DAY)),
       minutes: sample.minutes,
       rounding: SAMPLE_TIME_ROUNDING,
@@ -159,32 +168,63 @@ export default async function storeSampleTime(
       counts: request.companyId !== null && sample.counts,
       description: sample.description,
     };
+    const first = sample.correctedFrom;
+    // How it was logged: as the sample says, or as it was before it was corrected.
+    const versions = [
+      {
+        at,
+        change: 'logged' as const,
+        values: first
+          ? {
+              ...final,
+              minutes: first.minutes,
+              roundedMinutes: roundUpMinutes(first.minutes, SAMPLE_TIME_ROUNDING),
+              description: first.description,
+            }
+          : final,
+      },
+      ...(first
+        ? [
+            {
+              at: new Date(Date.now() - first.correctedDaysAgo * DAY),
+              change: 'changed' as const,
+              values: final,
+            },
+          ]
+        : []),
+    ];
     const time = firstRow(
       // eslint-disable-next-line no-await-in-loop -- One transaction: each entry after the other.
       await tx
         .insert(schema.requestTime)
-        .values({ ...values, requestId: request.id, createdAt: at })
+        .values({ ...final, requestId: request.id, version: versions.length, createdAt: at })
         .returning({ id: schema.requestTime.id }),
       'the sample time',
     );
-    const entry = firstRow(
+    for (const [index, version] of versions.entries()) {
+      const entry = firstRow(
+        // eslint-disable-next-line no-await-in-loop -- Same.
+        await tx
+          .insert(schema.requestEntry)
+          .values({
+            requestId: request.id,
+            kind: 'time',
+            authorId: userId,
+            authorSide: 'staff',
+            toValue: version.change,
+            createdAt: version.at,
+          })
+          .returning({ id: schema.requestEntry.id }),
+        'the sample time’s entry',
+      );
       // eslint-disable-next-line no-await-in-loop -- Same.
-      await tx
-        .insert(schema.requestEntry)
-        .values({
-          requestId: request.id,
-          kind: 'time',
-          authorId: workers[sample.by],
-          authorSide: 'staff',
-          toValue: 'logged',
-          createdAt: at,
-        })
-        .returning({ id: schema.requestEntry.id }),
-      'the sample time’s entry',
-    );
-    // eslint-disable-next-line no-await-in-loop -- Same.
-    await tx
-      .insert(schema.requestTimeVersion)
-      .values({ ...values, timeId: time.id, entryId: entry.id, version: 1, createdAt: at });
+      await tx.insert(schema.requestTimeVersion).values({
+        ...version.values,
+        timeId: time.id,
+        entryId: entry.id,
+        version: index + 1,
+        createdAt: version.at,
+      });
+    }
   }
 }

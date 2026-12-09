@@ -99,7 +99,6 @@ import ChangeSubscribers from './change-subscribers';
 import EditDetails, { type EditableType } from './edit-details';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
-import type { TimeWorkerChoice } from './log-time-dialog';
 import ReplyForm from './reply-form';
 import RequestDetails from './request-details';
 import RequestFiles from './request-files';
@@ -107,6 +106,7 @@ import RequestTime from './request-time';
 import SolutionNotice from './solution-notice';
 import StatusSelect from './status-select';
 import Thread from './thread';
+import type { TimeWorkerChoice } from './time-fields';
 import WriteTabs from './write-tabs';
 
 /**

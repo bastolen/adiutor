@@ -1,26 +1,40 @@
 /**
  * @file The time logged on a request as its page shows it in the Time card
  * (decision 0066): the entries that weren't removed, newest day first, with
- * how much there is in all and how much of it counts. Part of reading one
- * request (`getRequest` in `detail.ts`), only for the staff (readers with
- * `requests:view-internal`) while logging time is turned on: someone at the
- * company sees none of it yet.
+ * how much there is in all and how much of it counts, each with how it was
+ * logged and changed once it was changed, and whether the reader may change
+ * it. Part of reading one request (`getRequest` in `detail.ts`), only for
+ * the staff (readers with `requests:view-internal`) while logging time is
+ * turned on: someone at the company sees none of it yet.
  */
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { DatabaseOrTransaction } from '@/db';
-import { requestTime, requestType, user } from '@/db/schema';
+import { requestEntry, requestTime, requestTimeVersion, requestType, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import type { TimeRounding } from '@/lib/hours';
-import { mayLogTime, mayLogTimeForOthers, timeCountsByDefault } from '@/lib/requests';
+import {
+  mayChangeTime,
+  mayLogTime,
+  mayLogTimeForOthers,
+  timeCountsByDefault,
+} from '@/lib/requests';
 
 import type { HoursSettings } from '../hours';
 import { type RequestPerson, requestPerson } from './access';
-import type { PageReader } from './detail-reader';
+import {
+  type PageReader,
+  type SignedInAsMark,
+  signedInAsMark,
+  signedInAsStaff,
+} from './detail-reader';
 
 /** The staff member who worked the time, joined for their name. */
 const worker = alias(user, 'time_worker');
+
+/** The staff member who logged or changed a version of the time, joined for their name. */
+const changer = alias(user, 'time_changer');
 
 /**
  * The most entries the Time card loads: more than a request ever gets, so
@@ -43,6 +57,39 @@ export interface TimeEntryView {
   /** What it was rounded up to, in minutes. */
   rounding: number;
   /** Whether it counts. */
+  counts: boolean;
+  /** What was done. */
+  description: string;
+  /** Its version, which a change or removal sends back so a change made meanwhile isn't lost. */
+  version: number;
+  /** Whether the reader may correct and remove it (`mayChangeTime`, and logging is open to them). */
+  mayChange: boolean;
+  /**
+   * How it was logged and each change since, newest first, the time as it is now among them; left
+   * out for time that was never changed.
+   */
+  versions?: TimeVersionView[];
+}
+
+/** Logged time as one change left it: as it was logged, or as someone changed it. */
+export interface TimeVersionView {
+  /** Whether it was logged so, or changed to it. */
+  change: 'logged' | 'changed';
+  /** Who logged or changed it (without a name once their account is gone). */
+  by: RequestPerson;
+  /** That they did it while signed in as `by`, for the readers who may know. */
+  signedInAs?: SignedInAsMark;
+  /** When. */
+  at: Date;
+  /** The day it was worked then, `YYYY-MM-DD`. */
+  day: string;
+  /** Who worked it then. */
+  worker: RequestPerson;
+  /** The time as typed, in minutes. */
+  minutes: number;
+  /** The time it counted as, rounded up, in minutes. */
+  roundedMinutes: number;
+  /** Whether it counted. */
   counts: boolean;
   /** What was done. */
   description: string;
@@ -76,8 +123,8 @@ export interface RequestTimeView {
 }
 
 /**
- * Loads a request's logged time: the entries, their totals and whether its
- * type's time counts.
+ * Loads a request's logged time: the entries, their totals, the versions of
+ * those that were changed, and whether its type's time counts.
  *
  * @param db - The database.
  * @param requestId - The request.
@@ -86,7 +133,7 @@ export interface RequestTimeView {
  */
 export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string, typeKey: string) {
   const current = and(eq(requestTime.requestId, requestId), isNull(requestTime.removedAt));
-  const [entries, totals, types] = await Promise.all([
+  const [entries, versions, totals, types] = await Promise.all([
     db
       .select({
         id: requestTime.id,
@@ -96,6 +143,7 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
         rounding: requestTime.rounding,
         counts: requestTime.counts,
         description: requestTime.description,
+        version: requestTime.version,
         worker: { id: worker.id, name: worker.name },
       })
       .from(requestTime)
@@ -103,6 +151,30 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
       .where(current)
       .orderBy(desc(requestTime.workedOn), desc(requestTime.id))
       .limit(TIME_ENTRIES_SHOWN),
+    // Each version is tied to its line in the history, which says who made it, when and how.
+    db
+      .select({
+        timeId: requestTimeVersion.timeId,
+        change: requestEntry.toValue,
+        at: requestEntry.createdAt,
+        signedInAs: requestEntry.signedInAs,
+        staff: { name: signedInAsStaff.name },
+        by: { id: changer.id, name: changer.name },
+        day: requestTimeVersion.workedOn,
+        worker: { id: worker.id, name: worker.name },
+        minutes: requestTimeVersion.minutes,
+        roundedMinutes: requestTimeVersion.roundedMinutes,
+        counts: requestTimeVersion.counts,
+        description: requestTimeVersion.description,
+      })
+      .from(requestTimeVersion)
+      .innerJoin(requestTime, eq(requestTime.id, requestTimeVersion.timeId))
+      .innerJoin(requestEntry, eq(requestEntry.id, requestTimeVersion.entryId))
+      .leftJoin(changer, eq(changer.id, requestEntry.authorId))
+      .leftJoin(signedInAsStaff, eq(signedInAsStaff.id, requestEntry.signedInAsStaffId))
+      .leftJoin(worker, eq(worker.id, requestTimeVersion.userId))
+      .where(and(current, gt(requestTime.version, 1)))
+      .orderBy(asc(requestTimeVersion.timeId), desc(requestTimeVersion.version)),
     db
       .select({
         count: sql<number>`count(*)::int`,
@@ -118,6 +190,7 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
   ]);
   return {
     entries,
+    versions,
     totals: firstRow(totals, 'the logged time totals'),
     typeTimeCounts: types[0]?.timeCounts ?? true,
   };
@@ -152,11 +225,39 @@ export function timeView(
 ): RequestTimeView {
   const { reader, place, deactivated, hours, timeZone, pictures } = context;
   const mayLog = mayLogTime(reader.permissions) && !deactivated;
+  /**
+   * A staff member as the reader sees them.
+   *
+   * @param person - Their ID and name, or `null` once their account is gone.
+   * @returns Them, for the page.
+   */
+  const staffPerson = (person: { id: string; name: string | null } | null) =>
+    requestPerson(person ?? { id: null, name: null }, 'staff', reader.actor, pictures);
+  const versions = Map.groupBy(rows.versions, ({ timeId }) => timeId);
   return {
-    entries: rows.entries.map(({ worker: person, ...entry }) => ({
-      ...entry,
-      worker: requestPerson(person ?? { id: null, name: null }, 'staff', reader.actor, pictures),
-    })),
+    entries: rows.entries.map(({ worker: person, ...entry }) => {
+      const changes = versions.get(entry.id);
+      return {
+        ...entry,
+        worker: staffPerson(person),
+        mayChange: mayLog && mayChangeTime(reader.permissions, person?.id === reader.actor.id),
+        ...(changes && {
+          versions: changes.map(
+            ({ timeId, change, by, signedInAs, staff, worker: who, ...version }) => {
+              const mark = signedInAsMark(reader, { signedInAs, staff }, by?.id);
+              return {
+                ...version,
+                // Only the first version is the one logged; every later one is a change.
+                change: change === 'logged' ? ('logged' as const) : ('changed' as const),
+                by: staffPerson(by),
+                ...(mark && { signedInAs: mark }),
+                worker: staffPerson(who),
+              };
+            },
+          ),
+        }),
+      };
+    }),
     count: rows.totals.count,
     totalMinutes: rows.totals.total,
     countedMinutes: rows.totals.counted,

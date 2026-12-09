@@ -391,7 +391,25 @@
       "countsLabel": "Telt mee",
       "countsHint": "Tijd die niet meetelt, wordt wel geregistreerd, los van de rest.",
       "neverCounts": "Tijd op interne verzoeken telt nooit mee.",
-      "logged": "Tijd geregistreerd."
+      "logged": "Tijd geregistreerd.",
+      "change": "Wijzigen",
+      "changeLabel": "{time} van {name} op {day} wijzigen",
+      "changeTitle": "Geregistreerde tijd wijzigen",
+      "changeDescription": "{rounding, plural, =1 {De tijd blijft op de minuut geregistreerd, zoals bij het registreren.} other {De tijd blijft naar boven afgerond op # minuten, zoals bij het registreren.}} Alleen de medewerkers zien die.",
+      "changeConfirm": "Wijzigingen opslaan",
+      "changedDone": "{changed, select, yes {Tijd gewijzigd.} other {Er is niets gewijzigd.}}",
+      "remove": "Verwijderen",
+      "removeLabel": "{time} van {name} op {day} verwijderen",
+      "removeTitle": "Geregistreerde tijd verwijderen?",
+      "removeDescription": "{time} van {name} op {day} wordt niet meer getoond en telt niet meer mee. De geschiedenis van het verzoek bewaart die voor de medewerkers.",
+      "removeConfirm": "Tijd verwijderen",
+      "removed": "Tijd verwijderd.",
+      "changedMark": "Gewijzigd",
+      "changedAt": "Gewijzigd op {time}",
+      "versionsTitle": "Wijzigingen in deze tijd",
+      "versionsDescription": "Hoe deze tijd is geregistreerd en elke wijziging sindsdien, de nieuwste eerst. Alleen medewerkers zien deze.",
+      "versionLine": "{change, select, logged {{name} heeft dit geregistreerd op {time}.} other {{name} heeft dit gewijzigd op {time}.}}",
+      "versionCurrent": "Huidig"
     }
   }
 }

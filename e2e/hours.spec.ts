@@ -2,10 +2,12 @@
  * @file End-to-end tests for logged time (decision 0066): a staff Admin
  * turns logging time on and chooses its rounding in Settings; a Support staff
  * member logs time on a request, which the Time card and the conversation
- * show rounded up, and which the company doesn't see; and a staff Admin logs
+ * show rounded up, and which the company doesn't see; a staff Admin logs
  * time that doesn't count for a colleague, from a dialog that opens and
- * closes with the keyboard. The card and the dialog are scanned in light and
- * dark mode. Logging time is turned off again after the tests, as on a
+ * closes with the keyboard; and Support corrects their time, sees how it was
+ * logged and changed, and removes it with the keyboard, which leaves the
+ * focus on the card's heading. The card and the dialogs are scanned in light
+ * and dark mode. Logging time is turned off again after the tests, as on a
  * fresh install, so later specs don't show the Time card.
  */
 import type { Page } from '@playwright/test';
@@ -15,6 +17,9 @@ import { setLoggingTime, storeOwnRequest } from './support/db';
 import { PLATFORM_ADMIN, REQUESTS_CLIENT, SUPPORT_STAFF } from './support/fixtures';
 import { signIn, signOut, toasts } from './support/helpers';
 import { expect, test } from './support/test';
+
+// Dialogs open without their animation, so axe never measures one halfway in.
+test.use({ reducedMotion: 'reduce' });
 
 test.beforeAll(async () => {
   await setLoggingTime(false);
@@ -134,4 +139,61 @@ test('a staff Admin logs time that doesn’t count for a colleague', async ({ pa
   await expect(card).toContainText('Not counted');
   await expect(card).toContainText(SUPPORT_STAFF.name);
   await expect(page.getByText(`Logged 2 h that ${SUPPORT_STAFF.name} worked on`)).toBeVisible();
+});
+
+test('Support corrects their time, sees how it changed, and removes it', async ({ page }) => {
+  await setLoggingTime(true, 15);
+  const number = await storeOwnRequest({ title: 'E2E The label printer smudges' });
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/requests/${number}`);
+  const card = page.getByRole('region', { name: 'Time', exact: true });
+  await card.getByRole('button', { name: 'Log time' }).click();
+  await logTime(page, { hours: '1', minutes: '10', description: 'Cleaned the print head.' });
+
+  await card.getByRole('button', { name: /^Change 1 h 15 min by / }).click();
+  const change = page.getByRole('dialog', { name: 'Change logged time' });
+  await expect(change).toContainText('The time stays rounded up to 15 minutes');
+  const worked = change.getByRole('group', { name: 'Time worked' });
+  await expect(worked.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('1');
+  await expect(worked.getByRole('spinbutton', { name: 'Minutes' })).toHaveValue('10');
+  await expect(change.getByRole('textbox', { name: 'What was done' })).toHaveValue(
+    'Cleaned the print head.',
+  );
+  await worked.getByRole('spinbutton', { name: 'Hours' }).fill('');
+  await worked.getByRole('spinbutton', { name: 'Minutes' }).fill('40');
+  await change.getByRole('button', { name: 'Save changes' }).click();
+  await expect(toasts(page)).toContainText('Time changed.');
+  await expect(change).toHaveCount(0);
+  await expect(card).toContainText('45 min logged, all of it counting.');
+  await expect(page.getByText(/^Changed time logged for .* to 45 min\.$/)).toBeVisible();
+
+  // How it was logged and changed, newest first; Escape gives the focus back to the mark.
+  const mark = card.getByRole('button', { name: 'Changed' });
+  await mark.click();
+  const changes = page.getByRole('dialog', { name: 'Changes to this time' });
+  const versions = changes.getByRole('listitem');
+  await expect(versions).toHaveCount(2);
+  await expect(versions.first()).toContainText('Current');
+  await expect(versions.first()).toContainText('45 min');
+  await expect(versions.last()).toContainText('1 h 15 min');
+  await expectAccessible(page, '[role="dialog"]');
+  await page.keyboard.press('Escape');
+  await expect(changes).toHaveCount(0);
+  await expect(mark).toBeFocused();
+
+  // Removing it from the keyboard leaves the focus on the card's heading.
+  await card.getByRole('button', { name: /^Remove 45 min by / }).focus();
+  await page.keyboard.press('Enter');
+  const confirm = page.getByRole('alertdialog', { name: 'Remove logged time?' });
+  await expect(confirm).toContainText('no longer shows or counts');
+  await expectAccessible(page, '[role="alertdialog"]');
+  await confirm.getByRole('button', { name: 'Remove time' }).click();
+  await expect(toasts(page)).toContainText('Time removed.');
+  await expect(card).toContainText('No time logged yet.');
+  await expect(card.getByRole('heading', { name: 'Time' })).toBeFocused();
+  await expect(page.getByText(/^Removed 45 min logged for /)).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(page.getByText(/^Removed 45 min logged for /)).toBeVisible();
+  await expectAccessible(page);
 });

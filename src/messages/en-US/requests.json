@@ -391,7 +391,25 @@
       "countsLabel": "Counts",
       "countsHint": "Time that doesn't count is still logged, apart from the rest.",
       "neverCounts": "Time on internal requests never counts.",
-      "logged": "Time logged."
+      "logged": "Time logged.",
+      "change": "Change",
+      "changeLabel": "Change {time} by {name} on {day}",
+      "changeTitle": "Change logged time",
+      "changeDescription": "{rounding, plural, =1 {The time stays logged to the minute, as when it was logged.} other {The time stays rounded up to # minutes, as when it was logged.}} Only the staff see it.",
+      "changeConfirm": "Save changes",
+      "changedDone": "{changed, select, yes {Time changed.} other {Nothing changed.}}",
+      "remove": "Remove",
+      "removeLabel": "Remove {time} by {name} on {day}",
+      "removeTitle": "Remove logged time?",
+      "removeDescription": "{time} by {name} on {day} no longer shows or counts. The request's history keeps it for the staff.",
+      "removeConfirm": "Remove time",
+      "removed": "Time removed.",
+      "changedMark": "Changed",
+      "changedAt": "Changed {time}",
+      "versionsTitle": "Changes to this time",
+      "versionsDescription": "How this time was logged and each change since, newest first. Only the staff see these.",
+      "versionLine": "{change, select, logged {{name} logged it on {time}.} other {{name} changed it on {time}.}}",
+      "versionCurrent": "Current"
     }
   }
 }

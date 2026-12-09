@@ -2,9 +2,10 @@
  * @file Server actions for a request's page: replying, adding an internal
  * note, changing the status, changing the details, changing who it's
  * assigned to, editing a text, removing an attachment, subscribing to it,
- * logging time on it, and saving how the reader reads its activity. The services check who may do what; these read the
+ * logging, correcting and removing time on it, and saving how the reader
+ * reads its activity. The services check who may do what; these read the
  * form, refresh the page and word the confirmation in the request's language
- * (`requests.reply`, `requests.note`, `requests.saved`).
+ * (`requests.reply`, `requests.note`, `requests.saved`, `requests.time`).
  */
 'use server';
 
@@ -22,10 +23,12 @@ import {
   changeAssignees,
   changeRequestStatus,
   changeSubscribers,
+  changeTime,
   editReply,
   editRequestDescription,
   logTime,
   removeAttachment,
+  removeTime,
   replyToRequest,
   setActivityView,
   subscribe,
@@ -242,6 +245,81 @@ export async function logTimeAction(
     refresh();
     const t = await getTranslations('requests.time');
     return { ok: true, message: t('logged') };
+  });
+}
+
+/**
+ * Reads the version a form sends back: anything that isn't one can't match,
+ * so the change is refused as made meanwhile.
+ *
+ * @param formData - The form's fields.
+ * @returns The version, or `-1`.
+ */
+function sentVersion(formData: FormData): number {
+  const version = Number(field(formData, 'version'));
+  return Number.isSafeInteger(version) ? version : -1;
+}
+
+/**
+ * Corrects logged time (decision 0066). When it was changed or removed
+ * meanwhile, nothing is saved and the page is refreshed all the same, so it
+ * shows the time as it is.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `time` (its ID), `version`, `day`, `hours`,
+ *   `minutes`, `description`, `counts` (`yes` when ticked) and, for staff Admins and Managers,
+ *   `worker` (a user ID, or `keep` to keep who worked it).
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeTimeAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await refreshOnConflict(
+      changeTime(appContext, actor, {
+        request: field(formData, 'request'),
+        time: field(formData, 'time'),
+        version: sentVersion(formData),
+        worker: field(formData, 'worker'),
+        day: field(formData, 'day'),
+        hours: field(formData, 'hours'),
+        minutes: field(formData, 'minutes'),
+        description: field(formData, 'description'),
+        counts: field(formData, 'counts') === 'yes',
+      }),
+    );
+    refresh();
+    const t = await getTranslations('requests.time');
+    return { ok: true, message: t('changedDone', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * Removes logged time (decision 0066). When it was changed or removed
+ * meanwhile, nothing is removed and the page is refreshed all the same.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `time` (its ID) and `version`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function removeTimeAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await refreshOnConflict(
+      removeTime(appContext, actor, {
+        request: field(formData, 'request'),
+        time: field(formData, 'time'),
+        version: sentVersion(formData),
+      }),
+    );
+    refresh();
+    const t = await getTranslations('requests.time');
+    return { ok: true, message: t('removed') };
   });
 }
 

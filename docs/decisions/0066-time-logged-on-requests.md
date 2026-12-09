@@ -29,6 +29,11 @@ How it works is in [Logged time](../hours.md). The choices behind it:
 - **Every version is kept:** an entry is a `request_time` row with a version number, and every
   change, the first one too, leaves a `time` entry in the request's history and the entry as it
   was then in `request_time_version`, tied to that history entry. A removed entry keeps its row.
+- **Corrections:** whoever logs time corrects and removes their own, and staff Admins and Managers
+  anyone's (`mayChangeTime`). A correction keeps the rounding the entry was logged with, and a
+  colleague who left keeps the time they worked. A change sends the version it started from and
+  is refused when the entry changed meanwhile, so one correction never overwrites another. Every
+  staff role reads the versions.
 - **Staff-only for now:** the history entry is in `STAFF_ONLY_ENTRY_KINDS`, emails nobody, tells
   no webhook and doesn't move the request's last activity; the Time card is only for the staff.
 - **Request work:** logging time goes through `changeRequest` like every change to a request, so

@@ -391,7 +391,25 @@
       "countsLabel": "Cuenta",
       "countsHint": "El tiempo que no cuenta también se registra, aparte del resto.",
       "neverCounts": "El tiempo de las solicitudes internas nunca cuenta.",
-      "logged": "Tiempo registrado."
+      "logged": "Tiempo registrado.",
+      "change": "Cambiar",
+      "changeLabel": "Cambiar {time} de {name} del {day}",
+      "changeTitle": "Cambiar tiempo registrado",
+      "changeDescription": "{rounding, plural, =1 {El tiempo se sigue registrando al minuto, como cuando se registró.} other {El tiempo se sigue redondeando hacia arriba a # minutos, como cuando se registró.}} Solo lo ve el personal.",
+      "changeConfirm": "Guardar cambios",
+      "changedDone": "{changed, select, yes {Tiempo cambiado.} other {No ha cambiado nada.}}",
+      "remove": "Quitar",
+      "removeLabel": "Quitar {time} de {name} del {day}",
+      "removeTitle": "¿Quitar el tiempo registrado?",
+      "removeDescription": "{time} de {name} del {day} deja de mostrarse y de contar. El historial de la solicitud lo conserva para el personal.",
+      "removeConfirm": "Quitar tiempo",
+      "removed": "Tiempo quitado.",
+      "changedMark": "Cambiado",
+      "changedAt": "Cambiado el {time}",
+      "versionsTitle": "Cambios en este tiempo",
+      "versionsDescription": "Cómo se registró este tiempo y cada cambio desde entonces, el más reciente primero. Solo el personal los ve.",
+      "versionLine": "{change, select, logged {{name} lo registró el {time}.} other {{name} lo cambió el {time}.}}",
+      "versionCurrent": "Actual"
     }
   }
 }
