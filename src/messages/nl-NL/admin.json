@@ -445,13 +445,15 @@
           "removed": "{name} verwijderd."
         },
         "time": {
-          "title": "Geregistreerde tijd",
-          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van geregistreerde tijd te zien, en blijft wat er is geregistreerd bewaard.",
+          "title": "Tijd en prepaid uren",
+          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden, en houd de uren bij die bedrijven vooraf kopen. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van tijd of prepaid uren te zien, en blijft wat er is opgeslagen bewaard.",
           "enabledLabel": "Tijd registreren op verzoeken",
-          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek.",
+          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek, en elk bedrijf krijgt een tabblad Uren voor zijn prepaid uren.",
           "roundingLabel": "Tijd naar boven afronden op",
           "roundingHint": "Elke registratie wordt naar boven afgerond als die wordt vastgelegd. Een nieuwe afronding geldt voor tijd die daarna wordt geregistreerd.",
           "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
+          "lowLabel": "Prepaid uren zijn bijna op onder",
+          "lowHint": "Het saldo van een bedrijf zegt Bijna op zodra er minder dan dit over is. Eén grens voor elk bedrijf.",
           "save": "Tijdinstellingen opslaan",
           "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }

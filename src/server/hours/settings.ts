@@ -1,12 +1,20 @@
 /**
- * @file The settings of logged time and prepaid hours (decision 0066), as
- * staff Admins set them on the Requests tab of Settings: whether the staff
- * log time at all (`hours.enabled`, off until one turns it on) and what
- * logged time is rounded up to (`hours.rounding`). Every change is in the
+ * @file The settings of logged time and prepaid hours (decisions 0066 and
+ * 0068), as staff Admins set them on the Requests tab of Settings: whether
+ * the staff log time at all (`hours.enabled`, off until one turns it on),
+ * what logged time is rounded up to (`hours.rounding`) and what a company's
+ * prepaid hours are low below (`hours.low_minutes`). Every change is in the
  * audit log.
  */
 import type { DatabaseOrTransaction } from '@/db';
-import { DEFAULT_TIME_ROUNDING, type TimeRounding } from '@/lib/hours';
+import { minutesFromFields } from '@/lib/calendar';
+import {
+  DEFAULT_LOW_MINUTES,
+  DEFAULT_TIME_ROUNDING,
+  LOW_MAX_HOURS,
+  LOW_MAX_MINUTES,
+  type TimeRounding,
+} from '@/lib/hours';
 import { timeRoundingSchema } from '@/lib/validation';
 
 import { assertNotSignedInAs, assertPermission, getGlobalPermissions } from '../access';
@@ -22,6 +30,8 @@ export interface HoursSettings {
   enabled: boolean;
   /** What logged time is rounded up to, in minutes. */
   rounding: TimeRounding;
+  /** What a company's prepaid hours are low below, in minutes. */
+  lowMinutes: number;
 }
 
 /** The settings form's fields, as sent. */
@@ -30,6 +40,10 @@ export interface HoursSettingsInput {
   enabled: boolean;
   /** The rounding, as the select sends it (`TIME_ROUNDINGS`). */
   rounding: string;
+  /** The low limit's hours, as typed. */
+  lowHours: string;
+  /** The low limit's minutes, as typed. */
+  lowMinutes: string;
 }
 
 /**
@@ -40,8 +54,12 @@ export interface HoursSettingsInput {
  * @returns The settings.
  */
 export async function readHoursSettings(db: DatabaseOrTransaction): Promise<HoursSettings> {
-  const settings = await readSettings(db, ['hours.enabled', 'hours.rounding']);
-  return { enabled: settings['hours.enabled'], rounding: settings['hours.rounding'] };
+  const settings = await readSettings(db, ['hours.enabled', 'hours.rounding', 'hours.low_minutes']);
+  return {
+    enabled: settings['hours.enabled'],
+    rounding: settings['hours.rounding'],
+    lowMinutes: settings['hours.low_minutes'],
+  };
 }
 
 /**
@@ -72,15 +90,16 @@ export async function getHoursSettings(ctx: ServiceContext, actor: Actor): Promi
 }
 
 /**
- * Turns logging time on or off and sets what it's rounded up to. A new
- * rounding is for time logged from now on: each entry keeps the rounding it
- * was logged with.
+ * Turns logging time on or off, sets what it's rounded up to and what
+ * prepaid hours are low below. A new rounding is for time logged from now
+ * on: each entry keeps the rounding it was logged with.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
  * @param input - The form's fields.
  * @returns Whether anything changed.
- * @throws {ServiceError} `signed_in_as`, `forbidden`.
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `invalid` for a low limit that isn't 1 minute
+ *   to `LOW_MAX_MINUTES` (`errors.hours.lowLimit`).
  * @throws {ZodError} When the rounding isn't one of `TIME_ROUNDINGS`.
  */
 export async function setHoursSettings(
@@ -90,9 +109,14 @@ export async function setHoursSettings(
 ): Promise<{ changed: boolean }> {
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
+  const lowMinutes = minutesFromFields(input.lowHours, input.lowMinutes, LOW_MAX_HOURS);
+  if (lowMinutes === null || lowMinutes === undefined || lowMinutes > LOW_MAX_MINUTES) {
+    throw new ServiceError('invalid', 'errors.hours.lowLimit');
+  }
   const to: HoursSettings = {
     enabled: input.enabled,
     rounding: timeRoundingSchema.parse(Number(input.rounding)),
+    lowMinutes,
   };
   return ctx.db.transaction(async (tx) => {
     // What was stored, read under the settings' locks as they're written, so two saves at once
@@ -100,12 +124,18 @@ export async function setHoursSettings(
     const written = await writeSettings(tx, {
       'hours.enabled': to.enabled,
       'hours.rounding': to.rounding,
+      'hours.low_minutes': to.lowMinutes,
     });
     const from: HoursSettings = {
       enabled: written['hours.enabled'] ?? false,
       rounding: written['hours.rounding'] ?? DEFAULT_TIME_ROUNDING,
+      lowMinutes: written['hours.low_minutes'] ?? DEFAULT_LOW_MINUTES,
     };
-    if (from.enabled === to.enabled && from.rounding === to.rounding) {
+    if (
+      from.enabled === to.enabled &&
+      from.rounding === to.rounding &&
+      from.lowMinutes === to.lowMinutes
+    ) {
       return { changed: false };
     }
     await recordEvent(

@@ -14,17 +14,21 @@ import type { Company } from '@/server/authz';
 import { NewRequestButton } from '../../_requests/request-list';
 import CompanyTabs from './company-tabs';
 
+/** A company page tab's route segment, below the company's own page. */
+type TabSegment = 'sla' | 'hours' | 'members' | 'settings';
+
 /**
  * The company page tabs, with the route segment each opens (`null` for the
  * company's requests, its first page, a tab that stays current on the
  * company's board: `CompanyTabs`) and the permission each one needs.
  */
 const TABS: readonly {
-  segment: 'sla' | 'members' | 'settings' | null;
+  segment: TabSegment | null;
   permission: Permission;
 }[] = [
   { segment: null, permission: 'requests:view' },
   { segment: 'sla', permission: 'requests:view' },
+  { segment: 'hours', permission: 'hours:view' },
   { segment: 'members', permission: 'members:view' },
   { segment: 'settings', permission: 'company:update' },
 ];
@@ -41,6 +45,8 @@ interface CompanyHeaderProps {
   role: Role | null;
   /** Whether the SLA tab is shown (`showsCompanySla`): to the staff always, to the company once it has one. */
   slaTab: boolean;
+  /** Whether the Hours tab is shown (`showsCompanyHours`): to the staff while logging time is on. */
+  hoursTab: boolean;
 }
 
 /**
@@ -50,17 +56,27 @@ interface CompanyHeaderProps {
  * current one (from the URL) marked `aria-current="page"`. Its text comes
  * from the `companies` and `roles` namespaces.
  */
-export default function CompanyHeader({ company, permissions, role, slaTab }: CompanyHeaderProps) {
+export default function CompanyHeader({
+  company,
+  permissions,
+  role,
+  slaTab,
+  hoursTab,
+}: CompanyHeaderProps) {
   const t = useTranslations('companies');
   const tRoles = useTranslations('roles');
   const labels = {
     requests: t('header.requests'),
     sla: t('sla.title'),
+    hours: t('hours.title'),
     members: t('members.title'),
     settings: t('settings.title'),
   };
+  // The SLA and Hours tabs show only when the layout says so, whatever the permissions.
+  const flagged: Partial<Record<TabSegment, boolean>> = { sla: slaTab, hours: hoursTab };
   const tabs = TABS.filter(
-    (tab) => permissions.has(tab.permission) && (tab.segment !== 'sla' || slaTab),
+    (tab) =>
+      permissions.has(tab.permission) && (tab.segment === null || flagged[tab.segment] !== false),
   );
   // Nobody raises a request in a deactivated company, whatever their rights.
   const canRaise = permissions.has('requests:contribute') && !company.deactivatedAt;

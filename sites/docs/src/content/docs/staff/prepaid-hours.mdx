@@ -1,0 +1,111 @@
+---
+title: 'Prepaid hours'
+description: "The hours a company buys in advance: its Hours tab, adding, changing and removing bundles, how the balance is worked out, and what's left on a request's Time card."
+sidebar:
+  order: 9
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import hoursDark from '../../../assets/screens/staff/hours-dark.png';
+import hoursLight from '../../../assets/screens/staff/hours-light.png';
+import addBundleDark from '../../../assets/screens/staff/add-bundle-dark.png';
+import addBundleLight from '../../../assets/screens/staff/add-bundle-light.png';
+
+This page is for every staff role: Admins, Managers and Finance keep a company's prepaid hours, and Support reads them. It explains a company's **Hours** tab, adding a bundle of hours it bought, how the time it uses is taken off, and changing or removing a bundle.
+
+Prepaid hours come with logging time, which is off until a staff Admin turns it on in **Settings** › **Requests** ([Time and prepaid hours](/settings/requests/#time-and-prepaid-hours)). While it's off, nothing on this page shows. Only the staff see a company's prepaid hours.
+
+## The Hours tab
+
+A company's **Hours** tab has three cards:
+
+- **Prepaid hours**: what's left, such as "4 h 30 min left", with **Low** when less is left than the low limit Settings gives, and **Used up** once nothing is left, or "2 h over" when the company used more than it bought. Below are the time counted since its first bundle started and what bundles that start later add. Before a bundle has started, it says "Adiutor Alpha has no bundle that has started yet, so there's no balance."
+- **Bundles**: each bundle the company bought, the latest first day first, with **Upcoming**, **Current** or **Ended**, its days, what's used and left of it (or what expired), its reference and its note.
+- **Time**: all the time logged on the company's requests, the latest day first, with the request, who worked it and the time, marked **Not counted** when it doesn't count. Removed time is left out.
+
+<GuideScreenshot
+  light={hoursLight}
+  dark={hoursDark}
+  alt="Adiutor Alpha's Hours tab: 4 h 30 min left, 5 h 30 min counted since the first bundle started, and 10 h from bundles that start later; below, its three bundles: an upcoming one of 10 h, a current one of 10 h marked Changed with 5 h 30 min used, and an ended one of 4 h that expired unused."
+/>
+
+## Add a bundle
+
+When a company buys hours in advance, a staff Admin, Manager or Finance adds them as a bundle.
+
+<Steps>
+
+1. Open the company's **Hours** tab and press **Add bundle** in the **Prepaid hours** card.
+2. Fill in the **Hours bought** in **Hours** and **Minutes**: at least 1 minute and at most 9,999 hours.
+3. Check the **First day**. It starts as today, and can be a day that has passed or one still to come.
+4. Fill in a **Last day** for hours that expire: "What's left after this day expires. Leave it empty for hours that don't expire."
+5. Fill in a **Reference**, such as an order number, and a **Note**, which only the staff see, if you like.
+6. Check what the dialog says the balance becomes, such as "With this, Adiutor Alpha has 4 h 30 min left today."
+7. Press **Add bundle**. You see "Bundle added."
+
+</Steps>
+
+<GuideScreenshot
+  light={addBundleLight}
+  dark={addBundleDark}
+  alt="The Add a bundle of prepaid hours dialog: 20 hours bought, today as the first day, no last day, the reference ORD-0051, and the line 'With this, Adiutor Alpha has 24 h 30 min left today.' above its Add bundle button."
+/>
+
+A bundle with a first day that has passed takes off the time counted since that day at once, which is why the dialog says what's left before you add it.
+
+## How the balance is worked out
+
+Adiutor works the balance out from the bundles and the time that counts, every time it's shown:
+
+- A bundle's hours are there from its first day.
+- Time that counts is taken off the bundle that ends first. A bundle without a last day comes after the ones that have one.
+- What's left of a bundle after its last day expires.
+- The company can use more than it bought: the balance goes below zero, and the next bundle that starts makes that up first.
+- Time worked before the company's first bundle starts is never taken off.
+
+Time is taken off as it counts: rounded as Settings says, and only time that counts. Correcting or removing time, or changing a bundle, changes the balance at once.
+
+## Change or remove a bundle
+
+To correct a bundle, for example when the order changed, press **Change** under it, correct what's wrong and press **Save changes**. You see "Bundle changed." What's used and left of it follows at once.
+
+To remove a bundle that was added by mistake, press **Remove** and then **Remove bundle**. "The bundle stays listed, marked as removed, and counts for nothing from now on." The time it covered is taken off the other bundles. You see "Bundle removed."
+
+### See how a bundle was changed
+
+A bundle that was changed or removed says **Changed**. Press it to see how the bundle was added and each change since, the newest first, with who did it and when.
+
+## On a request
+
+A request's **Time** card says what the company has left, such as "Adiutor Alpha has 4 h 30 min of prepaid hours left.", with a link to its **Hours** tab ([Logging time](/staff/logging-time/#the-time-card)). Once the hours are used up, **Log time** says "Adiutor Alpha has no prepaid hours left. The time is logged all the same."
+
+## Example
+
+Adiutor Alpha bought 8 hours a month ago, with order ORD-0042. Morgan Manager opened Adiutor Alpha's **Hours** tab, pressed **Add bundle**, filled in 8 in **Hours**, chose that day as the **First day**, left **Last day** empty and typed ORD-0042 in **Reference**. The next day the order turned out to be for 10 hours, so Morgan pressed **Change**, made it 10 hours and pressed **Save changes**. Since then, Sam Support and Morgan logged 5 h 30 min that counts on Adiutor Alpha's requests, so the **Prepaid hours** card says "4 h 30 min left". The 4 hours Adiutor Alpha bought before that expired unused, and the 10 hours it bought for next month show under bundles that start later. Frankie Finance reads all of it, and Adiutor Alpha's people see none of it.
+
+## Who can do this
+
+|                                | Admin | Manager | Finance | Support |
+| ------------------------------ | ----- | ------- | ------- | ------- |
+| See the **Hours** tab          | Yes   | Yes     | Yes     | Yes     |
+| See what's left on a request   | Yes   | Yes     | Yes     | Yes     |
+| See how a bundle was changed   | Yes   | Yes     | Yes     | Yes     |
+| Add, change and remove bundles | Yes   | Yes     | Yes     | No      |
+
+Nobody at a company sees its prepaid hours yet.
+
+## Good to know
+
+- You can change a deactivated company's bundles too.
+- A company can have at most 200 bundles that aren't removed.
+- If someone changed or removed the bundle while you were changing it, you read "Someone changed or removed this bundle in the meantime. Check it and try again." and the page shows the bundle as it is now.
+- Adding, changing and removing a bundle are recorded in the audit log, with what the bundle was and what it became: see [Logs](/staff/logs/).
+- While you're [signed in as a user](/staff/signing-in-as-a-user/), you can't change bundles.
+
+## Related
+
+- [Logging time](/staff/logging-time/)
+- [Companies](/staff/companies/)
+- [Request numbers, types and SLAs](/settings/requests/#time-and-prepaid-hours): turning prepaid hours on and the low limit.
+- [Roles and permissions](/reference/roles-and-permissions/)

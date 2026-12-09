@@ -16,7 +16,7 @@ import timeChangesLight from '../../../assets/screens/staff/time-changes-light.p
 
 This page is for every staff role: Admins, Managers and Support log time, and Finance reads it. It explains how to log the time you spent on a request, how it's rounded and counted, where it shows, and how to correct or remove it.
 
-Logging time is off until a staff Admin turns it on in **Settings** › **Requests** ([Logged time](/settings/requests/#logged-time)). While it's off, nothing on this page shows.
+Logging time is off until a staff Admin turns it on in **Settings** › **Requests** ([Time and prepaid hours](/settings/requests/#time-and-prepaid-hours)). While it's off, nothing on this page shows.
 
 ## The Time card
 
@@ -31,10 +31,12 @@ A request's page has a **Time** card under its details. It says how much time wa
 
 The first five entries show, then **Show all**. Before anyone logs time, the card says "No time logged yet."
 
+Once the company has bought [prepaid hours](/staff/prepaid-hours/), the card also says what it has left, such as "Adiutor Alpha has 4 h 30 min of prepaid hours left.", with a link to the company's **Hours** tab. It says when the hours are low or used up too. An internal request has no company, so its card doesn't.
+
 <GuideScreenshot
   light={timeLight}
   dark={timeDark}
-  alt="The Time card of Move the intranet to the new server: 4 h 15 min logged, of which 3 h 45 min counts, with three entries by Sam Support and Morgan Manager, each with Change and Remove, one of them marked Not counted and one typed as 1 h 35 min and marked Changed."
+  alt="The Time card of Move the intranet to the new server: 4 h 15 min logged, of which 3 h 45 min counts, with three entries by Sam Support and Morgan Manager, each with Change and Remove, one of them marked Not counted and one typed as 1 h 35 min and marked Changed, and the line Adiutor Alpha has 4 h 30 min of prepaid hours left."
 />
 
 ## Log time
@@ -50,6 +52,8 @@ The first five entries show, then **Show all**. Before anyone logs time, the car
 7. Press **Log time**. You see "Time logged."
 
 </Steps>
+
+When the company has no prepaid hours left, the dialog says so: "Adiutor Alpha has no prepaid hours left. The time is logged all the same."
 
 <GuideScreenshot
   light={logTimeLight}
@@ -128,5 +132,6 @@ Nobody at a company sees logged time: neither the card nor the lines in the conv
 
 - [Handling a request](/staff/handling-a-request/)
 - [Internal requests](/staff/internal-requests/)
+- [Prepaid hours](/staff/prepaid-hours/)
 - [Request numbers, types and SLAs](/settings/requests/): turning logging time on, the rounding, and whether a type's time counts.
 - [Roles and permissions](/reference/roles-and-permissions/)

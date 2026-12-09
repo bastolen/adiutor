@@ -69,6 +69,7 @@ import {
   createStaffSettings,
   saveSettings,
   storeAttachment,
+  storeBundle,
   createUser,
   inSequence,
   memberActor,
@@ -99,7 +100,15 @@ import {
   setForcedTheme,
 } from './branding';
 import { notFoundError, ServiceError, type ServiceErrorCode } from './errors';
-import { getHoursSettings, setHoursSettings } from './hours';
+import {
+  addBundle,
+  changeBundle,
+  getCompanyHours,
+  getHoursSettings,
+  listCompanyTime,
+  removeBundle,
+  setHoursSettings,
+} from './hours';
 import {
   discardFailedJobs,
   listFailedJobs,
@@ -350,6 +359,8 @@ interface World {
     colleagues: string;
     colleaguesRemovable: string;
   };
+  /** A bundle of prepaid hours of company A to change, and another to remove (decision 0068). */
+  bundles: { kept: string; removable: string };
 }
 
 /**
@@ -371,6 +382,19 @@ const CHANGED_TIME = {
   minutes: '30',
   description: 'Replaced the toner.',
   counts: true,
+};
+
+/**
+ * A bundle as its form sends it, without its company: 10 hours from 1 December 2026, with a
+ * reference.
+ */
+const NEW_BUNDLE = {
+  hours: '10',
+  minutes: '',
+  startsOn: '2026-12-01',
+  endsOn: '',
+  reference: 'INV-2026-12',
+  note: '',
 };
 
 /** A request as its form sends it, without its company. */
@@ -1314,7 +1338,38 @@ function listOperations(): Operation[] {
         }),
     ],
     ['view time settings', (w) => getHoursSettings(ctx, w.actor)],
-    ['set time settings', (w) => setHoursSettings(ctx, w.actor, { enabled: true, rounding: '15' })],
+    ['view company hours (own)', (w) => getCompanyHours(ctx, w.actor, { company: w.own.id })],
+    ['view company hours (other)', (w) => getCompanyHours(ctx, w.actor, { company: w.other.id })],
+    ['list company time (own)', (w) => listCompanyTime(ctx, w.actor, { company: w.own.id })],
+    ['list company time (other)', (w) => listCompanyTime(ctx, w.actor, { company: w.other.id })],
+    ['add bundle (own)', (w) => addBundle(ctx, w.actor, { ...NEW_BUNDLE, company: w.own.id })],
+    ['add bundle (other)', (w) => addBundle(ctx, w.actor, { ...NEW_BUNDLE, company: w.other.id })],
+    [
+      'change bundle (own)',
+      (w) =>
+        changeBundle(ctx, w.actor, {
+          ...NEW_BUNDLE,
+          hours: '20',
+          company: w.own.id,
+          bundle: w.bundles.kept,
+          version: 1,
+        }),
+    ],
+    [
+      'remove bundle (own)',
+      (w) =>
+        removeBundle(ctx, w.actor, { company: w.own.id, bundle: w.bundles.removable, version: 1 }),
+    ],
+    [
+      'set time settings',
+      (w) =>
+        setHoursSettings(ctx, w.actor, {
+          enabled: true,
+          rounding: '15',
+          lowHours: '2',
+          lowMinutes: '',
+        }),
+    ],
     [
       'deactivate own account',
       async (w) => {
@@ -1337,6 +1392,10 @@ const OPERATIONS = new Map(listOperations());
  */
 const READS: ReadonlySet<string> = new Set([
   'view time settings',
+  'view company hours (own)',
+  'view company hours (other)',
+  'list company time (own)',
+  'list company time (other)',
   'list SLAs',
   'view business hours',
   'view company SLA (own)',
@@ -1800,6 +1859,16 @@ const EXPECTED: Record<string, string> = {
   // Logging time and how it's rounded are staff settings, like the request types.
   'view time settings': 'FFFFFFA',
   'set time settings': 'FFFFFFA',
+  // Every staff role reads a company's prepaid hours (decision 0068); its Admins only from PR 4.
+  'view company hours (own)': 'FFFAAAA',
+  'view company hours (other)': 'NNNAAAA',
+  'list company time (own)': 'FFFAAAA',
+  'list company time (other)': 'NNNAAAA',
+  // Staff Admins, Managers and Finance keep the bundles, also of a company nobody's in.
+  'add bundle (own)': 'FFFFAAA',
+  'add bundle (other)': 'NNNFAAA',
+  'change bundle (own)': 'FFFFAAA',
+  'remove bundle (own)': 'FFFFAAA',
   // Everyone may deactivate their own account (each world has other Admins).
   'deactivate own account': 'AAAAAAA',
 };
@@ -2072,6 +2141,10 @@ async function createWorld(role: MatrixRole): Promise<World> {
       removable: await storeTime(ownRequest.id, actor.id),
       colleagues: await storeTime(ownRequest.id, timeWorker),
       colleaguesRemovable: await storeTime(ownRequest.id, timeWorker),
+    },
+    bundles: {
+      kept: await storeBundle(db, own.id),
+      removable: await storeBundle(db, own.id),
     },
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),

@@ -281,6 +281,13 @@
       "when": 1796809812458,
       "tag": "0039_request_time",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796820759407,
+      "tag": "0040_prepaid_hours",
+      "breakpoints": true
     }
   ]
 }

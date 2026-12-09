@@ -4,17 +4,14 @@
  * a word with the edit's time on hover. Changed logged time gets the same
  * mark as "Changed", which opens how it was logged and changed. Its text
  * comes from `requests.edit` (`requests.time` for logged time), which the
- * page passes through `ClientMessages`.
+ * page passes through `ClientMessages`. The mark itself is `VersionsMark`.
  */
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import Modal from '@/components/ui/modal';
-import { focusRing } from '@/components/ui/styles';
-import { useTransientState } from '@/components/ui/use-transient-state';
-import cn from '@/lib/cn';
+import VersionsMark from '@/components/ui/versions-mark';
 import { formatDateTime } from '@/lib/format';
 import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
 
@@ -43,7 +40,6 @@ export default function EditedMark({
   const tTime = useTranslations('requests.time');
   const locale = useLocale();
   const timeZone = useReaderTimeZone();
-  const [open, setOpen] = useTransientState(false);
   const time = formatDateTime(editedAt, locale, timeZone);
   const words =
     of === 'time'
@@ -59,26 +55,5 @@ export default function EditedMark({
           title: tEdit('versionsTitle'),
           description: tEdit('versionsDescription'),
         };
-
-  if (!versions) {
-    return <span title={words.when}>{words.mark}</span>;
-  }
-  return (
-    <>
-      <button
-        type="button"
-        title={words.when}
-        onClick={() => setOpen(true)}
-        className={cn(
-          '-my-0.5 cursor-pointer rounded-sm py-0.5 underline decoration-dotted underline-offset-4 hover:text-foreground',
-          focusRing,
-        )}
-      >
-        {words.mark}
-      </button>
-      <Modal open={open} onOpenChange={setOpen} title={words.title} description={words.description}>
-        {versions}
-      </Modal>
-    </>
-  );
+  return <VersionsMark {...words} versions={versions} />;
 }

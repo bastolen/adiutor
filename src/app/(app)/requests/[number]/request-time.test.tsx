@@ -105,6 +105,7 @@ function timeOf(entries: TimeEntryView[], time: Partial<RequestTimeView> = {}): 
     mayCount: true,
     rounding: 15,
     dayZone: 'Europe/Amsterdam',
+    balance: null,
     ...time,
   };
 }
@@ -179,6 +180,74 @@ describe('RequestTime', () => {
     expect(
       screen.getByText('30 min logged. Time on internal requests never counts.'),
     ).toBeInTheDocument();
+  });
+
+  it('says what the company has left of its prepaid hours, with a link to its Hours tab', async () => {
+    await renderCard(timeOf([entryOf(1)], { balance: { left: 1080, level: 'enough' } }));
+
+    const link = screen.getByRole('link', { name: 'prepaid hours' });
+    expect(link).toHaveAttribute('href', '/companies/adiutor-tests-alpha/hours');
+    expect(link.closest('p')).toHaveTextContent(
+      'Adiutor Tests Alpha has 18 h of prepaid hours left.',
+    );
+  });
+
+  it.each([
+    [
+      'low',
+      { left: 60, level: 'low' as const },
+      'Adiutor Tests Alpha has 1 h of prepaid hours left, which is low.',
+    ],
+    [
+      'over',
+      { left: -90, level: 'usedUp' as const },
+      'Adiutor Tests Alpha has used 1 h 30 min more than its prepaid hours.',
+    ],
+    [
+      'used up',
+      { left: 0, level: 'usedUp' as const },
+      'Adiutor Tests Alpha has no prepaid hours left.',
+    ],
+    [
+      'not started',
+      { left: 0, level: 'none' as const },
+      "Adiutor Tests Alpha's prepaid hours haven't started yet.",
+    ],
+  ])(
+    'says so when the prepaid hours are %s, also before any time',
+    async (_case, balance, text) => {
+      await renderCard(timeOf([], { balance }));
+
+      expect(screen.getByRole('link', { name: 'prepaid hours' }).closest('p')).toHaveTextContent(
+        text,
+      );
+    },
+  );
+
+  it('says nothing of prepaid hours to those who may not read them', async () => {
+    await renderCard(timeOf([entryOf(1)]));
+
+    expect(screen.queryByRole('link', { name: 'prepaid hours' })).not.toBeInTheDocument();
+  });
+
+  it('warns in Log time once the prepaid hours are used up, and only then', async () => {
+    const user = userEvent.setup();
+    await renderCard(timeOf([], { balance: { left: 0, level: 'usedUp' } }));
+
+    await user.click(screen.getByRole('button', { name: 'Log time' }));
+
+    expect(within(screen.getByRole('dialog')).getByRole('status')).toHaveTextContent(
+      'Adiutor Tests Alpha has no prepaid hours left. The time is logged all the same.',
+    );
+  });
+
+  it('does not warn in Log time while hours are left', async () => {
+    const user = userEvent.setup();
+    await renderCard(timeOf([], { balance: { left: 30, level: 'low' } }));
+
+    await user.click(screen.getByRole('button', { name: 'Log time' }));
+
+    expect(within(screen.getByRole('dialog')).queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('shows each entry with its rounded time, what was done, who worked it and the day', async () => {

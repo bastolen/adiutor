@@ -30,6 +30,11 @@ describe('Alert', () => {
 
     rerender(<Alert tone="info">Adiutor Tests is deactivated.</Alert>);
     expect(screen.getByRole('status')).toHaveTextContent('Adiutor Tests is deactivated.');
+
+    rerender(<Alert tone="warning">Adiutor Tests has no prepaid hours left.</Alert>);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Adiutor Tests has no prepaid hours left.',
+    );
   });
 
   it('takes focus when it appears, if asked to', () => {

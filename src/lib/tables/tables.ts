@@ -48,6 +48,9 @@ export type WebhookDeliverySort = 'time';
 /** How the closed days for SLAs can be sorted: by their date. */
 export type SlaClosedDaySort = 'date';
 
+/** How the time on a company's Hours tab can be sorted: by the date it was worked. */
+export type CompanyTimeSort = 'date';
+
 /** How a list of requests can be sorted by everyone who sees it. */
 export type RequestSort = 'activity' | 'raised';
 
@@ -173,6 +176,16 @@ export const WEBHOOK_DELIVERIES_TABLE: TableDefinition<WebhookDeliverySort> = {
  * only table: the latest first, so the days still to come lead.
  */
 export const SLA_CLOSED_DAYS_TABLE: TableDefinition<SlaClosedDaySort> = {
+  prefix: '',
+  defaultSort: 'date',
+  sorts: { date: dateSort('date', { desc: 'latestFirst', asc: 'earliestFirst' }) },
+};
+
+/**
+ * The time logged on a company's requests, on its Hours tab (`/companies/[companyId]/hours`,
+ * decision 0068), its only table: the latest day first.
+ */
+export const COMPANY_TIME_TABLE: TableDefinition<CompanyTimeSort> = {
   prefix: '',
   defaultSort: 'date',
   sorts: { date: dateSort('date', { desc: 'latestFirst', asc: 'earliestFirst' }) },

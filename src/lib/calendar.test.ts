@@ -22,6 +22,15 @@ describe('minutesFromFields', () => {
     expect(minutesFromFields('24', '59', 24)).toBe(24 * 60 + 59);
   });
 
+  it('takes as many digits of hours as the most hours has', () => {
+    expect(minutesFromFields('1000', '', 9999)).toBe(60_000);
+    expect(minutesFromFields('9999', '', 9999)).toBe(599_940);
+    expect(minutesFromFields('10000', '', 9999)).toBeUndefined();
+    expect(minutesFromFields('01000', '', 9999)).toBeUndefined();
+    expect(minutesFromFields('999', '', 999)).toBe(59_940);
+    expect(minutesFromFields('1000', '', 999)).toBeUndefined();
+  });
+
   it('reads two empty fields as no time', () => {
     expect(minutesFromFields('', ' ', 24)).toBeNull();
   });

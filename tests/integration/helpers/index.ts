@@ -6,6 +6,7 @@ export * from './audit';
 export * from './concurrency';
 export * from './context';
 export * from './email';
+export * from './hours';
 export * from './people';
 export * from './queue';
 export * from './rate-limits';

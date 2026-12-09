@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 
-import { DEFAULT_TIME_ROUNDING } from '@/lib/hours';
+import { DEFAULT_LOW_MINUTES, DEFAULT_TIME_ROUNDING } from '@/lib/hours';
 import { type Locale, LOCALES } from '@/lib/i18n/locales';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
@@ -18,6 +18,7 @@ import {
   businessHoursSchema,
   forcedThemeSchema,
   localeSchema,
+  lowMinutesSchema,
   maxFileMbSchema,
   requestPrefixSchema,
   staffNameSchema,
@@ -101,6 +102,13 @@ export const SETTINGS = {
    * another. Each entry keeps the rounding it was logged with.
    */
   'hours.rounding': defineSetting(timeRoundingSchema, DEFAULT_TIME_ROUNDING),
+  /**
+   * What a company's prepaid hours are low below, in minutes (decision
+   * 0068), set on the Requests tab of Settings: one limit for every company,
+   * 2 hours until a staff Admin sets another. Below it, its balance says
+   * "Low".
+   */
+  'hours.low_minutes': defineSetting(lowMinutesSchema, DEFAULT_LOW_MINUTES),
   /**
    * The brand colours (decision 0049), set on the General tab of Settings
    * and worked out into the palette every page and email uses

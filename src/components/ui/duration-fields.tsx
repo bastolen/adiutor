@@ -6,6 +6,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { hoursAndMinutes } from '@/lib/calendar';
 
@@ -25,6 +26,8 @@ interface DurationFieldsProps {
   minutes?: number | null;
   /** Whether the fields are off. */
   disabled?: boolean;
+  /** A hint below the fields, which the group is described by; none by default. */
+  description?: string | null;
 }
 
 /**
@@ -39,11 +42,13 @@ export default function DurationFields({
   maxHours,
   minutes = null,
   disabled = false,
+  description = null,
 }: DurationFieldsProps) {
   const t = useTranslations('common.duration');
+  const hintId = useId();
   const split = minutes === null ? null : hoursAndMinutes(minutes);
   return (
-    <fieldset className="flex flex-col">
+    <fieldset className="flex flex-col" aria-describedby={description ? hintId : undefined}>
       <legend className="mb-2 text-sm font-medium text-foreground">{legend}</legend>
       <div className="flex gap-3">
         <TextField
@@ -71,6 +76,11 @@ export default function DurationFields({
           disabled={disabled}
         />
       </div>
+      {description && (
+        <p id={hintId} className="mt-1.5 text-sm text-muted-foreground">
+          {description}
+        </p>
+      )}
     </fieldset>
   );
 }

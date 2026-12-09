@@ -6,15 +6,27 @@
  * time that doesn't count for a colleague, from a dialog that opens and
  * closes with the keyboard; and Support corrects their time, sees how it was
  * logged and changed, and removes it with the keyboard, which leaves the
- * focus on the card's heading. The card and the dialogs are scanned in light
- * and dark mode. Logging time is turned off again after the tests, as on a
- * fresh install, so later specs don't show the Time card.
+ * focus on the card's heading. Finance adds a bundle of prepaid hours to a
+ * company of its own (decision 0068), from a dialog that says what the
+ * balance becomes, sees the balance on a request's Time card, changes the
+ * bundle and sees how it changed, and removes it with the keyboard; Support
+ * reads the Hours tab without changing anything. The cards and the dialogs
+ * are scanned in light and dark mode. Logging time is turned off again after
+ * the tests, as on a fresh install, so later specs don't show the Time card.
  */
+import { randomUUID } from 'node:crypto';
+
 import type { Page } from '@playwright/test';
 
 import expectAccessible from './support/axe';
-import { setLoggingTime, storeOwnRequest } from './support/db';
-import { PLATFORM_ADMIN, REQUESTS_CLIENT, SUPPORT_STAFF } from './support/fixtures';
+import {
+  createCompany,
+  setLoggingTime,
+  storeOwnRequest,
+  storeRequest,
+  storeTime,
+} from './support/db';
+import { FINANCE_STAFF, PLATFORM_ADMIN, REQUESTS_CLIENT, SUPPORT_STAFF } from './support/fixtures';
 import { signIn, signOut, toasts } from './support/helpers';
 import { expect, test } from './support/test';
 
@@ -55,7 +67,10 @@ async function logTime(
 test('a staff Admin turns logging time on and chooses how it’s rounded', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/requests');
-  const card = page.getByRole('region', { name: 'Logged time' });
+  const card = page.getByRole('region', { name: 'Time and prepaid hours' });
+  // Prepaid hours are low below 2 hours to begin with.
+  const low = card.getByRole('group', { name: 'Prepaid hours are low below' });
+  await expect(low.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('2');
   await card.getByRole('checkbox', { name: 'Log time on requests' }).check();
   await card.getByRole('combobox', { name: 'Round time up to' }).click();
   await page.getByRole('option', { name: '15 minutes' }).click();
@@ -196,4 +211,103 @@ test('Support corrects their time, sees how it changed, and removes it', async (
   await page.reload();
   await expect(page.getByText(/^Removed 45 min logged for /)).toBeVisible();
   await expectAccessible(page);
+});
+
+test('Finance keeps a company’s prepaid hours, and Support reads them', async ({ page }) => {
+  await setLoggingTime(true, 15);
+  const slug = `adiutor-tests-hours-${randomUUID().slice(0, 8)}`;
+  await createCompany({ name: 'Adiutor Tests Hours', slug });
+  const number = await storeRequest({
+    companySlug: slug,
+    raisedBy: REQUESTS_CLIENT.email,
+    title: 'E2E The projector flickers',
+  });
+  await storeTime(number, SUPPORT_STAFF.email, {
+    minutes: 120,
+    day: '2026-06-01',
+    description: 'Replaced the projector’s cable.',
+  });
+  await signIn(page, FINANCE_STAFF);
+  await page.goto(`/companies/${slug}/hours`);
+  const balance = page.getByRole('region', { name: 'Prepaid hours' });
+  const bundles = page.getByRole('region', { name: 'Bundles' });
+  await expect(balance).toContainText('Adiutor Tests Hours has no bundle that has started yet');
+  await expect(bundles).toContainText('No bundles yet');
+  const time = page.getByRole('region', { name: 'Time', exact: true });
+  await expect(time.getByRole('row', { name: /E2E The projector flickers/ })).toContainText('2 h');
+
+  // The dialog says what the balance becomes: the 2 hours since June come off at once.
+  await balance.getByRole('button', { name: 'Add bundle' }).click();
+  const add = page.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+  await add.getByRole('spinbutton', { name: 'Hours' }).fill('3');
+  await add.getByLabel('First day').fill('2026-01-01');
+  await expect(add).toContainText('With this, Adiutor Tests Hours has 1 h left today.');
+  await add.getByRole('textbox', { name: 'Reference' }).fill('INV-E2E-1');
+  await expectAccessible(page, '[role="dialog"]');
+  await add.getByRole('button', { name: 'Add bundle' }).click();
+  await expect(toasts(page)).toContainText('Bundle added.');
+  await expect(add).toHaveCount(0);
+  await expect(balance).toContainText('1 h left');
+  await expect(balance).toContainText('Low');
+  await expect(bundles).toContainText('Reference: INV-E2E-1');
+  await expect(bundles).toContainText('2 h used, 1 h left.');
+
+  // A request's Time card says what's left, with a link back to the tab.
+  await page.goto(`/requests/${number}`);
+  const card = page.getByRole('region', { name: 'Time', exact: true });
+  await expect(card).toContainText(
+    'Adiutor Tests Hours has 1 h of prepaid hours left, which is low.',
+  );
+  await card.getByRole('link', { name: 'prepaid hours' }).click();
+  await expect(page).toHaveURL(new RegExp(`/companies/${slug}/hours$`));
+
+  await bundles
+    .getByRole('button', { name: /^Change the bundle of 3 h from .+, reference INV-E2E-1$/ })
+    .click();
+  const change = page.getByRole('dialog', { name: 'Change the bundle' });
+  await expect(change.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('3');
+  await change.getByRole('spinbutton', { name: 'Hours' }).fill('5');
+  await expect(change).toContainText('With this, Adiutor Tests Hours has 3 h left today.');
+  await change.getByRole('button', { name: 'Save changes' }).click();
+  await expect(toasts(page)).toContainText('Bundle changed.');
+  await expect(balance).toContainText('3 h left');
+  await expect(balance).not.toContainText('Low');
+
+  // How it was added and changed, newest first; Escape gives the focus back to the mark.
+  const mark = bundles.getByRole('button', { name: 'Changed' });
+  await mark.click();
+  const changes = page.getByRole('dialog', { name: 'Changes to this bundle' });
+  await expect(changes.getByRole('listitem')).toHaveCount(2);
+  await expect(changes.getByRole('listitem').first()).toContainText('5 h');
+  await expect(changes.getByRole('listitem').last()).toContainText('3 h');
+  await expectAccessible(page, '[role="dialog"]');
+  await page.keyboard.press('Escape');
+  await expect(changes).toHaveCount(0);
+  await expect(mark).toBeFocused();
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(balance).toContainText('3 h left');
+  await expectAccessible(page);
+
+  // Removing it from the keyboard leaves the focus on the card's heading.
+  await bundles
+    .getByRole('button', { name: /^Remove the bundle of 5 h from .+, reference INV-E2E-1$/ })
+    .focus();
+  await page.keyboard.press('Enter');
+  const confirm = page.getByRole('alertdialog', { name: 'Remove this bundle?' });
+  await expect(confirm).toContainText('counts for nothing from now on');
+  await confirm.getByRole('button', { name: 'Remove bundle' }).click();
+  await expect(toasts(page)).toContainText('Bundle removed.');
+  await expect(bundles.getByRole('heading', { name: 'Bundles' })).toBeFocused();
+  await expect(bundles).toContainText('Removed');
+  await expect(balance).toContainText('Adiutor Tests Hours has no bundle that has started yet');
+
+  // Support reads the tab and changes nothing.
+  await signOut(page);
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/companies/${slug}/hours`);
+  await expect(bundles).toContainText('Removed');
+  await expect(page.getByRole('button', { name: 'Add bundle' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Change the bundle/ })).toHaveCount(0);
 });

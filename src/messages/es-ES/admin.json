@@ -445,13 +445,15 @@
           "removed": "{name} quitado."
         },
         "time": {
-          "title": "Tiempo registrado",
-          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo registrado y lo registrado se conserva.",
+          "title": "Tiempo y horas prepagadas",
+          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes y lleva la cuenta de las horas que las empresas compran por adelantado. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo ni de las horas prepagadas, y lo guardado se conserva.",
           "enabledLabel": "Registrar tiempo en las solicitudes",
-          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud.",
+          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud, y cada empresa tiene una pestaña Horas para sus horas prepagadas.",
           "roundingLabel": "Redondear el tiempo hacia arriba a",
           "roundingHint": "Cada registro se redondea hacia arriba al guardarlo. Un nuevo redondeo vale para el tiempo que se registre a partir de entonces.",
           "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
+          "lowLabel": "Quedan pocas horas prepagadas por debajo de",
+          "lowHint": "El saldo de una empresa dice Pocas en cuanto queda menos que esto. Un mismo límite para todas las empresas.",
           "save": "Guardar ajustes de tiempo",
           "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
         }

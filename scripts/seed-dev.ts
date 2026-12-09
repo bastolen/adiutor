@@ -69,7 +69,10 @@
  * conversation for each miss, as the job would have noted it.
  * Logging time is on, rounded up to a quarter of an hour, and Sam and Morgan
  * have logged time on a few sample requests (`scripts/sample-time.ts`): one
- * entry that doesn't count, and one on an internal request.
+ * entry that doesn't count, and one on an internal request. Alpha and Beta
+ * have bundles of prepaid hours (`scripts/sample-bundles.ts`): Alpha one
+ * that expired, a current one that was corrected and one to come, Beta an
+ * hour that's nearly used up.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -110,6 +113,7 @@ import emptyDatabase from '../tests/database/empty-database';
 import storeRequests from '../tests/database/store-requests';
 import runScript from './run-script';
 import attachSampleFiles, { noStorageMessage, summaryLines } from './sample-attachments';
+import storeSampleBundles from './sample-bundles';
 import { sampleErrors } from './sample-errors';
 import sampleRequests from './sample-requests';
 import storeSampleTime, { SAMPLE_TIME_ROUNDING } from './sample-time';
@@ -878,14 +882,21 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
 
 /**
  * Turns logging time on, rounded up to a quarter of an hour, as a staff Admin
- * would in Settings, and adds the sample time (decision 0066).
+ * would in Settings, and adds the sample time (decision 0066) and the sample
+ * bundles of prepaid hours, which Morgan Manager added (decision 0068).
  *
  * @param tx - The seed's transaction.
+ * @param companies - The companies.
  * @param staff - The staff, who logged the time.
  */
-async function seedTime(tx: DatabaseTransaction, staff: SeededStaff): Promise<void> {
+async function seedTime(
+  tx: DatabaseTransaction,
+  companies: SeededCompanies,
+  staff: SeededStaff,
+): Promise<void> {
   await writeSettings(tx, { 'hours.enabled': true, 'hours.rounding': SAMPLE_TIME_ROUNDING });
   await storeSampleTime(tx, staff, DEV_TIME_ZONE);
+  await storeSampleBundles(tx, companies, staff.manager, DEV_TIME_ZONE);
 }
 
 /**
@@ -1174,7 +1185,7 @@ async function main(): Promise<number> {
     await seedHistory(tx, companies, people, names);
     await seedAttachmentStorage(tx, names);
     await seedSlas(tx, companies);
-    await seedTime(tx, staff);
+    await seedTime(tx, companies, staff);
     return seedInvites(tx, companies, people, names);
   });
 

@@ -89,7 +89,11 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
       />
 
       <Card id="hours" title={t('time.title')} description={t('time.description')}>
-        <HoursSettingsForm enabled={time.enabled} rounding={time.rounding} />
+        <HoursSettingsForm
+          enabled={time.enabled}
+          rounding={time.rounding}
+          lowMinutes={time.lowMinutes}
+        />
       </Card>
     </ClientMessages>
   );

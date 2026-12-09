@@ -176,6 +176,27 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       DIALOG,
     ),
     shotOf(
+      'hours',
+      async (current) => {
+        await current.goto(`${ALPHA}/hours`);
+        await expect(card(current, 'Bundles')).toContainText('ORD-0042');
+      },
+      (current) => [card(current, 'Prepaid hours'), card(current, 'Bundles')],
+    ),
+    shotOf(
+      'add-bundle',
+      async (current) => {
+        await current.goto(`${ALPHA}/hours`);
+        await card(current, 'Prepaid hours').getByRole('button', { name: 'Add bundle' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+        await dialog.getByRole('spinbutton', { name: 'Hours' }).fill('20');
+        await dialog.getByRole('textbox', { name: 'Reference' }).fill('ORD-0051');
+        await expect(dialog).toContainText('With this, ');
+      },
+      (current) => [current.getByRole('dialog')],
+      { ...DIALOG, height: 1100 },
+    ),
+    shotOf(
       'edit-details',
       withDialog('Edit details'),
       (current) => [current.getByRole('dialog')],

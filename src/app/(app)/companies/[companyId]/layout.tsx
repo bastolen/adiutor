@@ -19,6 +19,7 @@ import notFoundMetadata from '@/lib/not-found-metadata';
 import appContext from '@/server/app-context';
 import { findCompanyAccess, requireCompanyAccess } from '@/server/authz';
 import { requestStaffName } from '@/server/branding';
+import { showsCompanyHours } from '@/server/hours';
 import { showsCompanySla } from '@/server/slas';
 
 import CompanyHeader from './company-header';
@@ -73,13 +74,17 @@ export async function generateMetadata({
 async function CompanyHeaderLoader({ params }: { params: Promise<{ companyId: string }> }) {
   const { companyId } = await params;
   const { company, permissions, actor } = await requireCompanyAccess(companyId);
-  const slaTab = await showsCompanySla(appContext, { company, permissions });
+  const [slaTab, hoursTab] = await Promise.all([
+    showsCompanySla(appContext, { company, permissions }),
+    showsCompanyHours(appContext, { permissions }),
+  ]);
   return (
     <CompanyHeader
       company={company}
       permissions={permissions}
       role={actor.memberships[company.id] ?? null}
       slaTab={slaTab}
+      hoursTab={hoursTab}
     />
   );
 }

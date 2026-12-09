@@ -111,6 +111,17 @@
       "controlCharacters": "Remove line breaks and control characters from what was done.",
       "hiddenCharacters": "Remove invisible characters and text direction marks from what was done."
     },
+    "bundleReference": {
+      "tooLong": "Use at most {maximum, number} characters for the reference.",
+      "controlCharacters": "Remove line breaks and control characters from the reference.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the reference."
+    },
+    "bundleNote": {
+      "tooLong": "Use at most {maximum, number} characters for the note.",
+      "controlCharacters": "Remove line breaks and control characters from the note.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the note."
+    },
+    "bundleDay": "Enter a date that exists, from 2000 to 2099.",
     "timeDay": "Enter a date that exists.",
     "businessHours": {
       "opensAt": "Enter an opening time.",

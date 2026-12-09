@@ -111,6 +111,17 @@
       "controlCharacters": "Quita los saltos de línea y los caracteres de control de lo que se hizo.",
       "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de lo que se hizo."
     },
+    "bundleReference": {
+      "tooLong": "Usa como máximo {maximum, number} caracteres para la referencia.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control de la referencia.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de la referencia."
+    },
+    "bundleNote": {
+      "tooLong": "Usa como máximo {maximum, number} caracteres para la nota.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control de la nota.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de la nota."
+    },
+    "bundleDay": "Escribe una fecha que exista, de 2000 a 2099.",
     "timeDay": "Escribe una fecha que exista.",
     "businessHours": {
       "opensAt": "Escribe una hora de apertura.",

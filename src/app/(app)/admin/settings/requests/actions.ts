@@ -328,10 +328,12 @@ export async function setBusinessHoursAction(
 }
 
 /**
- * Turns logging time on or off, and sets what it's rounded up to.
+ * Turns logging time on or off, and sets what it's rounded up to and what
+ * prepaid hours are low below.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `enabled` (`yes` when ticked) and `rounding` (minutes).
+ * @param formData - Fields `enabled` (`yes` when ticked), `rounding` (minutes), `lowHours` and
+ *   `lowMinutes`.
  * @returns A confirmation, or why it failed.
  */
 export async function setHoursSettingsAction(
@@ -343,6 +345,8 @@ export async function setHoursSettingsAction(
     const { changed } = await setHoursSettings(appContext, actor, {
       enabled: field(formData, 'enabled') === 'yes',
       rounding: field(formData, 'rounding'),
+      lowHours: field(formData, 'lowHours'),
+      lowMinutes: field(formData, 'lowMinutes'),
     });
     refresh();
     const t = await getTranslations('admin.settings.requests.time');

@@ -34,5 +34,22 @@ describe('DurationFields', () => {
 
     expect(screen.getByRole('spinbutton', { name: 'Hours' })).toHaveValue(null);
     expect(screen.getByRole('spinbutton', { name: 'Minutes' })).toHaveValue(null);
+    expect(screen.getByRole('group', { name: 'Time' })).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('describes the group with its hint', () => {
+    render(
+      <DurationFields
+        legend="Low below"
+        hoursName="hours"
+        minutesName="minutes"
+        maxHours={999}
+        description="Below this, the balance says Low."
+      />,
+    );
+
+    expect(screen.getByRole('group', { name: 'Low below' })).toHaveAccessibleDescription(
+      'Below this, the balance says Low.',
+    );
   });
 });
