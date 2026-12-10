@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import cpuTimeOf from '../../../tests/cpu-time';
 import withoutStaffPageLinks, { withoutStaffPageLinksToEdit } from './staff-links';
 
 /** How many times a text was read as Markdown. */
@@ -204,9 +205,7 @@ describe('withoutStaffPageLinksToEdit', () => {
     // Links nested in links: each time it's read as Markdown takes out only the innermost.
     const nested = `${'['.repeat(300)}x${`](${APP}/admin)`.repeat(300)}`;
 
-    const started = performance.now();
-    const text = toEdit(nested);
-    const took = performance.now() - started;
+    const { result: text, ms: took } = cpuTimeOf(() => toEdit(nested));
 
     expect(text).not.toContain('/admin');
     expect(reads.count).toBe(2);

@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../tests/cpu-time';
 import {
   autolinksAfter,
   autolinkTarget,
@@ -206,9 +207,7 @@ describe('splitLinks', () => {
     const address = `https://x${'.'.repeat(2000)}x`;
     const brackets = ')'.repeat(2000);
 
-    const started = performance.now();
-    const parts = splitLinks(`${address}${brackets}`);
-    const took = performance.now() - started;
+    const { result: parts, ms: took } = cpuTimeOf(() => splitLinks(`${address}${brackets}`));
 
     expect(parts).toEqual([
       { text: address, href: `https://x${'.'.repeat(2000)}x/` },
@@ -222,9 +221,7 @@ describe('splitLinks', () => {
     // The most a reply holds: nested deeper than a page formats, so it's shown as it was written.
     const text = `${'>'.repeat(101)} https://x${'.'.repeat(6600)}x${')'.repeat(3300)}`;
 
-    const started = performance.now();
-    const parts = splitLinks(text);
-    const took = performance.now() - started;
+    const { result: parts, ms: took } = cpuTimeOf(() => splitLinks(text));
 
     // Far longer than any address it links, so it's text, as it was written.
     expect(parts).toEqual([{ text, href: null }]);

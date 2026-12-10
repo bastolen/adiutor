@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
+import cpuTimeOf from '../../tests/cpu-time';
 import {
   IMPERSONATION_REASON_MAX_LENGTH,
   NAME_MAX_LENGTH,
@@ -361,9 +362,9 @@ describe('a name far too long', () => {
       'validation.impersonationReason.tooLong',
     ],
   ] as const)('is refused by %s for its length alone, quickly', (_name, schema, tooLong) => {
-    const started = performance.now();
-    const issues = schema.safeParse(megabyte).error?.issues.map((issue) => issue.message);
-    const took = performance.now() - started;
+    const { result: issues, ms: took } = cpuTimeOf(() =>
+      schema.safeParse(megabyte).error?.issues.map((issue) => issue.message),
+    );
 
     // The rules after the length never read it: the web-address check alone would take minutes.
     expect(issues).toEqual([tooLong]);
@@ -383,9 +384,7 @@ describe('containsWebAddress', () => {
     ['a scheme of digits', `${'1'.repeat(1_000_000)}://`],
     ['many schemes of digits', `${'1'.repeat(100)}://`.repeat(9_700)],
   ])('reads %s in time in proportion to its length', (_what, text) => {
-    const started = performance.now();
-    const found = containsWebAddress(text);
-    const took = performance.now() - started;
+    const { result: found, ms: took } = cpuTimeOf(() => containsWebAddress(text));
 
     expect(found).toBe(false);
     // Reading on from each character to the end would take minutes; reading once, milliseconds.

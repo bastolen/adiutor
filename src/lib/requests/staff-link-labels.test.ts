@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../tests/cpu-time';
 import { JUDGED_ADDRESS_LENGTH, staffLinksAsLabels } from './staff-link-labels';
 
 /** Adiutor's own address, as the server has it. */
@@ -212,9 +213,7 @@ describe('staffLinksAsLabels: time', () => {
     ],
     ['a title that every address before it runs up to', `${repeated(`[a](${APP} `)}"`],
   ])('reads a long text of %s in time in proportion to its length', (_what, text) => {
-    const started = performance.now();
-    const result = labelled(text);
-    const took = performance.now() - started;
+    const { result, ms: took } = cpuTimeOf(() => labelled(text));
 
     expect(result.length).toBeLessThanOrEqual(text.length);
     // Reading on from each link to the end would take many seconds; reading once, milliseconds.
