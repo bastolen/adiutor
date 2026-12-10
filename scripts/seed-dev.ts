@@ -53,7 +53,10 @@
  * active" times, the audit log has some sample events, and Logs → Errors
  * has sample errors from the last few days (`scripts/sample-errors.ts`).
  * Alpha, Beta and Gamma have sample requests in every status, with replies
- * and changes from both sides (`scripts/sample-requests.ts`), and some of
+ * and changes from both sides (`scripts/sample-requests.ts`), and Alpha,
+ * Beta and the staff a year of closed requests before them, numbered after
+ * them, so the reports and their graphs have something to show
+ * (`scripts/sample-history.ts`); some of
  * them have files attached: screenshots, invoices, a log and a status report,
  * on descriptions, replies and an internal note (`scripts/sample-attachments/`).
  * The files go to `.local/attachments` in the main checkout
@@ -64,12 +67,14 @@
  * Two SLAs, Standard and Priority, have times for the built-in request types;
  * Alpha and Gamma have Standard, Beta Priority and Delta none, and three
  * closed days around the new year are added (`seedSlas`); the business hours
- * keep their default. The sample requests get the deadlines their history
+ * keep their default; the SLAs were given before the year of history began.
+ * The sample requests get the deadlines their history
  * gives them (met, missed, paused, overdue or ended), and a line in their
  * conversation for each miss, as the job would have noted it.
  * Logging time is on, rounded up to a quarter of an hour, and Sam and Morgan
  * have logged time on a few sample requests (`scripts/sample-time.ts`): one
- * entry that doesn't count, and one on an internal request. Alpha and Beta
+ * entry that doesn't count, and one on an internal request; and on many of
+ * the year's requests, without changing what's left of the bundles today. Alpha and Beta
  * have bundles of reserved hours (`scripts/sample-bundles.ts`): Alpha one
  * that expired, a current one that was corrected and one to come, Beta an
  * hour that's nearly used up.
@@ -115,6 +120,7 @@ import runScript from './run-script';
 import attachSampleFiles, { noStorageMessage, summaryLines } from './sample-attachments';
 import storeSampleBundles from './sample-bundles';
 import { sampleErrors } from './sample-errors';
+import { storeSampleHistory } from './sample-history';
 import sampleRequests from './sample-requests';
 import storeSampleTime, { SAMPLE_TIME_ROUNDING } from './sample-time';
 import {
@@ -653,8 +659,9 @@ type SeededPeople = SeededStaff & SeededMembers;
 /**
  * Adds what has happened so far: sample audit events (so the user detail
  * page has a history), sample errors (so Logs → Errors has references to look
- * up) and sample requests (so the request pages have every status, type and
- * kind of history).
+ * up), sample requests (so the request pages have every status, type and
+ * kind of history) and a year of closed requests with the time logged on
+ * them after those (so the reports have every month).
  *
  * @param tx - The seed's transaction.
  * @param companies - The companies.
@@ -708,7 +715,7 @@ async function seedHistory(
   await tx.insert(schema.appError).values(errors.appErrors);
   await tx.insert(schema.signInError).values(errors.signInErrors);
 
-  await storeRequests(
+  const numbers = await storeRequests(
     tx,
     sampleRequests(
       {
@@ -724,6 +731,12 @@ async function seedHistory(
       },
       names,
     ),
+  );
+  await storeSampleHistory(
+    tx,
+    { alpha, beta, alphaAdmin, alphaClient, multi, support, manager },
+    (numbers.at(-1) ?? 0) + 1,
+    DEV_TIME_ZONE,
   );
 }
 
@@ -814,8 +827,8 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
     ),
   );
   const standard = defined(idOf.get('Standard'), 'the Standard SLA');
-  // Given before the sample requests were raised, so their history decides their deadlines.
-  const givenAt = daysFromNow(-90);
+  // Given before the year of sample history began, so every request's history decides its deadlines.
+  const givenAt = daysFromNow(-400);
   await tx.insert(schema.companySla).values([
     { companyId: companies.alpha, slaId: standard, createdAt: givenAt },
     {

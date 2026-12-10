@@ -99,7 +99,8 @@ times, some audit log entries, sample errors from the last few days to look up u
 Errors (`scripts/sample-errors.ts`; the `retention` job removes them once they're 7 days old) and
 sample requests in every status, with replies and changes from both sides, and two internal
 requests, the staff's own (`scripts/sample-requests.ts`), some with files attached (see
-[Attachments](#attachments)).
+[Attachments](#attachments)), and after them a year of closed requests with the time logged on
+them, so the reports and their graphs have every month (`scripts/sample-history.ts`).
 `scripts/seed-dev.ts` lists the accounts and their password. The open invitations are emailed to
 Mailpit, and the script prints the authenticator setup key, backup codes and the links that still
 work. It reads the same validated `.env` as the app (so `BETTER_AUTH_URL` must be set), and refuses
