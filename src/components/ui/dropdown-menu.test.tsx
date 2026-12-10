@@ -1,5 +1,6 @@
 /**
- * @file Tests for the menu parts: the row of icon choices (its names,
+ * @file Tests for the menu parts: the panel, which scrolls rather than
+ * running off screen, the row of icon choices (its names,
  * choosing an item, and moving through it with the arrow keys), the radio
  * items that are links, and the checkbox items (ticking several in a row,
  * and one ticked along with another).
@@ -55,6 +56,21 @@ function RowMenu({ onChoose }: { onChoose: (value: string) => void }) {
     </MenuRoot>
   );
 }
+
+describe('MenuContent', () => {
+  it('is never taller than the room on screen, and scrolls inside', async () => {
+    const user = userEvent.setup();
+    render(<RowMenu onChoose={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    // jsdom lays nothing out, so this checks the classes that do it in a browser.
+    expect(screen.getByRole('menu')).toHaveClass(
+      'max-h-(--radix-dropdown-menu-content-available-height)',
+      'overflow-y-auto',
+    );
+  });
+});
 
 describe('MenuRadioRow', () => {
   it('names the group by its label and each icon by its own', async () => {
