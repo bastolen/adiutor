@@ -8,14 +8,13 @@
  * seed, so every run builds the same ones) add links, code, line breaks and
  * mentions.
  */
-import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import seeded from '../../../../tests/ui/seeded';
+import shownByServer from '../../../../tests/ui/shown-by-server';
 import shownFormatting from '../../../../tests/ui/shown-formatting';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
-import MarkdownText from './markdown-text';
 
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
@@ -138,11 +137,7 @@ describe('the formatting the editor writes, against what the server shows', () =
   function outcome(words: JSONContent[], kind: (typeof BLOCKS)[number] = 'paragraph'): Outcome {
     editor.commands.setContent({ type: 'doc', content: [blockWith(kind, words)] });
     const written = writeMarkdown(editor);
-    const { container, unmount } = render(
-      <MarkdownText text={written} id="text" fallback={<p>plain</p>} />,
-    );
-    const shown = shownFormatting(container);
-    unmount();
+    const shown = shownFormatting(shownByServer(written));
     readMarkdown(reader, written);
     return {
       written,

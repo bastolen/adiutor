@@ -16,14 +16,13 @@
  * too, and between lists), and paragraphs that start with spaces or a tab
  * (after nested lists too).
  */
-import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import seeded from '../../../../tests/ui/seeded';
+import shownByServer from '../../../../tests/ui/shown-by-server';
 import shownShape from '../../../../tests/ui/shown-shape';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
-import MarkdownText from './markdown-text';
 
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
@@ -291,12 +290,8 @@ describe('what the editor writes, against what the server shows', () => {
       const blocks = Array.from({ length: some(4) }, block);
       editor.commands.setContent({ type: 'doc', content: blocks });
       const written = writeMarkdown(editor);
-      const { container, unmount } = render(
-        <MarkdownText text={written} id="text" fallback={<p>plain</p>} />,
-      );
       const edited = shownShape(editor.view.dom);
-      const shown = shownShape(container);
-      unmount();
+      const shown = shownShape(shownByServer(written));
       // Blocks without words are no text, which the editor writes as nothing.
       if (!editor.isEmpty && edited !== shown) {
         differences.push(`${JSON.stringify(written)}:\n  editor ${edited}\n  server ${shown}`);

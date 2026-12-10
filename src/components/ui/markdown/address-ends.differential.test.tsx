@@ -5,15 +5,14 @@
  * ones, and they mix the characters the two readers end an address at
  * (brackets, punctuation, references, emphasis, a second address).
  */
-import { render } from '@testing-library/react';
 import { EditorState } from '@tiptap/pm/state';
 import { Editor } from '@tiptap/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import seeded from '../../../../tests/ui/seeded';
+import shownByServer from '../../../../tests/ui/shown-by-server';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
 import { renderedAddress } from './editor-link-addresses';
-import MarkdownText from './markdown-text';
 
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
@@ -187,12 +186,8 @@ describe('addresses written out, the editor against the server', () => {
       const wrap = pick(WRAPS);
       const text = wrap.replace('%', () => sentence);
       readMarkdown(editor, text);
-      const { container, unmount } = render(
-        <MarkdownText text={text} id="text" fallback={<p>plain</p>} />,
-      );
       const read = addressesIn(editor.view.dom);
-      const shown = addressesIn(container);
-      unmount();
+      const shown = addressesIn(shownByServer(text));
       if (read.join(' ') !== shown.join(' ')) {
         differences.push(
           `${JSON.stringify(text)}: editor ${read.join(' ') || '-'}, server ${shown.join(' ') || '-'}`,
@@ -379,12 +374,9 @@ interface ReadersView {
  * @returns Its links and the text it shows.
  */
 function readersView(markdown: string): ReadersView {
-  const { container, unmount } = render(
-    <MarkdownText text={markdown} id="text" fallback={<p>plain</p>} />,
-  );
-  const links = addressesIn(container).filter((href, at, all) => href !== all[at - 1]);
-  const text = (container.textContent ?? '').replaceAll(' (opens in a new tab)', '');
-  unmount();
+  const shown = shownByServer(markdown);
+  const links = addressesIn(shown).filter((href, at, all) => href !== all[at - 1]);
+  const text = (shown.textContent ?? '').replaceAll(' (opens in a new tab)', '');
   return { links, text };
 }
 
