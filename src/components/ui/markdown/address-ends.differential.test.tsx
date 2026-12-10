@@ -9,6 +9,7 @@ import { EditorState } from '@tiptap/pm/state';
 import { Editor } from '@tiptap/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import inBatches from '../../../../tests/ui/batches';
 import seeded from '../../../../tests/ui/seeded';
 import shownByServer from '../../../../tests/ui/shown-by-server';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
@@ -152,54 +153,89 @@ const addressesIn = (container: Element) =>
     // The server shows an image as a link to it, the editor by its description.
     .filter((href) => href !== IMAGE_ADDRESS);
 
-describe('addresses written out, the editor against the server', () => {
-  it('link the same addresses in a few thousand generated sentences', () => {
-    const random = seeded(20261201);
-    /**
-     * One of a list's entries, at random.
-     *
-     * @param list - The list.
-     * @returns The entry.
-     */
-    const pick = (list: readonly string[]) => list[Math.floor(random() * list.length)] ?? '';
-    const editor = new Editor({
-      element: document.createElement('div'),
-      extensions: editorExtensions({
-        /**
-         * Labels an image.
-         *
-         * @returns The label.
-         */
-        image: () => 'Image',
-        /**
-         * Names a task's checkbox.
-         *
-         * @returns The name.
-         */
-        task: () => 'Task',
-        code: 'Code',
-      }),
-    });
-    const differences: string[] = [];
-    for (let count = 0; count < 2000; count += 1) {
-      const sentence = `${pick(BEFORE)}${pick(STARTS)}${pick(DOMAINS)}${pick(PATHS)}${pick(AFTER)}${pick(TAIL)}`;
-      const wrap = pick(WRAPS);
-      const text = wrap.replace('%', () => sentence);
-      readMarkdown(editor, text);
-      const read = addressesIn(editor.view.dom);
-      const shown = addressesIn(shownByServer(text));
-      if (read.join(' ') !== shown.join(' ')) {
-        differences.push(
-          `${JSON.stringify(text)}: editor ${read.join(' ') || '-'}, server ${shown.join(' ') || '-'}`,
-        );
-      }
-    }
-    editor.destroy();
+/**
+ * Makes an editor.
+ *
+ * @returns The editor.
+ */
+const makeEditor = () =>
+  new Editor({
+    element: document.createElement('div'),
+    extensions: editorExtensions({
+      /**
+       * Labels an image.
+       *
+       * @returns The label.
+       */
+      image: () => 'Image',
+      /**
+       * Names a task's checkbox.
+       *
+       * @returns The name.
+       */
+      task: () => 'Task',
+      code: 'Code',
+    }),
+  });
 
-    expect(
-      differences.filter((difference) => !KNOWN.some((known) => difference.includes(known))),
-    ).toEqual([]);
-  }, 120_000);
+/**
+ * The texts to read, generated from a seed, so every run reads the same
+ * ones: a sentence with an address in it, in one of {@link WRAPS}.
+ *
+ * @param seed - The seed.
+ * @param count - How many.
+ * @returns The texts.
+ */
+function writtenTexts(seed: number, count: number): string[] {
+  const random = seeded(seed);
+  /**
+   * One of a list's entries, at random.
+   *
+   * @param list - The list.
+   * @returns The entry.
+   */
+  const pick = (list: readonly string[]) => list[Math.floor(random() * list.length)] ?? '';
+  return Array.from({ length: count }, () => {
+    const sentence = `${pick(BEFORE)}${pick(STARTS)}${pick(DOMAINS)}${pick(PATHS)}${pick(AFTER)}${pick(TAIL)}`;
+    const wrap = pick(WRAPS);
+    return wrap.replace('%', () => sentence);
+  });
+}
+
+/** The texts read, generated once: each batch of them is a test of its own. */
+const WRITTEN_TEXTS = writtenTexts(20261201, 2000);
+
+describe('addresses written out, the editor against the server', () => {
+  let editor: Editor;
+
+  beforeAll(() => {
+    editor = makeEditor();
+  });
+
+  afterAll(() => {
+    editor.destroy();
+  });
+
+  it.each(inBatches(WRITTEN_TEXTS, 200))(
+    'link the same addresses in generated sentences %i to %i',
+    (_first, _last, texts) => {
+      const differences: string[] = [];
+      texts.forEach((text) => {
+        readMarkdown(editor, text);
+        const read = addressesIn(editor.view.dom);
+        const shown = addressesIn(shownByServer(text));
+        if (read.join(' ') !== shown.join(' ')) {
+          differences.push(
+            `${JSON.stringify(text)}: editor ${read.join(' ') || '-'}, server ${shown.join(' ') || '-'}`,
+          );
+        }
+      });
+
+      expect(
+        differences.filter((difference) => !KNOWN.some((known) => difference.includes(known))),
+      ).toEqual([]);
+    },
+  );
 });
 
 /** What's typed before an address: the sentences' own, and the characters the editor writes as references. */
@@ -300,31 +336,6 @@ const wordsOf = (sentence: TypedSentence) =>
   `${sentence.before}${sentence.mark ? 'b' : ''}${sentence.address}${sentence.after}`;
 
 /**
- * An editor to type in.
- *
- * @returns The editor.
- */
-const typingEditor = () =>
-  new Editor({
-    element: document.createElement('div'),
-    extensions: editorExtensions({
-      /**
-       * Labels an image.
-       *
-       * @returns The label.
-       */
-      image: () => 'Image',
-      /**
-       * Names a task's checkbox.
-       *
-       * @returns The name.
-       */
-      task: () => 'Task',
-      code: 'Code',
-    }),
-  });
-
-/**
  * Empties an editor as a new one starts: an empty document with the cursor
  * at its start, and every plugin's state (input rules, links, history) from
  * its start. A new editor for each sentence cost more than typing it.
@@ -380,85 +391,114 @@ function readersView(markdown: string): ReadersView {
   return { links, text };
 }
 
+/**
+ * Whether a sentence's words, written plainly, read as the same words typed:
+ * no formatting, none of {@link READ_OTHERWISE}, and readers get the words
+ * as they're written.
+ *
+ * @param sentence - The sentence.
+ * @param plain - What readers get of its words written plainly.
+ * @returns Whether they do.
+ */
+const readsAsTyped = (sentence: TypedSentence, plain: ReadersView) => {
+  const words = wordsOf(sentence);
+  return !sentence.mark && !READ_OTHERWISE.test(words) && plain.text === words;
+};
+
+/** The sentences typed and saved, generated once: each batch of them is a test of its own. */
+const TYPED_AND_SAVED = typedSentences(20261202, 300);
+
+/** The sentences also written plainly and put in at once, generated once, in batches too. */
+const TYPED_AND_WRITTEN = typedSentences(20261203, 300);
+
 describe('addresses typed, the editor against the server once saved', () => {
   let editor: Editor;
 
   beforeAll(() => {
-    editor = typingEditor();
+    editor = makeEditor();
   });
 
   afterAll(() => {
     editor.destroy();
   });
 
-  it('link the same addresses after a few hundred generated sentences are typed and saved, also after formatting', () => {
-    const differences: string[] = [];
-    let linked = 0;
-    typedSentences(20261202, 300).forEach((sentence) => {
-      typeSentence(emptied(editor), sentence, ' ');
-      const written = writeMarkdown(editor);
-      const typed = addressesIn(editor.view.dom);
-      const shown = readersView(written).links;
-      linked += typed.length > 0 ? 1 : 0;
-      if (typed.join(' ') !== shown.join(' ')) {
-        differences.push(
-          `${JSON.stringify(wordsOf(sentence))} (${sentence.mark || 'no'} formatting ${sentence.where}): editor ${typed.join(' ') || '-'}, saved ${JSON.stringify(written)}, server ${shown.join(' ') || '-'}`,
-        );
-      }
-    });
+  it.each(inBatches(TYPED_AND_SAVED, 100))(
+    'link the same addresses after generated sentences %i to %i are typed and saved, also after formatting',
+    (_first, _last, sentences) => {
+      const differences: string[] = [];
+      let linked = 0;
+      sentences.forEach((sentence) => {
+        typeSentence(emptied(editor), sentence, ' ');
+        const written = writeMarkdown(editor);
+        const typed = addressesIn(editor.view.dom);
+        const shown = readersView(written).links;
+        linked += typed.length > 0 ? 1 : 0;
+        if (typed.join(' ') !== shown.join(' ')) {
+          differences.push(
+            `${JSON.stringify(wordsOf(sentence))} (${sentence.mark || 'no'} formatting ${sentence.where}): editor ${typed.join(' ') || '-'}, saved ${JSON.stringify(written)}, server ${shown.join(' ') || '-'}`,
+          );
+        }
+      });
 
-    expect(differences).toEqual([]);
-    // Most sentences hold an address that links: the test compares links, not their absence.
-    expect(linked).toBeGreaterThan(150);
-  }, 120_000);
+      expect(differences).toEqual([]);
+      // Most sentences hold an address that links: the test compares links, not their absence.
+      expect(linked).toBeGreaterThan(sentences.length / 2);
+    },
+  );
 
-  it('give readers the links of the same words written plainly, when nothing is typed after the address or the sentence is put in at once', () => {
-    const differences: string[] = [];
-    let linked = 0;
-    let compared = 0;
-    typedSentences(20261203, 300).forEach((sentence) => {
-      const words = wordsOf(sentence);
-      // With a space after it, every address in it is linked as it's typed (the test above).
-      typeSentence(emptied(editor), sentence, ' ');
-      const expected = readersView(writeMarkdown(editor)).links.join(' ');
-      linked += expected === '' ? 0 : 1;
-      const plain = readersView(words);
-      if (!sentence.mark && !READ_OTHERWISE.test(words) && plain.text === words) {
-        compared += 1;
-        if (plain.links.join(' ') !== expected) {
+  it.each(inBatches(TYPED_AND_WRITTEN, 50))(
+    'give readers the links of the same words written plainly in generated sentences %i to %i, when nothing is typed after the address or the sentence is put in at once',
+    (_first, _last, sentences) => {
+      const differences: string[] = [];
+      let linked = 0;
+      sentences.forEach((sentence) => {
+        const words = wordsOf(sentence);
+        // With a space after it, every address in it is linked as it's typed (the test above).
+        typeSentence(emptied(editor), sentence, ' ');
+        const expected = readersView(writeMarkdown(editor)).links.join(' ');
+        linked += expected === '' ? 0 : 1;
+        const plain = readersView(words);
+        if (readsAsTyped(sentence, plain) && plain.links.join(' ') !== expected) {
           differences.push(
             `${JSON.stringify(words)} written plainly: readers ${plain.links.join(' ') || '-'}, expected ${expected || '-'}`,
           );
         }
-      }
-      const ways: [how: string, put: (into: Editor) => void][] = [
-        ['typed up to its end', (into) => typeSentence(into, sentence)],
-      ];
-      if (!sentence.mark) {
-        ways.push([
-          'put in at once',
-          (into) => into.view.dispatch(into.state.tr.insertText(words)),
-        ]);
-      }
-      ways.forEach(([how, put]) => {
-        put(emptied(editor));
-        const written = writeMarkdown(editor);
-        // Saved, read again (as after a refused submit) and saved once more.
-        readMarkdown(editor, written);
-        const again = writeMarkdown(editor);
-        [written, again].forEach((saved) => {
-          const links = readersView(saved).links.join(' ');
-          if (links !== expected) {
-            differences.push(
-              `${JSON.stringify(words)} (${sentence.mark || 'no'} formatting ${sentence.where}) ${how}: saved ${JSON.stringify(saved)}, readers ${links || '-'}, expected ${expected || '-'}`,
-            );
-          }
+        const ways: [how: string, put: (into: Editor) => void][] = [
+          ['typed up to its end', (into) => typeSentence(into, sentence)],
+        ];
+        if (!sentence.mark) {
+          ways.push([
+            'put in at once',
+            (into) => into.view.dispatch(into.state.tr.insertText(words)),
+          ]);
+        }
+        ways.forEach(([how, put]) => {
+          put(emptied(editor));
+          const written = writeMarkdown(editor);
+          // Saved, read again (as after a refused submit) and saved once more.
+          readMarkdown(editor, written);
+          const again = writeMarkdown(editor);
+          [written, again].forEach((saved) => {
+            const links = readersView(saved).links.join(' ');
+            if (links !== expected) {
+              differences.push(
+                `${JSON.stringify(words)} (${sentence.mark || 'no'} formatting ${sentence.where}) ${how}: saved ${JSON.stringify(saved)}, readers ${links || '-'}, expected ${expected || '-'}`,
+              );
+            }
+          });
         });
       });
-    });
 
-    expect(differences).toEqual([]);
-    expect(linked).toBeGreaterThan(150);
-    expect(compared).toBeGreaterThan(30);
-  }, 120_000);
+      expect(differences).toEqual([]);
+      expect(linked).toBeGreaterThan(sentences.length / 2);
+    },
+  );
+
+  it('compares the links of enough of those sentences with the same words written plainly', () => {
+    const compared = TYPED_AND_WRITTEN.filter((sentence) =>
+      readsAsTyped(sentence, readersView(wordsOf(sentence))),
+    );
+
+    expect(compared.length).toBeGreaterThan(30);
+  });
 });
