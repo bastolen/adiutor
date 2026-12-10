@@ -108,7 +108,7 @@ Time that was corrected says **Changed**. Press it to see how the time was logge
 
 Logging time adds a line to the request's **Conversation**, such as "Logged 1 h 15 min worked on Dec 4, 2026." or "Logged 2 h that Sam Support worked on Dec 4, 2026.", with **Not counted** when it doesn't count. Correcting and removing time add one too, such as "Changed time logged for Dec 4, 2026 to 45 min." and "Removed 45 min logged for Dec 4, 2026." These lines are under **Other changes** in the **Show** menu ([The conversation menus](/staff/handling-a-request/#the-conversation-menus)).
 
-Logging, correcting and removing time email nobody and don't move **Last activity**.
+Logging, correcting and removing time email nobody and don't move **Last activity**. A [webhook](/settings/webhooks/) that a staff Admin set up with **Logged time** hears of each of them, with who worked, the day, the time as typed and as it counts, and what was done.
 
 ## Example
 
@@ -139,5 +139,6 @@ Nobody at a company sees the lines in the conversation. Once it has prepaid hour
 - [Internal requests](/staff/internal-requests/)
 - [Prepaid hours](/staff/prepaid-hours/)
 - [Reports](/staff/reports/#the-hours-report): the time logged per month and per company, and as a file.
+- [Webhook events](/reference/webhook-events/): what a webhook that chooses **Logged time** is sent.
 - [Request numbers, types and SLAs](/settings/requests/): turning logging time on, the rounding, and whether a type's time counts.
 - [Roles and permissions](/reference/roles-and-permissions/)
