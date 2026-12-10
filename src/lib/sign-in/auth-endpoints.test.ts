@@ -5,10 +5,14 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+// Loaded with the file, not in the test: loading the whole sign-in code took seconds on a busy
+// machine, which counted against the test's time limit.
+import { auth } from '../auth';
 import { BROWSER_AUTH_PATHS, DISABLED_AUTH_PATHS } from './auth-endpoints';
 
 vi.hoisted(() => {
-  // Loading the auth config validates the environment; nothing here connects to it.
+  // Runs before the imports. Loading the auth config validates the environment; nothing here
+  // connects to it.
   Object.assign(process.env, {
     DATABASE_URL: 'postgresql://adiutor:adiutor@localhost:5432/adiutor_test',
     BETTER_AUTH_SECRET: 'auth-endpoints-test-secret-0123456789abcdef',
@@ -17,8 +21,7 @@ vi.hoisted(() => {
 });
 
 describe('Better Auth endpoints', () => {
-  it('are each either used by the browser or disabled', async () => {
-    const { auth } = await import('../auth');
+  it('are each either used by the browser or disabled', () => {
     const registered = Object.values(auth.api)
       .map((endpoint) => (endpoint as { path?: string }).path)
       // Server-only endpoints (e.g. setPassword) have no path and aren't served over HTTP.
