@@ -6,8 +6,9 @@
  * (brackets, punctuation, references, emphasis, a second address).
  */
 import { render } from '@testing-library/react';
+import { EditorState } from '@tiptap/pm/state';
 import { Editor } from '@tiptap/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import seeded from '../../../../tests/ui/seeded';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
@@ -304,11 +305,11 @@ const wordsOf = (sentence: TypedSentence) =>
   `${sentence.before}${sentence.mark ? 'b' : ''}${sentence.address}${sentence.after}`;
 
 /**
- * An empty editor.
+ * An editor to type in.
  *
  * @returns The editor.
  */
-const emptyEditor = () =>
+const typingEditor = () =>
   new Editor({
     element: document.createElement('div'),
     extensions: editorExtensions({
@@ -327,6 +328,21 @@ const emptyEditor = () =>
       code: 'Code',
     }),
   });
+
+/**
+ * Empties an editor as a new one starts: an empty document with the cursor
+ * at its start, and every plugin's state (input rules, links, history) from
+ * its start. A new editor for each sentence cost more than typing it.
+ *
+ * @param editor - The editor.
+ * @returns The same editor, empty.
+ */
+function emptied(editor: Editor): Editor {
+  editor.view.updateState(
+    EditorState.create({ schema: editor.schema, plugins: editor.state.plugins }),
+  );
+  return editor;
+}
 
 /**
  * Types a sentence into an editor, one character at a time.
@@ -373,17 +389,25 @@ function readersView(markdown: string): ReadersView {
 }
 
 describe('addresses typed, the editor against the server once saved', () => {
+  let editor: Editor;
+
+  beforeAll(() => {
+    editor = typingEditor();
+  });
+
+  afterAll(() => {
+    editor.destroy();
+  });
+
   it('link the same addresses after a few hundred generated sentences are typed and saved, also after formatting', () => {
     const differences: string[] = [];
     let linked = 0;
     typedSentences(20261202, 300).forEach((sentence) => {
-      const editor = emptyEditor();
-      typeSentence(editor, sentence, ' ');
+      typeSentence(emptied(editor), sentence, ' ');
       const written = writeMarkdown(editor);
       const typed = addressesIn(editor.view.dom);
       const shown = readersView(written).links;
       linked += typed.length > 0 ? 1 : 0;
-      editor.destroy();
       if (typed.join(' ') !== shown.join(' ')) {
         differences.push(
           `${JSON.stringify(wordsOf(sentence))} (${sentence.mark || 'no'} formatting ${sentence.where}): editor ${typed.join(' ') || '-'}, saved ${JSON.stringify(written)}, server ${shown.join(' ') || '-'}`,
@@ -403,10 +427,8 @@ describe('addresses typed, the editor against the server once saved', () => {
     typedSentences(20261203, 300).forEach((sentence) => {
       const words = wordsOf(sentence);
       // With a space after it, every address in it is linked as it's typed (the test above).
-      const spaced = emptyEditor();
-      typeSentence(spaced, sentence, ' ');
-      const expected = readersView(writeMarkdown(spaced)).links.join(' ');
-      spaced.destroy();
+      typeSentence(emptied(editor), sentence, ' ');
+      const expected = readersView(writeMarkdown(editor)).links.join(' ');
       linked += expected === '' ? 0 : 1;
       const plain = readersView(words);
       if (!sentence.mark && !READ_OTHERWISE.test(words) && plain.text === words) {
@@ -417,23 +439,21 @@ describe('addresses typed, the editor against the server once saved', () => {
           );
         }
       }
-      const ways: [how: string, put: (editor: Editor) => void][] = [
-        ['typed up to its end', (editor) => typeSentence(editor, sentence)],
+      const ways: [how: string, put: (into: Editor) => void][] = [
+        ['typed up to its end', (into) => typeSentence(into, sentence)],
       ];
       if (!sentence.mark) {
         ways.push([
           'put in at once',
-          (editor) => editor.view.dispatch(editor.state.tr.insertText(words)),
+          (into) => into.view.dispatch(into.state.tr.insertText(words)),
         ]);
       }
       ways.forEach(([how, put]) => {
-        const editor = emptyEditor();
-        put(editor);
+        put(emptied(editor));
         const written = writeMarkdown(editor);
         // Saved, read again (as after a refused submit) and saved once more.
         readMarkdown(editor, written);
         const again = writeMarkdown(editor);
-        editor.destroy();
         [written, again].forEach((saved) => {
           const links = readersView(saved).links.join(' ');
           if (links !== expected) {
