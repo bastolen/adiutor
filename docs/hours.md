@@ -114,7 +114,8 @@ user's time, and each change records them.
 - **A line in the history:** a `time` entry (`logged`, `changed` or `removed`; `TIME_CHANGES`), by
   whoever made the change, on the staff's side. It's in `STAFF_ONLY_ENTRY_KINDS`, so
   nobody at a company gets it, and it's under **Other changes** in the activity groups. It emails
-  nobody, tells no webhook and doesn't move the request's last activity. The conversation reads it
+  nobody and doesn't move the request's last activity. It's news for the webhooks that chose
+  logged time (`time`, see [Webhooks](#webhooks)). The conversation reads it
   from the version it made: "Logged 1 h 15 min worked on Mon, Nov 30, 2026.", "Logged 2 h that Sam
   worked on …", "Changed time logged for … to 45 min.", "Removed 45 min logged for …", with **Not
   counted** when it doesn't count (never on an internal request).
@@ -246,6 +247,8 @@ Admin, who has `hours:view` only for their own company, never does. It's "not fo
 time is off. Its months are this month and the 11 before (`reportMonths` in
 `src/lib/hours/report.ts`), as days of the default time zone. Removed time and removed bundles count
 for nothing, and time counts as it's rounded, so logged time is always counted plus not counted.
+**By month** and **Prepaid hours left** draw their numbers above their tables
+([Reports and graphs](reports.md#the-graphs)).
 
 - **By month** (card `hours-months`): per month, the hours **Bought** (a bundle's hours count in the
   month of its first day), and the time **Logged**, **Counted** and **Not counted** (in the month it
@@ -290,6 +293,31 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
   removed (a removed one has no state or use, and one that starts later nothing used, left or
   expired yet). Named after the day, `bundles-2026-12-09.csv`.
 
+## Webhooks
+
+Logged time is a webhook event of its own, `time` ("Logged time" in Settings), which a webhook
+hears of only once a staff Admin chooses it ([decision 0046](decisions/0046-webhooks.md)): the
+webhooks from before it don't get it. Each change of time (`logTime`, `changeTime`, `removeTime`)
+queues it in its transaction, from `recordTimeChange`, for the webhooks that chose it and cover the
+request's type; a correction that changes nothing queues nothing. Like every webhook, it's for a
+place that the staff alone read, and the note under the events says so.
+
+What's sent is read when it's sent (`readWebhookNews`): the entry as that change left it (its
+version), with every detail the staff see of it. That's the logged time's ID and version, who
+worked it by name (`null` once their account is gone), the day, the typed and the counted minutes,
+the rounding, whether it counts, whether it's shown to the company, and what was done, with
+`change` (`logged`, `changed` or `removed`) and who made the change, by name and side. Never a user
+ID, an address or who was signed in as whom, and nothing about time in the request's own fields,
+so a webhook that didn't choose it learns nothing of it. A chat message says it as the history
+does, with the person's name: "Ann Admin logged 1 h 15 min that Sam Support worked on …: Replaced
+the toner".
+
+While logging time is off, nothing about it is told: news queued before it was turned off is left
+out when it's sent. Settings neither offers nor shows the event (`listWebhookEvents`), and a webhook
+keeps the choice it had (`checkedFields` in `src/server/webhooks/manage.ts`), as a request type
+keeps whether its time counts. Once logging time is on again, a webhook that chose it hears of
+logged time again, wherever it sends by then.
+
 ## In the code
 
 - `src/lib/hours/`: the roundings, the limits and `roundUpMinutes`, and the balance
@@ -308,7 +336,8 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
   the CSV text, safe against formulas.
 - `src/lib/hours/seen.ts`: the pure mirror of `seenByCompany` the bundle dialog works with.
 - `src/server/requests/time.ts`: logging, correcting and removing time; `detail-time.ts`: the Time
-  card's data, the staff's with each changed entry's versions and the company's.
+  card's data, the staff's with each changed entry's versions and the company's;
+  `read-webhook-news.ts`: what a webhook is told of a change of time.
 - `src/app/(app)/requests/[number]/request-time.tsx`, `log-time-dialog.tsx`,
   `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields;
   `src/app/(app)/admin/settings/requests/hours-settings-form.tsx`: the settings;

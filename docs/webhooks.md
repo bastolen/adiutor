@@ -37,13 +37,17 @@ A webhook has:
 - **A format:** signed JSON, or a chat message.
 - **The request types it covers:** all of them, new ones too, or the ones chosen.
 - **Its events**, at least one: a request raised, a reply (a solution included), a status change,
-  a staff member assigned or removed, a change of title, type or priority, an internal note.
-  Internal notes go only to the webhooks that choose them, and priorities only to the webhooks
-  that choose changes of title, type and priority: those changes, and the request's priority in
-  every JSON delivery (see [JSON](#json)). Both go wherever the webhook sends, so choose them only
-  for a place that the staff alone read. Every webhook also gets the internal requests, the
-  staff's own ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook
-  is for a place that the staff alone read in any case; Settings says so beside the events.
+  a staff member assigned or removed, a change of title, type or priority, an internal note, a
+  missed deadline, and, while logging time is on, logged time (see
+  [Logged time](hours.md#webhooks)). Internal notes go only to the webhooks that choose them,
+  logged time likewise, and priorities only to the webhooks that choose changes of title, type and
+  priority: those changes, and the request's priority in every JSON delivery (see [JSON](#json)).
+  They go wherever the webhook sends, so choose them only for a place that the staff alone read.
+  Every webhook also gets the internal requests, the staff's own
+  ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook is for a
+  place that the staff alone read in any case; Settings says so beside the events. While logging
+  time is off, Settings neither offers nor shows logged time, and a webhook keeps the choice it
+  had (`listWebhookEvents`).
 - **A signing secret** (`whsec_` and 32 random bytes), made by Adiutor, sealed, and shown once:
   when the webhook is added and when it's renewed. A renewed secret replaces the old one straight
   away.
@@ -63,7 +67,8 @@ A webhook is a recipient of the news about requests, like a person on a request
   and the status change it brought, or three replies in five minutes, go out as one delivery with
   their events in order (`deliverWebhookNews` in `src/server/webhooks/deliver.ts`).
 - **Checked again when it's sent:** news for a webhook that's off or gone, that no longer chooses
-  the event or covers the type the news was queued for, or about an entry that's gone, is skipped.
+  the event or covers the type the news was queued for, about an entry that's gone, or about
+  logged time while logging time is off, is skipped.
 - **The first attempt** is made by the job, straight away; the delivery is recorded with the IDs of
   what it tells of (`webhook_delivery`), its result and the receiver's status, never its answer. A
   receiver that fails is recorded, never thrown: it fails no job and records no error in the app.
@@ -216,6 +221,13 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
   - `deadline`: one of the request's SLA deadlines was missed (decision 0061), with `deadline`
     (`response` or `resolution`) and no `by`: nobody did it. A webhook gets it only once it
     chooses it, so the webhooks from before it don't.
+  - `time`: someone logged, changed or removed time (decision 0066), with `change` (`logged`,
+    `changed` or `removed`) and `time`, the entry as that change left it (for a removal, as it was
+    when it was removed): its `id` and `version` (from 1; keep the highest), `worker` (the name of
+    the staff member who worked it, `null` once their account is gone), `day` (`YYYY-MM-DD`),
+    `minutes` as typed, `rounding`, `roundedMinutes` (what it counts as), `counts`, `shown`
+    (whether the company sees it although it doesn't count) and `description`. A webhook gets it
+    only once it chooses it, and nothing about it while logging time is off.
 - **A test** is `{ "type": "webhook.test", "timestamp": "…", "data": { "webhook": { "name": "…" } } }`.
 
 ### Chat
@@ -223,7 +235,9 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
 A `{"text": "…"}` message, which Slack, Google Chat, Mattermost and Discord's Slack-compatible
 address (`…/slack`) take as it is, in Adiutor's default language (`chatBody`): the reference and
 title, a sentence per event (the `webhooks` catalogue), up to 300 characters of each text, and the
-link on a line of its own. A text is shortened to its words: its formatting, links' addresses and
+link on a line of its own. Logged time is said as the request's history says it, with who made the
+change, the time it counts as, the day, "(not counted)" when it doesn't count (never on an internal
+request), and what was done. A text is shortened to its words: its formatting, links' addresses and
 images are left out. What someone wrote can never form a chat app's markup: `<` and `>` become `‹`
 and `›` (so no `<!here>`, `<@id>` or `<users/all>`), every `@` is followed by a word joiner (so
 no `@here`, `@channel`, `@everyone` or a mention of anyone), `![` is broken up (so no image

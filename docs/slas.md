@@ -165,7 +165,8 @@ deadline past due counts from its due moment until it's worked out again). A dea
 without an outcome counts for neither. It has a table of the months, this month first, and a table
 of totals per request type, each row with the response's and the resolution's **Met**,
 **Missed** and **Met in time** (the share met, a dash without any), and a **Type** menu
-(`?type=`).
+(`?type=`). Above the tables, a graph per deadline shows the months' met and missed, side by side on
+one scale ([Reports and graphs](reports.md#the-graphs)).
 
 - **On a company's SLA tab** (card `sla-report`): that company's, for whoever reads the tab.
 - **On the staff's Reports page** (`/admin/reports`, `reports:view`, every staff role, in the menu

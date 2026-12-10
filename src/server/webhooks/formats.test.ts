@@ -1,8 +1,8 @@
 /**
  * @file Tests for the formats a webhook is sent in: the JSON body and the
  * chat message, with what someone wrote kept from forming a chat app's
- * markup, pinging anyone or loading an image, and texts shortened to plain
- * text.
+ * markup, pinging anyone or loading an image, texts shortened to plain
+ * text, and logged time told as the history tells it.
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
@@ -36,6 +36,42 @@ function newsWith(...events: WebhookNewsEvent[]): WebhookNews {
       lastActivityAt: AT,
     },
     events,
+  };
+}
+
+/**
+ * A change of logged time: Ann Admin logged 1 h 15 min (typed 1 h 10 min,
+ * rounded up to a quarter) that Sam Support worked on 9 December 2026.
+ *
+ * @param change - What happened, and what's different from that.
+ * @returns The event.
+ */
+function timeEvent(
+  change: Partial<Omit<Extract<WebhookNewsEvent, { type: 'time' }>, 'time'>> & {
+    time?: Partial<Extract<WebhookNewsEvent, { type: 'time' }>['time']>;
+  } = {},
+): WebhookNewsEvent {
+  const { time, ...rest } = change;
+  return {
+    type: 'time',
+    id: 'e5',
+    at: AT,
+    by: STAFF,
+    change: 'logged',
+    ...rest,
+    time: {
+      id: '019abcde-0000-7000-8000-000000000003',
+      version: 1,
+      worker: 'Sam Support',
+      day: '2026-12-09',
+      minutes: 70,
+      rounding: 15,
+      roundedMinutes: 75,
+      counts: true,
+      shown: false,
+      description: 'Replaced the toner',
+      ...time,
+    },
   };
 }
 
@@ -118,6 +154,34 @@ describe('jsonBody', () => {
     ]);
   });
 
+  it('tells of logged time with every detail the staff see of it, and no user ID', () => {
+    const body = JSON.parse(
+      jsonBody(newsWith(timeEvent()), { baseUrl: 'https://adiutor.dev', now: NOW }),
+    ) as { data: { events: unknown[] } };
+
+    expect(body.data.events).toEqual([
+      {
+        type: 'time',
+        id: 'e5',
+        at: '2026-11-25T10:00:00.000Z',
+        by: { name: 'Ann Admin', side: 'staff' },
+        change: 'logged',
+        time: {
+          id: '019abcde-0000-7000-8000-000000000003',
+          version: 1,
+          worker: 'Sam Support',
+          day: '2026-12-09',
+          minutes: 70,
+          rounding: 15,
+          roundedMinutes: 75,
+          counts: true,
+          shown: false,
+          description: 'Replaced the toner',
+        },
+      },
+    ]);
+  });
+
   it('makes a test of its own type', () => {
     expect(JSON.parse(testJsonBody({ name: 'Procurement', now: NOW }))).toEqual({
       type: 'webhook.test',
@@ -195,6 +259,66 @@ describe('chatBody', () => {
     expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
       'Esta solicitud incumplió su plazo de resolución.',
     );
+  });
+
+  it('tells logged time as the history does, with the time it counts as and what was done', () => {
+    const text = textOf(
+      chatBody(
+        newsWith(
+          timeEvent(),
+          timeEvent({ time: { worker: 'Ann Admin', counts: false, roundedMinutes: 30 } }),
+          timeEvent({ time: { worker: null } }),
+          timeEvent({ change: 'changed', time: { version: 2, roundedMinutes: 60 } }),
+          timeEvent({ change: 'removed', time: { version: 3, roundedMinutes: 45, counts: false } }),
+        ),
+        { baseUrl: 'https://adiutor.dev', locale: 'en-US' },
+      ),
+    );
+
+    expect(text.split('\n').slice(1, -1)).toEqual([
+      'Ann Admin logged 1 h 15 min that Sam Support worked on Wed, Dec 9, 2026: Replaced the toner',
+      'Ann Admin logged 30 min worked on Wed, Dec 9, 2026 (not counted): Replaced the toner',
+      'Ann Admin logged 1 h 15 min that a staff member worked on Wed, Dec 9, 2026: Replaced the toner',
+      'Ann Admin changed time logged for Wed, Dec 9, 2026 to 1 h: Replaced the toner',
+      'Ann Admin removed 45 min logged for Wed, Dec 9, 2026 (not counted): Replaced the toner',
+    ]);
+  });
+
+  it('never marks time on an internal request as not counted, since none of it counts', () => {
+    const news = newsWith(timeEvent({ time: { counts: false } }));
+
+    const text = textOf(
+      chatBody(
+        { ...news, request: { ...news.request, company: null } },
+        { baseUrl: 'https://adiutor.dev', locale: 'en-US' },
+      ),
+    );
+
+    expect(text).toContain('worked on Wed, Dec 9, 2026: Replaced the toner');
+    expect(text).not.toContain('not counted');
+  });
+
+  it('tells logged time in each language', () => {
+    const news = newsWith(timeEvent({ time: { counts: false } }));
+
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'nl-NL' }))).toContain(
+      'Ann Admin heeft 1 u 15 min geregistreerd die Sam Support op wo 9 dec 2026 heeft gewerkt (telt niet mee): Replaced the toner',
+    );
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
+      'Ann Admin registró 1 h 15 min que Sam Support trabajó el mié, 9 dic 2026 (no cuenta): Replaced the toner',
+    );
+  });
+
+  it('keeps what was done and who worked from pinging anyone', () => {
+    const text = textOf(
+      chatBody(
+        newsWith(timeEvent({ time: { worker: '<!here>', description: '@channel ![x](y)' } })),
+        { baseUrl: 'https://adiutor.dev', locale: 'en-US' },
+      ),
+    );
+
+    expect(text).toContain('that ‹!here› worked on');
+    expect(text).toContain(': @\u2060channel !\u2060[x]\u2060(y)');
   });
 
   it('keeps what someone wrote from forming markup, pinging anyone or loading an image', () => {

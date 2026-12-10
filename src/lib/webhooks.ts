@@ -15,8 +15,9 @@ import type { RequestEntryKind } from './requests';
  * request was raised (`raised`), someone replied (`reply`, a solution
  * included), wrote an internal note (`note`), changed its status
  * (`status`), assigned or removed a staff member (`assignee`), changed
- * its title, type or priority (`details`), or one of its SLA deadlines
- * passed (`deadline`, decision 0061). A webhook hears of an event only when
+ * its title, type or priority (`details`), one of its SLA deadlines
+ * passed (`deadline`, decision 0061), or someone logged, changed or removed
+ * time on it (`time`, decision 0066). A webhook hears of an event only when
  * it chose it, so one added later reaches only the webhooks that choose it.
  */
 export const WEBHOOK_EVENTS = [
@@ -27,6 +28,7 @@ export const WEBHOOK_EVENTS = [
   'assignee',
   'details',
   'deadline',
+  'time',
 ] as const;
 
 /** One kind of news a webhook can be told. */
@@ -34,9 +36,9 @@ export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
 /**
  * The event each kind of entry of a request's history is for a webhook, or
- * `null` for an entry no webhook hears of (logged time, for now). A new kind
- * of entry fails to typecheck here until someone decides what webhooks hear
- * of it.
+ * `null` for an entry no webhook hears of (none, for now). A new kind of
+ * entry fails to typecheck here until someone decides what webhooks hear of
+ * it.
  */
 export const WEBHOOK_EVENT_OF_ENTRY = {
   comment: 'reply',
@@ -47,7 +49,7 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   priority: 'details',
   assignee: 'assignee',
   deadline: 'deadline',
-  time: null,
+  time: 'time',
 } as const satisfies Record<RequestEntryKind, WebhookEvent | null>;
 
 /** What decides whether a webhook hears of a piece of news. */

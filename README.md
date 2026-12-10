@@ -69,7 +69,7 @@ solution the company approves. Your staff see every company's requests; each com
   on each request what it has left, and when it runs low. The company sees what its hours went to
   on each request, and its Admins see the Hours tab too. Reports add up the hours bought and the
   time logged per month and per company, and every company's balance, with the time and the
-  bundles to download as CSV files. See
+  bundles to download as CSV files, and logged time can reach a webhook. See
   [Logged time and prepaid hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click. The staff can send a reply as the solution,
@@ -190,6 +190,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
 | [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
 | [Logged time and prepaid hours](docs/hours.md)            | Turning it on, rounding, what counts, logging time, bundles, the balance, the report      |
+| [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                 |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |

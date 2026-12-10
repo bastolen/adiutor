@@ -50,6 +50,9 @@ How it works is in [Logged time](../hours.md). The choices behind it:
 - Every query that shows time to someone at a company must decide what they see in the service,
   never in a page, as for notes.
 - The days follow Adiutor's default time zone, and a day is never in the future.
+- **2026-12-10:** a change of time is news for the webhooks that choose logged time (`time`,
+  [decision 0046](0046-webhooks.md)), with every detail the staff see of it, as the change left
+  it; it still emails nobody.
 
 ## Alternatives considered
 

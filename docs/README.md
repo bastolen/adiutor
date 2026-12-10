@@ -38,6 +38,8 @@ detail, one topic each.
 - [Logged time and prepaid hours](hours.md): turning it on, rounding, whether time counts,
   logging time on a request, what it leaves in the history, bundles of prepaid hours, the balance,
   who sees it, and the hours report with its CSV files.
+- [Reports and graphs](reports.md): the staff's Reports page and its tabs, the graph above each
+  report's table, and how graphs are drawn, coloured and added.
 - [Webhooks](webhooks.md): who sets them up, what a webhook has, how news reaches it, retries and
   turning off, tests and sending again, what's sent (JSON and chat), why its changes are security changes, its address and
   secret, and verifying a delivery.

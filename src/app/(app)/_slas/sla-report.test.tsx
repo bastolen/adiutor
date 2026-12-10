@@ -44,6 +44,35 @@ async function renderCard(props: Parameters<typeof SlaReportCard>[0]) {
 }
 
 describe('SlaReportCard', () => {
+  it('draws response and resolution side by side, with one legend, and no graphs without deadlines', async () => {
+    await renderCard({ id: 'sla-report', report: reportOf(), listPath: '/requests' });
+
+    expect(screen.getByRole('heading', { name: 'Response' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Resolution' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('application', {
+        name: 'Response deadlines met and missed per month. The table below has the numbers.',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('application', {
+        name: 'Resolution deadlines met and missed per month. The table below has the numbers.',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('list')).toHaveLength(1);
+    expect(screen.getByRole('list')).toHaveTextContent('MetMissed');
+  });
+
+  it('draws no graphs when no deadline was met or missed', async () => {
+    await renderCard({
+      id: 'sla-report',
+      report: reportOf({ months: [{ month: '2026-12', ...NONE }], types: [] }),
+      listPath: '/requests',
+    });
+
+    expect(screen.queryByRole('application')).not.toBeInTheDocument();
+  });
+
   it('shows each month with what was met and missed, and the share met in time', async () => {
     await renderCard({
       id: 'sla-report',

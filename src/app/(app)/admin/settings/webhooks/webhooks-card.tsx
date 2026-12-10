@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Card from '@/components/ui/card';
 import EmptyState from '@/components/ui/empty-state';
 import TextLink from '@/components/ui/text-link';
+import type { WebhookEvent } from '@/lib/webhooks';
 import type { WebhookView } from '@/server/webhooks';
 
 import AddWebhookDialog from './add-webhook-dialog';
@@ -22,6 +23,8 @@ interface WebhooksCardProps {
   webhooks: readonly WebhookView[];
   /** The request types, in order, for the names of the types a webhook covers and the form. */
   types: readonly WebhookTypeChoice[];
+  /** The events the form offers, in order (`listWebhookEvents`). */
+  events: readonly WebhookEvent[];
 }
 
 /**
@@ -31,7 +34,7 @@ interface WebhooksCardProps {
  * it's on (or why it's off), its format, the host it sends to (never its
  * address), the types it covers and the events it sends.
  */
-export default function WebhooksCard({ webhooks, types }: WebhooksCardProps) {
+export default function WebhooksCard({ webhooks, types, events }: WebhooksCardProps) {
   const t = useTranslations('admin.settings.webhooks');
   const locale = useLocale();
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
@@ -42,7 +45,7 @@ export default function WebhooksCard({ webhooks, types }: WebhooksCardProps) {
       id="webhooks"
       title={t('card.title')}
       description={t('card.description')}
-      actions={<AddWebhookDialog types={types} />}
+      actions={<AddWebhookDialog types={types} events={events} />}
     >
       {webhooks.length === 0 ? (
         <EmptyState icon={Webhook} title={t('card.empty')} />

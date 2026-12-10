@@ -26,6 +26,7 @@ export {
 export {
   addWebhook,
   getWebhook,
+  listWebhookEvents,
   listWebhooks,
   removeWebhook,
   renewWebhookSecret,

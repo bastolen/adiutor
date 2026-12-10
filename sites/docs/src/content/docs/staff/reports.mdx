@@ -1,6 +1,6 @@
 ---
 title: 'Reports'
-description: 'The SLA reports: how many response and resolution deadlines were met and missed. The hours report: the hours bought and the time logged per month and per company, what each company has left, and the files to download.'
+description: 'The SLA reports: how many response and resolution deadlines were met and missed, in graphs and tables. The hours report: the hours bought and the time logged per month and per company, what each company has left, and the files to download.'
 sidebar:
   order: 14
 ---
@@ -26,8 +26,10 @@ The **Report** card counts the deadlines met and missed this month and in the 11
 <GuideScreenshot
   light={reportsLight}
   dark={reportsDark}
-  alt="The Report card on the Reports page: the Company and Type menus, and a table of the months with each month's response and resolution deadlines met, missed and met in time."
+  alt="The Report card on the Reports page: the Company and Type menus, a graph per deadline of the months' met and missed deadlines, and a table of the months with each month's response and resolution deadlines met, missed and met in time."
 />
+
+Above the tables, two graphs show each month's deadlines met and missed, one for **Response** and one for **Resolution**, on the same scale. Point at a month, or select a graph with Tab and use the left and right arrow keys, to see its numbers. The graphs show nothing that isn't in the tables.
 
 The first table has a row per month, this month first. The second, **Totals by request type**, has a row per request type with any deadline in those months. Each row shows, for **Response** and **Resolution**, the number **Met**, the number **Missed** and the share **Met in time**. A dash means there were no deadlines that month.
 
@@ -51,8 +53,10 @@ The **Hours** tab counts this month and the 11 months before, by the days of the
 <GuideScreenshot
   light={reportsHoursLight}
   dark={reportsHoursDark}
-  alt="The Hours tab on the Reports page: the hours bought and the time logged, counted and not counted per month, the same per company, and what each company has left of its prepaid hours."
+  alt="The Hours tab on the Reports page: a graph and a table of the hours bought and the time logged, counted and not counted per month, the same per company, and what each company has left of its prepaid hours."
 />
+
+**By month** and **Prepaid hours left** draw their numbers in a graph above their table: the hours bought beside the time counted and not counted for each month, and a bar for what each company whose bundles have started has left, or for what it's over, left of zero.
 
 - **By month** has a row per month, this month first: the hours **Bought**, which count in the month a bundle's first day falls in, and the time **Logged**, **Counted** and **Not counted**, in the month it was worked. It adds up every company and internal request. A dash means none.
 - **By company** has the same for each company with any in these months, and the time on internal requests at the bottom, which never counts. Select a company to open its **Hours** tab. **Month** narrows the table to one month.
@@ -86,6 +90,7 @@ A company's people never see the hours report. A company's Admins see their own 
 
 - A change to an SLA, the business hours or the closed days moves the deadlines of requests that are still open, and so their counts. Decided ones stay, and a deadline that has passed stays missed, even when the request's type or its company's SLA no longer has a time for it.
 - A deadline that passed while its request waited for the company stood still, so it isn't missed for that time.
+- A card without anything to count, such as a report with no deadlines yet, shows no graph, only its table.
 - The **Hours** tab isn't there while logging time is off. Turning it on again shows everything as it was, since nothing is deleted.
 
 ## Related

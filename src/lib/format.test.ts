@@ -10,7 +10,9 @@ import formatDate, {
   formatDuration,
   formatFileSize,
   formatList,
+  formatMonth,
   formatRelative,
+  formatShortMonth,
   formatTime,
   formatWeekday,
   isSameDay,
@@ -226,6 +228,15 @@ describe('formatCalendarDay', () => {
   it('formats a day of the calendar with its weekday, whatever the zone', () => {
     expect(formatCalendarDay('2026-12-25', 'en-US')).toBe('Fri, Dec 25, 2026');
     expect(formatCalendarDay('2026-12-25', 'nl-NL')).toBe('vr 25 dec 2026');
+  });
+});
+
+describe('formatMonth and formatShortMonth', () => {
+  it('name a month that belongs to no zone in full and in short, in the reader’s language', () => {
+    expect(formatMonth('2026-03', 'en-US')).toBe('March 2026');
+    expect(formatShortMonth('2026-03', 'en-US')).toBe('Mar');
+    expect(formatShortMonth('2026-03', 'nl-NL')).toBe('mrt');
+    expect(formatShortMonth('2026-03', 'es-ES')).toBe('mar');
   });
 });
 

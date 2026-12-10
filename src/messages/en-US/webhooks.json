@@ -12,6 +12,7 @@
       "type": "{name} changed the type from {from} to {to}.",
       "priority": "{name} changed the priority from {from} to {to}.",
       "deadline": "{deadline, select, response {This request missed its response deadline.} other {This request missed its resolution deadline.}}",
+      "time": "{change, select, logged {{self, select, yes {{name} logged {time} worked on {day}} other {{known, select, yes {{name} logged {time} that {worker} worked on {day}} other {{name} logged {time} that a staff member worked on {day}}}}}} changed {{name} changed time logged for {day} to {time}} other {{name} removed {time} logged for {day}}}{counts, select, no { (not counted)} other {}}: {excerpt}",
       "more": "{count, plural, one {And # more change.} other {And # more changes.}}",
       "test": "This is a test message from {staff} for the webhook “{name}”. It works."
     }
