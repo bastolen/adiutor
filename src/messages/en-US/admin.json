@@ -484,7 +484,8 @@
           "status": "Status changes",
           "assignee": "Assignees",
           "details": "Title, type and priority",
-          "deadline": "Missed deadlines"
+          "deadline": "Missed deadlines",
+          "time": "Logged time"
         },
         "summary": "To {host} · {types}",
         "fields": {
@@ -500,7 +501,7 @@
           "allTypesHint": "Every type, also the ones added later.",
           "chosenTypes": "Chosen types",
           "eventsLegend": "Send",
-          "staffOnly": "Every webhook gets the internal requests, and the webhooks that choose them get internal notes and priorities. All three are only for the staff: send them only to a place that the staff alone read."
+          "staffOnly": "{time, select, yes {Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities and logged time. All four are only for the staff: send them only to a place that the staff alone read.} other {Every webhook gets the internal requests, and the webhooks that choose them get internal notes and priorities. All three are only for the staff: send them only to a place that the staff alone read.}}"
         },
         "add": {
           "button": "Add webhook",

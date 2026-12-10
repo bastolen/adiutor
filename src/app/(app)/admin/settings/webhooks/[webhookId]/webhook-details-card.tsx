@@ -11,6 +11,7 @@ import Card from '@/components/ui/card';
 import { DescriptionList, DescriptionRow } from '@/components/ui/description-list';
 import RelativeTime from '@/components/ui/relative-time';
 import RowAction from '@/components/ui/row-action';
+import type { WebhookEvent } from '@/lib/webhooks';
 import type { WebhookView } from '@/server/webhooks';
 
 import { removeWebhookAction, sendTestEventAction, setWebhookOnAction } from '../actions';
@@ -25,6 +26,8 @@ interface WebhookDetailsCardProps {
   webhook: WebhookView;
   /** The request types, in order, for the names of its types and the edit dialog. */
   types: readonly WebhookTypeChoice[];
+  /** The events the edit dialog offers, in order (`listWebhookEvents`). */
+  events: readonly WebhookEvent[];
 }
 
 /**
@@ -33,7 +36,7 @@ interface WebhookDetailsCardProps {
  * ask for it first; turning it off and removing it don't. Removing asks, then
  * goes back to the list.
  */
-export default function WebhookDetailsCard({ webhook, types }: WebhookDetailsCardProps) {
+export default function WebhookDetailsCard({ webhook, types, events }: WebhookDetailsCardProps) {
   const t = useTranslations('admin.settings.webhooks');
   const locale = useLocale();
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
@@ -96,6 +99,7 @@ export default function WebhookDetailsCard({ webhook, types }: WebhookDetailsCar
               types: webhook.types,
             }}
             types={types}
+            events={events}
           />
           <RowAction action={sendTestEventAction} fields={fields} label={t('test.button')} />
           {webhook.on ? (

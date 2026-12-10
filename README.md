@@ -69,7 +69,7 @@ solution the company approves. Your staff see every company's requests; each com
   on each request what it has left, and when it runs low. The company sees what its hours went to
   on each request, and its Admins see the Hours tab too. Reports add up the hours bought and the
   time logged per month and per company, and every company's balance, with the time and the
-  bundles to download as CSV files. See
+  bundles to download as CSV files, and logged time can reach a webhook. See
   [Logged time and prepaid hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click. The staff can send a reply as the solution,

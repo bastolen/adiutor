@@ -11,7 +11,8 @@
  *   Discord's Slack-compatible address take as it is, in Adiutor's default
  *   language: the reference and title, a sentence per event with up to 300
  *   characters of each text as plain text (read from its Markdown, so no
- *   formatting or image comes along), and the link on a line of its own.
+ *   formatting or image comes along), logged time as the history names it,
+ *   and the link on a line of its own.
  *   What someone wrote never forms a chat app's markup: `<` and `>` become
  *   `‹` and `›` (no `<!here>`, `<@id>` or `<users/all>`), every `@` is
  *   followed by a word joiner (no `@here`, `@channel`, `@everyone` or
@@ -28,6 +29,8 @@ import {
   markdownReader,
   nestingDepth,
 } from '@/components/ui/markdown/tree';
+import { hoursAndMinutes } from '@/lib/calendar';
+import { formatCalendarDay } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
 import translator from '@/lib/i18n/translator';
 import { statusChangeKind } from '@/lib/requests';
@@ -191,9 +194,10 @@ export function excerptOf(text: string, format: 'markdown' | 'plain'): string {
  *
  * @param event - The event.
  * @param locale - The language.
+ * @param internal - Whether the request is an internal one, whose time never counts.
  * @returns The sentence.
  */
-function chatLine(event: WebhookNewsEvent, locale: Locale): string {
+function chatLine(event: WebhookNewsEvent, locale: Locale, internal: boolean): string {
   const t = translator(locale, 'webhooks.chat');
   const tRequests = translator(locale, 'requests');
   // A deadline passes by itself: nobody to name.
@@ -220,6 +224,23 @@ function chatLine(event: WebhookNewsEvent, locale: Locale): string {
       return event.person === null
         ? t('assigneeGone', { name, change: event.change })
         : t('assignee', { name, change: event.change, person: chatSafe(event.person) });
+    case 'time':
+      return t('time', {
+        name,
+        change: event.change,
+        // The message names people: a worker of the author's name is told as the author's own time.
+        self: event.time.worker === event.by.name ? 'yes' : 'no',
+        known: event.time.worker === null ? 'no' : 'yes',
+        worker: chatSafe(event.time.worker ?? ''),
+        time: translator(locale, 'common.duration')(
+          'text',
+          hoursAndMinutes(event.time.roundedMinutes),
+        ),
+        day: formatCalendarDay(event.time.day, locale),
+        // As in the history: an internal request's time never counts, so it isn't marked.
+        counts: event.time.counts || internal ? 'yes' : 'no',
+        excerpt: chatSafe(excerptOf(event.time.description, 'plain')),
+      });
     default:
       if (event.field === 'title') {
         return t('title', { name, from: chatSafe(event.from), to: chatSafe(event.to) });
@@ -252,7 +273,8 @@ export function chatBody(news: WebhookNews, options: { baseUrl: string; locale: 
     title: chatSafe(news.request.title),
   });
   const link = `${options.baseUrl}${news.request.path}`;
-  const lines = news.events.map((event) => chatLine(event, options.locale));
+  const internal = news.request.company === null;
+  const lines = news.events.map((event) => chatLine(event, options.locale, internal));
   const kept: string[] = [];
   let length = heading.length + link.length;
   for (const line of lines) {

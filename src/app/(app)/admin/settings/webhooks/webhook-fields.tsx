@@ -12,12 +12,7 @@ import RadioField from '@/components/ui/radio-field';
 import TextField from '@/components/ui/text-field';
 import { useTransientState } from '@/components/ui/use-transient-state';
 import { WEBHOOK_NAME_MAX_LENGTH, WEBHOOK_URL_MAX_LENGTH } from '@/lib/input-rules';
-import {
-  WEBHOOK_EVENTS,
-  WEBHOOK_FORMATS,
-  type WebhookEvent,
-  type WebhookFormat,
-} from '@/lib/webhooks';
+import { WEBHOOK_FORMATS, type WebhookEvent, type WebhookFormat } from '@/lib/webhooks';
 
 /** A request type a webhook can cover. */
 export interface WebhookTypeChoice {
@@ -47,6 +42,11 @@ export interface EditedWebhook {
 interface WebhookFieldsProps {
   /** The request types, in order. */
   types: readonly WebhookTypeChoice[];
+  /**
+   * The events to choose from, in order: every one, but logged time while
+   * logging time is off (`listWebhookEvents`).
+   */
+  events: readonly WebhookEvent[];
   /** The webhook to change; without one, the fields are for a new webhook. */
   webhook?: EditedWebhook;
 }
@@ -57,9 +57,11 @@ interface WebhookFieldsProps {
  * required for a new webhook; for one that's there, an empty address keeps
  * the saved one, which is never shown. The types to choose from appear once
  * "Chosen types" is picked. Under the events, a note says that internal
- * notes and priorities are for the staff alone.
+ * notes and priorities, and logged time where it's offered, are for the
+ * staff alone. An event that isn't offered isn't posted: the webhook keeps
+ * the choice it had.
  */
-export default function WebhookFields({ types, webhook = undefined }: WebhookFieldsProps) {
+export default function WebhookFields({ types, events, webhook = undefined }: WebhookFieldsProps) {
   const t = useTranslations('admin.settings.webhooks');
   const [allTypes, setAllTypes] = useTransientState(webhook?.allTypes ?? true);
   const chosenTypes = new Set(webhook?.types ?? []);
@@ -143,7 +145,7 @@ export default function WebhookFields({ types, webhook = undefined }: WebhookFie
         <legend className="mb-3 text-sm font-medium text-foreground">
           {t('fields.eventsLegend')}
         </legend>
-        {WEBHOOK_EVENTS.map((event) => (
+        {events.map((event) => (
           <CheckboxField
             key={event}
             name="events"
@@ -152,7 +154,9 @@ export default function WebhookFields({ types, webhook = undefined }: WebhookFie
             defaultChecked={chosenEvents.has(event)}
           />
         ))}
-        <p className="text-xs text-muted-foreground">{t('fields.staffOnly')}</p>
+        <p className="text-xs text-muted-foreground">
+          {t('fields.staffOnly', { time: events.includes('time') ? 'yes' : 'no' })}
+        </p>
       </fieldset>
     </>
   );

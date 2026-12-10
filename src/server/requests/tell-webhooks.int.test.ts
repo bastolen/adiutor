@@ -3,8 +3,9 @@
  * request (`tellWebhooks`): every change that's news for them queues a
  * `request-update` job per webhook that's on, chose the event and covers
  * the request's type, whoever made the change; a change of type reaches the
- * webhooks of the old and the new type; and the jobs of one webhook and
- * request share a batch key. What's sent is tested with the delivery
+ * webhooks of the old and the new type; logged time reaches only the
+ * webhooks that chose it; and the jobs of one webhook and request share a
+ * batch key. What's sent is tested with the delivery
  * (`src/server/webhooks/deliver.int.test.ts`).
  */
 import { eq } from 'drizzle-orm';
@@ -27,7 +28,8 @@ import raiseRequest from './raise';
 import replyToRequest from './reply';
 import answerSolution from './solutions';
 import changeRequestStatus from './status';
-import { ctx, db, storeRequest } from './test-helpers';
+import { ctx, db, logTestTime, storeRequest, TIME_DAY, timeOn } from './test-helpers';
+import { changeTime, removeTime } from './time';
 
 let company: Awaited<ReturnType<typeof createCompany>>;
 let client: Actor;
@@ -159,6 +161,37 @@ describe('tellWebhooks', () => {
       ...Array<string>(3).fill('everything:details'),
       ...Array<string>(3).fill('hotfixes:details'),
     ]);
+  });
+
+  it('tells only the webhooks that chose logged time of time logged, changed and removed', async () => {
+    await timeOn();
+    webhooks.time = await storeWebhook(db, { name: 'Time', events: ['time'] });
+    webhooks.hotfixTime = await storeWebhook(db, {
+      name: 'Hotfix time',
+      events: ['time'],
+      types: ['hotfix'],
+    });
+    const { number } = await storeRequest(company.id, { type: 'bug' });
+    await emptyQueue();
+    const request = String(number);
+    const fields = {
+      request,
+      worker: '',
+      day: TIME_DAY,
+      hours: '1',
+      minutes: '15',
+      description: 'Replaced the toner.',
+      counts: true,
+      shown: false,
+    };
+
+    const { id } = await logTestTime(support, request);
+    await changeTime(ctx, support, { ...fields, time: id, version: 1, minutes: '30' });
+    // A correction that changes nothing leaves no entry, so it's no news.
+    await changeTime(ctx, support, { ...fields, time: id, version: 2, minutes: '30' });
+    await removeTime(ctx, support, { request, time: id, version: 2 });
+
+    expect(await queuedForWebhooks()).toEqual(['time:time', 'time:time', 'time:time']);
   });
 
   it('tells of someone taken off every request they were assigned to, by type', async () => {

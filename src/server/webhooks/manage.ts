@@ -8,7 +8,9 @@
  * Each change is rate-limited and recorded in the audit log, with the
  * webhook's name and host, never its address or secret. The address and the
  * secret are stored sealed (`sealed-secrets.ts`), and the secret is shown
- * once, when it's made.
+ * once, when it's made. While logging time is turned off, Settings neither
+ * offers nor shows logged time as an event, and a webhook keeps the choice
+ * it had (decision 0066).
  *
  * The rows are locked `FOR NO KEY UPDATE`: a request change that queues a
  * delivery only takes `FOR KEY SHARE` on the webhook (its foreign key), so
@@ -28,12 +30,18 @@ import {
   webhookTypesSchema,
   webhookUrlSchema,
 } from '@/lib/validation';
-import type { WebhookEvent, WebhookFormat, WebhookOffReason } from '@/lib/webhooks';
+import {
+  WEBHOOK_EVENTS,
+  type WebhookEvent,
+  type WebhookFormat,
+  type WebhookOffReason,
+} from '@/lib/webhooks';
 
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, parseId, ServiceError } from '../errors';
+import { readHoursSettings } from '../hours';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { openSecret, sealSecret } from '../sealed-secrets';
 import assertManagesWebhooks from './access';
@@ -50,7 +58,10 @@ export interface WebhookView {
   host: string;
   /** How it's sent. */
   format: WebhookFormat;
-  /** What it's told about, in the order of `WEBHOOK_EVENTS`. */
+  /**
+   * What it's told about, in the order of `WEBHOOK_EVENTS`: only those
+   * Settings offers now ({@link listWebhookEvents}).
+   */
   events: WebhookEvent[];
   /** Whether it covers every request type, new ones too. */
   allTypes: boolean;
@@ -129,18 +140,63 @@ async function checkedUrl(value: string): Promise<{ url: string; host: string }>
 }
 
 /**
- * Checks the fields every webhook has, but its address.
+ * The events Settings offers and shows: every one, but logged time while
+ * logging time is turned off, when nothing about it shows (decision 0066).
+ *
+ * @param db - Database client.
+ * @returns The events, in the order of `WEBHOOK_EVENTS`.
+ */
+async function eventsOffered(db: DatabaseOrTransaction): Promise<readonly WebhookEvent[]> {
+  return (await readHoursSettings(db)).enabled
+    ? WEBHOOK_EVENTS
+    : WEBHOOK_EVENTS.filter((event) => event !== 'time');
+}
+
+/**
+ * The events a webhook's form offers, and its list and page show: every
+ * one, but logged time while logging time is turned off.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user; needs `staff:manage`.
+ * @returns The events, in the order of `WEBHOOK_EVENTS`.
+ * @throws {ServiceError} `signed_in_as`, `forbidden`.
+ */
+export async function listWebhookEvents(
+  ctx: ServiceContext,
+  actor: Actor,
+): Promise<WebhookEvent[]> {
+  assertManagesWebhooks(actor);
+  return [...(await eventsOffered(ctx.db))];
+}
+
+/**
+ * Checks the fields every webhook has, but its address. An event Settings
+ * doesn't offer now (logged time while logging time is off) isn't taken
+ * from the form, which doesn't show it: the webhook keeps the choice it had,
+ * as a request type keeps whether its time counts.
  *
  * @param tx - The change's transaction, to look the types up.
  * @param input - The form's fields.
+ * @param stored - The events the webhook had; none for a new one.
  * @returns The cleaned values.
- * @throws {ServiceError} `invalid` for types that don't exist, or none chosen.
+ * @throws {ServiceError} `invalid` for types that don't exist, or no types or events chosen.
  * @throws {ZodError} When a field isn't valid.
  */
-async function checkedFields(tx: DatabaseTransaction, input: WebhookInput) {
+async function checkedFields(
+  tx: DatabaseTransaction,
+  input: WebhookInput,
+  stored: readonly WebhookEvent[] = [],
+) {
   const name = webhookNameSchema.parse(input.name);
   const format = webhookFormatSchema.parse(input.format);
-  const events = webhookEventsSchema.parse(input.events);
+  const chosen = webhookEventsSchema.parse(input.events);
+  const offered = await eventsOffered(tx);
+  const events = WEBHOOK_EVENTS.filter((event) =>
+    offered.includes(event) ? chosen.includes(event) : stored.includes(event),
+  );
+  if (events.length === 0) {
+    throw new ServiceError('invalid', 'validation.webhookEvents.empty');
+  }
   const types = input.allTypes ? [] : webhookTypesSchema.parse(input.types);
   if (!input.allTypes) {
     if (types.length === 0) {
@@ -209,16 +265,17 @@ const viewColumns = {
  */
 export async function listWebhooks(ctx: ServiceContext, actor: Actor): Promise<WebhookView[]> {
   assertManagesWebhooks(actor);
-  const rows = await ctx.db
-    .select(viewColumns)
-    .from(webhook)
-    .orderBy(asc(webhook.name), asc(webhook.id));
+  const [rows, offered] = await Promise.all([
+    ctx.db.select(viewColumns).from(webhook).orderBy(asc(webhook.name), asc(webhook.id)),
+    eventsOffered(ctx.db),
+  ]);
   const types = await typesOf(
     ctx.db,
     rows.map(({ id }) => id),
   );
   return rows.map((row) => ({
     ...row,
+    events: row.events.filter((event) => offered.includes(event)),
     on: row.turnedOffAt === null,
     types: types.get(row.id) ?? [],
   }));
@@ -241,12 +298,20 @@ export async function getWebhook(
 ): Promise<WebhookView> {
   assertManagesWebhooks(actor);
   const id = parseId(ref.webhook);
-  const [row] = await ctx.db.select(viewColumns).from(webhook).where(eq(webhook.id, id));
+  const [[row], offered] = await Promise.all([
+    ctx.db.select(viewColumns).from(webhook).where(eq(webhook.id, id)),
+    eventsOffered(ctx.db),
+  ]);
   if (!row) {
     throw notFoundError();
   }
   const types = await typesOf(ctx.db, [id]);
-  return { ...row, on: row.turnedOffAt === null, types: types.get(id) ?? [] };
+  return {
+    ...row,
+    events: row.events.filter((event) => offered.includes(event)),
+    on: row.turnedOffAt === null,
+    types: types.get(id) ?? [],
+  };
 }
 
 /**
@@ -393,7 +458,7 @@ export async function updateWebhook(
   const typedSealed = typed ? await sealSecret(typed.url) : null;
   return ctx.db.transaction(async (tx) => {
     const found = await lockWebhook(tx, id);
-    const fields = await checkedFields(tx, input);
+    const fields = await checkedFields(tx, input, found.events);
     const savedUrl = typed ? await openSecret(found.urlSealed).catch(() => null) : null;
     const urlChanged = typed !== null && typed.url !== savedUrl;
     const savedTypes = found.allTypes ? [] : ((await typesOf(tx, [id])).get(id) ?? []);

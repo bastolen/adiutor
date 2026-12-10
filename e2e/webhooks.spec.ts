@@ -4,21 +4,23 @@
  * (never its address); an address inside the server's own network is refused in the
  * dialog; and a webhook to a receiver on 127.0.0.1 (which the test server
  * allows) gets a signed test and a signed delivery of a request's news,
- * which its page lists, before it's turned off and on and removed. The
- * webhooks a test adds are removed afterwards, so later specs' request
- * changes queue nothing for them.
+ * which its page lists, before it's turned off and on and removed; and a
+ * webhook that chose logged time, offered only while logging time is on,
+ * hears of time logged on a request, by name only. The webhooks a test adds
+ * are removed afterwards, so later specs' request changes queue nothing for
+ * them.
  */
 import { createHmac } from 'node:crypto';
 
 import { startWebhookReceiver, type ReceivedRequest } from '../tests/http/webhook-receiver';
-import { removeWebhooks, storeOwnRequest } from './support/db';
+import { removeWebhooks, setLoggingTime, storeOwnRequest } from './support/db';
 import { PLATFORM_ADMIN } from './support/fixtures';
 import { signIn, toasts } from './support/helpers';
 import { runJobs } from './support/outbox';
 import { expect, test } from './support/test';
 
 /** The names of the webhooks these tests add, removed after them. */
-const NAMES = ['E2E Procurement', 'E2E Internal', 'E2E Receiver'];
+const NAMES = ['E2E Procurement', 'E2E Internal', 'E2E Receiver', 'E2E Time'];
 
 /**
  * Checks a request's Standard Webhooks signature with the webhook's secret.
@@ -185,6 +187,92 @@ test('a webhook gets a signed test and a signed delivery of a request’s news, 
     await expect(toasts(page)).toContainText('Webhook removed.');
     await expect(page.getByRole('region', { name: 'Webhooks' })).not.toContainText('E2E Receiver');
   } finally {
+    await receiver.close();
+  }
+});
+
+test('a webhook that chose logged time hears of time logged on a request, by name only', async ({
+  page,
+}) => {
+  const receiver = await startWebhookReceiver();
+  try {
+    await setLoggingTime(false);
+    await signIn(page, PLATFORM_ADMIN);
+    await page.goto('/admin/settings/integrations');
+    const card = page.getByRole('region', { name: 'Webhooks' });
+    const dialog = page.getByRole('dialog', { name: 'Add a webhook' });
+    // While logging time is off, nothing about it shows.
+    await card.getByRole('button', { name: 'Add webhook' }).click();
+    await expect(dialog.getByRole('checkbox', { name: 'Missed deadlines' })).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: 'Logged time' })).toHaveCount(0);
+    await expect(dialog).not.toContainText('logged time');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await setLoggingTime(true, 15);
+    await page.reload();
+    await card.getByRole('button', { name: 'Add webhook' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill('E2E Time');
+    await dialog.getByRole('textbox', { name: 'Address' }).fill(receiver.url);
+    await dialog.getByRole('checkbox', { name: 'Requests raised' }).uncheck();
+    await dialog.getByRole('checkbox', { name: 'Replies' }).uncheck();
+    await dialog.getByRole('checkbox', { name: 'Status changes' }).uncheck();
+    await expect(dialog).toContainText('get internal notes, priorities and logged time');
+    await dialog.getByRole('checkbox', { name: 'Logged time' }).check();
+    await dialog.getByRole('button', { name: 'Add webhook' }).click();
+    const secret = await dialog.getByRole('textbox', { name: 'Signing secret' }).inputValue();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(card.getByRole('listitem').filter({ hasText: 'E2E Time' })).toContainText(
+      'Logged time',
+    );
+
+    const number = await storeOwnRequest({ title: 'E2E The webhook’s scanner' });
+    await page.goto(`/requests/${number}`);
+    await page
+      .getByRole('region', { name: 'Time', exact: true })
+      .getByRole('button', { name: 'Log time' })
+      .click();
+    const log = page.getByRole('dialog', { name: 'Log time' });
+    const worked = log.getByRole('group', { name: 'Time worked' });
+    await worked.getByRole('spinbutton', { name: 'Hours' }).fill('1');
+    await worked.getByRole('spinbutton', { name: 'Minutes' }).fill('10');
+    await log.getByRole('textbox', { name: 'What was done' }).fill('Cleaned the rollers.');
+    await log.getByRole('button', { name: 'Log time' }).click();
+    await expect(toasts(page)).toContainText('Time logged.');
+
+    await expect
+      .poll(async () => {
+        await runJobs();
+        return receiver.received.length;
+      })
+      .toBe(1);
+    const delivery = receiver.received[0];
+    expect(JSON.parse(delivery?.body ?? '{}')).toMatchObject({
+      type: 'request.updated',
+      data: {
+        request: { number, title: 'E2E The webhook’s scanner' },
+        events: [
+          {
+            type: 'time',
+            change: 'logged',
+            by: { name: PLATFORM_ADMIN.name, side: 'staff' },
+            time: {
+              version: 1,
+              worker: PLATFORM_ADMIN.name,
+              minutes: 70,
+              rounding: 15,
+              roundedMinutes: 75,
+              counts: true,
+              description: 'Cleaned the rollers.',
+            },
+          },
+        ],
+      },
+    });
+    expect(delivery?.body).not.toContain('@adiutor.test');
+    expect(signedWith(delivery, secret)).toBe(true);
+  } finally {
+    await setLoggingTime(false);
     await receiver.close();
   }
 });

@@ -4,8 +4,9 @@
  * history, people by the names the page gives them (their side's once an
  * account is gone), mentions by name, and nothing that's no longer there.
  * The request's priority only for a webhook that chose changes of it.
- * Never an email address, a user ID or who did something while signed in as
- * someone else.
+ * Logged time as each change left it, and nothing of it while logging time
+ * is off. Never an email address, a user ID or who did something while
+ * signed in as someone else.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -14,9 +15,26 @@ import { requestMention, user } from '@/db/schema';
 import { storedMentionMarker } from '@/lib/requests';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 
-import { createCompany, createStaffSettings, createUser } from '../../../tests/integration/helpers';
+import {
+  createCompany,
+  createStaffSettings,
+  createUser,
+  saveSettings,
+  staffActor,
+} from '../../../tests/integration/helpers';
+import type { Actor } from '../actor';
 import { readWebhookNews } from './read-webhook-news';
-import { db, storeEntry, storeRequest } from './test-helpers';
+import {
+  ctx,
+  db,
+  entriesOf,
+  logTestTime,
+  storeEntry,
+  storeRequest,
+  TIME_DAY,
+  timeOn,
+} from './test-helpers';
+import { changeTime, removeTime } from './time';
 
 let company: Awaited<ReturnType<typeof createCompany>>;
 let pat: string;
@@ -30,6 +48,29 @@ beforeEach(async () => {
   await db.update(user).set({ name: 'Pat Client' }).where(eq(user.id, pat));
   await db.update(user).set({ name: 'Sam Support' }).where(eq(user.id, sam));
 });
+
+/**
+ * A staff member with a name, as an actor.
+ *
+ * @param role - Their staff role.
+ * @param name - Their name.
+ * @returns The actor.
+ */
+async function namedStaff(role: 'platform_admin' | 'support', name: string): Promise<Actor> {
+  const actor = await staffActor(db, role);
+  await db.update(user).set({ name }).where(eq(user.id, actor.id));
+  return actor;
+}
+
+/**
+ * The `time` entries of a request's history, oldest first.
+ *
+ * @param requestId - The request.
+ * @returns Their IDs.
+ */
+async function timeEntriesOf(requestId: string): Promise<string[]> {
+  return (await entriesOf(requestId)).flatMap(({ id, kind }) => (kind === 'time' ? [id] : []));
+}
 
 describe('readWebhookNews', () => {
   it('tells of a request raised, with its description and who raised it', async () => {
@@ -302,6 +343,146 @@ describe('readWebhookNews', () => {
     expect(json).not.toContain(sam);
     expect(json).not.toMatch(/signedInAs|staffId/i);
     expect(news?.events[1]).toMatchObject({ by: { name: 'Pat Client', side: 'company' } });
+  });
+
+  it('tells of time logged, changed and removed, each as its change left it (decision 0066)', async () => {
+    await timeOn(15);
+    const ann = await namedStaff('platform_admin', 'Ann Admin');
+    const worker = await namedStaff('support', 'Sam Support');
+    const { id, number } = await storeRequest(company.id);
+    const logged = await logTestTime(ann, String(number), {
+      worker: worker.id,
+      hours: '1',
+      minutes: '10',
+      description: 'Replaced the toner.',
+    });
+    await changeTime(ctx, ann, {
+      request: String(number),
+      time: logged.id,
+      version: 1,
+      worker: '',
+      day: TIME_DAY,
+      hours: '0',
+      minutes: '20',
+      description: 'Checked the toner.',
+      counts: false,
+      shown: true,
+    });
+    await removeTime(ctx, ann, { request: String(number), time: logged.id, version: 2 });
+    const [first, second, third] = await timeEntriesOf(id);
+
+    const news = await readWebhookNews(
+      db,
+      id,
+      [third, first, second].map((entryId) => ({ event: 'time' as const, entryId: entryId ?? '' })),
+      ['time'],
+    );
+
+    const by = { name: 'Ann Admin', side: 'staff' };
+    const time = {
+      id: logged.id,
+      worker: 'Sam Support',
+      day: TIME_DAY,
+      rounding: 15,
+    };
+    expect(news?.request.path).toBe(`/requests/${number}?entry=${first}#entry-${first}`);
+    expect(news?.events).toEqual([
+      {
+        type: 'time',
+        id: first,
+        at: expect.any(Date),
+        by,
+        change: 'logged',
+        time: {
+          ...time,
+          version: 1,
+          minutes: 70,
+          roundedMinutes: 75,
+          counts: true,
+          shown: false,
+          description: 'Replaced the toner.',
+        },
+      },
+      {
+        type: 'time',
+        id: second,
+        at: expect.any(Date),
+        by,
+        change: 'changed',
+        time: {
+          ...time,
+          version: 2,
+          minutes: 20,
+          roundedMinutes: 30,
+          counts: false,
+          shown: true,
+          description: 'Checked the toner.',
+        },
+      },
+      {
+        type: 'time',
+        id: third,
+        at: expect.any(Date),
+        by,
+        // A removal tells the time as it was when it was removed.
+        change: 'removed',
+        time: {
+          ...time,
+          version: 3,
+          minutes: 20,
+          roundedMinutes: 30,
+          counts: false,
+          shown: true,
+          description: 'Checked the toner.',
+        },
+      },
+    ]);
+    // People by name only: no address and no user ID, of the worker or of who logged it.
+    const json = JSON.stringify(news);
+    expect(json).not.toContain('@adiutor.test');
+    expect(json).not.toContain(ann.id);
+    expect(json).not.toContain(worker.id);
+  });
+
+  it('names the worker of logged time as nobody once their account is gone', async () => {
+    await timeOn();
+    const ann = await namedStaff('platform_admin', 'Ann Admin');
+    const worker = await namedStaff('support', 'Sam Support');
+    const { id, number } = await storeRequest(company.id);
+    await logTestTime(ann, String(number), { worker: worker.id });
+    await db.delete(user).where(eq(user.id, worker.id));
+    const [entryId = ''] = await timeEntriesOf(id);
+
+    const news = await readWebhookNews(db, id, [{ event: 'time', entryId }], ['time']);
+
+    expect(news?.events).toEqual([
+      expect.objectContaining({ by: { name: 'Ann Admin', side: 'staff' } }),
+    ]);
+    expect(news?.events[0]).toMatchObject({ time: { worker: null } });
+  });
+
+  it('tells nothing of logged time while logging time is turned off', async () => {
+    await timeOn();
+    const ann = await namedStaff('platform_admin', 'Ann Admin');
+    const { id, number } = await storeRequest(company.id);
+    await logTestTime(ann, String(number));
+    const [entryId = ''] = await timeEntriesOf(id);
+    const reply = await storeEntry(id, { authorId: pat, body: 'Thanks!' });
+    await saveSettings(db, { 'hours.enabled': false });
+
+    const timeOnly = await readWebhookNews(db, id, [{ event: 'time', entryId }], WEBHOOK_EVENTS);
+    const withReply = await readWebhookNews(
+      db,
+      id,
+      [
+        { event: 'time', entryId },
+        { event: 'reply', entryId: reply.id },
+      ],
+      WEBHOOK_EVENTS,
+    );
+
+    expect(timeOnly).toBeNull();
+    expect(withReply?.events).toEqual([expect.objectContaining({ type: 'reply', id: reply.id })]);
   });
 
   it('leaves out news that’s no longer there, and tells nothing when none is left', async () => {

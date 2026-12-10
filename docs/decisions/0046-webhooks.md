@@ -35,11 +35,16 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
 
 ## Consequences
 
-- Internal notes and priorities leave Adiutor wherever a staff Admin points a webhook that chose
-  them; the form says so.
+- Internal notes, priorities and logged time leave Adiutor wherever a staff Admin points a webhook
+  that chose them; the form says so.
 - **2026-11-30:** a JSON delivery names the request's priority only to a webhook that chose
   changes of title, type and priority, like the changes themselves; before, every JSON delivery
   named it, whatever the webhook chose.
+- **2026-12-10:** logged time is an event of its own (`time`,
+  [decision 0066](0066-time-logged-on-requests.md)), which a webhook gets only once it chooses it.
+  Like internal notes, it's staff-only data, told whole only in its own events: each change as it
+  left the entry, with the typed and the counted time, whether it counts and whether the company
+  sees it. While logging time is off, it's neither told nor offered, and a webhook keeps its choice.
 - New news for webhooks is queued in `tellWebhooks`; a new kind of entry decides its event in
   `src/lib/webhooks.ts`.
 - Delivery is at least once: receivers drop duplicates by `webhook-id` or an event's ID.
