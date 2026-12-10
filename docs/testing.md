@@ -18,7 +18,9 @@ configurations in VS Code, which turn the time limit off (see
   action, wait for the dialog to close (`await waitFor(() => expect(dialog).not.toBeInTheDocument())`),
   then check what the action was sent. `waitFor` gives React one timer tick after its check passes,
   so a change that comes later (the action's result, the effect that closes the dialog) may not
-  have happened yet on a busy machine.
+  have happened yet on a busy machine. Focus that an effect moves (an `Alert` with `focusOnShow`)
+  arrives just after the element shows, so wait for the focus itself
+  (`await waitFor(() => expect(alert).toHaveFocus())`), not only for the element.
 - **Languages:** unit tests render in English (US) without a request or a provider:
   `vitest.setup.ts` stands in for next-intl (`tests/i18n/next-intl-mocks.ts`), so `useTranslations`,
   `getTranslations`, `getLocale` and `requestLocale()` give English. To check Dutch or Spanish text
