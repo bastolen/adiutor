@@ -6,7 +6,7 @@
 ## Context
 
 The staff's reports (the SLA report, and the hours report of
-[decision 0068](0068-prepaid-hours-with-a-worked-out-balance.md)) were tables only. A table gives the exact
+[decision 0068](0068-reserved-hours-with-a-worked-out-balance.md)) were tables only. A table gives the exact
 numbers, the links and what a screen reader reads, but it hides a trend: twelve rows of months don't
 show at a glance whether deadlines are slipping or hours run out. Graphs had to keep the pages'
 rules: only the code a page needs reaches the browser, the Content Security Policy runs only scripts

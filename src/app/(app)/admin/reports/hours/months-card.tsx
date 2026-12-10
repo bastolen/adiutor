@@ -1,6 +1,6 @@
 /**
  * @file The hours report's card of months (decisions 0066 and 0068): the
- * hours bought and the time logged, counted and not counted in each month,
+ * hours reserved and the time logged, counted and not counted in each month,
  * this month first, across every company and internal request. Its text
  * comes from `admin.reports.hours`.
  */
@@ -44,14 +44,14 @@ export default async function HoursMonthsCard({
    */
   const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
   const words = { duration, none: t('none') };
-  /** The graph's series: the hours bought, beside the time logged, which counts or doesn't. */
+  /** The graph's series: the hours reserved, beside the time logged, which counts or doesn't. */
   const series: ChartSeries[] = [
-    { key: 'bought', label: t('bought'), colour: 'chart-1' },
+    { key: 'reserved', label: t('reserved'), colour: 'chart-1' },
     { key: 'counted', label: t('counted'), colour: 'chart-2', stack: 'logged' },
     { key: 'notCounted', label: t('notCounted'), colour: 'chart-3', stack: 'logged' },
   ];
-  const keys = ['bought', 'counted', 'notCounted'] as const;
-  const anything = report.months.some((row) => row.bought > 0 || row.logged > 0);
+  const keys = ['reserved', 'counted', 'notCounted'] as const;
+  const anything = report.months.some((row) => row.reserved > 0 || row.logged > 0);
   return (
     <Card
       id="hours-months"
@@ -82,7 +82,7 @@ export default async function HoursMonthsCard({
             <tr>
               <Th>{t('month')}</Th>
               {hoursHeadCells({
-                bought: t('bought'),
+                reserved: t('reserved'),
                 logged: t('logged'),
                 counted: t('counted'),
                 notCounted: t('notCounted'),

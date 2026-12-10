@@ -6,7 +6,7 @@
  * it's logged (a correction keeps that rounding), keeps the time as typed,
  * and says whether it counts; an internal request's time never does. Time
  * that doesn't count can be shown to the company all the same (decision
- * 0069); time that counts always is, once the company has prepaid hours. Each
+ * 0069); time that counts always is, once the company has reserved hours. Each
  * of these is a change to the request like any other (`changeRequest`), so
  * it's refused in a deactivated company, and allowed while a staff member is
  * signed in as the actor, as their own work (decision 0028). Each leaves a
@@ -359,7 +359,7 @@ export async function logTime(
         minutes,
         rounding: hours.rounding,
         roundedMinutes: roundUpMinutes(minutes, hours.rounding),
-        // An internal request's time never counts: no company pays for it.
+        // An internal request's time never counts: it's never taken off a company's hours.
         ...countsAndShown(locked.companyId, input),
         description,
       };

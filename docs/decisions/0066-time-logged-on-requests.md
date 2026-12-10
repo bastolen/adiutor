@@ -6,11 +6,11 @@
 
 ## Context
 
-Companies buy hours from the staff in advance, and the staff need to know the time they spent on
-each request: per request, per company and per month, and with what of it a company pays for. A
-log of time is only worth something when people trust it, so a correction must never quietly
-replace what was there. Not every installation sells hours, and time written by the staff isn't
-something a company should see before it's decided what it sees.
+The staff reserve hours for companies, and need to know the time they spent on each request: per
+request, per company and per month, and what of it is taken off a company's hours. A log of time
+is only worth something when people trust it, so a correction must never quietly replace what was
+there. Not every installation reserves hours, and time written by the staff isn't something a
+company should see before it's decided what it sees.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 /**
  * @file A company's Hours tab, served at `/companies/[companyId]/hours`
- * (decisions 0068 and 0069): what's left of the hours it bought in advance
+ * (decisions 0068 and 0069): what's left of the hours reserved for it
  * (its balance, worked out from its bundles and the counted time), its
  * bundles with what's used and left of each and how each changed, and the
  * time logged on its requests (a table, `COMPANY_TIME_TABLE`). Every staff
@@ -49,7 +49,7 @@ import BundleDialog from './bundle-dialog';
 
 /**
  * Page metadata: "Hours" in the company's title template for those who read
- * prepaid hours, the staff and the company's Admins (also over the 404 page
+ * reserved hours, the staff and the company's Admins (also over the 404 page
  * while logging time is off or the company has no bundle, which tells them
  * nothing new), and the 404 page's title for everyone else.
  */
@@ -75,7 +75,7 @@ async function orNotFound<T>(lookup: Promise<T>): Promise<T> {
 }
 
 /**
- * Loads and shows the company's prepaid hours and its time.
+ * Loads and shows the company's reserved hours and its time.
  *
  * @param props - Component props.
  * @param props.params - Route parameters.
@@ -144,7 +144,7 @@ async function CompanyHours({
     </>
   );
   /**
-   * The lines one of a bundle's versions shows: the time bought, its days,
+   * The lines one of a bundle's versions shows: the time reserved, its days,
    * and its reference and note.
    *
    * @param values - The bundle as the version left it.

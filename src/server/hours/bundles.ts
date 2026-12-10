@@ -1,6 +1,6 @@
 /**
- * @file A company's bundles of prepaid hours (decision 0068): adding,
- * changing and removing one, by the staff who keep prepaid hours
+ * @file A company's bundles of reserved hours (decision 0068): adding,
+ * changing and removing one, by the staff who keep reserved hours
  * (`hours:manage`: staff Admins, Managers and Finance), also for a
  * deactivated company. Every change leaves the bundle as it then is in
  * `hours_bundle_version`, with who made it, and an audit event; a removed
@@ -26,7 +26,7 @@ import { assertHoursOn, readHoursSettings } from './settings';
 
 /** What a bundle holds, as it's stored and recorded. */
 export interface BundleValues {
-  /** The time bought, in minutes. */
+  /** The time reserved, in minutes. */
   minutes: number;
   /** Its first day, `YYYY-MM-DD`. */
   startsOn: string;
@@ -42,9 +42,9 @@ export interface BundleValues {
 export interface BundleInput {
   /** The company's ID or URL name. */
   company: string;
-  /** The hours bought, as typed. */
+  /** The hours reserved, as typed. */
   hours: string;
-  /** The minutes bought besides, as typed. */
+  /** The minutes reserved besides, as typed. */
   minutes: string;
   /** Its first day, as the date field sends it. */
   startsOn: string;
@@ -75,13 +75,13 @@ export interface RemoveBundleInput {
 }
 
 /**
- * Reads a bundle's values from its form: the hours and minutes bought, its
+ * Reads a bundle's values from its form: the hours and minutes reserved, its
  * days (the last on or after the first), and the reference and note, which
  * empty are none.
  *
  * @param input - The form's fields.
  * @returns The values.
- * @throws {ServiceError} `invalid` for the time bought (`errors.hours.bundleTime`) or a last day
+ * @throws {ServiceError} `invalid` for the time reserved (`errors.hours.bundleTime`) or a last day
  *   before the first (`errors.hours.bundleEnds`).
  * @throws {ZodError} For a day that doesn't exist or is out of range, or a line that's too long or
  *   holds characters it may not.
@@ -108,7 +108,7 @@ function bundleValuesFrom(input: BundleInput): BundleValues {
 }
 
 /**
- * Checks that the actor keeps the company's prepaid hours, and not while
+ * Checks that the actor keeps the company's reserved hours, and not while
  * signed in as someone.
  *
  * @param ctx - Service context.
@@ -216,7 +216,7 @@ async function findBundle(ctx: ServiceContext, companyId: string, bundle: string
 }
 
 /**
- * Adds a bundle of prepaid hours to a company. One that starts in the past
+ * Adds a bundle of reserved hours to a company. One that starts in the past
  * takes off the counted time since its first day.
  *
  * @param ctx - Service context.
@@ -269,7 +269,7 @@ export async function addBundle(
 }
 
 /**
- * Changes a bundle of prepaid hours: the time bought, its days, its
+ * Changes a bundle of reserved hours: the time reserved, its days, its
  * reference or note. A change that changes nothing leaves nothing behind.
  *
  * @param ctx - Service context.
@@ -316,7 +316,7 @@ export async function changeBundle(
 }
 
 /**
- * Removes a bundle of prepaid hours: it stays in the staff's list, marked,
+ * Removes a bundle of reserved hours: it stays in the staff's list, marked,
  * and counts for nothing from then on.
  *
  * @param ctx - Service context.

@@ -502,13 +502,13 @@ export async function storeTime(
 }
 
 /**
- * Stores a bundle of prepaid hours of a company directly, with its first
+ * Stores a bundle of reserved hours of a company directly, with its first
  * version, for a test that reads its Hours tab (decision 0068);
  * {@link removeBundles} takes them away again.
  *
  * @param slug - The company's URL name.
  * @param bundle - The bundle.
- * @param bundle.minutes - The time bought, in minutes.
+ * @param bundle.minutes - The time reserved, in minutes.
  * @param bundle.startsOn - Its first day, `YYYY-MM-DD`.
  * @param bundle.reference - Its reference, or none.
  */
@@ -541,7 +541,7 @@ export async function storeBundle(
 }
 
 /**
- * Removes a company's bundles of prepaid hours outright, with their
+ * Removes a company's bundles of reserved hours outright, with their
  * versions, after a test that stored or added them.
  *
  * @param slug - The company's URL name.

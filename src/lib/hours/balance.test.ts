@@ -1,5 +1,5 @@
 /**
- * @file Unit tests for working out prepaid hours: the bundle that ends first
+ * @file Unit tests for working out reserved hours: the bundle that ends first
  * first, expiry, time that goes over and the next bundle making it up, time
  * before the first bundle, bundles that start later, and the low limit.
  */
@@ -18,7 +18,7 @@ import {
  * A bundle of whole hours.
  *
  * @param id - Its ID.
- * @param hours - The hours bought.
+ * @param hours - The hours reserved.
  * @param startsOn - Its first day.
  * @param endsOn - Its last day, if it ends.
  * @returns The bundle.

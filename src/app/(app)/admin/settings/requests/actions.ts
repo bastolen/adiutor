@@ -329,7 +329,7 @@ export async function setBusinessHoursAction(
 
 /**
  * Turns logging time on or off, and sets what it's rounded up to and what
- * prepaid hours are low below.
+ * reserved hours are low below.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `enabled` (`yes` when ticked), `rounding` (minutes), `lowHours` and

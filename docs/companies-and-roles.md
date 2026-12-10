@@ -31,8 +31,8 @@ and screens for company users talk about their company by name and about **reque
 | Change who is subscribed to a request     |   ✓   |    ✓    |    –    |    ✓    |
 | Log time on requests (their own)          |   ✓   |    ✓    |    –    |    ✓    |
 | Log time for a colleague                  |   ✓   |    ✓    |    –    |    –    |
-| See prepaid hours (`hours:view`)          |   ✓   |    ✓    |    ✓    |    ✓    |
-| Keep prepaid hours (`hours:manage`)       |   ✓   |    ✓    |    ✓    |    –    |
+| See reserved hours (`hours:view`)         |   ✓   |    ✓    |    ✓    |    ✓    |
+| Keep reserved hours (`hours:manage`)      |   ✓   |    ✓    |    ✓    |    –    |
 | Download the hours report's files         |   ✓   |    ✓    |    ✓    |    –    |
 | Read every company's requests             |   ✓   |    ✓    |    ✓    |    ✓    |
 | Subscribe to a request                    |   ✓   |    ✓    |    ✓    |    ✓    |
@@ -64,15 +64,15 @@ signed in as someone, only their request work can be done, and it records the st
 ([decision 0028](decisions/0028-request-work-while-signed-in-as-a-user.md)). See
 [Signing in as a user](authentication.md#signing-in-as-a-user).
 
-| Company                                        | Admin | Client | Watcher |
-| ---------------------------------------------- | :---: | :----: | :-----: |
-| Invite and manage users                        |   ✓   |   –    |    –    |
-| Raise requests, reply, close and reopen them   |   ✓   |   ✓    |    –    |
-| Subscribe colleagues to a request              |   ✓   |   –    |    –    |
-| View and follow the company's requests         |   ✓   |   ✓    |    ✓    |
-| Subscribe to a request                         |   ✓   |   ✓    |    ✓    |
-| See the time on a request (with prepaid hours) |   ✓   |   ✓    |    ✓    |
-| See its prepaid hours (`hours:view`)           |   ✓   |   –    |    –    |
+| Company                                         | Admin | Client | Watcher |
+| ----------------------------------------------- | :---: | :----: | :-----: |
+| Invite and manage users                         |   ✓   |   –    |    –    |
+| Raise requests, reply, close and reopen them    |   ✓   |   ✓    |    –    |
+| Subscribe colleagues to a request               |   ✓   |   –    |    –    |
+| View and follow the company's requests          |   ✓   |   ✓    |    ✓    |
+| Subscribe to a request                          |   ✓   |   ✓    |    ✓    |
+| See the time on a request (with reserved hours) |   ✓   |   ✓    |    ✓    |
+| See its reserved hours (`hours:view`)           |   ✓   |   –    |    –    |
 
 Nobody can give themselves a higher company role either (`isCompanyRoleRaise` in
 `src/lib/authz/guards.ts`): an Admin can step down to Client or Watcher while another Admin remains,
@@ -121,7 +121,7 @@ Admins and Managers who aren't members can still add themselves with any role, a
   (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)).
 - **Staff:** the menu also has Users, Companies and **Reports** (`reports:view`, every staff
   role: the SLA reports, see [SLAs](slas.md#reports), and while logging time is on the hours
-  report, see [Logged time and prepaid hours](hours.md#the-hours-report)), and the dashboard a tile
+  report, see [Logged time and reserved hours](hours.md#the-hours-report)), and the dashboard a tile
   for each. Admins
   (`staff:manage`) also get **Settings** in the menu and as a tile on the dashboard, which opens
   its General tab. Admins and Managers (`audit:view`) also get **Logs**, last in the menu and as a tile

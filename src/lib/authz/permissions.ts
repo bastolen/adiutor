@@ -48,11 +48,11 @@ export const PERMISSIONS = [
   /** Invite, change roles of and remove a company's members. */
   'members:manage',
   /**
-   * See the prepaid hours a company bought, what's left of them and its time (decisions 0068 and
+   * See the hours reserved for a company, what's left of them and its time (decisions 0068 and
    * 0069): the staff all of it, a company's Admins what the company sees of its own.
    */
   'hours:view',
-  /** Add, change and remove a company's bundles of prepaid hours (decision 0068). */
+  /** Add, change and remove a company's bundles of reserved hours (decision 0068). */
   'hours:manage',
   /** See a company's requests and their conversations. */
   'requests:view',
@@ -161,7 +161,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'hours:manage',
   ],
   // Finance reads requests, with what staff see on them, but doesn't work on them; it keeps the
-  // companies' prepaid hours.
+  // companies' reserved hours.
   finance: [
     'company:view',
     'members:view',
@@ -175,7 +175,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
 
 /** What members of a company may do in it while it's active. */
 const COMPANY_MEMBER: Record<CompanyRole, Permission[]> = {
-  // An Admin also reads the company's prepaid hours, once it has a bundle.
+  // An Admin also reads the company's reserved hours, once it has a bundle.
   admin: [
     'company:view',
     'members:view',

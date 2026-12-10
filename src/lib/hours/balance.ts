@@ -1,5 +1,5 @@
 /**
- * @file A company's prepaid hours worked out from its bundles and its counted
+ * @file A company's reserved hours worked out from its bundles and its counted
  * time (decision 0068), never stored: a correction, backdated time or a
  * backdated bundle needs no repair. Counted time is taken off the bundle
  * that ends first; what's left of a bundle after its last day expires; time
@@ -9,11 +9,11 @@
  * filled in, with the same rules as the server.
  */
 
-/** A bundle of prepaid hours, as the balance needs it. */
+/** A bundle of reserved hours, as the balance needs it. */
 export interface BundleTerms {
   /** Its ID, which also orders bundles that are alike. */
   id: string;
-  /** The time bought, in minutes. */
+  /** The time reserved, in minutes. */
   minutes: number;
   /** Its first day, `YYYY-MM-DD`. */
   startsOn: string;
@@ -46,7 +46,7 @@ export interface BundleUse {
   expired: number;
 }
 
-/** A company's prepaid hours on a day. */
+/** A company's reserved hours on a day. */
 export interface HoursBalance {
   /** Whether a bundle has started by the day: before that there's no balance. */
   started: boolean;
@@ -147,7 +147,7 @@ export function bundleState(bundle: BundleTerms, today: string): BundleState {
 }
 
 /**
- * Works out a company's prepaid hours on a day from its bundles (the removed
+ * Works out a company's reserved hours on a day from its bundles (the removed
  * ones left out) and its counted time per day. Each bundle that starts first
  * makes up time that went over; each day's time is taken off the bundles
  * running that day, the one that ends first first, and what none of them has

@@ -1,6 +1,6 @@
 /**
  * @file Tests for the hours report's card of months: a row per month with
- * the hours bought, logged, counted and not counted, and a dash that's read
+ * the hours reserved, logged, counted and not counted, and a dash that's read
  * as "None" for no time.
  */
 import { render, screen, within } from '@testing-library/react';
@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import HoursMonthsCard from './months-card';
 
 /** No hours. */
-const NONE = { bought: 0, logged: 0, counted: 0, notCounted: 0 };
+const NONE = { reserved: 0, logged: 0, counted: 0, notCounted: 0 };
 
 describe('HoursMonthsCard', () => {
   it('shows each month with its hours, and a dash for none', async () => {
@@ -18,7 +18,7 @@ describe('HoursMonthsCard', () => {
         report: {
           timeZone: 'Europe/Amsterdam',
           months: [
-            { month: '2026-12', bought: 600, logged: 105, counted: 75, notCounted: 30 },
+            { month: '2026-12', reserved: 600, logged: 105, counted: 75, notCounted: 30 },
             { month: '2026-11', ...NONE },
           ],
         },
@@ -33,7 +33,7 @@ describe('HoursMonthsCard', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Month', 'Bought', 'Logged', 'Counted', 'Not counted']);
+    ).toEqual(['Month', 'Reserved', 'Logged', 'Counted', 'Not counted']);
     const [, december, november] = within(table).getAllByRole('row');
     expect(
       within(december ?? document.body)
@@ -52,17 +52,17 @@ describe('HoursMonthsCard', () => {
       await HoursMonthsCard({
         report: {
           timeZone: 'Europe/Amsterdam',
-          months: [{ month: '2026-12', bought: 600, logged: 105, counted: 75, notCounted: 30 }],
+          months: [{ month: '2026-12', reserved: 600, logged: 105, counted: 75, notCounted: 30 }],
         },
       }),
     );
 
     expect(
       screen.getByRole('application', {
-        name: /^Hours bought and time logged per month.*The table below has the numbers\.$/,
+        name: /^Hours reserved and time logged per month.*The table below has the numbers\.$/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('list')).toHaveTextContent('BoughtCountedNot counted');
+    expect(screen.getByRole('list')).toHaveTextContent('ReservedCountedNot counted');
     unmount();
 
     render(

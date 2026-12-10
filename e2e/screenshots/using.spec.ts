@@ -1,6 +1,6 @@
 /**
  * @file The pictures in the guide's "Using Adiutor" section (`sites/docs`): the screens people at
- * a company see (its prepaid hours among them), as the docs seed's Avery Alpha (an Admin of Adiutor Alpha, with an authenticator
+ * a company see (its reserved hours among them), as the docs seed's Avery Alpha (an Admin of Adiutor Alpha, with an authenticator
  * app) sees them, plus the sign-in pages signed out. Each picture is a crop of the part a page
  * explains, at twice the screen's pixels, in light and dark, written to
  * `sites/docs/src/assets/screens/using/<name>-<mode>.png` (`shots.ts`).
@@ -173,7 +173,7 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
         await expect(card(current, 'Bundles')).toContainText('ORD-0042');
       },
       (current) => [
-        card(current, 'Prepaid hours'),
+        card(current, 'Reserved hours'),
         card(current, 'Bundles'),
         card(current, 'Time'),
       ],
