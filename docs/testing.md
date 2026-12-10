@@ -20,7 +20,9 @@ configurations in VS Code, which turn the time limit off (see
   so a change that comes later (the action's result, the effect that closes the dialog) may not
   have happened yet on a busy machine. Focus that an effect moves (an `Alert` with `focusOnShow`)
   arrives just after the element shows, so wait for the focus itself
-  (`await waitFor(() => expect(alert).toHaveFocus())`), not only for the element.
+  (`await waitFor(() => expect(alert).toHaveFocus())`), not only for the element. What a component
+  shows once a promise settles (a copy button's "Copied", after the clipboard answers) comes a task
+  after the click: find it (`findByRole`), never get it right after.
 - **Speed:** a check of how fast something is measures the CPU time its work takes, with
   `cpuTimeOf` (`tests/cpu-time.ts`), never the wall clock (`performance.now()`): on a busy machine
   the wall clock also counts the time the test waits for a processor, which made the same work four

@@ -34,7 +34,8 @@ describe('CopyButton', () => {
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
 
     expect(await navigator.clipboard.readText()).toBe('https://adiutor.test/join/abc');
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    // It says so once the clipboard has answered, which can be a moment after the click.
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(screen.getByText('Copied')).toHaveAttribute('aria-live', 'polite');
   });
 
@@ -109,7 +110,7 @@ describe('CopyButton', () => {
     render(<CopyButton value="1234-5678" label="Copy codes" />);
 
     await user.click(screen.getByRole('button', { name: 'Copy codes' }));
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -137,7 +138,7 @@ describe('CopyButton', () => {
     const { unmount } = render(<CopyButton value="1234-5678" label="Copy codes" />);
 
     await user.click(screen.getByRole('button', { name: 'Copy codes' }));
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
     // The timer that takes "Copied" away again after 2 seconds.
     const started = setTimer.mock.calls.findIndex(([, ms]) => ms === 2000);
     const feedback = setTimer.mock.results[started];
@@ -157,7 +158,7 @@ describe('CopyButton', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Copy codes' }));
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Leave' }));
     await user.click(screen.getByRole('button', { name: 'Return' }));
