@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import BLANK_LINE_CASES from '../../../../tests/ui/blank-lines';
 import CODE_BLOCK_CASES, { INFO_STRING_CASES } from '../../../../tests/ui/code-blocks';
+import INSIDE_LINK_CASES, { NOT_A_LINK_AROUND } from '../../../../tests/ui/inside-links';
 import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
 import LINE_BREAK_CASES from '../../../../tests/ui/line-breaks';
 import LINE_START_CASES from '../../../../tests/ui/line-starts';
@@ -523,6 +524,44 @@ describe('MarkdownText: what someone typed is shown, never run', () => {
     expect(container.querySelector('img')).not.toBeInTheDocument();
   });
 
+  it.each(INSIDE_LINK_CASES)(
+    'never puts a link inside a link: %s is part of the link around it',
+    (_what, markdown, text, href) => {
+      const container = show(markdown);
+
+      expect(container.querySelectorAll('a a')).toHaveLength(0);
+      const links = screen.getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', href);
+      expect(links[0]).toHaveTextContent(text);
+    },
+  );
+
+  it('links an image and an address in the text of a link that isn’t one to themselves', () => {
+    const container = show(NOT_A_LINK_AROUND);
+
+    expect(container.querySelectorAll('a a')).toHaveLength(0);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      'https://adiutor.dev/plan.png',
+      'https://adiutor.dev/y',
+    ]);
+  });
+
+  it('shows a footnote’s reference in a link’s text as its number, where the note’s link back lands', () => {
+    const container = show('[see[^1] now](https://adiutor.dev/x)\n\n[^1]: On Monday.', {
+      id: 'reply-7',
+    });
+
+    expect(container.querySelectorAll('a a')).toHaveLength(0);
+    const link = screen.getByRole('link', { name: /^see1 now/ });
+    expect(link).toHaveAttribute('href', 'https://adiutor.dev/x');
+    const reference = link.querySelector('sup span');
+    expect(reference).toHaveTextContent('1');
+    const back = screen.getByRole('link', { name: 'Back to reference 1' });
+    expect(back).toHaveAttribute('href', `#${reference?.id}`);
+    expect(reference?.id).toBe('reply-7-fnref-1');
+  });
+
   it('takes nothing but a class from the language a block of code names', () => {
     const container = show('```js"><img/src=x onerror=alert(1)>\ncode\n```');
 
@@ -631,6 +670,17 @@ describe('MarkdownText: mentions', () => {
 
     expect(screen.getByText('@Casey Client')).toHaveClass('border-highlight', 'font-semibold');
     expect(screen.getByText('@Sam Support')).not.toHaveClass('border-highlight');
+  });
+
+  it('shows a mention in a link’s text as part of that link, without a link of its own', () => {
+    const container = showMentions(`[ask <mention:${SAM}> now](https://adiutor.dev/x)`, {
+      [SAM]: { name: 'Sam Support', isViewer: false, href: '/admin/users/sam', key: null },
+    });
+
+    expect(container.querySelectorAll('a a')).toHaveLength(0);
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', 'https://adiutor.dev/x');
+    expect(within(link).getByText('@Sam Support')).toHaveAttribute('data-mention');
   });
 
   it('links to the person’s page for a reader who may open it', () => {

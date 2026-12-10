@@ -855,19 +855,37 @@ describe('links', () => {
     },
   );
 
-  it('keeps an address between angle brackets in a link’s text a link of its own', () => {
+  it('reads an address between angle brackets in a link’s text as part of the link, as readers get it', () => {
     const editor = editorWith('[see <https://adiutor.dev/a> now](https://adiutor.dev/docs)');
     const saved = writeMarkdown(editor);
 
-    // The editor holds one link on a character: the words around it link where the server's do.
+    // HTML has no link inside a link: readers get one link, and so does the editor.
     expect(shownLinks(editor.view.dom)).toEqual([
-      'see  → https://adiutor.dev/docs',
-      'https://adiutor.dev/a → https://adiutor.dev/a',
-      ' now → https://adiutor.dev/docs',
+      'see https://adiutor.dev/a now → https://adiutor.dev/docs',
     ]);
-    expect(saved).toBe(
-      '[see](https://adiutor.dev/docs) [https://adiutor.dev/a](https://adiutor.dev/a) [now](https://adiutor.dev/docs)',
-    );
+    expect(saved).toBe('[see https://adiutor.dev/a now](https://adiutor.dev/docs)');
+    expect(
+      shownLinks(
+        render(createElement(MarkdownText, { text: saved, id: 'text', fallback: null })).container,
+      ),
+    ).toEqual(shownLinks(editor.view.dom));
+  });
+
+  it('keeps an address between angle brackets its own link in the text of a link that doesn’t link', () => {
+    const editor = editorWith('[see <https://adiutor.dev/a> now](javascript:alert(1))');
+
+    expect(shownLinks(editor.view.dom)).toEqual(['https://adiutor.dev/a → https://adiutor.dev/a']);
+    expect(
+      shownLinks(
+        render(
+          createElement(MarkdownText, {
+            text: writeMarkdown(editor),
+            id: 'text',
+            fallback: null,
+          }),
+        ).container,
+      ),
+    ).toEqual(shownLinks(editor.view.dom));
   });
 
   it.each([

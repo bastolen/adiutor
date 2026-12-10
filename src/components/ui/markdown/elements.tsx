@@ -3,7 +3,7 @@
  * for links, images, lists, tables, quotes and code, so formatted text looks
  * like the rest of Adiutor and follows its rules for what someone else wrote.
  */
-import type { Element } from 'hast';
+import type { Element, Root } from 'hast';
 import type { Components, ExtraProps } from 'hast-util-to-jsx-runtime';
 import { Square, SquareCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -22,6 +22,7 @@ import { codeLanguageName } from './languages';
 import { headingSize, markdownStyles } from './styles';
 import {
   FOOTNOTE_LABEL_ID,
+  insideLinks,
   LOWEST_HEADING,
   type MarkdownLinkProps,
   mentionOf,
@@ -69,6 +70,11 @@ export interface MarkdownElementsOptions {
    * (an internal note), which links to them.
    */
   appUrl: string | null;
+  /**
+   * The text's tree, for what stands inside a link that's shown as one
+   * (`insideLinks`): it's part of that link, never a link of its own.
+   */
+  tree: Root;
 }
 
 /**
@@ -89,17 +95,24 @@ function alignment(align: unknown): string {
  * another site would give that site the address of everyone who reads the
  * text. It becomes a link to the image, named by its description; an image
  * of one of the staff's pages, in a text the company reads, only its
- * description (`textLinkTarget`).
+ * description (`textLinkTarget`). In a link's text it's only its
+ * description, as part of that link: HTML has no link inside a link.
  *
  * @param props - The image's attributes.
  * @param props.src - The image's address.
  * @param props.alt - Its description.
  * @param props.appUrl - Adiutor's own address (see `MarkdownElementsOptions.appUrl`).
- * @returns A link to the image, or only its description when the address can't be linked.
+ * @param props.inLink - Whether it stands in the text of a link that's shown as one.
+ * @returns A link to the image, or only its description when it can't be linked.
  */
-function MarkdownImage({ src, alt, appUrl }: ComponentProps<'img'> & { appUrl: string | null }) {
+function MarkdownImage({
+  src,
+  alt,
+  appUrl,
+  inLink,
+}: ComponentProps<'img'> & { appUrl: string | null; inLink: boolean }) {
   const t = useTranslations('common.markdown');
-  const target = typeof src === 'string' ? textLinkTarget(src, appUrl) : null;
+  const target = typeof src === 'string' && !inLink ? textLinkTarget(src, appUrl) : null;
   const label = alt ? t('imageNamed', { description: alt }) : t('image');
   return target === null ? (
     <span>{label}</span>
@@ -372,6 +385,7 @@ function MarkdownFootnotes({ children = null }: ComponentProps<'section'>) {
  * @param options.codeNote - What to say above a block's code when it's copied.
  * @param options.mentions - The people the text mentions.
  * @param options.appUrl - Adiutor's own address (see `MarkdownElementsOptions.appUrl`).
+ * @param options.tree - The text's tree, for what stands inside a link that's shown as one.
  * @returns The components to render the text's tree with.
  */
 export default function markdownElements({
@@ -381,7 +395,30 @@ export default function markdownElements({
   codeNote,
   mentions,
   appUrl,
+  tree,
 }: MarkdownElementsOptions): Components {
+  /**
+   * Where a link or an image in the text links to: a whole `http` or
+   * `https` address, but no page for the staff in a text the company reads
+   * (`textLinkTarget`).
+   *
+   * @param address - Its address, as the tree has it.
+   * @returns The address to link to, or `null` for one that isn't linked.
+   */
+  const linkTo = (address: unknown) =>
+    typeof address === 'string' ? textLinkTarget(address, appUrl) : null;
+
+  /** The links and images inside a link that's shown as one: each is part of that link. */
+  const inside = insideLinks(tree, (link) => linkTo(link.properties.href) !== null);
+
+  /**
+   * Whether a part of the text stands inside a link that's shown as one.
+   *
+   * @param node - The part's node in the text's tree.
+   * @returns Whether it's part of that link.
+   */
+  const inLink = (node: Element | undefined) => node !== undefined && inside.has(node);
+
   /**
    * Builds the component of a heading written with `depth` marks. The text's
    * highest heading gets the level the page gives, whether it was written
@@ -419,12 +456,19 @@ export default function markdownElements({
    * stays on the page. Any other opens its address in a new tab if it's a
    * whole `http` or `https` address, and is plain text if it isn't, or if
    * it's one of the staff's pages in a text the company reads
-   * (`textLinkTarget`).
+   * (`textLinkTarget`). Inside the text of a link that's shown as one,
+   * it's part of that link: a footnote's reference its number (with its ID,
+   * where the note's link back lands), a mention the name without its link,
+   * and any other its text.
    *
    * @returns The link, or its text.
    */
-  function MarkdownLink({ href, children = null, ...props }: MarkdownLinkProps) {
+  function MarkdownLink({ href, node, children = null, ...props }: MarkdownLinkProps & ExtraProps) {
+    const partOfLink = inLink(node);
     if ('data-footnote-ref' in props || 'data-footnote-backref' in props) {
+      if (partOfLink) {
+        return <span id={props.id}>{children}</span>;
+      }
       return (
         <a
           href={href}
@@ -444,9 +488,9 @@ export default function markdownElements({
     // A marker that names nobody the text mentions falls through, and is shown as its text.
     const mention = mentionOf(href, mentions);
     if (mention) {
-      return <MarkdownMention mention={mention} />;
+      return <MarkdownMention mention={partOfLink ? { ...mention, href: null } : mention} />;
     }
-    const target = typeof href === 'string' ? textLinkTarget(href, appUrl) : null;
+    const target = partOfLink ? null : linkTo(href);
     return target === null ? (
       <span>{children}</span>
     ) : (
@@ -459,8 +503,12 @@ export default function markdownElements({
    *
    * @returns The image's link, or its description.
    */
-  function TextImage({ src = undefined, alt = undefined }: ComponentProps<'img'>) {
-    return <MarkdownImage src={src} alt={alt} appUrl={appUrl} />;
+  function TextImage({
+    src = undefined,
+    alt = undefined,
+    node = undefined,
+  }: ComponentProps<'img'> & ExtraProps) {
+    return <MarkdownImage src={src} alt={alt} appUrl={appUrl} inLink={inLink(node)} />;
   }
 
   /**
