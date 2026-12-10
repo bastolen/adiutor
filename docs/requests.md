@@ -43,7 +43,7 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 | `requests:view`          | See the company's requests and their conversations                                                                                          | Everyone in an active company; every staff role    |
 | `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies | Company Admin and Client; staff who work on them   |
 | `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes                    | Staff Admin, Manager and Support                   |
-| `requests:view-internal` | See what only the staff see: the priority, internal notes and logged time                                                                   | Every staff role (Finance reads, but doesn't work) |
+| `requests:view-internal` | See what only the staff see: the priority, internal notes, and logged time beyond what the company sees                                     | Every staff role (Finance reads, but doesn't work) |
 | `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                          | Staff Admin and Manager                            |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.

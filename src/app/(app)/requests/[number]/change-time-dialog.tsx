@@ -26,8 +26,11 @@ interface ChangeTimeDialogProps {
   timeZone: string;
   /** What the time was rounded up to when it was logged, which a change keeps, in minutes. */
   rounding: number;
-  /** Whether time here can count at all: never on an internal request. */
-  mayCount: boolean;
+  /**
+   * The request's company's name, which sees time that counts and time shown to it; `null` for an
+   * internal request, whose time never counts and which only the staff see.
+   */
+  company: string | null;
   /**
    * Who the time can be given to, the viewer among them, for staff Admins and Managers; empty for
    * everyone else, whose own time it stays.
@@ -50,7 +53,7 @@ interface ChangeTimeDialogProps {
  * @param props.label - The button's accessible name.
  * @param props.timeZone - Adiutor's default time zone.
  * @param props.rounding - What the time was rounded up to, in minutes.
- * @param props.mayCount - Whether time here can count at all.
+ * @param props.company - The request's company's name; `null` for an internal request.
  * @param props.workers - Who the time can be given to; empty for someone whose own time it is.
  * @param props.values - The time as it is.
  */
@@ -61,7 +64,7 @@ export default function ChangeTimeDialog({
   label,
   timeZone,
   rounding,
-  mayCount,
+  company,
   workers,
   values,
 }: ChangeTimeDialogProps) {
@@ -73,7 +76,11 @@ export default function ChangeTimeDialog({
       triggerLabel={t('change')}
       triggerAriaLabel={label}
       title={t('changeTitle')}
-      description={t('changeDescription', { rounding })}
+      description={t('changeDescription', {
+        rounding,
+        hasCompany: company === null ? 'no' : 'yes',
+        company: company ?? '',
+      })}
       confirmLabel={t('changeConfirm')}
       tone="primary"
       allowedWhileSignedInAs
@@ -81,7 +88,7 @@ export default function ChangeTimeDialog({
       <TimeFields
         timeZone={timeZone}
         countsByDefault={values.counts}
-        mayCount={mayCount}
+        company={company}
         workers={workers}
         values={values}
       />

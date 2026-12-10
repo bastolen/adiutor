@@ -63,13 +63,15 @@ signed in as someone, only their request work can be done, and it records the st
 ([decision 0028](decisions/0028-request-work-while-signed-in-as-a-user.md)). See
 [Signing in as a user](authentication.md#signing-in-as-a-user).
 
-| Company                                      | Admin | Client | Watcher |
-| -------------------------------------------- | :---: | :----: | :-----: |
-| Invite and manage users                      |   ✓   |   –    |    –    |
-| Raise requests, reply, close and reopen them |   ✓   |   ✓    |    –    |
-| Subscribe colleagues to a request            |   ✓   |   –    |    –    |
-| View and follow the company's requests       |   ✓   |   ✓    |    ✓    |
-| Subscribe to a request                       |   ✓   |   ✓    |    ✓    |
+| Company                                        | Admin | Client | Watcher |
+| ---------------------------------------------- | :---: | :----: | :-----: |
+| Invite and manage users                        |   ✓   |   –    |    –    |
+| Raise requests, reply, close and reopen them   |   ✓   |   ✓    |    –    |
+| Subscribe colleagues to a request              |   ✓   |   –    |    –    |
+| View and follow the company's requests         |   ✓   |   ✓    |    ✓    |
+| Subscribe to a request                         |   ✓   |   ✓    |    ✓    |
+| See the time on a request (with prepaid hours) |   ✓   |   ✓    |    ✓    |
+| See its prepaid hours (`hours:view`)           |   ✓   |   –    |    –    |
 
 Nobody can give themselves a higher company role either (`isCompanyRoleRaise` in
 `src/lib/authz/guards.ts`): an Admin can step down to Client or Watcher while another Admin remains,

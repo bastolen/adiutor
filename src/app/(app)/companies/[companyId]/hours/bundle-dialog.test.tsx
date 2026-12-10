@@ -32,6 +32,13 @@ const TODAY = '2026-12-09';
 /** Five hours counted in November. */
 const USAGE = [{ day: '2026-11-15', minutes: 300 }];
 
+/** The entries the company would see: three in November, one on today. */
+const SEEN = [
+  { day: '2026-11-15', entries: 2 },
+  { day: '2026-11-20', entries: 1 },
+  { day: TODAY, entries: 1 },
+];
+
 /**
  * The fields the last call of an action was sent.
  *
@@ -59,6 +66,15 @@ const setDay = (field: HTMLElement, value: string) =>
 const preview = (dialog: HTMLElement) =>
   within(dialog).getByText(/today|Fill in/, { selector: 'p' }).textContent;
 
+/**
+ * The line that says how many more entries the company sees, if there is one.
+ *
+ * @param dialog - The dialog.
+ * @returns Its text, or `null`.
+ */
+const seen = (dialog: HTMLElement) =>
+  within(dialog).queryByText(/gets to see/, { selector: 'p' })?.textContent ?? null;
+
 describe('BundleDialog', () => {
   it('adds a bundle from today, saying what the balance becomes as it is typed', async () => {
     vi.mocked(addBundleAction).mockResolvedValue({ ok: true, message: 'Bundle added.' });
@@ -69,6 +85,7 @@ describe('BundleDialog', () => {
         companyName="Adiutor Tests"
         today={TODAY}
         usage={USAGE}
+        seenEntries={SEEN}
         others={[]}
       />,
     );
@@ -113,6 +130,7 @@ describe('BundleDialog', () => {
         companyName="Adiutor Tests"
         today={TODAY}
         usage={USAGE}
+        seenEntries={SEEN}
         others={[]}
       />,
     );
@@ -136,6 +154,7 @@ describe('BundleDialog', () => {
         companyName="Adiutor Tests"
         today={TODAY}
         usage={[]}
+        seenEntries={SEEN}
         others={[]}
       />,
     );
@@ -156,6 +175,7 @@ describe('BundleDialog', () => {
         companyName="Adiutor Tests"
         today={TODAY}
         usage={[]}
+        seenEntries={SEEN}
         others={[]}
       />,
     );
@@ -179,6 +199,7 @@ describe('BundleDialog', () => {
         companyName="Adiutor Tests"
         today={TODAY}
         usage={USAGE}
+        seenEntries={SEEN}
         others={[{ id: 'other', minutes: 120, startsOn: '2026-10-01', endsOn: null }]}
         bundle={{
           id: BUNDLE,
@@ -223,5 +244,74 @@ describe('BundleDialog', () => {
       reference: 'INV-1',
       note: '',
     });
+  });
+
+  it('says how many more entries of time a first day in the past lets the company see', async () => {
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={USAGE}
+        seenEntries={SEEN}
+        others={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add bundle' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+    // From today, the company sees the one entry of today.
+    expect(seen(dialog)).toBeNull();
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '10');
+    expect(seen(dialog)).toBe(
+      'With this, Adiutor Tests gets to see 1 more entry of time, worked from Wed, Dec 9, 2026 on.',
+    );
+    setDay(within(dialog).getByLabelText('First day'), '2026-11-16');
+    expect(seen(dialog)).toBe(
+      'With this, Adiutor Tests gets to see 2 more entries of time, worked from Mon, Nov 16, 2026 on.',
+    );
+    setDay(within(dialog).getByLabelText('First day'), '2026-12-10');
+    expect(seen(dialog)).toBeNull();
+    expect(within(dialog).getByRole('textbox', { name: 'Reference' })).toHaveAccessibleDescription(
+      'Such as an order number. Adiutor Tests’s Admins see it.'.replace('’', "'"),
+    );
+  });
+
+  it('counts only the entries a bundle moved earlier than the first day so far', async () => {
+    const user = userEvent.setup();
+    render(
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={USAGE}
+        seenEntries={SEEN}
+        others={[{ id: 'other', minutes: 120, startsOn: '2026-11-18', endsOn: null }]}
+        bundle={{
+          id: BUNDLE,
+          version: 1,
+          label: 'Change the bundle of 2 h from 9 Dec 2026',
+          values: {
+            minutes: 120,
+            startsOn: TODAY,
+            endsOn: null,
+            reference: null,
+            note: null,
+          },
+        }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Change the bundle of 2 h from 9 Dec 2026' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Change the bundle' });
+    // The other bundle already shows the company everything from 18 November.
+    expect(seen(dialog)).toBeNull();
+    setDay(within(dialog).getByLabelText('First day'), '2026-11-01');
+    expect(seen(dialog)).toBe(
+      'With this, Adiutor Tests gets to see 2 more entries of time, worked from Sun, Nov 1, 2026 on.',
+    );
   });
 });

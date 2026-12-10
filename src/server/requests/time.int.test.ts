@@ -31,6 +31,7 @@ import {
   entriesOf,
   storedRequest,
   logTestTime,
+  staffTime,
   storedTime,
   storeRequest,
   storeRequestType,
@@ -326,7 +327,7 @@ describe('the time on a request’s page', () => {
       counts: false,
     });
 
-    const { time } = await getRequest(ctx, manager, raised.id);
+    const time = staffTime(await getRequest(ctx, manager, raised.id));
     expect(time).toMatchObject({
       count: 2,
       totalMinutes: 180,
@@ -383,7 +384,7 @@ describe('the time on a request’s page', () => {
     });
   });
 
-  it('shows someone at the company none of it', async () => {
+  it('shows someone at the company none of it before the company has a bundle', async () => {
     await timeOn();
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');
@@ -432,7 +433,10 @@ describe('the time on a request’s page', () => {
     expect((await getRequest(ctx, support, raised.id)).time).toMatchObject({
       balance: { left: 45, level: 'low' },
     });
-    expect((await getRequest(ctx, client, raised.id)).time).toBeNull();
+    // Someone at the company sees its time, but never the balance on a request.
+    const seen = (await getRequest(ctx, client, raised.id)).time;
+    expect(seen).toMatchObject({ audience: 'company' });
+    expect(seen).not.toHaveProperty('balance');
     await saveSettings(db, { 'hours.enabled': false });
     expect((await getRequest(ctx, support, raised.id)).time).toBeNull();
   });

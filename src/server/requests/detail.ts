@@ -48,7 +48,14 @@ import {
   shownTexts,
 } from './detail-texts';
 import { entryView, loadThread, type RequestEntryView } from './detail-thread';
-import { loadTimeRows, type RequestTimeView, timeView } from './detail-time';
+import {
+  type CompanyTimeView,
+  companyTimeView,
+  loadCompanyTimeRows,
+  loadTimeRows,
+  type RequestTimeView,
+  timeView,
+} from './detail-time';
 import { ASSIGNED, loadSubscribers } from './participants';
 import { requestTypeNames } from './types';
 
@@ -144,10 +151,11 @@ export interface RequestDetail {
    */
   earlierChunks: number;
   /**
-   * The time logged on it (decision 0066), for the staff (`requests:view-internal`) while
-   * logging time is turned on; `null` otherwise.
+   * The time logged on it while logging time is turned on (decisions 0066 and 0069): all of it
+   * for the staff (`requests:view-internal`), and for someone at the company the time it sees,
+   * once there is some; `null` otherwise.
    */
-  time: RequestTimeView | null;
+  time: RequestTimeView | CompanyTimeView | null;
 }
 
 /**
@@ -299,8 +307,10 @@ export async function getRequest(
   };
   // The time logged on it is for the staff, while logging time is turned on, and what its
   // company has left of its prepaid hours for those of them who may know (decision 0068).
+  // Someone at the company gets the time it sees (decision 0069).
   const showsTime = reader.internal && hours.enabled;
   const showsBalance = showsTime && company !== null && permissions.has('hours:view');
+  const showsCompanyTime = !reader.internal && hours.enabled && company !== null;
   const [
     people,
     textRows,
@@ -313,6 +323,7 @@ export async function getRequest(
     timeRows,
     zone,
     balance,
+    companyTimeRows,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -325,6 +336,7 @@ export async function getRequest(
     showsTime ? loadTimeRows(ctx.db, found.id, found.type) : null,
     showsTime ? readSettings(ctx.db, ['staff.default_time_zone']) : null,
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
+    showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
   ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -345,6 +357,7 @@ export async function getRequest(
       timeWorker?.id ?? null,
     ]),
     ...(timeRows?.entries.map(({ worker }) => worker?.id ?? null) ?? []),
+    ...(companyTimeRows?.entries.map(({ worker }) => worker?.id ?? null) ?? []),
   ]);
   const page: PageContext = {
     reader,
@@ -354,6 +367,29 @@ export async function getRequest(
     texts: shownTexts(reader, company, textRows),
     pictures,
     typeNames,
+  };
+  /**
+   * The time on the request as its reader sees it: the staff's view, the
+   * company's once it sees some time, or none.
+   *
+   * @returns The view, or `null`.
+   */
+  const requestTimeOf = (): RequestTimeView | CompanyTimeView | null => {
+    if (timeRows && zone) {
+      return timeView(timeRows, {
+        reader,
+        place: company ? 'company' : 'internal',
+        deactivated: company?.deactivatedAt != null,
+        hours,
+        timeZone: zone['staff.default_time_zone'],
+        pictures,
+        balance,
+      });
+    }
+    if (companyTimeRows && companyTimeRows.totals.count > 0) {
+      return companyTimeView(companyTimeRows, { reader, pictures });
+    }
+    return null;
   };
   // Loaded newest first; turned around for a reader who reads the oldest first.
   const entries = (
@@ -423,17 +459,6 @@ export async function getRequest(
     entries,
     earlierEntries: thread.total - entries.length,
     earlierChunks: thread.earlierChunks,
-    time:
-      timeRows && zone
-        ? timeView(timeRows, {
-            reader,
-            place: company ? 'company' : 'internal',
-            deactivated: company?.deactivatedAt != null,
-            hours,
-            timeZone: zone['staff.default_time_zone'],
-            pictures,
-            balance,
-          })
-        : null,
+    time: requestTimeOf(),
   };
 }

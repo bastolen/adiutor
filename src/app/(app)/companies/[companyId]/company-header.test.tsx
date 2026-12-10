@@ -108,4 +108,27 @@ describe('CompanyHeader', () => {
       ['SLA', '/companies/adiutor-tests/sla'],
     ]);
   });
+
+  it('shows a company’s Admin the Hours tab once it is shown to them, before Members', () => {
+    const admin = {
+      company: COMPANY,
+      permissions: new Set<Permission>([
+        'requests:view',
+        'members:view',
+        'members:manage',
+        'hours:view',
+      ]),
+      role: 'admin' as const,
+    };
+    const { unmount } = render(<CompanyHeader {...admin} slaTab={false} hoursTab={false} />);
+    expect(tabs().map(([name]) => name)).toEqual(['Requests', 'Members']);
+    unmount();
+
+    render(<CompanyHeader {...admin} slaTab={false} hoursTab />);
+    expect(tabs()).toEqual([
+      ['Requests', '/companies/adiutor-tests'],
+      ['Hours', '/companies/adiutor-tests/hours'],
+      ['Members', '/companies/adiutor-tests/members'],
+    ]);
+  });
 });

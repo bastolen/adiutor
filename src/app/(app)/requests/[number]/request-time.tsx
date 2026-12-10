@@ -2,13 +2,17 @@
  * @file The Time card of a request's page, under its details (decision
  * 0066): how much time was logged on the request and how much of it counts,
  * and every entry, newest day first, with who worked it, when, what was
- * done and whether it counts. The first few show, then "Show all". Only the
- * staff get it, while logging time is turned on (`getRequest`'s `time`), and
- * those who log time get Log time, and Change and Remove on the time they
- * may correct. Time that was changed says so, and shows how it was logged
- * and changed. For the staff who read prepaid hours, it also says what the
+ * done and whether it counts. The first few show, then "Show all". It shows
+ * while logging time is turned on (`getRequest`'s `time`). The staff get
+ * all of it; those who log time get Log time, and Change and Remove on the
+ * time they may correct. Time that was changed says so, and shows how it was
+ * logged and changed; time shown to the company although it doesn't count
+ * says so too. For the staff who read prepaid hours, it also says what the
  * company has left of them (decision 0068), and Log time warns once they're
- * used up. Its text comes from `requests.time`.
+ * used up. Someone at the company gets the time it sees, once there is some
+ * (decision 0069): what it counts as (time that doesn't count as it was
+ * typed), what was done, who worked it and when, and how much of it is taken
+ * off the company's prepaid hours. Its text comes from `requests.time`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -22,6 +26,7 @@ import { hoursAndMinutes } from '@/lib/calendar';
 import { formatCalendarDay, formatDateTime } from '@/lib/format';
 import { KEEP_TIME_WORKER } from '@/lib/requests';
 import type {
+  CompanyTimeView,
   RequestDetail,
   RequestTimeView,
   TimeEntryView,
@@ -42,7 +47,7 @@ export const TIME_SHOWN = 5;
 /** What an entry or one of its versions shows: the time, what was done, who worked it and when. */
 type TimeShown = Pick<
   TimeEntryView,
-  'roundedMinutes' | 'minutes' | 'counts' | 'description' | 'worker' | 'day'
+  'roundedMinutes' | 'minutes' | 'counts' | 'shown' | 'description' | 'worker' | 'day'
 >;
 
 /**
@@ -60,11 +65,74 @@ function hoursLink(slug: string) {
 }
 
 /**
+ * Builds the Time card as someone at the company sees it: how much of the
+ * time it sees is taken off its prepaid hours, and each entry with what it
+ * counts as (time that doesn't count as it was typed, marked so), what was
+ * done, and who worked it on which day.
+ *
+ * @param detail - The request, as its reader gets it.
+ * @param time - The time the company sees.
+ * @returns The card.
+ */
+async function companyTimeCard(detail: RequestDetail, time: CompanyTimeView) {
+  const [t, tDuration, locale] = await Promise.all([
+    getTranslations('requests.time'),
+    getTranslations('common.duration'),
+    getLocale(),
+  ]);
+  const names = requestSideNames(detail);
+  const company = detail.company?.name ?? '';
+  /**
+   * A time in hours and minutes.
+   *
+   * @param minutes - The time, in minutes.
+   * @returns It as the reader reads it, e.g. "1 h 30 min".
+   */
+  const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
+  return (
+    <Card id="time" title={t('title')} description={t('companyDescription', { company })}>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-foreground">
+          {t('companyTotal', {
+            kind: time.countedMinutes === 0 ? 'none' : 'some',
+            total: duration(time.countedMinutes),
+            company,
+          })}
+        </p>
+        <ShowMoreList
+          label={t('listLabel')}
+          shown={TIME_SHOWN}
+          moreLabel={t('showAll', { count: time.count })}
+          items={time.entries.map((entry) => ({
+            key: entry.id,
+            content: (
+              <div className="flex flex-col gap-0.5 border-t border-border py-2">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
+                  {duration(entry.minutes)}
+                  {!entry.counts && <Badge>{t('notCounted')}</Badge>}
+                </p>
+                <p className="text-sm wrap-anywhere text-foreground">{entry.description}</p>
+                <p className="text-xs wrap-anywhere text-muted-foreground">
+                  {t('workedBy', {
+                    name: personName(entry.worker, names),
+                    day: formatCalendarDay(entry.day, locale),
+                  })}
+                </p>
+              </div>
+            ),
+          }))}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/**
  * The Time card.
  *
  * @param props - Component props.
  * @param props.detail - The request, as its reader gets it.
- * @param props.time - The time logged on it.
+ * @param props.time - The time logged on it, as the staff or someone at the company sees it.
  * @param props.workers - Who the reader may log time for, for staff Admins and Managers; empty
  *   for everyone else.
  */
@@ -74,9 +142,12 @@ export default async function RequestTime({
   workers,
 }: {
   detail: RequestDetail;
-  time: RequestTimeView;
+  time: RequestTimeView | CompanyTimeView;
   workers: readonly TimeWorkerChoice[];
 }) {
+  if (time.audience === 'company') {
+    return companyTimeCard(detail, time);
+  }
   const [t, tDuration, locale, timeZone] = await Promise.all([
     getTranslations('requests.time'),
     getTranslations('common.duration'),
@@ -91,6 +162,7 @@ export default async function RequestTime({
    * @returns It as the reader reads it, e.g. "1 h 30 min".
    */
   const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
+  const { company } = detail;
   /**
    * The lines of logged time: how long (and "Not counted" where time can
    * count), what was done, who worked it on which day, with what follows
@@ -105,6 +177,7 @@ export default async function RequestTime({
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
         {duration(shown.roundedMinutes)}
         {time.mayCount && !shown.counts && <Badge>{t('notCounted')}</Badge>}
+        {shown.shown && company && <Badge>{t('shown', { company: company.name })}</Badge>}
       </p>
       <p className="text-sm wrap-anywhere text-foreground">{shown.description}</p>
       <p className="flex flex-wrap items-center gap-x-1.5 text-xs wrap-anywhere text-muted-foreground">
@@ -172,7 +245,8 @@ export default async function RequestTime({
   }
   const givenTo = time.mayLogForOthers ? workers : [];
   const { balance } = time;
-  const { company } = detail;
+  // Time can count, and be shown, only on a company's request.
+  const countsFor = time.mayCount && company ? company.name : null;
   /** What the company has left of its prepaid hours, for the staff who read them. */
   const balanceLine = balance && company && (
     <p className="text-sm text-foreground">
@@ -209,7 +283,7 @@ export default async function RequestTime({
             timeZone={time.dayZone}
             rounding={time.rounding}
             countsByDefault={time.countsByDefault}
-            mayCount={time.mayCount}
+            company={countsFor}
             workers={givenTo}
             usedUpOf={usedUp && company ? company.name : null}
           />
@@ -266,7 +340,7 @@ export default async function RequestTime({
                           label={t('changeLabel', which(entry))}
                           timeZone={time.dayZone}
                           rounding={entry.rounding}
-                          mayCount={time.mayCount}
+                          company={countsFor}
                           workers={givenTo}
                           values={{
                             worker: among ? workerId : KEEP_TIME_WORKER,
@@ -277,6 +351,7 @@ export default async function RequestTime({
                             minutes: entry.minutes,
                             description: entry.description,
                             counts: entry.counts,
+                            shown: entry.shown,
                           }}
                         />
                         <RowAction

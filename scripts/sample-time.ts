@@ -2,9 +2,9 @@
  * @file Sample logged time for local development (decision 0066), so a
  * request's Time card and its history have something to show: time by Sam
  * Support and Morgan Manager on a few sample requests, rounded up to a
- * quarter of an hour, one entry that doesn't count and one on an internal
- * request, which never counts, and one that was corrected after it was
- * logged. Used by `scripts/seed-dev.ts`, after the sample requests
+ * quarter of an hour, entries that don't count (one of them shown to the
+ * company, decision 0069) and one on an internal request, which never
+ * counts, and one that was corrected after it was logged. Used by `scripts/seed-dev.ts`, after the sample requests
  * (`scripts/sample-requests.ts`) are stored. Each entry is stored as
  * `logTime` (`src/server/requests/time.ts`) would have: the time, a `time`
  * entry in the request's history and its first version; the corrected one
@@ -56,6 +56,8 @@ interface SampleTime {
   description: string;
   /** Whether it counts; on an internal request it never does. */
   counts: boolean;
+  /** Whether it's shown to the company although it doesn't count; it isn't unless said. */
+  shown?: boolean;
 }
 
 /** The sample time, each request's in the order it was logged. */
@@ -105,6 +107,7 @@ const SAMPLE_TIME: readonly SampleTime[] = [
     minutes: 30,
     description: 'Showed Avery around the new intranet.',
     counts: false,
+    shown: true,
   },
   {
     request: 'The newsletter sign-up form is broken',
@@ -166,6 +169,7 @@ export default async function storeSampleTime(
       rounding: SAMPLE_TIME_ROUNDING,
       roundedMinutes: roundUpMinutes(sample.minutes, SAMPLE_TIME_ROUNDING),
       counts: request.companyId !== null && sample.counts,
+      shown: request.companyId !== null && !sample.counts && sample.shown === true,
       description: sample.description,
     };
     const first = sample.correctedFrom;

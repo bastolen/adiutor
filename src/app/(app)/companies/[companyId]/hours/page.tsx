@@ -1,12 +1,13 @@
 /**
  * @file A company's Hours tab, served at `/companies/[companyId]/hours`
- * (decision 0068): what's left of the hours it bought in advance (its
- * balance, worked out from its bundles and the counted time), its bundles
- * with what's used and left of each and how each changed, and all the time
- * logged on its requests (a table, `COMPANY_TIME_TABLE`). Every staff role
- * reads it while logging time is on (`hours:view`); staff Admins, Managers
- * and Finance add, change and remove bundles (`hours:manage`). Everyone else
- * gets the 404 page.
+ * (decisions 0068 and 0069): what's left of the hours it bought in advance
+ * (its balance, worked out from its bundles and the counted time), its
+ * bundles with what's used and left of each and how each changed, and the
+ * time logged on its requests (a table, `COMPANY_TIME_TABLE`). Every staff
+ * role reads it while logging time is on (`hours:view`); staff Admins,
+ * Managers and Finance add, change and remove bundles (`hours:manage`). The
+ * company's Admins read it once it has a bundle: its bundles without notes
+ * or changes, and only the time it sees. Everyone else gets the 404 page.
  */
 import { CalendarClock, Clock } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -47,9 +48,10 @@ import { removeBundleAction } from './actions';
 import BundleDialog from './bundle-dialog';
 
 /**
- * Page metadata: "Hours" in the company's title template for the staff who
- * read prepaid hours (also over the 404 page while logging time is off,
- * which tells them nothing new), and the 404 page's title for everyone else.
+ * Page metadata: "Hours" in the company's title template for those who read
+ * prepaid hours, the staff and the company's Admins (also over the 404 page
+ * while logging time is off or the company has no bundle, which tells them
+ * nothing new), and the 404 page's title for everyone else.
  */
 // i18n-check t('companies.hours.title')
 // i18n-check t('common.duration.text')
@@ -98,6 +100,8 @@ async function CompanyHours({
     getLocale(),
     getTimeZone(),
   ]);
+  // The staff read all of it; the company's Admins what the company sees.
+  const staff = hours.audience === 'staff';
   const url = createPageUrl(`/companies/${encodeURIComponent(company.slug)}/hours`, {}, tTables);
   const table = url.table(COMPANY_TIME_TABLE, { ...requested, page: time.page });
   /**
@@ -193,6 +197,7 @@ async function CompanyHours({
     .filter(({ removedAt }) => removedAt === null)
     .map(({ id, minutes, startsOn, endsOn }) => ({ id, minutes, startsOn, endsOn }));
   const usage = hours.usage ?? [];
+  const seenEntries = hours.seenEntries ?? [];
   const { balance, level } = hours;
 
   return (
@@ -209,6 +214,7 @@ async function CompanyHours({
               today={hours.today}
               usage={usage}
               others={terms}
+              seenEntries={seenEntries}
             />
           )
         }
@@ -245,7 +251,11 @@ async function CompanyHours({
         </div>
       </Card>
 
-      <Card id="hours-bundles" title={t('bundlesTitle')} description={t('bundlesDescription')}>
+      <Card
+        id="hours-bundles"
+        title={t('bundlesTitle')}
+        description={t('bundlesDescription', { audience: hours.audience })}
+      >
         {hours.bundles.length === 0 ? (
           <EmptyState
             icon={CalendarClock}
@@ -305,7 +315,7 @@ async function CompanyHours({
                       />
                     </p>
                   )}
-                  {hours.mayManage && !removed && (
+                  {hours.mayManage && !removed && bundle.version !== null && (
                     <div className="flex flex-wrap gap-2 pt-1.5">
                       <BundleDialog
                         company={company.id}
@@ -313,6 +323,7 @@ async function CompanyHours({
                         today={hours.today}
                         usage={usage}
                         others={terms.filter(({ id }) => id !== bundle.id)}
+                        seenEntries={seenEntries}
                         bundle={{
                           id: bundle.id,
                           version: bundle.version,
@@ -354,7 +365,10 @@ async function CompanyHours({
       <Card
         id="company-time"
         title={t('timeTitle')}
-        description={t('timeDescription', { company: company.name })}
+        description={t('timeDescription', {
+          audience: hours.audience,
+          company: company.name,
+        })}
         actions={time.total > 0 && <SortMenu label={t('timeRows')} options={table.sortOptions()} />}
         flush={time.total > 0}
         footer={paginationFooter(table, time, t('timeRows'))}
@@ -363,7 +377,10 @@ async function CompanyHours({
           <EmptyState
             icon={Clock}
             title={t('timeEmptyTitle')}
-            description={t('timeEmptyDescription', { company: company.name })}
+            description={t('timeEmptyDescription', {
+              audience: hours.audience,
+              company: company.name,
+            })}
           />
         ) : (
           <Table caption={table.caption(t('timeCaption', { company: company.name }), time)}>
@@ -397,11 +414,14 @@ async function CompanyHours({
                   <Td className="wrap-anywhere">{row.worker || t('someone')}</Td>
                   <Td className="text-right">
                     <span className="flex flex-col items-end gap-0.5">
-                      <span className="whitespace-nowrap">{duration(row.roundedMinutes)}</span>
+                      <span className="whitespace-nowrap">{duration(row.minutes)}</span>
                       {!row.counts && <Badge>{t('notCounted')}</Badge>}
-                      {row.minutes !== row.roundedMinutes && (
+                      {staff && row.shown && (
+                        <Badge>{t('shownBadge', { company: company.name })}</Badge>
+                      )}
+                      {row.typedMinutes !== null && row.typedMinutes !== row.minutes && (
                         <span className="text-xs whitespace-nowrap text-muted-foreground">
-                          {t('typed', { time: duration(row.minutes) })}
+                          {t('typed', { time: duration(row.typedMinutes) })}
                         </span>
                       )}
                     </span>

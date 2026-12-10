@@ -463,8 +463,8 @@ export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 
 }
 
 /**
- * Stores logged time directly, to the minute and counting, for a test that
- * reads it somewhere else than where it's logged (decision 0066).
+ * Stores logged time directly, to the minute, for a test that reads it
+ * somewhere else than where it's logged (decision 0066).
  *
  * @param number - The request's number.
  * @param email - Who worked it.
@@ -472,11 +472,19 @@ export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 
  * @param time.minutes - How long, in minutes.
  * @param time.day - The day it was worked, `YYYY-MM-DD`.
  * @param time.description - What was done.
+ * @param time.counts - Whether it counts; it does unless said.
+ * @param time.shown - Whether it's shown to the company although it doesn't count (decision 0069).
  */
 export async function storeTime(
   number: number,
   email: string,
-  { minutes, day, description }: { minutes: number; day: string; description: string },
+  {
+    minutes,
+    day,
+    description,
+    counts = true,
+    shown = false,
+  }: { minutes: number; day: string; description: string; counts?: boolean; shown?: boolean },
 ): Promise<void> {
   await withTestDatabase(async (db) => {
     await db.insert(schema.requestTime).values({
@@ -486,7 +494,8 @@ export async function storeTime(
       minutes,
       rounding: 1,
       roundedMinutes: minutes,
-      counts: true,
+      counts,
+      shown,
       description,
     });
   });

@@ -3,24 +3,31 @@
  * changes one, on its Hours tab (decision 0068): the hours bought, the first
  * and last day, a reference and a note, and, as they're typed, what the
  * company's balance becomes today, worked out in the browser from the
- * counted time per day the page passes (`hoursBalance`). Its text comes from
- * `companies.hours`, which the page passes through `ClientMessages`.
+ * counted time per day the page passes (`hoursBalance`), and how many more
+ * entries of time the company sees when the bundle moves the first day of
+ * its prepaid hours earlier (decision 0069, `entriesNewlySeen`). Its text
+ * comes from `companies.hours`, which the page passes through
+ * `ClientMessages`.
  */
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import ActionDialog from '@/components/ui/action-dialog';
 import DurationFields from '@/components/ui/duration-fields';
 import TextField from '@/components/ui/text-field';
 import { hoursAndMinutes, minutesFromFields } from '@/lib/calendar';
+import { formatCalendarDay } from '@/lib/format';
 import {
   BUNDLE_LATEST_DAY,
   BUNDLE_MAX_HOURS,
   BUNDLE_MAX_MINUTES,
   type BundleTerms,
+  type DayEntries,
   type DayUsage,
+  entriesNewlySeen,
+  firstHoursDay,
   hoursBalance,
   isBundleDay,
   TIME_EARLIEST_DAY,
@@ -67,6 +74,8 @@ interface BundleDialogProps {
   usage: readonly DayUsage[];
   /** The company's other bundles that aren't removed. */
   others: readonly BundleTerms[];
+  /** The entries per day the company would see once its prepaid hours cover them. */
+  seenEntries: readonly DayEntries[];
   /** The bundle to change; left out to add one. */
   bundle?: ChangedBundle | null;
 }
@@ -81,8 +90,24 @@ type Preview =
   | { kind: 'none' }
   | { kind: 'left' | 'over'; minutes: number };
 
-/** What the balance is worked out from: today, the counted time per day and the other bundles. */
-type PreviewContext = Pick<BundleDialogProps, 'today' | 'usage' | 'others'>;
+/**
+ * What the preview is worked out from: today, the counted time per day, the
+ * other bundles, the entries per day the company would see, and the first
+ * day of the bundle being changed as it's saved (`null` for a new one).
+ */
+type PreviewContext = Pick<BundleDialogProps, 'today' | 'usage' | 'others' | 'seenEntries'> & {
+  savedStartsOn: string | null;
+};
+
+/** What the dialog says below the fields: what the balance becomes, and what the company sees. */
+interface Outlook {
+  /** What the balance becomes. */
+  preview: Preview;
+  /** How many more entries of time the company sees with the bundle as it's typed. */
+  seen: number;
+  /** The first day as it's typed, from which they were logged. */
+  from: string;
+}
 
 /**
  * Works out what the balance becomes with a bundle.
@@ -131,13 +156,53 @@ function previewOf(
 }
 
 /**
- * Works out what the balance becomes with the bundle as the form holds it.
+ * Works out how many more entries of time the company sees when a bundle
+ * starts on a day: those from that day up to the first day of its prepaid
+ * hours until now, which counts the bundle being changed as it's saved.
+ *
+ * @param startsOn - The bundle's first day, as typed.
+ * @param context - What it's worked out from.
+ * @param context.others - The other bundles.
+ * @param context.seenEntries - The entries per day the company would see.
+ * @param context.savedStartsOn - The first day of the bundle being changed, as it's saved.
+ * @returns How many; none for a day that isn't one.
+ */
+function newlySeenOf(
+  startsOn: string,
+  { others, seenEntries, savedStartsOn }: PreviewContext,
+): number {
+  if (!isBundleDay(startsOn)) {
+    return 0;
+  }
+  const otherDays = others.map(({ startsOn: day }) => day);
+  const before = firstHoursDay(savedStartsOn === null ? otherDays : [...otherDays, savedStartsOn]);
+  const from = firstHoursDay([...otherDays, startsOn]);
+  return from === null ? 0 : entriesNewlySeen(seenEntries, from, before);
+}
+
+/**
+ * Works out what the dialog says with a bundle.
+ *
+ * @param terms - The bundle, as {@link previewOf} takes it.
+ * @param context - What it's worked out from.
+ * @returns What the dialog says.
+ */
+function outlookOf(terms: Parameters<typeof previewOf>[0], context: PreviewContext): Outlook {
+  return {
+    preview: previewOf(terms, context),
+    seen: newlySeenOf(terms.startsOn, context),
+    from: terms.startsOn,
+  };
+}
+
+/**
+ * Works out what the dialog says with the bundle as the form holds it.
  *
  * @param form - The element that holds the dialog's fields.
- * @param context - What the balance is worked out from.
- * @returns What the preview says.
+ * @param context - What it's worked out from.
+ * @returns What the dialog says.
  */
-function previewOfForm(form: HTMLElement, context: PreviewContext): Preview {
+function outlookOfForm(form: HTMLElement, context: PreviewContext): Outlook {
   /**
    * Reads one of the form's fields.
    *
@@ -146,7 +211,7 @@ function previewOfForm(form: HTMLElement, context: PreviewContext): Preview {
    */
   const value = (name: string) =>
     form.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value.trim() ?? '';
-  return previewOf(
+  return outlookOf(
     {
       minutes: minutesFromFields(value('hours'), value('minutes'), BUNDLE_MAX_HOURS),
       startsOn: value('startsOn'),
@@ -157,15 +222,17 @@ function previewOfForm(form: HTMLElement, context: PreviewContext): Preview {
 }
 
 /**
- * The dialog's fields and, below them, what the balance becomes, which
- * follows the fields as they're typed. It mounts only while the dialog is
- * open, so each opening starts from the bundle as it is.
+ * The dialog's fields and, below them, what the balance becomes and how many
+ * more entries the company sees, which follow the fields as they're typed.
+ * It mounts only while the dialog is open, so each opening starts from the
+ * bundle as it is.
  *
  * @param props - Component props.
  * @param props.companyName - The company's name.
  * @param props.today - Today in Adiutor's default time zone.
  * @param props.usage - The company's counted time per day.
  * @param props.others - The company's other bundles that aren't removed.
+ * @param props.seenEntries - The entries per day the company would see.
  * @param props.values - What the bundle holds, when it's being changed.
  */
 function BundleFields({
@@ -173,22 +240,34 @@ function BundleFields({
   today,
   usage,
   others,
+  seenEntries,
   values,
-}: PreviewContext & { companyName: string; values: BundleFieldValues | null }) {
+}: Omit<PreviewContext, 'savedStartsOn'> & {
+  companyName: string;
+  values: BundleFieldValues | null;
+}) {
   const t = useTranslations('companies.hours');
   const tDuration = useTranslations('common.duration');
-  const [preview, setPreview] = useState<Preview>(() =>
+  const locale = useLocale();
+  const context: PreviewContext = {
+    today,
+    usage,
+    others,
+    seenEntries,
+    savedStartsOn: values?.startsOn ?? null,
+  };
+  const [{ preview, seen, from }, setOutlook] = useState<Outlook>(() =>
     values
-      ? previewOf(
+      ? outlookOf(
           { minutes: values.minutes, startsOn: values.startsOn, endsOn: values.endsOn ?? '' },
-          { today, usage, others },
+          context,
         )
-      : { kind: 'unsure' },
+      : { preview: { kind: 'unsure' }, seen: 0, from: '' },
   );
   const time = 'minutes' in preview ? tDuration('text', hoursAndMinutes(preview.minutes)) : '';
   return (
     <div
-      onChange={(event) => setPreview(previewOfForm(event.currentTarget, { today, usage, others }))}
+      onChange={(event) => setOutlook(outlookOfForm(event.currentTarget, context))}
       className="flex flex-col gap-4"
     >
       <DurationFields
@@ -221,7 +300,7 @@ function BundleFields({
         name="reference"
         maxLength={BUNDLE_REFERENCE_MAX_LENGTH}
         defaultValue={values?.reference ?? ''}
-        description={t('referenceHint')}
+        description={t('referenceHint', { company: companyName })}
         autoComplete="off"
       />
       <TextField
@@ -232,9 +311,21 @@ function BundleFields({
         description={t('noteHint')}
         autoComplete="off"
       />
-      <p aria-live="polite" className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground">
-        {t('preview', { kind: preview.kind, company: companyName, time })}
-      </p>
+      <div
+        aria-live="polite"
+        className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
+      >
+        <p>{t('preview', { kind: preview.kind, company: companyName, time })}</p>
+        {seen > 0 && (
+          <p>
+            {t('previewSeen', {
+              count: seen,
+              company: companyName,
+              day: formatCalendarDay(from, locale),
+            })}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -244,7 +335,8 @@ function BundleFields({
  * card) or change one: the hours and minutes bought, the first day (today
  * to begin with), the last day (none: the hours don't expire), the
  * reference and the note, and below them what the company's balance becomes
- * today, which follows the fields as they're typed. A success is a toast; a
+ * today and how many more entries of time it sees, which follow the fields
+ * as they're typed. A success is a toast; a
  * refusal stays in the dialog with what was typed, and a bundle changed or
  * removed meanwhile refreshes the page.
  *
@@ -254,6 +346,7 @@ function BundleFields({
  * @param props.today - Today in Adiutor's default time zone.
  * @param props.usage - The company's counted time per day.
  * @param props.others - The company's other bundles that aren't removed.
+ * @param props.seenEntries - The entries per day the company would see.
  * @param props.bundle - The bundle to change; left out to add one.
  */
 export default function BundleDialog({
@@ -262,6 +355,7 @@ export default function BundleDialog({
   today,
   usage,
   others,
+  seenEntries,
   bundle = null,
 }: BundleDialogProps) {
   const t = useTranslations('companies.hours');
@@ -284,6 +378,7 @@ export default function BundleDialog({
         today={today}
         usage={usage}
         others={others}
+        seenEntries={seenEntries}
         values={bundle?.values ?? null}
       />
     </ActionDialog>

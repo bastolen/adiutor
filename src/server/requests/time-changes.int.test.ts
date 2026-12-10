@@ -30,6 +30,7 @@ import {
   deactivatedMeanwhile,
   entriesOf,
   logTestTime,
+  staffTime,
   storedRequest,
   storedTime,
   storeRequest,
@@ -64,6 +65,7 @@ function change(
     minutes: '40',
     description: 'Replaced the toner.',
     counts: true,
+    shown: false,
     ...input,
   });
 }
@@ -479,7 +481,8 @@ describe('changed time on a request’s page', () => {
     const never = await logTestTime(manager, raised.id, { day: '2026-11-01' });
     await change(manager, raised.id, id, { minutes: '20' });
 
-    const [changed, unchanged] = (await getRequest(ctx, finance, raised.id)).time?.entries ?? [];
+    const [changed, unchanged] =
+      staffTime(await getRequest(ctx, finance, raised.id))?.entries ?? [];
     expect(changed).toMatchObject({ id, version: 2, mayChange: false });
     expect(changed?.versions).toEqual([
       expect.objectContaining({
@@ -518,7 +521,7 @@ describe('changed time on a request’s page', () => {
      * @returns What they may change.
      */
     const mayChange = async (reader: Actor) =>
-      (await getRequest(ctx, reader, raised.id)).time?.entries.map((entry) => entry.mayChange);
+      staffTime(await getRequest(ctx, reader, raised.id))?.entries.map((entry) => entry.mayChange);
     expect(await mayChange(support)).toEqual([true, false]);
     expect(await mayChange(manager)).toEqual([true, true]);
     // Nobody changes the time of a deactivated company's request.

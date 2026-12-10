@@ -1,8 +1,10 @@
 /**
- * @file Logged time and prepaid hours (decisions 0066 and 0068). This is the
- * module's public API; the files next to it are its internals: its settings
- * (`settings.ts`), a company's bundles of prepaid hours (`bundles.ts`) and
- * what the staff read of them (`company-hours.ts`). Logging time on a
+ * @file Logged time and prepaid hours (decisions 0066, 0068 and 0069). This
+ * is the module's public API; the files next to it are its internals: its
+ * settings (`settings.ts`), a company's bundles of prepaid hours
+ * (`bundles.ts`), what the staff and the company's Admins read of them
+ * (`company-hours.ts`), and which time a company's people see
+ * (`company-time.ts`). Logging time on a
  * request is request work, so it lives with the requests
  * (`src/server/requests/time.ts`), which import this module; this module
  * never imports the requests.
@@ -27,6 +29,7 @@ export {
   readCompanyBalance,
   showsCompanyHours,
 } from './company-hours';
+export { seenByCompany } from './company-time';
 export {
   assertHoursOn,
   getHoursSettings,

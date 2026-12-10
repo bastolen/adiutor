@@ -1,10 +1,12 @@
 /**
- * @file Integration tests for what the staff read of a company's prepaid
- * hours (decision 0068): the balance from the bundles that aren't removed
- * and the counted time, each bundle's use and versions, the counted time per
- * day only for those who change bundles, the company's time list, what the
- * Time card says is left, and who gets the Hours tab. Which roles may read
- * them is in the authorization matrix.
+ * @file Integration tests for what the staff and the company's Admins read
+ * of a company's prepaid hours (decisions 0068 and 0069): the balance from
+ * the bundles that aren't removed and the counted time, each bundle's use
+ * and versions, the counted time and the entries per day only for those who
+ * change bundles, the company's time list, what the Time card says is left,
+ * and who gets the Hours tab. The company's Admins get the bundles without
+ * removed ones, notes or changes, and only the time the company sees. Which
+ * roles may read them is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -117,14 +119,58 @@ describe('a company’s prepaid hours', () => {
     ]);
   });
 
-  it('give the counted time per day only to those who change bundles', async () => {
+  it('give the counted time and the entries per day only to those who change bundles', async () => {
     const { company } = await setUp();
     const support = await staffActor(db, 'support');
+    const finance = await staffActor(db, 'finance');
 
     expect(await getCompanyHours(ctx, support, { company: company.id })).toMatchObject({
+      audience: 'staff',
       mayManage: false,
       usage: null,
+      seenEntries: null,
     });
+    // What the company would see: what counts or is shown, removed time left out.
+    expect((await getCompanyHours(ctx, finance, { company: company.id })).seenEntries).toEqual([
+      { day: '2025-12-31', entries: 1 },
+      { day: '2026-01-15', entries: 1 },
+      { day: '2026-02-10', entries: 1 },
+    ]);
+  });
+
+  it('give the company’s Admins the bundles that count, without notes or changes', async () => {
+    const { company, first, second } = await setUp();
+    const admin = await memberActor(db, company.id, 'admin');
+    const manager = await staffActor(db, 'manager');
+    await changeBundle(ctx, manager, {
+      company: company.id,
+      bundle: second,
+      version: 1,
+      hours: '20',
+      minutes: '',
+      startsOn: '2026-02-01',
+      endsOn: '',
+      reference: 'INV-2',
+      note: 'For the staff only.',
+    });
+
+    const hours = await getCompanyHours(ctx, admin, { company: company.id });
+
+    expect(hours).toMatchObject({
+      audience: 'company',
+      balance: { left: 1080 },
+      mayManage: false,
+      usage: null,
+      seenEntries: null,
+    });
+    expect(
+      hours.bundles.map(({ id, reference, note, version }) => ({ id, reference, note, version })),
+    ).toEqual([
+      // How often a bundle changed is for the staff, like its changes.
+      { id: second, reference: 'INV-2', note: null, version: null },
+      { id: first, reference: 'INV-1', note: null, version: null },
+    ]);
+    hours.bundles.forEach((bundle) => expect(bundle).not.toHaveProperty('versions'));
   });
 
   it('list how a bundle changed, newest first, once it has', async () => {
@@ -193,9 +239,7 @@ describe('the time on a company’s Hours tab', () => {
 
     expect(prefix).toEqual(expect.any(String));
     expect(time.total).toBe(4);
-    expect(
-      time.items.map(({ day, counts, roundedMinutes }) => [day, counts, roundedMinutes]),
-    ).toEqual([
+    expect(time.items.map(({ day, counts, minutes }) => [day, counts, minutes])).toEqual([
       ['2026-02-11', false, 60],
       ['2026-02-10', true, 480],
       ['2026-01-15', true, 240],
@@ -207,10 +251,62 @@ describe('the time on a company’s Hours tab', () => {
       requestNumber: ownRequest.number,
       requestTitle: 'The printer is broken',
       worker: 'support.hours',
-      minutes: 470,
-      roundedMinutes: 480,
+      minutes: 480,
+      typedMinutes: 470,
       counts: true,
+      shown: false,
       description: 'Replaced the toner.',
+    });
+  });
+
+  it('gives the company’s Admins only the time it sees, from its first bundle on', async () => {
+    const { company, ownRequest, support } = await setUp();
+    const admin = await memberActor(db, company.id, 'admin');
+    await storeTime(db, ownRequest.id, support.id, {
+      workedOn: '2026-02-13',
+      minutes: 7,
+      rounding: 15,
+      roundedMinutes: 15,
+      counts: false,
+      shown: true,
+    });
+
+    const { time } = await listCompanyTime(ctx, admin, { company: company.id });
+
+    expect(
+      time.items.map(({ day, minutes, typedMinutes, counts, shown }) => ({
+        day,
+        minutes,
+        typedMinutes,
+        counts,
+        shown,
+      })),
+    ).toEqual([
+      // Shown although it doesn't count: as typed, with "shown" kept for the staff.
+      { day: '2026-02-13', minutes: 7, typedMinutes: null, counts: false, shown: false },
+      { day: '2026-02-10', minutes: 480, typedMinutes: null, counts: true, shown: false },
+      { day: '2026-01-15', minutes: 240, typedMinutes: null, counts: true, shown: false },
+    ]);
+    expect(time.total).toBe(3);
+  });
+
+  it('is for nobody else at the company, and for its Admins only once it has a bundle', async () => {
+    const company = await createCompany(db);
+    const admin = await memberActor(db, company.id, 'admin');
+    const client = await memberActor(db, company.id, 'client');
+
+    await expect(getCompanyHours(ctx, admin, { company: company.id })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(listCompanyTime(ctx, admin, { company: company.id })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await storeBundle(db, company.id, { minutes: 60, startsOn: '2026-12-01' });
+    expect(await getCompanyHours(ctx, admin, { company: company.id })).toMatchObject({
+      audience: 'company',
+    });
+    await expect(getCompanyHours(ctx, client, { company: company.id })).rejects.toMatchObject({
+      code: 'forbidden',
     });
   });
 
@@ -266,10 +362,11 @@ describe('what the Time card says is left', () => {
 });
 
 describe('the Hours tab', () => {
-  it('shows to the staff while logging time is on, never to the company', async () => {
+  it('shows to the staff while logging time is on, and to the company’s Admins once it has a bundle', async () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');
     const admin = await memberActor(db, company.id, 'admin');
+    const client = await memberActor(db, company.id, 'client');
     /**
      * Whether the tab shows to someone.
      *
@@ -280,6 +377,13 @@ describe('the Hours tab', () => {
       showsCompanyHours(ctx, await getCompanyAccess(db, actor, company.id));
 
     expect(await shows(support)).toBe(true);
+    expect(await shows(admin)).toBe(false);
+
+    const bundle = await storeBundle(db, company.id, { minutes: 60, startsOn: '2027-01-01' });
+    expect(await shows(admin)).toBe(true);
+    expect(await shows(client)).toBe(false);
+
+    await db.update(hoursBundle).set({ removedAt: new Date() }).where(eq(hoursBundle.id, bundle));
     expect(await shows(admin)).toBe(false);
 
     await saveSettings(db, { 'hours.enabled': false });

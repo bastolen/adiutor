@@ -76,7 +76,7 @@ async function CompanyHeaderLoader({ params }: { params: Promise<{ companyId: st
   const { company, permissions, actor } = await requireCompanyAccess(companyId);
   const [slaTab, hoursTab] = await Promise.all([
     showsCompanySla(appContext, { company, permissions }),
-    showsCompanyHours(appContext, { permissions }),
+    showsCompanyHours(appContext, { company, permissions }),
   ]);
   return (
     <CompanyHeader

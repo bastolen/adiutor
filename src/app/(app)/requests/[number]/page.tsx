@@ -229,7 +229,7 @@ async function RequestContent({
       }
     });
     assigneeChoices.push(...staff.map(({ id, name }) => ({ id, name, isViewer: id === actor.id })));
-    if (detail.time?.mayLogForOthers) {
+    if (detail.time?.audience === 'staff' && detail.time.mayLogForOthers) {
       timeWorkers.push(...staff.map(({ id, name }) => ({ id, name, isViewer: id === actor.id })));
     }
     detail.assignees.forEach(({ userId, name, isViewer }) => {

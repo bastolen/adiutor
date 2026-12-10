@@ -10,9 +10,13 @@
  * company of its own (decision 0068), from a dialog that says what the
  * balance becomes, sees the balance on a request's Time card, changes the
  * bundle and sees how it changed, and removes it with the keyboard; Support
- * reads the Hours tab without changing anything. The cards and the dialogs
- * are scanned in light and dark mode. Logging time is turned off again after
- * the tests, as on a fresh install, so later specs don't show the Time card.
+ * reads the Hours tab without changing anything. Once a company has
+ * prepaid hours (decision 0069), Support shows it time that doesn't count;
+ * its Admin reads its Hours tab and, on a request, the time that counts or
+ * is shown to it, and a Watcher reads the time on the request without an
+ * Hours tab. The cards and the dialogs are scanned in light and dark mode.
+ * Logging time is turned off again after the tests, as on a fresh install,
+ * so later specs don't show the Time card.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -22,12 +26,20 @@ import expectAccessible from './support/axe';
 import {
   createCompany,
   setLoggingTime,
+  storeBundle,
   storeOwnRequest,
   storeRequest,
   storeTime,
 } from './support/db';
 import { FINANCE_STAFF, PLATFORM_ADMIN, REQUESTS_CLIENT, SUPPORT_STAFF } from './support/fixtures';
-import { signIn, signOut, toasts } from './support/helpers';
+import {
+  createFreshAccount,
+  freshAddress,
+  setUpAuthenticator,
+  signIn,
+  signOut,
+  toasts,
+} from './support/helpers';
 import { expect, test } from './support/test';
 
 // Dialogs open without their animation, so axe never measures one halfway in.
@@ -88,7 +100,7 @@ test('a staff Admin turns logging time on and chooses how it’s rounded', async
   await expect(add).toHaveCount(0);
 });
 
-test('Support logs time on a request, rounded up, which the company doesn’t see', async ({
+test('Support logs time on a request, rounded up, which a company without prepaid hours doesn’t see', async ({
   page,
 }) => {
   await setLoggingTime(true, 15);
@@ -310,4 +322,127 @@ test('Finance keeps a company’s prepaid hours, and Support reads them', async 
   await expect(bundles).toContainText('Removed');
   await expect(page.getByRole('button', { name: 'Add bundle' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Change the bundle/ })).toHaveCount(0);
+});
+
+test('a company with prepaid hours sees the time shown to it, its Admin also its Hours tab', async ({
+  page,
+  browser,
+}) => {
+  // Two new accounts, an authenticator and five scans: room beyond the 30-second default on CI.
+  test.setTimeout(90_000);
+  await setLoggingTime(true, 15);
+  const slug = `adiutor-tests-prepaid-${randomUUID().slice(0, 8)}`;
+  const companyId = await createCompany({ name: 'Adiutor Tests Prepaid', slug });
+  const adminEmail = freshAddress('prepaid-admin');
+  await createFreshAccount(page, {
+    companyId,
+    email: adminEmail,
+    name: 'Prepaid Admin Tester',
+    password: 'prepaid-admin-password',
+    role: 'admin',
+    landsOn: '/account/security?setup=required',
+  });
+  // The Admin stays signed in: signing in again would take their authenticator's code.
+  await setUpAuthenticator(page, 'prepaid-admin-password');
+  const number = await storeRequest({
+    companySlug: slug,
+    raisedBy: adminEmail,
+    title: 'E2E The badge reader beeps',
+  });
+  await storeBundle(slug, { minutes: 600, startsOn: '2026-05-01', reference: 'INV-E2E-2' });
+  // Before the bundle, and time that doesn't count: the company sees neither.
+  await storeTime(number, SUPPORT_STAFF.email, {
+    minutes: 45,
+    day: '2026-04-01',
+    description: 'Looked at the old badge reader.',
+  });
+  await storeTime(number, SUPPORT_STAFF.email, {
+    minutes: 120,
+    day: '2026-06-01',
+    description: 'Replaced the badge reader.',
+  });
+  await storeTime(number, SUPPORT_STAFF.email, {
+    minutes: 30,
+    day: '2026-06-02',
+    description: 'Tidied the cabling.',
+    counts: false,
+  });
+
+  // Support logs time that doesn't count and shows it to the company, in a window of their own
+  // (axe needs a page of a context, and the dialog's scan the reduced motion this spec uses).
+  const staffContext = await browser.newContext({ reducedMotion: 'reduce' });
+  const staff = await staffContext.newPage();
+  try {
+    await signIn(staff, SUPPORT_STAFF);
+    await staff.goto(`/requests/${number}`);
+    const staffCard = staff.getByRole('region', { name: 'Time', exact: true });
+    await staffCard.getByRole('button', { name: 'Log time' }).click();
+    const dialog = staff.getByRole('dialog', { name: 'Log time' });
+    await expect(dialog).toContainText(
+      'Adiutor Tests Prepaid sees time that counts, and time you show to it, from the first day of its prepaid hours.',
+    );
+    const show = dialog.getByRole('checkbox', { name: 'Show to Adiutor Tests Prepaid' });
+    await expect(show).toHaveCount(0);
+    await dialog.getByRole('checkbox', { name: 'Counts' }).uncheck();
+    await show.check();
+    await expectAccessible(staff, '[role="dialog"]');
+    await logTime(staff, { hours: '', minutes: '10', description: 'Showed the new badges.' });
+    await expect(
+      staffCard.getByRole('listitem').filter({ hasText: 'Showed the new badges.' }),
+    ).toContainText('Shown to Adiutor Tests Prepaid');
+  } finally {
+    await staffContext.close();
+  }
+
+  // Its Admin reads the time that counts or is shown to it, as typed when it doesn't count.
+  await page.goto(`/requests/${number}`);
+  const card = page.getByRole('region', { name: 'Time', exact: true });
+  await expect(card).toContainText("2 h of it is taken off Adiutor Tests Prepaid's prepaid hours.");
+  const shown = card.getByRole('listitem').filter({ hasText: 'Showed the new badges.' });
+  await expect(shown).toContainText('10 min');
+  await expect(shown).toContainText('Not counted');
+  await expect(card).toContainText('Replaced the badge reader.');
+  await expect(card).not.toContainText('Tidied the cabling.');
+  await expect(card).not.toContainText('Looked at the old badge reader.');
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await expectAccessible(page);
+
+  // And its Hours tab: the balance, the bundle with its reference, and the time it sees.
+  await page.goto(`/companies/${slug}`);
+  await page
+    .getByRole('navigation', { name: 'Company sections' })
+    .getByRole('link', { name: 'Hours' })
+    .click();
+  const balance = page.getByRole('region', { name: 'Prepaid hours' });
+  await expect(balance).toContainText('8 h left');
+  await expect(page.getByRole('region', { name: 'Bundles' })).toContainText('Reference: INV-E2E-2');
+  await expect(page.getByRole('button', { name: 'Add bundle' })).toHaveCount(0);
+  const time = page.getByRole('region', { name: 'Time', exact: true });
+  await expect(time.getByRole('row', { name: /E2E The badge reader beeps/ })).toHaveCount(2);
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(balance).toContainText('8 h left');
+  await expectAccessible(page);
+  await page.goto(`/requests/${number}`);
+  await expect(card).toContainText('Replaced the badge reader.');
+  await expectAccessible(page);
+  await signOut(page);
+
+  // A Watcher reads the time on the request, without an Hours tab.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await createFreshAccount(page, {
+    companyId,
+    name: 'Prepaid Watcher Tester',
+    password: 'prepaid-watcher-password',
+    role: 'watcher',
+  });
+  await page.goto(`/requests/${number}`);
+  await expect(card).toContainText('Replaced the badge reader.');
+  await page.goto(`/companies/${slug}`);
+  await expect(
+    page.getByRole('navigation', { name: 'Company sections' }).getByRole('link', { name: 'Hours' }),
+  ).toHaveCount(0);
+  await page.goto(`/companies/${slug}/hours`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
 });

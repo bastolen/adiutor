@@ -37,6 +37,8 @@ import {
   storeRequest as storeRequestIn,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import type { RequestDetail } from './detail';
+import type { RequestTimeView } from './detail-time';
 import type { QueuedRequestNews } from './request-update';
 import { type LogTimeInput, logTime } from './time';
 
@@ -317,7 +319,7 @@ export async function timeOn(rounding: 1 | 5 | 10 | 15 | 30 = 1): Promise<void> 
  * @param actor - Who logs it.
  * @param requestRef - The request's ID or number.
  * @param input - What differs from an hour and a quarter of the actor's own, on {@link TIME_DAY},
- *   that counts.
+ *   that counts (and so isn't marked as shown).
  * @returns The logged time's ID.
  */
 export function logTestTime(
@@ -333,8 +335,19 @@ export function logTestTime(
     minutes: '15',
     description: 'Replaced the toner.',
     counts: true,
+    shown: false,
     ...input,
   });
+}
+
+/**
+ * The time on a request as the staff read it.
+ *
+ * @param detail - The request, as a reader got it.
+ * @returns The staff's view of its time, or `null` when the reader got none or the company's.
+ */
+export function staffTime(detail: Pick<RequestDetail, 'time'>): RequestTimeView | null {
+  return detail.time?.audience === 'staff' ? detail.time : null;
 }
 
 /**
