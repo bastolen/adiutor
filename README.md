@@ -57,20 +57,24 @@ solution the company approves. Your staff see every company's requests; each com
 - **Board and list.** All requests on a board with a lane per status, or as a list, with the same
   search and filters, across companies or on a company's page. See
   [The board](docs/requests.md#the-board).
+- **Reports.** The staff see per month how many requests were raised, solved, cancelled and
+  reopened, and how many were still open at each month's end, in total, per request type and per
+  company, with graphs above the tables. See [Reports](docs/reports.md#the-requests-report).
 - **SLAs.** Staff Admins set the response and resolution times promised per request type, counted
   on all days, on working days or in business hours, with closed days such as public holidays.
   Staff Admins and Managers give each company its SLA, and its requests then show their
   deadlines, paused while a request waits for the company. A missed one is noted in the
   conversation and can reach a webhook, and reports count the deadlines met and missed per month
   and type. See [SLAs](docs/slas.md).
-- **Logged time and reserved hours.** The staff log the time they spend on each request, rounded
-  as Settings says, and correct it with every version kept. The staff reserve hours for companies
-  in bundles, and the time that counts comes off them, so the staff see on a company's Hours tab and
-  on each request what it has left, and when it runs low. The company sees what its hours went to
-  on each request, and its Admins see the Hours tab too. Reports add up the hours reserved and the
-  time logged per month and per company, and every company's balance, with the time and the
-  bundles to download as CSV files, and logged time can reach a webhook. See
-  [Logged time and reserved hours](docs/hours.md).
+- **Logged time and reserved hours.** The staff log the time they spend on each request, rounded as
+  Settings says, and correct it with every version kept. The staff reserve hours for companies in
+  bundles, and the time that counts comes off them, so the staff see on a company's Hours tab and on
+  each request what it has left, and when it runs low. Its Admins, and the staff who choose to, get
+  an email when the hours run low or are used up, a bundle is about to expire, or hours are added.
+  The company sees what its hours went to on each request, and its Admins see the Hours tab too.
+  Reports add up the hours reserved and the time logged per month and per company, and every
+  company's balance, with the time and the bundles to download as CSV files, and logged time can
+  reach a webhook. See [Logged time and reserved hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click. The staff can send a reply as the solution,
   which the company approves or denies. See [Emails](docs/requests.md#emails) and
@@ -189,7 +193,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                         |
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
 | [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
-| [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging time, bundles, the balance, the report      |
+| [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging, bundles, the balance, the report, emails   |
 | [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                 |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |

@@ -112,6 +112,11 @@ and Cancelled are the closed statuses.
   make any move; the action then refreshes the page (`refreshOnConflict` in
   `src/app/(app)/_requests/`, which the details and text edits use too). A change without `from` is
   refused only when the move is no longer allowed.
+- The Requests report on Reports counts the changes of status per month: a change from a status
+  that's worked on to Done or Cancelled closes a request, one from Done or Cancelled back to a
+  status that's worked on reopens it (the rule `isReopening` follows), and a change between Done and Cancelled
+  counts for neither, so the requests open at a month's end follow from the counts alone. See
+  [Reports](reports.md#the-requests-report).
 
 ### Solutions
 

@@ -99,7 +99,8 @@ times, some audit log entries, sample errors from the last few days to look up u
 Errors (`scripts/sample-errors.ts`; the `retention` job removes them once they're 7 days old) and
 sample requests in every status, with replies and changes from both sides, and two internal
 requests, the staff's own (`scripts/sample-requests.ts`), some with files attached (see
-[Attachments](#attachments)).
+[Attachments](#attachments)), and after them a year of closed requests with the time logged on
+them, so the reports and their graphs have every month (`scripts/sample-history.ts`).
 `scripts/seed-dev.ts` lists the accounts and their password. The open invitations are emailed to
 Mailpit, and the script prints the authenticator setup key, backup codes and the links that still
 work. It reads the same validated `.env` as the app (so `BETTER_AUTH_URL` must be set), and refuses
@@ -139,10 +140,11 @@ Adiutor", `staff.spec.ts` for "Working requests"), with what they share in `shot
 on the server `DATABASE_URL` names, seeds it with `--docs`, draws the files' previews
 (`pnpm jobs:run attachment-previews`), starts the production build against it on `127.0.0.1:3200`
 (building first unless the e2e build is current) and writes each picture in light and dark, at
-twice the screen's pixels: the README's and the website's to `sites/shared/screens/`, which both
-show, and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded
-data (sending a solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the
-others, so no other picture shows its change.
+twice the screen's pixels: the README's and the website's to `sites/shared/screens/` (the README
+shows the request and the board, the website a company's Hours tab too), and the guide's to
+`sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded data (sending a
+solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the others, so no
+other picture shows its change.
 
 To retake one spec's pictures alone, name its project: `pnpm sites:screenshots --project=pictures
 staff.spec`, or for a spec that changes data `pnpm sites:screenshots --project=pictures-after-changes

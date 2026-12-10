@@ -300,6 +300,19 @@
       "advice": "Zolang hij uitstaat wordt er niets naartoe gestuurd, en wat er intussen gebeurt wordt later niet verstuurd. Zet hem aan in de instellingen zodra de ontvanger weer werkt; de laatste leveringen laten daar zien wat er misging.",
       "adviceUnreadable": "Zolang hij uitstaat wordt er niets naartoe gestuurd. Vul in de instellingen het adres opnieuw in en vernieuw het geheim, en zet hem daarna aan.",
       "button": "Webhook openen"
+    },
+    "hoursNotice": {
+      "subject": "{kind, select, low {De gereserveerde uren van {company} zijn bijna op} usedUp {De gereserveerde uren van {company} zijn op} expiring {Gereserveerde uren van {company} verlopen op {day}} other {Gereserveerde uren toegevoegd voor {company}}}",
+      "heading": "{kind, select, low {Gereserveerde uren zijn bijna op} usedUp {Gereserveerde uren zijn op} expiring {Gereserveerde uren verlopen binnenkort} other {Gereserveerde uren toegevoegd}}",
+      "low": "{company} heeft nog {left} aan gereserveerde uren over: minder dan {limit}, de grens waaronder ze bijna op zijn.",
+      "usedUp": "{company} heeft zijn gereserveerde uren opgemaakt. Tijd die vanaf nu wordt geregistreerd, gaat eroverheen, en de volgende bundel vult dat eerst aan.",
+      "over": "Tot nu toe is het {over} eroverheen.",
+      "expiring": "Een bundel van {hours} eindigt op {day}, met nog {left} over. Wat er na die dag over is, vervalt.",
+      "added": "Er is een bundel van {hours} toegevoegd voor {company}, {ends, select, yes {van {start} tot en met {end}} other {vanaf {start}, zonder laatste dag}}.",
+      "balance": "{company} heeft vandaag nog {left} over.",
+      "reference": "Referentie: {reference}",
+      "button": "Gereserveerde uren bekijken",
+      "reason": "{audience, select, staff {Je ontvangt dit omdat je e-mails over gereserveerde uren hebt aangezet. Wil je dat niet meer, zet ze dan uit in <account>je account</account>.} other {Je ontvangt dit omdat je beheerder bent van {company}. Je kunt e-mails over gereserveerde uren uitzetten in <account>je account</account>.}}"
     }
   }
 }

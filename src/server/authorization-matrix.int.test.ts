@@ -57,6 +57,7 @@ import {
 } from '@/db/schema';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
 import { defined, firstRow } from '@/lib/defined';
+import { HOURS_NOTICES_ON } from '@/lib/hours';
 import { INTERNAL_CHOICE } from '@/lib/requests';
 import { hashToken } from '@/lib/sign-in/tokens';
 
@@ -128,6 +129,7 @@ import {
   setCompanyActive,
   updateCompany,
 } from './people/companies';
+import { setOwnHoursEmails } from './people/hours-emails';
 import {
   acceptInvitation,
   inviteByEmail,
@@ -179,6 +181,7 @@ import {
 import { registerUser } from './people/user-registration';
 import { listUsers } from './people/users';
 import { findErrorReference, listRecentErrors } from './recorded-errors';
+import { getRequestsReport } from './reports';
 import {
   addNote,
   addRequestType,
@@ -666,6 +669,7 @@ function listOperations(): Operation[] {
     ['choose own picture', (w) => setOwnPicture(ctx, w.actor, 'initials')],
     ['turn off own emails about requests', (w) => setOwnRequestEmails(ctx, w.actor, false)],
     ['turn on own emails about new requests', (w) => setOwnNewRequestEmails(ctx, w.actor, true)],
+    ['turn off own emails about reserved hours', (w) => setOwnHoursEmails(ctx, w.actor, false)],
     [
       'choose how own request activity reads',
       (w) => setActivityView(ctx, w.actor, { order: 'newest', groups: ['replies'] }),
@@ -844,6 +848,7 @@ function listOperations(): Operation[] {
     ['view SLA report (own)', (w) => getSlaReport(ctx, w.actor, { company: w.own.id })],
     ['view SLA report (other)', (w) => getSlaReport(ctx, w.actor, { company: w.other.id })],
     ['view SLA report (every company)', (w) => getSlaReport(ctx, w.actor)],
+    ['view requests report', (w) => getRequestsReport(ctx, w.actor)],
     [
       'set company SLA (own)',
       (w) => setCompanySla(ctx, w.actor, { company: w.own.id, sla: w.slas.kept }),
@@ -1381,6 +1386,7 @@ function listOperations(): Operation[] {
           rounding: '15',
           lowHours: '2',
           lowMinutes: '',
+          emails: HOURS_NOTICES_ON,
         }),
     ],
     [
@@ -1419,6 +1425,7 @@ const READS: ReadonlySet<string> = new Set([
   'view SLA report (own)',
   'view SLA report (other)',
   'view SLA report (every company)',
+  'view requests report',
   'list closed days',
   'list members (own)',
   'list members (other)',
@@ -1657,6 +1664,9 @@ const EXPECTED: Record<string, string> = {
   'turn off own emails about requests': 'AAAAAAA',
   // Only the staff who work on requests choose emails about new requests, for themselves only.
   'turn on own emails about new requests': 'FFFAFAA',
+  // The staff who keep reserved hours, and the Admins of a company with a bundle (company A has
+  // two), choose emails about reserved hours, for themselves only.
+  'turn off own emails about reserved hours': 'FFAFAAA',
   // Everyone chooses how they read a request's activity, for themselves only.
   'choose how own request activity reads': 'AAAAAAA',
   // Everyone dismisses their own MFA recommendation, and nobody else's.
@@ -1720,6 +1730,8 @@ const EXPECTED: Record<string, string> = {
   'view SLA report (own)': 'AAAAAAA',
   'view SLA report (other)': 'NNNAAAA',
   'view SLA report (every company)': 'FFFAAAA',
+  // Counts internal requests too: for every staff role (`reports:view`), never a company.
+  'view requests report': 'FFFAAAA',
   'set company SLA (own)': 'FFFFFAA',
   'set company SLA (other)': 'NNNFFAA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.

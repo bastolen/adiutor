@@ -97,6 +97,7 @@ const PUBLIC_PATHS = [
 const APP_PATHS = [
   '/dashboard',
   '/admin/reports',
+  '/admin/reports/requests',
   '/requests?status=all&outcome=response-missed&month=2026-11',
   '/admin/companies',
   '/admin/companies?q=no-such-company',
@@ -1132,6 +1133,19 @@ test.describe('in forced-colours mode', () => {
           await expectAccessible(page);
         } finally {
           await removeBundles(COMPANY_SLUG);
+          await setLoggingTime(false);
+        }
+      });
+
+      test('the Preferences tab, with the emails about reserved hours', async ({ page }) => {
+        try {
+          await setLoggingTime(true, 15);
+          await page.goto('/account/preferences');
+          await expect(
+            page.getByRole('region', { name: 'Emails about reserved hours' }),
+          ).toBeVisible();
+          await expectAccessible(page);
+        } finally {
           await setLoggingTime(false);
         }
       });

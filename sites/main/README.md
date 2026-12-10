@@ -37,8 +37,8 @@ component.
 
 - **When the app's screens change:** take the screenshots again with `pnpm sites:screenshots` from
   the repository root (`../../docs/development.md`), which writes them to `../shared/screens/`,
-  where the README shows them too. `Screenshot` reads each file's size, so nothing else needs
-  changing.
+  where the README shows the request and the board too. `Screenshot` reads each file's size, so
+  nothing else needs changing.
 - **When the features change:** the text follows the repository's README ("Why Adiutor" and
   "Features"): update `WhyPoints.astro` and `FeatureList.astro` with it.
 - **Running it:** `RunIt.astro` shows Docker Hub's `bastolen/adiutor` image, the shorter of the two

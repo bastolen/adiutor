@@ -1,9 +1,10 @@
 /**
- * @file The pictures of Adiutor in the README and on adiutor.dev: a request
- * and the board, as Alex Admin of the docs seed sees them, in light and dark,
- * without the version line staff Admins see (`hideBuildInfo`). Each is
- * written once, 1600 pixels wide, to `sites/shared/screens/`, which both the
- * README and the website show.
+ * @file The pictures of Adiutor in the README and on adiutor.dev: a request,
+ * the board and a company's Hours tab, as Alex Admin of the docs seed sees
+ * them, in light and dark, without the version line staff Admins see
+ * (`hideBuildInfo`). Each is written once, 1600 pixels wide, to
+ * `sites/shared/screens/`: the README shows the request and the board, the
+ * website all three.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,7 +21,7 @@ import { storageStateFor } from '../support/helpers';
 import { inOrder } from '../support/sequence';
 import { expect, test } from '../support/test';
 import { SHARED_SCREENS_DIR } from './settings';
-import { hideBuildInfo } from './shots';
+import { ALPHA, card, hideBuildInfo } from './shots';
 
 /** The two modes every picture is taken in. */
 const MODES = ['light', 'dark'] as const;
@@ -71,6 +72,20 @@ const SHOTS: Shot[] = [
     open: async (page) => {
       await page.goto('/requests/board');
       await expect(page.getByRole('heading', { level: 1, name: 'Requests' })).toBeVisible();
+    },
+    viewport: { width: 1280, height: 934 },
+    scale: 1.25,
+  },
+  {
+    name: 'hours',
+    /**
+     * Opens Adiutor Alpha's Hours tab: what's left of its reserved hours, and its bundles.
+     *
+     * @param page - The signed-in page.
+     */
+    open: async (page) => {
+      await page.goto(`${ALPHA}/hours`);
+      await expect(card(page, 'Reserved hours')).toContainText('left');
     },
     viewport: { width: 1280, height: 934 },
     scale: 1.25,

@@ -129,6 +129,77 @@ const SAMPLE_TIME: readonly SampleTime[] = [
   },
 ];
 
+/** The values of logged time as one version of it holds them. */
+export type LoggedTimeValues = Omit<
+  typeof schema.requestTimeVersion.$inferInsert,
+  'timeId' | 'entryId' | 'version' | 'createdAt'
+>;
+
+/**
+ * Stores logged time as `logTime` (`src/server/requests/time.ts`) would
+ * have, and each later change as `changeTime` would: the time as its last
+ * version has it, and for each version a `time` entry in the request's
+ * history and the version itself. Log it after the request's last entry:
+ * the history is read in ID order.
+ *
+ * @param tx - The seed's transaction.
+ * @param time - The time.
+ * @param time.requestId - The request it's logged on.
+ * @param time.userId - The staff member who logged it.
+ * @param time.versions - How it was logged, then each change, oldest first.
+ */
+export async function storeLoggedTime(
+  tx: DatabaseTransaction,
+  time: {
+    requestId: string;
+    userId: string;
+    versions: readonly { at: Date; change: 'logged' | 'changed'; values: LoggedTimeValues }[];
+  },
+): Promise<void> {
+  const [first] = time.versions;
+  const final = time.versions.at(-1);
+  if (!first || !final) {
+    return;
+  }
+  const stored = firstRow(
+    await tx
+      .insert(schema.requestTime)
+      .values({
+        ...final.values,
+        requestId: time.requestId,
+        version: time.versions.length,
+        createdAt: first.at,
+      })
+      .returning({ id: schema.requestTime.id }),
+    'the sample time',
+  );
+  for (const [index, version] of time.versions.entries()) {
+    const entry = firstRow(
+      // eslint-disable-next-line no-await-in-loop -- One transaction: each version after the other.
+      await tx
+        .insert(schema.requestEntry)
+        .values({
+          requestId: time.requestId,
+          kind: 'time',
+          authorId: time.userId,
+          authorSide: 'staff',
+          toValue: version.change,
+          createdAt: version.at,
+        })
+        .returning({ id: schema.requestEntry.id }),
+      'the sample time’s entry',
+    );
+    // eslint-disable-next-line no-await-in-loop -- Same.
+    await tx.insert(schema.requestTimeVersion).values({
+      ...version.values,
+      timeId: stored.id,
+      entryId: entry.id,
+      version: index + 1,
+      createdAt: version.at,
+    });
+  }
+}
+
 /**
  * Stores the sample time on the sample requests, as the staff would have
  * logged it.
@@ -197,38 +268,7 @@ export default async function storeSampleTime(
           ]
         : []),
     ];
-    const time = firstRow(
-      // eslint-disable-next-line no-await-in-loop -- One transaction: each entry after the other.
-      await tx
-        .insert(schema.requestTime)
-        .values({ ...final, requestId: request.id, version: versions.length, createdAt: at })
-        .returning({ id: schema.requestTime.id }),
-      'the sample time',
-    );
-    for (const [index, version] of versions.entries()) {
-      const entry = firstRow(
-        // eslint-disable-next-line no-await-in-loop -- Same.
-        await tx
-          .insert(schema.requestEntry)
-          .values({
-            requestId: request.id,
-            kind: 'time',
-            authorId: userId,
-            authorSide: 'staff',
-            toValue: version.change,
-            createdAt: version.at,
-          })
-          .returning({ id: schema.requestEntry.id }),
-        'the sample time’s entry',
-      );
-      // eslint-disable-next-line no-await-in-loop -- Same.
-      await tx.insert(schema.requestTimeVersion).values({
-        ...version.values,
-        timeId: time.id,
-        entryId: entry.id,
-        version: index + 1,
-        createdAt: version.at,
-      });
-    }
+    // eslint-disable-next-line no-await-in-loop -- One transaction: each entry after the other.
+    await storeLoggedTime(tx, { requestId: request.id, userId, versions });
   }
 }

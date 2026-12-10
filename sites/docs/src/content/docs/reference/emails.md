@@ -125,6 +125,23 @@ The request's number and the **Open request** button are your own link. They sig
 
 When the email tells someone at the company of a solution they may answer, **Approve** and **Deny** take the place of **Open request**. Each works once, only for the person it was made for, without signing in, and answers the solution: approving closes the request, denying sends it back to the staff. See [Approving solutions](/using/solutions/).
 
+## Emails about reserved hours
+
+While logging time is on, Adiutor checks every company with a bundle once an hour and emails its Admins, and the staff who keep reserved hours (Admins, Managers and Finance) once they turn these emails on, about the company's reserved hours. A staff Admin switches each of the four on or off for every company in Settings, all on to begin with. The examples use Adiutor Alpha.
+
+| Email                                                                | Sent to                                                                         | When                                                                                                   | Subject                                                     |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| <!-- email: hours-notice/low --> Reserved hours running low          | The company's Admins and the staff who chose them                               | Logged time brought the company's balance below the low limit. Once, until it's above the limit again. | Adiutor Alpha is running low on reserved hours              |
+| <!-- email: hours-notice/usedUp --> Reserved hours used up           | The company's Admins and the staff who chose them                               | Logged time used up what the company had left. Once, until hours are added.                            | Adiutor Alpha has used up its reserved hours                |
+| <!-- email: hours-notice/expiring --> Reserved hours about to expire | The company's Admins and the staff who chose them                               | A bundle's last day is 30 days away or less while it has hours left. Once for each last day.           | Reserved hours of Adiutor Alpha expire on Thu, Dec 31, 2026 |
+| <!-- email: hours-notice/added --> Reserved hours added              | The company's Admins and the staff who chose them, not whoever added the bundle | A bundle was added to the company. A bundle that already ends within 30 days gets only this email.     | Reserved hours added for Adiutor Alpha                      |
+
+- **Only logged time.** A balance that falls because hours expired, a bundle was changed or removed, or the low limit was raised sends no email.
+- **Nothing old.** While an email is switched off, or the company is deactivated, the news is noted but not sent, so switching it on or reactivating the company never sends it later. The first check of a company sends nothing about its balance.
+- **Checked when sent.** An email is read again when it goes out, and isn't sent when it's no longer true, such as "running low" after hours were added.
+- **What it shows.** The company's name, what it has left, the bundle's hours, days and reference, and a button to the company's **Hours** tab.
+- **Turning them off.** The footer links to the account's **Preferences** page, where **Emails about reserved hours** turns them off for a company's Admin and on or off for the staff. Someone who is both staff and a company's Admin chooses as staff. See [Reserved hours](/staff/reserved-hours/#emails-about-reserved-hours) and [Reserved hours for companies](/using/reserved-hours/#emails-about-your-hours).
+
 ## Related
 
 - [Your account](/using/your-account/)
@@ -135,3 +152,4 @@ When the email tells someone at the company of a solution they may answer, **App
 - [Appearance](/settings/appearance/)
 - [Email](/self-hosting/email/)
 - [Background jobs](/self-hosting/background-jobs/)
+- [Reserved hours](/staff/reserved-hours/)

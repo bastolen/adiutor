@@ -24,6 +24,7 @@ import { nameSchema } from '@/lib/validation';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { assertNotSignedInAs, getActor } from '@/server/authz';
+import { setOwnHoursEmails } from '@/server/people/hours-emails';
 import setOwnLocale from '@/server/people/own-locale';
 import saveFirstTimeZone, { setOwnTimeZone } from '@/server/people/own-time-zone';
 import { setOwnPicture } from '@/server/people/pictures';
@@ -239,6 +240,33 @@ export async function newRequestEmailsAction(
     return {
       ok: true,
       message: on ? t('profile.newRequestEmailsTurnedOn') : t('profile.newRequestEmailsTurnedOff'),
+    };
+  });
+}
+
+/**
+ * Turns the emails about reserved hours on or off for the signed-in user
+ * (`setOwnHoursEmails`: the staff who keep reserved hours, and the Admins of a
+ * company with a bundle, while logging time is on). The page is refreshed,
+ * so the card shows what's set.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `on`: `true` to turn them on, `false` to turn them off.
+ * @returns A confirmation, or why it failed.
+ */
+export async function hoursEmailsAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    const on = field(formData, 'on') === 'true';
+    await setOwnHoursEmails(appContext, actor, on);
+    refresh();
+    const t = await getTranslations('account');
+    return {
+      ok: true,
+      message: on ? t('profile.hoursEmailsTurnedOn') : t('profile.hoursEmailsTurnedOff'),
     };
   });
 }

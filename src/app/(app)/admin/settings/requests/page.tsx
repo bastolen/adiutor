@@ -93,6 +93,7 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
           enabled={time.enabled}
           rounding={time.rounding}
           lowMinutes={time.lowMinutes}
+          emails={time.emails}
         />
       </Card>
     </ClientMessages>

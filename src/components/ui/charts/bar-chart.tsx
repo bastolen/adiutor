@@ -15,11 +15,9 @@
  */
 'use client';
 
-import { useSyncExternalStore } from 'react';
 import {
   Bar,
   CartesianGrid,
-  Global,
   BarChart as RechartsBarChart,
   Rectangle,
   type RectangleProps,
@@ -29,6 +27,14 @@ import {
   YAxis,
 } from 'recharts';
 
+import {
+  type ChartUnit,
+  FRAME_CLASSES,
+  MARGIN,
+  numberFormat,
+  TICK,
+  useHydrated,
+} from './chart-frame';
 import ChartTooltip from './chart-tooltip';
 import { evenScale } from './scale';
 import { type ChartPoint, type ChartSeries, colourValue } from './series';
@@ -48,9 +54,6 @@ const MAX_BAR_SIZE = 24;
 /** How round a bar's end is, in pixels. */
 const END_RADIUS = 4;
 
-/** How the axes' text looks: small, in the secondary text colour. */
-const TICK = { fill: 'var(--muted-foreground)', fontSize: 12 };
-
 /**
  * Props for {@link BarChart}.
  */
@@ -64,7 +67,7 @@ interface BarChartProps {
   /** The reader's language, for the numbers on the value axis. */
   locale: string;
   /** What the values count: whole numbers, or hours. */
-  unit?: 'count' | 'hour';
+  unit?: ChartUnit;
   /**
    * The largest value of graphs side by side, so they share one scale, rounded up to even steps
    * (`evenScale`); by default the axis follows the data.
@@ -72,25 +75,6 @@ interface BarChartProps {
   max?: number;
   /** Bars lying along a name each (e.g. companies), instead of standing along the months. */
   lying?: boolean;
-}
-
-// Recharts shows each graph's data to the Redux DevTools extension unless told not to.
-Global.devToolsEnabled = false;
-
-/** Nothing to subscribe to: the value only changes from the server's to the browser's. */
-const subscribe = () => () => {};
-
-/**
- * Whether the page has hydrated: false on the server and while hydrating.
- *
- * @returns Whether the graph can be measured.
- */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
 }
 
 /** The props Recharts gives a bar's shape, and the ones the graph adds to know its place. */
@@ -125,22 +109,6 @@ function StackBar({ payload = undefined, seriesKey, later, lying, ...rectangle }
     }
   }
   return <Rectangle {...rectangle} radius={radius} />;
-}
-
-/**
- * The numbers on a value axis, in the reader's language.
- *
- * @param locale - The reader's language.
- * @param unit - What the values count.
- * @returns The format.
- */
-function numberFormat(locale: string, unit: 'count' | 'hour'): Intl.NumberFormat {
-  return new Intl.NumberFormat(
-    locale,
-    unit === 'hour'
-      ? { style: 'unit', unit: 'hour', unitDisplay: 'narrow', maximumFractionDigits: 1 }
-      : { maximumFractionDigits: 0 },
-  );
 }
 
 /**
@@ -185,7 +153,7 @@ export default function BarChart({
     <div
       // The height the graph will have, kept while it's drawn; it varies with the names shown.
       style={{ height }}
-      className="[&_svg.recharts-surface]:outline-none [&_svg.recharts-surface:focus-visible]:outline-2 [&_svg.recharts-surface:focus-visible]:outline-offset-2 [&_svg.recharts-surface:focus-visible]:outline-ring [&_svg.recharts-surface:focus-visible]:outline-solid"
+      className={FRAME_CLASSES}
     >
       {hydrated ? (
         <RechartsBarChart
@@ -193,7 +161,7 @@ export default function BarChart({
           layout={lying ? 'vertical' : 'horizontal'}
           responsive
           style={{ width: '100%', height: '100%' }}
-          margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
+          margin={MARGIN}
           barGap={2}
           aria-label={name}
         >

@@ -22,6 +22,7 @@ export const RECURRING_JOB_NAMES = [
   'attachment-files',
   'attachment-previews',
   'missed-deadlines',
+  'reserved-hours',
   'retention',
 ] as const;
 
@@ -35,6 +36,7 @@ export const QUEUED_JOB_NAMES = [
   'request-deadlines',
   'webhook-delivery',
   'webhook-turned-off',
+  'hours-notice',
 ] as const;
 
 /** A recurring job or a kind of queued job. */
@@ -99,6 +101,9 @@ const JOB_SUMMARY_KEYS = [
   'noted',
   /** Deliveries to webhooks deleted after 30 days. */
   'webhookDeliveries',
+  /** Companies whose reserved hours were checked, and the emails about them queued. */
+  'companies',
+  'notices',
 ] as const;
 
 /** One count a run can report. */

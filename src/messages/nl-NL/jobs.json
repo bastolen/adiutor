@@ -8,6 +8,7 @@
       "attachment-files": "Verwijdert bestanden die zijn geüpload om toe te voegen maar nooit zijn verstuurd, na een dag, en uploads die nooit zijn afgerond.",
       "attachment-previews": "Maakt de voorbeelden van bijgevoegde bestanden die er nog geen hebben, zoals bestanden die zijn bijgevoegd voordat er voorbeelden waren.",
       "missed-deadlines": "Legt de SLA-deadlines vast die verstreken zijn: een regel in het gesprek van het verzoek, en nieuws voor de webhooks die erom vroegen.",
+      "reserved-hours": "Bekijkt elk uur de gereserveerde uren van elk bedrijf, en mailt als geregistreerde tijd ze bijna op of op maakt, een bundel binnenkort verloopt of er uren zijn toegevoegd.",
       "retention": "Verwijdert auditgebeurtenissen na een jaar, fouten na 7 dagen en de geschiedenis van taken en de leveringen aan webhooks na 30 dagen.",
       "security-notice": "Laat mensen weten wanneer er iets aan de beveiliging van hun account verandert.",
       "added-to-company": "Laat mensen weten dat medewerkers ze aan een bedrijf hebben toegevoegd.",
@@ -16,7 +17,8 @@
       "request-update": "Laat de mensen bij een verzoek, en de webhooks die het willen, weten wat ermee gebeurd is.",
       "webhook-delivery": "Probeert een levering aan een webhook opnieuw, als een eerdere poging mislukte.",
       "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken.",
-      "request-deadlines": "Rekent de SLA-deadlines van open verzoeken opnieuw uit na een wijziging van een SLA, de SLA van een bedrijf, de openingstijden, de sluitingsdagen of de standaardtijdzone."
+      "request-deadlines": "Rekent de SLA-deadlines van open verzoeken opnieuw uit na een wijziging van een SLA, de SLA van een bedrijf, de openingstijden, de sluitingsdagen of de standaardtijdzone.",
+      "hours-notice": "Vertelt de beheerders van een bedrijf, en de medewerkers die het hebben gekozen, over zijn gereserveerde uren."
     },
     "summary": {
       "done": "{count, number} klaar",
@@ -40,7 +42,9 @@
       "removedFiles": "{count, plural, one {# verwijderd bestand gewist} other {# verwijderde bestanden gewist}}",
       "previews": "{count, plural, one {# voorbeeld gemaakt} other {# voorbeelden gemaakt}}",
       "withoutPreview": "{count, plural, one {# bestand zonder voorbeeld} other {# bestanden zonder voorbeeld}}",
-      "noted": "{count, plural, one {# gemiste deadline vastgelegd} other {# gemiste deadlines vastgelegd}}"
+      "noted": "{count, plural, one {# gemiste deadline vastgelegd} other {# gemiste deadlines vastgelegd}}",
+      "companies": "{count, plural, one {# bedrijf bekeken} other {# bedrijven bekeken}}",
+      "notices": "{count, plural, one {# e-mail in de wachtrij gezet} other {# e-mails in de wachtrij gezet}}"
     }
   }
 }

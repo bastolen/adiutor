@@ -1,9 +1,10 @@
 /**
- * @file Layout of the Reports pages (decision 0061): the heading, then the
- * page. Every staff role gets here (`reports:view`). While logging time is
- * on (decision 0066), the heading has two tabs: the SLA report
- * (`/admin/reports`) and the hours report (`/admin/reports/hours`), which
- * checks its own readers (`getHoursReport`).
+ * @file Layout of the Reports pages (decision 0061): the heading with its
+ * tabs, then the page. Every staff role gets here (`reports:view`), to the
+ * SLA report (`/admin/reports`) and the Requests report
+ * (`/admin/reports/requests`); while logging time is on (decision 0066),
+ * also to the hours report (`/admin/reports/hours`), which checks its own
+ * readers (`getHoursReport`).
  */
 import { Suspense } from 'react';
 

@@ -1355,6 +1355,33 @@ test.describe('tables', () => {
     }
   });
 
+  test('a line graph is reached with Tab after the bars beside it, and the arrow keys show its months', async ({
+    page,
+  }) => {
+    await page.goto('/admin/reports/requests');
+    const bars = page.getByRole('application', { name: /^Requests raised and closed per month/ });
+    const line = page.getByRole('application', { name: /^Requests open at the end of each month/ });
+    await expect(line).toBeVisible();
+
+    // The Type menu, then the bars, then the line: the legend and headings are text.
+    await page.getByRole('button', { name: /^Type/ }).focus();
+    await page.keyboard.press('Tab');
+    await expect(bars).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(line).toBeFocused();
+    // The arrow keys move the line's tooltip from month to month, and back.
+    const tooltip = page
+      .locator('.recharts-wrapper', { has: line })
+      .locator('.recharts-tooltip-wrapper');
+    await page.keyboard.press('ArrowRight');
+    await expect(tooltip).toContainText('Open at the end');
+    const month = await tooltip.locator('p').first().textContent();
+    await page.keyboard.press('ArrowRight');
+    await expect(tooltip.locator('p').first()).not.toHaveText(month ?? '');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tooltip.locator('p').first()).toHaveText(month ?? '');
+  });
+
   test('the pagination keeps focus when the control used goes away', async ({ page }) => {
     await page.goto(pagingMembersPath);
     const pages = page.getByRole('navigation', { name: 'Pages of members' });
