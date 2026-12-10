@@ -10,6 +10,7 @@ import { DEFAULT_EMAIL_COLOURS, emailColoursOf, emailName } from '@/components/e
 import { derivePalette } from '@/lib/branding';
 import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
+import { HOURS_NOTICE_AUDIENCES, HOURS_NOTICE_KINDS, type HoursNoticeKind } from '@/lib/hours';
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
 import { SECURITY_NOTICE_KINDS, type SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
@@ -18,6 +19,7 @@ import { addedToCompanyEmail } from './added-to-company';
 import { alreadyInvitedEmail } from './already-invited';
 import { alreadyMemberEmail } from './already-member';
 import type { EmailBrand } from './base-props';
+import { HOURS_EMAILS_PATH, type HoursNoticeEmailProps, hoursNoticeEmail } from './hours-notice';
 import { invitationEmail } from './invitation';
 import { invitationReminderEmail } from './invitation-reminder';
 import { inviteLinkConfirmationEmail } from './invite-link-confirmation';
@@ -793,6 +795,119 @@ describe('background jobs', () => {
       url,
     });
     expect(several.text).toContain('4 security-notice jobs were given up after their last attempt');
+  });
+});
+
+/** Where the emails about reserved hours link: the company's Hours tab. */
+const hoursUrl = `${appUrl}/companies/adiutor-tests-alpha/hours`;
+
+/**
+ * The props of an email about reserved hours, for one of the company's Admins:
+ * 1 h 30 min left, a 2 h low limit, and a bundle with a reference for the
+ * kinds about one.
+ *
+ * @param kind - What it tells of.
+ * @param props - What differs.
+ * @returns The props.
+ */
+const hoursProps = (
+  kind: HoursNoticeKind,
+  props: Partial<HoursNoticeEmailProps> = {},
+): HoursNoticeEmailProps => ({
+  ...english,
+  kind,
+  audience: 'company',
+  company: 'Adiutor Tests Alpha',
+  left: 90,
+  lowMinutes: 120,
+  bundle:
+    kind === 'expiring' || kind === 'added'
+      ? {
+          minutes: 600,
+          startsOn: '2026-10-01',
+          endsOn: '2026-12-31',
+          reference: 'RES-0042',
+          left: 195,
+        }
+      : null,
+  url: hoursUrl,
+  ...props,
+});
+
+describe('reserved hours', () => {
+  it('tells a company’s Admin its hours are running low, and how to turn these emails off', async () => {
+    const email = await hoursNoticeEmail('avery@adiutor.test', hoursProps('low'));
+
+    expect(email.subject).toBe('Adiutor Tests Alpha is running low on reserved hours');
+    expect(email.html).toContain('Reserved hours are running low');
+    expect(email.text).toContain(
+      'Adiutor Tests Alpha has 1 h 30 min of reserved hours left: less than 2 h, below which they count as low.',
+    );
+    expect(email.text).toContain('View reserved hours');
+    expect(email.text).toContain('because you’re an Admin of Adiutor Tests Alpha');
+    expect(email.html).toContain(`href="${appUrl}${HOURS_EMAILS_PATH}"`);
+    expectBasics(email, hoursUrl);
+  });
+
+  it('tells that the hours are used up, and how far over they went', async () => {
+    const usedUp = await hoursNoticeEmail('avery@adiutor.test', hoursProps('usedUp', { left: 0 }));
+    expect(usedUp.subject).toBe('Adiutor Tests Alpha has used up its reserved hours');
+    expect(usedUp.text).toContain('Adiutor Tests Alpha has used up its reserved hours.');
+    expect(usedUp.text).not.toContain('over so far');
+    expectBasics(usedUp, hoursUrl);
+
+    const over = await hoursNoticeEmail('avery@adiutor.test', hoursProps('usedUp', { left: -45 }));
+    expect(over.text).toContain('It’s 45 min over so far.');
+  });
+
+  it('tells of a bundle about to expire, with what’s left of it and its reference', async () => {
+    const email = await hoursNoticeEmail('avery@adiutor.test', hoursProps('expiring'));
+
+    expect(email.subject).toBe('Reserved hours of Adiutor Tests Alpha expire on Thu, Dec 31, 2026');
+    expect(email.text).toContain(
+      'A bundle of 10 h ends on Thu, Dec 31, 2026, with 3 h 15 min of it still left. What’s left after that day expires.',
+    );
+    expect(email.text).toContain('Reference: RES-0042');
+    expectBasics(email, hoursUrl);
+  });
+
+  it('tells of hours added, with their days and what’s left today', async () => {
+    const email = await hoursNoticeEmail('avery@adiutor.test', hoursProps('added', { left: 795 }));
+
+    expect(email.subject).toBe('Reserved hours added for Adiutor Tests Alpha');
+    expect(email.text).toContain(
+      'A bundle of 10 h was added for Adiutor Tests Alpha, from Thu, Oct 1, 2026 to Thu, Dec 31, 2026.',
+    );
+    expect(email.text).toContain('Adiutor Tests Alpha has 13 h 15 min left today.');
+    expect(email.text).toContain('Reference: RES-0042');
+    expectBasics(email, hoursUrl);
+  });
+
+  it('tells of hours added without a last day or reference, before any balance', async () => {
+    const email = await hoursNoticeEmail(
+      'avery@adiutor.test',
+      hoursProps('added', {
+        left: null,
+        bundle: { minutes: 1200, startsOn: '2027-01-01', endsOn: null, reference: null, left: 0 },
+      }),
+    );
+
+    expect(email.text).toContain(
+      'A bundle of 20 h was added for Adiutor Tests Alpha, from Fri, Jan 1, 2027, without a last day.',
+    );
+    expect(email.text).not.toContain('left today');
+    expect(email.text).not.toContain('Reference');
+  });
+
+  it('tells the staff who chose them why they get them', async () => {
+    const email = await hoursNoticeEmail(
+      'finn@adiutor.test',
+      hoursProps('low', { audience: 'staff' }),
+    );
+
+    expect(email.text).toContain('because you turned on emails about reserved hours');
+    expect(email.text).not.toContain('Admin of');
+    expect(email.html).toContain(`href="${appUrl}${HOURS_EMAILS_PATH}"`);
   });
 });
 
@@ -1613,6 +1728,66 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
       return { email, url };
     },
     /**
+     * The email that a company's reserved hours are running low.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'reserved hours running low': async (locale, brand) => ({
+      email: await hoursNoticeEmail('avery@adiutor.test', {
+        ...hoursProps('low'),
+        locale,
+        brand,
+      }),
+      url: hoursUrl,
+    }),
+    /**
+     * The email that a company's reserved hours are used up.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'reserved hours used up': async (locale, brand) => ({
+      email: await hoursNoticeEmail('avery@adiutor.test', {
+        ...hoursProps('usedUp', { left: -45 }),
+        locale,
+        brand,
+      }),
+      url: hoursUrl,
+    }),
+    /**
+     * The email that a bundle of reserved hours is about to expire.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'reserved hours about to expire': async (locale, brand) => ({
+      email: await hoursNoticeEmail('avery@adiutor.test', {
+        ...hoursProps('expiring'),
+        locale,
+        brand,
+      }),
+      url: hoursUrl,
+    }),
+    /**
+     * The email that reserved hours were added, to the staff who chose it.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'reserved hours added': async (locale, brand) => ({
+      email: await hoursNoticeEmail('finn@adiutor.test', {
+        ...hoursProps('added', { audience: 'staff', left: 795 }),
+        locale,
+        brand,
+      }),
+      url: hoursUrl,
+    }),
+    /**
      * The mail server's test email.
      *
      * @param locale - The language.
@@ -1690,6 +1865,35 @@ describe('every template in every language', () => {
         expect(email.subject).not.toBe(inEnglish.subject);
       }
       expect(email.text).not.toBe(inEnglish.text);
+    }
+  });
+
+  it.each(
+    LOCALES.flatMap((locale) =>
+      HOURS_NOTICE_KINDS.flatMap((kind) =>
+        HOURS_NOTICE_AUDIENCES.map((audience) => [locale, kind, audience] as const),
+      ),
+    ),
+  )('%s: the %s email about reserved hours to %s', async (locale, kind, audience) => {
+    const [email, inEnglish, otherAudience] = await Promise.all([
+      hoursNoticeEmail('avery@adiutor.test', { ...hoursProps(kind, { audience }), locale }),
+      hoursNoticeEmail('avery@adiutor.test', { ...hoursProps(kind, { audience }) }),
+      hoursNoticeEmail('avery@adiutor.test', {
+        ...hoursProps(kind, { audience: audience === 'staff' ? 'company' : 'staff' }),
+        locale,
+      }),
+    ]);
+
+    expect(email.html).toContain(`lang="${locale}"`);
+    expect(email.subject).not.toMatch(/[{}]/);
+    expect(email.text).not.toMatch(/[{}]/);
+    expect(email.text.match(/https?:\/\/\S+/)?.[0]).toBe(hoursUrl);
+    expect(email.html).toContain(`href="${appUrl}${HOURS_EMAILS_PATH}"`);
+    // Only the footer follows who it's for.
+    expect(email.subject).toBe(otherAudience.subject);
+    expect(email.text).not.toBe(otherAudience.text);
+    if (locale !== 'en-US') {
+      expect(email.subject).not.toBe(inEnglish.subject);
     }
   });
 

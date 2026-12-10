@@ -19,15 +19,22 @@ export {
   type DayUsage,
   type HoursBalance,
   hoursBalance,
+  HOURS_LEVELS,
   type HoursLevel,
   hoursLevel,
 } from './balance';
 export {
+  EXPIRY_NOTICE_DAYS,
+  expiresSoon,
+  HOURS_NOTICE_AUDIENCES,
   HOURS_NOTICE_KINDS,
   HOURS_NOTICES_ON,
+  type HoursNoticeAudience,
   type HoursNoticeKind,
   hoursNoticeSwitches,
   type HoursNoticeSwitches,
+  type HoursSeen,
+  levelNews,
 } from './notices';
 export { type ReportPeriod, reportMonths, reportPeriod } from './report';
 export { type DayEntries, entriesNewlySeen, firstHoursDay } from './seen';

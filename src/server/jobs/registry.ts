@@ -4,6 +4,7 @@
  */
 import type { JobBatch, QueuedJobRunner, RecurringJob } from './define';
 import addedToCompanyJob from './queued/added-to-company';
+import hoursNoticeJob from './queued/hours-notice';
 import requestDeadlinesJob from './queued/request-deadlines';
 import { requestUpdateRunner, requestUpdatesBatch } from './queued/request-updates';
 import securityNoticeJob from './queued/security-notice';
@@ -18,6 +19,7 @@ import finishedSignInsAsUsers from './recurring/finished-sign-ins-as-users';
 import invitationReminders from './recurring/invitation-reminders';
 import leftoverProviderTokens from './recurring/leftover-provider-tokens';
 import missedDeadlines from './recurring/missed-deadlines';
+import reservedHours from './recurring/reserved-hours';
 import retention from './recurring/retention';
 
 /** The recurring jobs, in the order the tick runs them when several are due. */
@@ -29,6 +31,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   attachmentFiles,
   attachmentPreviews,
   missedDeadlines,
+  reservedHours,
   retention,
 ];
 
@@ -52,6 +55,7 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   requestDeadlinesJob,
   webhookDeliveryJob,
   webhookTurnedOffJob,
+  hoursNoticeJob,
 ];
 
 /**

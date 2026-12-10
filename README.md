@@ -66,10 +66,11 @@ solution the company approves. Your staff see every company's requests; each com
 - **Logged time and prepaid hours.** The staff log the time they spend on each request, rounded
   as Settings says, and correct it with every version kept. Companies buy hours in advance in
   bundles, and the time that counts comes off them, so the staff see on a company's Hours tab and
-  on each request what it has left, and when it runs low. The company sees what its hours went to
-  on each request, and its Admins see the Hours tab too. Reports add up the hours bought and the
-  time logged per month and per company, and every company's balance, with the time and the
-  bundles to download as CSV files. See
+  on each request what it has left, and when it runs low. Its Admins, and the staff who choose
+  to, get an email when the hours run low or are used up, a bundle is about to expire, or hours
+  are added. The company sees what its hours went to on each request, and its Admins see the
+  Hours tab too. Reports add up the hours reserved and the time logged per month and per company,
+  and every company's balance, with the time and the bundles to download as CSV files. See
   [Logged time and prepaid hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click. The staff can send a reply as the solution,
@@ -189,7 +190,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                         |
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
 | [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
-| [Logged time and prepaid hours](docs/hours.md)            | Turning it on, rounding, what counts, logging time, bundles, the balance, the report      |
+| [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging, bundles, the balance, the report, emails   |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |

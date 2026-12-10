@@ -8,6 +8,7 @@
       "attachment-files": "Elimina los archivos que se subieron para adjuntar pero nunca se enviaron, al cabo de un día, y las subidas que nunca terminaron.",
       "attachment-previews": "Genera las vistas previas de los archivos adjuntos que aún no tienen una, como los que se adjuntaron antes de que existieran las vistas previas.",
       "missed-deadlines": "Registra los plazos del SLA que vencieron: una línea en la conversación de la solicitud y un aviso para los webhooks que lo eligieron.",
+      "reserved-hours": "Revisa cada hora las horas reservadas de cada empresa y envía un correo cuando el tiempo registrado las deja en pocas o agotadas, un paquete está a punto de caducar o se han añadido horas.",
       "retention": "Elimina los eventos de auditoría al cabo de un año, los errores a los 7 días y el historial de tareas y los envíos a webhooks a los 30 días.",
       "security-notice": "Avisa a las personas de los cambios en la seguridad de su cuenta.",
       "added-to-company": "Avisa a las personas de que el personal las ha añadido a una empresa.",
@@ -16,7 +17,8 @@
       "request-update": "Avisa a las personas de una solicitud, y a los webhooks que lo quieren, de lo que ha pasado con ella.",
       "webhook-delivery": "Vuelve a intentar un envío a un webhook cuando un intento anterior falló.",
       "webhook-turned-off": "Avisa a los administradores del personal de que se desactivó un webhook porque seguía fallando.",
-      "request-deadlines": "Vuelve a calcular los plazos de SLA de las solicitudes abiertas tras un cambio en un SLA, el SLA de una empresa, el horario de atención, los días de cierre o la zona horaria predeterminada."
+      "request-deadlines": "Vuelve a calcular los plazos de SLA de las solicitudes abiertas tras un cambio en un SLA, el SLA de una empresa, el horario de atención, los días de cierre o la zona horaria predeterminada.",
+      "hours-notice": "Avisa a los administradores de una empresa, y al personal que lo eligió, sobre sus horas reservadas."
     },
     "summary": {
       "done": "{count, plural, one {# hecha} other {# hechas}}",
@@ -40,7 +42,9 @@
       "removedFiles": "{count, plural, one {# archivo quitado eliminado} other {# archivos quitados eliminados}}",
       "previews": "{count, plural, one {# vista previa generada} other {# vistas previas generadas}}",
       "withoutPreview": "{count, plural, one {# archivo sin vista previa} other {# archivos sin vista previa}}",
-      "noted": "{count, plural, one {# plazo incumplido registrado} other {# plazos incumplidos registrados}}"
+      "noted": "{count, plural, one {# plazo incumplido registrado} other {# plazos incumplidos registrados}}",
+      "companies": "{count, plural, one {# empresa revisada} other {# empresas revisadas}}",
+      "notices": "{count, plural, one {# correo en cola} other {# correos en cola}}"
     }
   }
 }

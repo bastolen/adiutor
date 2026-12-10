@@ -37,7 +37,7 @@ detail, one topic each.
   deadlines, missed deadlines, the staff's views and the reports.
 - [Logged time and prepaid hours](hours.md): turning it on, rounding, whether time counts,
   logging time on a request, what it leaves in the history, bundles of prepaid hours, the balance,
-  who sees it, and the hours report with its CSV files.
+  who sees it, the hours report with its CSV files, and the emails about reserved hours.
 - [Webhooks](webhooks.md): who sets them up, what a webhook has, how news reaches it, retries and
   turning off, tests and sending again, what's sent (JSON and chat), why its changes are security changes, its address and
   secret, and verifying a delivery.

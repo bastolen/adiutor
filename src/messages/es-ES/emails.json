@@ -300,6 +300,19 @@
       "advice": "No se le envía nada mientras está desactivado, y lo que pase mientras tanto no se envía después. Cuando su receptor vuelva a funcionar, actívalo en la configuración, donde sus últimos envíos muestran qué falló.",
       "adviceUnreadable": "No se le envía nada mientras está desactivado. Escribe de nuevo su dirección y renueva su secreto en la configuración, y después actívalo.",
       "button": "Abrir el webhook"
+    },
+    "hoursNotice": {
+      "subject": "{kind, select, low {A {company} le quedan pocas horas reservadas} usedUp {{company} ha agotado sus horas reservadas} expiring {Las horas reservadas de {company} caducan el {day}} other {Horas reservadas añadidas para {company}}}",
+      "heading": "{kind, select, low {Quedan pocas horas reservadas} usedUp {Las horas reservadas se han agotado} expiring {Las horas reservadas caducan pronto} other {Horas reservadas añadidas}}",
+      "low": "A {company} le quedan {left} de horas reservadas: menos de {limit}, el límite por debajo del cual quedan pocas.",
+      "usedUp": "{company} ha agotado sus horas reservadas. El tiempo que se registre a partir de ahora se pasa, y el próximo paquete lo compensa primero.",
+      "over": "Por ahora se ha pasado en {over}.",
+      "expiring": "Un paquete de {hours} termina el {day} y aún le quedan {left}. Lo que quede después de ese día caduca.",
+      "added": "Se ha añadido un paquete de {hours} para {company}, {ends, select, yes {del {start} al {end}} other {desde el {start}, sin último día}}.",
+      "balance": "A {company} le quedan hoy {left}.",
+      "reference": "Referencia: {reference}",
+      "button": "Ver las horas reservadas",
+      "reason": "{audience, select, staff {Recibes esto porque activaste los correos sobre las horas reservadas. Para dejar de recibirlos, desactívalos en <account>tu cuenta</account>.} other {Recibes esto porque eres administrador de {company}. Puedes desactivar los correos sobre las horas reservadas en <account>tu cuenta</account>.}}"
     }
   }
 }

@@ -60,8 +60,14 @@ export interface HoursBalance {
   bundles: BundleUse[];
 }
 
-/** How a balance stands against the low limit. */
-export type HoursLevel = 'none' | 'usedUp' | 'low' | 'enough';
+/**
+ * How a balance stands against the low limit: no balance yet, used up, low,
+ * or enough (see {@link hoursLevel}).
+ */
+export const HOURS_LEVELS = ['none', 'usedUp', 'low', 'enough'] as const;
+
+/** How a balance stands against the low limit (see {@link HOURS_LEVELS}). */
+export type HoursLevel = (typeof HOURS_LEVELS)[number];
 
 /** A bundle as the walk keeps it. */
 interface Running {

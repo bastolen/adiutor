@@ -146,7 +146,7 @@ export interface CompanyTimeRow {
  * @param db - The database.
  * @returns Today, `YYYY-MM-DD`.
  */
-async function readToday(db: DatabaseOrTransaction): Promise<string> {
+export async function readToday(db: DatabaseOrTransaction): Promise<string> {
   const { 'staff.default_time_zone': timeZone } = await readSettings(db, [
     'staff.default_time_zone',
   ]);
@@ -161,7 +161,7 @@ async function readToday(db: DatabaseOrTransaction): Promise<string> {
  * @param companyId - The company's ID.
  * @returns The minutes per day, oldest first.
  */
-async function readUsage(db: DatabaseOrTransaction, companyId: string): Promise<DayUsage[]> {
+export async function readUsage(db: DatabaseOrTransaction, companyId: string): Promise<DayUsage[]> {
   const rows = await db
     .select({
       day: requestTime.workedOn,
