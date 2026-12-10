@@ -16,6 +16,9 @@
  *   so are italics, bold and strikethrough (`editor-emphasis.ts`).
  * - An image is kept as it was written and shown by its description; it's
  *   never loaded.
+ * - Nothing in a link's text links elsewhere, as for readers (HTML has no
+ *   link inside a link): an image there and an address between angle
+ *   brackets are part of the link.
  * - A mention is the marker of someone picked from the list at "@": a link
  *   to their key, shown as their name. A marker of any other shape is the
  *   text of its link, as where a text is read.
@@ -1634,10 +1637,9 @@ const MARKED_INLINE: ReadonlySet<string> = new Set(['text', 'writtenImage', 'wri
  * The words, images and mentions read inside a mark (bold, italics,
  * strikethrough, a link), with the mark on each, as the server reads them:
  * Tiptap's own `applyMark` marks only words, so an image in bold or in a
- * link's text was shown, and saved, outside it. A part that holds a link of
- * its own already (an address between angle brackets in a link's text, a link
- * to the server inside one) keeps it: the editor holds one link on a
- * character, and that part goes where it goes for readers.
+ * link's text was shown, and saved, outside it. A part that holds the mark
+ * already keeps it: emphasis inside emphasis is the same italics. (A link's
+ * text has no link of its own left by then: {@link withoutLinks}.)
  *
  * @param content - What was read inside the mark, as the editor's JSON.
  * @param mark - The mark.
@@ -1654,12 +1656,32 @@ function withMarkOnInline(
   );
   return nodes.map((node) => {
     const marks = node.marks ?? [];
-    // Emphasis inside emphasis is the same italics, and a part with a link of its own keeps it.
+    // Emphasis inside emphasis is the same italics.
     const held = marks.some((own) => own.type === mark.type);
     return MARKED_INLINE.has(node.type ?? '') && !held
       ? { ...node, marks: [...marks, mark] }
       : node;
   });
+}
+
+/**
+ * What was read in a link's text, without the links of its own: an address
+ * between angle brackets in it, which the parser reads as a link. Readers
+ * get no link inside a link (`insideLinks` where a text is read): what's in
+ * a link's text is part of that link, so the editor shows it so too.
+ *
+ * @param content - What was read in the link's text, as the editor's JSON.
+ * @returns The same, without links.
+ */
+function withoutLinks(content: MarkdownParseResult): MarkdownParseResult {
+  if (!Array.isArray(content)) {
+    return content !== null && typeof content === 'object' && !('mark' in content)
+      ? withoutLinks([content])
+      : content;
+  }
+  return content.map((node) =>
+    node.marks ? { ...node, marks: node.marks.filter((mark) => mark.type !== 'link') } : node,
+  );
 }
 
 /**
@@ -2134,7 +2156,9 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
    * marker is matched as it was written, as the server matches it
    * ({@link markerKey}), so an `@` or a key behind a reference is none.
    * An image in its text is linked with its words ({@link withMarkOnInline}),
-   * and an address between angle brackets in it keeps its own link.
+   * and so is an address between angle brackets ({@link withoutLinks}): HTML
+   * has no link inside a link, so readers get it as part of the link. In a
+   * link that doesn't link, such an address keeps its own, as for readers.
    *
    * @param token - The parser's link.
    * @param helpers - The Markdown reader's helpers.
@@ -2161,7 +2185,9 @@ const WrittenLink = Link.extend<WrittenLinkOptions>({
     const links = writtenOut
       ? this.options.shouldAutoLink(token.writtenOut === true ? href : shown)
       : this.options.mayLink(address);
-    return links ? withMarkOnInline(text, { type: 'link', attrs: { href: address } }) : text;
+    return links
+      ? withMarkOnInline(withoutLinks(text), { type: 'link', attrs: { href: address } })
+      : text;
   },
   /**
    * Writes the link as Markdown, with its address written so that the server

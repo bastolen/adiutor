@@ -604,8 +604,9 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   [Mentions](#mentions).
 - **The editor follows the server's rules** (`editor-extensions.ts`): HTML is text, only whole
   `http` and `https` addresses are links, and an image is kept as it was written and shown by its
-  description. It's still never trusted: the server cleans, limits and renders what it sends like
-  any other text.
+  description. In a link's text, an image and an address between angle brackets are part of the
+  link, as for readers (`withoutLinks`). It's still never trusted: the server cleans, limits and
+  renders what it sends like any other text.
 - **An address written out links where the server links it,** as it's typed, pasted (also over a
   selection, which then links to it) or read from Markdown: one rule for all of them
   (`autolinkTarget` in `src/lib/requests/text.ts`, the editor's `shouldAutoLink`), so
@@ -1152,11 +1153,11 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     and the link of every character, in the editor, for readers and read back, for every combination
     of bold, italics and strikethrough over three pieces of text and for generated texts with links,
     code, line breaks and mentions (`formatting.differential.test.tsx`).
-  - **An address between angle brackets in a link's text keeps its own link**
-    (`[a <https://adiutor.dev> b](c)`): the server shows a link inside a link, and the editor holds
-    one link on a character, so the link around it is split around it and each part goes where it
-    goes for readers, written as three links once saved. It used to be one link, and the inner one
-    was lost.
+  - **An address between angle brackets in a link's text is part of that link**
+    (`[a <https://adiutor.dev> b](c)`, `withoutLinks`): readers get no link inside a link, so the
+    editor reads one link, and saves the address as text in it (`[a https://adiutor.dev b](c)`),
+    which readers get the same. In a link that doesn't link, the address keeps its own link, as for
+    readers. It used to be split into three links, after the link inside a link readers got.
   - **An address stays text once saved only where it was meant to be text**
     (`editor-text-addresses.ts`): one in a text that was read, where the server shows it as text
     (`[see http://intranet`, `withTextAddressesNoted`), and one whose link was taken off in the
