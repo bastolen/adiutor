@@ -10,9 +10,10 @@
  * - **Webhook events:** the names in the page's table headed "Event" are
  *   `WEBHOOK_EVENTS` (`src/lib/webhooks.ts`).
  * - **Emails:** the `<!-- email: … -->` keys that start the rows of the page's
- *   tables are the templates in `src/emails/`, with one key per kind of
- *   security notice (`security-notice/<kind>`) in place of the security
- *   notice's own.
+ *   tables are the templates in `src/emails/`, with one key per kind in place
+ *   of the template's own for the templates with a wording per kind
+ *   ({@link PER_KIND_TEMPLATES}): `security-notice/<kind>` and
+ *   `hours-notice/<kind>`.
  *
  * Tables and keys inside fenced code blocks don't count. The pages' format is
  * described for writers in `sites/docs/README.md` ("Writing a page").
@@ -25,6 +26,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { ENV_VARIABLES } from '../src/lib/env-schema';
+import { HOURS_NOTICE_KINDS } from '../src/lib/hours';
 import { SECURITY_NOTICE_KINDS } from '../src/lib/security-notice-kinds';
 import { WEBHOOK_EVENTS } from '../src/lib/webhooks';
 
@@ -37,8 +39,14 @@ const REFERENCE_DIR = 'sites/docs/src/content/docs/reference';
 /** The folder of the email templates, from the root. */
 const EMAILS_DIR = 'src/emails';
 
-/** The template whose kinds of notice are each an email of their own on the page. */
-const SECURITY_NOTICE_TEMPLATE = 'security-notice';
+/**
+ * The templates with a wording per kind, whose kinds are each an email of
+ * their own on the page, as `<template>/<kind>`.
+ */
+const PER_KIND_TEMPLATES: Readonly<Record<string, readonly string[]>> = {
+  'security-notice': SECURITY_NOTICE_KINDS,
+  'hours-notice': HOURS_NOTICE_KINDS,
+};
 
 /**
  * Variables only for development and tests, which `docs/testing.md` and
@@ -344,11 +352,10 @@ function checkEmails(): CheckResult {
     .filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
     .map((file) => file.replace(/\.tsx$/, ''));
   const expected = new Set(
-    templates.flatMap((template) =>
-      template === SECURITY_NOTICE_TEMPLATE
-        ? SECURITY_NOTICE_KINDS.map((kind) => `${SECURITY_NOTICE_TEMPLATE}/${kind}`)
-        : [template],
-    ),
+    templates.flatMap((template) => {
+      const kinds = PER_KIND_TEMPLATES[template];
+      return kinds ? kinds.map((kind) => `${template}/${kind}`) : [template];
+    }),
   );
   const markdown = readPage(page);
   if (markdown === null) {

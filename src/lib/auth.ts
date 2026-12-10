@@ -569,6 +569,18 @@ export const auth = betterAuth({
        */
       newRequestEmails: { type: 'boolean', required: true, defaultValue: false, input: false },
       /**
+       * Whether a company's Admin gets the emails about its reserved hours; on
+       * unless they turn it off on their account's Preferences page
+       * (`setOwnHoursEmails`).
+       */
+      hoursEmails: { type: 'boolean', required: true, defaultValue: true, input: false },
+      /**
+       * Whether a staff member who keeps reserved hours (`hours:manage`) gets
+       * the emails about every company's reserved hours; off until they turn
+       * it on, on their account's Preferences page (`setOwnHoursEmails`).
+       */
+      staffHoursEmails: { type: 'boolean', required: true, defaultValue: false, input: false },
+      /**
        * The order the user reads a request's activity in
        * (`ACTIVITY_ORDERS`); empty for the oldest entry first. Never set
        * through Better Auth's endpoints (`setActivityView`).

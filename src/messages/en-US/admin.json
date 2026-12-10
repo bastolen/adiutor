@@ -454,6 +454,20 @@
           "roundingOption": "{minutes, plural, =1 {The minute (no rounding)} other {# minutes}}",
           "lowLabel": "Reserved hours are low below",
           "lowHint": "A company's balance says Low once less than this is left. One limit for every company.",
+          "emailsLegend": "Emails about reserved hours",
+          "emailsHint": "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves. Balances are checked every hour, so a mistake corrected within the hour tells nobody.",
+          "emails": {
+            "low": "Running low",
+            "usedUp": "Used up",
+            "expiring": "About to expire",
+            "added": "Hours added"
+          },
+          "emailsHints": {
+            "low": "When logged time brings a company's balance below the low limit.",
+            "usedUp": "When logged time uses up what a company has left.",
+            "expiring": "30 days before a bundle's last day, while it has hours left.",
+            "added": "When a bundle is added to a company."
+          },
           "save": "Save time settings",
           "saved": "{changed, select, yes {Time settings saved.} other {Nothing changed.}}"
         }

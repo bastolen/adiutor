@@ -86,7 +86,8 @@ format: on **Environment variables**, every variable is a row of a table headed 
 first cell the name as code (`` `SMTP_URL` ``); on **Webhook events**, every event is a row of the
 table headed `Event`, its first cell the event's key as code; on **Emails**, every email's row
 starts with its key as an HTML comment, `<!-- email: magic-link -->` (the template's file name, and
-`security-notice/<kind>` for each kind of security notice), which is why that page stays Markdown.
+`security-notice/<kind>` for each kind of security notice and `hours-notice/<kind>` for each kind of
+email about reserved hours), which is why that page stays Markdown.
 
 **Screenshots** go in `src/assets/screens/`, a light and a dark file per screen, taken with
 `pnpm sites:screenshots` from the repository root by the section's spec in `e2e/screenshots/`

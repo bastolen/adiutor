@@ -71,7 +71,11 @@
       "newRequestEmailsTitle": "E-mails over nieuwe verzoeken",
       "newRequestEmailsDescription": "Een e-mail over elk nieuw verzoek dat iemand anders indient, bij welk bedrijf ook of intern, zodat je het kunt oppakken. Als je e-mails over verzoeken uitzet, stoppen deze ook.",
       "newRequestEmailsTurnedOff": "E-mails over nieuwe verzoeken uitgezet.",
-      "newRequestEmailsTurnedOn": "E-mails over nieuwe verzoeken aangezet."
+      "newRequestEmailsTurnedOn": "E-mails over nieuwe verzoeken aangezet.",
+      "hoursEmailsTitle": "E-mails over gereserveerde uren",
+      "hoursEmailsDescription": "{audience, select, staff {Een e-mail over de gereserveerde uren van elk bedrijf: als ze door geregistreerde tijd bijna op of op zijn, als een bundel met uren over bijna verloopt en als iemand anders uren toevoegt.} other {Een e-mail als de gereserveerde uren van je bedrijf bijna op of op zijn, als een bundel met uren over bijna verloopt en als er uren bij komen.}}",
+      "hoursEmailsTurnedOff": "E-mails over gereserveerde uren uitgezet.",
+      "hoursEmailsTurnedOn": "E-mails over gereserveerde uren aangezet."
     },
     "preferences": {
       "title": "Voorkeuren · Account"

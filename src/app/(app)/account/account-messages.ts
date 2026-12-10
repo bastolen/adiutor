@@ -50,6 +50,13 @@ export const REQUEST_EMAILS_SECTION = 'request-emails';
 export const NEW_REQUEST_EMAILS_SECTION = 'new-request-emails';
 
 /**
+ * The anchor of the Preferences tab's card for emails about reserved hours,
+ * which those emails' footers link to (`HOURS_EMAILS_PATH` in
+ * `src/emails/hours-notice.tsx`).
+ */
+export const HOURS_EMAILS_SECTION = 'hours-emails';
+
+/**
  * Where the email verification link comes back to: the Email card on the
  * Profile page, saying it worked (Better Auth adds `error=<code>` before the
  * anchor when it didn't).

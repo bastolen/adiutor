@@ -47,6 +47,13 @@ One file per email in `src/emails/`:
   "Open request": links of their own that answer once without signing in, made by the job as it
   sends the email ([Solutions](requests.md#solutions),
   [decision 0033](decisions/0033-solutions-the-company-approves.md))
+- `hours-notice.tsx` for a company's Admins and the staff who chose it, about the company's
+  reserved hours: one template with a wording per kind (`HOURS_NOTICE_KINDS`: running low, used up,
+  a bundle about to expire, hours added), naming the company so the same sentences work for its
+  Admins and the staff, with what it has left and the bundle's hours, days and reference, a link to
+  the company's Hours tab, and a footer that says why they get it and links to the account's choice
+  (the `hours-notice` jobs the hourly `reserved-hours` job queues; see
+  [Emails about reserved hours](hours.md#emails-about-reserved-hours))
 - `added-to-company.tsx` for someone staff added to a company with a role (`addMember` queues an
   `added-to-company` job in the transaction that adds them, so it goes out at the next tick; see
   [Background jobs](jobs.md#queued-jobs))

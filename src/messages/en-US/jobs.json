@@ -8,6 +8,7 @@
       "attachment-files": "Purges files that were uploaded to attach but never sent, after a day, and uploads that never finished.",
       "attachment-previews": "Draws the previews of attached files that don't have one yet, such as files attached before previews existed.",
       "missed-deadlines": "Notes the SLA deadlines that passed: a line in the request's conversation, and news for the webhooks that chose it.",
+      "reserved-hours": "Checks every company's reserved hours each hour, and emails when logged time leaves them low or used up, a bundle is about to expire, or hours were added.",
       "retention": "Deletes audit events after a year, errors after 7 days, and the history of jobs and the deliveries to webhooks after 30 days.",
       "security-notice": "Tells people about changes to the security of their account.",
       "added-to-company": "Tells people that staff added them to a company.",
@@ -16,7 +17,8 @@
       "request-update": "Tells the people on a request, and the webhooks that want it, what happened to it.",
       "webhook-delivery": "Tries a delivery to a webhook again, when an earlier attempt failed.",
       "webhook-turned-off": "Tells the staff Admins that a webhook was turned off because it kept failing.",
-      "request-deadlines": "Works the SLA deadlines of open requests out again after a change to an SLA, a company's SLA, the business hours, the closed days or the default time zone."
+      "request-deadlines": "Works the SLA deadlines of open requests out again after a change to an SLA, a company's SLA, the business hours, the closed days or the default time zone.",
+      "hours-notice": "Tells a company's Admins, and the staff who chose it, about its reserved hours."
     },
     "summary": {
       "done": "{count, number} done",
@@ -40,7 +42,9 @@
       "removedFiles": "{count, plural, one {# removed file deleted} other {# removed files deleted}}",
       "previews": "{count, plural, one {# preview drawn} other {# previews drawn}}",
       "withoutPreview": "{count, plural, one {# file without a preview} other {# files without a preview}}",
-      "noted": "{count, plural, one {# missed deadline noted} other {# missed deadlines noted}}"
+      "noted": "{count, plural, one {# missed deadline noted} other {# missed deadlines noted}}",
+      "companies": "{count, plural, one {# company checked} other {# companies checked}}",
+      "notices": "{count, plural, one {# email queued} other {# emails queued}}"
     }
   }
 }

@@ -2,10 +2,13 @@
  * @file The Preferences tab of the account, served at `/account/preferences`:
  * the user's language (one of the languages that are on, or Default; only
  * when there's more than one to choose from), their time zone, whether they
- * get emails about requests and, for the staff who work on requests, emails
- * about new ones. Changing the language or the time zone reloads the page at
+ * get emails about requests, for the staff who work on requests, emails
+ * about new ones, and, while logging time is on, for the staff who keep
+ * reserved hours and the Admins of a company with a bundle, emails about
+ * reserved hours. Changing the language or the time zone reloads the page at
  * its card (`#language`, `#time-zone`), saying it's saved; the footers of
- * those emails link to their cards (`#request-emails`, `#new-request-emails`).
+ * those emails link to their cards (`#request-emails`, `#new-request-emails`,
+ * `#hours-emails`).
  * A staff member signed in as the user sees it read-only, with a note.
  */
 import type { Metadata } from 'next';
@@ -20,12 +23,14 @@ import ClientMessages from '@/lib/i18n/client-messages';
 import { timeZoneOptions } from '@/lib/i18n/time-zones';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
+import { ownHoursEmails } from '@/server/people/hours-emails';
 import { ownLanguage } from '@/server/people/own-locale';
 import { ownTimeZone } from '@/server/people/own-time-zone';
 import { ownNewRequestEmails, ownRequestEmails } from '@/server/people/request-emails';
 
 import { type AccountParams, LANGUAGE_SECTION, TIME_ZONE_SECTION } from '../account-messages';
 import SignedInAsNote from '../signed-in-as-note';
+import HoursEmailsCard from './hours-emails-card';
 import LanguageForm from './language-form';
 import NewRequestEmailsCard from './new-request-emails-card';
 import RequestEmailsCard from './request-emails-card';
@@ -47,14 +52,16 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 async function Preferences({ searchParams }: { searchParams: Promise<AccountParams> }) {
   const actor = await getActor({ allowMissingMfa: true });
-  const [params, language, zone, requestEmails, newRequestEmails, t] = await Promise.all([
-    searchParams,
-    ownLanguage(appContext, actor),
-    ownTimeZone(appContext, actor),
-    ownRequestEmails(appContext, actor),
-    ownNewRequestEmails(appContext, actor),
-    getTranslations('account'),
-  ]);
+  const [params, language, zone, requestEmails, newRequestEmails, hoursEmails, t] =
+    await Promise.all([
+      searchParams,
+      ownLanguage(appContext, actor),
+      ownTimeZone(appContext, actor),
+      ownRequestEmails(appContext, actor),
+      ownNewRequestEmails(appContext, actor),
+      ownHoursEmails(appContext, actor),
+      getTranslations('account'),
+    ]);
   const timeZone = zone.timeZone ?? zone.defaultTimeZone;
 
   return (
@@ -96,6 +103,8 @@ async function Preferences({ searchParams }: { searchParams: Promise<AccountPara
       <RequestEmailsCard on={requestEmails} />
       {/* Only the staff who work on requests choose it (`null` for everyone else). */}
       {newRequestEmails !== null && <NewRequestEmailsCard on={newRequestEmails} />}
+      {/* The staff who keep reserved hours, and the Admins of a company with a bundle. */}
+      {hoursEmails && <HoursEmailsCard audience={hoursEmails.audience} on={hoursEmails.on} />}
     </>
   );
 }
