@@ -386,8 +386,8 @@ The staff's own systems and chat channels can hear of a request too, through web
 Admins set up (see [Webhooks](webhooks.md)). Which webhooks hear of what is decided in one place,
 `tellWebhooks` (`src/server/requests/tell-webhooks.ts`), queued in the change's transaction like
 the emails: a request raised, a reply, an internal note, a status change, an assignment or removal,
-and a change of title, type or priority, for the webhooks that chose it and cover the request's
-type, whoever made the change.
+a change of title, type or priority, a missed deadline and a change of logged time, for the
+webhooks that chose it and cover the request's type, whoever made the change.
 
 ## Numbers
 
