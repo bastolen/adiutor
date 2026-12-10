@@ -130,6 +130,9 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       async (current) => {
         await current.goto('/admin/reports');
         await expect(current.getByRole('table', { name: 'Deadlines by month' })).toBeVisible();
+        await expect(
+          current.getByRole('application', { name: /^Resolution deadlines met and missed/ }),
+        ).toBeVisible();
       },
       (current) => [current.getByRole('region', { name: 'Report' })],
       { maxHeight: 1200 },
@@ -139,6 +142,9 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       async (current) => {
         await current.goto('/admin/reports/hours');
         await expect(card(current, 'Prepaid hours left')).toContainText('Adiutor Alpha');
+        await expect(
+          current.getByRole('application', { name: /^The prepaid hours each company/ }),
+        ).toBeVisible();
       },
       (current) => [
         card(current, 'By month'),
