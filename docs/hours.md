@@ -1,31 +1,31 @@
-# Logged time and prepaid hours
+# Logged time and reserved hours
 
 Back to the [documentation](README.md).
 
 The staff log the time they spend on requests, on each request's page, and correct or remove it
 there. Each entry is rounded up as Settings says, says whether it counts, and keeps every version of
-itself. Companies buy hours in advance in bundles, and the counted time is taken off them, so the
-staff see what each company has left. Once a company has a bundle, its people see the time on its
+itself. The staff reserve hours for companies in bundles, and the counted time is taken off them,
+so they see what each company has left. Once a company has a bundle, its people see the time on its
 requests that counts or is shown to them, and its Admins its Hours tab. The staff's Reports page adds
 it all up per month and per company, and the staff who keep the bundles download the time and the
 bundles as CSV files. Why it works this way is in
 [decision 0066](decisions/0066-time-logged-on-requests.md) (logged time),
-[decision 0068](decisions/0068-prepaid-hours-with-a-worked-out-balance.md) (prepaid hours) and
+[decision 0068](decisions/0068-reserved-hours-with-a-worked-out-balance.md) (reserved hours) and
 [decision 0069](decisions/0069-what-companies-see-of-their-hours.md) (what companies see).
 
 ## Turning it on
 
 Logging time is off until a staff Admin turns it on, on **Settings › Requests**, in the **Time and
-prepaid hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `src/server/hours/`):
+reserved hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `src/server/hours/`):
 
-- **Log time on requests** (`hours.enabled`). While it's off, nothing about logged time or prepaid
+- **Log time on requests** (`hours.enabled`). While it's off, nothing about logged time or reserved
   hours shows anywhere (the Time card, the history lines, "Time counts" on the request types, the
   companies' Hours tab), every change to them is refused (`errors.time.off`), and what was logged
   and the bundles are kept for when it's turned on again.
 - **Round time up to** (`hours.rounding`): the minute (no rounding, to begin with), or 5, 10, 15 or
   30 minutes (`TIME_ROUNDINGS` in `src/lib/hours/`). Each entry is rounded up when it's logged and
   keeps that rounding; a new one is for time logged from then on.
-- **Prepaid hours are low below** (`hours.low_minutes`): 2 hours to begin with, from 1 minute to
+- **Reserved hours are low below** (`hours.low_minutes`): 2 hours to begin with, from 1 minute to
   999 hours (`errors.hours.lowLimit`). One limit for every company: a balance below it is **Low**.
 
 Only staff Admins (`staff:manage`) see the card, and a staff member signed in as a user can't
@@ -69,7 +69,7 @@ the card has no button). The dialog (`logTime` in `src/server/requests/time.ts`)
   anyway, so the service stores `shown` only for time that doesn't count, on a company's request.
 
 The dialog's description says what the company sees: time that counts, and time shown to it, from
-the first day of its prepaid hours; on an internal request, that only the staff see it.
+the first day of its reserved hours; on an internal request, that only the staff see it.
 
 Logging time is a change to the request like any other (`changeRequest`): it counts against the
 limit of request changes, checks the actor's rights again in its transaction (the right to log for
@@ -145,7 +145,7 @@ reads time for someone at the company uses it:
 
 - **A request's Time card** for everyone at the company (`audience: 'company'`,
   `loadCompanyTimeRows`), once it sees some time on the request: how much of it is taken off the
-  company's prepaid hours, and each entry with what it counts as (time that doesn't count as it was
+  company's reserved hours, and each entry with what it counts as (time that doesn't count as it was
   typed, marked **Not counted**, outside the total), what was done, who worked it and the day.
   Never the time as typed of time that counts, the rounding, the versions, controls or the balance.
 - **The Hours tab** for its Admins (`hours:view` in the company's Admin role,
@@ -156,20 +156,20 @@ reads time for someone at the company uses it:
 What's for the staff only is decided with `requests:view-internal` in the services, never with
 `hours:view`, which a company's Admin has too.
 
-## Prepaid hours
+## Reserved hours
 
-A company buys hours in advance in **bundles**, which the staff add on its **Hours** tab
+The staff reserve hours for a company in **bundles**, which they add on its **Hours** tab
 (`/companies/[companyId]/hours`). The tab shows while logging time is on (`showsCompanyHours`), to
 every staff role (`hours:view`), and to the company's Admins once it has a bundle that isn't
 removed. Its Clients and Watchers don't get it.
 
 ### Bundles
 
-The staff who keep prepaid hours (`hours:manage`: staff Admins, Managers and Finance) add, change
+The staff who keep reserved hours (`hours:manage`: staff Admins, Managers and Finance) add, change
 and remove bundles (`addBundle`, `changeBundle` and `removeBundle` in
 `src/server/hours/bundles.ts`), also of a deactivated company. A bundle has:
 
-- **Hours bought**, in hours and minutes (`DurationFields`): at least 1 minute, at most 9,999
+- **Hours reserved**, in hours and minutes (`DurationFields`): at least 1 minute, at most 9,999
   hours (`errors.hours.bundleTime`).
 - **First day** and an optional **last day**, from 2000 to 2099 (`validation.bundleDay`); the last
   day is on or after the first (`errors.hours.bundleEnds`). What's left after the last day expires;
@@ -179,8 +179,8 @@ and remove bundles (`addBundle`, `changeBundle` and `removeBundle` in
   short texts.
 
 A company has at most 200 bundles that aren't removed (`BUNDLES_MAX`, `errors.hours.tooMany`): far
-more than anyone buys, and a bound on the work every balance does. It's counted without a lock, so
-two bundles added at the same moment can pass it by one; it bounds work, it isn't a rule anyone
+more than anyone reserves, and a bound on the work every balance does. It's counted without a lock,
+so two bundles added at the same moment can pass it by one; it bounds work, it isn't a rule anyone
 relies on.
 
 Every change, the first too, leaves the bundle as it then is in `hours_bundle_version` (`added`,
@@ -247,22 +247,22 @@ time is off. Its months are this month and the 11 before (`reportMonths` in
 `src/lib/hours/report.ts`), as days of the default time zone. Removed time and removed bundles count
 for nothing, and time counts as it's rounded, so logged time is always counted plus not counted.
 
-- **By month** (card `hours-months`): per month, the hours **Bought** (a bundle's hours count in the
-  month of its first day), and the time **Logged**, **Counted** and **Not counted** (in the month it
-  was worked), across every company and internal request. A dash, read as "None", stands for no
-  time.
+- **By month** (card `hours-months`): per month, the hours **Reserved** (a bundle's hours count in
+  the month of its first day), and the time **Logged**, **Counted** and **Not counted** (in the
+  month it was worked), across every company and internal request. A dash, read as "None", stands
+  for no time.
 - **By company** (card `hours-companies`, table `HOURS_COMPANIES_TABLE`): the same per company with
   any in the 12 months, by name, each linking to its Hours tab, and the time on internal requests in
   the table's foot (it never counts). Its **Month** menu (`?month=`, one of the report's months;
   any other counts as none) narrows it, and the file of time, to one month.
-- **Prepaid hours left** (card `hours-balances`, table `HOURS_BALANCES_TABLE`): every company with a bundle that isn't removed, with what it has left today
+- **Reserved hours left** (card `hours-balances`, table `HOURS_BALANCES_TABLE`): every company with a bundle that isn't removed, with what it has left today
   (`hoursBalance`), **Low** or **Used up** (`hoursLevel`, with the low limit), what's over, or
   **Not started** before its first bundle, and the hours of the bundles that **Start later**. It
   sorts by what's left, the least first (companies whose bundles haven't started last), or by name.
 
 ### The CSV files
 
-The staff who keep prepaid hours (`hours:manage`: staff Admins, Managers and Finance) get a link
+The staff who keep reserved hours (`hours:manage`: staff Admins, Managers and Finance) get a link
 under each table to download it as a file, a plain `<a download>` (`DownloadLink`), never a link
 the router would prefetch. Each file is a route that reads the actor and calls its service, which
 checks `hours:manage` itself (`exportTime` and `exportBundles` in `src/server/hours/export.ts`);
@@ -285,7 +285,7 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
   and what was done. Named `time-2026-11.csv`, or
   `time-2026-01_2026-12.csv` for the 12 months.
 - **The bundles** (`/admin/reports/hours/bundles`): every bundle, the removed ones too, by company
-  and first day: the company and its URL name, the minutes bought, the first and last day, the
+  and first day: the company and its URL name, the minutes reserved, the first and last day, the
   reference and the note, its state, the minutes used, left and expired today, and whether it's
   removed (a removed one has no state or use, and one that starts later nothing used, left or
   expired yet). Named after the day, `bundles-2026-12-09.csv`.
@@ -301,7 +301,7 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
 - `src/db/schema/hours.ts`: `request_time`, `request_time_version`, `hours_bundle` and
   `hours_bundle_version`.
 - `src/server/hours/`: the settings, the bundles (`bundles.ts`), what the staff and the company's
-  Admins read of a company's prepaid hours (`company-hours.ts`), which time a company sees
+  Admins read of a company's reserved hours (`company-hours.ts`), which time a company sees
   (`company-time.ts`, `seenByCompany`), the hours report (`report.ts`) and its CSV files
   (`export.ts`). It never imports the requests.
 - `src/lib/hours/report.ts`: the report's months and the period a month chooses; `src/lib/csv.ts`:

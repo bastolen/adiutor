@@ -1,24 +1,26 @@
-# 0068. Prepaid hours in bundles, with a balance that's worked out
+# 0068. Reserved hours in bundles, with a balance that's worked out
 
-- **Status:** Accepted; what a company sees of its prepaid hours is decided in
+- **Status:** Accepted; what a company sees of its reserved hours is decided in
   [0069](0069-what-companies-see-of-their-hours.md)
 - **Date:** 2026-12-09
 
 ## Context
 
-Companies buy hours from the staff in advance, a few at a time, sometimes for a stretch of months
-and sometimes without an end. With time logged on requests
+The staff reserve hours for companies, a few at a time, sometimes for a stretch of months and
+sometimes without an end. With time logged on requests
 ([decision 0066](0066-time-logged-on-requests.md)), the staff want to see what a company has left
-of the hours it bought, which bundle each hour came out of, and how much expired unused. Hours are
-sometimes bought after the work started, a bundle gets corrected when an invoice changes, and the
-time itself is corrected after it's logged. Invoices, prices and payments stay outside Adiutor.
+of the hours reserved for it, which bundle each hour came out of, and how much expired unused.
+Hours are sometimes reserved after the work started, a bundle gets corrected when what was agreed
+changes, and the time itself is corrected after it's logged. Invoices, prices and payments stay
+outside Adiutor, and so do words of buying and paying: companies shouldn't be reminded that they
+paid the staff.
 
 ## Decision
 
-How it works is in [Logged time and prepaid hours](../hours.md). The choices behind it:
+How it works is in [Logged time and reserved hours](../hours.md). The choices behind it:
 
-- **Bundles:** the staff who keep prepaid hours (`hours:manage`: staff Admins, Managers and
-  Finance) add a bundle to a company: the hours bought, a first day, an optional last day, an
+- **Bundles:** the staff who keep reserved hours (`hours:manage`: staff Admins, Managers and
+  Finance) add a bundle to a company: the hours reserved, a first day, an optional last day, an
   optional reference (such as an order number) and an optional note for the staff. No prices.
   Every staff role reads them (`hours:view`). Bundles of a deactivated company can still change.
 - **The balance is worked out, never stored:** counted time, rounded, is taken off the bundle
@@ -58,7 +60,7 @@ How it works is in [Logged time and prepaid hours](../hours.md). The choices beh
 
 - **A stored balance, updated with every change:** every correction, backdated bundle and
   expiry would need code that repairs it, and a missed case would leave a wrong number.
-- **One running total per company, without bundles:** simpler, but expiry and "which invoice
+- **One running total per company, without bundles:** simpler, but expiry and "which bundle
   covered this" can't be answered.
 - **Taking time off the oldest bundle first:** hours that expire would go unused while ones that
   never expire were used up.
