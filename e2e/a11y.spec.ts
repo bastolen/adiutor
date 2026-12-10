@@ -97,6 +97,7 @@ const PUBLIC_PATHS = [
 const APP_PATHS = [
   '/dashboard',
   '/admin/reports',
+  '/admin/reports/requests',
   '/requests?status=all&outcome=response-missed&month=2026-11',
   '/admin/companies',
   '/admin/companies?q=no-such-company',
