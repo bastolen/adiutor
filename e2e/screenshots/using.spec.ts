@@ -172,11 +172,15 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
         await current.goto(`${ALPHA}/hours`);
         await expect(card(current, 'Bundles')).toContainText('ORD-0042');
       },
-      (current) => [
-        card(current, 'Reserved hours'),
-        card(current, 'Bundles'),
-        card(current, 'Time'),
-      ],
+      (current) => [card(current, 'Reserved hours'), card(current, 'Bundles')],
+    ),
+    shotOf(
+      'company-hours-months',
+      async (current) => {
+        await current.goto(`${ALPHA}/hours`);
+        await expect(card(current, 'By month').getByRole('application')).toBeVisible();
+      },
+      (current) => [card(current, 'By month'), card(current, 'Time')],
       { maxHeight: 1300 },
     ),
     shotOf(

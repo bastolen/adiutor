@@ -25,6 +25,7 @@ import {
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
+import { textOrder } from '../pagination';
 import getRequestPrefix from '../people/request-prefix';
 import type { BundleValues } from './bundles';
 import { seenByCompany } from './company-time';
@@ -151,7 +152,7 @@ export async function exportTime(
 /**
  * Reads every bundle, the removed ones too, with what's used, left and
  * expired of each today (nothing yet for one that starts later): by
- * company name, then the earliest first day.
+ * company name ignoring case, then the earliest first day.
  *
  * @param ctx - Service context.
  * @param actor - The reader; needs `reports:view` and `hours:manage`, as the staff.
@@ -180,7 +181,12 @@ export async function exportBundles(
       })
       .from(hoursBundle)
       .innerJoin(company, eq(company.id, hoursBundle.companyId))
-      .orderBy(asc(company.name), asc(company.id), asc(hoursBundle.startsOn), asc(hoursBundle.id)),
+      .orderBy(
+        asc(textOrder(company.name)),
+        asc(company.id),
+        asc(hoursBundle.startsOn),
+        asc(hoursBundle.id),
+      ),
     ctx.db
       .select({
         companyId: request.companyId,

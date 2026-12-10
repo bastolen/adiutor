@@ -9,6 +9,8 @@ import { Steps } from '@astrojs/starlight/components';
 import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import hoursDark from '../../../assets/screens/staff/hours-dark.png';
 import hoursLight from '../../../assets/screens/staff/hours-light.png';
+import hoursMonthsDark from '../../../assets/screens/staff/hours-months-dark.png';
+import hoursMonthsLight from '../../../assets/screens/staff/hours-months-light.png';
 import addBundleDark from '../../../assets/screens/staff/add-bundle-dark.png';
 import addBundleLight from '../../../assets/screens/staff/add-bundle-light.png';
 
@@ -18,16 +20,23 @@ Reserved hours come with logging time, which is off until a staff Admin turns it
 
 ## The Hours tab
 
-A company's **Hours** tab has three cards:
+A company's **Hours** tab has four cards:
 
 - **Reserved hours**: what's left, such as "4 h 30 min left", with **Low** when less is left than the low limit Settings gives, and **Used up** once nothing is left, or "2 h over" when the company used more than was reserved for it. Below are the time counted since its first bundle started and what bundles that start later add. Before a bundle has started, it says "Adiutor Alpha has no bundle that has started yet, so there's no balance."
 - **Bundles**: each bundle reserved for the company, the latest first day first, with **Upcoming**, **Current** or **Ended**, its days, what's used and left of it (or what expired), its reference and its note.
+- **By month**: this month and the 11 before, as a graph above a table: the hours **Reserved** (a bundle counts in the month of its first day), and the time **Counted** and **Not counted**, in the month it was worked.
 - **Time**: all the time logged on the company's requests, the latest day first, with the request, who worked it and the time, marked **Not counted** when it doesn't count. Removed time is left out.
 
 <GuideScreenshot
   light={hoursLight}
   dark={hoursDark}
   alt="Adiutor Alpha's Hours tab: 4 h 30 min left, 5 h 30 min counted since the first bundle started, and 10 h from bundles that start later; below, its three bundles: an upcoming one of 10 h, a current one of 10 h marked Changed with 5 h 30 min used, and an ended one of 4 h that expired unused."
+/>
+
+<GuideScreenshot
+  light={hoursMonthsLight}
+  dark={hoursMonthsDark}
+  alt="Adiutor Alpha's By month card: bars for the 4 h reserved in August and the 10 h in November and in December, beside the time logged, 30 min counted in November and 5 h counted with 30 min not counted in December, above a table with the same numbers for each of the 12 months."
 />
 
 ## Add a bundle

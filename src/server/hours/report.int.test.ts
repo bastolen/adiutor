@@ -195,6 +195,33 @@ describe('getHoursReport', () => {
     ]);
   });
 
+  it('sorts the companies by name ignoring case, as the other lists do', async () => {
+    const support = await staffActor(db, 'support');
+    const upper = await createCompany(db, { name: 'Adiutor Tests B' });
+    const lower = await createCompany(db, { name: 'adiutor Tests A' });
+    await Promise.all(
+      [upper, lower].map(async (each) => {
+        await storeBundle(db, each.id, { minutes: 60, startsOn: '2026-12-01' });
+        const own = await storeRequest(db, each.id);
+        await storeTime(db, own.id, support.id, { workedOn: '2026-12-02' });
+      }),
+    );
+    const finance = await staffActor(db, 'finance');
+
+    const report = await getHoursReport(ctx, finance);
+    const byName = await getHoursReport(ctx, finance, { balances: { sort: 'name', dir: 'asc' } });
+
+    // Byte order would put every capital first.
+    expect(report.companies.items.map(({ name }) => name)).toEqual([
+      'adiutor Tests A',
+      'Adiutor Tests B',
+    ]);
+    expect(byName.balances.items.map(({ name }) => name)).toEqual([
+      'adiutor Tests A',
+      'Adiutor Tests B',
+    ]);
+  });
+
   it('narrows the companies to one month of the report, and ignores any other', async () => {
     const { first } = await setUp();
     const support = await staffActor(db, 'support');

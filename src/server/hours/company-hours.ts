@@ -1,8 +1,9 @@
 /**
  * @file What the staff and the company's Admins read of a company's reserved
  * hours (decisions 0068 and 0069): whether its Hours tab shows, its balance,
- * its bundles with what's used and left of each and how each changed, and
- * the time logged on its requests. The balance is worked out from the
+ * its bundles with what's used and left of each and how each changed, the
+ * hours reserved and the time per month, and the time logged on its
+ * requests. The balance is worked out from the
  * bundles and the counted time (`hoursBalance` in `src/lib/hours`), never
  * stored. Only while logging time is on, and only for readers with
  * `hours:view`. The staff (readers with `requests:view-internal`) read it
@@ -10,7 +11,7 @@
  * removed bundles, notes or changes, and only the time the company sees
  * (`seenByCompany`). Nothing here imports the requests' services.
  */
-import { and, asc, desc, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { DatabaseOrTransaction } from '@/db';
@@ -26,6 +27,8 @@ import {
   hoursBalance,
   type HoursLevel,
   hoursLevel,
+  reportMonths,
+  reportPeriod,
 } from '@/lib/hours';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { COMPANY_TIME_TABLE, type CompanyTimeSort } from '@/lib/tables/tables';
@@ -73,6 +76,26 @@ export interface BundleView extends BundleValues {
   versions?: BundleVersionView[];
 }
 
+/**
+ * One month on a company's Hours tab, in minutes. Bundles count in the month
+ * of their first day, time in the month it was worked, as it's rounded;
+ * removed bundles and removed time count for nothing.
+ */
+export interface CompanyHoursMonth {
+  /** The month, `YYYY-MM`. */
+  month: string;
+  /** The hours of the bundles whose first day falls in it. */
+  reserved: number;
+  /**
+   * The time worked in it that counts; for the company's Admins only the
+   * time the company sees (`seenByCompany`), so none before its first bundle
+   * starts.
+   */
+  counted: number;
+  /** The time worked in it that doesn't count, for the staff; `null` for the company's Admins. */
+  notCounted: number | null;
+}
+
 /** A company's reserved hours, as its Hours tab shows them to the staff or its Admins. */
 export interface CompanyHoursView {
   /** Who reads them: the staff, or the company's Admins. */
@@ -87,6 +110,8 @@ export interface CompanyHoursView {
   level: HoursLevel;
   /** Every bundle, the latest first day first: for the staff the removed ones too. */
   bundles: BundleView[];
+  /** This month and the 11 before, this month first, by the days of Adiutor's default time zone. */
+  months: CompanyHoursMonth[];
   /** Whether the reader adds, changes and removes bundles (`hours:manage`). */
   mayManage: boolean;
   /**
@@ -235,6 +260,53 @@ async function readSeenEntries(
 }
 
 /**
+ * Reads the time on a company's requests per month of a period: what counts
+ * and what doesn't, as it's rounded, the removed time left out. The
+ * company's Admins get only the time that counts and the company sees
+ * (`seenByCompany`).
+ *
+ * @param db - The database.
+ * @param companyId - The company's ID.
+ * @param staff - Whether the reader reads it as the staff.
+ * @param period - The days, from `from` to the day before `until`.
+ * @param period.from - Its first day, `YYYY-MM-DD`.
+ * @param period.until - The day after its last day, `YYYY-MM-DD`.
+ * @returns The minutes per month (`YYYY-MM`) that has any.
+ */
+async function readMonthsTime(
+  db: DatabaseOrTransaction,
+  companyId: string,
+  staff: boolean,
+  period: { from: string; until: string },
+): Promise<{ month: string; counted: number; notCounted: number }[]> {
+  return db
+    .select({
+      month: sql<string>`to_char(${requestTime.workedOn}, 'YYYY-MM')`,
+      counted:
+        sql<number>`coalesce(sum(${requestTime.roundedMinutes}) filter (where ${requestTime.counts}), 0)::int`.mapWith(
+          Number,
+        ),
+      notCounted:
+        sql<number>`coalesce(sum(${requestTime.roundedMinutes}) filter (where not ${requestTime.counts}), 0)::int`.mapWith(
+          Number,
+        ),
+    })
+    .from(requestTime)
+    .innerJoin(request, eq(request.id, requestTime.requestId))
+    .where(
+      and(
+        eq(request.companyId, companyId),
+        staff
+          ? isNull(requestTime.removedAt)
+          : and(seenByCompany(companyId), eq(requestTime.counts, true)),
+        gte(requestTime.workedOn, period.from),
+        lt(requestTime.workedOn, period.until),
+      ),
+    )
+    .groupBy(sql`1`);
+}
+
+/**
  * Whether a company has a bundle that isn't removed.
  *
  * @param db - The database.
@@ -297,11 +369,13 @@ async function hoursToRead(ctx: ServiceContext, actor: Actor, company: string) {
 
 /**
  * Reads a company's reserved hours for its Hours tab: the balance, every
- * bundle with what's used and left of it and how it changed, and, for those
- * who change bundles, the counted time per day the bundle dialog works the
+ * bundle with what's used and left of it and how it changed, the hours
+ * reserved and the time of this month and the 11 before, and, for those who
+ * change bundles, the counted time per day the bundle dialog works the
  * balance out from and the entries per day the company would see. The
  * company's Admins get the bundles that aren't removed, without their notes
- * and changes.
+ * and changes, and of the time per month only what counts and the company
+ * sees.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `hours:view` in the company.
@@ -320,8 +394,9 @@ export async function getCompanyHours(
   const changer = alias(user, 'changer');
   const mayManage = access.permissions.has('hours:manage');
   const ofCompany = eq(hoursBundle.companyId, companyId);
-  const [today, usage, bundles, versions, seenEntries] = await Promise.all([
-    readToday(ctx.db),
+  const today = await readToday(ctx.db);
+  const period = reportPeriod(today);
+  const [usage, bundles, versions, seenEntries, monthsTime] = await Promise.all([
     readUsage(ctx.db, companyId),
     ctx.db
       .select({
@@ -360,9 +435,25 @@ export async function getCompanyHours(
           .orderBy(asc(hoursBundleVersion.bundleId), desc(hoursBundleVersion.version))
       : [],
     mayManage ? readSeenEntries(ctx.db, companyId) : null,
+    readMonthsTime(ctx.db, companyId, staff, period),
   ]);
   const current = bundles.filter(({ removedAt }) => removedAt === null);
   const balance = hoursBalance(current, usage, today);
+  const timeOf = new Map(monthsTime.map((row) => [row.month, row]));
+  const reservedOf = new Map<string, number>();
+  current.forEach(({ startsOn, minutes }) => {
+    const month = startsOn.slice(0, 7);
+    reservedOf.set(month, (reservedOf.get(month) ?? 0) + minutes);
+  });
+  const months = reportMonths(today).map((month): CompanyHoursMonth => {
+    const time = timeOf.get(month);
+    return {
+      month,
+      reserved: reservedOf.get(month) ?? 0,
+      counted: time?.counted ?? 0,
+      notCounted: staff ? (time?.notCounted ?? 0) : null,
+    };
+  });
   const uses = new Map(balance.bundles.map((use) => [use.id, use]));
   const versionsOf = Map.groupBy(versions, ({ bundleId }) => bundleId);
   return {
@@ -383,6 +474,7 @@ export async function getCompanyHours(
         }),
       };
     }),
+    months,
     mayManage,
     usage: mayManage ? usage : null,
     seenEntries,

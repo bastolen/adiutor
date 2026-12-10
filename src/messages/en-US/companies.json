@@ -76,7 +76,17 @@
       "time": "Time",
       "notCounted": "Not counted",
       "shownBadge": "Shown to {company}",
-      "typed": "Typed as {time}"
+      "typed": "Typed as {time}",
+      "monthsTitle": "By month",
+      "monthsDescription": "{audience, select, staff {The hours reserved for {company} and the time logged on its requests this month and in the 11 months before, counted and not counted. Bundles count in the month they start, time in the month it was worked, as it's rounded. Removed bundles and time count for nothing.} other {The hours reserved for {company} and the time counted on its requests this month and in the 11 months before. Bundles count in the month they start, time in the month it was worked.}}",
+      "monthsGraphName": "{audience, select, staff {Hours reserved for {company} and time logged on its requests per month, the time that counts and the time that doesn't. The table below has the numbers.} other {Hours reserved for {company} and time counted on its requests per month. The table below has the numbers.}}",
+      "monthsCaption": "Hours reserved for {company} and time, by month",
+      "month": "Month",
+      "reserved": "Reserved",
+      "counted": "Counted",
+      "none": "None",
+      "monthsEmptyTitle": "Nothing in these 12 months",
+      "monthsEmpty": "{audience, select, staff {The hours reserved for {company} and the time logged on its requests show here, month by month.} other {The hours reserved for {company} and the time counted on its requests show here, month by month.}}"
     },
     "members": {
       "title": "Members",
