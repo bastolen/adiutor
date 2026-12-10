@@ -40,6 +40,9 @@ describe('AddWebhookDialog', () => {
     // Internal requests go to every webhook (decision 0048), so the warning names them too.
     expect(dialog).toHaveTextContent('Every webhook gets the internal requests');
     expect(dialog).toHaveTextContent('send them only to a place that the staff alone read');
+    // Logged time is staff-only data too, chosen like the rest and never ticked to begin with.
+    expect(dialog).toHaveTextContent('get internal notes, priorities and logged time');
+    expect(screen.getByRole('checkbox', { name: 'Logged time' })).not.toBeChecked();
 
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Procurement');
     await user.type(
@@ -52,6 +55,7 @@ describe('AddWebhookDialog', () => {
     expect(screen.queryByRole('checkbox', { name: 'Printers' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Bug' }));
     await user.click(screen.getByRole('checkbox', { name: 'Internal notes' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Logged time' }));
     await user.click(screen.getByRole('button', { name: 'Add webhook', hidden: false }));
 
     await waitFor(() => expect(addWebhookAction).toHaveBeenCalledTimes(1));
@@ -61,7 +65,7 @@ describe('AddWebhookDialog', () => {
     expect(formData.get('format')).toBe('chat');
     expect(formData.get('allTypes')).toBe('false');
     expect(formData.getAll('types')).toEqual(['bug']);
-    expect(formData.getAll('events')).toEqual(['raised', 'reply', 'note', 'status']);
+    expect(formData.getAll('events')).toEqual(['raised', 'reply', 'note', 'status', 'time']);
     // A refusal stays in the dialog.
     expect(await screen.findByText('Not now.')).toBeInTheDocument();
   });

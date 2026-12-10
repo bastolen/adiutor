@@ -12,29 +12,43 @@
  * requests, which have no company (decision 0048). A webhook that didn't
  * choose changes of priority (`details`) isn't told the request's priority
  * either: priorities are only for the staff, and such a webhook may send to a
- * place the company reads.
+ * place the company reads. Logged time (decision 0066) is told only in its
+ * own events, to the webhooks that chose it, as the change left it, with
+ * every detail the staff see of it; while logging time is turned off,
+ * nothing about it is told.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { DatabaseOrTransaction } from '@/db';
-import { company, request, requestEntry, requestMention, user } from '@/db/schema';
+import {
+  company,
+  request,
+  requestEntry,
+  requestMention,
+  requestTimeVersion,
+  user,
+} from '@/db/schema';
 import { visibleName } from '@/lib/display-name';
+import { isTimeRounding, type TimeRounding } from '@/lib/hours';
 import {
   entryAnchor,
   formatRequestNumber,
   isRequestPriority,
   isRequestStatus,
+  isTimeChange,
   nameStoredMentions,
   requestPathAt,
   type RequestPriority,
   type RequestSide,
   type RequestStatus,
   type RequestTextFormat,
+  type TimeChange,
 } from '@/lib/requests';
 import { type DeadlineKind, isDeadlineKind } from '@/lib/slas';
 import { WEBHOOK_EVENT_OF_ENTRY, type WebhookEvent } from '@/lib/webhooks';
 
+import { readHoursSettings } from '../hours';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
 import { requestTypeNames } from './types';
@@ -69,6 +83,33 @@ export interface WebhookRequestType {
   key: string;
   /** Its name. */
   name: string;
+}
+
+/**
+ * Logged time as a change left it (its version), with every detail the
+ * staff see of it (decision 0066).
+ */
+export interface WebhookTime {
+  /** The logged time's ID, the same through all its changes. */
+  id: string;
+  /** Its version after the change, from 1: a receiver keeps the highest. */
+  version: number;
+  /** The staff member who worked it, by name, or `null` once their account is gone. */
+  worker: string | null;
+  /** The day it was worked, `YYYY-MM-DD`, in Adiutor's default time zone. */
+  day: string;
+  /** The time as it was typed, in minutes. */
+  minutes: number;
+  /** What it's rounded up to, in minutes: as Settings said when it was logged. */
+  rounding: TimeRounding;
+  /** The time it counts as, rounded up, in minutes. */
+  roundedMinutes: number;
+  /** Whether it counts against the company's reserved hours: never on an internal request. */
+  counts: boolean;
+  /** Whether the company sees it although it doesn't count. */
+  shown: boolean;
+  /** What was done. */
+  description: string;
 }
 
 /** What one event says, as of when it happened, in the order of the request's history. */
@@ -182,6 +223,20 @@ export type WebhookNewsEvent =
       at: Date;
       /** Which deadline. */
       deadline: DeadlineKind;
+    }
+  | {
+      /** Someone logged, changed or removed time on the request (decision 0066). */
+      type: 'time';
+      /** The entry's ID. */
+      id: string;
+      /** When. */
+      at: Date;
+      /** Who: always someone on the staff's side. */
+      by: WebhookPerson;
+      /** What happened to the time. */
+      change: TimeChange;
+      /** The time as the change left it; for a removal, as it was when it was removed. */
+      time: WebhookTime;
     };
 
 /** What a webhook is told about a request. */
@@ -290,6 +345,51 @@ function loadEntries(db: DatabaseOrTransaction, requestId: string, entryIds: rea
         .where(and(eq(requestEntry.requestId, requestId), inArray(requestEntry.id, [...entryIds])));
 }
 
+/** The staff member who worked logged time, apart from the author of its change. */
+const worker = alias(user, 'worker');
+
+/**
+ * Loads the logged time some `time` entries are about, as each change left
+ * it (its version), with the name of who worked it.
+ *
+ * @param db - Database client.
+ * @param entryIds - The `time` entries.
+ * @returns Each entry's version of the time, by the entry's ID; none for an entry that's gone.
+ */
+async function loadTimeVersions(
+  db: DatabaseOrTransaction,
+  entryIds: readonly string[],
+): Promise<Map<string, WebhookTime>> {
+  if (entryIds.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select({
+      entryId: requestTimeVersion.entryId,
+      timeId: requestTimeVersion.timeId,
+      version: requestTimeVersion.version,
+      workerName: worker.name,
+      day: requestTimeVersion.workedOn,
+      minutes: requestTimeVersion.minutes,
+      rounding: requestTimeVersion.rounding,
+      roundedMinutes: requestTimeVersion.roundedMinutes,
+      counts: requestTimeVersion.counts,
+      shown: requestTimeVersion.shown,
+      description: requestTimeVersion.description,
+    })
+    .from(requestTimeVersion)
+    .leftJoin(worker, eq(requestTimeVersion.userId, worker.id))
+    .where(inArray(requestTimeVersion.entryId, [...entryIds]));
+  return new Map(
+    rows.flatMap(({ entryId, timeId, workerName, rounding, ...time }) =>
+      // The database's check allows only the known roundings.
+      isTimeRounding(rounding)
+        ? [[entryId, { id: timeId, worker: visibleName(workerName), rounding, ...time }]]
+        : [],
+    ),
+  );
+}
+
 /**
  * Loads the names of the people the request's texts mention.
  *
@@ -315,9 +415,10 @@ async function loadMentionNames(
  * Reads what a webhook is told about a request, as it is now: the request,
  * and the events of its queued news in the order of the request's history.
  * News that's no longer there is left out: an entry that's gone, or one
- * that isn't the event it was queued as. The request's priority is told only
- * to a webhook that chose the event a change of priority is (`details`), the
- * same webhooks that hear of those changes.
+ * that isn't the event it was queued as, and logged time while logging time
+ * is turned off. The request's priority is told only to a webhook that
+ * chose the event a change of priority is (`details`), the same webhooks
+ * that hear of those changes.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -336,11 +437,15 @@ export async function readWebhookNews(
     return null;
   }
   const entryIds = [...new Set(news.flatMap(({ entryId }) => (entryId ? [entryId] : [])))];
-  const [entries, staffName, prefix, typeNames] = await Promise.all([
+  const [entries, staffName, prefix, typeNames, hoursOn] = await Promise.all([
     loadEntries(db, requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
     requestTypeNames(db),
+    // Only news of logged time needs to know: while it's off, nothing about it is told.
+    news.some(({ event }) => event === 'time')
+      ? readHoursSettings(db).then(({ enabled }) => enabled)
+      : false,
   ]);
   // An internal request has nobody on the company's side to name.
   const sideNames: Record<RequestSide, string> = {
@@ -372,6 +477,7 @@ export async function readWebhookNews(
     .flatMap((id) => {
       const entry = byId.get(id);
       return entry &&
+        (entry.kind !== 'time' || hoursOn) &&
         news.some(
           (piece) => piece.entryId === id && piece.event === WEBHOOK_EVENT_OF_ENTRY[entry.kind],
         )
@@ -380,6 +486,10 @@ export async function readWebhookNews(
     })
     // Entry IDs are time-ordered: this is the order of the request's history.
     .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const times = await loadTimeVersions(
+    db,
+    told.flatMap(({ id, kind }) => (kind === 'time' ? [id] : [])),
+  );
   const events: WebhookNewsEvent[] = [
     ...(raised
       ? [
@@ -444,6 +554,10 @@ export async function readWebhookNews(
           return isDeadlineKind(to)
             ? [{ type: 'deadline', id: entry.id, at: entry.createdAt, deadline: to }]
             : [];
+        case 'time': {
+          const time = times.get(entry.id);
+          return time && isTimeChange(to) ? [{ ...base, type: 'time', change: to, time }] : [];
+        }
         default:
           return [];
       }
