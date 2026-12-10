@@ -76,7 +76,17 @@
       "time": "Tiempo",
       "notCounted": "No cuenta",
       "shownBadge": "Visible para {company}",
-      "typed": "Escrito como {time}"
+      "typed": "Escrito como {time}",
+      "monthsTitle": "Por mes",
+      "monthsDescription": "{audience, select, staff {Las horas reservadas para {company} y el tiempo registrado en sus solicitudes este mes y en los 11 meses anteriores, el que cuenta y el que no. Los paquetes cuentan en el mes en que empiezan, el tiempo en el mes en que se trabajó, redondeado. Los paquetes y el tiempo quitados no cuentan.} other {Las horas reservadas para {company} y el tiempo que cuenta en sus solicitudes este mes y en los 11 meses anteriores. Los paquetes cuentan en el mes en que empiezan, el tiempo en el mes en que se trabajó.}}",
+      "monthsGraphName": "{audience, select, staff {Horas reservadas para {company} y tiempo registrado en sus solicitudes por mes, el tiempo que cuenta y el que no. La tabla de abajo tiene las cifras.} other {Horas reservadas para {company} y tiempo que cuenta en sus solicitudes por mes. La tabla de abajo tiene las cifras.}}",
+      "monthsCaption": "Horas reservadas para {company} y tiempo, por mes",
+      "month": "Mes",
+      "reserved": "Reservadas",
+      "counted": "Cuenta",
+      "none": "Nada",
+      "monthsEmptyTitle": "Nada en estos 12 meses",
+      "monthsEmpty": "{audience, select, staff {Las horas reservadas para {company} y el tiempo registrado en sus solicitudes aparecen aquí, mes a mes.} other {Las horas reservadas para {company} y el tiempo que cuenta en sus solicitudes aparecen aquí, mes a mes.}}"
     },
     "members": {
       "title": "Miembros",

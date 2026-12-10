@@ -76,7 +76,17 @@
       "time": "Tijd",
       "notCounted": "Telt niet mee",
       "shownBadge": "Zichtbaar voor {company}",
-      "typed": "Ingevuld als {time}"
+      "typed": "Ingevuld als {time}",
+      "monthsTitle": "Per maand",
+      "monthsDescription": "{audience, select, staff {De uren die voor {company} zijn gereserveerd en de tijd die op zijn verzoeken is geregistreerd, deze maand en in de 11 maanden ervoor, die meetelt en die niet meetelt. Bundels tellen in de maand waarin ze beginnen, tijd in de maand waarin eraan is gewerkt, zoals hij is afgerond. Verwijderde bundels en tijd tellen niet mee.} other {De uren die voor {company} zijn gereserveerd en de tijd die op zijn verzoeken meetelt, deze maand en in de 11 maanden ervoor. Bundels tellen in de maand waarin ze beginnen, tijd in de maand waarin eraan is gewerkt.}}",
+      "monthsGraphName": "{audience, select, staff {Gereserveerde uren voor {company} en de tijd die op zijn verzoeken is geregistreerd per maand, de tijd die meetelt en de tijd die niet meetelt. De tabel hieronder bevat de aantallen.} other {Gereserveerde uren voor {company} en de tijd die op zijn verzoeken meetelt per maand. De tabel hieronder bevat de aantallen.}}",
+      "monthsCaption": "Gereserveerde uren voor {company} en tijd, per maand",
+      "month": "Maand",
+      "reserved": "Gereserveerd",
+      "counted": "Telt mee",
+      "none": "Geen",
+      "monthsEmptyTitle": "Niets in deze 12 maanden",
+      "monthsEmpty": "{audience, select, staff {De uren die voor {company} zijn gereserveerd en de tijd die op zijn verzoeken is geregistreerd, staan hier per maand.} other {De uren die voor {company} zijn gereserveerd en de tijd die op zijn verzoeken meetelt, staan hier per maand.}}"
     },
     "members": {
       "title": "Leden",
