@@ -3,7 +3,7 @@
  * `/admin/reports/hours/time` (decision 0066): every entry of time worked in
  * the report's 12 months, or in the month `?month=` names, that isn't
  * removed, as a CSV file in the reader's language (`getTranslations`), its cells separated as their spreadsheet expects (`csvSeparator`), the oldest day first. For
- * the staff who keep prepaid hours (`exportTime` checks `hours:manage`);
+ * the staff who keep reserved hours (`exportTime` checks `hours:manage`);
  * "not found" for anyone else and while logging time is off. Behind the
  * proxy like every page. Text cells a spreadsheet would read as a formula
  * are made safe (`toCsv`).

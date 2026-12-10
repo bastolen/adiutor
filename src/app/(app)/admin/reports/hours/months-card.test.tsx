@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import HoursMonthsCard from './months-card';
 
 /** No hours. */
-const NONE = { bought: 0, logged: 0, counted: 0, notCounted: 0 };
+const NONE = { reserved: 0, logged: 0, counted: 0, notCounted: 0 };
 
 describe('HoursMonthsCard', () => {
   it('shows each month with its hours, and a dash for none', async () => {
@@ -18,7 +18,7 @@ describe('HoursMonthsCard', () => {
         report: {
           timeZone: 'Europe/Amsterdam',
           months: [
-            { month: '2026-12', bought: 600, logged: 105, counted: 75, notCounted: 30 },
+            { month: '2026-12', reserved: 600, logged: 105, counted: 75, notCounted: 30 },
             { month: '2026-11', ...NONE },
           ],
         },

@@ -127,7 +127,7 @@ describe('getHoursReport', () => {
     // The internal request's time and the time that doesn't count; the removed time left out.
     expect(month('2026-12')).toEqual({
       month: '2026-12',
-      bought: 300,
+      reserved: 300,
       logged: 75,
       counted: 0,
       notCounted: 75,
@@ -135,14 +135,14 @@ describe('getHoursReport', () => {
     // Counted as it's rounded; the removed bundle left out.
     expect(month('2026-11')).toEqual({
       month: '2026-11',
-      bought: 600,
+      reserved: 600,
       logged: 90,
       counted: 90,
       notCounted: 0,
     });
-    expect(month('2026-10')).toMatchObject({ bought: 0, logged: 60, counted: 60 });
-    expect(month('2026-06')).toMatchObject({ bought: 60, logged: 120, counted: 120 });
-    expect(month('2026-01')).toMatchObject({ bought: 0, logged: 0 });
+    expect(month('2026-10')).toMatchObject({ reserved: 0, logged: 60, counted: 60 });
+    expect(month('2026-06')).toMatchObject({ reserved: 60, logged: 120, counted: 120 });
+    expect(month('2026-01')).toMatchObject({ reserved: 0, logged: 0 });
   });
 
   it('adds up each company in the 12 months, by name, with the internal requests apart', async () => {
@@ -157,7 +157,7 @@ describe('getHoursReport', () => {
         name: 'Adiutor Tests',
         slug: first.slug,
         deactivated: false,
-        bought: 900,
+        reserved: 900,
         logged: 120,
         counted: 90,
         notCounted: 30,
@@ -167,7 +167,7 @@ describe('getHoursReport', () => {
         name: 'Adiutor Tests B',
         slug: second.slug,
         deactivated: false,
-        bought: 0,
+        reserved: 0,
         logged: 60,
         counted: 60,
         notCounted: 0,
@@ -177,13 +177,13 @@ describe('getHoursReport', () => {
         name: 'Adiutor Tests C',
         slug: third.slug,
         deactivated: true,
-        bought: 60,
+        reserved: 60,
         logged: 120,
         counted: 120,
         notCounted: 0,
       },
     ]);
-    expect(report.internal).toEqual({ bought: 0, logged: 45, counted: 0, notCounted: 45 });
+    expect(report.internal).toEqual({ reserved: 0, logged: 45, counted: 0, notCounted: 45 });
 
     const backwards = await getHoursReport(ctx, await staffActor(db, 'finance'), {
       companies: { sort: 'name', dir: 'desc' },
@@ -202,7 +202,7 @@ describe('getHoursReport', () => {
     const november = await getHoursReport(ctx, support, { month: '2026-11' });
     expect(november.period).toEqual({ month: '2026-11', from: '2026-11-01', until: '2026-12-01' });
     expect(november.companies.items).toEqual([
-      expect.objectContaining({ id: first.id, bought: 600, logged: 90, counted: 90 }),
+      expect.objectContaining({ id: first.id, reserved: 600, logged: 90, counted: 90 }),
     ]);
     expect(november.internal).toBeNull();
     // The months stay the report's own.
@@ -213,13 +213,13 @@ describe('getHoursReport', () => {
     expect(december.companies.items).toEqual([
       expect.objectContaining({
         id: first.id,
-        bought: 300,
+        reserved: 300,
         logged: 30,
         counted: 0,
         notCounted: 30,
       }),
     ]);
-    expect(december.internal).toEqual({ bought: 0, logged: 45, counted: 0, notCounted: 45 });
+    expect(december.internal).toEqual({ reserved: 0, logged: 45, counted: 0, notCounted: 45 });
 
     const outside = await getHoursReport(ctx, support, { month: '2025-12' });
     expect(outside.period.month).toBeNull();
@@ -295,7 +295,9 @@ describe('getHoursReport', () => {
   it('gives an empty report without any time or bundle', async () => {
     const report = await getHoursReport(ctx, await staffActor(db, 'support'));
 
-    expect(report.months.every(({ bought, logged }) => bought === 0 && logged === 0)).toBe(true);
+    expect(report.months.every(({ reserved, logged }) => reserved === 0 && logged === 0)).toBe(
+      true,
+    );
     expect(report.companies).toMatchObject({ items: [], total: 0 });
     expect(report.balances).toMatchObject({ items: [], total: 0 });
     expect(report.internal).toBeNull();

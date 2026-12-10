@@ -645,7 +645,7 @@ export const timeDescriptionSchema = withCharacterSafety(
 );
 
 /**
- * An optional line of a bundle of prepaid hours (decision 0068): its
+ * An optional line of a bundle of reserved hours (decision 0068): its
  * reference or the staff's note, empty when there's none.
  *
  * @param max - The longest it may be.
@@ -683,7 +683,7 @@ export const bundleDaySchema = z
   });
 
 /**
- * What a company's prepaid hours are low below, in minutes, as Settings
+ * What a company's reserved hours are low below, in minutes, as Settings
  * keeps it (`hours.low_minutes`): at least one minute, at most `LOW_MAX_MINUTES`.
  */
 export const lowMinutesSchema = z.int().min(1).max(LOW_MAX_MINUTES);

@@ -35,7 +35,7 @@ interface LogTimeDialogProps {
    */
   workers: readonly TimeWorkerChoice[];
   /**
-   * The company's name when its prepaid hours are used up (decision 0068), which the dialog warns
+   * The company's name when its reserved hours are used up (decision 0068), which the dialog warns
    * of without refusing anything; `null` (the default) otherwise.
    */
   usedUpOf?: string | null;
@@ -44,7 +44,7 @@ interface LogTimeDialogProps {
 /**
  * A button that opens a dialog to log time worked on the request
  * ({@link TimeFields}): staff Admins and Managers also choose who worked it,
- * themselves to begin with. When the company's prepaid hours are used up,
+ * themselves to begin with. When the company's reserved hours are used up,
  * the dialog says so first, and logs the time all the same. A success is a
  * toast; a refusal stays in the dialog, with what was typed.
  *
@@ -56,7 +56,7 @@ interface LogTimeDialogProps {
  * @param props.countsByDefault - Whether the time counts unless the box is unticked.
  * @param props.company - The request's company's name; `null` for an internal request.
  * @param props.workers - Who the time can be logged for; empty for someone who logs their own.
- * @param props.usedUpOf - The company's name when its prepaid hours are used up.
+ * @param props.usedUpOf - The company's name when its reserved hours are used up.
  */
 export default function LogTimeDialog({
   request,

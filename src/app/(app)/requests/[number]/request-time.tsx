@@ -7,12 +7,12 @@
  * all of it; those who log time get Log time, and Change and Remove on the
  * time they may correct. Time that was changed says so, and shows how it was
  * logged and changed; time shown to the company although it doesn't count
- * says so too. For the staff who read prepaid hours, it also says what the
+ * says so too. For the staff who read reserved hours, it also says what the
  * company has left of them (decision 0068), and Log time warns once they're
  * used up. Someone at the company gets the time it sees, once there is some
  * (decision 0069): what it counts as (time that doesn't count as it was
  * typed), what was done, who worked it and when, and how much of it is taken
- * off the company's prepaid hours. Its text comes from `requests.time`.
+ * off the company's reserved hours. Its text comes from `requests.time`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -66,7 +66,7 @@ function hoursLink(slug: string) {
 
 /**
  * Builds the Time card as someone at the company sees it: how much of the
- * time it sees is taken off its prepaid hours, and each entry with what it
+ * time it sees is taken off its reserved hours, and each entry with what it
  * counts as (time that doesn't count as it was typed, marked so), what was
  * done, and who worked it on which day.
  *
@@ -247,7 +247,7 @@ export default async function RequestTime({
   const { balance } = time;
   // Time can count, and be shown, only on a company's request.
   const countsFor = time.mayCount && company ? company.name : null;
-  /** What the company has left of its prepaid hours, for the staff who read them. */
+  /** What the company has left of its reserved hours, for the staff who read them. */
   const balanceLine = balance && company && (
     <p className="text-sm text-foreground">
       {t.rich('companyBalance', {

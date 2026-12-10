@@ -1,6 +1,6 @@
 /**
  * @file The hours report's card of months (decisions 0066 and 0068): the
- * hours bought and the time logged, counted and not counted in each month,
+ * hours reserved and the time logged, counted and not counted in each month,
  * this month first, across every company and internal request. Its text
  * comes from `admin.reports.hours`.
  */
@@ -53,7 +53,7 @@ export default async function HoursMonthsCard({
             <tr>
               <Th>{t('month')}</Th>
               {hoursHeadCells({
-                bought: t('bought'),
+                reserved: t('reserved'),
                 logged: t('logged'),
                 counted: t('counted'),
                 notCounted: t('notCounted'),

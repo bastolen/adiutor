@@ -21,7 +21,7 @@ const TABLE = createPageUrl('/admin/reports/hours', {}, translator('en-US', 'tab
 );
 
 /** No hours. */
-const NONE = { bought: 0, logged: 0, counted: 0, notCounted: 0 };
+const NONE = { reserved: 0, logged: 0, counted: 0, notCounted: 0 };
 
 /**
  * The part of a report the card shows: two companies and internal time in the 12 months.
@@ -45,7 +45,7 @@ function reportOf(
           name: 'Adiutor Tests Alpha',
           slug: 'adiutor-tests-alpha',
           deactivated: false,
-          bought: 600,
+          reserved: 600,
           logged: 90,
           counted: 60,
           notCounted: 30,
@@ -56,7 +56,7 @@ function reportOf(
           slug: 'adiutor-tests-beta',
           deactivated: true,
           ...NONE,
-          bought: 60,
+          reserved: 60,
         },
       ],
       total: 2,

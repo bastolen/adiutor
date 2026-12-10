@@ -1,5 +1,5 @@
 /**
- * @file Storing bundles of prepaid hours and logged time directly
+ * @file Storing bundles of reserved hours and logged time directly
  * (decisions 0066 and 0068), for tests that are about what's done with
  * them, not about adding or logging them.
  */
@@ -14,7 +14,7 @@ export type BundleRow = Partial<typeof hoursBundle.$inferInsert>;
 export type TimeRow = Partial<typeof requestTime.$inferInsert>;
 
 /**
- * Stores a bundle of prepaid hours as adding it would, with its first version.
+ * Stores a bundle of reserved hours as adding it would, with its first version.
  *
  * @param db - Test database.
  * @param companyId - The company it's for.

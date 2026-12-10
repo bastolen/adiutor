@@ -1,9 +1,9 @@
 /**
- * @file The settings of logged time and prepaid hours (decisions 0066 and
+ * @file The settings of logged time and reserved hours (decisions 0066 and
  * 0068), as staff Admins set them on the Requests tab of Settings: whether
  * the staff log time at all (`hours.enabled`, off until one turns it on),
  * what logged time is rounded up to (`hours.rounding`) and what a company's
- * prepaid hours are low below (`hours.low_minutes`). Every change is in the
+ * reserved hours are low below (`hours.low_minutes`). Every change is in the
  * audit log.
  */
 import type { DatabaseOrTransaction } from '@/db';
@@ -30,7 +30,7 @@ export interface HoursSettings {
   enabled: boolean;
   /** What logged time is rounded up to, in minutes. */
   rounding: TimeRounding;
-  /** What a company's prepaid hours are low below, in minutes. */
+  /** What a company's reserved hours are low below, in minutes. */
   lowMinutes: number;
 }
 
@@ -91,7 +91,7 @@ export async function getHoursSettings(ctx: ServiceContext, actor: Actor): Promi
 
 /**
  * Turns logging time on or off, sets what it's rounded up to and what
- * prepaid hours are low below. A new rounding is for time logged from now
+ * reserved hours are low below. A new rounding is for time logged from now
  * on: each entry keeps the rounding it was logged with.
  *
  * @param ctx - Service context.

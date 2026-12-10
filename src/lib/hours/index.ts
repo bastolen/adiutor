@@ -1,5 +1,5 @@
 /**
- * @file Logged time and prepaid hours (decisions 0066, 0068 and 0069). This
+ * @file Logged time and reserved hours (decisions 0066, 0068 and 0069). This
  * is the module's public API: how logged time is rounded and how long an
  * entry may be, the limits of a bundle, how a company's balance is worked
  * out, which time a company sees, and the months of the hours report. The
