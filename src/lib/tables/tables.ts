@@ -54,6 +54,9 @@ export type CompanyTimeSort = 'date';
 /** How the companies on the hours report can be sorted: by name. */
 export type HoursCompanySort = 'name';
 
+/** How the companies on the Requests report can be sorted: by name. */
+export type RequestsCompanySort = 'name';
+
 /**
  * How the reserved hours left on the hours report can be sorted: by what's
  * left, or by the company's name.
@@ -227,6 +230,17 @@ export const HOURS_COMPANIES_TABLE: TableDefinition<HoursCompanySort> = {
   defaultSort: 'name',
   sorts: { name: textSort('company') },
   section: 'hours-companies',
+};
+
+/**
+ * The requests of each company, on the Requests tab of Reports, in the card
+ * of totals (`requests-companies`): by name, A to Z.
+ */
+export const REQUESTS_COMPANIES_TABLE: TableDefinition<RequestsCompanySort> = {
+  prefix: 'co-',
+  defaultSort: 'name',
+  sorts: { name: textSort('company') },
+  section: 'requests-companies',
 };
 
 /** The runs of background jobs in the last 30 days (`/admin/logs/jobs`), newest first. */
