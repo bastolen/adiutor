@@ -1136,6 +1136,19 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
+      test('the Preferences tab, with the emails about reserved hours', async ({ page }) => {
+        try {
+          await setLoggingTime(true, 15);
+          await page.goto('/account/preferences');
+          await expect(
+            page.getByRole('region', { name: 'Emails about reserved hours' }),
+          ).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await setLoggingTime(false);
+        }
+      });
+
       test('a request’s deadlines in its details, and their labels in the list', async ({
         page,
       }) => {

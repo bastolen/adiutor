@@ -325,7 +325,11 @@ what it sees and what it would have told all the same, so turning it on again se
 Who gets them (`hoursNoticeRecipients` in `src/server/hours/notice-recipients.ts`): the company's
 Admins (`hours:view` in it) unless they turned them off (`user.hours_emails`, on to begin with),
 and the staff who keep reserved hours (`hours:manage`) once they turned them on for themselves
-(`user.staff_hours_emails`, off to begin with). Deactivated accounts get none, and someone who is
+(`user.staff_hours_emails`, off to begin with). Each chooses on their account's Preferences page,
+in the **Emails about reserved hours** card (`#hours-emails`, which the emails' footers link to;
+`ownHoursEmails` and `setOwnHoursEmails` in `src/server/people/hours-emails.ts`), shown while
+logging time is on to the staff who keep reserved hours and the Admins of an active company with a
+bundle; a staff member signed in as a user can't change it. Deactivated accounts get none, and someone who is
 both chooses as staff and gets only the staff's emails. Clients, Watchers and Support get none. The job queues one `hours-notice` email per person and piece of news in the company's
 transaction (`hoursNoticeJob`: the person, as whom, the company, the kind and the bundle, by ID
 only); each is read again when it's sent (`readHoursNotice`) and skipped when logging time or that

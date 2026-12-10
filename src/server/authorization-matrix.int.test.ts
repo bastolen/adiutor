@@ -129,6 +129,7 @@ import {
   setCompanyActive,
   updateCompany,
 } from './people/companies';
+import { setOwnHoursEmails } from './people/hours-emails';
 import {
   acceptInvitation,
   inviteByEmail,
@@ -666,6 +667,7 @@ function listOperations(): Operation[] {
     ['choose own picture', (w) => setOwnPicture(ctx, w.actor, 'initials')],
     ['turn off own emails about requests', (w) => setOwnRequestEmails(ctx, w.actor, false)],
     ['turn on own emails about new requests', (w) => setOwnNewRequestEmails(ctx, w.actor, true)],
+    ['turn off own emails about reserved hours', (w) => setOwnHoursEmails(ctx, w.actor, false)],
     [
       'choose how own request activity reads',
       (w) => setActivityView(ctx, w.actor, { order: 'newest', groups: ['replies'] }),
@@ -1657,6 +1659,9 @@ const EXPECTED: Record<string, string> = {
   'turn off own emails about requests': 'AAAAAAA',
   // Only the staff who work on requests choose emails about new requests, for themselves only.
   'turn on own emails about new requests': 'FFFAFAA',
+  // The staff who keep reserved hours, and the Admins of a company with a bundle (company A has
+  // two), choose emails about reserved hours, for themselves only.
+  'turn off own emails about reserved hours': 'FFAFAAA',
   // Everyone chooses how they read a request's activity, for themselves only.
   'choose how own request activity reads': 'AAAAAAA',
   // Everyone dismisses their own MFA recommendation, and nobody else's.

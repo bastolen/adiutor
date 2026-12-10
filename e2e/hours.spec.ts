@@ -16,8 +16,10 @@
  * is shown to it, and a Watcher reads the time on the request without an
  * Hours tab. The hours report on Reports adds up a company's time and
  * bundles for a month, which Finance downloads as CSV files and Support
- * reads without them. The cards and the dialogs are scanned in light and
- * dark mode.
+ * reads without them. Once the `reserved-hours` job runs (decision 0071), a
+ * company's Admin gets the email that hours were added, follows its footer
+ * to the card on their Preferences page and turns these emails off. The
+ * cards and the dialogs are scanned in light and dark mode.
  * Logging time is turned off again after the tests, as on a fresh install,
  * so later specs don't show the Time card.
  */
@@ -44,6 +46,7 @@ import {
   signOut,
   toasts,
 } from './support/helpers';
+import { waitForEmailAbout } from './support/outbox';
 import { expect, test } from './support/test';
 
 // Dialogs open without their animation, so axe never measures one halfway in.
@@ -539,4 +542,60 @@ test('a company with prepaid hours sees the time shown to it, its Admin also its
   ).toHaveCount(0);
   await page.goto(`/companies/${slug}/hours`);
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+});
+
+test('a company’s Admin hears that hours were added, and turns these emails off', async ({
+  page,
+  browser,
+}) => {
+  // A new account with an authenticator, a staff window and two scans.
+  test.setTimeout(90_000);
+  await setLoggingTime(true, 15);
+  const slug = `adiutor-tests-mail-${randomUUID().slice(0, 8)}`;
+  const companyId = await createCompany({ name: 'Adiutor Tests Mail', slug });
+  const adminEmail = freshAddress('hours-mail-admin');
+  await createFreshAccount(page, {
+    companyId,
+    email: adminEmail,
+    name: 'Hours Mail Admin Tester',
+    password: 'hours-mail-admin-password',
+    role: 'admin',
+    landsOn: '/account/security?setup=required',
+  });
+  // The Admin stays signed in: signing in again would take their authenticator's code.
+  await setUpAuthenticator(page, 'hours-mail-admin-password');
+  await storeBundle(slug, { minutes: 1200, startsOn: '2026-12-01', reference: 'RES-E2E-MAIL' });
+
+  // A staff Admin runs the hourly check now, in a window of their own.
+  const staffContext = await browser.newContext();
+  const staff = await staffContext.newPage();
+  try {
+    await signIn(staff, PLATFORM_ADMIN);
+    await staff.goto('/admin/logs/jobs');
+    await staff.getByRole('button', { name: 'Run now: reserved-hours' }).click();
+    await expect(toasts(staff).getByText('reserved-hours ran.')).toBeVisible();
+  } finally {
+    await staffContext.close();
+  }
+
+  const email = await waitForEmailAbout(adminEmail, 'Reserved hours added for Adiutor Tests Mail');
+  expect(email.text).toContain('A bundle of 20 h was added for Adiutor Tests Mail');
+  expect(email.text).toContain('RES-E2E-MAIL');
+  expect(email.text).toContain(`/companies/${slug}/hours`);
+  expect(email.html).toContain('/account/preferences#hours-emails');
+
+  // The footer's link leads to the card, where the Admin turns them off.
+  await page.goto('/account/preferences#hours-emails');
+  const card = page.getByRole('region', { name: 'Emails about reserved hours' });
+  await expect(card).toContainText('On');
+  await expect(card).toContainText('your company’s reserved hours');
+  await expectAccessible(page);
+  await card.getByRole('button', { name: 'Turn off' }).click();
+  await expect(toasts(page)).toContainText('Emails about reserved hours turned off.');
+  await expect(card).toContainText('Off');
+  await expect(card.getByRole('button', { name: 'Turn on' })).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(card).toContainText('Off');
+  await expectAccessible(page);
 });
