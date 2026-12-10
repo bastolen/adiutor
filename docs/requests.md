@@ -456,12 +456,17 @@ webhooks that chose it and cover the request's type, whoever made the change.
 - **What the writer typed is shown, never run** (see
   [Text people write](security-measures.md#text-people-write)): HTML stays the text it was typed
   as; only whole `http` and `https` addresses become links (`linkTarget`), which open in a new
-  tab; and an image is a link to it, named by its description, and is never loaded. An address
-  written out that starts with `www.` (in capitals or not) links by itself, as GitHub Flavored
-  Markdown reads it: `www.adiutor.dev` goes to `http://www.adiutor.dev`, though never from inside
-  a word (`wwww.adiutor.dev` and `xhttps://adiutor.dev` stay text). A link's own address must be
-  whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev` is an email
-  address, which never links.
+  tab; and an image is a link to it, named by its description, and is never loaded. Nothing in a
+  link's text links elsewhere, since HTML has no link inside a link (a browser would end the outer
+  link where the inner one starts): an image there shows its description, an address between
+  angle brackets its text, a footnote's reference its number (with its ID, where the note's link
+  back lands) and a mention the name, all as part of the link (`insideLinks` in `tree.ts`, read by
+  `MarkdownText` and `EmailMarkdown`). In a link shown as its text, they keep their own links.
+  An address written out that starts with `www.` (in capitals or not) links by itself, as GitHub
+  Flavored Markdown reads it: `www.adiutor.dev` goes to `http://www.adiutor.dev`, though never
+  from inside a word (`wwww.adiutor.dev` and `xhttps://adiutor.dev` stay text). A link's own
+  address must be whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev`
+  is an email address, which never links.
 - **No link has a user name or password before its host**
   ([decision 0065](decisions/0065-links-never-carry-a-user-name.md)):
   `https://adiutor.dev@docs.adiutor.dev` names one host and goes to the other, and
