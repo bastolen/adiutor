@@ -247,7 +247,7 @@ Admin, who has `hours:view` only for their own company, never does. It's "not fo
 time is off. Its months are this month and the 11 before (`reportMonths` in
 `src/lib/hours/report.ts`), as days of the default time zone. Removed time and removed bundles count
 for nothing, and time counts as it's rounded, so logged time is always counted plus not counted.
-**By month** and **Prepaid hours left** draw their numbers above their tables
+**By month** and **Reserved hours left** draw their numbers above their tables
 ([Reports and graphs](reports.md#the-graphs)).
 
 - **By month** (card `hours-months`): per month, the hours **Reserved** (a bundle's hours count in

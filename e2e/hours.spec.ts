@@ -372,11 +372,11 @@ test('the hours report adds up a company’s time and bundles, which Finance dow
   await expect(page.getByRole('region', { name: 'By month', exact: true })).toBeVisible();
   // Each card draws its numbers above its table.
   await expect(
-    page.getByRole('application', { name: /^Hours bought and time logged per month/ }),
+    page.getByRole('application', { name: /^Hours reserved and time logged per month/ }),
   ).toBeVisible();
   await expect(
     page.getByRole('application', {
-      name: /^The prepaid hours each company on this page has left/,
+      name: /^The reserved hours each company on this page has left/,
     }),
   ).toBeVisible();
 

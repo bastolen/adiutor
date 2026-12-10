@@ -59,7 +59,7 @@ describe('HoursMonthsCard', () => {
 
     expect(
       screen.getByRole('application', {
-        name: /^Hours bought and time logged per month.*The table below has the numbers\.$/,
+        name: /^Hours reserved and time logged per month.*The table below has the numbers\.$/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole('list')).toHaveTextContent('ReservedCountedNot counted');

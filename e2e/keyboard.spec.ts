@@ -1327,7 +1327,7 @@ test.describe('tables', () => {
       });
       await page.goto('/admin/reports/hours');
       const graph = page.getByRole('application', {
-        name: /^Hours bought and time logged per month/,
+        name: /^Hours reserved and time logged per month/,
       });
       await expect(graph).toBeVisible();
 

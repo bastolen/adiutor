@@ -143,7 +143,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         await current.goto('/admin/reports/hours');
         await expect(card(current, 'Reserved hours left')).toContainText('Adiutor Alpha');
         await expect(
-          current.getByRole('application', { name: /^The prepaid hours each company/ }),
+          current.getByRole('application', { name: /^The reserved hours each company/ }),
         ).toBeVisible();
       },
       (current) => [
