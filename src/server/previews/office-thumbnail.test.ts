@@ -8,6 +8,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../tests/cpu-time';
 import { officeRelationships, zipOf } from '../../../tests/files/zips';
 import drawOfficeThumbnail, { thumbnailTarget } from './office-thumbnail';
 
@@ -95,8 +96,8 @@ describe('thumbnailTarget', () => {
   it('reads relationships that never close a tag in linear time', () => {
     // 64 KB of tags without a `>`: each try stops at the next `<` instead of the end.
     const unclosed = '<Relationship'.repeat(5000);
-    const started = performance.now();
-    expect(thumbnailTarget(unclosed)).toBeNull();
-    expect(performance.now() - started).toBeLessThan(250);
+    const { result: target, ms } = cpuTimeOf(() => thumbnailTarget(unclosed));
+    expect(target).toBeNull();
+    expect(ms).toBeLessThan(250);
   });
 });

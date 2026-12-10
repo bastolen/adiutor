@@ -6,6 +6,7 @@
 import type { JSONContent } from '@tiptap/react';
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import {
   isListApart,
   JOINED,
@@ -70,12 +71,11 @@ describe('withListsApart', () => {
     const runs = Array.from({ length: 100_000 }, (_, at) =>
       list(at % 2 === 0 ? 'bulletList' : 'taskList', at > 0),
     );
-    const started = performance.now();
 
-    const marked = withListsApart({ type: 'doc', content: runs });
+    const { result: marked, ms } = cpuTimeOf(() => withListsApart({ type: 'doc', content: runs }));
 
     // With the items so far copied for every run, it took many times as long.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ms).toBeLessThan(2000);
     expect(marked.content?.map((block) => block.content?.length)).toEqual([100_000]);
   });
 

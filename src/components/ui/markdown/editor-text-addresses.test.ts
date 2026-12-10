@@ -10,6 +10,7 @@ import { Editor } from '@tiptap/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import { shownText } from '../../../../tests/ui/link-reading';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
 import { markWrittenBetween } from './editor-text-addresses';
@@ -561,11 +562,10 @@ describe('writing long texts', () => {
     const text = piece.repeat(Math.ceil(40_000 / piece.length));
     const editor = editorWith();
     putIn(editor, text);
-    const started = performance.now();
-    writeMarkdown(editor);
+    const { ms } = cpuTimeOf(() => writeMarkdown(editor));
 
     // Written at every key press: a text ten times as long as any request's is still written in a moment.
-    expect(performance.now() - started).toBeLessThan(1500);
+    expect(ms).toBeLessThan(1500);
   });
 });
 

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import {
   bracketLinks,
   definitionResource,
@@ -183,16 +184,16 @@ describe('bracketLinks', () => {
   });
 
   it('reads long runs of brackets in about the time of their length', () => {
-    const started = performance.now();
-
-    bracketLinks('['.repeat(100_000), () => false);
-    bracketLinks(`${'['.repeat(50_000)}${'[a](b)'.repeat(10_000)}`, () => false);
-    bracketLinks(`${'!['.repeat(30_000)}a${'](b)'.repeat(30_000)}`, () => false);
-    bracketLinks('`'.repeat(1000).split('').join('a').repeat(20), () => false);
-    bracketLinks('[a][b] '.repeat(20_000), () => true);
+    const { ms } = cpuTimeOf(() => {
+      bracketLinks('['.repeat(100_000), () => false);
+      bracketLinks(`${'['.repeat(50_000)}${'[a](b)'.repeat(10_000)}`, () => false);
+      bracketLinks(`${'!['.repeat(30_000)}a${'](b)'.repeat(30_000)}`, () => false);
+      bracketLinks('`'.repeat(1000).split('').join('a').repeat(20), () => false);
+      bracketLinks('[a][b] '.repeat(20_000), () => true);
+    });
 
     // A reading that grew with the square of the text's length would take many seconds.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 });
 

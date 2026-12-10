@@ -62,6 +62,9 @@ const ACCENTS: HexColour[] = [
   '#808080',
 ];
 
+/** Every seventh accent, to try with every tint. */
+const SPREAD_OF_ACCENTS: HexColour[] = ACCENTS.filter((_, index) => index % 7 === 0);
+
 describe('derivePalette', () => {
   it('is the theme itself when no brand colours are chosen', () => {
     expect(derivePalette(NO_BRAND_COLOURS)).toEqual({
@@ -117,9 +120,11 @@ describe('derivePalette', () => {
     expect(brokenRules(derivePalette({ ...NO_BRAND_COLOURS, accent }).palette)).toEqual([]);
   });
 
-  it('keeps every rule for every tint with a spread of accents, and dark accents of their own', () => {
-    const broken = TINTS.flatMap((tint) =>
-      ACCENTS.filter((_, index) => index % 7 === 0).flatMap((accent) => {
+  // A test per tint: every tint's 33 palettes in one test made it too long for a busy machine.
+  it.each(TINTS)(
+    'keeps every rule with the tint %s, a spread of accents and dark accents of their own',
+    (tint) => {
+      const broken = SPREAD_OF_ACCENTS.flatMap((accent) => {
         const brands: BrandColours[] = [
           { accent, accentDark: null, tint },
           { accent, accentDark: '#c0ffee', tint },
@@ -132,10 +137,10 @@ describe('derivePalette', () => {
             mode,
           })),
         );
-      }),
-    );
-    expect(broken).toEqual([]);
-  });
+      });
+      expect(broken).toEqual([]);
+    },
+  );
 
   it('keeps an accent that already keeps the rules as it is', () => {
     const result = derivePalette({ ...NO_BRAND_COLOURS, accent: '#0e5655', accentDark: '#25dc89' });

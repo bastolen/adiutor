@@ -2,7 +2,7 @@
  * @file Tests for the invite-by-email form, including asking to confirm it's
  * you before a role that needs it.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -101,7 +101,8 @@ describe('InviteForm', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Enter a valid email address.');
-    expect(alert).toHaveFocus();
+    // It takes focus just after it shows.
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it('lists what happened per address after sending several', async () => {

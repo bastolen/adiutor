@@ -4,7 +4,7 @@
  * email field, which stays (with what's typed) while the next address is
  * sent and when that one is refused.
  */
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,7 +59,8 @@ describe('RegisterUserForm', () => {
 
     const confirmation = await screen.findByRole('status');
     expect(confirmation).toHaveTextContent('Account created for jane@adiutor.test.');
-    expect(confirmation).toHaveFocus();
+    // It takes focus just after it shows.
+    await waitFor(() => expect(confirmation).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Open user' })).toHaveAttribute(
       'href',
       '/admin/users/user-jane',
@@ -145,7 +146,7 @@ describe('RegisterUserForm', () => {
 
     const error = await screen.findByRole('alert');
     expect(error).toHaveTextContent('Enter a valid email address.');
-    expect(error).toHaveFocus();
+    await waitFor(() => expect(error).toHaveFocus());
     expect(screen.getByLabelText('Email')).toHaveValue('john@adiutor');
     expect(screen.queryByRole('link', { name: 'Open user' })).not.toBeInTheDocument();
   });

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import { quotationLines } from './editor-quotes';
 
 /**
@@ -99,10 +100,10 @@ describe('quotationLines', () => {
     const lines = Array.from({ length: 20_000 }, (_unused, index) =>
       index % 2 === 0 ? '> > - a' : 'b',
     );
-    const started = performance.now();
 
-    expect(quotationOf(...lines).raw).toBe(lines.join('\n'));
+    const { result: quotation, ms } = cpuTimeOf(() => quotationOf(...lines));
+    expect(quotation.raw).toBe(lines.join('\n'));
     // Far more than this takes; looking at the lines again for each would take many seconds.
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(ms).toBeLessThan(1000);
   });
 });

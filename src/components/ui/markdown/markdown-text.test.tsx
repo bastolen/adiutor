@@ -171,7 +171,7 @@ describe('MarkdownText: formatting', () => {
 
     // The highlighter split the code into coloured parts; what's copied is the code again.
     expect(await navigator.clipboard.readText()).toBe('const a: number = 1;\n\n  return a;');
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 
   it('copies the code below the text’s note, as a comment in the block’s language', async () => {

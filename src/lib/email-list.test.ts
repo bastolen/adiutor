@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../tests/cpu-time';
 import { parseEmailList } from './email-list';
 import { MAX_BULK_INVITES } from './input-rules';
 
@@ -53,9 +54,7 @@ describe('parseEmailList', () => {
   it('stops once it has found more entries than one invitation takes', () => {
     const addresses = Array.from({ length: 100_000 }, (_, index) => `u${index}@adiutor.test`);
 
-    const started = performance.now();
-    const list = parseEmailList(addresses.join(','));
-    const took = performance.now() - started;
+    const { result: list, ms: took } = cpuTimeOf(() => parseEmailList(addresses.join(',')));
 
     // One more than the limit is enough to refuse it.
     expect(list).toEqual({ emails: addresses.slice(0, MAX_BULK_INVITES + 1), invalid: [] });
@@ -68,9 +67,9 @@ describe('parseEmailList', () => {
   });
 
   it('reads a megabyte of one address repeated quickly', () => {
-    const started = performance.now();
-    const list = parseEmailList('jane@adiutor.test\n'.repeat(55_000));
-    const took = performance.now() - started;
+    const { result: list, ms: took } = cpuTimeOf(() =>
+      parseEmailList('jane@adiutor.test\n'.repeat(55_000)),
+    );
 
     expect(list).toEqual({ emails: ['jane@adiutor.test'], invalid: [] });
     expect(took).toBeLessThan(1000);

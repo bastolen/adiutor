@@ -31,7 +31,7 @@ describe('ErrorReference', () => {
     expect(await navigator.clipboard.readText()).toBe(
       'Reference 7KQ2-M9XD (Oct 28, 2026, 6:40 PM UTC)',
     );
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 
   it("shows the time in the reader's zone, and names it in the copy", async () => {

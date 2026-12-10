@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defined } from '@/lib/defined';
 import { cleanMultilineText } from '@/lib/requests';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import BLANK_LINE_CASES from '../../../../tests/ui/blank-lines';
 import CODE_BLOCK_CASES, { INFO_STRING_CASES } from '../../../../tests/ui/code-blocks';
 import SAVING_CASES, { PASTED_TABLE_CASES } from '../../../../tests/ui/kept-on-saving';
@@ -279,13 +280,12 @@ describe('reading and writing Markdown', () => {
     ['headings', (index: number) => `## Line ${index}\n\n`, 'h2'],
   ])('reads many %s in time with their count', (_what, block, tagName) => {
     const markdown = Array.from({ length: 20_000 }, (_, index) => block(index)).join('');
-    const started = performance.now();
 
-    const editor = editorWith(markdown);
+    const { result: editor, ms } = cpuTimeOf(() => editorWith(markdown));
 
     // Tiptap's readers of a table and of tasks split all the text left into lines at every block:
     // half a minute.
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(ms).toBeLessThan(3000);
     expect(editor.view.dom.querySelectorAll(tagName)).toHaveLength(20_000);
   });
 
@@ -955,14 +955,13 @@ describe('links', () => {
       `${nested(36)} `.repeat(30),
       nested(3000),
     ].join('\n');
-    const started = performance.now();
 
-    editorWith(text);
+    const { ms } = cpuTimeOf(() => editorWith(text));
 
     // Two and a half seconds is far more than this takes; a reading that grew with the square of
     // the text's length, or read each image's description again inside each image around it,
     // would take many seconds.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 
   it('links no word read before an image at a text’s end as if it were typed', () => {
@@ -2060,14 +2059,13 @@ describe('blank lines and the spaces a paragraph starts with', () => {
   it('reads many lines of only a no-break space under a list’s last item in time with their length', () => {
     const text = `- One\n${'\u00a0\n'.repeat(60_000)}`;
     const editor = editorWith('');
-    const started = performance.now();
 
     // Without showing it: jsdom takes far longer to draw the line breaks than reading them takes.
-    const read = editor.markdown?.parse(text);
+    const { result: read, ms } = cpuTimeOf(() => editor.markdown?.parse(text));
 
     // Far more than this takes, on a slow machine too; read again as the item's own lines, or
     // looking at each whether only such lines are left, they took longer.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ms).toBeLessThan(2000);
     const itemWords = read?.content?.[0]?.content?.[0]?.content?.[0]?.content;
     expect(itemWords?.filter(({ type }) => type === 'hardBreak')).toHaveLength(60_000);
   });
@@ -2206,37 +2204,38 @@ describe('blank lines and the spaces a paragraph starts with', () => {
 
   it('puts many line breaks pasted into a heading, and many paragraphs into a cell, on one line in time', () => {
     const editor = editorWith();
-    const started = performance.now();
 
-    editor.commands.setContent({
-      type: 'doc',
-      content: [
-        {
-          type: 'heading',
-          attrs: { level: 2 },
-          content: Array.from({ length: 8000 }, (_, index) =>
-            index % 2 === 0 ? words('a') : BREAK,
-          ),
-        },
-        {
-          type: 'table',
-          content: [
-            {
-              type: 'tableRow',
-              content: [
-                {
-                  type: 'tableHeader',
-                  content: Array.from({ length: 8000 }, () => paragraph(words('b'))),
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    });
+    const { ms } = cpuTimeOf(() =>
+      editor.commands.setContent({
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { level: 2 },
+            content: Array.from({ length: 8000 }, (_, index) =>
+              index % 2 === 0 ? words('a') : BREAK,
+            ),
+          },
+          {
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: [
+                  {
+                    type: 'tableHeader',
+                    content: Array.from({ length: 8000 }, () => paragraph(words('b'))),
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
 
     // A step per line break or paragraph took seconds, each copying the block.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ms).toBeLessThan(2000);
     expect(editor.view.dom.querySelectorAll('h2 br:not(.ProseMirror-trailingBreak)')).toHaveLength(
       0,
     );
@@ -2245,12 +2244,11 @@ describe('blank lines and the spaces a paragraph starts with', () => {
 
   it('reads long runs of spaces in time with their length', () => {
     const run = ' '.repeat(80_000);
-    const started = performance.now();
 
-    const editor = editorWith(`One${run}two`);
+    const { result: editor, ms } = cpuTimeOf(() => editorWith(`One${run}two`));
 
     // marked's rule for plain text with line breaks looked for a line's end at every space.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ms).toBeLessThan(2000);
     expect(editor.getText()).toBe(`One${run}two`);
   });
 
@@ -2272,12 +2270,11 @@ describe('blank lines and the spaces a paragraph starts with', () => {
       },
       { type: 'codeBlock', content: [words(`One${run}two`)] },
     ]);
-    const started = performance.now();
 
-    const written = writeMarkdown(editor);
+    const { result: written, ms } = cpuTimeOf(() => writeMarkdown(editor));
 
     // Each of these took seconds while its regular expressions tried again from every space.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ms).toBeLessThan(2000);
     expect(written).toContain(`**One${run}two**three`);
     // A cell's tabs are references, which marked keeps in a list item too.
     expect(written.includes(`| One${run.replace(/\t/g, '&#x9;')}two |`)).toBe(true);
@@ -2367,12 +2364,11 @@ describe('lists', () => {
     const markdown = Array.from({ length: 20 }, (_, level) => `${'  '.repeat(level)}- a\tb`).join(
       '\n',
     );
-    const started = performance.now();
 
-    const editor = editorWith(markdown);
+    const { result: editor, ms } = cpuTimeOf(() => editorWith(markdown));
 
     // Read again after marked read them, each list's items took twice as long as the list inside them.
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ms).toBeLessThan(2000);
     expect(editor.view.dom.querySelectorAll('li')).toHaveLength(20);
   });
 
@@ -2817,19 +2813,20 @@ describe('lists and quotations across nesting', () => {
         : `${start}${repeated.repeat(Math.ceil(size / repeated.length))}`;
     const editor = editorWith('');
     const markdown = defined(editor.markdown, "the editor's Markdown");
-    const started = performance.now();
 
     // Without showing it: jsdom takes far longer to draw a list nested deep than reading it takes.
-    const read = markdown.parse(text);
-    writeMarkdown({
-      markdown,
-      extensionManager: editor.extensionManager,
-      /**
-       * The document as it was just read, in place of the one the editor shows.
-       *
-       * @returns The document.
-       */
-      getJSON: () => read,
+    const { ms } = cpuTimeOf(() => {
+      const read = markdown.parse(text);
+      writeMarkdown({
+        markdown,
+        extensionManager: editor.extensionManager,
+        /**
+         * The document as it was just read, in place of the one the editor shows.
+         *
+         * @returns The document.
+         */
+        getJSON: () => read,
+      });
     });
 
     // Far more than this takes; reading a quotation's content again for each of its lines took
@@ -2837,7 +2834,7 @@ describe('lists and quotations across nesting', () => {
     // each line of an item's words, reading the rest again from each list a line indented as
     // code ended early, or reading every lazy line again (and every block open around a line) at
     // each depth of a list nested deep, took seconds.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 
   it('saves a text in a list nested deep about as long as it was written', () => {
@@ -2878,24 +2875,22 @@ describe('lists and quotations across nesting', () => {
   it('reads a long text of many short lists and paragraphs quickly', () => {
     const text = '- > # a\nb\n'.repeat(8000);
     const editor = editorWith('');
-    const started = performance.now();
 
-    editor.markdown?.parse(text);
+    const { ms } = cpuTimeOf(() => editor.markdown?.parse(text));
 
     // Tiptap's reader of a table looked at the whole text left before each block, which took
     // several seconds here.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 
   it('reads lazy lines under quotations nested many deep quickly', () => {
     const text = `${'> '.repeat(700)}a\n${'b\n'.repeat(4300)}`;
     const editor = editorWith('');
-    const started = performance.now();
 
-    editor.markdown?.parse(text);
+    const { ms } = cpuTimeOf(() => editor.markdown?.parse(text));
 
     // Far more than this takes, on a slow machine too.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 
   it('looks at each lazy line under quotations nested many deep once', () => {
@@ -3258,10 +3253,9 @@ describe('blocks of code', () => {
 
   it('reads a long run of spaces and tabs after a fence in no time', () => {
     const markdown = `\`\`\`x${' \t'.repeat(20_000)}y\ncode\n\`\`\``;
-    const started = performance.now();
-    const editor = editorWith(markdown);
+    const { result: editor, ms } = cpuTimeOf(() => editorWith(markdown));
 
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
     expect(codeIn(editor)).toEqual(['code']);
   });
 
@@ -3293,7 +3287,9 @@ describe('blocks of code', () => {
 
 describe('reading long and deeply nested texts', () => {
   it('reads the next text as before after one nested too deep to read', () => {
-    expect(() => editorWith(`- a\n- ${'>'.repeat(4000)} a\n- b`)).toThrow();
+    // Twice as deep as the reader's stack goes (it overflows at about a thousand): the time it
+    // takes grows with the square of the depth, and four thousand took seconds on a busy machine.
+    expect(() => editorWith(`- a\n- ${'>'.repeat(2000)} a\n- b`)).toThrow();
 
     const editor = editorWith('```\na\n');
     expect(editor.getJSON().content?.[0]?.content).toEqual([{ type: 'text', text: 'a' }]);
@@ -3323,10 +3319,9 @@ describe('reading long and deeply nested texts', () => {
       `${'>-\n'.repeat(15_000)}b`,
     ],
   ])('reads %s in no time', (_what, markdown) => {
-    const started = performance.now();
-    editorWith(markdown);
+    const { ms } = cpuTimeOf(() => editorWith(markdown));
 
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 });
 
@@ -4354,13 +4349,12 @@ describe('saving keeps what the editor shows', () => {
   it('reads many indented lines under items in items quickly', () => {
     const items = Array.from({ length: 5 }, (_, level) => `${'  '.repeat(level)}- \ta\n`).join('');
     const text = items + '\tx\n'.repeat(30_000);
-    const started = performance.now();
 
-    editorWith(text);
+    const { ms } = cpuTimeOf(() => editorWith(text));
 
     // Two and a half seconds is far more than this takes; looking for a heading's underline from
     // every line takes more than twice as long.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 
   it('writes a task of a no-break space with a lazy line of one under it before the next item', () => {
@@ -4459,35 +4453,32 @@ describe('character references', () => {
       'a* '.repeat(2500),
       'a*** [b http://intranet '.repeat(5000),
     ].join('\n\n');
-    const started = performance.now();
 
-    editorWith(text);
+    const { ms } = cpuTimeOf(() => editorWith(text));
 
     // Five seconds is far more than this takes; a reading that looked again at the text before
     // each place (whether a `[` is open, the character before) would take more than ten.
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(ms).toBeLessThan(5000);
   }, 60_000);
 
   it('saves long texts full of address starts shown as text quickly', () => {
     const editor = editorWith(['[www.'.repeat(40_000), 'www.a['.repeat(33_000)].join('\n\n'));
-    const started = performance.now();
 
-    const written = writeMarkdown(editor);
+    const { result: written, ms } = cpuTimeOf(() => writeMarkdown(editor));
 
     // An address read again from each start inside it would take about ten seconds.
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(ms).toBeLessThan(5000);
     expect(written.startsWith('\\[www\\.\\[www\\.')).toBe(true);
   }, 60_000);
 
   it('reads a long text full of ampersands quickly', () => {
     const text = 'A &amp; B &adiutor; & C &#x40; '.repeat(4000);
-    const started = performance.now();
 
-    editorWith(text);
+    const { ms } = cpuTimeOf(() => editorWith(text));
 
     // Two and a half seconds is far more than this takes; a reading that grew with the square of
     // the text's length would take many seconds.
-    expect(performance.now() - started).toBeLessThan(2500);
+    expect(ms).toBeLessThan(2500);
   });
 });
 

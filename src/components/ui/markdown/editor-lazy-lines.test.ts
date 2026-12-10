@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import {
   asLazyWords,
   definitionsIn,
@@ -211,11 +212,10 @@ describe('wordsAtTheEnd with lazy lines', () => {
 
 describe('wordsAtTheEnd with a long line', () => {
   it('looks through a dash and a long run of spaces under a row of cells once', () => {
-    const started = performance.now();
-
-    expect(endsInWords('x | y', `:-${' '.repeat(100_000)}x`)).toBe(true);
+    const { result: ends, ms } = cpuTimeOf(() => endsInWords('x | y', `:-${' '.repeat(100_000)}x`));
+    expect(ends).toBe(true);
     // Far more than this takes; looking again from each space would take many seconds.
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(ms).toBeLessThan(1000);
   });
 });
 

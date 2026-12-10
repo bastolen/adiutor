@@ -8,6 +8,7 @@ import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { Editor, type JSONContent, type MarkdownRendererHelpers } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import { editorExtensions } from './editor-extensions';
 import asMarkdownGrid, {
   tableStartIn,
@@ -336,9 +337,9 @@ describe('withCellEdgeSpacesAsReferences', () => {
 
   it('reads a cell with a long run of spaces in its words in time with its length', () => {
     const row = `| a${' '.repeat(40_000)}b |`;
-    const started = performance.now();
 
-    expect(withCellEdgeSpacesAsReferences(row).table).toBe(row);
-    expect(performance.now() - started).toBeLessThan(1000);
+    const { result: read, ms } = cpuTimeOf(() => withCellEdgeSpacesAsReferences(row));
+    expect(read.table).toBe(row);
+    expect(ms).toBeLessThan(1000);
   });
 });

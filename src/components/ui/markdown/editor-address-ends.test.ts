@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { autolinksAfter } from '@/lib/requests';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import {
   addressesKeptAsText,
   bracketDepth,
@@ -271,12 +272,11 @@ describe('addressesKeptAsText', () => {
 
   it('reads a long word full of address starts in no more than its length', () => {
     const texts = ['[www.'.repeat(40_000), 'www.a['.repeat(33_000), 'www._'.repeat(40_000)];
-    const started = performance.now();
 
-    texts.forEach((text) => addressesKeptAsText(text, () => false));
+    const { ms } = cpuTimeOf(() => texts.forEach((text) => addressesKeptAsText(text, () => false)));
 
     // Five seconds is far more than this takes; reading each start's address to the end of its
     // word (or as far as an address is read) would take more.
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(ms).toBeLessThan(5000);
   }, 60_000);
 });

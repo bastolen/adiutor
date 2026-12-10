@@ -3,7 +3,7 @@
  * claiming the link with an email address, and where keyboard focus goes
  * when the confirmation takes the form's place.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,7 +57,8 @@ describe('JoinForm', () => {
     expect(confirmation).toHaveTextContent(SENT);
     // The form and its button are gone: focus is on the confirmation, not on <body>.
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
-    expect(confirmation).toHaveFocus();
+    // It takes focus just after it shows.
+    await waitFor(() => expect(confirmation).toHaveFocus());
   });
 
   it('says why a link can’t be used, keeping the form and the address', async () => {
@@ -73,7 +74,7 @@ describe('JoinForm', () => {
 
     const error = await screen.findByRole('alert');
     expect(error).toHaveTextContent('This link can no longer be used. Ask for a new one.');
-    expect(error).toHaveFocus();
+    await waitFor(() => expect(error).toHaveFocus());
     expect(screen.getByLabelText('Email')).toHaveValue('jane@adiutor.test');
   });
 
@@ -91,7 +92,8 @@ describe('JoinForm', () => {
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Join' }));
 
-    expect(await screen.findByRole('alert')).toHaveFocus();
+    const error = await screen.findByRole('alert');
+    await waitFor(() => expect(error).toHaveFocus());
     const formData = defined(joinAction.mock.calls[0], 'the first call')[1] as FormData;
     expect(Object.fromEntries(formData)).toEqual({ token: 'link-token' });
     expect(claimAction).not.toHaveBeenCalled();

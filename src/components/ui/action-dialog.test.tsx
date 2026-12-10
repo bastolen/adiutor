@@ -131,13 +131,14 @@ describe('ActionDialog', () => {
     await user.click(submit);
     const first = await within(dialog).findByRole('alert');
     expect(first).toHaveTextContent('That password is incorrect.');
-    expect(first).toHaveFocus();
+    // It takes focus just after it shows.
+    await waitFor(() => expect(first).toHaveFocus());
 
     await user.click(submit);
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
     // A new alert in the old one's place, which is announced and takes focus again.
     await waitFor(() => expect(within(dialog).getByRole('alert')).not.toBe(first));
-    expect(within(dialog).getByRole('alert')).toHaveFocus();
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveFocus());
 
     // No toast above the dialog (the region is hidden from assistive technology meanwhile).
     await act(async () => {});
