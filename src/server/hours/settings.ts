@@ -2,15 +2,20 @@
  * @file The settings of logged time and prepaid hours (decisions 0066 and
  * 0068), as staff Admins set them on the Requests tab of Settings: whether
  * the staff log time at all (`hours.enabled`, off until one turns it on),
- * what logged time is rounded up to (`hours.rounding`) and what a company's
- * prepaid hours are low below (`hours.low_minutes`). Every change is in the
- * audit log.
+ * what logged time is rounded up to (`hours.rounding`), what a company's
+ * reserved hours are low below (`hours.low_minutes`) and which of the emails
+ * about reserved hours go out (`hours.email_*`, each on to begin with). Every
+ * change is in the audit log.
  */
 import type { DatabaseOrTransaction } from '@/db';
 import { minutesFromFields } from '@/lib/calendar';
 import {
   DEFAULT_LOW_MINUTES,
   DEFAULT_TIME_ROUNDING,
+  HOURS_NOTICE_KINDS,
+  HOURS_NOTICES_ON,
+  type HoursNoticeKind,
+  type HoursNoticeSwitches,
   LOW_MAX_HOURS,
   LOW_MAX_MINUTES,
   type TimeRounding,
@@ -24,6 +29,14 @@ import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { readSettings, writeSettings } from '../settings';
 
+/** The setting that switches each email about reserved hours on or off. */
+const EMAIL_SETTINGS = {
+  low: 'hours.email_low',
+  usedUp: 'hours.email_used_up',
+  expiring: 'hours.email_expiring',
+  added: 'hours.email_added',
+} as const satisfies Record<HoursNoticeKind, string>;
+
 /** The settings of logged time. */
 export interface HoursSettings {
   /** Whether the staff log time on requests: off, nothing about time shows or changes. */
@@ -32,6 +45,8 @@ export interface HoursSettings {
   rounding: TimeRounding;
   /** What a company's prepaid hours are low below, in minutes. */
   lowMinutes: number;
+  /** Which emails about reserved hours go out. */
+  emails: HoursNoticeSwitches;
 }
 
 /** The settings form's fields, as sent. */
@@ -44,6 +59,8 @@ export interface HoursSettingsInput {
   lowHours: string;
   /** The low limit's minutes, as typed. */
   lowMinutes: string;
+  /** Which emails about reserved hours are ticked. */
+  emails: HoursNoticeSwitches;
 }
 
 /**
@@ -54,11 +71,22 @@ export interface HoursSettingsInput {
  * @returns The settings.
  */
 export async function readHoursSettings(db: DatabaseOrTransaction): Promise<HoursSettings> {
-  const settings = await readSettings(db, ['hours.enabled', 'hours.rounding', 'hours.low_minutes']);
+  const settings = await readSettings(db, [
+    'hours.enabled',
+    'hours.rounding',
+    'hours.low_minutes',
+    ...Object.values(EMAIL_SETTINGS),
+  ]);
   return {
     enabled: settings['hours.enabled'],
     rounding: settings['hours.rounding'],
     lowMinutes: settings['hours.low_minutes'],
+    emails: {
+      low: settings[EMAIL_SETTINGS.low],
+      usedUp: settings[EMAIL_SETTINGS.usedUp],
+      expiring: settings[EMAIL_SETTINGS.expiring],
+      added: settings[EMAIL_SETTINGS.added],
+    },
   };
 }
 
@@ -90,9 +118,10 @@ export async function getHoursSettings(ctx: ServiceContext, actor: Actor): Promi
 }
 
 /**
- * Turns logging time on or off, sets what it's rounded up to and what
- * prepaid hours are low below. A new rounding is for time logged from now
- * on: each entry keeps the rounding it was logged with.
+ * Turns logging time on or off, sets what it's rounded up to, what reserved
+ * hours are low below and which emails about them go out. A new rounding is
+ * for time logged from now on: each entry keeps the rounding it was logged
+ * with.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -117,6 +146,7 @@ export async function setHoursSettings(
     enabled: input.enabled,
     rounding: timeRoundingSchema.parse(Number(input.rounding)),
     lowMinutes,
+    emails: { ...input.emails },
   };
   return ctx.db.transaction(async (tx) => {
     // What was stored, read under the settings' locks as they're written, so two saves at once
@@ -125,16 +155,27 @@ export async function setHoursSettings(
       'hours.enabled': to.enabled,
       'hours.rounding': to.rounding,
       'hours.low_minutes': to.lowMinutes,
+      [EMAIL_SETTINGS.low]: to.emails.low,
+      [EMAIL_SETTINGS.usedUp]: to.emails.usedUp,
+      [EMAIL_SETTINGS.expiring]: to.emails.expiring,
+      [EMAIL_SETTINGS.added]: to.emails.added,
     });
     const from: HoursSettings = {
       enabled: written['hours.enabled'] ?? false,
       rounding: written['hours.rounding'] ?? DEFAULT_TIME_ROUNDING,
       lowMinutes: written['hours.low_minutes'] ?? DEFAULT_LOW_MINUTES,
+      emails: {
+        low: written[EMAIL_SETTINGS.low] ?? HOURS_NOTICES_ON.low,
+        usedUp: written[EMAIL_SETTINGS.usedUp] ?? HOURS_NOTICES_ON.usedUp,
+        expiring: written[EMAIL_SETTINGS.expiring] ?? HOURS_NOTICES_ON.expiring,
+        added: written[EMAIL_SETTINGS.added] ?? HOURS_NOTICES_ON.added,
+      },
     };
     if (
       from.enabled === to.enabled &&
       from.rounding === to.rounding &&
-      from.lowMinutes === to.lowMinutes
+      from.lowMinutes === to.lowMinutes &&
+      HOURS_NOTICE_KINDS.every((kind) => from.emails[kind] === to.emails[kind])
     ) {
       return { changed: false };
     }

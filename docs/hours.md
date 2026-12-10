@@ -27,6 +27,10 @@ prepaid hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `s
   keeps that rounding; a new one is for time logged from then on.
 - **Prepaid hours are low below** (`hours.low_minutes`): 2 hours to begin with, from 1 minute to
   999 hours (`errors.hours.lowLimit`). One limit for every company: a balance below it is **Low**.
+- **Emails about reserved hours**: whether each of the four goes out, **Running low**
+  (`hours.email_low`), **Used up** (`hours.email_used_up`), **About to expire**
+  (`hours.email_expiring`) and **Hours added** (`hours.email_added`), for the whole of Adiutor;
+  all four are on to begin with (`HOURS_NOTICE_KINDS` in `src/lib/hours/`).
 
 Only staff Admins (`staff:manage`) see the card, and a staff member signed in as a user can't
 change it. A change is in the audit log (`hours_settings_changed`, with what it was and what it

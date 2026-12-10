@@ -110,6 +110,18 @@ export const SETTINGS = {
    */
   'hours.low_minutes': defineSetting(lowMinutesSchema, DEFAULT_LOW_MINUTES),
   /**
+   * Whether the email that a company's reserved hours are running low goes
+   * out, set in the Time and reserved hours card on the Requests tab of
+   * Settings, like the three after it: on until a staff Admin turns it off.
+   */
+  'hours.email_low': defineSetting(z.boolean(), true),
+  /** Whether the email that a company's reserved hours are used up goes out. */
+  'hours.email_used_up': defineSetting(z.boolean(), true),
+  /** Whether the email that a bundle of reserved hours is about to expire goes out. */
+  'hours.email_expiring': defineSetting(z.boolean(), true),
+  /** Whether the email that reserved hours were added goes out. */
+  'hours.email_added': defineSetting(z.boolean(), true),
+  /**
    * The brand colours (decision 0049), set on the General tab of Settings
    * and worked out into the palette every page and email uses
    * (`src/lib/branding`). `null` is the theme's own: the accent is the main

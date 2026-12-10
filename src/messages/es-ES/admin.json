@@ -454,6 +454,20 @@
           "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
           "lowLabel": "Quedan pocas horas prepagadas por debajo de",
           "lowHint": "El saldo de una empresa dice Pocas en cuanto queda menos que esto. Un mismo límite para todas las empresas.",
+          "emailsLegend": "Correos sobre las horas reservadas",
+          "emailsHint": "A los administradores de cada empresa, que pueden desactivarlos en su cuenta, y al personal que lleva las horas reservadas y los activa para sí mismo. Los saldos se revisan cada hora, así que un error corregido dentro de la hora no se avisa a nadie.",
+          "emails": {
+            "low": "Quedan pocas",
+            "usedUp": "Agotadas",
+            "expiring": "A punto de caducar",
+            "added": "Horas añadidas"
+          },
+          "emailsHints": {
+            "low": "Cuando el tiempo registrado deja el saldo de una empresa por debajo del límite de pocas horas.",
+            "usedUp": "Cuando el tiempo registrado agota lo que le queda a una empresa.",
+            "expiring": "30 días antes del último día de un paquete, mientras le queden horas.",
+            "added": "Cuando se añade un paquete a una empresa."
+          },
           "save": "Guardar ajustes de tiempo",
           "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
         }

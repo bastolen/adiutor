@@ -12,6 +12,7 @@ import { getTranslations } from 'next-intl/server';
 
 import type { ActionResult } from '@/lib/action-result';
 import field, { fieldValues, textFields } from '@/lib/form-data';
+import { hoursNoticeSwitches } from '@/lib/hours';
 import { SLA_TIMES_MAX_TYPES } from '@/lib/input-rules';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
@@ -328,12 +329,12 @@ export async function setBusinessHoursAction(
 }
 
 /**
- * Turns logging time on or off, and sets what it's rounded up to and what
- * prepaid hours are low below.
+ * Turns logging time on or off, and sets what it's rounded up to, what
+ * reserved hours are low below and which emails about them go out.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `enabled` (`yes` when ticked), `rounding` (minutes), `lowHours` and
- *   `lowMinutes`.
+ * @param formData - Fields `enabled` (`yes` when ticked), `rounding` (minutes), `lowHours`,
+ *   `lowMinutes` and `emails` (once per ticked email, `HOURS_NOTICE_KINDS`).
  * @returns A confirmation, or why it failed.
  */
 export async function setHoursSettingsAction(
@@ -347,6 +348,7 @@ export async function setHoursSettingsAction(
       rounding: field(formData, 'rounding'),
       lowHours: field(formData, 'lowHours'),
       lowMinutes: field(formData, 'lowMinutes'),
+      emails: hoursNoticeSwitches(fieldValues(formData, 'emails')),
     });
     refresh();
     const t = await getTranslations('admin.settings.requests.time');

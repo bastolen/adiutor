@@ -57,6 +57,7 @@ import {
 } from '@/db/schema';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
 import { defined, firstRow } from '@/lib/defined';
+import { HOURS_NOTICES_ON } from '@/lib/hours';
 import { INTERNAL_CHOICE } from '@/lib/requests';
 import { hashToken } from '@/lib/sign-in/tokens';
 
@@ -1379,6 +1380,7 @@ function listOperations(): Operation[] {
           rounding: '15',
           lowHours: '2',
           lowMinutes: '',
+          emails: HOURS_NOTICES_ON,
         }),
     ],
     [

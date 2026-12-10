@@ -454,6 +454,20 @@
           "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
           "lowLabel": "Prepaid uren zijn bijna op onder",
           "lowHint": "Het saldo van een bedrijf zegt Bijna op zodra er minder dan dit over is. Eén grens voor elk bedrijf.",
+          "emailsLegend": "E-mails over gereserveerde uren",
+          "emailsHint": "Aan de beheerders van elk bedrijf, die ze in hun account kunnen uitzetten, en aan de medewerkers die gereserveerde uren bijhouden en ze voor zichzelf aanzetten. De saldi worden elk uur bekeken, dus een vergissing die binnen het uur is hersteld, meldt niemand.",
+          "emails": {
+            "low": "Bijna op",
+            "usedUp": "Op",
+            "expiring": "Verlopen binnenkort",
+            "added": "Uren toegevoegd"
+          },
+          "emailsHints": {
+            "low": "Als geregistreerde tijd het saldo van een bedrijf onder de grens voor bijna op brengt.",
+            "usedUp": "Als geregistreerde tijd opmaakt wat een bedrijf nog over heeft.",
+            "expiring": "30 dagen voor de laatste dag van een bundel, zolang er nog uren over zijn.",
+            "added": "Als er een bundel aan een bedrijf wordt toegevoegd."
+          },
           "save": "Tijdinstellingen opslaan",
           "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }

@@ -2,7 +2,8 @@
  * @file Logged time and prepaid hours (decisions 0066, 0068 and 0069). This
  * is the module's public API: how logged time is rounded and how long an
  * entry may be, the limits of a bundle, how a company's balance is worked
- * out, which time a company sees, and the months of the hours report. The
+ * out, which time a company sees, the months of the hours report, and the
+ * emails about reserved hours. The
  * code lives in the files next to it, and nothing outside this folder
  * imports them directly.
  *
@@ -21,6 +22,13 @@ export {
   type HoursLevel,
   hoursLevel,
 } from './balance';
+export {
+  HOURS_NOTICE_KINDS,
+  HOURS_NOTICES_ON,
+  type HoursNoticeKind,
+  hoursNoticeSwitches,
+  type HoursNoticeSwitches,
+} from './notices';
 export { type ReportPeriod, reportMonths, reportPeriod } from './report';
 export { type DayEntries, entriesNewlySeen, firstHoursDay } from './seen';
 export {
