@@ -3,8 +3,9 @@
  * Reports: the requests raised, solved, cancelled and reopened per month and
  * how many were open at each month's end, for every company, the one chosen
  * in its Company menu, or the internal requests (`?company=`), narrowed to
- * one request type (`?type=`); and the same per type and per company for
- * those months or one of them (`?month=`). Every staff role sees it
+ * one request type (`?type=`); the median response and solution times per
+ * month; and the same per type and per company for those months or one of
+ * them (`?month=`). Every staff role sees it
  * (`reports:view`); its numbers aren't links. Its text comes from
  * `admin.reports.requests`.
  */
@@ -27,6 +28,7 @@ import { listRequestCompanies, listRequestTypes } from '@/server/requests';
 
 import ReportTypeMenu from '../../../_slas/report-type-menu';
 import RequestsMonthsCard from './months-card';
+import RequestsTimesCard from './times-card';
 import RequestsTotalsCard from './totals-card';
 
 /** Page metadata: "Requests report" for the staff, the 404 page's title for everyone else. */
@@ -142,6 +144,7 @@ async function RequestsReportLoader({ searchParams }: { searchParams: Promise<Se
           </div>
         }
       />
+      <RequestsTimesCard report={report} />
       <RequestsTotalsCard report={report} table={companiesTable} />
     </>
   );

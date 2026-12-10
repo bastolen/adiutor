@@ -7,6 +7,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { NO_TIMES } from '@/lib/reports';
+
 import RequestsMonthsCard from './months-card';
 
 describe('RequestsMonthsCard', () => {
@@ -18,13 +20,22 @@ describe('RequestsMonthsCard', () => {
           months: [
             {
               month: '2026-12',
+              ...NO_TIMES,
               raised: 1200,
               solved: 4,
               cancelled: 1,
               reopened: 2,
               openAtEnd: 1203,
             },
-            { month: '2026-11', raised: 0, solved: 0, cancelled: 0, reopened: 0, openAtEnd: 0 },
+            {
+              month: '2026-11',
+              ...NO_TIMES,
+              raised: 0,
+              solved: 0,
+              cancelled: 0,
+              reopened: 0,
+              openAtEnd: 0,
+            },
           ],
         },
         filters: <button type="button">Company</button>,
@@ -60,8 +71,16 @@ describe('RequestsMonthsCard', () => {
         report: {
           timeZone: 'Europe/Amsterdam',
           months: [
-            { month: '2026-12', ...none, openAtEnd: 3 },
-            { month: '2026-11', raised: 4, solved: 2, cancelled: 1, reopened: 0, openAtEnd: 3 },
+            { month: '2026-12', ...NO_TIMES, ...none, openAtEnd: 3 },
+            {
+              month: '2026-11',
+              ...NO_TIMES,
+              raised: 4,
+              solved: 2,
+              cancelled: 1,
+              reopened: 0,
+              openAtEnd: 3,
+            },
           ],
         },
       }),
@@ -86,7 +105,7 @@ describe('RequestsMonthsCard', () => {
       await RequestsMonthsCard({
         report: {
           timeZone: 'Europe/Amsterdam',
-          months: [{ month: '2026-12', ...none, openAtEnd: 0 }],
+          months: [{ month: '2026-12', ...NO_TIMES, ...none, openAtEnd: 0 }],
         },
       }),
     );

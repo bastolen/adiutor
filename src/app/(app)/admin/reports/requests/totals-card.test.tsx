@@ -22,7 +22,15 @@ const TABLE = createPageUrl('/admin/reports/requests', {}, translator('en-US', '
 );
 
 /** Nothing counted. */
-const NONE = { raised: 0, solved: 0, cancelled: 0, reopened: 0, openAtEnd: 0 };
+const NONE = {
+  raised: 0,
+  solved: 0,
+  cancelled: 0,
+  reopened: 0,
+  openAtEnd: 0,
+  firstResponse: null,
+  solution: null,
+};
 
 /**
  * The part of a report the card shows: two types, two companies and the
@@ -41,7 +49,17 @@ function reportOf(
     ],
     period: { month: null, from: '2026-01-01', until: '2027-01-01' },
     types: [
-      { key: 'bug', name: 'Bug', raised: 5, solved: 3, cancelled: 1, reopened: 1, openAtEnd: 2 },
+      {
+        key: 'bug',
+        name: 'Bug',
+        raised: 5,
+        solved: 3,
+        cancelled: 1,
+        reopened: 1,
+        openAtEnd: 2,
+        firstResponse: 150,
+        solution: 1500,
+      },
       { key: 'support', name: 'Support', ...NONE, openAtEnd: 1 },
     ],
     companies: {
@@ -56,6 +74,8 @@ function reportOf(
           cancelled: 0,
           reopened: 1,
           openAtEnd: 2,
+          firstResponse: 45,
+          solution: null,
         },
         {
           id: 'beta',
@@ -81,7 +101,7 @@ describe('RequestsTotalsCard', () => {
 
     const card = screen.getByRole('region', { name: 'Totals' });
     expect(card).toHaveTextContent(
-      'The requests of each type and each company in these 12 months, and how many are open now.',
+      'The requests of each type and each company in these 12 months, how many are open now, and their median response and solution times.',
     );
     const types = within(card).getByRole('table', { name: 'Requests by type' });
     const [, bug, support] = within(types).getAllByRole('row');
@@ -89,8 +109,8 @@ describe('RequestsTotalsCard', () => {
       within(bug ?? document.body)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Bug', '5', '3', '1', '1', '2']);
-    expect(support).toHaveTextContent('Support—None—None—None—None1');
+    ).toEqual(['Bug', '5', '3', '1', '1', '2', '2 h 30 min', '25 h']);
+    expect(support).toHaveTextContent('Support—None—None—None—None1—None—None');
 
     const companies = within(card).getByRole('table', {
       name: 'Requests by company, sorted by Company, A to Z',
@@ -101,7 +121,8 @@ describe('RequestsTotalsCard', () => {
       '/companies/adiutor-tests-alpha',
     );
     expect(beta).toHaveTextContent('Deactivated');
-    expect(internal).toHaveTextContent('Internal requests1—None—None—None1');
+    expect(alpha).toHaveTextContent(/45 min—None$/);
+    expect(internal).toHaveTextContent('Internal requests1—None—None—None1—None—None');
   });
 
   it('offers the 12 months and each month in the Month menu, and sorts the companies', async () => {
@@ -126,7 +147,7 @@ describe('RequestsTotalsCard', () => {
     );
 
     expect(screen.getByRole('region', { name: 'Totals' })).toHaveTextContent(
-      'The requests of each type in November 2026, and how many were open at its end.',
+      'The requests of each type in November 2026, how many were open at its end, and their median response and solution times.',
     );
     expect(screen.getAllByRole('table')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Sort/ })).not.toBeInTheDocument();

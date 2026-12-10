@@ -46,7 +46,23 @@ counts in every month.
 month chosen in **Month**, per request type and, with every company, per company (sorted by name and
 paged), with the internal requests in the table's foot. The numbers aren't links.
 
-Two indexes keep it quick (migration 0042): `request_created_idx` on `request(created_at)` and
+**Response and solution times** shows, per month, two medians in clock time (nights, weekends and
+closed days count; the SLAs' business hours don't apply here):
+
+- **First response:** from raising a request to the staff's first reply, for requests raised by or
+  for someone at a company (`created_by_side = 'company'`), in the month of the reply. The reply is
+  the one that meets the response deadline (`STAFF_REPLY` in `src/server/requests/deadlines.ts`), so
+  the report and the SLAs never disagree on it. Internal requests have none: the staff raise them.
+- **Solution:** from raising a request to the first time it was solved, the change that **Solved**
+  counts (from a status that's worked on to Done), in the month of that change; a request that's
+  reopened and solved again keeps its first time, and a change from Cancelled to Done isn't a solution.
+
+A median can't be added up from other medians, so the database works out each month's, each
+type's and each company's (`percentile_cont(0.5)` in `src/server/reports/times.ts`, the types and
+companies in one query with `grouping sets`), and **Totals** shows both for the period too. A month
+or a row without a reply or a request done shows a dash, and a gap in the graph's line.
+
+Two indexes keep the counts quick (migration 0042): `request_created_idx` on `request(created_at)` and
 `request_entry_status_created_idx` on `request_entry(created_at)` for status entries only. The
 development seed adds a year of closed requests to count (`scripts/sample-history.ts`).
 
@@ -62,10 +78,11 @@ stays: it holds the exact numbers, the links and the way a screen reader reads t
 | Hours, **Reserved hours left**            | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero                                  |
 | A company's Hours tab, **By month**       | Per month, the hours reserved (`chart-1`) beside the time counted (`chart-2`) and, for the staff only, not counted (`chart-3`) stacked                                        |
 | Requests, **By month**                    | Per month, the requests raised (`chart-1`) beside those closed (`chart-2`, solved and cancelled together), and beside it a line of those open at each month's end (`chart-3`) |
+| Requests, **Response and solution times** | Per month, the median first response (`chart-1`) and solution (`chart-2`) as lines in hours, with a gap for a month without one                                               |
 
 A card draws no graph when there's nothing to draw: no deadline met or missed in the 12 months, no
-hours reserved or logged, no company whose bundle has started, or no request raised, closed, reopened
-or open.
+hours reserved or logged, no company whose bundle has started, no request raised, closed, reopened
+or open, or no reply or request done to time.
 
 ## How a graph is drawn
 
@@ -73,7 +90,8 @@ or open.
   (`src/client-imports.test.ts`), so only the pages with a graph load it. `BarChart` draws bars side
   by side or stacked (`ChartSeries.stack`), standing along the months or lying along names
   (`lying`); `LineChart` draws a line per series with a dot on each month, for a level at each
-  month's end (the requests open); `ChartLegend` names the series; `ChartTooltip` shows a point.
+  month's end (the requests open) or a typical time (the medians), and leaves a gap where a point
+  has no value, where a bar would be 0; `ChartLegend` names the series; `ChartTooltip` shows a point.
   What they share (the axes' look, the focus outline, the value axis's numbers, waiting for
   hydration) is in `chart-frame.ts`.
 - **The server prepares everything:** a card builds the graph's points (`ChartPoint`) with every

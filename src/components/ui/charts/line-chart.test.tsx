@@ -85,4 +85,23 @@ describe('LineChart', () => {
     expect(screen.getByText('February 2026')).toBeInTheDocument();
     expect(screen.getByText('None')).toBeInTheDocument();
   });
+
+  it('leaves a gap for a month without a value, whose tooltip still says so', () => {
+    const gap = POINTS.map((point) =>
+      point.key === '2026-02' ? { ...point, values: {}, shown: { open: 'None' } } : point,
+    );
+    const { container } = render(
+      <LineChart name="Median times" series={SERIES} points={gap} locale="en-US" />,
+    );
+    const graph = screen.getByRole('application', { name: 'Median times' });
+
+    // No dot in February: the line goes from January and on from March, never through zero.
+    expect(container.querySelectorAll('.recharts-line-dot')).toHaveLength(2);
+    act(() => {
+      graph.focus();
+    });
+    fireEvent.keyDown(graph, { key: 'ArrowRight' });
+    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    expect(screen.getByText('None')).toBeInTheDocument();
+  });
 });
