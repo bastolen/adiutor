@@ -14,6 +14,11 @@ configurations in VS Code, which turn the time limit off (see
   file: `pnpm typecheck` enforces them, not the test run (e.g.
   `src/server/auth/hook-contexts.test.ts`, which checks that the parts of Better Auth's context the
   app's hooks read still fit Better Auth's types).
+- **Waiting:** wait for the last thing a check needs, never for an earlier step: after a dialog's
+  action, wait for the dialog to close (`await waitFor(() => expect(dialog).not.toBeInTheDocument())`),
+  then check what the action was sent. `waitFor` gives React one timer tick after its check passes,
+  so a change that comes later (the action's result, the effect that closes the dialog) may not
+  have happened yet on a busy machine.
 - **Languages:** unit tests render in English (US) without a request or a provider:
   `vitest.setup.ts` stands in for next-intl (`tests/i18n/next-intl-mocks.ts`), so `useTranslations`,
   `getTranslations`, `getLocale` and `requestLocale()` give English. To check Dutch or Spanish text

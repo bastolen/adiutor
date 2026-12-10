@@ -56,13 +56,14 @@ describe('RequestTypeDialog', () => {
     await user.type(screen.getByRole('textbox', { name: 'What it’s for' }), 'A printer acts up.');
     await user.click(within(dialog).getByRole('button', { name: 'Add type' }));
 
-    await waitFor(() => expect(addRequestTypeAction).toHaveBeenCalledOnce());
+    // It closes only once the action has returned and React has rendered the result.
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(addRequestTypeAction).toHaveBeenCalledOnce();
     expect(sent(addRequestTypeAction)).toEqual({
       name: 'Printers',
       description: 'A printer acts up.',
       startingPriority: 'normal',
     });
-    expect(dialog).not.toBeInTheDocument();
   });
 
   it('edits a type, starting from what it is, with a button named for it', async () => {

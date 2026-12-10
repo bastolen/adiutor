@@ -124,7 +124,9 @@ describe('ChangeTimeDialog', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: 'Counts' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(changeTimeAction).toHaveBeenCalledOnce());
+    // It closes only once the action has returned and React has rendered the result.
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(changeTimeAction).toHaveBeenCalledOnce();
     expect(sent()).toEqual({
       request: '142',
       time: TIME_ID,
@@ -135,7 +137,6 @@ describe('ChangeTimeDialog', () => {
       description: 'Looked into it.',
       counts: 'yes',
     });
-    expect(dialog).not.toBeInTheDocument();
   });
 
   it('keeps the time shown to the company while it still does not count', async () => {
