@@ -23,7 +23,7 @@ import { requireGlobalPermission } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { listRequestTypes } from '@/server/requests';
-import { getWebhook, listDeliveries } from '@/server/webhooks';
+import { getWebhook, listDeliveries, listWebhookEvents } from '@/server/webhooks';
 
 import DeliveriesCard from './deliveries-card';
 import WebhookDetailsCard from './webhook-details-card';
@@ -77,10 +77,11 @@ async function WebhookSettings({
   const { webhookId } = await params;
   const query = await searchParams;
   const requested = parseTableState(WEBHOOK_DELIVERIES_TABLE, query);
-  const [webhook, deliveries, types, timeZone] = await Promise.all([
+  const [webhook, deliveries, types, events, timeZone] = await Promise.all([
     orNotFound(getWebhook(appContext, actor, { webhook: webhookId })),
     orNotFound(listDeliveries(appContext, actor, { webhook: webhookId }, requested)),
     listRequestTypes(appContext, actor),
+    listWebhookEvents(appContext, actor),
     getTimeZone(),
   ]);
   const url = createPageUrl(
@@ -103,6 +104,7 @@ async function WebhookSettings({
         <WebhookDetailsCard
           webhook={webhook}
           types={types.map(({ key, name, archived }) => ({ key, name, archived }))}
+          events={events}
         />
         <DeliveriesCard
           webhookId={webhook.id}

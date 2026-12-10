@@ -1,14 +1,16 @@
 /**
  * @file Tests for the dialog that adds a webhook: its fields (the types to
  * choose appear once "Chosen types" is picked, the staff-only note under
- * the events), what it sends, and the signing secret shown once after it's
- * added, without a toast while the dialog is open.
+ * the events, logged time only while it's offered), what it sends, and the
+ * signing secret shown once after it's added, without a toast while the
+ * dialog is open.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { defined } from '@/lib/defined';
+import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 
 import { addWebhookAction } from './actions';
 import AddWebhookDialog from './add-webhook-dialog';
@@ -30,7 +32,7 @@ describe('AddWebhookDialog', () => {
   it('opens with the fields of a new webhook, sending what’s chosen', async () => {
     vi.mocked(addWebhookAction).mockResolvedValue({ ok: false, message: 'Not now.' });
     const user = userEvent.setup();
-    render(<AddWebhookDialog types={types} />);
+    render(<AddWebhookDialog types={types} events={WEBHOOK_EVENTS} />);
 
     await user.click(screen.getByRole('button', { name: 'Add webhook' }));
     const dialog = screen.getByRole('dialog', { name: 'Add a webhook' });
@@ -70,6 +72,24 @@ describe('AddWebhookDialog', () => {
     expect(await screen.findByText('Not now.')).toBeInTheDocument();
   });
 
+  it('offers no logged time while logging time is off, and doesn’t name it', async () => {
+    const user = userEvent.setup();
+    render(
+      <AddWebhookDialog
+        types={types}
+        events={WEBHOOK_EVENTS.filter((event) => event !== 'time')}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add webhook' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Add a webhook' });
+    expect(screen.getByRole('checkbox', { name: 'Missed deadlines' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Logged time' })).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent('get internal notes and priorities. All three');
+    expect(dialog).not.toHaveTextContent('logged time');
+  });
+
   it('shows the signing secret once it’s added, and closes', async () => {
     vi.mocked(addWebhookAction).mockResolvedValue({
       ok: true,
@@ -77,7 +97,7 @@ describe('AddWebhookDialog', () => {
       data: { secret: 'whsec_c2VjcmV0LXNlY3JldC1zZWNyZXQtc2VjcmV0LTAx' },
     });
     const user = userEvent.setup();
-    render(<AddWebhookDialog types={types} />);
+    render(<AddWebhookDialog types={types} events={WEBHOOK_EVENTS} />);
 
     await user.click(screen.getByRole('button', { name: 'Add webhook' }));
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Procurement');
