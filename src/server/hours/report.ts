@@ -1,6 +1,6 @@
 /**
  * @file The hours report on the Hours tab of Reports (decisions 0066 and
- * 0068): per month (this month and the 11 before) the hours bought and the
+ * 0068): per month (this month and the 11 before) the hours reserved and the
  * time logged, counted and not counted, across every company and internal
  * request; the same per company for those months or one of them, with the
  * time on internal requests apart; and what each company with a bundle has
@@ -53,7 +53,7 @@ import { type HoursSettings, readHoursSettings } from './settings';
 /** The hours of one row of the report, in minutes. */
 export interface HoursRow {
   /** The hours of the bundles whose first day falls in it (removed ones left out). */
-  bought: number;
+  reserved: number;
   /** The time worked in it, as it's rounded (removed time left out). */
   logged: number;
   /** The logged time that counts. */
@@ -90,13 +90,13 @@ export interface HoursBalanceRow extends ReportCompany {
 export interface HoursReport {
   /** The default time zone, whose days the months follow. */
   timeZone: string;
-  /** What prepaid hours are low below, in minutes. */
+  /** What reserved hours are low below, in minutes. */
   lowMinutes: number;
   /** Each month of the report (`YYYY-MM`), this month first, across every company and internal request. */
   months: ({ month: string } & HoursRow)[];
   /** The days the companies' rows cover: every month of the report, or one. */
   period: ReportPeriod;
-  /** Each company with hours bought or time logged in the period, one page of them. */
+  /** Each company with hours reserved or time logged in the period, one page of them. */
   companies: Paged<ReportCompany & HoursRow>;
   /** The time on internal requests in the period, or `null` when there's none. */
   internal: HoursRow | null;
@@ -208,9 +208,9 @@ async function readCompanies(ctx: ServiceContext, ids: string[]): Promise<Report
 /**
  * An empty row.
  *
- * @returns Nothing bought or logged.
+ * @returns Nothing reserved or logged.
  */
-const emptyRow = (): HoursRow => ({ bought: 0, logged: 0, counted: 0, notCounted: 0 });
+const emptyRow = (): HoursRow => ({ reserved: 0, logged: 0, counted: 0, notCounted: 0 });
 
 /**
  * Adds logged time to a row.
@@ -282,7 +282,7 @@ export async function getHoursReport(
       .from(hoursBundle)
       .where(isNull(hoursBundle.removedAt)),
   );
-  const [time, bought, bundles, usage] = await Promise.all([
+  const [time, reserved, bundles, usage] = await Promise.all([
     ctx.db
       .select({
         companyId: request.companyId,
@@ -351,10 +351,10 @@ export async function getHoursReport(
       addTime(month, row);
     }
   });
-  bought.forEach((row) => {
+  reserved.forEach((row) => {
     const month = months.get(row.month);
     if (month) {
-      month.bought += row.minutes;
+      month.reserved += row.minutes;
     }
   });
 
@@ -377,9 +377,9 @@ export async function getHoursReport(
       perCompany.set(row.companyId, addTime(perCompany.get(row.companyId) ?? emptyRow(), row));
     }
   });
-  bought.filter(inPeriod).forEach((row) => {
+  reserved.filter(inPeriod).forEach((row) => {
     const into = perCompany.get(row.companyId) ?? emptyRow();
-    into.bought += row.minutes;
+    into.reserved += row.minutes;
     perCompany.set(row.companyId, into);
   });
 

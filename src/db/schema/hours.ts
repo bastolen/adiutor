@@ -1,9 +1,9 @@
 /**
- * @file Drizzle schema for logged time (decision 0066) and prepaid hours
+ * @file Drizzle schema for logged time (decision 0066) and reserved hours
  * (decision 0068): the time the staff log on a request, and each entry as it
- * was after every change; the bundles of hours companies buy, and each
+ * was after every change; the bundles of hours reserved for companies, and each
  * bundle as it was after every change. Whether time is logged at all, what
- * it's rounded up to and when prepaid hours are low are settings
+ * it's rounded up to and when reserved hours are low are settings
  * (`hours.enabled`, `hours.rounding`, `hours.low_minutes` in
  * `src/server/settings/`), the balance is worked out, never stored
  * (`src/lib/hours/balance.ts`), and the values of the columns live in
@@ -60,7 +60,7 @@ function timeValues() {
     rounding: integer('rounding').notNull(),
     /** How long it counts as: the minutes rounded up (`roundUpMinutes`). */
     roundedMinutes: integer('rounded_minutes').notNull(),
-    /** Whether it counts against the company's prepaid hours: never on an internal request. */
+    /** Whether it counts against the company's reserved hours: never on an internal request. */
     counts: boolean('counts').notNull(),
     /**
      * Whether the company sees it although it doesn't count. Time that counts
@@ -181,8 +181,8 @@ export const requestTimeVersion = pgTable(
 );
 
 /**
- * What a bundle of prepaid hours holds, the same in the bundle and in each
- * of its versions: the time bought, its first and last day (none: it doesn't
+ * What a bundle of reserved hours holds, the same in the bundle and in each
+ * of its versions: the time reserved, its first and last day (none: it doesn't
  * end), a reference such as an order number, and the staff's note.
  *
  * @returns The columns.
@@ -199,7 +199,7 @@ function bundleValues() {
 
 /**
  * The checks on a bundle's values, which the service's own checks keep from
- * failing: the time bought, the days in their range and in order, and the
+ * failing: the time reserved, the days in their range and in order, and the
  * lengths of the lines.
  *
  * @param name - The table's name, for the checks' names.
@@ -234,7 +234,7 @@ function bundleChecks(
 }
 
 /**
- * A bundle of prepaid hours a company bought (decision 0068), with a version
+ * A bundle of hours reserved for a company (decision 0068), with a version
  * number each change raises. A removed bundle keeps its row, marked, and
  * counts for nothing.
  */

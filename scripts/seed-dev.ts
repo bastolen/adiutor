@@ -70,7 +70,7 @@
  * Logging time is on, rounded up to a quarter of an hour, and Sam and Morgan
  * have logged time on a few sample requests (`scripts/sample-time.ts`): one
  * entry that doesn't count, and one on an internal request. Alpha and Beta
- * have bundles of prepaid hours (`scripts/sample-bundles.ts`): Alpha one
+ * have bundles of reserved hours (`scripts/sample-bundles.ts`): Alpha one
  * that expired, a current one that was corrected and one to come, Beta an
  * hour that's nearly used up.
  *
@@ -883,7 +883,7 @@ async function seedSlas(tx: DatabaseTransaction, companies: SeededCompanies): Pr
 /**
  * Turns logging time on, rounded up to a quarter of an hour, as a staff Admin
  * would in Settings, and adds the sample time (decision 0066) and the sample
- * bundles of prepaid hours, which Morgan Manager added (decision 0068).
+ * bundles of reserved hours, which Morgan Manager added (decision 0068).
  *
  * @param tx - The seed's transaction.
  * @param companies - The companies.

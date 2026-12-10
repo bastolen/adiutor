@@ -1,6 +1,6 @@
 /**
  * @file Server actions for a company's Hours tab (decision 0068): adding,
- * changing and removing a bundle of prepaid hours. A change or removal sends
+ * changing and removing a bundle of reserved hours. A change or removal sends
  * the version the page showed; when the bundle changed meanwhile, nothing is
  * saved and the page is refreshed all the same, so it shows the bundle as
  * it is.
@@ -50,7 +50,7 @@ function sentVersion(formData: FormData): number {
 }
 
 /**
- * Adds a bundle of prepaid hours to a company.
+ * Adds a bundle of reserved hours to a company.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `company` (its ID), `hours`, `minutes`, `startsOn`, `endsOn` (empty
@@ -71,7 +71,7 @@ export async function addBundleAction(
 }
 
 /**
- * Changes a bundle of prepaid hours.
+ * Changes a bundle of reserved hours.
  *
  * @param _previous - The previous result (unused).
  * @param formData - The fields of {@link addBundleAction}, with `bundle` (its ID) and `version`.
@@ -97,7 +97,7 @@ export async function changeBundleAction(
 }
 
 /**
- * Removes a bundle of prepaid hours: it stays listed, marked, and counts for nothing.
+ * Removes a bundle of reserved hours: it stays listed, marked, and counts for nothing.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `company` (its ID), `bundle` (its ID) and `version`.

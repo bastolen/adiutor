@@ -118,8 +118,8 @@
       "changed": "Iemand heeft deze tijd in de tussentijd gewijzigd of verwijderd. Controleer het en probeer het opnieuw."
     },
     "hours": {
-      "lowLimit": "Vul in wanneer prepaid uren bijna op zijn: hele uren van 0 tot 999 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 999 uur.",
-      "bundleTime": "Vul de gekochte uren in: hele uren van 0 tot 9.999 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 9.999 uur.",
+      "lowLimit": "Vul in wanneer gereserveerde uren bijna op zijn: hele uren van 0 tot 999 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 999 uur.",
+      "bundleTime": "Vul de gereserveerde uren in: hele uren van 0 tot 9.999 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 9.999 uur.",
       "bundleEnds": "Kies een laatste dag op of na de eerste dag, of laat hem leeg voor een bundel die niet afloopt.",
       "tooMany": "Een bedrijf kan hoogstens {maximum, number} bundels hebben die niet zijn verwijderd. Verwijder eerst een bundel die per ongeluk is toegevoegd.",
       "bundleChanged": "Iemand heeft deze bundel in de tussentijd gewijzigd of verwijderd. Controleer het en probeer het opnieuw."

@@ -136,8 +136,8 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
     ),
     shotOf(
       'logged-time',
-      (current) => openTab(current, '/admin/settings/requests', 'Time and prepaid hours'),
-      (current) => [card(current, 'Time and prepaid hours')],
+      (current) => openTab(current, '/admin/settings/requests', 'Time and reserved hours'),
+      (current) => [card(current, 'Time and reserved hours')],
     ),
     shotOf(
       // The seeded storage is a folder on this computer, whose path must never show: the picture

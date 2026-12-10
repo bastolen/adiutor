@@ -2,7 +2,7 @@
  * @file What the CSV files on the Hours tab of Reports hold (decisions 0066
  * and 0068): every entry of time worked in the report's months or one of
  * them, and every bundle with what's used and left of it today. For the
- * staff who keep prepaid hours (`hours:manage`, with `reports:view` and the
+ * staff who keep reserved hours (`hours:manage`, with `reports:view` and the
  * staff's details of time in every company, `assertReportReader`), while
  * logging time is on. The files hold the staff's details: time as typed,
  * time that doesn't count, whether the company sees each entry, a bundle's

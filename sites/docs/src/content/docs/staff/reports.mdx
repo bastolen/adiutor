@@ -1,6 +1,6 @@
 ---
 title: 'Reports'
-description: 'The SLA reports: how many response and resolution deadlines were met and missed, in graphs and tables. The hours report: the hours bought and the time logged per month and per company, what each company has left, and the files to download.'
+description: 'The SLA reports: how many response and resolution deadlines were met and missed, in graphs and tables. The hours report: the hours reserved and the time logged per month and per company, what each company has left, and the files to download.'
 sidebar:
   order: 14
 ---
@@ -13,7 +13,7 @@ import reportsHoursLight from '../../../assets/screens/staff/reports-hours-light
 
 This page is for the staff. Every staff role has **Reports** in the menu and as a tile on the dashboard. It shows how the deadlines of the SLAs are met. How deadlines work is on [Following a request](/using/following-a-request/#deadlines), and setting SLAs up on [Requests settings](/settings/requests/).
 
-While logging time is on, Reports has two tabs: **SLAs**, described first, and **Hours**, which adds up the prepaid hours and the time logged. See [The hours report](#the-hours-report).
+While logging time is on, Reports has two tabs: **SLAs**, described first, and **Hours**, which adds up the reserved hours and the time logged. See [The hours report](#the-hours-report).
 
 ## The report
 
@@ -48,26 +48,26 @@ Each company's **SLA** tab has the same report for that company, which everyone 
 
 ## The hours report
 
-The **Hours** tab counts this month and the 11 months before, by the days of the default time zone. Time counts as it's rounded, so the time logged is always the time counted plus the time not counted. Removed time and removed bundles count for nothing. How time and bundles work is on [Logging time](/staff/logging-time/) and [Prepaid hours](/staff/prepaid-hours/).
+The **Hours** tab counts this month and the 11 months before, by the days of the default time zone. Time counts as it's rounded, so the time logged is always the time counted plus the time not counted. Removed time and removed bundles count for nothing. How time and bundles work is on [Logging time](/staff/logging-time/) and [Reserved hours](/staff/reserved-hours/).
 
 <GuideScreenshot
   light={reportsHoursLight}
   dark={reportsHoursDark}
-  alt="The Hours tab on the Reports page: a graph and a table of the hours bought and the time logged, counted and not counted per month, the same per company, and what each company has left of its prepaid hours."
+  alt="The Hours tab on the Reports page: a graph and a table of the hours reserved and the time logged, counted and not counted per month, the same per company, and what each company has left of its reserved hours."
 />
 
-**By month** and **Prepaid hours left** draw their numbers in a graph above their table: the hours bought beside the time counted and not counted for each month, and a bar for what each company whose bundles have started has left, or for what it's over, left of zero.
+**By month** and **Reserved hours left** draw their numbers in a graph above their table: the hours reserved beside the time counted and not counted for each month, and a bar for what each company whose bundles have started has left, or for what it's over, left of zero.
 
-- **By month** has a row per month, this month first: the hours **Bought**, which count in the month a bundle's first day falls in, and the time **Logged**, **Counted** and **Not counted**, in the month it was worked. It adds up every company and internal request. A dash means none.
+- **By month** has a row per month, this month first: the hours **Reserved**, which count in the month a bundle's first day falls in, and the time **Logged**, **Counted** and **Not counted**, in the month it was worked. It adds up every company and internal request. A dash means none.
 - **By company** has the same for each company with any in these months, and the time on internal requests at the bottom, which never counts. Select a company to open its **Hours** tab. **Month** narrows the table to one month.
-- **Prepaid hours left** has every company with a bundle: what it has left today, marked **Low** or **Used up**, or what it's over, or **Not started** before its first bundle starts. **Starts later** shows the hours of bundles that haven't started yet. It's sorted by what's left, the least first.
+- **Reserved hours left** has every company with a bundle: what it has left today, marked **Low** or **Used up**, or what it's over, or **Not started** before its first bundle starts. **Starts later** shows the hours of bundles that haven't started yet. It's sorted by what's left, the least first.
 
 ## Download the hours
 
 Admins, Managers and Finance can download two files, which open in a spreadsheet:
 
 - **Download the time of these 12 months as a CSV file**, under **By company**: every entry of time logged in the months shown, or in the month you chose in **Month**. Each row has the day, the company, the request's number, title and type, who worked it, the minutes as typed and as counted, whether it counts and whether the company sees it, and what was done.
-- **Download every bundle as a CSV file**, under **Prepaid hours left**: every bundle, also the removed ones, with its company, the minutes bought, its first and last day, its reference and note, whether it has started, ended or starts later, and the minutes used, left and expired today.
+- **Download every bundle as a CSV file**, under **Reserved hours left**: every bundle, also the removed ones, with its company, the minutes reserved, its first and last day, its reference and note, whether it has started, ended or starts later, and the minutes used, left and expired today.
 
 The files are in your language, with their cells separated as a spreadsheet in your language expects: by a semicolon in Dutch and Spanish, by a comma in English. Text that a spreadsheet would read as a formula, such as text that starts with `=`, starts with an apostrophe, so it shows as text.
 
@@ -84,7 +84,7 @@ Morgan Manager opens **Reports** and chooses Adiutor Alpha in **Company**. One m
 | Read the **Hours** tab                     | Yes   | Yes     | Yes     | Yes     |
 | Download the time and the bundles          | Yes   | Yes     | Yes     | No      |
 
-A company's people never see the hours report. A company's Admins see their own company's hours on its **Hours** tab: see [Prepaid hours](/staff/prepaid-hours/#what-the-company-sees).
+A company's people never see the hours report. A company's Admins see their own company's hours on its **Hours** tab: see [Reserved hours](/staff/reserved-hours/#what-the-company-sees).
 
 ## Good to know
 
@@ -99,4 +99,4 @@ A company's people never see the hours report. A company's Admins see their own 
 - [Lists and the board](/staff/lists-and-board/)
 - [Requests settings](/settings/requests/)
 - [Logging time](/staff/logging-time/)
-- [Prepaid hours](/staff/prepaid-hours/)
+- [Reserved hours](/staff/reserved-hours/)

@@ -1,5 +1,5 @@
 /**
- * @file Integration tests for a company's bundles of prepaid hours
+ * @file Integration tests for a company's bundles of reserved hours
  * (decision 0068): adding, changing and removing one, each leaving a version
  * and an audit event; the form's refusals, and one bundle too many; a
  * change from a stale version or
@@ -101,7 +101,7 @@ describe('adding a bundle', () => {
         startsOn: '2026-11-01',
         endsOn: '2027-01-31',
         reference: '  INV-2026-11 ',
-        note: 'Paid in advance.',
+        note: 'Reserved for the move.',
       }),
     );
 
@@ -110,7 +110,7 @@ describe('adding a bundle', () => {
       startsOn: '2026-11-01',
       endsOn: '2027-01-31',
       reference: 'INV-2026-11',
-      note: 'Paid in advance.',
+      note: 'Reserved for the move.',
     };
     expect(await bundleRow(id)).toMatchObject({
       ...values,

@@ -8,14 +8,14 @@
  * seed, so every run builds the same ones) add links, code, line breaks and
  * mentions.
  */
-import { render } from '@testing-library/react';
 import { Editor, type JSONContent } from '@tiptap/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import inBatches from '../../../../tests/ui/batches';
 import seeded from '../../../../tests/ui/seeded';
+import shownByServer from '../../../../tests/ui/shown-by-server';
 import shownFormatting from '../../../../tests/ui/shown-formatting';
 import { editorExtensions, readMarkdown, writeMarkdown } from './editor-extensions';
-import MarkdownText from './markdown-text';
 
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
@@ -81,6 +81,69 @@ function blockWith(kind: (typeof BLOCKS)[number], words: JSONContent[]): JSONCon
   }
 }
 
+/**
+ * The texts formatting is combined over, by what stands at their edges: each
+ * test tries every combination over three of them, starting with one
+ * formatting.
+ */
+const EDGES: readonly (readonly [edges: string, texts: readonly string[]])[] = [
+  ['spaces', ['one ', 'two ', 'three']],
+  ['letters', ['one', 'two', 'three']],
+  ['single letters', ['a', 'b', 'c']],
+  ['punctuation at the end', ['one.', 'two.', 'three']],
+  ['punctuation at the start', ['one', '(two', '(three']],
+  ['punctuation and spaces', ['one, ', '(two) ', 'three!']],
+];
+
+/** A generated text: its words, and the kind of block they stand in. */
+interface GeneratedText {
+  /** The words, as the editor's JSON. */
+  words: JSONContent[];
+  /** The kind of block. */
+  kind: (typeof BLOCKS)[number] | undefined;
+}
+
+/**
+ * The texts to build, generated from a seed, so every run builds the same
+ * ones: a few pieces each, with links, code, line breaks and mentions, in
+ * each kind of block in turn.
+ *
+ * @param seed - The seed.
+ * @param count - How many.
+ * @returns The texts.
+ */
+function generatedTexts(seed: number, count: number): GeneratedText[] {
+  const random = seeded(seed);
+  const TEXTS = ['one', 'two ', ' three', 'four.', '(five', 'six: ', '"seven"', 'é', '😀', '5']
+    .concat(['*', 'a_b', '&', 'x', ' ', '~', '`'])
+    .concat(['⏎', '@', 'https://adiutor.dev/a']);
+  /**
+   * A text with formatting at random: code, a link (an address always is)
+   * or neither, in bold, italics and strikethrough or not.
+   *
+   * @returns The text, as the editor's JSON.
+   */
+  const generated = () => {
+    const text = TEXTS[Math.floor(random() * TEXTS.length)] ?? '';
+    const marks = ['b', 'i', 's'].filter(() => random() < 0.4).join('');
+    if (text.startsWith('https:')) {
+      return piece(text, `${marks}l`);
+    }
+    const roll = random();
+    if (text === '⏎' || text === '@' || roll > 0.3) {
+      return piece(text, marks);
+    }
+    return piece(text, `${marks}${roll < 0.15 ? 'l' : 'c'}`);
+  };
+  return Array.from({ length: count }, (_, index) => ({
+    words: Array.from({ length: 2 + Math.floor(random() * 5) }, generated),
+    kind: BLOCKS[index % BLOCKS.length],
+  }));
+}
+
+/** The generated texts, made once: each batch of them is a test of its own. */
+const GENERATED_TEXTS = generatedTexts(20261208, 1000);
+
 /** What became of a text: as written, as written again once read, and the formatting shown. */
 interface Outcome {
   /** The Markdown the editor wrote. */
@@ -138,11 +201,7 @@ describe('the formatting the editor writes, against what the server shows', () =
   function outcome(words: JSONContent[], kind: (typeof BLOCKS)[number] = 'paragraph'): Outcome {
     editor.commands.setContent({ type: 'doc', content: [blockWith(kind, words)] });
     const written = writeMarkdown(editor);
-    const { container, unmount } = render(
-      <MarkdownText text={written} id="text" fallback={<p>plain</p>} />,
-    );
-    const shown = shownFormatting(container);
-    unmount();
+    const shown = shownFormatting(shownByServer(written));
     readMarkdown(reader, written);
     return {
       written,
@@ -310,56 +369,31 @@ describe('the formatting the editor writes, against what the server shows', () =
     expect(written).toBe('user\uE008s**(s)**');
   });
 
-  it.each<[edges: string, texts: string[]]>([
-    ['spaces', ['one ', 'two ', 'three']],
-    ['letters', ['one', 'two', 'three']],
-    ['single letters', ['a', 'b', 'c']],
-    ['punctuation at the end', ['one.', 'two.', 'three']],
-    ['punctuation at the start', ['one', '(two', '(three']],
-    ['punctuation and spaces', ['one, ', '(two) ', 'three!']],
-  ])('shows every combination of formatting over texts with %s at their edges', (_edges, texts) => {
-    const wrong = COMBINATIONS.flatMap((first) =>
-      COMBINATIONS.filter((second) => second !== first).flatMap((second) =>
+  it.each(
+    EDGES.flatMap(([edges, texts]) =>
+      COMBINATIONS.map((first) => [edges, first || 'no formatting', texts, first] as const),
+    ),
+  )(
+    'shows every combination of formatting over texts with %s at their edges, starting with %s',
+    (_edges, _starting, texts, first) => {
+      const wrong = COMBINATIONS.filter((second) => second !== first).flatMap((second) =>
         COMBINATIONS.filter((third) => third !== second).flatMap((third) =>
           differences(
             [first, second, third].map((marks, index) => piece(texts[index] ?? '', marks)),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(wrong).toEqual([]);
-  });
+      expect(wrong).toEqual([]);
+    },
+  );
 
-  it('shows the formatting of a thousand generated texts in every kind of block, with links, code, line breaks and mentions', () => {
-    const random = seeded(20261208);
-    const TEXTS = ['one', 'two ', ' three', 'four.', '(five', 'six: ', '"seven"', 'é', '😀', '5']
-      .concat(['*', 'a_b', '&', 'x', ' ', '~', '`'])
-      .concat(['⏎', '@', 'https://adiutor.dev/a']);
-    /**
-     * A text with formatting at random: code, a link (an address always is)
-     * or neither, in bold, italics and strikethrough or not.
-     *
-     * @returns The text, as the editor's JSON.
-     */
-    const generated = () => {
-      const text = TEXTS[Math.floor(random() * TEXTS.length)] ?? '';
-      const marks = ['b', 'i', 's'].filter(() => random() < 0.4).join('');
-      if (text.startsWith('https:')) {
-        return piece(text, `${marks}l`);
-      }
-      const roll = random();
-      if (text === '⏎' || text === '@' || roll > 0.3) {
-        return piece(text, marks);
-      }
-      return piece(text, `${marks}${roll < 0.15 ? 'l' : 'c'}`);
-    };
-    const wrong: string[] = [];
-    for (let count = 0; count < 1000; count += 1) {
-      const words = Array.from({ length: 2 + Math.floor(random() * 5) }, generated);
-      wrong.push(...differences(words, BLOCKS[count % BLOCKS.length]));
-    }
+  it.each(inBatches(GENERATED_TEXTS, 100))(
+    'shows the formatting of generated texts %i to %i in every kind of block, with links, code, line breaks and mentions',
+    (_first, _last, texts) => {
+      const wrong = texts.flatMap(({ words, kind }) => differences(words, kind));
 
-    expect(wrong).toEqual([]);
-  }, 60_000);
+      expect(wrong).toEqual([]);
+    },
+  );
 });

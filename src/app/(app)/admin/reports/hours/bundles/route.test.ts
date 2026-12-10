@@ -65,7 +65,7 @@ describe('GET /admin/reports/hours/bundles', () => {
           startsOn: '2026-11-01',
           endsOn: null,
           reference: '+ORD-1',
-          note: 'Bought with the move.',
+          note: 'For the move.',
           removed: false,
           state: 'current',
           used: 90,
@@ -96,8 +96,8 @@ describe('GET /admin/reports/hours/bundles', () => {
     );
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(await linesOf(response)).toEqual([
-      '﻿"Company","Company URL name","Minutes bought","First day","Last day","Reference","Note","State","Minutes used","Minutes left","Minutes expired","Removed"',
-      '"Adiutor Tests","adiutor-tests",600,"2026-11-01",,"\'+ORD-1","Bought with the move.","Current",90,510,0,"No"',
+      '﻿"Company","Company URL name","Minutes reserved","First day","Last day","Reference","Note","State","Minutes used","Minutes left","Minutes expired","Removed"',
+      '"Adiutor Tests","adiutor-tests",600,"2026-11-01",,"\'+ORD-1","For the move.","Current",90,510,0,"No"',
       '"Adiutor Tests","adiutor-tests",6000,"2026-10-01","2026-10-31",,,,,,,"Yes"',
       '',
     ]);

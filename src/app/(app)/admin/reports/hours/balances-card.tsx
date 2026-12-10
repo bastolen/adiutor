@@ -3,7 +3,7 @@
  * left today (decision 0068): what's left (or over), marked Low or Used up
  * as the company's Hours tab marks it, and the hours of bundles that start
  * later. Each company links to its Hours tab. For the staff who keep
- * prepaid hours, a link downloads every bundle as a CSV file
+ * reserved hours, a link downloads every bundle as a CSV file
  * (`bundles/route.ts`). Its text comes from `admin.reports.hours` and
  * `companies.hours`.
  */
@@ -33,7 +33,7 @@ export const BUNDLES_FILE_PATH = '/admin/reports/hours/bundles';
 /**
  * The card of balances: the Sort menu, a table with a row per company with
  * a bundle (one page of them), the pagination, and the download for those
- * who keep prepaid hours.
+ * who keep reserved hours.
  *
  * @param props - Component props.
  * @param props.report - The report.

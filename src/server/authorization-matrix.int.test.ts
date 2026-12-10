@@ -363,7 +363,7 @@ interface World {
     colleagues: string;
     colleaguesRemovable: string;
   };
-  /** A bundle of prepaid hours of company A to change, and another to remove (decision 0068). */
+  /** A bundle of reserved hours of company A to change, and another to remove (decision 0068). */
   bundles: { kept: string; removable: string };
 }
 
@@ -1876,7 +1876,7 @@ const EXPECTED: Record<string, string> = {
   // Logging time and how it's rounded are staff settings, like the request types.
   'view time settings': 'FFFFFFA',
   'set time settings': 'FFFFFFA',
-  // Every staff role reads a company's prepaid hours (decision 0068), and its own Admins once it
+  // Every staff role reads a company's reserved hours (decision 0068), and its own Admins once it
   // has a bundle, as company A does (decision 0069).
   'view company hours (own)': 'FFAAAAA',
   'view company hours (other)': 'NNNAAAA',

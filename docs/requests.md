@@ -732,8 +732,8 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   (pasted, dropped, or a line's end in a pasted block of code) becomes a space where it is, and a
   cell's paragraphs, lists or code join into one paragraph, in the same step, the cursor kept in its
   place on the line (`oneLineBlocks`); and `writeMarkdown` writes every heading and cell on one line
-  whatever the editor holds (`withBlocksOnOneLine`). A test builds a few hundred documents with line
-  breaks in paragraphs, headings, cells, list items and quotes, writes them and finds the server
+  whatever the editor holds (`withBlocksOnOneLine`). Tests build a few hundred documents with line
+  breaks in paragraphs, headings, cells, list items and quotes, write them and find the server
   showing the same blocks and line breaks as the editor (`writing.differential.test.tsx`). Left: a
   heading underlined with `===` over several lines, which the server shows with its line breaks, is
   one line in the editor and once it's saved.
@@ -1143,7 +1143,7 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     `typedAddressesIn`), and formatting may still show its marks only where words are glued to an
     address that stays text. Characters nobody can see are left out before any of this
     (`withoutHiddenText`), as they are once the text is saved: a reference would keep one, and what
-    stands next to a mark would be another character after saving. A test compares the formatting
+    stands next to a mark would be another character after saving. Tests compare the formatting
     and the link of every character, in the editor, for readers and read back, for every combination
     of bold, italics and strikethrough over three pieces of text and for generated texts with links,
     code, line breaks and mentions (`formatting.differential.test.tsx`).

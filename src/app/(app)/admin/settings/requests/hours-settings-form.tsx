@@ -1,7 +1,7 @@
 /**
- * @file Form for the settings of logged time and prepaid hours (decisions
+ * @file Form for the settings of logged time and reserved hours (decisions
  * 0066 and 0068), on the Requests tab of Settings: whether the staff log
- * time on requests, what it's rounded up to, and what a company's prepaid
+ * time on requests, what it's rounded up to, and what a company's reserved
  * hours are low below. Its text comes from `admin.settings.requests.time`, which
  * the page passes through `ClientMessages`.
  */
@@ -26,13 +26,13 @@ interface HoursSettingsFormProps {
   enabled: boolean;
   /** What logged time is rounded up to now, in minutes. */
   rounding: TimeRounding;
-  /** What prepaid hours are low below now, in minutes. */
+  /** What reserved hours are low below now, in minutes. */
   lowMinutes: number;
 }
 
 /**
  * A checkbox that turns logging time on or off, a select for what each
- * entry is rounded up to and the hours and minutes prepaid hours are low
+ * entry is rounded up to and the hours and minutes reserved hours are low
  * below, with a save button. Saving says so in a toast;
  * errors stay in the form, as alert and toast.
  *
@@ -43,7 +43,7 @@ interface HoursSettingsFormProps {
  * @param props - Component props.
  * @param props.enabled - Whether the staff log time now.
  * @param props.rounding - What it's rounded up to now.
- * @param props.lowMinutes - What prepaid hours are low below now, in minutes.
+ * @param props.lowMinutes - What reserved hours are low below now, in minutes.
  */
 export default function HoursSettingsForm({
   enabled,

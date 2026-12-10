@@ -2,7 +2,7 @@
  * @file Integration tests for logging time on a request (decision 0066):
  * rounding, what counts, whose time it is, the days and amounts it takes,
  * the switch in Settings, the history it leaves, and who reads it on the
- * request's page, with what the company has left of its prepaid hours
+ * request's page, with what the company has left of its reserved hours
  * (decision 0068). Which roles may log time is in the authorization matrix,
  * and logging it while signed in as someone in `signed-in-as.int.test.ts`.
  */
@@ -420,7 +420,7 @@ describe('the time on a request’s page', () => {
     expect((await getRequest(ctx, support, raised.id)).time).toMatchObject({ mayLog: false });
   });
 
-  it('tells the staff who read prepaid hours what the company has left', async () => {
+  it('tells the staff who read reserved hours what the company has left', async () => {
     await timeOn();
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');

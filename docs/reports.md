@@ -13,7 +13,7 @@ heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.t
 
 - **SLAs:** the deadlines met and missed per month and per request type, for every company or the
   one chosen. See [SLAs](slas.md#reports). A company's SLA tab shows the same card for that company.
-- **Hours** (while logging time is on): the hours bought and the time logged per month and per
+- **Hours** (while logging time is on): the hours reserved and the time logged per month and per
   company, what each company has left, and the CSV files. See
   [the hours report](hours.md#the-hours-report).
 
@@ -27,11 +27,11 @@ stays: it holds the exact numbers, the links and the way a screen reader reads t
 | Card                                      | Graph                                                                                                                                        |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | SLA report (Reports, a company's SLA tab) | Per month, the deadlines met (`success`) and missed (`danger`) stacked, response and resolution side by side on one scale                    |
-| Hours, **By month**                       | Per month, the hours bought (`chart-1`) beside the time logged, counted (`chart-2`) and not counted (`chart-3`) stacked                      |
-| Hours, **Prepaid hours left**             | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero |
+| Hours, **By month**                       | Per month, the hours reserved (`chart-1`) beside the time logged, counted (`chart-2`) and not counted (`chart-3`) stacked                    |
+| Hours, **Reserved hours left**            | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero |
 
 A card draws no graph when there's nothing to draw: no deadline met or missed in the 12 months, no
-hours bought or logged, or no company whose bundle has started.
+hours reserved or logged, or no company whose bundle has started.
 
 ## How a graph is drawn
 

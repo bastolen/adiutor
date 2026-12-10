@@ -31,28 +31,28 @@ The role labels and the short descriptions the app shows when you choose a role:
 
 ### The staff and settings
 
-| Ability                                                                                                   | Admin | Manager | Finance | Support |
-| --------------------------------------------------------------------------------------------------------- | ----- | ------- | ------- | ------- |
-| Open Settings: the name users see, languages, appearance, mail server, attachments and webhooks           | Yes   | No      | No      | No      |
-| See the staff, invite people to the staff, make staff invite links, change staff roles, remove from staff | Yes   | No      | No      | No      |
-| Add, change, move, archive and restore request types                                                      | Yes   | No      | No      | No      |
-| Turn logging time and prepaid hours on or off, choose how time is rounded and when prepaid hours are low  | Yes   | No      | No      | No      |
-| Add, change, test and remove webhooks                                                                     | Yes   | No      | No      | No      |
-| See which version runs, at the bottom of the sidebar and in the health check                              | Yes   | No      | No      | No      |
+| Ability                                                                                                    | Admin | Manager | Finance | Support |
+| ---------------------------------------------------------------------------------------------------------- | ----- | ------- | ------- | ------- |
+| Open Settings: the name users see, languages, appearance, mail server, attachments and webhooks            | Yes   | No      | No      | No      |
+| See the staff, invite people to the staff, make staff invite links, change staff roles, remove from staff  | Yes   | No      | No      | No      |
+| Add, change, move, archive and restore request types                                                       | Yes   | No      | No      | No      |
+| Turn logging time and reserved hours on or off, choose how time is rounded and when reserved hours are low | Yes   | No      | No      | No      |
+| Add, change, test and remove webhooks                                                                      | Yes   | No      | No      | No      |
+| See which version runs, at the bottom of the sidebar and in the health check                               | Yes   | No      | No      | No      |
 
 ### Companies
 
-| Ability                                                                           | Admin | Manager | Finance | Support |
-| --------------------------------------------------------------------------------- | ----- | ------- | ------- | ------- |
-| See every company, with its members, invitations and invite links                 | Yes   | Yes     | Yes     | Yes     |
-| Register a company                                                                | Yes   | Yes     | No      | No      |
-| Change a company's name and details                                               | Yes   | Yes     | No      | No      |
-| Deactivate and reactivate a company                                               | Yes   | Yes     | No      | No      |
-| Invite people to a company, make its invite links, change roles, remove members   | Yes   | Yes     | No      | No      |
-| Add an existing user to a company directly                                        | Yes   | Yes     | No      | No      |
-| Join a company with an invite link, or accept the invitation a link sends         | Yes   | Yes     | No      | No      |
-| See a company's prepaid hours, its bundles and all its time, on its **Hours** tab | Yes   | Yes     | Yes     | Yes     |
-| Add, change and remove a company's bundles of prepaid hours                       | Yes   | Yes     | Yes     | No      |
+| Ability                                                                            | Admin | Manager | Finance | Support |
+| ---------------------------------------------------------------------------------- | ----- | ------- | ------- | ------- |
+| See every company, with its members, invitations and invite links                  | Yes   | Yes     | Yes     | Yes     |
+| Register a company                                                                 | Yes   | Yes     | No      | No      |
+| Change a company's name and details                                                | Yes   | Yes     | No      | No      |
+| Deactivate and reactivate a company                                                | Yes   | Yes     | No      | No      |
+| Invite people to a company, make its invite links, change roles, remove members    | Yes   | Yes     | No      | No      |
+| Add an existing user to a company directly                                         | Yes   | Yes     | No      | No      |
+| Join a company with an invite link, or accept the invitation a link sends          | Yes   | Yes     | No      | No      |
+| See a company's reserved hours, its bundles and all its time, on its **Hours** tab | Yes   | Yes     | Yes     | Yes     |
+| Add, change and remove a company's bundles of reserved hours                       | Yes   | Yes     | Yes     | No      |
 
 ### Users
 
@@ -127,8 +127,8 @@ These apply in the company where the person has the role, while it's active. Not
 | Mark a request as done, cancel it and reopen it                                               | Yes   | Yes    | No      |
 | Approve or deny a solution                                                                    | Yes   | Yes    | No      |
 | Change who of your company is subscribed to a request                                         | Yes   | No     | No      |
-| See the time on a request, once the company has bought hours in advance                       | Yes   | Yes    | Yes     |
-| See the company's **Hours** tab, with what's left of its prepaid hours                        | Yes   | No     | No      |
+| See the time on a request, once hours are reserved for the company                            | Yes   | Yes    | Yes     |
+| See the company's **Hours** tab, with what's left of its reserved hours                       | Yes   | No     | No      |
 | See the company's Members page, invite people, make invite links, change roles, remove people | Yes   | No     | No      |
 | Step down to a lower role, or leave the company (another Admin must remain)                   | Yes   | No     | No      |
 | Change the company's name or details, or deactivate it                                        | No    | No     | No      |

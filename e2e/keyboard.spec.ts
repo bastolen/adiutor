@@ -1327,7 +1327,7 @@ test.describe('tables', () => {
       });
       await page.goto('/admin/reports/hours');
       const graph = page.getByRole('application', {
-        name: /^Hours bought and time logged per month/,
+        name: /^Hours reserved and time logged per month/,
       });
       await expect(graph).toBeVisible();
 
@@ -1343,7 +1343,7 @@ test.describe('tables', () => {
         .locator('.recharts-wrapper', { has: graph })
         .locator('.recharts-tooltip-wrapper');
       await page.keyboard.press('ArrowRight');
-      await expect(tooltip).toContainText('Bought');
+      await expect(tooltip).toContainText('Reserved');
       const month = await tooltip.locator('p').first().textContent();
       await page.keyboard.press('ArrowRight');
       await expect(tooltip.locator('p').first()).not.toHaveText(month ?? '');

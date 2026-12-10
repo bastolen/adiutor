@@ -1,10 +1,10 @@
 /**
  * @file The hours report's card of companies (decisions 0066 and 0068): the
- * hours each company bought and the time logged on its requests, counted
+ * hours reserved for each company and the time logged on its requests, counted
  * and not counted, in the report's 12 months or the one chosen in its Month
  * menu (`?month=`), with the time on internal requests in a row of its own
  * at the foot. Each company links to its Hours tab. For the staff who keep
- * prepaid hours, a link downloads the time of the period as a CSV file
+ * reserved hours, a link downloads the time of the period as a CSV file
  * (`time/route.ts`). Its text comes from `admin.reports.hours`.
  */
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -40,7 +40,7 @@ export function timeFilePath(month: string | null): string {
 /**
  * The card of companies: the Month menu and the Sort menu, a table with a
  * row per company (one page of them) and the internal requests at its foot,
- * the pagination, and the download for those who keep prepaid hours.
+ * the pagination, and the download for those who keep reserved hours.
  *
  * @param props - Component props.
  * @param props.report - The report.
@@ -111,7 +111,7 @@ export default async function HoursCompaniesCard({
             <tr>
               <Th aria-sort={table.ariaSort('name')}>{t('company')}</Th>
               {hoursHeadCells({
-                bought: t('bought'),
+                reserved: t('reserved'),
                 logged: t('logged'),
                 counted: t('counted'),
                 notCounted: t('notCounted'),

@@ -95,7 +95,7 @@ describe('staff in companies they are not members of', () => {
         'company:deactivate',
         'company:update',
         'company:view',
-        // The company's prepaid hours (decision 0068).
+        // The company's reserved hours (decision 0068).
         'hours:manage',
         'hours:view',
         'members:manage',
@@ -114,7 +114,7 @@ describe('staff in companies they are not members of', () => {
         'company:deactivate',
         'company:update',
         'company:view',
-        // The company's prepaid hours (decision 0068).
+        // The company's reserved hours (decision 0068).
         'hours:manage',
         'hours:view',
         'members:manage',
@@ -127,7 +127,7 @@ describe('staff in companies they are not members of', () => {
         'requests:view-internal',
       ],
     ],
-    // Finance reads requests, with what only staff see, but can't take part; it keeps the prepaid
+    // Finance reads requests, with what only staff see, but can't take part; it keeps the reserved
     // hours.
     [
       'finance',
@@ -151,7 +151,7 @@ describe('staff in companies they are not members of', () => {
 
 describe('members of a company', () => {
   it.each<[CompanyRole, Permission[]]>([
-    // An Admin also reads the company's prepaid hours (decision 0069).
+    // An Admin also reads the company's reserved hours (decision 0069).
     [
       'admin',
       [

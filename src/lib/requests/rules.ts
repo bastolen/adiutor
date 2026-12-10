@@ -431,8 +431,8 @@ export function mayChangeTime(permissions: ReadonlySet<Permission>, own: boolean
 
 /**
  * Whether time logged on a request counts unless whoever logs it says
- * otherwise: as its type says, and never on an internal request, which no
- * company pays for.
+ * otherwise: as its type says, and never on an internal request, whose time
+ * is never taken off a company's hours.
  *
  * @param place - Where the request is.
  * @param typeTimeCounts - Whether its type's time counts (`request_type.time_counts`).

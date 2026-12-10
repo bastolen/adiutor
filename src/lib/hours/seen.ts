@@ -1,14 +1,14 @@
 /**
  * @file Which logged time a company's people see (decision 0069), as pure
  * rules: the time that counts and the time the staff show them, from the
- * first day of the company's prepaid hours (the earliest first day of its
+ * first day of the company's reserved hours (the earliest first day of its
  * bundles that aren't removed). The database applies the same rule in one
  * SQL condition (`seenByCompany` in `src/server/hours/company-time.ts`);
  * these rules are for the bundle dialog, which says how many entries a new
  * first day lets the company see.
  */
 
-/** How many entries of time a company would see on a day, once its prepaid hours cover it. */
+/** How many entries of time a company would see on a day, once its reserved hours cover it. */
 export interface DayEntries {
   /** The day, `YYYY-MM-DD`. */
   day: string;
@@ -17,7 +17,7 @@ export interface DayEntries {
 }
 
 /**
- * The first day of a company's prepaid hours: the earliest of its bundles'
+ * The first day of a company's reserved hours: the earliest of its bundles'
  * first days.
  *
  * @param firstDays - The first days of its bundles that aren't removed, `YYYY-MM-DD`.
@@ -31,7 +31,7 @@ export function firstHoursDay(firstDays: readonly string[]): string | null {
 }
 
 /**
- * How many more entries a company sees when the first day of its prepaid
+ * How many more entries a company sees when the first day of its reserved
  * hours moves earlier: those worked from the new first day to the day before
  * the old one, or all of them from the new first day when it had no bundle.
  * None when the first day doesn't move earlier.
