@@ -461,12 +461,17 @@ webhooks that chose it and cover the request's type, whoever made the change.
 - **What the writer typed is shown, never run** (see
   [Text people write](security-measures.md#text-people-write)): HTML stays the text it was typed
   as; only whole `http` and `https` addresses become links (`linkTarget`), which open in a new
-  tab; and an image is a link to it, named by its description, and is never loaded. An address
-  written out that starts with `www.` (in capitals or not) links by itself, as GitHub Flavored
-  Markdown reads it: `www.adiutor.dev` goes to `http://www.adiutor.dev`, though never from inside
-  a word (`wwww.adiutor.dev` and `xhttps://adiutor.dev` stay text). A link's own address must be
-  whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev` is an email
-  address, which never links.
+  tab; and an image is a link to it, named by its description, and is never loaded. Nothing in a
+  link's text links elsewhere, since HTML has no link inside a link (a browser would end the outer
+  link where the inner one starts): an image there shows its description, an address between
+  angle brackets its text, a footnote's reference its number (with its ID, where the note's link
+  back lands) and a mention the name, all as part of the link (`insideLinks` in `tree.ts`, read by
+  `MarkdownText` and `EmailMarkdown`). In a link shown as its text, they keep their own links.
+  An address written out that starts with `www.` (in capitals or not) links by itself, as GitHub
+  Flavored Markdown reads it: `www.adiutor.dev` goes to `http://www.adiutor.dev`, though never
+  from inside a word (`wwww.adiutor.dev` and `xhttps://adiutor.dev` stay text). A link's own
+  address must be whole, so `[the docs](www.adiutor.dev)` is its text, and `www.sam@adiutor.dev`
+  is an email address, which never links.
 - **No link has a user name or password before its host**
   ([decision 0065](decisions/0065-links-never-carry-a-user-name.md)):
   `https://adiutor.dev@docs.adiutor.dev` names one host and goes to the other, and
@@ -604,8 +609,9 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
   [Mentions](#mentions).
 - **The editor follows the server's rules** (`editor-extensions.ts`): HTML is text, only whole
   `http` and `https` addresses are links, and an image is kept as it was written and shown by its
-  description. It's still never trusted: the server cleans, limits and renders what it sends like
-  any other text.
+  description. In a link's text, an image and an address between angle brackets are part of the
+  link, as for readers (`withoutLinks`). It's still never trusted: the server cleans, limits and
+  renders what it sends like any other text.
 - **An address written out links where the server links it,** as it's typed, pasted (also over a
   selection, which then links to it) or read from Markdown: one rule for all of them
   (`autolinkTarget` in `src/lib/requests/text.ts`, the editor's `shouldAutoLink`), so
@@ -1152,11 +1158,11 @@ A description and a reply are written in a **Markdown field** (`MarkdownField` i
     and the link of every character, in the editor, for readers and read back, for every combination
     of bold, italics and strikethrough over three pieces of text and for generated texts with links,
     code, line breaks and mentions (`formatting.differential.test.tsx`).
-  - **An address between angle brackets in a link's text keeps its own link**
-    (`[a <https://adiutor.dev> b](c)`): the server shows a link inside a link, and the editor holds
-    one link on a character, so the link around it is split around it and each part goes where it
-    goes for readers, written as three links once saved. It used to be one link, and the inner one
-    was lost.
+  - **An address between angle brackets in a link's text is part of that link**
+    (`[a <https://adiutor.dev> b](c)`, `withoutLinks`): readers get no link inside a link, so the
+    editor reads one link, and saves the address as text in it (`[a https://adiutor.dev b](c)`),
+    which readers get the same. In a link that doesn't link, the address keeps its own link, as for
+    readers. It used to be split into three links, after the link inside a link readers got.
   - **An address stays text once saved only where it was meant to be text**
     (`editor-text-addresses.ts`): one in a text that was read, where the server shows it as text
     (`[see http://intranet`, `withTextAddressesNoted`), and one whose link was taken off in the

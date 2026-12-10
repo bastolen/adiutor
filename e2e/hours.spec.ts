@@ -318,6 +318,12 @@ test('Finance keeps a company’s reserved hours, and Support reads them', async
   await expect(bundles.getByRole('heading', { name: 'Bundles' })).toBeFocused();
   await expect(bundles).toContainText('Removed');
   await expect(balance).toContainText('Adiutor Tests Hours has no bundle that has started yet');
+  // By month, the removed bundle counts for nothing in January, and June keeps its time.
+  const months = page.getByRole('region', { name: 'By month', exact: true });
+  await expect(months.getByRole('row').filter({ hasText: 'June 2026' })).toContainText('2 h');
+  await expect(months.getByRole('row').filter({ hasText: 'January 2026' })).not.toContainText(
+    '5 h',
+  );
 
   // Support reads the tab and changes nothing.
   await signOut(page);
@@ -524,6 +530,17 @@ test('a company with reserved hours sees the time shown to it, its Admin also it
   await expect(page.getByRole('button', { name: 'Add bundle' })).toHaveCount(0);
   const time = page.getByRole('region', { name: 'Time', exact: true });
   await expect(time.getByRole('row', { name: /E2E The badge reader beeps/ })).toHaveCount(2);
+  // By month: the hours reserved in May and the time counted in June, as a graph above a table,
+  // without the time that doesn't count.
+  const months = page.getByRole('region', { name: 'By month', exact: true });
+  await expect(
+    months.getByRole('application', {
+      name: /^Hours reserved for Adiutor Tests Reserved and time counted on its requests per month/,
+    }),
+  ).toBeVisible();
+  await expect(months.getByRole('columnheader')).toHaveText(['Month', 'Reserved', 'Counted']);
+  await expect(months.getByRole('row').filter({ hasText: 'May 2026' })).toContainText('10 h');
+  await expect(months.getByRole('row').filter({ hasText: 'June 2026' })).toContainText('2 h');
   await expectAccessible(page);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.reload();

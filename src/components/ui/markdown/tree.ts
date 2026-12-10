@@ -7,7 +7,7 @@
  * renderers of the tree read it with, the page's (`elements.tsx`) and the
  * email's (`EmailMarkdown`), so they read a text the same way.
  */
-import type { Element, ElementContent, Root } from 'hast';
+import type { Element, ElementContent, Root, RootContent } from 'hast';
 import type { Nodes } from 'mdast';
 import type { ComponentProps } from 'react';
 import rehypeHighlight from 'rehype-highlight';
@@ -146,6 +146,43 @@ export type MarkdownLinkProps = ComponentProps<'a'> & {
   /** Set on the link from a footnote back to the text. */
   'data-footnote-backref'?: unknown;
 };
+
+/**
+ * Finds what stands inside a link that's shown as one: the links and images
+ * in its text. HTML has no link inside a link: a browser ends the outer link
+ * where the inner one starts, so the words after it would lose their link
+ * (and React warns). The parser puts a link inside a link for a footnote's
+ * reference (`[see [^1]](…)`) and an address between angle brackets
+ * (`[see <https://adiutor.dev/y>](…)`), and the renderers make an image a
+ * link (`[see ![plan](…)](…)`). Both renderers show what this finds as part
+ * of the link around it: an image as its description, a link as its text.
+ * Inside a link that isn't shown as one (its text shown as text) nothing
+ * nests, so what's in it keeps its own link. It reads the tree with a loop,
+ * like {@link nestingDepth}, and changes nothing.
+ *
+ * @param tree - The text's tree.
+ * @param shownAsLink - Whether the renderer shows a link as a link with its text in it.
+ * @returns The links and images inside such a link, to be shown as text.
+ */
+export function insideLinks(
+  tree: Root,
+  shownAsLink: (link: Element) => boolean,
+): ReadonlySet<Element> {
+  const inside = new Set<Element>();
+  const waiting: [Root | RootContent, boolean][] = [[tree, false]];
+  for (let next = waiting.pop(); next; next = waiting.pop()) {
+    const [node, inLink] = next;
+    if (node.type === 'element' && inLink && (node.tagName === 'a' || node.tagName === 'img')) {
+      inside.add(node);
+    }
+    if (node.type === 'root' || node.type === 'element') {
+      const linksHere =
+        inLink || (node.type === 'element' && node.tagName === 'a' && shownAsLink(node));
+      node.children.forEach((child) => waiting.push([child, linksHere]));
+    }
+  }
+  return inside;
+}
 
 /**
  * The person a link in a stored text mentions: a mention's marker is a link

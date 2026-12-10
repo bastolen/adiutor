@@ -74,6 +74,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  // Ends the `console.warn` spies with their test, so a later test's warning shows.
+  vi.restoreAllMocks();
 });
 
 describe('GET /api/health', () => {
@@ -135,7 +137,9 @@ describe('GET /api/health', () => {
       });
       expect(warn).toHaveBeenCalledOnce();
     } finally {
-      vi.doUnmock('@/server/authz');
+      // Puts the file's own mock back: `vi.doUnmock` would remove it too, as a module has one
+      // mock, and every later test would load the real sign-in code.
+      vi.doMock('@/server/authz', () => ({ getOptionalActor }));
     }
   });
 

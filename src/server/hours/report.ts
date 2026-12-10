@@ -46,7 +46,7 @@ import { assertPermission } from '../access';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
-import { slicePage } from '../pagination';
+import { slicePage, textOrder } from '../pagination';
 import { readSettings } from '../settings';
 import { type HoursSettings, readHoursSettings } from './settings';
 
@@ -181,8 +181,8 @@ export async function reportToday(
 }
 
 /**
- * Reads companies by ID, in the order of their names (then IDs), which the
- * report's tables sort by.
+ * Reads companies by ID, in the order of their names ignoring case (then
+ * IDs), which the report's tables sort by.
  *
  * @param ctx - Service context.
  * @param ids - The companies' IDs.
@@ -201,7 +201,7 @@ async function readCompanies(ctx: ServiceContext, ids: string[]): Promise<Report
     })
     .from(company)
     .where(inArray(company.id, ids))
-    .orderBy(asc(company.name), asc(company.id));
+    .orderBy(asc(textOrder(company.name)), asc(company.id));
   return rows.map(({ deactivatedAt, ...row }) => ({ ...row, deactivated: deactivatedAt !== null }));
 }
 

@@ -2,12 +2,14 @@
  * @file A company's Hours tab, served at `/companies/[companyId]/hours`
  * (decisions 0068 and 0069): what's left of the hours reserved for it
  * (its balance, worked out from its bundles and the counted time), its
- * bundles with what's used and left of each and how each changed, and the
- * time logged on its requests (a table, `COMPANY_TIME_TABLE`). Every staff
+ * bundles with what's used and left of each and how each changed, the hours
+ * reserved and the time per month (a graph above a table), and the time
+ * logged on its requests (a table, `COMPANY_TIME_TABLE`). Every staff
  * role reads it while logging time is on (`hours:view`); staff Admins,
  * Managers and Finance add, change and remove bundles (`hours:manage`). The
  * company's Admins read it once it has a bundle: its bundles without notes
- * or changes, and only the time it sees. Everyone else gets the 404 page.
+ * or changes, and only the time it sees (per month only what counts).
+ * Everyone else gets the 404 page.
  */
 import { CalendarClock, Clock } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -46,6 +48,7 @@ import { companyPermissionMetadata } from '@/server/page-metadata';
 
 import { removeBundleAction } from './actions';
 import BundleDialog from './bundle-dialog';
+import CompanyHoursMonthsCard from './months-card';
 
 /**
  * Page metadata: "Hours" in the company's title template for those who read
@@ -361,6 +364,12 @@ async function CompanyHours({
           </ul>
         )}
       </Card>
+
+      <CompanyHoursMonthsCard
+        months={hours.months}
+        audience={hours.audience}
+        company={company.name}
+      />
 
       <Card
         id="company-time"

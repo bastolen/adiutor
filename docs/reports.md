@@ -60,6 +60,7 @@ stays: it holds the exact numbers, the links and the way a screen reader reads t
 | SLA report (Reports, a company's SLA tab) | Per month, the deadlines met (`success`) and missed (`danger`) stacked, response and resolution side by side on one scale                                                     |
 | Hours, **By month**                       | Per month, the hours reserved (`chart-1`) beside the time logged, counted (`chart-2`) and not counted (`chart-3`) stacked                                                     |
 | Hours, **Reserved hours left**            | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero                                  |
+| A company's Hours tab, **By month**       | Per month, the hours reserved (`chart-1`) beside the time counted (`chart-2`) and, for the staff only, not counted (`chart-3`) stacked                                        |
 | Requests, **By month**                    | Per month, the requests raised (`chart-1`) beside those closed (`chart-2`, solved and cancelled together), and beside it a line of those open at each month's end (`chart-3`) |
 
 A card draws no graph when there's nothing to draw: no deadline met or missed in the 12 months, no

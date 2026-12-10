@@ -6,8 +6,9 @@
  * It renders the tree the page renders (`markdownTree`), so the same rules
  * hold for what someone else wrote: HTML stays text, only allowed elements
  * come through, only whole `http` and `https` addresses become links, and an
- * image is a link to it, never loaded. It reads the tree with the page's
- * helpers (`textOf`, `writtenCode`, `mentionOf` in `tree.ts`); keep its
+ * image is a link to it, never loaded; nothing inside a link's text is a
+ * link of its own. It reads the tree with the page's helpers (`textOf`,
+ * `writtenCode`, `mentionOf`, `insideLinks` in `tree.ts`); keep its
  * elements in step with the page's (`src/components/ui/markdown/elements.tsx`)
  * when either changes.
  *
@@ -17,6 +18,7 @@
  * as plain text, is shown as the plain text it is, with only the label of a
  * link to one of the staff's pages.
  */
+import type { Element, Root } from 'hast';
 import { type Components, type ExtraProps, toJsxRuntime } from 'hast-util-to-jsx-runtime';
 import type { ComponentProps, CSSProperties } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
@@ -24,6 +26,7 @@ import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import markdownTree, {
   FOOTNOTE_LABEL_ID,
   highestHeading,
+  insideLinks,
   LOWEST_HEADING,
   type MarkdownLinkProps,
   mentionOf,
@@ -202,6 +205,7 @@ function alignment(align: unknown): CSSProperties['textAlign'] {
  * @param options.highest - How many `#` the text's highest heading was written with.
  * @param options.appUrl - Adiutor's own address (see `MarkdownElementsOptions.appUrl`).
  * @param options.colours - The email's colours.
+ * @param options.tree - The text's tree, for what stands inside a link that's shown as one.
  * @returns The components to render the text's tree with.
  */
 function emailElements({
@@ -210,15 +214,42 @@ function emailElements({
   highest,
   appUrl,
   colours,
+  tree,
 }: {
   mentions: Readonly<Record<string, string>>;
   locale: Locale;
   highest: number;
   appUrl: string | null;
   colours: EmailColours;
+  tree: Root;
 }): Components {
   const t = translator(locale, 'common.markdown');
   const styles = coloured(colours);
+
+  /**
+   * Where a link or an image in the text links to: a whole `http` or
+   * `https` address, but no page for the staff in a text the company reads
+   * (`textLinkTarget`).
+   *
+   * @param address - Its address, as the tree has it.
+   * @returns The address to link to, or `null` for one that isn't linked.
+   */
+  const linkTo = (address: unknown) =>
+    typeof address === 'string' ? textLinkTarget(address, appUrl) : null;
+
+  /**
+   * The links and images inside a link that's shown as one (`insideLinks`):
+   * each is part of that link, as on the page.
+   */
+  const inside = insideLinks(tree, (link) => linkTo(link.properties.href) !== null);
+
+  /**
+   * Whether a part of the text stands inside a link that's shown as one.
+   *
+   * @param node - The part's node in the text's tree.
+   * @returns Whether it's part of that link.
+   */
+  const inLink = (node: Element | undefined) => node !== undefined && inside.has(node);
 
   /**
    * Builds the component of a heading written with `depth` marks. The text's
@@ -249,11 +280,18 @@ function emailElements({
    * the one back isn't shown: an email has nowhere to jump to. A mention's
    * marker shows the person's name. Any other is a link if it's a whole
    * `http` or `https` address, and plain text if it isn't, or if it's one of
-   * the staff's pages in a text the company reads (`textLinkTarget`).
+   * the staff's pages in a text the company reads (`textLinkTarget`). Inside
+   * the text of a link that's shown as one, it's its text, as part of that
+   * link.
    *
    * @returns The link, or its text.
    */
-  function EmailTextLink({ href, children = null, ...props }: MarkdownLinkProps) {
+  function EmailTextLink({
+    href,
+    node,
+    children = null,
+    ...props
+  }: MarkdownLinkProps & ExtraProps) {
     if ('data-footnote-backref' in props) {
       return null;
     }
@@ -265,7 +303,7 @@ function emailElements({
       // The sign of a mention, the same in every language, then the name.
       return <span style={styles.mention}>{`@${name}`}</span>;
     }
-    const target = typeof href === 'string' ? textLinkTarget(href, appUrl) : null;
+    const target = inLink(node) ? null : linkTo(href);
     return target === null ? (
       <span>{children}</span>
     ) : (
@@ -280,11 +318,12 @@ function emailElements({
    * another site would tell that site who opened the email, and when. It
    * becomes a link to the image, named by its description; an image of one
    * of the staff's pages, in a text the company reads, only its description.
+   * In a link's text it's only its description, as part of that link.
    *
-   * @returns A link to the image, or only its description when the address can't be linked.
+   * @returns A link to the image, or only its description when it can't be linked.
    */
-  function EmailTextImage({ src, alt }: ComponentProps<'img'>) {
-    const target = typeof src === 'string' ? textLinkTarget(src, appUrl) : null;
+  function EmailTextImage({ src, alt, node }: ComponentProps<'img'> & ExtraProps) {
+    const target = inLink(node) ? null : linkTo(src);
     const label = alt ? t('imageNamed', { description: alt }) : t('image');
     return target === null ? (
       <span>{label}</span>
@@ -546,6 +585,7 @@ export default function EmailMarkdown({
           highest: highestHeading(tree),
           appUrl,
           colours,
+          tree,
         }),
         // A block of code reads its code from its node.
         passNode: true,

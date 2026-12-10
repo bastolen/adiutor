@@ -258,10 +258,7 @@ const LINK_READING_CASES: readonly LinkReadingCase[] = [
     '[see ![the plan](https://adiutor.dev/plan.png) now](https://adiutor.dev/docs)',
     'see the plan (image) now',
     ['see the plan (image) now → https://adiutor.dev/docs'],
-    [
-      'see the plan (image) now → https://adiutor.dev/docs',
-      'the plan (image) → https://adiutor.dev/plan.png',
-    ],
+    ['see the plan (image) now → https://adiutor.dev/docs'],
   ],
   [
     'an image that is all of a link’s text',
@@ -269,10 +266,7 @@ const LINK_READING_CASES: readonly LinkReadingCase[] = [
     '[![the plan](https://adiutor.dev/plan.png)](https://adiutor.dev/docs)',
     'the plan (image)',
     ['the plan (image) → https://adiutor.dev/docs'],
-    [
-      'the plan (image) → https://adiutor.dev/docs',
-      'the plan (image) → https://adiutor.dev/plan.png',
-    ],
+    ['the plan (image) → https://adiutor.dev/docs'],
   ],
   [
     'an image with a link in its description inside a link’s text, which leaves that text',
@@ -328,10 +322,7 @@ const LINK_READING_CASES: readonly LinkReadingCase[] = [
     '[a https://adiutor.dev/x![i](https://adiutor.dev/i.png) b](https://adiutor.dev/y)',
     'a https://adiutor.dev/xi (image) b',
     ['a https://adiutor.dev/xi (image) b → https://adiutor.dev/y'],
-    [
-      'a https://adiutor.dev/xi (image) b → https://adiutor.dev/y',
-      'i (image) → https://adiutor.dev/i.png',
-    ],
+    ['a https://adiutor.dev/xi (image) b → https://adiutor.dev/y'],
   ],
   [
     'an address with a link in the text of a link it leaves text',
@@ -400,7 +391,7 @@ const LINK_READING_CASES: readonly LinkReadingCase[] = [
     '[**a ![b](https://adiutor.dev/b.png)** d](https://adiutor.dev/e)',
     'a b (image) d',
     ['a b (image) d → https://adiutor.dev/e'],
-    ['a b (image) d → https://adiutor.dev/e', 'b (image) → https://adiutor.dev/b.png'],
+    ['a b (image) d → https://adiutor.dev/e'],
   ],
   [
     'a mark of emphasis before a link with square brackets, closed in its text',
@@ -576,7 +567,7 @@ const LINK_READING_CASES: readonly LinkReadingCase[] = [
     '*[![b](https://adiutor.dev/i.png) c](https://adiutor.dev/d) e*',
     'b (image) c e',
     ['b (image) c → https://adiutor.dev/d'],
-    ['b (image) c → https://adiutor.dev/d', 'b (image) → https://adiutor.dev/i.png'],
+    ['b (image) c → https://adiutor.dev/d'],
   ],
   [
     'a link defined with a no-break space before its address, which makes it none',

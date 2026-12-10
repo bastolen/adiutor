@@ -8,6 +8,8 @@ sidebar:
 import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import companyHoursDark from '../../../assets/screens/using/company-hours-dark.png';
 import companyHoursLight from '../../../assets/screens/using/company-hours-light.png';
+import companyHoursMonthsDark from '../../../assets/screens/using/company-hours-months-dark.png';
+import companyHoursMonthsLight from '../../../assets/screens/using/company-hours-months-light.png';
 import companyTimeDark from '../../../assets/screens/using/company-time-dark.png';
 import companyTimeLight from '../../../assets/screens/using/company-time-light.png';
 
@@ -38,16 +40,23 @@ You can mention the staff who worked the time you see in a reply, as you can men
 
 ## The Hours tab
 
-Your company's Admins have an **Hours** tab on the company's page, with three cards:
+Your company's Admins have an **Hours** tab on the company's page, with four cards:
 
 - **Reserved hours**: what's left, such as "4 h 30 min left", with **Low** when little is left and **Used up** once nothing is left, or "2 h over" when your company used more than was reserved for it. Below are the time counted since your first hours started and what hours that start later add.
 - **Bundles**: each lot of hours reserved for your company, the latest first day first, with **Upcoming**, **Current** or **Ended**, its days, what's used and left of it (or what expired), and its reference, such as an order number.
+- **By month**: this month and the 11 before, as a graph above a table: the hours reserved for your company (a bundle counts in the month of its first day) and the time counted, in the month it was worked.
 - **Time**: the time you see on your company's requests, the latest day first, with the request, who worked it and the time, marked **Not counted** when it isn't taken off your hours.
 
 <GuideScreenshot
   light={companyHoursLight}
   dark={companyHoursDark}
-  alt="Adiutor Alpha's Hours tab as Avery sees it: 4 h 30 min left, its bundles with what's used and left of each and their references, and the time logged on Adiutor Alpha's requests."
+  alt="Adiutor Alpha's Hours tab as Avery sees it: 4 h 30 min left, and its bundles with what's used and left of each and their references."
+/>
+
+<GuideScreenshot
+  light={companyHoursMonthsLight}
+  dark={companyHoursMonthsDark}
+  alt="Adiutor Alpha's By month card as Avery sees it: bars for the 4 h reserved in August and the 10 h in November and in December, beside the time counted, 30 min in November and 5 h in December, above a table with the same numbers; below it, the Time card with the time logged on Adiutor Alpha's requests."
 />
 
 ## How what's left is worked out

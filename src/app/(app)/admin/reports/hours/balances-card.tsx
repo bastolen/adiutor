@@ -25,7 +25,7 @@ import type { TableLinks } from '@/lib/tables/page-url';
 import type { HoursBalanceSort } from '@/lib/tables/tables';
 import type { HoursBalanceRow, HoursReport } from '@/server/hours';
 
-import { timeOrNone } from './hours-cells';
+import timeOrNone from '../../../_hours/time-or-none';
 
 /** The address of the file of bundles. */
 export const BUNDLES_FILE_PATH = '/admin/reports/hours/bundles';
