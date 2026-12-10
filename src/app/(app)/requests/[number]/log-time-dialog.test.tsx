@@ -151,7 +151,9 @@ describe('LogTimeDialog', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'What was done' }), 'Fixed it.');
     await user.click(within(dialog).getByRole('button', { name: 'Log time' }));
 
-    await waitFor(() => expect(logTimeAction).toHaveBeenCalledOnce());
+    // It closes only once the action has returned and React has rendered the result.
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(logTimeAction).toHaveBeenCalledOnce();
     expect(sent()).toEqual({
       request: '142',
       day: TODAY,
@@ -160,7 +162,6 @@ describe('LogTimeDialog', () => {
       description: 'Fixed it.',
       counts: 'yes',
     });
-    expect(dialog).not.toBeInTheDocument();
   });
 
   it('sends no Counts when it is unticked', async () => {

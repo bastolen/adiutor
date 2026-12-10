@@ -3,10 +3,11 @@
  * of a company's reserved hours (decisions 0068 and 0069): the balance from
  * the bundles that aren't removed and the counted time, each bundle's use
  * and versions, the counted time and the entries per day only for those who
- * change bundles, the company's time list, what the Time card says is left,
- * and who gets the Hours tab. The company's Admins get the bundles without
- * removed ones, notes or changes, and only the time the company sees. Which
- * roles may read them is in the authorization matrix.
+ * change bundles, the hours reserved and the time per month, the company's
+ * time list, what the Time card says is left, and who gets the Hours tab.
+ * The company's Admins get the bundles without removed ones, notes or
+ * changes, and only the time the company sees. Which roles may read them is
+ * in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -227,6 +228,76 @@ describe('a company’s reserved hours', () => {
       level: 'none',
       bundles: [],
     });
+  });
+});
+
+describe('the months on a company’s Hours tab', () => {
+  /**
+   * The months that have anything, without the empty ones.
+   *
+   * @param months - The months.
+   * @returns The months with hours reserved or time.
+   */
+  const filled = <T extends { reserved: number; counted: number; notCounted: number | null }>(
+    months: T[],
+  ) => months.filter((row) => row.reserved > 0 || row.counted > 0 || (row.notCounted ?? 0) > 0);
+
+  it('give the staff the hours reserved and the time of the 12 months, counted and not', async () => {
+    const { company } = await setUp();
+    const finance = await staffActor(db, 'finance');
+
+    const { months } = await getCompanyHours(ctx, finance, { company: company.slug });
+
+    // This month and the 11 before, this month first.
+    expect(months.map(({ month }) => month)).toEqual([
+      '2026-12',
+      '2026-11',
+      '2026-10',
+      '2026-09',
+      '2026-08',
+      '2026-07',
+      '2026-06',
+      '2026-05',
+      '2026-04',
+      '2026-03',
+      '2026-02',
+      '2026-01',
+    ]);
+    // Removed bundles and time, other companies' time and December 2025 count for nothing.
+    expect(filled(months)).toEqual([
+      { month: '2026-02', reserved: 1200, counted: 480, notCounted: 60 },
+      { month: '2026-01', reserved: 600, counted: 240, notCounted: 0 },
+    ]);
+    expect(months[0]).toEqual({ month: '2026-12', reserved: 0, counted: 0, notCounted: 0 });
+  });
+
+  it('give the company’s Admins only the time that counts and it sees', async () => {
+    const { company, ownRequest, support, first } = await setUp();
+    const admin = await memberActor(db, company.id, 'admin');
+    const finance = await staffActor(db, 'finance');
+    // Its reserved hours start on 20 January, after the time of the 15th.
+    await db.update(hoursBundle).set({ startsOn: '2026-01-20' }).where(eq(hoursBundle.id, first));
+    await storeTime(db, ownRequest.id, support.id, {
+      workedOn: '2026-02-13',
+      minutes: 30,
+      counts: false,
+      shown: true,
+    });
+
+    const [theirs, staffs] = await Promise.all([
+      getCompanyHours(ctx, admin, { company: company.id }),
+      getCompanyHours(ctx, finance, { company: company.id }),
+    ]);
+
+    // Time that doesn't count stays out, also when it's shown to them.
+    expect(filled(theirs.months)).toEqual([
+      { month: '2026-02', reserved: 1200, counted: 480, notCounted: null },
+      { month: '2026-01', reserved: 600, counted: 0, notCounted: null },
+    ]);
+    expect(filled(staffs.months)).toEqual([
+      { month: '2026-02', reserved: 1200, counted: 480, notCounted: 90 },
+      { month: '2026-01', reserved: 600, counted: 240, notCounted: 0 },
+    ]);
   });
 });
 

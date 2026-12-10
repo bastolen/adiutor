@@ -203,6 +203,14 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       (current) => [card(current, 'Reserved hours'), card(current, 'Bundles')],
     ),
     shotOf(
+      'hours-months',
+      async (current) => {
+        await current.goto(`${ALPHA}/hours`);
+        await expect(card(current, 'By month').getByRole('application')).toBeVisible();
+      },
+      (current) => [card(current, 'By month')],
+    ),
+    shotOf(
       'add-bundle',
       async (current) => {
         await current.goto(`${ALPHA}/hours`);

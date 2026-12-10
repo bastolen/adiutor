@@ -233,11 +233,16 @@ Every screen that says the hours are used up asks this one rule, so they agree a
 - **The Hours tab:** the balance, with **Low** or **Used up**, the time counted since the first
   bundle started and what bundles still to come add; the bundles, the latest first day first, with
   what's used and left of each (or what expired), their reference and note, and **Changed**, which
-  opens how a bundle was added and changed; and a table of all the time logged on the company's
-  requests (`COMPANY_TIME_TABLE`), the latest day first, removed time left out. The company's
-  Admins (`audience: 'company'`) get the balance, the bundles that aren't removed with their
-  references, without notes, **Changed** or how often a bundle changed (its `version`), and only
-  the time the company sees, as it sees it.
+  opens how a bundle was added and changed; **By month** (card `company-hours-months`), this month
+  and the 11 before, with the hours **Reserved** (a bundle's hours count in the month of its first
+  day), the time **Counted** and, for the staff, **Not counted** (in the month it was worked), as a
+  graph above a table ([Reports and graphs](reports.md#the-graphs)); and a table of all the time
+  logged on the company's requests (`COMPANY_TIME_TABLE`), the latest day first, removed time left
+  out.
+  The company's Admins (`audience: 'company'`) get the balance, the bundles that aren't removed
+  with their references, without notes, **Changed** or how often a bundle changed (its
+  `version`), and only the time the company sees, as it sees it: **By month** shows them only the
+  counted time that `seenByCompany` covers, and no **Not counted** column.
 - **A request's Time card:** for the staff with `hours:view`, what the company has left, with a
   link to its Hours tab (`readCompanyBalance`, `getRequest`'s `time.balance`); none before a bundle,
   nor on an internal request. Once the hours are used up, Log time says so, and logs the time all
@@ -261,13 +266,14 @@ for nothing, and time counts as it's rounded, so logged time is always counted p
   month it was worked), across every company and internal request. A dash, read as "None", stands
   for no time.
 - **By company** (card `hours-companies`, table `HOURS_COMPANIES_TABLE`): the same per company with
-  any in the 12 months, by name, each linking to its Hours tab, and the time on internal requests in
-  the table's foot (it never counts). Its **Month** menu (`?month=`, one of the report's months;
-  any other counts as none) narrows it, and the file of time, to one month.
-- **Reserved hours left** (card `hours-balances`, table `HOURS_BALANCES_TABLE`): every company with a bundle that isn't removed, with what it has left today
-  (`hoursBalance`), **Low** or **Used up** (`hoursLevel`, with the low limit), what's over, or
-  **Not started** before its first bundle, and the hours of the bundles that **Start later**. It
-  sorts by what's left, the least first (companies whose bundles haven't started last), or by name.
+  any in the 12 months, by name ignoring case, each linking to its Hours tab, and the time on
+  internal requests in the table's foot (it never counts). Its **Month** menu (`?month=`, one of the
+  report's months; any other counts as none) narrows it, and the file of time, to one month.
+- **Reserved hours left** (card `hours-balances`, table `HOURS_BALANCES_TABLE`): every company with
+  a bundle that isn't removed, with what it has left today (`hoursBalance`), **Low** or **Used up**
+  (`hoursLevel`, with the low limit), what's over, or **Not started** before its first bundle, and
+  the hours of the bundles that **Start later**. It sorts by what's left, the least first
+  (companies whose bundles haven't started last), or by name ignoring case.
 
 ### The CSV files
 
@@ -294,10 +300,10 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
   and what was done. Named `time-2026-11.csv`, or
   `time-2026-01_2026-12.csv` for the 12 months.
 - **The bundles** (`/admin/reports/hours/bundles`): every bundle, the removed ones too, by company
-  and first day: the company and its URL name, the minutes reserved, the first and last day, the
-  reference and the note, its state, the minutes used, left and expired today, and whether it's
-  removed (a removed one has no state or use, and one that starts later nothing used, left or
-  expired yet). Named after the day, `bundles-2026-12-09.csv`.
+  name ignoring case and first day: the company and its URL name, the minutes reserved, the first
+  and last day, the reference and the note, its state, the minutes used, left and expired today,
+  and whether it's removed (a removed one has no state or use, and one that starts later nothing
+  used, left or expired yet). Named after the day, `bundles-2026-12-09.csv`.
 
 ## Emails about reserved hours
 

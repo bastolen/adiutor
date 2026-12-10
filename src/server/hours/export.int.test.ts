@@ -250,6 +250,18 @@ describe('exportBundles', () => {
     ]);
   });
 
+  it('sorts the companies by name ignoring case', async () => {
+    const upper = await createCompany(db, { name: 'Adiutor Tests B' });
+    const lower = await createCompany(db, { name: 'adiutor Tests A' });
+    await storeBundle(db, upper.id, { minutes: 60, startsOn: '2026-12-01' });
+    await storeBundle(db, lower.id, { minutes: 60, startsOn: '2026-12-01' });
+
+    const { rows } = await exportBundles(ctx, await staffActor(db, 'finance'));
+
+    // Byte order would put every capital first.
+    expect(rows.map(({ company }) => company.name)).toEqual(['adiutor Tests A', 'Adiutor Tests B']);
+  });
+
   it("refuses Support, who doesn't keep reserved hours", async () => {
     await expect(exportBundles(ctx, await staffActor(db, 'support'))).rejects.toMatchObject({
       code: 'forbidden',
