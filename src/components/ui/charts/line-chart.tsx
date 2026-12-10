@@ -1,7 +1,9 @@
 /**
  * @file LineChart: a line graph of a report along the months, drawn in the
  * browser with Recharts (decision 0070), for what is a level at each month's
- * end rather than an amount in it, such as the requests still open. Like
+ * end rather than an amount in it, such as the requests still open, or a
+ * typical time, such as the median time to a first reply. A month without a
+ * value for a series is a gap in its line, never a zero. Like
  * `BarChart`, the page prepares everything a reader sees (the labels, the
  * series' names, every value as text, in the reader's language), and this
  * component only draws it: a line per series with a dot on each month, a
@@ -122,7 +124,8 @@ export default function LineChart({
               key={entry.key}
               name={entry.label}
               type="linear"
-              dataKey={(point: ChartPoint) => point.values[entry.key] ?? 0}
+              // A month without a value leaves a gap: a missing median isn't a time of zero.
+              dataKey={(point: ChartPoint) => point.values[entry.key] ?? null}
               stroke={colourValue(entry.colour)}
               strokeWidth={LINE_WIDTH}
               // A ring of the card's colour around each dot keeps it apart from the grid.

@@ -37,7 +37,7 @@ export interface ChartPoint {
   label: string;
   /** Its name in full, at the top of the tooltip (e.g. `March 2026`). */
   title: string;
-  /** Each series' value, by the series' key; a missing one is 0. */
+  /** Each series' value, by the series' key; a missing one is 0 in a bar graph, and a gap in a line. */
   values: Readonly<Record<string, number>>;
   /** Each series' value as the tooltip shows it, by the series' key (e.g. `12 h 30 min`). */
   shown: Readonly<Record<string, string>>;
