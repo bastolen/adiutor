@@ -35,8 +35,8 @@ detail, one topic each.
 - [SLAs](slas.md): the response and resolution times the staff promise companies per request
   type, how they're counted, the business hours and the closed days, a company's SLA, a request's
   deadlines, missed deadlines, the staff's views and the reports.
-- [Logged time and prepaid hours](hours.md): turning it on, rounding, whether time counts,
-  logging time on a request, what it leaves in the history, bundles of prepaid hours, the balance,
+- [Logged time and reserved hours](hours.md): turning it on, rounding, whether time counts,
+  logging time on a request, what it leaves in the history, bundles of reserved hours, the balance,
   who sees it, and the hours report with its CSV files.
 - [Reports and graphs](reports.md): the staff's Reports page and its tabs, the graph above each
   report's table, and how graphs are drawn, coloured and added.

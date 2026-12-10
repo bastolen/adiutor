@@ -141,15 +141,15 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       'reports-hours',
       async (current) => {
         await current.goto('/admin/reports/hours');
-        await expect(card(current, 'Prepaid hours left')).toContainText('Adiutor Alpha');
+        await expect(card(current, 'Reserved hours left')).toContainText('Adiutor Alpha');
         await expect(
-          current.getByRole('application', { name: /^The prepaid hours each company/ }),
+          current.getByRole('application', { name: /^The reserved hours each company/ }),
         ).toBeVisible();
       },
       (current) => [
         card(current, 'By month'),
         card(current, 'By company'),
-        card(current, 'Prepaid hours left'),
+        card(current, 'Reserved hours left'),
       ],
       { maxHeight: 2000 },
     ),
@@ -200,14 +200,14 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         await current.goto(`${ALPHA}/hours`);
         await expect(card(current, 'Bundles')).toContainText('ORD-0042');
       },
-      (current) => [card(current, 'Prepaid hours'), card(current, 'Bundles')],
+      (current) => [card(current, 'Reserved hours'), card(current, 'Bundles')],
     ),
     shotOf(
       'add-bundle',
       async (current) => {
         await current.goto(`${ALPHA}/hours`);
-        await card(current, 'Prepaid hours').getByRole('button', { name: 'Add bundle' }).click();
-        const dialog = current.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+        await card(current, 'Reserved hours').getByRole('button', { name: 'Add bundle' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
         await dialog.getByRole('spinbutton', { name: 'Hours' }).fill('20');
         await dialog.getByRole('textbox', { name: 'Reference' }).fill('ORD-0051');
         await expect(dialog).toContainText('With this, ');

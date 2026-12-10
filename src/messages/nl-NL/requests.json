@@ -372,8 +372,8 @@
       "title": "Tijd",
       "none": "Nog geen tijd geregistreerd.",
       "total": "{kind, select, internal {{total} geregistreerd. Tijd op interne verzoeken telt nooit mee.} all {{total} geregistreerd, die allemaal meetelt.} none {{total} geregistreerd, waarvan niets meetelt.} other {{total} geregistreerd, waarvan {counted} meetelt.}}",
-      "companyDescription": "De tijd die aan dit verzoek is gewerkt, de laatste dag eerst. Tijd die meetelt, gaat af van de prepaid uren van {company}.",
-      "companyTotal": "{kind, select, none {Niets ervan gaat af van de prepaid uren van {company}.} other {Daarvan gaat {total} af van de prepaid uren van {company}.}}",
+      "companyDescription": "De tijd die aan dit verzoek is gewerkt, de laatste dag eerst. Tijd die meetelt, gaat af van de gereserveerde uren van {company}.",
+      "companyTotal": "{kind, select, none {Niets ervan gaat af van de gereserveerde uren van {company}.} other {Daarvan gaat {total} af van de gereserveerde uren van {company}.}}",
       "listLabel": "Geregistreerde tijd",
       "showAll": "Alle {count, number} tonen",
       "notCounted": "Telt niet mee",
@@ -382,7 +382,7 @@
       "typed": "Ingevuld als {time}",
       "log": "Tijd registreren",
       "logTitle": "Tijd registreren",
-      "logDescription": "{rounding, plural, =1 {De tijd wordt op de minuut geregistreerd.} other {De tijd wordt naar boven afgerond op # minuten.}} {hasCompany, select, yes {{company} ziet tijd die meetelt, en tijd die je laat zien, vanaf de eerste dag van de prepaid uren.} other {Alleen de medewerkers zien die.}}",
+      "logDescription": "{rounding, plural, =1 {De tijd wordt op de minuut geregistreerd.} other {De tijd wordt naar boven afgerond op # minuten.}} {hasCompany, select, yes {{company} ziet tijd die meetelt, en tijd die je laat zien, vanaf de eerste dag van de gereserveerde uren.} other {Alleen de medewerkers zien die.}}",
       "logConfirm": "Tijd registreren",
       "workerLabel": "Wie heeft gewerkt",
       "workerYou": "Jij",
@@ -400,7 +400,7 @@
       "change": "Wijzigen",
       "changeLabel": "{time} van {name} op {day} wijzigen",
       "changeTitle": "Geregistreerde tijd wijzigen",
-      "changeDescription": "{rounding, plural, =1 {De tijd blijft op de minuut geregistreerd, zoals bij het registreren.} other {De tijd blijft naar boven afgerond op # minuten, zoals bij het registreren.}} {hasCompany, select, yes {{company} ziet tijd die meetelt, en tijd die je laat zien, vanaf de eerste dag van de prepaid uren.} other {Alleen de medewerkers zien die.}}",
+      "changeDescription": "{rounding, plural, =1 {De tijd blijft op de minuut geregistreerd, zoals bij het registreren.} other {De tijd blijft naar boven afgerond op # minuten, zoals bij het registreren.}} {hasCompany, select, yes {{company} ziet tijd die meetelt, en tijd die je laat zien, vanaf de eerste dag van de gereserveerde uren.} other {Alleen de medewerkers zien die.}}",
       "changeConfirm": "Wijzigingen opslaan",
       "changedDone": "{changed, select, yes {Tijd gewijzigd.} other {Er is niets gewijzigd.}}",
       "remove": "Verwijderen",
@@ -415,8 +415,8 @@
       "versionsDescription": "Hoe deze tijd is geregistreerd en elke wijziging sindsdien, de nieuwste eerst. Alleen medewerkers zien deze.",
       "versionLine": "{change, select, logged {{name} heeft dit geregistreerd op {time}.} other {{name} heeft dit gewijzigd op {time}.}}",
       "versionCurrent": "Huidig",
-      "companyBalance": "{kind, select, over {{company} heeft {time} meer gebruikt dan de <link>prepaid uren</link>.} usedUp {{company} heeft geen <link>prepaid uren</link> meer over.} low {{company} heeft nog {time} <link>prepaid uren</link> over, en dat is bijna op.} none {De <link>prepaid uren</link> van {company} zijn nog niet begonnen.} other {{company} heeft nog {time} <link>prepaid uren</link> over.}}",
-      "usedUp": "{company} heeft geen prepaid uren meer over. De tijd wordt toch geregistreerd."
+      "companyBalance": "{kind, select, over {{company} heeft {time} meer gebruikt dan de <link>gereserveerde uren</link>.} usedUp {{company} heeft geen <link>gereserveerde uren</link> meer over.} low {{company} heeft nog {time} <link>gereserveerde uren</link> over, en dat is bijna op.} none {De <link>gereserveerde uren</link> van {company} zijn nog niet begonnen.} other {{company} heeft nog {time} <link>gereserveerde uren</link> over.}}",
+      "usedUp": "{company} heeft geen gereserveerde uren meer over. De tijd wordt toch geregistreerd."
     }
   }
 }

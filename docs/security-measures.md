@@ -401,7 +401,7 @@ splits a file on the separator of its own language, and one that splits on a sig
 doesn't separate by reads the quotes as text, so a separator inside a cell could begin a cell of
 its own. The files are separated as the reader's language expects (`csvSeparator`), which keeps
 that case rare. The files are for the
-staff who keep prepaid hours only (`hours:manage`, checked in the services), are "not found" for
+staff who keep reserved hours only (`hours:manage`, checked in the services), are "not found" for
 anyone else, and no cache keeps them (`Cache-Control: private, no-store`).
 
 ## Pictures from providers

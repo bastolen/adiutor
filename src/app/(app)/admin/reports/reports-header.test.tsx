@@ -38,7 +38,7 @@ describe('ReportsHeader', () => {
     render(<ReportsHeader showsHours />);
 
     expect(
-      screen.getByText("How the SLAs' deadlines are met and how the prepaid hours are used."),
+      screen.getByText("How the SLAs' deadlines are met and how the reserved hours are used."),
     ).toBeInTheDocument();
     const tabs = within(screen.getByRole('navigation', { name: 'Report sections' }));
     expect(

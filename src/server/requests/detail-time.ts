@@ -130,7 +130,7 @@ export interface RequestTimeView {
    */
   dayZone: string;
   /**
-   * What the request's company has left of its prepaid hours (decision 0068), for readers with
+   * What the request's company has left of its reserved hours (decision 0068), for readers with
    * `hours:view` once it has a bundle; `null` otherwise, and on an internal request.
    */
   balance: CompanyBalanceView | null;
@@ -160,7 +160,7 @@ export interface CompanyTimeView {
   entries: CompanyTimeEntryView[];
   /** How many entries it sees in all. */
   count: number;
-  /** What of it counts, in minutes: what's taken off the company's prepaid hours. */
+  /** What of it counts, in minutes: what's taken off the company's reserved hours. */
   countedMinutes: number;
 }
 

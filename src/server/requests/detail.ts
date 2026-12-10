@@ -306,7 +306,7 @@ export async function getRequest(
     internal: permissions.has('requests:view-internal'),
   };
   // The time logged on it is for the staff, while logging time is turned on, and what its
-  // company has left of its prepaid hours for those of them who may know (decision 0068).
+  // company has left of its reserved hours for those of them who may know (decision 0068).
   // Someone at the company gets the time it sees (decision 0069).
   const showsTime = reader.internal && hours.enabled;
   const showsBalance = showsTime && company !== null && permissions.has('hours:view');

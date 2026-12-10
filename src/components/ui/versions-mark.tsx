@@ -3,7 +3,7 @@
  * with when on hover: for readers who see the earlier versions a button
  * that opens them in a dialog, for everyone else a word. A request's edited
  * texts and changed time use it (`EditedMark`), and so do a company's
- * changed bundles of prepaid hours.
+ * changed bundles of reserved hours.
  */
 'use client';
 

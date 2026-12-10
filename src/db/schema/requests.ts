@@ -78,7 +78,7 @@ export const requestType = pgTable(
     startingPriority: text('starting_priority', { enum: REQUEST_PRIORITIES }).notNull(),
     /**
      * Whether time logged on a request of this type counts against the
-     * company's prepaid hours, until whoever logs it says otherwise for
+     * company's reserved hours, until whoever logs it says otherwise for
      * that entry (decision 0066). Changing it changes no time already logged.
      */
     timeCounts: boolean('time_counts').default(true).notNull(),

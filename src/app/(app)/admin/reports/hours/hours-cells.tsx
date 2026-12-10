@@ -1,6 +1,6 @@
 /**
  * @file The four columns of hours that the hours report's tables share:
- * bought, logged, counted and not counted, each a time in hours and minutes
+ * reserved, logged, counted and not counted, each a time in hours and minutes
  * (a dash for none), right-aligned.
  */
 import type { ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { Td, Th } from '@/components/ui/table';
 import type { HoursRow } from '@/server/hours';
 
 /** The columns, in their order. */
-const COLUMNS = ['bought', 'logged', 'counted', 'notCounted'] as const;
+const COLUMNS = ['reserved', 'logged', 'counted', 'notCounted'] as const;
 
 /** The columns' headings. */
 export type HoursHeadings = Record<(typeof COLUMNS)[number], string>;

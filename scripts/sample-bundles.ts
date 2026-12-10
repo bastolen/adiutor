@@ -1,5 +1,5 @@
 /**
- * @file Sample bundles of prepaid hours for local development (decision
+ * @file Sample bundles of reserved hours for local development (decision
  * 0068), so a company's Hours tab and a request's Time card have a balance
  * to show: Alpha has a bundle that expired unused, a current one without a
  * last day that was corrected after it was added, and one that starts
@@ -29,7 +29,7 @@ export interface SampleBundleCompanies {
 interface SampleBundle {
   /** Whose it is. */
   company: keyof SampleBundleCompanies;
-  /** The hours bought, in minutes. */
+  /** The hours reserved, in minutes. */
   minutes: number;
   /** How many days ago it starts (below zero for a bundle that starts later). */
   startsDaysAgo: number;
@@ -62,7 +62,7 @@ const SAMPLE_BUNDLES: readonly SampleBundle[] = [
     startsDaysAgo: 30,
     endsDaysAgo: null,
     reference: 'ORD-0042',
-    note: 'Bought with the move of the intranet.',
+    note: 'For the move of the intranet.',
     addedDaysAgo: 30,
     correctedFrom: 480,
   },
