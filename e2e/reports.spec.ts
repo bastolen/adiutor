@@ -52,6 +52,14 @@ test('the Requests report counts a company’s requests this month', async ({ pa
     '—None',
     '2',
   ]);
+  // Nobody has replied yet and nothing is done, so this month has no times.
+  await expect(
+    page
+      .getByRole('region', { name: 'Response and solution times' })
+      .getByRole('table', { name: 'Response and solution times by month' })
+      .getByRole('row', { name: new RegExp(month) })
+      .getByRole('cell'),
+  ).toHaveText([month, '—None', '—None']);
 
   // The totals of this month: each type, without the companies once one is chosen.
   const totals = page.getByRole('region', { name: 'Totals', exact: true });

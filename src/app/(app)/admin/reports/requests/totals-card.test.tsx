@@ -101,7 +101,7 @@ describe('RequestsTotalsCard', () => {
 
     const card = screen.getByRole('region', { name: 'Totals' });
     expect(card).toHaveTextContent(
-      'The requests of each type and each company in these 12 months, and how many are open now.',
+      'The requests of each type and each company in these 12 months, how many are open now, and their median response and solution times.',
     );
     const types = within(card).getByRole('table', { name: 'Requests by type' });
     const [, bug, support] = within(types).getAllByRole('row');
@@ -109,8 +109,8 @@ describe('RequestsTotalsCard', () => {
       within(bug ?? document.body)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Bug', '5', '3', '1', '1', '2']);
-    expect(support).toHaveTextContent('Support—None—None—None—None1');
+    ).toEqual(['Bug', '5', '3', '1', '1', '2', '2 h 30 min', '25 h']);
+    expect(support).toHaveTextContent('Support—None—None—None—None1—None—None');
 
     const companies = within(card).getByRole('table', {
       name: 'Requests by company, sorted by Company, A to Z',
@@ -121,7 +121,8 @@ describe('RequestsTotalsCard', () => {
       '/companies/adiutor-tests-alpha',
     );
     expect(beta).toHaveTextContent('Deactivated');
-    expect(internal).toHaveTextContent('Internal requests1—None—None—None1');
+    expect(alpha).toHaveTextContent(/45 min—None$/);
+    expect(internal).toHaveTextContent('Internal requests1—None—None—None1—None—None');
   });
 
   it('offers the 12 months and each month in the Month menu, and sorts the companies', async () => {
@@ -146,7 +147,7 @@ describe('RequestsTotalsCard', () => {
     );
 
     expect(screen.getByRole('region', { name: 'Totals' })).toHaveTextContent(
-      'The requests of each type in November 2026, and how many were open at its end.',
+      'The requests of each type in November 2026, how many were open at its end, and their median response and solution times.',
     );
     expect(screen.getAllByRole('table')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Sort/ })).not.toBeInTheDocument();

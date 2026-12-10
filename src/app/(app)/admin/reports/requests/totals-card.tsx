@@ -16,12 +16,13 @@ import { paginationFooter } from '@/components/ui/pagination';
 import SortMenu from '@/components/ui/sort-menu';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
+import { hoursAndMinutes } from '@/lib/calendar';
 import { formatMonth } from '@/lib/format';
 import type { TableLinks } from '@/lib/tables/page-url';
 import type { RequestsCompanySort } from '@/lib/tables/tables';
 import type { RequestsReport } from '@/server/reports';
 
-import { requestCells, requestHeadCells } from './request-cells';
+import { requestCells, requestHeadCells, timeCells, timeHeadCells } from './request-cells';
 
 /**
  * The card of totals: the Month menu and, with the companies, the Sort
@@ -40,7 +41,11 @@ export default async function RequestsTotalsCard({
   report: Pick<RequestsReport, 'companies' | 'internal' | 'months' | 'period' | 'types'>;
   table: TableLinks<RequestsCompanySort>;
 }) {
-  const [t, locale] = await Promise.all([getTranslations('admin.reports.requests'), getLocale()]);
+  const [t, tDuration, locale] = await Promise.all([
+    getTranslations('admin.reports.requests'),
+    getTranslations('common.duration'),
+    getLocale(),
+  ]);
   const words = {
     /**
      * A number as the reader reads it.
@@ -49,6 +54,13 @@ export default async function RequestsTotalsCard({
      * @returns It, e.g. "1,200".
      */
     count: (count: number) => t('count', { count }),
+    /**
+     * A time in hours and minutes.
+     *
+     * @param minutes - The time, in minutes.
+     * @returns It as the reader reads it, e.g. "1 h 30 min".
+     */
+    duration: (minutes: number) => tDuration('text', hoursAndMinutes(minutes)),
     none: t('none'),
   };
   const { companies, internal, period, types } = report;
@@ -56,13 +68,16 @@ export default async function RequestsTotalsCard({
     period: period.month === null ? 'all' : 'one',
     month: period.month === null ? '' : formatMonth(period.month, locale),
   };
-  const headings = requestHeadCells({
-    raised: t('raised'),
-    solved: t('solved'),
-    cancelled: t('cancelled'),
-    reopened: t('reopened'),
-    openAtEnd: t('openAtEnd'),
-  });
+  const headings = [
+    ...requestHeadCells({
+      raised: t('raised'),
+      solved: t('solved'),
+      cancelled: t('cancelled'),
+      reopened: t('reopened'),
+      openAtEnd: t('openAtEnd'),
+    }),
+    ...timeHeadCells({ firstResponse: t('firstResponse'), solution: t('solution') }),
+  ];
   // The companies' table, while the report covers every company and has a row for it.
   const companyRows =
     companies !== null && (companies.total > 0 || internal !== null) ? companies : null;
@@ -119,6 +134,7 @@ export default async function RequestsTotalsCard({
                 <Tr key={row.key}>
                   <Td className="wrap-anywhere">{row.name}</Td>
                   {requestCells(row, words)}
+                  {timeCells(row, words)}
                 </Tr>
               ))}
             </tbody>
@@ -143,6 +159,7 @@ export default async function RequestsTotalsCard({
                       </span>
                     </Td>
                     {requestCells(row, words)}
+                    {timeCells(row, words)}
                   </Tr>
                 ))}
               </tbody>
@@ -151,6 +168,7 @@ export default async function RequestsTotalsCard({
                   <Tr>
                     <Td className="wrap-anywhere">{t('internal')}</Td>
                     {requestCells(internal, words)}
+                    {timeCells(internal, words)}
                   </Tr>
                 </tfoot>
               )}
