@@ -206,6 +206,8 @@ export const request = pgTable(
     index('request_created_on_behalf_by_idx').on(table.createdOnBehalfBy),
     /** The requests of a type; also serves the type foreign key. */
     index('request_type_idx').on(table.type),
+    /** The requests raised in a period, which the Requests report counts by month. */
+    index('request_created_idx').on(table.createdAt),
     oneOf('request_priority_valid', table.priority, REQUEST_PRIORITIES),
     oneOf('request_status_valid', table.status, REQUEST_STATUSES),
     oneOf('request_created_by_side_valid', table.createdBySide, REQUEST_SIDES),
@@ -348,6 +350,13 @@ export const requestEntry = pgTable(
     index('request_entry_author_idx').on(table.authorId),
     index('request_entry_subject_idx').on(table.subjectUserId),
     index('request_entry_signed_in_as_staff_idx').on(table.signedInAsStaffId),
+    /**
+     * The changes of status made in a period, which the Requests report
+     * counts by month without reading every other entry.
+     */
+    index('request_entry_status_created_idx')
+      .on(table.createdAt)
+      .where(sql`${table.kind} = 'status'`),
     /**
      * A reply or a note has a text and no new value; a change has a new value
      * and no text.

@@ -138,6 +138,15 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       { maxHeight: 1200 },
     ),
     shotOf(
+      'reports-requests',
+      async (current) => {
+        await current.goto('/admin/reports/requests');
+        await expect(current.getByRole('table', { name: 'Requests by month' })).toBeVisible();
+      },
+      (current) => [card(current, 'By month'), card(current, 'Totals')],
+      { maxHeight: 2000 },
+    ),
+    shotOf(
       'reports-hours',
       async (current) => {
         await current.goto('/admin/reports/hours');

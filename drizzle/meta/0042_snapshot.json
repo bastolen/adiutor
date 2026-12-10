@@ -1,5 +1,5 @@
 {
-  "id": "a3fa934c-e20f-4e3f-a5ff-088af047a81f",
+  "id": "1158b130-d624-4e1b-88ac-d7f6588783bb",
   "prevId": "a5dc5199-537d-4993-bc42-021f48d189d8",
   "version": "7",
   "dialect": "postgresql",
@@ -669,20 +669,6 @@
         },
         "new_request_emails": {
           "name": "new_request_emails",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "hours_emails": {
-          "name": "hours_emails",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "staff_hours_emails": {
-          "name": "staff_hours_emails",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1596,104 +1582,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.company_hours": {
-      "name": "company_hours",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "company_id": {
-          "name": "company_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "level": {
-          "name": "level",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "counted_minutes": {
-          "name": "counted_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "checked_at": {
-          "name": "checked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "company_hours_company_idx": {
-          "name": "company_hours_company_idx",
-          "columns": [
-            {
-              "expression": "company_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "company_hours_checked_idx": {
-          "name": "company_hours_checked_idx",
-          "columns": [
-            {
-              "expression": "checked_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "company_hours_company_id_company_id_fk": {
-          "name": "company_hours_company_id_company_id_fk",
-          "tableFrom": "company_hours",
-          "tableTo": "company",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "company_hours_level_known": {
-          "name": "company_hours_level_known",
-          "value": "\"company_hours\".\"level\" in ('none', 'usedUp', 'low', 'enough')"
-        },
-        "company_hours_counted_range": {
-          "name": "company_hours_counted_range",
-          "value": "\"company_hours\".\"counted_minutes\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.hours_bundle": {
       "name": "hours_bundle",
       "schema": "",
@@ -1758,18 +1646,6 @@
         "removed_at": {
           "name": "removed_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "added_told_at": {
-          "name": "added_told_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expiry_told_for": {
-          "name": "expiry_told_for",
-          "type": "date",
           "primaryKey": false,
           "notNull": false
         }
@@ -3122,6 +2998,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "request_created_idx": {
+          "name": "request_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3927,6 +3818,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "request_entry_status_created_idx": {
+          "name": "request_entry_status_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"request_entry\".\"kind\" = 'status'",
           "concurrently": false,
           "method": "btree",
           "with": {}

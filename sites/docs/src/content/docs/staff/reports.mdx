@@ -1,6 +1,6 @@
 ---
 title: 'Reports'
-description: 'The SLA reports: how many response and resolution deadlines were met and missed, in graphs and tables. The hours report: the hours reserved and the time logged per month and per company, what each company has left, and the files to download.'
+description: 'The SLA reports: how many response and resolution deadlines were met and missed, in graphs and tables. The requests report: how many requests were raised, solved, cancelled, reopened and open per month, in graphs and tables. The hours report: the hours reserved and the time logged per month and per company, what each company has left, and the files to download.'
 sidebar:
   order: 14
 ---
@@ -10,10 +10,14 @@ import reportsDark from '../../../assets/screens/staff/reports-dark.png';
 import reportsLight from '../../../assets/screens/staff/reports-light.png';
 import reportsHoursDark from '../../../assets/screens/staff/reports-hours-dark.png';
 import reportsHoursLight from '../../../assets/screens/staff/reports-hours-light.png';
+import reportsRequestsDark from '../../../assets/screens/staff/reports-requests-dark.png';
+import reportsRequestsLight from '../../../assets/screens/staff/reports-requests-light.png';
 
-This page is for the staff. Every staff role has **Reports** in the menu and as a tile on the dashboard. It shows how the deadlines of the SLAs are met. How deadlines work is on [Following a request](/using/following-a-request/#deadlines), and setting SLAs up on [Requests settings](/settings/requests/).
+This page is for the staff. Every staff role has **Reports** in the menu and as a tile on the dashboard. It has a tab for each report:
 
-While logging time is on, Reports has two tabs: **SLAs**, described first, and **Hours**, which adds up the reserved hours and the time logged. See [The hours report](#the-hours-report).
+- **SLAs**, described first, shows how the deadlines of the SLAs are met. How deadlines work is on [Following a request](/using/following-a-request/#deadlines), and setting SLAs up on [Requests settings](/settings/requests/).
+- **Requests** counts the requests raised and closed, and how many are open. See [The requests report](#the-requests-report).
+- **Hours**, while logging time is on, adds up the reserved hours and the time logged. See [The hours report](#the-hours-report).
 
 ## The report
 
@@ -45,6 +49,24 @@ Every number above zero is a link to the list of the requests it counts, with ev
 ## A company's own report
 
 Each company's **SLA** tab has the same report for that company, which everyone at the company reads once it has an SLA. See [Your company](/using/your-company/). Its links open the company's own list.
+
+## The requests report
+
+The **Requests** tab counts this month and the 11 months before, by the days of the default time zone. It counts the internal requests too, so only the staff see it.
+
+<GuideScreenshot
+  light={reportsRequestsLight}
+  dark={reportsRequestsDark}
+  alt="The Requests tab on the Reports page: the Company and Type menus, a graph of the requests raised and closed per month beside a graph of those open at each month's end, a table of the months with the requests raised, solved, cancelled, reopened and open at the end, and the totals per request type and per company."
+/>
+
+Above the table, two graphs show the months: **Raised and closed** sets the requests raised beside those closed, solved and cancelled together, and **Open at each month's end** draws a line through the requests still open. Point at a month, or select a graph with Tab and use the left and right arrow keys, to see its numbers. The graphs show nothing that isn't in the table.
+
+- **By month** has a row per month, this month first: the requests **Raised**, the requests **Solved** (moved to Done) and **Cancelled** while they were still being worked on, the requests **Reopened** (moved from Done or Cancelled back to a status that's worked on), and how many were **Open at the end** of the month. A dash means none.
+- **Company** narrows the report to one company, or to **Internal requests**, and **Type** to one request type.
+- **Totals** has the same for each request type and, with every company, for each company, with the internal requests at the bottom. **Month** narrows it to one month, and **Open at the end** is then the number at that month's end. Select a company to open its requests.
+
+The numbers always add up: the requests open at a month's end are those open at its start, plus those raised and reopened, minus those solved and cancelled. A change between Done and Cancelled leaves a request closed, so it counts for neither.
 
 ## The hours report
 
@@ -81,16 +103,18 @@ Morgan Manager opens **Reports** and chooses Adiutor Alpha in **Company**. One m
 | ------------------------------------------ | ----- | ------- | ------- | ------- |
 | Open **Reports**                           | Yes   | Yes     | Yes     | Yes     |
 | Read a company's report on its **SLA** tab | Yes   | Yes     | Yes     | Yes     |
+| Read the **Requests** tab                  | Yes   | Yes     | Yes     | Yes     |
 | Read the **Hours** tab                     | Yes   | Yes     | Yes     | Yes     |
 | Download the time and the bundles          | Yes   | Yes     | Yes     | No      |
 
-A company's people never see the hours report. A company's Admins see their own company's hours on its **Hours** tab: see [Reserved hours](/staff/reserved-hours/#what-the-company-sees).
+A company's people never see the requests report or the hours report. A company's Admins see their own company's hours on its **Hours** tab: see [Reserved hours](/staff/reserved-hours/#what-the-company-sees).
 
 ## Good to know
 
 - A change to an SLA, the business hours or the closed days moves the deadlines of requests that are still open, and so their counts. Decided ones stay, and a deadline that has passed stays missed, even when the request's type or its company's SLA no longer has a time for it.
 - A deadline that passed while its request waited for the company stood still, so it isn't missed for that time.
 - A card without anything to count, such as a report with no deadlines yet, shows no graph, only its table.
+- A request counts under the type it has now: change its type, and its counts move to the new type, in every month.
 - The **Hours** tab isn't there while logging time is off. Turning it on again shows everything as it was, since nothing is deleted.
 
 ## Related

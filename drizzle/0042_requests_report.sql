@@ -1,0 +1,2 @@
+CREATE INDEX "request_created_idx" ON "request" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "request_entry_status_created_idx" ON "request_entry" USING btree ("created_at") WHERE "request_entry"."kind" = 'status';

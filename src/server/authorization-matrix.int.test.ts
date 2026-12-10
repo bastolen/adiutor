@@ -181,6 +181,7 @@ import {
 import { registerUser } from './people/user-registration';
 import { listUsers } from './people/users';
 import { findErrorReference, listRecentErrors } from './recorded-errors';
+import { getRequestsReport } from './reports';
 import {
   addNote,
   addRequestType,
@@ -847,6 +848,7 @@ function listOperations(): Operation[] {
     ['view SLA report (own)', (w) => getSlaReport(ctx, w.actor, { company: w.own.id })],
     ['view SLA report (other)', (w) => getSlaReport(ctx, w.actor, { company: w.other.id })],
     ['view SLA report (every company)', (w) => getSlaReport(ctx, w.actor)],
+    ['view requests report', (w) => getRequestsReport(ctx, w.actor)],
     [
       'set company SLA (own)',
       (w) => setCompanySla(ctx, w.actor, { company: w.own.id, sla: w.slas.kept }),
@@ -1423,6 +1425,7 @@ const READS: ReadonlySet<string> = new Set([
   'view SLA report (own)',
   'view SLA report (other)',
   'view SLA report (every company)',
+  'view requests report',
   'list closed days',
   'list members (own)',
   'list members (other)',
@@ -1727,6 +1730,8 @@ const EXPECTED: Record<string, string> = {
   'view SLA report (own)': 'AAAAAAA',
   'view SLA report (other)': 'NNNAAAA',
   'view SLA report (every company)': 'FFFAAAA',
+  // Counts internal requests too: for every staff role (`reports:view`), never a company.
+  'view requests report': 'FFFAAAA',
   'set company SLA (own)': 'FFFFFAA',
   'set company SLA (other)': 'NNNFFAA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.
