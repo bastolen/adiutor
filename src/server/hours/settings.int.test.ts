@@ -1,5 +1,5 @@
 /**
- * @file Integration tests for the settings of logged time and prepaid hours
+ * @file Integration tests for the settings of logged time and reserved hours
  * (decisions 0066 and 0068): off, to the minute and low below 2 hours to
  * begin with, set from the form and recorded in the audit log, and a
  * rounding that isn't offered or a low limit out of range refused. Which
@@ -33,7 +33,7 @@ const form = (input: Partial<HoursSettingsInput> = {}): HoursSettingsInput => ({
   ...input,
 });
 
-describe('the settings of logged time and prepaid hours', () => {
+describe('the settings of logged time and reserved hours', () => {
   it('are off, to the minute and low below 2 hours to begin with', async () => {
     const admin = await staffActor(db, 'platform_admin');
 

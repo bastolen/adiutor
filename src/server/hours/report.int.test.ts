@@ -1,6 +1,6 @@
 /**
  * @file Integration tests for the hours report on Reports (decisions 0066
- * and 0068): the hours bought and the time logged, counted and not counted
+ * and 0068): the hours reserved and the time logged, counted and not counted
  * per month and per company (for the 12 months or one of them), the time on
  * internal requests apart, what each company with a bundle has left and how
  * that table sorts, removed time and bundles left out, and who gets the
@@ -208,7 +208,7 @@ describe('getHoursReport', () => {
     // The months stay the report's own.
     expect(november.months).toHaveLength(12);
 
-    // A bundle that starts later this month counts as bought in it; internal time stays apart.
+    // A bundle that starts later this month counts as reserved in it; internal time stays apart.
     const december = await getHoursReport(ctx, support, { month: '2026-12' });
     expect(december.companies.items).toEqual([
       expect.objectContaining({
@@ -303,7 +303,7 @@ describe('getHoursReport', () => {
     expect(report.internal).toBeNull();
   });
 
-  it('lets the staff who keep prepaid hours download its files', async () => {
+  it('lets the staff who keep reserved hours download its files', async () => {
     const support = await getHoursReport(ctx, await staffActor(db, 'support'));
     const finance = await getHoursReport(ctx, await staffActor(db, 'finance'));
 

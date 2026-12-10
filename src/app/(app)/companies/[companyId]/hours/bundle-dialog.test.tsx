@@ -1,5 +1,5 @@
 /**
- * @file Tests for the dialog that adds or changes a bundle of prepaid hours
+ * @file Tests for the dialog that adds or changes a bundle of reserved hours
  * on a company's Hours tab: its fields and what they start as, what the
  * balance becomes as they're typed, and what the actions get.
  */
@@ -91,7 +91,7 @@ describe('BundleDialog', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Add bundle' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+    const dialog = screen.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
     expect(within(dialog).getByLabelText('First day')).toHaveValue(TODAY);
     expect(within(dialog).getByLabelText('Last day')).toHaveValue('');
     expect(within(dialog).getByRole('textbox', { name: 'Reference' })).toHaveAttribute(
@@ -210,7 +210,7 @@ describe('BundleDialog', () => {
             startsOn: '2026-11-01',
             endsOn: '2027-01-31',
             reference: 'INV-1',
-            note: 'Paid in advance.',
+            note: 'Reserved for the move.',
           },
         }}
       />,
@@ -225,7 +225,9 @@ describe('BundleDialog', () => {
     expect(within(dialog).getByLabelText('First day')).toHaveValue('2026-11-01');
     expect(within(dialog).getByLabelText('Last day')).toHaveValue('2027-01-31');
     expect(within(dialog).getByRole('textbox', { name: 'Reference' })).toHaveValue('INV-1');
-    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue('Paid in advance.');
+    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue(
+      'Reserved for the move.',
+    );
     // The other bundle ends later, so this one is used first: 10 h 30 min and 2 h, 5 h used.
     expect(preview(dialog)).toBe('With this, Adiutor Tests has 7 h 30 min left today.');
 
@@ -260,7 +262,7 @@ describe('BundleDialog', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Add bundle' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+    const dialog = screen.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
     // From today, the company sees the one entry of today.
     expect(seen(dialog)).toBeNull();
     await user.type(within(dialog).getByRole('spinbutton', { name: 'Hours' }), '10');

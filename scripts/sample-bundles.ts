@@ -62,7 +62,7 @@ const SAMPLE_BUNDLES: readonly SampleBundle[] = [
     startsDaysAgo: 30,
     endsDaysAgo: null,
     reference: 'ORD-0042',
-    note: 'Bought with the move of the intranet.',
+    note: 'For the move of the intranet.',
     addedDaysAgo: 30,
     correctedFrom: 480,
   },

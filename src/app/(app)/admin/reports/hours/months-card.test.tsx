@@ -1,6 +1,6 @@
 /**
  * @file Tests for the hours report's card of months: a row per month with
- * the hours bought, logged, counted and not counted, and a dash that's read
+ * the hours reserved, logged, counted and not counted, and a dash that's read
  * as "None" for no time.
  */
 import { render, screen, within } from '@testing-library/react';
@@ -33,7 +33,7 @@ describe('HoursMonthsCard', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Month', 'Bought', 'Logged', 'Counted', 'Not counted']);
+    ).toEqual(['Month', 'Reserved', 'Logged', 'Counted', 'Not counted']);
     const [, december, november] = within(table).getAllByRole('row');
     expect(
       within(december ?? document.body)

@@ -2,7 +2,7 @@
  * @file Tests for the hours report's card of balances: what each company
  * has left or is over, marked Low or Used up, Not started before its first
  * bundle, the hours that start later, the download for those who keep
- * prepaid hours, even without a bundle, and a note then.
+ * reserved hours, even without a bundle, and a note then.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -77,10 +77,10 @@ describe('HoursBalancesCard', () => {
       }),
     );
 
-    const card = screen.getByRole('region', { name: 'Prepaid hours left' });
+    const card = screen.getByRole('region', { name: 'Reserved hours left' });
     expect(card).toHaveTextContent('Low means less than 2 h left.');
     const table = within(card).getByRole('table', {
-      name: 'Prepaid hours left by company, sorted by Left, lowest first',
+      name: 'Reserved hours left by company, sorted by Left, lowest first',
     });
     const [, gamma, alpha, beta, delta] = within(table).getAllByRole('row');
     expect(gamma).toHaveTextContent('45 min over');

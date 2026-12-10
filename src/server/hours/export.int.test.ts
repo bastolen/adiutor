@@ -4,7 +4,7 @@
  * one of them, internal requests included and removed time left out, with
  * the staff's details and whether the company sees each entry; and every
  * bundle, the removed ones too, with what's used, left and expired of each
- * (nothing yet for one that starts later). Only for the staff who keep prepaid hours,
+ * (nothing yet for one that starts later). Only for the staff who keep reserved hours,
  * while logging time is on. Which roles may read them is in the
  * authorization matrix.
  */
@@ -153,7 +153,7 @@ describe('exportTime', () => {
     expect(rows).toEqual([expect.objectContaining({ worker: null })]);
   });
 
-  it("refuses Support, who doesn't keep prepaid hours", async () => {
+  it("refuses Support, who doesn't keep reserved hours", async () => {
     await expect(exportTime(ctx, await staffActor(db, 'support'))).rejects.toMatchObject({
       code: 'forbidden',
     });
@@ -250,7 +250,7 @@ describe('exportBundles', () => {
     ]);
   });
 
-  it("refuses Support, who doesn't keep prepaid hours", async () => {
+  it("refuses Support, who doesn't keep reserved hours", async () => {
     await expect(exportBundles(ctx, await staffActor(db, 'support'))).rejects.toMatchObject({
       code: 'forbidden',
     });

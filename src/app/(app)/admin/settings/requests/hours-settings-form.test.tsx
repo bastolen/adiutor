@@ -1,5 +1,5 @@
 /**
- * @file Tests for the form of the settings of logged time and prepaid hours on the Requests tab of
+ * @file Tests for the form of the settings of logged time and reserved hours on the Requests tab of
  * Settings.
  */
 import { render, screen, waitFor } from '@testing-library/react';
@@ -35,7 +35,7 @@ describe('HoursSettingsForm', () => {
     expect(screen.getByRole('combobox', { name: 'Round time up to' })).toHaveTextContent(
       '15 minutes',
     );
-    const low = screen.getByRole('group', { name: 'Prepaid hours are low below' });
+    const low = screen.getByRole('group', { name: 'Reserved hours are low below' });
     expect(low).toHaveAccessibleDescription(
       "A company's balance says Low once less than this is left. One limit for every company.",
     );

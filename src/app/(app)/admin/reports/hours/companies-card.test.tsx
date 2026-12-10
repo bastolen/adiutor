@@ -1,8 +1,8 @@
 /**
  * @file Tests for the hours report's card of companies: a row per company
  * linking to its Hours tab, a Deactivated mark, the internal requests at the
- * foot, the Month menu, the download for those who keep prepaid hours, and
- * a note when nothing was bought or logged.
+ * foot, the Month menu, the download for those who keep reserved hours, and
+ * a note when nothing was reserved or logged.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -75,7 +75,7 @@ describe('HoursCompaniesCard', () => {
 
     const card = screen.getByRole('region', { name: 'By company' });
     expect(card).toHaveTextContent(
-      'The hours each company bought and the time logged on its requests in these 12 months.',
+      'The hours reserved for each company and the time logged on its requests in these 12 months.',
     );
     const table = within(card).getByRole('table', {
       name: 'Hours by company, sorted by Company, A to Z',
@@ -100,7 +100,7 @@ describe('HoursCompaniesCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('downloads the time of the period for those who keep prepaid hours', async () => {
+  it('downloads the time of the period for those who keep reserved hours', async () => {
     const { unmount } = render(
       await HoursCompaniesCard({
         report: reportOf({
@@ -121,7 +121,7 @@ describe('HoursCompaniesCard', () => {
     expect(screen.queryByRole('link', { name: /CSV/ })).not.toBeInTheDocument();
   });
 
-  it('says so when nothing was bought or logged, without a download', async () => {
+  it('says so when nothing was reserved or logged, without a download', async () => {
     render(
       await HoursCompaniesCard({
         report: reportOf({
@@ -134,7 +134,7 @@ describe('HoursCompaniesCard', () => {
     );
 
     expect(
-      screen.getByText('No hours were bought or logged in November 2026.'),
+      screen.getByText('No hours were reserved or logged in November 2026.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /CSV/ })).not.toBeInTheDocument();
