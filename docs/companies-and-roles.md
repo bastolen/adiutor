@@ -33,12 +33,13 @@ and screens for company users talk about their company by name and about **reque
 | Log time for a colleague                  |   ✓   |    ✓    |    –    |    –    |
 | See prepaid hours (`hours:view`)          |   ✓   |    ✓    |    ✓    |    ✓    |
 | Keep prepaid hours (`hours:manage`)       |   ✓   |    ✓    |    ✓    |    –    |
+| Download the hours report's files         |   ✓   |    ✓    |    ✓    |    –    |
 | Read every company's requests             |   ✓   |    ✓    |    ✓    |    ✓    |
 | Subscribe to a request                    |   ✓   |    ✓    |    ✓    |    ✓    |
 | Reset MFA, sign out, (de)activate         |   ✓   |    –    |    –    |    –    |
 | Delete user accounts                      |   ✓   |    –    |    –    |    –    |
 | View the audit log (`audit:view`)         |   ✓   |    ✓    |    –    |    –    |
-| See SLA reports (`reports:view`)          |   ✓   |    ✓    |    ✓    |    ✓    |
+| See reports (`reports:view`)              |   ✓   |    ✓    |    ✓    |    ✓    |
 | See recorded errors (`errors:view`)       |   ✓   |    –    |    –    |    –    |
 | See background jobs (`jobs:view`)         |   ✓   |    ✓    |    –    |    –    |
 | Run, pause and retry jobs (`jobs:manage`) |   ✓   |    –    |    –    |    –    |
@@ -119,7 +120,9 @@ Admins and Managers who aren't members can still add themselves with any role, a
   have an SLA deadline that passed, linking to the list with its Deadline filter on Overdue
   (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)).
 - **Staff:** the menu also has Users, Companies and **Reports** (`reports:view`, every staff
-  role: the SLA reports, see [SLAs](slas.md#reports)), and the dashboard a tile for each. Admins
+  role: the SLA reports, see [SLAs](slas.md#reports), and while logging time is on the hours
+  report, see [Logged time and prepaid hours](hours.md#the-hours-report)), and the dashboard a tile
+  for each. Admins
   (`staff:manage`) also get **Settings** in the menu and as a tile on the dashboard, which opens
   its General tab. Admins and Managers (`audit:view`) also get **Logs**, last in the menu and as a tile
   on the dashboard, and a warning there when background jobs aren't running (see
