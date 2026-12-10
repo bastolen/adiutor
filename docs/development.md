@@ -139,10 +139,11 @@ Adiutor", `staff.spec.ts` for "Working requests"), with what they share in `shot
 on the server `DATABASE_URL` names, seeds it with `--docs`, draws the files' previews
 (`pnpm jobs:run attachment-previews`), starts the production build against it on `127.0.0.1:3200`
 (building first unless the e2e build is current) and writes each picture in light and dark, at
-twice the screen's pixels: the README's and the website's to `sites/shared/screens/`, which both
-show, and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded
-data (sending a solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the
-others, so no other picture shows its change.
+twice the screen's pixels: the README's and the website's to `sites/shared/screens/` (the README
+shows the request and the board, the website a company's Hours tab too), and the guide's to
+`sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded data (sending a
+solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the others, so no
+other picture shows its change.
 
 To retake one spec's pictures alone, name its project: `pnpm sites:screenshots --project=pictures
 staff.spec`, or for a spec that changes data `pnpm sites:screenshots --project=pictures-after-changes
