@@ -14,7 +14,8 @@
  * cancelled counts for neither. Every request starts active, so the requests
  * open at a moment are those raised by then, minus the changes that closed
  * one by then, plus those that reopened one (`src/lib/reports`). A request
- * counts under its type as it is now.
+ * counts under its type as it is now. Each month and each row also has
+ * its response and solution times, the medians `times.ts` reads.
  *
  * For the staff with `reports:view`. Nothing here is meant for a company:
  * internal requests are among the counts.
@@ -42,11 +43,14 @@ import {
   countsNothing,
   emptyRequestCounts,
   monthTotals,
+  NO_TIMES,
   periodTotals,
   type RequestCounts,
+  type RequestTimes,
   type RequestTotals,
+  timesAnything,
 } from '@/lib/reports';
-import { ACTIVE_REQUEST_STATUSES, CLOSED_REQUEST_STATUSES, INTERNAL_CHOICE } from '@/lib/requests';
+import { INTERNAL_CHOICE } from '@/lib/requests';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { REQUESTS_COMPANIES_TABLE, type RequestsCompanySort } from '@/lib/tables/tables';
 
@@ -56,6 +60,8 @@ import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
 import { slicePage, textOrder } from '../pagination';
 import { reportTimeZone } from '../slas';
+import { CHANGES, type RequestChange } from './changes';
+import { readRequestTimes } from './times';
 
 /** A company as the report names it. */
 export interface RequestsReportCompany {
@@ -80,23 +86,27 @@ export interface RequestsReport {
   type: string | null;
   /** The default time zone, which its months are in. */
   timeZone: string;
-  /** Each month (`YYYY-MM`), this month first. */
-  months: ({ month: string } & RequestTotals)[];
+  /** Each month (`YYYY-MM`), this month first, with its response and solution times. */
+  months: ({ month: string } & RequestTotals & RequestTimes)[];
   /** The months the totals cover: every month of the report, or one. */
   period: ReportPeriod;
-  /** Each request type with anything counted in the period or open at its end, in their order. */
-  types: ({ key: string; name: string } & RequestTotals)[];
   /**
-   * Each company with anything counted in the period or open at its end,
-   * one page of them; `null` while the report is narrowed to a company or to
-   * the internal requests.
+   * Each request type with anything counted or timed in the period or open at
+   * its end, in their order.
    */
-  companies: Paged<RequestsReportCompany & RequestTotals> | null;
+  types: ({ key: string; name: string } & RequestTotals & RequestTimes)[];
   /**
-   * The internal requests' totals in the period, or `null` when there's
-   * nothing to count or the report is narrowed to a company.
+   * Each company with anything counted or timed in the period or open at its
+   * end, one page of them; `null` while the report is narrowed to a company
+   * or to the internal requests.
    */
-  internal: RequestTotals | null;
+  companies: Paged<RequestsReportCompany & RequestTotals & RequestTimes> | null;
+  /**
+   * The internal requests' totals and times in the period, or `null` when
+   * there's nothing to count or the report is narrowed to a company. They
+   * never have a first response: the staff raise them.
+   */
+  internal: (RequestTotals & RequestTimes) | null;
 }
 
 /** The counts of each month, of one row of totals. */
@@ -150,31 +160,12 @@ function monthIn(moment: AnyColumn, zone: string): SQL<string> {
 }
 
 /**
- * The status changes that close a request, reopen one, or do either, as a
- * condition on `request_entry`.
- */
-const CHANGES = {
-  solved: and(
-    inArray(requestEntry.fromValue, ACTIVE_REQUEST_STATUSES),
-    eq(requestEntry.toValue, 'done'),
-  ),
-  cancelled: and(
-    inArray(requestEntry.fromValue, ACTIVE_REQUEST_STATUSES),
-    eq(requestEntry.toValue, 'cancelled'),
-  ),
-  reopened: and(
-    inArray(requestEntry.fromValue, CLOSED_REQUEST_STATUSES),
-    inArray(requestEntry.toValue, ACTIVE_REQUEST_STATUSES),
-  ),
-};
-
-/**
  * Counts the status changes of one kind in a group, as SQL.
  *
  * @param change - Which changes.
  * @returns The count.
  */
-function changes(change: keyof typeof CHANGES): SQL<number> {
+function changes(change: RequestChange): SQL<number> {
   return sql<number>`count(*) filter (where ${CHANGES[change]})`.mapWith(Number);
 }
 
@@ -233,12 +224,14 @@ async function readCompanies(ctx: ServiceContext, ids: string[]): Promise<Reques
 }
 
 /**
- * Whether totals hold anything to show: something counted, or requests open at the end.
+ * Whether a row of totals has anything to show.
  *
- * @param totals - The totals.
- * @returns Whether they do.
+ * @param totals - Its counts.
+ * @param times - Its response and solution times.
+ * @returns `false` when nothing counted, nothing is open at the end and nothing was timed.
  */
-const holdsAnything = (totals: RequestTotals) => !countsNothing(totals) || totals.openAtEnd !== 0;
+const holdsAnything = (totals: RequestTotals, times: RequestTimes) =>
+  !countsNothing(totals) || totals.openAtEnd !== 0 || timesAnything(times);
 
 /**
  * Loads the Requests report: the months, and the totals of each type and
@@ -288,7 +281,7 @@ export async function getRequestsReport(
   }
   const narrowed = and(where, type ? eq(request.type, type) : undefined);
 
-  const [raised, statusChanges, raisedBefore, changedBefore, typeRows] = await Promise.all([
+  const [raised, statusChanges, raisedBefore, changedBefore, typeRows, times] = await Promise.all([
     ctx.db
       .select({
         month: monthIn(request.createdAt, timeZone),
@@ -336,6 +329,7 @@ export async function getRequestsReport(
       .select({ key: requestType.key, name: requestType.name })
       .from(requestType)
       .orderBy(asc(requestType.position), asc(requestType.key)),
+    readRequestTimes(ctx, { narrowed, start, timeZone, periodMonth: period.month }),
   ]);
 
   // Every count, by month and in total; by type; by company (`null` for the internal requests).
@@ -391,24 +385,31 @@ export async function getRequestsReport(
 
   const types = typeRows.flatMap(({ key, name }) => {
     const totals = totalsOf(byType.get(key));
-    return holdsAnything(totals) ? [{ key, name, ...totals }] : [];
+    const timed = times.types.get(key) ?? NO_TIMES;
+    return holdsAnything(totals, timed) ? [{ key, name, ...totals, ...timed }] : [];
   });
 
   let companies: RequestsReport['companies'] = null;
   let internal: RequestsReport['internal'] = null;
   if (!scope || 'internal' in scope) {
     const internalTotals = totalsOf(byCompany.get(null));
-    internal = holdsAnything(internalTotals) ? internalTotals : null;
+    const internalTimes = times.companies.get(null) ?? NO_TIMES;
+    internal = holdsAnything(internalTotals, internalTimes)
+      ? { ...internalTotals, ...internalTimes }
+      : null;
   }
   if (!scope) {
     const named = await readCompanies(
       ctx,
-      [...byCompany.keys()].filter((id): id is string => id !== null),
+      [...new Set([...byCompany.keys(), ...times.companies.keys()])].filter(
+        (id): id is string => id !== null,
+      ),
     );
     const state = resolveTableState(REQUESTS_COMPANIES_TABLE, options.companies ?? {});
     const rows = named.flatMap((row) => {
       const totals = totalsOf(byCompany.get(row.id));
-      return holdsAnything(totals) ? [{ ...row, ...totals }] : [];
+      const timed = times.companies.get(row.id) ?? NO_TIMES;
+      return holdsAnything(totals, timed) ? [{ ...row, ...totals, ...timed }] : [];
     });
     companies = slicePage(state.dir === 'asc' ? rows : rows.toReversed(), state);
   }
@@ -417,7 +418,9 @@ export async function getRequestsReport(
     scope,
     type,
     timeZone,
-    months: monthTotals(all.openBefore, months, all.months).toReversed(),
+    months: monthTotals(all.openBefore, months, all.months)
+      .map((row) => ({ ...row, ...(times.months.get(row.month) ?? NO_TIMES) }))
+      .toReversed(),
     period,
     types,
     companies,

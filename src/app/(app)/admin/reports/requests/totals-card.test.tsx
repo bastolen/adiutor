@@ -22,7 +22,15 @@ const TABLE = createPageUrl('/admin/reports/requests', {}, translator('en-US', '
 );
 
 /** Nothing counted. */
-const NONE = { raised: 0, solved: 0, cancelled: 0, reopened: 0, openAtEnd: 0 };
+const NONE = {
+  raised: 0,
+  solved: 0,
+  cancelled: 0,
+  reopened: 0,
+  openAtEnd: 0,
+  firstResponse: null,
+  solution: null,
+};
 
 /**
  * The part of a report the card shows: two types, two companies and the
@@ -41,7 +49,17 @@ function reportOf(
     ],
     period: { month: null, from: '2026-01-01', until: '2027-01-01' },
     types: [
-      { key: 'bug', name: 'Bug', raised: 5, solved: 3, cancelled: 1, reopened: 1, openAtEnd: 2 },
+      {
+        key: 'bug',
+        name: 'Bug',
+        raised: 5,
+        solved: 3,
+        cancelled: 1,
+        reopened: 1,
+        openAtEnd: 2,
+        firstResponse: 150,
+        solution: 1500,
+      },
       { key: 'support', name: 'Support', ...NONE, openAtEnd: 1 },
     ],
     companies: {
@@ -56,6 +74,8 @@ function reportOf(
           cancelled: 0,
           reopened: 1,
           openAtEnd: 2,
+          firstResponse: 45,
+          solution: null,
         },
         {
           id: 'beta',

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Database } from '@/db';
 import { requestEntry } from '@/db/schema';
+import { NO_TIMES, type RequestTimes } from '@/lib/reports';
 import { INTERNAL_CHOICE, type RequestStatus } from '@/lib/requests';
 
 import {
@@ -59,6 +60,29 @@ async function storeStatus(
     authorSide: 'staff',
     fromValue: from,
     toValue: to,
+    createdAt: new Date(at),
+  });
+}
+
+/**
+ * Stores a reply to a request, as written at a moment.
+ *
+ * @param database - The test database.
+ * @param requestId - The request.
+ * @param side - Who wrote it.
+ * @param at - When, as an ISO date.
+ */
+async function storeReply(
+  database: Database,
+  requestId: string,
+  side: 'company' | 'staff',
+  at: string,
+): Promise<void> {
+  await database.insert(requestEntry).values({
+    requestId,
+    kind: 'comment',
+    authorSide: side,
+    body: 'On it.',
     createdAt: new Date(at),
   });
 }
@@ -119,6 +143,7 @@ async function setUp() {
  * @param cancelled - Requests cancelled.
  * @param reopened - Requests reopened.
  * @param openAtEnd - Requests open at the end.
+ * @param times - The response and solution times, none by default.
  * @returns The counts.
  */
 const totals = (
@@ -127,7 +152,11 @@ const totals = (
   cancelled: number,
   reopened: number,
   openAtEnd: number,
-) => ({ raised, solved, cancelled, reopened, openAtEnd });
+  times: Partial<RequestTimes> = {},
+) => ({ raised, solved, cancelled, reopened, openAtEnd, ...NO_TIMES, ...times });
+
+/** The late-night request's first change to Done: 34 h 30 min after it was raised. */
+const LATE_NIGHT_SOLUTION = { solution: 34 * 60 + 30 };
 
 describe('getRequestsReport', () => {
   it('counts each month in the default time zone, this month first', async () => {
@@ -136,7 +165,7 @@ describe('getRequestsReport', () => {
 
     expect(report.timeZone).toBe('Europe/Amsterdam');
     expect(report.months.map(({ month, ...counts }) => [month, counts])).toEqual([
-      ['2026-12', totals(1, 1, 0, 0, 2)],
+      ['2026-12', totals(1, 1, 0, 0, 2, LATE_NIGHT_SOLUTION)],
       ['2026-11', totals(0, 0, 0, 0, 2)],
       ['2026-10', totals(1, 0, 0, 0, 2)],
       ['2026-09', totals(0, 0, 0, 0, 1)],
@@ -169,7 +198,8 @@ describe('getRequestsReport', () => {
 
     expect(report.period).toMatchObject({ month: null });
     expect(report.types).toEqual([
-      { key: 'bug', name: 'Bug', ...totals(2, 2, 0, 1, 1) },
+      // The reopened request's first change to Done was before the report's months.
+      { key: 'bug', name: 'Bug', ...totals(2, 2, 0, 1, 1, LATE_NIGHT_SOLUTION) },
       { key: 'support', name: 'Support', ...totals(0, 0, 1, 0, 0) },
       { key: 'new_feature', name: 'New feature', ...totals(1, 0, 0, 0, 1) },
     ]);
@@ -186,7 +216,7 @@ describe('getRequestsReport', () => {
         name: 'Adiutor Tests B',
         slug: second.slug,
         deactivated: false,
-        ...totals(2, 1, 0, 0, 1),
+        ...totals(2, 1, 0, 0, 1, LATE_NIGHT_SOLUTION),
       },
     ]);
     expect(report.internal).toEqual(totals(1, 0, 0, 0, 1));
@@ -228,7 +258,10 @@ describe('getRequestsReport', () => {
     expect(report.scope).toEqual({
       company: { id: second.id, name: 'Adiutor Tests B', slug: second.slug },
     });
-    expect(report.months[0]).toEqual({ month: '2026-12', ...totals(1, 1, 0, 0, 1) });
+    expect(report.months[0]).toEqual({
+      month: '2026-12',
+      ...totals(1, 1, 0, 0, 1, LATE_NIGHT_SOLUTION),
+    });
     expect(report.months[2]).toEqual({ month: '2026-10', ...totals(1, 0, 0, 0, 1) });
     expect(report.companies).toBeNull();
     expect(report.internal).toBeNull();
@@ -340,7 +373,8 @@ describe('getRequestsReport', () => {
     });
 
     expect(report.months.slice(1, 4).map(({ month, ...counts }) => [month, counts])).toEqual([
-      ['2026-11', totals(0, 1, 0, 0, 0)],
+      // Solved 46 days and 14 h 30 min after it was raised.
+      ['2026-11', totals(0, 1, 0, 0, 0, { solution: 46 * 24 * 60 + 14 * 60 + 30 })],
       ['2026-10', totals(0, 0, 0, 0, 1)],
       ['2026-09', totals(1, 0, 0, 0, 1)],
     ]);
@@ -358,5 +392,165 @@ describe('getRequestsReport', () => {
 
     await expect(getRequestsReport(ctx, admin)).rejects.toBeInstanceOf(ServiceError);
     await expect(getRequestsReport(ctx, admin)).rejects.toMatchObject({ code: 'forbidden' });
+  });
+});
+
+describe('getRequestsReport, response and solution times', () => {
+  it('takes the median of the first staff replies, only to requests the company’s side raised', async () => {
+    const company = await createCompany(db);
+    const replies: [string, string][] = [
+      ['2026-11-02T09:00:00Z', '2026-11-02T10:00:00Z'],
+      ['2026-11-03T09:00:00Z', '2026-11-03T11:00:00Z'],
+      ['2026-11-04T09:00:00Z', '2026-11-04T14:00:00Z'],
+    ];
+    await Promise.all(
+      replies.map(async ([raisedAt, repliedAt], index) => {
+        const raised = await storeRequest(db, company.id, { createdAt: new Date(raisedAt) });
+        // The company's own replies, and the staff's later ones, aren't a first response.
+        await storeReply(db, raised.id, 'company', raisedAt.replace('09:00', '09:30'));
+        await storeReply(db, raised.id, 'staff', repliedAt);
+        await storeReply(db, raised.id, 'staff', `2026-11-2${index}T09:00:00Z`);
+      }),
+    );
+    // A request the staff raised themselves, not for someone at the company, has nobody to answer.
+    const theirs = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-11-05T09:00:00Z'),
+      createdBySide: 'staff',
+    });
+    await storeReply(db, theirs.id, 'staff', '2026-11-05T09:01:00Z');
+    const report = await getRequestsReport(ctx, await staffActor(db, 'support'));
+
+    // 1 h, 2 h and 5 h: the median is 2 h.
+    expect(report.months.find(({ month }) => month === '2026-11')).toMatchObject({
+      firstResponse: 120,
+      solution: null,
+    });
+    expect(report.types).toEqual([
+      expect.objectContaining({ key: 'bug', firstResponse: 120, solution: null }),
+    ]);
+    expect(report.companies?.items).toEqual([
+      expect.objectContaining({ id: company.id, firstResponse: 120 }),
+    ]);
+  });
+
+  it('takes the middle of the two middle times when there’s an even number', async () => {
+    const company = await createCompany(db);
+    const first = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-12-01T09:00:00Z'),
+    });
+    await storeReply(db, first.id, 'staff', '2026-12-01T10:00:00Z');
+    const second = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-12-01T09:00:00Z'),
+    });
+    await storeReply(db, second.id, 'staff', '2026-12-01T11:00:00Z');
+    const report = await getRequestsReport(ctx, await staffActor(db, 'support'));
+
+    expect(report.months[0]).toMatchObject({ month: '2026-12', firstResponse: 90 });
+  });
+
+  it('counts a first response in the month of the reply, in the default time zone', async () => {
+    const company = await createCompany(db);
+    const raised = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-10-31T22:00:00Z'),
+    });
+    // Half past midnight on 1 November in Amsterdam.
+    await storeReply(db, raised.id, 'staff', '2026-10-31T23:30:00Z');
+    const report = await getRequestsReport(ctx, await staffActor(db, 'support'));
+
+    expect(report.months.find(({ month }) => month === '2026-11')?.firstResponse).toBe(90);
+    expect(report.months.find(({ month }) => month === '2026-10')?.firstResponse).toBeNull();
+  });
+
+  it('takes the median of the first solutions, a reopened request’s first one only', async () => {
+    const company = await createCompany(db);
+    const quick = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-10-05T09:00:00Z'),
+      status: 'done',
+    });
+    await storeStatus(db, quick.id, 'open', 'done', '2026-10-05T12:00:00Z');
+    await storeStatus(db, quick.id, 'done', 'open', '2026-10-06T09:00:00Z');
+    await storeStatus(db, quick.id, 'open', 'done', '2026-10-20T09:00:00Z');
+    const slow = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-10-05T09:00:00Z'),
+      status: 'done',
+    });
+    await storeStatus(db, slow.id, 'open', 'done', '2026-10-06T09:00:00Z');
+    // A cancelled request is never solved.
+    const cancelled = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-10-05T09:00:00Z'),
+      status: 'cancelled',
+    });
+    await storeStatus(db, cancelled.id, 'open', 'cancelled', '2026-10-05T10:00:00Z');
+    // Nor is one moved from Cancelled to Done: it isn't counted as solved either.
+    const moved = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-10-01T09:00:00Z'),
+      status: 'done',
+    });
+    await storeStatus(db, moved.id, 'open', 'cancelled', '2026-10-02T09:00:00Z');
+    await storeStatus(db, moved.id, 'cancelled', 'done', '2026-10-25T09:00:00Z');
+    const report = await getRequestsReport(ctx, await staffActor(db, 'support'));
+
+    // 3 h and 24 h: the median is 13 h 30 min.
+    expect(report.months.find(({ month }) => month === '2026-10')).toMatchObject({
+      firstResponse: null,
+      solution: 13 * 60 + 30,
+    });
+  });
+
+  it('narrows the times to the type, the company and the month the report is narrowed to', async () => {
+    const company = await createCompany(db);
+    const other = await createCompany(db, { name: 'Adiutor Tests B' });
+    const october = await storeRequest(db, company.id, {
+      createdAt: new Date('2026-10-05T09:00:00Z'),
+    });
+    await storeReply(db, october.id, 'staff', '2026-10-05T10:00:00Z');
+    const november = await storeRequest(db, company.id, {
+      type: 'support',
+      createdAt: new Date('2026-11-05T09:00:00Z'),
+    });
+    await storeReply(db, november.id, 'staff', '2026-11-05T13:00:00Z');
+    const elsewhere = await storeRequest(db, other.id, {
+      createdAt: new Date('2026-11-05T09:00:00Z'),
+    });
+    await storeReply(db, elsewhere.id, 'staff', '2026-11-05T09:30:00Z');
+    const support = await staffActor(db, 'support');
+
+    const inNovember = await getRequestsReport(ctx, support, { month: '2026-11' });
+    expect(inNovember.types.map(({ key, firstResponse }) => [key, firstResponse])).toEqual([
+      ['bug', 30],
+      ['support', 240],
+    ]);
+    expect(
+      inNovember.companies?.items.map(({ name, firstResponse }) => [name, firstResponse]),
+    ).toEqual([
+      ['Adiutor Tests', 240],
+      ['Adiutor Tests B', 30],
+    ]);
+
+    const ofCompany = await getRequestsReport(ctx, support, { company: company.slug });
+    expect(ofCompany.types.map(({ key, firstResponse }) => [key, firstResponse])).toEqual([
+      ['bug', 60],
+      ['support', 240],
+    ]);
+    expect(ofCompany.months.find(({ month }) => month === '2026-11')?.firstResponse).toBe(240);
+
+    const ofType = await getRequestsReport(ctx, support, { type: 'bug' });
+    expect(ofType.months.find(({ month }) => month === '2026-11')?.firstResponse).toBe(30);
+  });
+
+  it('gives the internal requests a solution but never a first response', async () => {
+    const internal = await storeRequest(db, null, {
+      createdAt: new Date('2026-11-10T09:00:00Z'),
+      status: 'done',
+    });
+    await storeReply(db, internal.id, 'staff', '2026-11-10T09:10:00Z');
+    await storeStatus(db, internal.id, 'open', 'done', '2026-11-10T11:00:00Z');
+    const report = await getRequestsReport(ctx, await staffActor(db, 'support'));
+
+    expect(report.internal).toEqual(totals(1, 1, 0, 0, 0, { solution: 120 }));
+    expect(report.months.find(({ month }) => month === '2026-11')).toMatchObject({
+      firstResponse: null,
+      solution: 120,
+    });
   });
 });
