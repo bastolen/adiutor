@@ -7,6 +7,7 @@
 import type { JSONContent } from '@tiptap/react';
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import withMarksNested, {
   codePiece,
   holdsReferenceMark,
@@ -218,12 +219,11 @@ describe('withMarksNested', () => {
     const content = Array.from({ length: 100_000 }, (_, index) =>
       words(index % 2 === 0 ? 'a' : '.', ...(kinds[index % kinds.length] ?? [])),
     );
-    const started = performance.now();
 
-    const nested = nestedWords(content);
+    const { result: nested, ms } = cpuTimeOf(() => nestedWords(content));
 
     // About 0.2 seconds; a look at all the words for each of them takes minutes.
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(ms).toBeLessThan(3000);
     expect(nested).toHaveLength(100_000);
   });
 });

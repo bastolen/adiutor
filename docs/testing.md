@@ -21,6 +21,14 @@ configurations in VS Code, which turn the time limit off (see
   have happened yet on a busy machine. Focus that an effect moves (an `Alert` with `focusOnShow`)
   arrives just after the element shows, so wait for the focus itself
   (`await waitFor(() => expect(alert).toHaveFocus())`), not only for the element.
+- **Speed:** a check of how fast something is measures the CPU time its work takes, with
+  `cpuTimeOf` (`tests/cpu-time.ts`), never the wall clock (`performance.now()`): on a busy machine
+  the wall clock also counts the time the test waits for a processor, which made the same work four
+  to ten times as long, where its CPU time grew less than twice. It times only the code it guards,
+  keeps its limit at least five times what that takes, and is checked to fail with the slow code
+  put back. Vitest's 5-second time limit is wall time, so keep every test's work well under a
+  second: give generated cases tests of their own (a test per tint in `palette.test.ts`, `inBatches`
+  below), and make an input only as large as the check needs.
 - **Languages:** unit tests render in English (US) without a request or a provider:
   `vitest.setup.ts` stands in for next-intl (`tests/i18n/next-intl-mocks.ts`), so `useTranslations`,
   `getTranslations`, `getLocale` and `requestLocale()` give English. To check Dutch or Spanish text

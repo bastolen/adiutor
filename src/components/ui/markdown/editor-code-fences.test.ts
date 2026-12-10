@@ -7,6 +7,7 @@ import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import cpuTimeOf from '../../../../tests/cpu-time';
 import {
   codeFence,
   codeLanguageOf,
@@ -74,10 +75,11 @@ describe('fencedCodeAt', () => {
   });
 
   it('reads a long run of spaces and tabs after a fence in no time', () => {
-    const started = performance.now();
-    const block = fencedCodeAt(`\`\`\`x${' \t'.repeat(20_000)}y\ncode`);
+    const { result: block, ms } = cpuTimeOf(() =>
+      fencedCodeAt(`\`\`\`x${' \t'.repeat(20_000)}y\ncode`),
+    );
 
-    expect(performance.now() - started).toBeLessThan(100);
+    expect(ms).toBeLessThan(100);
     expect(block?.info).toBe(`x${' \t'.repeat(20_000)}y`);
   });
 
@@ -116,10 +118,11 @@ describe('indentedCodeAt', () => {
   });
 
   it('reads many empty lines in no time', () => {
-    const started = performance.now();
-    const block = indentedCodeAt(`    x${'\n'.repeat(40_000)}    y`);
+    const { result: block, ms } = cpuTimeOf(() =>
+      indentedCodeAt(`    x${'\n'.repeat(40_000)}    y`),
+    );
 
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(ms).toBeLessThan(500);
     expect(block?.code).toHaveLength(40_002);
   });
 
