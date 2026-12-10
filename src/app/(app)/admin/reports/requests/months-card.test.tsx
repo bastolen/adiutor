@@ -1,8 +1,8 @@
 /**
  * @file Tests for the Requests report's card of months: a row per month with
  * the requests raised, solved, cancelled, reopened and open at its end, a
- * dash that's read as "None" for no requests, and the menus next to the
- * heading.
+ * dash that's read as "None" for no requests, the menus next to the
+ * heading, and the two graphs above the table while there's anything to draw.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -51,5 +51,45 @@ describe('RequestsMonthsCard', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual(['November 2026', '—None', '—None', '—None', '—None', '—None']);
+  });
+
+  it('draws the months above the table, two graphs side by side, and none when there’s nothing to draw', async () => {
+    const none = { raised: 0, solved: 0, cancelled: 0, reopened: 0 };
+    const { unmount } = render(
+      await RequestsMonthsCard({
+        report: {
+          timeZone: 'Europe/Amsterdam',
+          months: [
+            { month: '2026-12', ...none, openAtEnd: 3 },
+            { month: '2026-11', raised: 4, solved: 2, cancelled: 1, reopened: 0, openAtEnd: 3 },
+          ],
+        },
+      }),
+    );
+
+    expect(screen.getByRole('heading', { name: 'Raised and closed' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('application', {
+        name: 'Requests raised and closed per month, solved and cancelled together. The table below has the numbers.',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('list')).toHaveTextContent('RaisedClosed');
+    expect(screen.getByRole('heading', { name: "Open at each month's end" })).toBeInTheDocument();
+    expect(
+      screen.getByRole('application', {
+        name: 'Requests open at the end of each month. The table below has the numbers.',
+      }),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(
+      await RequestsMonthsCard({
+        report: {
+          timeZone: 'Europe/Amsterdam',
+          months: [{ month: '2026-12', ...none, openAtEnd: 0 }],
+        },
+      }),
+    );
+    expect(screen.queryByRole('application')).not.toBeInTheDocument();
   });
 });
