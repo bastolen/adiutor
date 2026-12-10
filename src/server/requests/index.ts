@@ -112,5 +112,5 @@ export {
   uploadAttachment,
 } from './attachments';
 export { default as setVideoFrame } from './attachment-frames';
-export { default as syncDeadlines } from './deadlines';
+export { STAFF_REPLY, default as syncDeadlines } from './deadlines';
 export { default as noteMissedDeadlines } from './missed-deadlines';

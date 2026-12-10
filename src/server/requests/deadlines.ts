@@ -8,7 +8,7 @@
  * goes when the request no longer has an SLA time for it, unless it has
  * passed already: then it's decided as missed, so no change hides a miss.
  */
-import { and, asc, eq, inArray, min, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, min, notInArray, type SQL, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import {
@@ -19,6 +19,7 @@ import {
   requestEntry,
   slaTarget,
 } from '@/db/schema';
+import { defined } from '@/lib/defined';
 import { isRequestStatus, type RequestStatus } from '@/lib/requests';
 import {
   countedBetween,
@@ -30,6 +31,18 @@ import {
 } from '@/lib/slas';
 
 import { loadWorkCalendar } from '../slas';
+
+/**
+ * The entries that answer a request for the staff, as a condition on
+ * `request_entry`: a reply the staff side wrote. The first of them meets a
+ * request's response deadline, and starts its first response on the
+ * Requests report (`src/server/reports/times.ts`), so both count the same
+ * reply.
+ */
+export const STAFF_REPLY: SQL = defined(
+  and(eq(requestEntry.kind, 'comment'), eq(requestEntry.authorSide, 'staff')),
+  'the condition of a staff reply',
+);
 
 /** The states of a deadline that's still being counted, which a change works out again. */
 const UNDECIDED: readonly DeadlineState[] = ['running', 'paused'];
@@ -182,13 +195,7 @@ export default async function syncDeadlines(
   const [reply] = await tx
     .select({ at: min(requestEntry.createdAt) })
     .from(requestEntry)
-    .where(
-      and(
-        eq(requestEntry.requestId, requestId),
-        eq(requestEntry.kind, 'comment'),
-        eq(requestEntry.authorSide, 'staff'),
-      ),
-    );
+    .where(and(eq(requestEntry.requestId, requestId), STAFF_REPLY));
   const periods = await tx
     .select({ startedAt: companyInactivePeriod.startedAt, endedAt: companyInactivePeriod.endedAt })
     .from(companyInactivePeriod)
