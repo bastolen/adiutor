@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import translator from '@/lib/i18n/translator';
 import { createPageUrl } from '@/lib/tables/page-url';
 import { WEBHOOK_DELIVERIES_TABLE } from '@/lib/tables/tables';
+import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 import type { DeliveryView, WebhookView } from '@/server/webhooks';
 
 import DeliveriesCard from './deliveries-card';
@@ -88,7 +89,7 @@ const TABLE = createPageUrl(
 
 describe('WebhookDetailsCard', () => {
   it('says where a webhook sends and what, with the controls of one that’s on', () => {
-    render(<WebhookDetailsCard webhook={webhookWith()} types={types} />);
+    render(<WebhookDetailsCard webhook={webhookWith()} types={types} events={WEBHOOK_EVENTS} />);
 
     const card = screen.getByRole('region', { name: 'Procurement' });
     expect(card).toHaveTextContent('hooks.adiutor.dev');
@@ -110,6 +111,7 @@ describe('WebhookDetailsCard', () => {
           failingSince: new Date('2026-11-21T10:00:00Z'),
         })}
         types={types}
+        events={WEBHOOK_EVENTS}
       />,
     );
 

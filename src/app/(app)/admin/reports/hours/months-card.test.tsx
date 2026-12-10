@@ -46,4 +46,30 @@ describe('HoursMonthsCard', () => {
         .map((cell) => cell.textContent),
     ).toEqual(['November 2026', '—None', '—None', '—None', '—None']);
   });
+
+  it('draws the months above the table, with a legend, and no graph when there’s nothing to draw', async () => {
+    const { unmount } = render(
+      await HoursMonthsCard({
+        report: {
+          timeZone: 'Europe/Amsterdam',
+          months: [{ month: '2026-12', reserved: 600, logged: 105, counted: 75, notCounted: 30 }],
+        },
+      }),
+    );
+
+    expect(
+      screen.getByRole('application', {
+        name: /^Hours bought and time logged per month.*The table below has the numbers\.$/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('list')).toHaveTextContent('ReservedCountedNot counted');
+    unmount();
+
+    render(
+      await HoursMonthsCard({
+        report: { timeZone: 'Europe/Amsterdam', months: [{ month: '2026-12', ...NONE }] },
+      }),
+    );
+    expect(screen.queryByRole('application')).not.toBeInTheDocument();
+  });
 });

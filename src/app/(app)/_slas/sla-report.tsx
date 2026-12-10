@@ -9,6 +9,10 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import Card from '@/components/ui/card';
+import BarChart from '@/components/ui/charts/bar-chart';
+import ChartLegend from '@/components/ui/charts/chart-legend';
+import { monthPoints } from '@/components/ui/charts/points';
+import type { ChartSeries } from '@/components/ui/charts/series';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import { formatMonth } from '@/lib/format';
@@ -78,6 +82,20 @@ export default async function SlaReportCard({
   const [t, locale] = await Promise.all([getTranslations('slas.report'), getLocale()]);
   // In the order the list's own links have them: the status first.
   const base = { status: 'all', ...listParams, type: report.type ?? undefined };
+  /** The graphs' series: the deadlines met, with those missed on top. */
+  const series: ChartSeries[] = RESULTS.map((result) => ({
+    key: result,
+    label: t(result),
+    colour: result === 'met' ? 'success' : 'danger',
+    stack: 'outcome',
+  }));
+  /** The most deadlines in a month, the top of both graphs' scale, so they compare at a glance. */
+  const top = Math.max(
+    0,
+    ...report.months.flatMap((row) =>
+      DEADLINE_KINDS.map((kind) => row[kind].met + row[kind].missed),
+    ),
+  );
 
   /**
    * The cells of one row: met, missed and the share met in time, for each deadline.
@@ -176,6 +194,31 @@ export default async function SlaReportCard({
       flush
     >
       <div className="flex flex-col gap-6 pb-2">
+        {top > 0 ? (
+          <div className="flex flex-col gap-4 px-4 sm:px-6">
+            <ChartLegend series={series} />
+            <div className="grid gap-6 md:grid-cols-2">
+              {DEADLINE_KINDS.map((kind) => (
+                <div key={kind} className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium text-foreground">{t('kind', { kind })}</h3>
+                  <BarChart
+                    name={t('graphName', { kind })}
+                    series={series}
+                    points={monthPoints(report.months, locale, (row) => ({
+                      values: { met: row[kind].met, missed: row[kind].missed },
+                      shown: {
+                        met: t('count', { count: row[kind].met }),
+                        missed: t('count', { count: row[kind].missed }),
+                      },
+                    }))}
+                    locale={locale}
+                    max={top}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <Table caption={t('monthsCaption')} wide>
           {head(t('month'))}
           <tbody>

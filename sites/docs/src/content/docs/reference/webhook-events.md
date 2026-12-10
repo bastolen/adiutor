@@ -28,11 +28,12 @@ Each event is a choice of its own in the webhook's **Send** list:
 | `assignee` | Assignees                | A staff member is assigned to a request, or removed from it, also when someone is taken off all their requests at once.                                                                                                          |
 | `details`  | Title, type and priority | Someone changes a request's title, type or priority. Each field changed is an event.                                                                                                                                             |
 | `deadline` | Missed deadlines         | One of a request's SLA deadlines is missed: its response or its resolution, each once, whether its time ran out or a late reply or close missed it. Nobody did it, so it has no `by`. A webhook gets it only once it chooses it. |
+| `time`     | Logged time              | A staff member logs, changes or removes time on a request. Offered only while logging time is on, and nothing is sent while it's off. A webhook gets it only once it chooses it.                                                 |
 
 Edits to a description or a reply, subscribers, and files don't send an event.
 
 :::caution
-Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, and one that chooses **Title, type and priority** sends priorities: their changes, and the request's priority in each JSON delivery. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
+Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, one that chooses **Title, type and priority** sends priorities (their changes, and the request's priority in each JSON delivery), and one that chooses **Logged time** sends all the time the staff see, also the time the company doesn't. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
 :::
 
 ## How news arrives
@@ -124,7 +125,7 @@ The status values match the names in [Statuses](/reference/statuses/):
 
 | Field  | Value                                                                                                                       |
 | ------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details` or `deadline`.             |
+| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline` or `time`.     |
 | `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                            |
 | `at`   | When it happened, as an ISO 8601 time in UTC.                                                                               |
 | `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it. |
@@ -138,6 +139,7 @@ Then, by kind:
 | `assignee`                | `change`, `assigned` or `unassigned`, and `person`, the staff member's name, or `null` once their account is gone.                                   |
 | `details`                 | `field`, `title`, `type` or `priority`, and `from` and `to`: titles as text, priorities as values, types as objects with `key` and `name`.           |
 | `deadline`                | `deadline`, `response` or `resolution`: which deadline was missed. `at` is when it was noted, at most a few minutes after it passed.                 |
+| `time`                    | `change`, `logged`, `changed` or `removed`, and `time`: the logged time as this change left it. See [Logged time](#logged-time) below.               |
 
 A solution is a `reply` followed by a `status` event to `proposed`. The other kinds look like this:
 
@@ -172,6 +174,45 @@ A solution is a `reply` followed by a `status` event to `proposed`. The other ki
   "to": { "key": "bug", "name": "Bug" }
 }
 ```
+
+### Logged time
+
+A `time` event tells one change of logged time: who made it in `by`, what happened in `change`, and the time as that change left it in `time`. A removal tells the time as it was when it was removed. Each change is an event of its own, so a receiver that keeps the time keeps, per `time.id`, the event with the highest `time.version`, and drops the time once it's `removed`.
+
+```json
+{
+  "type": "time",
+  "id": "019a0000-0000-7000-8000-0000000000e6",
+  "at": "2026-11-30T16:10:00.000Z",
+  "by": { "name": "Morgan Manager", "side": "staff" },
+  "change": "logged",
+  "time": {
+    "id": "019a0000-0000-7000-8000-0000000000f1",
+    "version": 1,
+    "worker": "Sam Support",
+    "day": "2026-11-30",
+    "minutes": 70,
+    "rounding": 15,
+    "roundedMinutes": 75,
+    "counts": true,
+    "shown": false,
+    "description": "Copied the intranet’s files to the new server."
+  }
+}
+```
+
+| Field                 | Value                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `time.id`             | The logged time's ID, the same through all its changes.                                                                       |
+| `time.version`        | Its version after this change: 1 when it's logged, one more with each change.                                                 |
+| `time.worker`         | The name of the staff member who worked it, or `null` once their account is gone.                                             |
+| `time.day`            | The day it was worked, as `YYYY-MM-DD`, in the staff's default time zone.                                                     |
+| `time.minutes`        | The time as it was typed, in minutes.                                                                                         |
+| `time.rounding`       | What it's rounded up to, in minutes: `1`, `5`, `10`, `15` or `30`, as Settings said when it was logged.                       |
+| `time.roundedMinutes` | The time it counts as, rounded up, in minutes.                                                                                |
+| `time.counts`         | Whether it counts against the company's reserved hours. Never on an internal request.                                         |
+| `time.shown`          | Whether the company sees it although it doesn't count. Time that counts is always shown, once the company has reserved hours. |
+| `time.description`    | What was done, as plain text.                                                                                                 |
 
 ## The test delivery
 
@@ -208,15 +249,16 @@ https://adiutor.dev/requests/6?entry=019a0000-0000-7000-8000-0000000000e1#entry-
 
 The sentences, by event:
 
-| Kind                     | Sentence                                                                                                                                                                                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Raised                   | "Avery Alpha raised this request: " and the excerpt.                                                                                                                                                                                                                                          |
-| Reply                    | "Morgan Manager replied: " and the excerpt.                                                                                                                                                                                                                                                   |
-| Note                     | "Morgan Manager added an internal note: " and the excerpt.                                                                                                                                                                                                                                    |
-| Status                   | "Morgan Manager proposed a solution.", "... approved the solution.", "... didn’t approve the solution.", "... marked this request as done.", "... cancelled this request.", "... reopened this request.", or "Morgan Manager changed the status from In progress to Waiting for the company." |
-| Assignee                 | "Alex Admin assigned Morgan Manager to this request." or "... removed Morgan Manager from this request." Once the staff member's account is gone: "... assigned a staff member to this request." or "... removed a staff member from this request."                                           |
-| Title, type and priority | "Alex Admin changed the title from “Old” to “New”.", "... changed the type from Support to Bug.", "... changed the priority from Normal to High."                                                                                                                                             |
-| Missed deadlines         | "This request missed its response deadline." or "This request missed its resolution deadline."                                                                                                                                                                                                |
+| Kind                     | Sentence                                                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Raised                   | "Avery Alpha raised this request: " and the excerpt.                                                                                                                                                                                                                                                                                |
+| Reply                    | "Morgan Manager replied: " and the excerpt.                                                                                                                                                                                                                                                                                         |
+| Note                     | "Morgan Manager added an internal note: " and the excerpt.                                                                                                                                                                                                                                                                          |
+| Status                   | "Morgan Manager proposed a solution.", "... approved the solution.", "... didn’t approve the solution.", "... marked this request as done.", "... cancelled this request.", "... reopened this request.", or "Morgan Manager changed the status from In progress to Waiting for the company."                                       |
+| Assignee                 | "Alex Admin assigned Morgan Manager to this request." or "... removed Morgan Manager from this request." Once the staff member's account is gone: "... assigned a staff member to this request." or "... removed a staff member from this request."                                                                                 |
+| Title, type and priority | "Alex Admin changed the title from “Old” to “New”.", "... changed the type from Support to Bug.", "... changed the priority from Normal to High."                                                                                                                                                                                   |
+| Missed deadlines         | "This request missed its response deadline." or "This request missed its resolution deadline."                                                                                                                                                                                                                                      |
+| Logged time              | "Morgan Manager logged 1 h 15 min that Sam Support worked on Mon, Nov 30, 2026: " and what was done. "... changed time logged for Mon, Nov 30, 2026 to 45 min: ..." or "... removed 45 min logged for Mon, Nov 30, 2026: ...". Time that doesn't count ends in "(not counted)" before what was done, except on an internal request. |
 
 ## Headers
 

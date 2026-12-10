@@ -246,6 +246,7 @@ import {
   addWebhook,
   getWebhook,
   listDeliveries,
+  listWebhookEvents,
   listWebhooks,
   removeWebhook,
   renewWebhookSecret,
@@ -852,6 +853,7 @@ function listOperations(): Operation[] {
       (w) => setCompanySla(ctx, w.actor, { company: w.other.id, sla: '' }),
     ],
     ['list webhooks', (w) => listWebhooks(ctx, w.actor)],
+    ['list webhook events', (w) => listWebhookEvents(ctx, w.actor)],
     ['view webhook', (w) => getWebhook(ctx, w.actor, { webhook: w.webhooks.kept })],
     [
       'add webhook',
@@ -1722,6 +1724,7 @@ const EXPECTED: Record<string, string> = {
   'set company SLA (other)': 'NNNFFAA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.
   'list webhooks': 'FFFFFFA',
+  'list webhook events': 'FFFFFFA',
   'view webhook': 'FFFFFFA',
   'add webhook': 'FFFFFFA',
   'change webhook': 'FFFFFFA',

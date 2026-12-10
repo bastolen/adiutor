@@ -12,6 +12,7 @@
       "type": "{name} heeft het type gewijzigd van {from} naar {to}.",
       "priority": "{name} heeft de prioriteit gewijzigd van {from} naar {to}.",
       "deadline": "{deadline, select, response {Dit verzoek heeft de reactiedeadline gemist.} other {Dit verzoek heeft de oplossingsdeadline gemist.}}",
+      "time": "{change, select, logged {{self, select, yes {{name} heeft {time} geregistreerd, gewerkt op {day}} other {{known, select, yes {{name} heeft {time} geregistreerd die {worker} op {day} heeft gewerkt} other {{name} heeft {time} geregistreerd die een medewerker op {day} heeft gewerkt}}}}} changed {{name} heeft de tijd voor {day} gewijzigd in {time}} other {{name} heeft {time} voor {day} verwijderd}}{counts, select, no { (telt niet mee)} other {}}: {excerpt}",
       "more": "{count, plural, one {En nog # wijziging.} other {En nog # wijzigingen.}}",
       "test": "Dit is een testbericht van {staff} voor de webhook ‘{name}’. Het werkt."
     }

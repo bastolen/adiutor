@@ -14,6 +14,7 @@ import Modal from '@/components/ui/modal';
 import ResultAlert from '@/components/ui/result-alert';
 import { useToast } from '@/components/ui/toast';
 import { useTransientActionState, useTransientState } from '@/components/ui/use-transient-state';
+import type { WebhookEvent } from '@/lib/webhooks';
 
 import { addWebhookAction } from './actions';
 import WebhookFields, { type WebhookTypeChoice } from './webhook-fields';
@@ -24,15 +25,18 @@ import WebhookSecret from './webhook-secret';
  *
  * @param props - Component props.
  * @param props.types - The request types to choose from.
+ * @param props.events - The events to choose from.
  * @param props.onAdded - Called once the webhook is added.
  * @param props.onClose - Closes the dialog.
  */
 function AddWebhookForm({
   types,
+  events,
   onAdded,
   onClose,
 }: {
   types: readonly WebhookTypeChoice[];
+  events: readonly WebhookEvent[];
   onAdded: () => void;
   onClose: () => void;
 }) {
@@ -54,7 +58,7 @@ function AddWebhookForm({
       {/* The page and card to come back to, if the action sends the user to confirm first. */}
       <ReturnToField />
       <ResultAlert result={result} errorsOnly />
-      <WebhookFields types={types} />
+      <WebhookFields types={types} events={events} />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={pending}>
           {tActions('cancel')}
@@ -76,8 +80,15 @@ function AddWebhookForm({
  *
  * @param props - Component props.
  * @param props.types - The request types to choose from, in order.
+ * @param props.events - The events to choose from, in order (`listWebhookEvents`).
  */
-export default function AddWebhookDialog({ types }: { types: readonly WebhookTypeChoice[] }) {
+export default function AddWebhookDialog({
+  types,
+  events,
+}: {
+  types: readonly WebhookTypeChoice[];
+  events: readonly WebhookEvent[];
+}) {
   const t = useTranslations('admin.settings.webhooks');
   const { askToConfirm } = useRecentConfirmation();
   const showToast = useToast();
@@ -119,6 +130,7 @@ export default function AddWebhookDialog({ types }: { types: readonly WebhookTyp
         {/* Closing unmounts the form, so each opening starts afresh. */}
         <AddWebhookForm
           types={types}
+          events={events}
           onAdded={() => setAdded(true)}
           onClose={() => openChange(false)}
         />

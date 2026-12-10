@@ -484,7 +484,8 @@
           "status": "Status changes",
           "assignee": "Assignees",
           "details": "Title, type and priority",
-          "deadline": "Missed deadlines"
+          "deadline": "Missed deadlines",
+          "time": "Logged time"
         },
         "summary": "To {host} · {types}",
         "fields": {
@@ -500,7 +501,7 @@
           "allTypesHint": "Every type, also the ones added later.",
           "chosenTypes": "Chosen types",
           "eventsLegend": "Send",
-          "staffOnly": "Every webhook gets the internal requests, and the webhooks that choose them get internal notes and priorities. All three are only for the staff: send them only to a place that the staff alone read."
+          "staffOnly": "{time, select, yes {Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities and logged time. All four are only for the staff: send them only to a place that the staff alone read.} other {Every webhook gets the internal requests, and the webhooks that choose them get internal notes and priorities. All three are only for the staff: send them only to a place that the staff alone read.}}"
         },
         "add": {
           "button": "Add webhook",
@@ -880,6 +881,7 @@
         "monthsTitle": "By month",
         "monthsDescription": "The hours reserved and the time logged this month and in the 11 months before, across every company and internal request. Hours reserved count in the month their bundle starts, time in the month it was worked, by the days of the default time zone ({zone}). Time counts as it's rounded, and removed time and bundles count for nothing.",
         "monthsCaption": "Hours by month",
+        "monthsGraphName": "Hours bought and time logged per month, the time that counts and the time that doesn't. The table below has the numbers.",
         "month": "Month",
         "reserved": "Reserved",
         "logged": "Logged",
@@ -899,11 +901,13 @@
         "balancesTitle": "Reserved hours left",
         "balancesDescription": "What each company with a bundle has left today. Low means less than {time} left.",
         "balancesCaption": "Reserved hours left by company",
+        "balancesGraphName": "The prepaid hours each company on this page has left, or is over, once its bundles have started. The table below has the numbers.",
         "left": "Left",
         "upcoming": "Starts later",
         "notStarted": "Not started",
         "none": "None",
         "over": "{time} over",
+        "overSeries": "Over",
         "balancesEmpty": "No company has a bundle yet. Bundles are added on a company's Hours tab.",
         "downloadBundles": "Download every bundle as a CSV file",
         "csv": {

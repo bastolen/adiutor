@@ -484,7 +484,8 @@
           "status": "Cambios de estado",
           "assignee": "Personal asignado",
           "details": "Título, tipo y prioridad",
-          "deadline": "Plazos incumplidos"
+          "deadline": "Plazos incumplidos",
+          "time": "Tiempo registrado"
         },
         "summary": "A {host} · {types}",
         "fields": {
@@ -500,7 +501,7 @@
           "allTypesHint": "Todos los tipos, también los que se añadan más adelante.",
           "chosenTypes": "Tipos elegidos",
           "eventsLegend": "Enviar",
-          "staffOnly": "Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas y las prioridades. Las tres son solo para el personal: envíalas solo a un lugar que únicamente lea el personal."
+          "staffOnly": "{time, select, yes {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades y el tiempo registrado. Los cuatro son solo para el personal: envíalos solo a un lugar que únicamente lea el personal.} other {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas y las prioridades. Las tres son solo para el personal: envíalas solo a un lugar que únicamente lea el personal.}}"
         },
         "add": {
           "button": "Añadir webhook",
@@ -880,6 +881,7 @@
         "monthsTitle": "Por mes",
         "monthsDescription": "Las horas reservadas y el tiempo registrado este mes y en los 11 meses anteriores, en todas las empresas y solicitudes internas. Las horas reservadas cuentan en el mes en que empieza su paquete, el tiempo en el mes en que se trabajó, según los días de la zona horaria predeterminada ({zone}). El tiempo cuenta redondeado, y el tiempo y los paquetes quitados no cuentan.",
         "monthsCaption": "Horas por mes",
+        "monthsGraphName": "Horas compradas y tiempo registrado por mes, el tiempo que cuenta y el que no. La tabla de abajo tiene las cifras.",
         "month": "Mes",
         "reserved": "Reservadas",
         "logged": "Registrado",
@@ -899,11 +901,13 @@
         "balancesTitle": "Horas reservadas restantes",
         "balancesDescription": "Lo que le queda hoy a cada empresa con un paquete. Pocas significa que quedan menos de {time}.",
         "balancesCaption": "Horas reservadas restantes por empresa",
+        "balancesGraphName": "Las horas prepagadas que le quedan a cada empresa de esta página, o que ha usado de más, una vez empezados sus paquetes. La tabla de abajo tiene las cifras.",
         "left": "Restante",
         "upcoming": "Empieza más tarde",
         "notStarted": "Sin empezar",
         "none": "Nada",
         "over": "{time} de más",
+        "overSeries": "De más",
         "balancesEmpty": "Ninguna empresa tiene todavía un paquete. Los paquetes se añaden en la pestaña Horas de una empresa.",
         "downloadBundles": "Descargar todos los paquetes como archivo CSV",
         "csv": {

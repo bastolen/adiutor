@@ -29,6 +29,7 @@
       "title": "Report",
       "description": "How many deadlines were met and missed this month and in the 11 months before, each counted in the month it was met or passed ({zone}).",
       "monthsCaption": "Deadlines by month",
+      "graphName": "{kind, select, response {Response deadlines met and missed per month. The table below has the numbers.} other {Resolution deadlines met and missed per month. The table below has the numbers.}}",
       "typesTitle": "Totals by request type",
       "month": "Month",
       "type": "Type",
