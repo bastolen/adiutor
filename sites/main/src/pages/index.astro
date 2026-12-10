@@ -6,6 +6,8 @@
 import Screenshot from '@adiutor-sites/shared/components/Screenshot.astro';
 import boardDark from '@adiutor-sites/shared/screens/board-dark.png';
 import boardLight from '@adiutor-sites/shared/screens/board-light.png';
+import hoursDark from '@adiutor-sites/shared/screens/hours-dark.png';
+import hoursLight from '@adiutor-sites/shared/screens/hours-light.png';
 import requestDark from '@adiutor-sites/shared/screens/request-dark.png';
 import requestLight from '@adiutor-sites/shared/screens/request-light.png';
 
@@ -31,6 +33,13 @@ const shots = [
     alt: 'The requests board in Adiutor, across companies: search, filters and sort above lanes for Open, To do, In progress and Waiting, each card showing a request’s number, type, title, company, priority, who it’s assigned to and a Move button.',
     caption:
       'The board: every company’s requests in a lane per status, with the same search and filters as the list.',
+  },
+  {
+    light: hoursLight,
+    dark: hoursDark,
+    alt: 'A company’s Hours tab in Adiutor: 4 h 30 min of reserved hours left, 5 h 30 min counted since the first bundle started, and 10 h more from a bundle that starts later. Below, its bundles, each with its days and reference: one of 10 h that hasn’t started yet, and a current one of 10 h with 5 h 30 min used and 4 h 30 min left.',
+    caption:
+      'A company’s Hours tab: what’s left of the hours reserved for it, and each bundle with what’s used and left of it.',
   },
 ];
 ---
