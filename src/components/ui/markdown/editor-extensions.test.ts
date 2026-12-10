@@ -3293,7 +3293,9 @@ describe('blocks of code', () => {
 
 describe('reading long and deeply nested texts', () => {
   it('reads the next text as before after one nested too deep to read', () => {
-    expect(() => editorWith(`- a\n- ${'>'.repeat(4000)} a\n- b`)).toThrow();
+    // Twice as deep as the reader's stack goes (it overflows at about a thousand): the time it
+    // takes grows with the square of the depth, and four thousand took seconds on a busy machine.
+    expect(() => editorWith(`- a\n- ${'>'.repeat(2000)} a\n- b`)).toThrow();
 
     const editor = editorWith('```\na\n');
     expect(editor.getJSON().content?.[0]?.content).toEqual([{ type: 'text', text: 'a' }]);
