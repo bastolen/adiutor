@@ -51,6 +51,15 @@ export type SlaClosedDaySort = 'date';
 /** How the time on a company's Hours tab can be sorted: by the date it was worked. */
 export type CompanyTimeSort = 'date';
 
+/** How the companies on the hours report can be sorted: by name. */
+export type HoursCompanySort = 'name';
+
+/**
+ * How the prepaid hours left on the hours report can be sorted: by what's
+ * left, or by the company's name.
+ */
+export type HoursBalanceSort = 'left' | 'name';
+
 /** How a list of requests can be sorted by everyone who sees it. */
 export type RequestSort = 'activity' | 'raised';
 
@@ -189,6 +198,34 @@ export const COMPANY_TIME_TABLE: TableDefinition<CompanyTimeSort> = {
   prefix: '',
   defaultSort: 'date',
   sorts: { date: dateSort('date', { desc: 'latestFirst', asc: 'earliestFirst' }) },
+};
+
+/**
+ * The prepaid hours each company has left, on the Hours tab of Reports
+ * (`/admin/reports/hours`), in the card of its own (`hours-balances`), the
+ * last on the page, so sorting and paging come back to it: the least left
+ * first, so the companies that need hours lead; companies whose bundles
+ * haven't started come last either way.
+ */
+export const HOURS_BALANCES_TABLE: TableDefinition<HoursBalanceSort> = {
+  prefix: 'left-',
+  defaultSort: 'left',
+  sorts: {
+    left: { label: 'left', first: 'asc', directions: { asc: 'lowestFirst', desc: 'highestFirst' } },
+    name: textSort('company'),
+  },
+  section: 'hours-balances',
+};
+
+/**
+ * The hours each company bought and logged, on the Hours tab of Reports,
+ * in the card of its own (`hours-companies`): by name, A to Z.
+ */
+export const HOURS_COMPANIES_TABLE: TableDefinition<HoursCompanySort> = {
+  prefix: 'co-',
+  defaultSort: 'name',
+  sorts: { name: textSort('company') },
+  section: 'hours-companies',
 };
 
 /** The runs of background jobs in the last 30 days (`/admin/logs/jobs`), newest first. */

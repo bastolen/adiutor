@@ -15,7 +15,8 @@
       "raised": "Fecha de creación",
       "priority": "Prioridad",
       "date": "Fecha",
-      "due": "Próximo plazo"
+      "due": "Próximo plazo",
+      "left": "Restante"
     },
     "directions": {
       "aToZ": "de la A a la Z",

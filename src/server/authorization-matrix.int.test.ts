@@ -104,6 +104,7 @@ import {
   addBundle,
   changeBundle,
   getCompanyHours,
+  getHoursReport,
   getHoursSettings,
   listCompanyTime,
   removeBundle,
@@ -1347,6 +1348,7 @@ function listOperations(): Operation[] {
     ['view company hours (other)', (w) => getCompanyHours(ctx, w.actor, { company: w.other.id })],
     ['list company time (own)', (w) => listCompanyTime(ctx, w.actor, { company: w.own.id })],
     ['list company time (other)', (w) => listCompanyTime(ctx, w.actor, { company: w.other.id })],
+    ['view hours report', (w) => getHoursReport(ctx, w.actor)],
     ['add bundle (own)', (w) => addBundle(ctx, w.actor, { ...NEW_BUNDLE, company: w.own.id })],
     ['add bundle (other)', (w) => addBundle(ctx, w.actor, { ...NEW_BUNDLE, company: w.other.id })],
     [
@@ -1401,6 +1403,7 @@ const READS: ReadonlySet<string> = new Set([
   'view company hours (other)',
   'list company time (own)',
   'list company time (other)',
+  'view hours report',
   'list SLAs',
   'view business hours',
   'view company SLA (own)',
@@ -1870,6 +1873,8 @@ const EXPECTED: Record<string, string> = {
   'view company hours (other)': 'NNNAAAA',
   'list company time (own)': 'FFAAAAA',
   'list company time (other)': 'NNNAAAA',
+  // Every staff role reads the hours report on Reports, which no company's Admin gets.
+  'view hours report': 'FFFAAAA',
   // Staff Admins, Managers and Finance keep the bundles, also of a company nobody's in.
   'add bundle (own)': 'FFFFAAA',
   'add bundle (other)': 'NNNFAAA',
