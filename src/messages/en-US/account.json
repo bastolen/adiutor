@@ -71,7 +71,11 @@
       "newRequestEmailsTitle": "Emails about new requests",
       "newRequestEmailsDescription": "An email about each new request someone else raises, at any company or internal, so you can pick it up. Turning off emails about requests stops these too.",
       "newRequestEmailsTurnedOff": "Emails about new requests turned off.",
-      "newRequestEmailsTurnedOn": "Emails about new requests turned on."
+      "newRequestEmailsTurnedOn": "Emails about new requests turned on.",
+      "hoursEmailsTitle": "Emails about reserved hours",
+      "hoursEmailsDescription": "{audience, select, staff {An email about every company’s reserved hours: when they run low or are used up because of logged time, when a bundle is about to expire with hours left, and when someone else adds hours.} other {An email when your company’s reserved hours run low or are used up, when a bundle is about to expire with hours left, and when hours are added.}}",
+      "hoursEmailsTurnedOff": "Emails about reserved hours turned off.",
+      "hoursEmailsTurnedOn": "Emails about reserved hours turned on."
     },
     "preferences": {
       "title": "Preferences · Account"

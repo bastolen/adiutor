@@ -8,10 +8,12 @@ itself. The staff reserve hours for companies in bundles, and the counted time i
 so they see what each company has left. Once a company has a bundle, its people see the time on its
 requests that counts or is shown to them, and its Admins its Hours tab. The staff's Reports page adds
 it all up per month and per company, and the staff who keep the bundles download the time and the
-bundles as CSV files. Why it works this way is in
-[decision 0066](decisions/0066-time-logged-on-requests.md) (logged time),
-[decision 0068](decisions/0068-reserved-hours-with-a-worked-out-balance.md) (reserved hours) and
-[decision 0069](decisions/0069-what-companies-see-of-their-hours.md) (what companies see).
+bundles as CSV files. An hourly job emails a company's Admins, and the staff who chose it, when its
+hours run low or are used up, a bundle is about to expire, or hours are added. Why it works this way
+is in [decision 0066](decisions/0066-time-logged-on-requests.md) (logged time),
+[decision 0068](decisions/0068-reserved-hours-with-a-worked-out-balance.md) (reserved hours),
+[decision 0069](decisions/0069-what-companies-see-of-their-hours.md) (what companies see) and
+[decision 0071](decisions/0071-emails-about-reserved-hours.md) (the emails).
 
 ## Turning it on
 
@@ -27,6 +29,10 @@ reserved hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `
   keeps that rounding; a new one is for time logged from then on.
 - **Reserved hours are low below** (`hours.low_minutes`): 2 hours to begin with, from 1 minute to
   999 hours (`errors.hours.lowLimit`). One limit for every company: a balance below it is **Low**.
+- **Emails about reserved hours**: whether each of the four goes out, **Running low**
+  (`hours.email_low`), **Used up** (`hours.email_used_up`), **About to expire**
+  (`hours.email_expiring`) and **Hours added** (`hours.email_added`), for the whole of Adiutor;
+  all four are on to begin with (`HOURS_NOTICE_KINDS` in `src/lib/hours/`).
 
 Only staff Admins (`staff:manage`) see the card, and a staff member signed in as a user can't
 change it. A change is in the audit log (`hours_settings_changed`, with what it was and what it
@@ -299,6 +305,48 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
   and whether it's removed (a removed one has no state or use, and one that starts later nothing
   used, left or expired yet). Named after the day, `bundles-2026-12-09.csv`.
 
+## Emails about reserved hours
+
+The `reserved-hours` job (hourly at :40, `checkHoursNotices` in `src/server/hours/notices.ts`)
+looks at every company with a bundle that isn't removed, the one looked at longest ago first, each
+in a transaction of its own that holds a lock on that company's check (so two checks never tell the same news). It works the balance out and
+compares it with what it saw last time: the level (`hoursLevel`) and the total of counted time on
+the company's requests, rounded, whatever the bundles. While logging time is off it does nothing.
+
+- **Running low** (`low`): the level was enough and is now **Low**, and the counted time rose since
+  the last look (`levelNews` in `src/lib/hours/notices.ts`).
+- **Used up** (`usedUp`): the level was enough or low and is now **Used up**, and the counted time
+  rose. Hours that expire, a bundle that's reduced, removed or not started yet, and a raised low
+  limit change the level without an email: the job notes the new level all the same.
+- **About to expire** (`expiring`): a bundle whose last day is today or within 30 days
+  (`EXPIRY_NOTICE_DAYS`, `expiresSoon`), with hours left, once per last day
+  (`hours_bundle.expiry_told_for`), so a moved last day is warned of again.
+- **Hours added** (`added`): a bundle that isn't told of yet (`hours_bundle.added_told_at`), to
+  everyone but the staff member who added it. A new bundle that already ends within 30 days gets
+  this email only, which names its last day.
+
+The first look at a company notes what it sees and tells nothing of its balance, and the migration
+took every bundle that was there before as told of (with its last day, when that was within 30
+days), so nothing old goes out. A company without a bundle loses its row and starts afresh with its
+next one. While an email is switched off in Settings, or the company is deactivated, the job notes
+what it sees and what it would have told all the same, so turning it on again sends nothing old.
+
+Who gets them (`hoursNoticeRecipients` in `src/server/hours/notice-recipients.ts`): the company's
+Admins (`hours:view` in it) unless they turned them off (`user.hours_emails`, on to begin with),
+and the staff who keep reserved hours (`hours:manage`) once they turned them on for themselves
+(`user.staff_hours_emails`, off to begin with). Each chooses on their account's Preferences page,
+in the **Emails about reserved hours** card (`#hours-emails`, which the emails' footers link to;
+`ownHoursEmails` and `setOwnHoursEmails` in `src/server/people/hours-emails.ts`), shown while
+logging time is on to the staff who keep reserved hours and the Admins of an active company with a
+bundle; a staff member signed in as a user can't change it. Deactivated accounts get none, and someone who is
+both chooses as staff and gets only the staff's emails. Clients, Watchers and Support get none. The job queues one `hours-notice` email per person and piece of news in the company's
+transaction (`hoursNoticeJob`: the person, as whom, the company, the kind and the bundle, by ID
+only); each is read again when it's sent (`readHoursNotice`) and skipped when logging time or that
+email is off, the company is gone or deactivated, the person is no longer one to tell, the bundle
+was removed, the level is no longer the one it tells of, or a bundle about to expire has a new last
+day or nothing left. The email (`src/emails/hours-notice.tsx`) names the company, what it has left
+and the bundle's hours, days and reference, and links to the company's Hours tab.
+
 ## Webhooks
 
 Logged time is a webhook event of its own, `time` ("Logged time" in Settings), which a webhook
@@ -326,18 +374,21 @@ logged time again, wherever it sends by then.
 
 ## In the code
 
-- `src/lib/hours/`: the roundings, the limits and `roundUpMinutes`, and the balance
-  (`hoursBalance`, `hoursLevel`), free of server code.
+- `src/lib/hours/`: the roundings, the limits and `roundUpMinutes`, the balance
+  (`hoursBalance`, `hoursLevel`) and which news the emails tell (`notices.ts`), free of server code.
 - `src/lib/calendar.ts`: hours and minutes, the duration fields' values and today in a zone, which
   SLAs use too.
 - `src/lib/requests/rules.ts`: `mayLogTime`, `mayLogTimeForOthers`, `mayChangeTime` and
   `timeCountsByDefault`.
-- `src/db/schema/hours.ts`: `request_time`, `request_time_version`, `hours_bundle` and
-  `hours_bundle_version`.
+- `src/db/schema/hours.ts`: `request_time`, `request_time_version`, `hours_bundle`,
+  `hours_bundle_version` and `company_hours`.
 - `src/server/hours/`: the settings, the bundles (`bundles.ts`), what the staff and the company's
   Admins read of a company's reserved hours (`company-hours.ts`), which time a company sees
-  (`company-time.ts`, `seenByCompany`), the hours report (`report.ts`) and its CSV files
-  (`export.ts`). It never imports the requests.
+  (`company-time.ts`, `seenByCompany`), the hours report (`report.ts`), its CSV files
+  (`export.ts`) and the emails (`notices.ts`, `notice-recipients.ts`). It never imports the
+  requests.
+- `src/server/jobs/recurring/reserved-hours.ts` and `src/server/jobs/queued/hours-notice.ts`: the
+  hourly check and the email it queues.
 - `src/lib/hours/report.ts`: the report's months and the period a month chooses; `src/lib/csv.ts`:
   the CSV text, safe against formulas.
 - `src/lib/hours/seen.ts`: the pure mirror of `seenByCompany` the bundle dialog works with.

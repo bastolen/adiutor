@@ -37,7 +37,7 @@ detail, one topic each.
   deadlines, missed deadlines, the staff's views and the reports.
 - [Logged time and reserved hours](hours.md): turning it on, rounding, whether time counts,
   logging time on a request, what it leaves in the history, bundles of reserved hours, the balance,
-  who sees it, and the hours report with its CSV files.
+  who sees it, the hours report with its CSV files, and the emails about reserved hours.
 - [Reports and graphs](reports.md): the staff's Reports page and its tabs, the graph above each
   report's table, and how graphs are drawn, coloured and added.
 - [Webhooks](webhooks.md): who sets them up, what a webhook has, how news reaches it, retries and

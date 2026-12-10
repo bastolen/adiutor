@@ -71,7 +71,11 @@
       "newRequestEmailsTitle": "Correos sobre solicitudes nuevas",
       "newRequestEmailsDescription": "Un correo por cada solicitud nueva que cree otra persona, en cualquier empresa o interna, para que puedas encargarte de ella. Si desactivas los correos sobre solicitudes, también dejarás de recibir estos.",
       "newRequestEmailsTurnedOff": "Correos sobre solicitudes nuevas desactivados.",
-      "newRequestEmailsTurnedOn": "Correos sobre solicitudes nuevas activados."
+      "newRequestEmailsTurnedOn": "Correos sobre solicitudes nuevas activados.",
+      "hoursEmailsTitle": "Correos sobre las horas reservadas",
+      "hoursEmailsDescription": "{audience, select, staff {Un correo sobre las horas reservadas de cada empresa: cuando quedan pocas o se agotan por el tiempo registrado, cuando un paquete con horas restantes está a punto de caducar y cuando otra persona añade horas.} other {Un correo cuando a tu empresa le quedan pocas horas reservadas o se le agotan, cuando un paquete con horas restantes está a punto de caducar y cuando se añaden horas.}}",
+      "hoursEmailsTurnedOff": "Correos sobre las horas reservadas desactivados.",
+      "hoursEmailsTurnedOn": "Correos sobre las horas reservadas activados."
     },
     "preferences": {
       "title": "Preferencias · Cuenta"

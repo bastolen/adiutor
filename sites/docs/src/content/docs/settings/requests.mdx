@@ -169,15 +169,18 @@ The **Time and reserved hours** card turns on logging time and reserved hours: t
 1. Tick **Log time on requests**.
 2. Choose what to **Round time up to**: **The minute (no rounding)**, or 5, 10, 15 or 30 minutes. "Each entry is rounded up when it's logged. A new rounding is for time logged from then on."
 3. Fill in when **Reserved hours are low below**, in **Hours** and **Minutes**: 2 hours to begin with. "A company's balance says Low once less than this is left. One limit for every company."
-4. Press **Save time settings**. You see "Time settings saved."
+4. Under **Emails about reserved hours**, untick any of the four emails that shouldn't go out: **Running low**, **Used up**, **About to expire** and **Hours added**. All four are ticked to begin with.
+5. Press **Save time settings**. You see "Time settings saved."
 
 </Steps>
 
 <GuideScreenshot
   light={loggedTimeLight}
   dark={loggedTimeDark}
-  alt="The Time and reserved hours card with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, and its Save time settings button."
+  alt="The Time and reserved hours card with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, the four Emails about reserved hours ticked, and its Save time settings button."
 />
+
+The emails about reserved hours go "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves." An untick stops that email for every company, and ticking it again never sends news from the time it was off. Who gets which email, and when, is in [Emails about reserved hours](/staff/reserved-hours/#emails-about-reserved-hours).
 
 When you turn it off again, nothing about logged time or reserved hours shows anywhere, not even **Time counts** on the request types, **Logged time** among a webhook's events, a company's **Hours** tab or the **Hours** tab of **Reports**, and nobody can log, correct or remove time, or change bundles. No webhook is told about time. What was logged, the bundles and the webhooks' choices are kept, and show again once you turn it back on: a webhook that chose **Logged time** then hears of it again.
 
@@ -195,7 +198,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 ## Good to know
 
-- Nothing here asks you to confirm it's you, and nothing sends an email.
+- Nothing here asks you to confirm it's you, and saving sends no email.
 - Adding, editing, archiving and restoring a type are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
 - Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours.
 - The list's type filter and a request's history still name an archived type.

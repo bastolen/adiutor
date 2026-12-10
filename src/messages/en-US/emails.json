@@ -300,6 +300,19 @@
       "advice": "Nothing is sent to it while it’s off, and what happens meanwhile isn’t sent later. Once its receiver works again, turn it on in Settings, where its last deliveries show what went wrong.",
       "adviceUnreadable": "Nothing is sent to it while it’s off. Enter its address again and renew its secret in Settings, then turn it on.",
       "button": "Open the webhook"
+    },
+    "hoursNotice": {
+      "subject": "{kind, select, low {{company} is running low on reserved hours} usedUp {{company} has used up its reserved hours} expiring {Reserved hours of {company} expire on {day}} other {Reserved hours added for {company}}}",
+      "heading": "{kind, select, low {Reserved hours are running low} usedUp {Reserved hours are used up} expiring {Reserved hours expire soon} other {Reserved hours added}}",
+      "low": "{company} has {left} of reserved hours left: less than {limit}, below which they count as low.",
+      "usedUp": "{company} has used up its reserved hours. Time logged from now on goes over, and its next bundle makes that up first.",
+      "over": "It’s {over} over so far.",
+      "expiring": "A bundle of {hours} ends on {day}, with {left} of it still left. What’s left after that day expires.",
+      "added": "A bundle of {hours} was added for {company}, {ends, select, yes {from {start} to {end}} other {from {start}, without a last day}}.",
+      "balance": "{company} has {left} left today.",
+      "reference": "Reference: {reference}",
+      "button": "View reserved hours",
+      "reason": "{audience, select, staff {You’re receiving this because you turned on emails about reserved hours. To stop, turn them off in <account>your account</account>.} other {You’re receiving this because you’re an Admin of {company}. You can turn off emails about reserved hours in <account>your account</account>.}}"
     }
   }
 }

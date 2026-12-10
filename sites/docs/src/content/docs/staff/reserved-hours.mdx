@@ -98,18 +98,32 @@ Once a company has a bundle that isn't removed:
 
 Clients and Watchers get no **Hours** tab. What it looks like for them is in [Reserved hours for companies](/using/reserved-hours/).
 
+## Emails about reserved hours
+
+Every hour, Adiutor checks each company with a bundle and emails about its reserved hours:
+
+- **Running low**: logged time brought the balance below the low limit, such as "Adiutor Alpha is running low on reserved hours".
+- **Used up**: logged time used up what was left, such as "Adiutor Alpha has used up its reserved hours".
+- **About to expire**: a bundle's last day is 30 days away or less while it has hours left, such as "Reserved hours of Adiutor Alpha expire on Thu, Dec 31, 2026". If its last day changes, it warns again for the new day.
+- **Hours added**: a bundle was added, such as "Reserved hours added for Adiutor Alpha". Whoever added it isn't told.
+
+Each email goes out once. A balance that falls without new logged time, because hours expired, a bundle was changed or removed, or the low limit was raised, sends no email. A staff Admin can switch each email off for every company in [Settings](/settings/requests/#time-and-reserved-hours), and a deactivated company gets none.
+
+They go to the company's Admins, who can turn them off in their account, and to the staff Admins, Managers and Finance who turn on **Emails about reserved hours** on the **Preferences** tab of their account settings. Off to begin with, they then get these emails about every company. The button goes to the company's **Hours** tab.
+
 ## Example
 
 A month ago, Morgan Manager reserved 8 hours for Adiutor Alpha: they opened Adiutor Alpha's **Hours** tab, pressed **Add bundle**, filled in 8 in **Hours**, chose that day as the **First day**, left **Last day** empty and typed ORD-0042 in **Reference**. The next day it turned out to be 10 hours, so Morgan pressed **Change**, made it 10 hours and pressed **Save changes**. Since then, Sam Support and Morgan logged 5 h 30 min that counts on Adiutor Alpha's requests, so the **Reserved hours** card says "4 h 30 min left". The 4 hours reserved earlier expired unused, and the 10 hours reserved for next month show under bundles that start later. Frankie Finance reads all of it. Avery Alpha, Adiutor Alpha's Admin, sees the balance and the bundles with their references, without the notes, and Avery and Casey Client see the time on Adiutor Alpha's requests that counts.
 
 ## Who can do this
 
-|                                | Admin | Manager | Finance | Support |
-| ------------------------------ | ----- | ------- | ------- | ------- |
-| See the **Hours** tab          | Yes   | Yes     | Yes     | Yes     |
-| See what's left on a request   | Yes   | Yes     | Yes     | Yes     |
-| See how a bundle was changed   | Yes   | Yes     | Yes     | Yes     |
-| Add, change and remove bundles | Yes   | Yes     | Yes     | No      |
+|                                                     | Admin | Manager | Finance | Support |
+| --------------------------------------------------- | ----- | ------- | ------- | ------- |
+| See the **Hours** tab                               | Yes   | Yes     | Yes     | Yes     |
+| See what's left on a request                        | Yes   | Yes     | Yes     | Yes     |
+| See how a bundle was changed                        | Yes   | Yes     | Yes     | Yes     |
+| Add, change and remove bundles                      | Yes   | Yes     | Yes     | No      |
+| Get the emails about every company's reserved hours | Yes   | Yes     | Yes     | No      |
 
 A company's Admins see its **Hours** tab once it has a bundle, as [What the company sees](#what-the-company-sees) describes.
 
