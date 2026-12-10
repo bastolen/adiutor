@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import renderEmail from '@/emails/render';
 import { storedMentionMarker } from '@/lib/requests';
 
+import INSIDE_LINK_CASES, { NOT_A_LINK_AROUND } from '../../../tests/ui/inside-links';
 import LINKED_CASES from '../../../tests/ui/linked-markdown';
 import UNLINKED_CASES from '../../../tests/ui/unlinked-markdown';
 import EmailMarkdown from './email-markdown';
@@ -273,6 +274,37 @@ describe('EmailMarkdown: what someone typed is shown, never run', () => {
     expect(container.querySelector('a')).toHaveTextContent('Image');
     expect(container).toHaveTextContent('Logo (image)');
     expect(container.querySelector('img')).not.toBeInTheDocument();
+  });
+
+  it.each(INSIDE_LINK_CASES)(
+    'never puts a link inside a link: %s is part of the link around it',
+    (_what, markdown, text, href) => {
+      const container = show(markdown);
+
+      expect(container.querySelectorAll('a a')).toHaveLength(0);
+      const links = container.querySelectorAll('a');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', href);
+      expect(links[0]).toHaveTextContent(text);
+    },
+  );
+
+  it('links an image and an address in the text of a link that isn’t one to themselves', () => {
+    const container = show(NOT_A_LINK_AROUND);
+
+    expect(container.querySelectorAll('a a')).toHaveLength(0);
+    expect([...container.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
+      'https://adiutor.dev/plan.png',
+      'https://adiutor.dev/y',
+    ]);
+  });
+
+  it('shows a footnote’s reference in a link’s text as its number, inside the link', () => {
+    const container = show('[see[^1] now](https://adiutor.dev/x)\n\n[^1]: On Monday.');
+
+    const links = container.querySelectorAll('a');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.querySelector('sup')).toHaveTextContent('1');
   });
 
   it('takes nothing from the language a block of code names', () => {

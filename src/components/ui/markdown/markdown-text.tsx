@@ -66,7 +66,9 @@ interface MarkdownTextProps {
  * and code. What the writer typed is shown, never run: HTML stays text,
  * only `http` and `https` addresses are links (opened in a new tab), and an
  * image is a link to it; in a text the company reads, never to one of the
- * staff's pages (Adiutor's own address is the app's public URL). Headings
+ * staff's pages (Adiutor's own address is the app's public URL). Nothing
+ * inside a link's text is a link of its own: an image there is its
+ * description, as part of the link (`insideLinks`). Headings
  * start right below the page's own, whatever number of `#` the highest was
  * written with, so a text can't break the outline. A block of code has a
  * button that copies it, below the text's note where it has one. A mention
@@ -110,6 +112,7 @@ export default function MarkdownText({
           codeNote,
           mentions,
           appUrl: staffOnly ? null : appUrl,
+          tree,
         }),
         // A block of code reads the language it names, and its code, from its node.
         passNode: true,
