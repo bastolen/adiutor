@@ -190,6 +190,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
 | [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
 | [Logged time and prepaid hours](docs/hours.md)            | Turning it on, rounding, what counts, logging time, bundles, the balance, the report      |
+| [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                 |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |

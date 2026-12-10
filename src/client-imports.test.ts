@@ -89,6 +89,12 @@ const RULES: ImportRule[] = [
     instead: 'zod and the schemas stay on the server: take the limits from `@/lib/input-rules`.',
   },
   {
+    module: 'recharts',
+    instead:
+      'draw a graph with the components in `src/components/ui/charts/` (decision 0070), so only the pages with a graph load it.',
+    allowedFrom: ['src/components/ui/charts/'],
+  },
+  {
     module: 'qrcode',
     instead: 'load it with `import()` where the QR code is drawn.',
   },

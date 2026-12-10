@@ -49,7 +49,7 @@ function resolve(value: string): string {
 /** Every `--token: light-dark(light, dark);` in the theme whose values are colours in hex. */
 const MODE_AWARE = [
   ...THEME.matchAll(
-    /--([a-z-]+):\s*light-dark\(((?:var\([^)]*\)|#[0-9a-f]+)),\s*((?:var\([^)]*\)|#[0-9a-f]+))\);/gi,
+    /--([a-z][a-z0-9-]*):\s*light-dark\(((?:var\([^)]*\)|#[0-9a-f]+)),\s*((?:var\([^)]*\)|#[0-9a-f]+))\);/gi,
   ),
 ].map(([, token, light, dark]) => ({
   token: defined(token, 'the token'),

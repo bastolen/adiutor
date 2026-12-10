@@ -175,6 +175,16 @@
   --warning-soft: light-dark(#fcf1dc, #3a2e18);
 
   /**
+   * The series of a graph (`src/components/ui/charts/`), always in this order:
+   * blue, orange and magenta, which readers with any kind of colour blindness
+   * tell apart in every pair, each 3:1 or more on every surface in both modes
+   * (decision 0070). A graph of statuses uses `success` and `danger` instead.
+   */
+  --chart-1: light-dark(#2370cd, #338ced);
+  --chart-2: light-dark(#d4561a, #e76624);
+  --chart-3: light-dark(#b0287a, #e85aa6);
+
+  /**
    * Highlighted code (`code.css`): comments, the language's own words, text
    * in quotes, numbers, names of functions, types, and attributes. Code
    * stands on `background`, where each is 6:1 or more in both modes.
@@ -238,6 +248,9 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
   --color-brand-panel: var(--brand-panel);
   --color-brand-panel-glow: var(--brand-panel-glow);
   --color-brand-panel-glow-deep: var(--brand-panel-glow-deep);

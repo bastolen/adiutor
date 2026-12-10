@@ -1,0 +1,72 @@
+# Reports and graphs
+
+Back to the [documentation](README.md).
+
+The staff's Reports page adds up what happens in Adiutor, and its graphs show the trend above the
+numbers. Why graphs are drawn this way is in
+[decision 0070](decisions/0070-graphs-drawn-with-recharts.md).
+
+## The Reports page
+
+`/admin/reports` is for every staff role (`reports:view`), in the menu and as a dashboard tile. Its
+heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.tsx`):
+
+- **SLAs:** the deadlines met and missed per month and per request type, for every company or the
+  one chosen. See [SLAs](slas.md#reports). A company's SLA tab shows the same card for that company.
+- **Hours** (while logging time is on): the hours bought and the time logged per month and per
+  company, what each company has left, and the CSV files. See
+  [the hours report](hours.md#the-hours-report).
+
+Without logging time on, the page has no tabs and shows the SLA report.
+
+## The graphs
+
+Each card that counts per month or per company draws its numbers above its table, and the table
+stays: it holds the exact numbers, the links and the way a screen reader reads the report.
+
+| Card                                      | Graph                                                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SLA report (Reports, a company's SLA tab) | Per month, the deadlines met (`success`) and missed (`danger`) stacked, response and resolution side by side on one scale                    |
+| Hours, **By month**                       | Per month, the hours bought (`chart-1`) beside the time logged, counted (`chart-2`) and not counted (`chart-3`) stacked                      |
+| Hours, **Prepaid hours left**             | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero |
+
+A card draws no graph when there's nothing to draw: no deadline met or missed in the 12 months, no
+hours bought or logged, or no company whose bundle has started.
+
+## How a graph is drawn
+
+- **Components:** `src/components/ui/charts/`, the only files that import Recharts
+  (`src/client-imports.test.ts`), so only the pages with a graph load it. `BarChart` draws bars side
+  by side or stacked (`ChartSeries.stack`), standing along the months or lying along names
+  (`lying`); `ChartLegend` names the series; `ChartTooltip` shows a point.
+- **The server prepares everything:** a card builds the graph's points (`ChartPoint`) with every
+  label and value as the reader reads them, so the client components need no messages. `monthPoints`
+  turns a report's months into points, the oldest first, labelled in short ("Mar") and named in full
+  ("March 2026") in the tooltip; `axisName` cuts a long name short for the axis. Only the value
+  axis's numbers are formatted in the browser, in the reader's language (`unit="hour"` writes "6h",
+  "6 u", "6 h").
+- **Colours:** a series is a theme token, `chart-1`, `chart-2` and `chart-3` in that order, or
+  `success` and `danger` for outcomes. The graph uses the theme's variables (`var(--chart-1)`),
+  which follow dark mode and brand colours by themselves; `@theme inline` gives Tailwind classes
+  only, no `--color-*` variables. The three are the most that readers with any kind of colour
+  blindness tell apart in every pair, each 3:1 or more on every surface in both modes
+  (`PALETTE_RULES`), so a graph shows at most three series side by side.
+- **Marks:** bars at most 24px wide with a round end away from zero, a line of the card's colour
+  between neighbours, a hairline grid, one value axis, no animation. Graphs side by side share a
+  scale (`max`).
+- **A legend** sits above a graph of two series or more, once for graphs side by side; a graph of
+  one has none, as its heading names it.
+- **Keyboard and screen readers:** the graph is named (`aria-label`, ending "The table below has the
+  numbers.") and takes focus with Tab; the left and right arrows move through its points and show
+  each in the tooltip, which also shows on hover.
+- **Size:** an upright graph is 240px high, a lying one 32px per name. It's drawn once the page has
+  hydrated, since it needs its width; until then its space stays empty, so nothing moves.
+
+## Adding a graph
+
+Build its points on the server with `monthPoints` (or your own `ChartPoint`s), pick its series from
+the three colours in order, put a `ChartLegend` above it when it has two series or more, and render
+`BarChart` above the card's table with a name that says what it shows and that the table below has
+the numbers. A new kind of graph (a line, say) is a new component in `src/components/ui/charts/`
+built the same way. Test the card's graph (its name, its legend, none when there's nothing to draw)
+and add a keyboard check for a new kind of graph to `e2e/keyboard.spec.ts`.

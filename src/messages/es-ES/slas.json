@@ -29,6 +29,7 @@
       "title": "Informe",
       "description": "Cuántos plazos se cumplieron y se incumplieron este mes y los 11 meses anteriores, cada uno contado en el mes en que se cumplió o venció ({zone}).",
       "monthsCaption": "Plazos por mes",
+      "graphName": "{kind, select, response {Plazos de respuesta cumplidos e incumplidos por mes. La tabla de abajo tiene las cifras.} other {Plazos de resolución cumplidos e incumplidos por mes. La tabla de abajo tiene las cifras.}}",
       "typesTitle": "Totales por tipo de solicitud",
       "month": "Mes",
       "type": "Tipo",
