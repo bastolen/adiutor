@@ -134,6 +134,19 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       (current) => [current.getByRole('region', { name: 'Report' })],
       { maxHeight: 1200 },
     ),
+    shotOf(
+      'reports-hours',
+      async (current) => {
+        await current.goto('/admin/reports/hours');
+        await expect(card(current, 'Prepaid hours left')).toContainText('Adiutor Alpha');
+      },
+      (current) => [
+        card(current, 'By month'),
+        card(current, 'By company'),
+        card(current, 'Prepaid hours left'),
+      ],
+      { maxHeight: 2000 },
+    ),
     shotOf('reply-buttons', openCheckoutRequest, (current) => writing(current, 'Send reply')),
     shotOf(
       'note-form',
