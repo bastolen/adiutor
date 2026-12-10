@@ -1,11 +1,11 @@
 /**
- * @file The dialog that adds a bundle of prepaid hours to a company or
- * changes one, on its Hours tab (decision 0068): the hours bought, the first
+ * @file The dialog that adds a bundle of reserved hours to a company or
+ * changes one, on its Hours tab (decision 0068): the hours reserved, the first
  * and last day, a reference and a note, and, as they're typed, what the
  * company's balance becomes today, worked out in the browser from the
  * counted time per day the page passes (`hoursBalance`), and how many more
  * entries of time the company sees when the bundle moves the first day of
- * its prepaid hours earlier (decision 0069, `entriesNewlySeen`). Its text
+ * its reserved hours earlier (decision 0069, `entriesNewlySeen`). Its text
  * comes from `companies.hours`, which the page passes through
  * `ClientMessages`.
  */
@@ -38,7 +38,7 @@ import { addBundleAction, changeBundleAction } from './actions';
 
 /** What a bundle holds, as its form shows it. */
 export interface BundleFieldValues {
-  /** The time bought, in minutes. */
+  /** The time reserved, in minutes. */
   minutes: number;
   /** Its first day, `YYYY-MM-DD`. */
   startsOn: string;
@@ -74,7 +74,7 @@ interface BundleDialogProps {
   usage: readonly DayUsage[];
   /** The company's other bundles that aren't removed. */
   others: readonly BundleTerms[];
-  /** The entries per day the company would see once its prepaid hours cover them. */
+  /** The entries per day the company would see once its reserved hours cover them. */
   seenEntries: readonly DayEntries[];
   /** The bundle to change; left out to add one. */
   bundle?: ChangedBundle | null;
@@ -113,7 +113,7 @@ interface Outlook {
  * Works out what the balance becomes with a bundle.
  *
  * @param terms - The bundle: its minutes (`null` or `undefined` when there's no time yet) and days.
- * @param terms.minutes - The time bought, in minutes.
+ * @param terms.minutes - The time reserved, in minutes.
  * @param terms.startsOn - Its first day.
  * @param terms.endsOn - Its last day, or empty.
  * @param context - What the balance is worked out from.
@@ -157,7 +157,7 @@ function previewOf(
 
 /**
  * Works out how many more entries of time the company sees when a bundle
- * starts on a day: those from that day up to the first day of its prepaid
+ * starts on a day: those from that day up to the first day of its reserved
  * hours until now, which counts the bundle being changed as it's saved.
  *
  * @param startsOn - The bundle's first day, as typed.
@@ -332,7 +332,7 @@ function BundleFields({
 
 /**
  * A button that opens the dialog to add a bundle (the primary action of the
- * card) or change one: the hours and minutes bought, the first day (today
+ * card) or change one: the hours and minutes reserved, the first day (today
  * to begin with), the last day (none: the hours don't expire), the
  * reference and the note, and below them what the company's balance becomes
  * today and how many more entries of time it sees, which follow the fields

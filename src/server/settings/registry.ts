@@ -90,7 +90,7 @@ export const SETTINGS = {
    */
   'slas.business_hours': defineSetting(businessHoursSchema, DEFAULT_BUSINESS_HOURS),
   /**
-   * Whether the staff log time on requests and keep companies' prepaid hours
+   * Whether the staff log time on requests and keep companies' reserved hours
    * (decision 0066), "Log time on requests" on the Requests tab of
    * Settings: off until a staff Admin turns it on. Off, nothing about time
    * shows and nothing about it can change, and what's stored stays.
@@ -103,7 +103,7 @@ export const SETTINGS = {
    */
   'hours.rounding': defineSetting(timeRoundingSchema, DEFAULT_TIME_ROUNDING),
   /**
-   * What a company's prepaid hours are low below, in minutes (decision
+   * What a company's reserved hours are low below, in minutes (decision
    * 0068), set on the Requests tab of Settings: one limit for every company,
    * 2 hours until a staff Admin sets another. Below it, its balance says
    * "Low".

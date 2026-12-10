@@ -3,14 +3,18 @@
  * left today (decision 0068): what's left (or over), marked Low or Used up
  * as the company's Hours tab marks it, and the hours of bundles that start
  * later. Each company links to its Hours tab. For the staff who keep
- * prepaid hours, a link downloads every bundle as a CSV file
+ * reserved hours, a link downloads every bundle as a CSV file
  * (`bundles/route.ts`). Its text comes from `admin.reports.hours` and
  * `companies.hours`.
  */
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
+import BarChart from '@/components/ui/charts/bar-chart';
+import ChartLegend from '@/components/ui/charts/chart-legend';
+import { axisName } from '@/components/ui/charts/points';
+import type { ChartSeries } from '@/components/ui/charts/series';
 import DownloadLink from '@/components/ui/download-link';
 import { paginationFooter } from '@/components/ui/pagination';
 import SortMenu from '@/components/ui/sort-menu';
@@ -29,7 +33,7 @@ export const BUNDLES_FILE_PATH = '/admin/reports/hours/bundles';
 /**
  * The card of balances: the Sort menu, a table with a row per company with
  * a bundle (one page of them), the pagination, and the download for those
- * who keep prepaid hours.
+ * who keep reserved hours.
  *
  * @param props - Component props.
  * @param props.report - The report.
@@ -42,10 +46,11 @@ export default async function HoursBalancesCard({
   report: Pick<HoursReport, 'balances' | 'lowMinutes' | 'mayExport'>;
   table: TableLinks<HoursBalanceSort>;
 }) {
-  const [t, tHours, tDuration] = await Promise.all([
+  const [t, tHours, tDuration, locale] = await Promise.all([
     getTranslations('admin.reports.hours'),
     getTranslations('companies.hours'),
     getTranslations('common.duration'),
+    getLocale(),
   ]);
   /**
    * A time in hours and minutes.
@@ -74,6 +79,28 @@ export default async function HoursBalancesCard({
       <span className="text-muted-foreground">{t('notStarted')}</span>
     );
   const { balances } = report;
+  const started = balances.items.filter((row) => row.started);
+  /** The graph's series: what's left, and what's over when a company on the page is. */
+  const series: ChartSeries[] = [
+    { key: 'left', label: t('left'), colour: 'chart-1', stack: 'balance' },
+    ...(started.some((row) => row.left < 0)
+      ? [{ key: 'over', label: t('overSeries'), colour: 'danger' as const, stack: 'balance' }]
+      : []),
+  ];
+  /**
+   * The graph's points: the companies on the page whose bundles have started, in the table's order.
+   * The others have nothing to draw, and the table says they haven't started.
+   */
+  const points = started.map((row) => ({
+    key: row.id,
+    label: axisName(row.name),
+    title: row.name,
+    values: { left: Math.max(0, row.left) / 60, over: Math.min(0, row.left) / 60 },
+    shown: {
+      left: duration(Math.max(0, row.left)),
+      over: row.left < 0 ? duration(-row.left) : t('none'),
+    },
+  }));
   return (
     <Card
       id={table.section}
@@ -85,6 +112,19 @@ export default async function HoursBalancesCard({
       flush
       footer={paginationFooter(table, balances, t('balancesRows'))}
     >
+      {started.length > 0 && (
+        <div className="flex flex-col gap-4 px-4 pb-6 sm:px-6">
+          <ChartLegend series={series} />
+          <BarChart
+            name={t('balancesGraphName')}
+            series={series}
+            points={points}
+            locale={locale}
+            unit="hour"
+            lying
+          />
+        </div>
+      )}
       {balances.total > 0 ? (
         <Table caption={table.caption(t('balancesCaption'), balances)}>
           <thead>

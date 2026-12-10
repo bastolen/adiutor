@@ -6,13 +6,14 @@
  * it's logged (a correction keeps that rounding), keeps the time as typed,
  * and says whether it counts; an internal request's time never does. Time
  * that doesn't count can be shown to the company all the same (decision
- * 0069); time that counts always is, once the company has prepaid hours. Each
+ * 0069); time that counts always is, once the company has reserved hours. Each
  * of these is a change to the request like any other (`changeRequest`), so
  * it's refused in a deactivated company, and allowed while a staff member is
  * signed in as the actor, as their own work (decision 0028). Each leaves a
  * `time` entry in the history, which only the staff see, emails nobody and
  * doesn't move the request's last activity, and the entry as the change left
  * it as a version (`request_time_version`). A removed entry keeps its row.
+ * Webhooks that chose logged time hear of each change (decision 0046).
  */
 import { and, eq } from 'drizzle-orm';
 
@@ -45,6 +46,7 @@ import { assertHoursOn, readHoursSettings } from '../hours';
 import { readSettings } from '../settings';
 import { signedInAsWork } from '../signed-in-as';
 import { assertChangeLimit, CHANGE_MOMENT, changeRequest, requestToChange } from './change';
+import { tellWebhooks } from './tell-webhooks';
 
 /** The Log time form's fields, as sent. */
 export interface LogTimeInput {
@@ -245,11 +247,14 @@ async function lockTime(
 
 /**
  * Adds a `time` entry to a request's history, and the version of the logged
- * time it leaves.
+ * time it leaves, and tells the webhooks that chose logged time of it.
+ * Nobody is emailed about it.
  *
  * @param tx - The change's transaction.
  * @param change - The change.
- * @param change.requestId - The request.
+ * @param change.request - The request, as the change locked it: its ID and type.
+ * @param change.request.id - Its ID.
+ * @param change.request.type - Its type's key, for the webhooks that cover it.
  * @param change.actor - Who made it (a staff member signed in as them is recorded too).
  * @param change.kind - What happened to the time.
  * @param version - The time as it is after the change, with its version.
@@ -257,14 +262,14 @@ async function lockTime(
  */
 async function recordTimeChange(
   tx: DatabaseTransaction,
-  change: { requestId: string; actor: Actor; kind: TimeChange },
+  change: { request: { id: string; type: string }; actor: Actor; kind: TimeChange },
   version: Omit<typeof requestTimeVersion.$inferInsert, 'id' | 'entryId' | 'createdAt'>,
 ): Promise<string> {
   const entry = firstRow(
     await tx
       .insert(requestEntry)
       .values({
-        requestId: change.requestId,
+        requestId: change.request.id,
         kind: 'time',
         authorId: change.actor.id,
         authorSide: 'staff',
@@ -278,6 +283,10 @@ async function recordTimeChange(
   await tx
     .insert(requestTimeVersion)
     .values({ ...version, entryId: entry.id, createdAt: CHANGE_MOMENT });
+  // Webhooks are the staff's: those that chose logged time hear of it (decision 0046).
+  await tellWebhooks(tx, { requestId: change.request.id, typeKey: change.request.type }, [
+    { event: 'time', entryId: entry.id },
+  ]);
   return entry.id;
 }
 
@@ -350,7 +359,7 @@ export async function logTime(
         minutes,
         rounding: hours.rounding,
         roundedMinutes: roundUpMinutes(minutes, hours.rounding),
-        // An internal request's time never counts: no company pays for it.
+        // An internal request's time never counts: it's never taken off a company's hours.
         ...countsAndShown(locked.companyId, input),
         description,
       };
@@ -363,7 +372,7 @@ export async function logTime(
       );
       await recordTimeChange(
         tx,
-        { requestId: locked.id, actor, kind: 'logged' },
+        { request: locked, actor, kind: 'logged' },
         { timeId: logged.id, version: logged.version, ...values },
       );
       return { id: logged.id };
@@ -467,7 +476,7 @@ export async function changeTime(
         .where(eq(requestTime.id, found.id));
       await recordTimeChange(
         tx,
-        { requestId: locked.id, actor, kind: 'changed' },
+        { request: locked, actor, kind: 'changed' },
         { timeId: found.id, version, ...values },
       );
       return { changed: true };
@@ -524,7 +533,7 @@ export async function removeTime(
         .where(eq(requestTime.id, found.id));
       await recordTimeChange(
         tx,
-        { requestId: locked.id, actor, kind: 'removed' },
+        { request: locked, actor, kind: 'removed' },
         { timeId: found.id, version, ...values },
       );
     },

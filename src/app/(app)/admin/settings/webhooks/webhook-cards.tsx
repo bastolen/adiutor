@@ -16,7 +16,7 @@ import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { listRequestTypes } from '@/server/requests';
-import { listWebhooks } from '@/server/webhooks';
+import { listWebhookEvents, listWebhooks } from '@/server/webhooks';
 
 import WebhooksCard from './webhooks-card';
 
@@ -38,9 +38,10 @@ export default async function WebhookSettings({
   const t = await getTranslations('admin.settings.webhooks');
   const actor = await requireGlobalPermission('staff:manage');
   const { removed } = await searchParams;
-  const [webhooks, types] = await Promise.all([
+  const [webhooks, types, events] = await Promise.all([
     listWebhooks(appContext, actor),
     listRequestTypes(appContext, actor),
+    listWebhookEvents(appContext, actor),
   ]);
   return (
     <ClientMessages namespaces={['admin.settings.webhooks']}>
@@ -53,6 +54,7 @@ export default async function WebhookSettings({
         <WebhooksCard
           webhooks={webhooks}
           types={types.map(({ key, name, archived }) => ({ key, name, archived }))}
+          events={events}
         />
       </RecentConfirmationProvider>
     </ClientMessages>

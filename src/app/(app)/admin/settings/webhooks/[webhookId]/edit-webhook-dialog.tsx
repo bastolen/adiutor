@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl';
 
 import ActionDialog from '@/components/ui/action-dialog';
+import type { WebhookEvent } from '@/lib/webhooks';
 
 import { updateWebhookAction } from '../actions';
 import WebhookFields, { type EditedWebhook, type WebhookTypeChoice } from '../webhook-fields';
@@ -19,6 +20,8 @@ interface EditWebhookDialogProps {
   webhook: EditedWebhook;
   /** The request types to choose from, in order. */
   types: readonly WebhookTypeChoice[];
+  /** The events to choose from, in order (`listWebhookEvents`). */
+  events: readonly WebhookEvent[];
 }
 
 /**
@@ -27,7 +30,7 @@ interface EditWebhookDialogProps {
  * dialog with the webhook's fields as they are; its address is empty, which
  * keeps the saved one. A success is a toast; a refusal stays in the dialog.
  */
-export default function EditWebhookDialog({ id, webhook, types }: EditWebhookDialogProps) {
+export default function EditWebhookDialog({ id, webhook, types, events }: EditWebhookDialogProps) {
   const t = useTranslations('admin.settings.webhooks.edit');
   return (
     <ActionDialog
@@ -40,7 +43,7 @@ export default function EditWebhookDialog({ id, webhook, types }: EditWebhookDia
       tone="primary"
       confirmFirst
     >
-      <WebhookFields types={types} webhook={webhook} />
+      <WebhookFields types={types} events={events} webhook={webhook} />
     </ActionDialog>
   );
 }

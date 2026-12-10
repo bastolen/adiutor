@@ -236,7 +236,7 @@ describe('LogTimeDialog', () => {
     const dialog = await openDialog(user);
 
     expect(dialog).toHaveAccessibleDescription(
-      'The time is rounded up to 15 minutes. Adiutor Tests Alpha sees time that counts, and time you show to it, from the first day of its prepaid hours.',
+      'The time is rounded up to 15 minutes. Adiutor Tests Alpha sees time that counts, and time you show to it, from the first day of its reserved hours.',
     );
   });
 

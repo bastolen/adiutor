@@ -6,11 +6,11 @@
 
 ## Context
 
-Companies buy hours from the staff in advance, and the staff need to know the time they spent on
-each request: per request, per company and per month, and with what of it a company pays for. A
-log of time is only worth something when people trust it, so a correction must never quietly
-replace what was there. Not every installation sells hours, and time written by the staff isn't
-something a company should see before it's decided what it sees.
+The staff reserve hours for companies, and need to know the time they spent on each request: per
+request, per company and per month, and what of it is taken off a company's hours. A log of time
+is only worth something when people trust it, so a correction must never quietly replace what was
+there. Not every installation reserves hours, and time written by the staff isn't something a
+company should see before it's decided what it sees.
 
 ## Decision
 
@@ -50,6 +50,9 @@ How it works is in [Logged time](../hours.md). The choices behind it:
 - Every query that shows time to someone at a company must decide what they see in the service,
   never in a page, as for notes.
 - The days follow Adiutor's default time zone, and a day is never in the future.
+- **2026-12-10:** a change of time is news for the webhooks that choose logged time (`time`,
+  [decision 0046](0046-webhooks.md)), with every detail the staff see of it, as the change left
+  it; it still emails nobody.
 
 ## Alternatives considered
 

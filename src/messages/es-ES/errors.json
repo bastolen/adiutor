@@ -118,8 +118,8 @@
       "changed": "Alguien ha cambiado o quitado este tiempo mientras tanto. Revísalo y vuelve a intentarlo."
     },
     "hours": {
-      "lowLimit": "Escribe cuándo quedan pocas horas prepagadas: horas enteras de 0 a 999 y minutos de 0 a 59, en total al menos 1 minuto y como máximo 999 horas.",
-      "bundleTime": "Escribe las horas compradas: horas enteras de 0 a 9.999 y minutos de 0 a 59, en total al menos 1 minuto y como máximo 9.999 horas.",
+      "lowLimit": "Escribe cuándo quedan pocas horas reservadas: horas enteras de 0 a 999 y minutos de 0 a 59, en total al menos 1 minuto y como máximo 999 horas.",
+      "bundleTime": "Escribe las horas reservadas: horas enteras de 0 a 9.999 y minutos de 0 a 59, en total al menos 1 minuto y como máximo 9.999 horas.",
       "bundleEnds": "Elige un último día igual o posterior al primero, o déjalo vacío para un paquete que no caduca.",
       "tooMany": "Una empresa puede tener como máximo {maximum, number} paquetes sin quitar. Quita primero uno que se añadiera por error.",
       "bundleChanged": "Alguien ha cambiado o quitado este paquete mientras tanto. Revísalo y vuelve a intentarlo."

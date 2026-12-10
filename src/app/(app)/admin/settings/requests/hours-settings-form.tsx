@@ -1,5 +1,5 @@
 /**
- * @file Form for the settings of logged time and prepaid hours (decisions
+ * @file Form for the settings of logged time and reserved hours (decisions
  * 0066 and 0068), on the Requests tab of Settings: whether the staff log
  * time on requests, what it's rounded up to, what a company's reserved hours
  * are low below, and which emails about reserved hours go out. Its text comes
@@ -34,7 +34,7 @@ interface HoursSettingsFormProps {
   enabled: boolean;
   /** What logged time is rounded up to now, in minutes. */
   rounding: TimeRounding;
-  /** What prepaid hours are low below now, in minutes. */
+  /** What reserved hours are low below now, in minutes. */
   lowMinutes: number;
   /** Which emails about reserved hours go out now. */
   emails: HoursNoticeSwitches;
@@ -53,7 +53,7 @@ interface HoursSettingsFormProps {
  * @param props - Component props.
  * @param props.enabled - Whether the staff log time now.
  * @param props.rounding - What it's rounded up to now.
- * @param props.lowMinutes - What prepaid hours are low below now, in minutes.
+ * @param props.lowMinutes - What reserved hours are low below now, in minutes.
  * @param props.emails - Which emails about reserved hours go out now.
  */
 export default function HoursSettingsForm({

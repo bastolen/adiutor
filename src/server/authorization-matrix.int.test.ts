@@ -248,6 +248,7 @@ import {
   addWebhook,
   getWebhook,
   listDeliveries,
+  listWebhookEvents,
   listWebhooks,
   removeWebhook,
   renewWebhookSecret,
@@ -364,7 +365,7 @@ interface World {
     colleagues: string;
     colleaguesRemovable: string;
   };
-  /** A bundle of prepaid hours of company A to change, and another to remove (decision 0068). */
+  /** A bundle of reserved hours of company A to change, and another to remove (decision 0068). */
   bundles: { kept: string; removable: string };
 }
 
@@ -855,6 +856,7 @@ function listOperations(): Operation[] {
       (w) => setCompanySla(ctx, w.actor, { company: w.other.id, sla: '' }),
     ],
     ['list webhooks', (w) => listWebhooks(ctx, w.actor)],
+    ['list webhook events', (w) => listWebhookEvents(ctx, w.actor)],
     ['view webhook', (w) => getWebhook(ctx, w.actor, { webhook: w.webhooks.kept })],
     [
       'add webhook',
@@ -1729,6 +1731,7 @@ const EXPECTED: Record<string, string> = {
   'set company SLA (other)': 'NNNFFAA',
   // Webhooks send request texts out of Adiutor: only staff Admins, who manage the types, set them up.
   'list webhooks': 'FFFFFFA',
+  'list webhook events': 'FFFFFFA',
   'view webhook': 'FFFFFFA',
   'add webhook': 'FFFFFFA',
   'change webhook': 'FFFFFFA',
@@ -1880,7 +1883,7 @@ const EXPECTED: Record<string, string> = {
   // Logging time and how it's rounded are staff settings, like the request types.
   'view time settings': 'FFFFFFA',
   'set time settings': 'FFFFFFA',
-  // Every staff role reads a company's prepaid hours (decision 0068), and its own Admins once it
+  // Every staff role reads a company's reserved hours (decision 0068), and its own Admins once it
   // has a bundle, as company A does (decision 0069).
   'view company hours (own)': 'FFAAAAA',
   'view company hours (other)': 'NNNAAAA',

@@ -60,7 +60,7 @@ export const REQUEST_TYPE_DESCRIPTION_MAX_LENGTH = 200;
 export const TIME_DESCRIPTION_MAX_LENGTH = 300;
 
 /**
- * The longest reference of a bundle of prepaid hours, such as an order
+ * The longest reference of a bundle of reserved hours, such as an order
  * number (`bundleReferenceSchema`, and its field's `maxLength`): one line.
  */
 export const BUNDLE_REFERENCE_MAX_LENGTH = 100;

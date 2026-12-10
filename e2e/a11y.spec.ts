@@ -1100,7 +1100,7 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
-      test('a company’s Hours tab, with a bundle of prepaid hours', async ({ page }) => {
+      test('a company’s Hours tab, with a bundle of reserved hours', async ({ page }) => {
         try {
           await setLoggingTime(true, 15);
           await storeBundle(COMPANY_SLUG, {
@@ -1117,7 +1117,7 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
-      test('the hours report, with a bundle of prepaid hours', async ({ page }) => {
+      test('the hours report, with a bundle of reserved hours', async ({ page }) => {
         try {
           await setLoggingTime(true, 15);
           await storeBundle(COMPANY_SLUG, {
@@ -1127,7 +1127,7 @@ test.describe('in forced-colours mode', () => {
           });
           await page.goto('/admin/reports/hours');
           await expect(
-            page.getByRole('region', { name: 'Prepaid hours left', exact: true }),
+            page.getByRole('region', { name: 'Reserved hours left', exact: true }),
           ).toBeVisible();
           await expectAccessible(page);
         } finally {

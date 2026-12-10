@@ -1,5 +1,5 @@
 /**
- * @file What the staff and the company's Admins read of a company's prepaid
+ * @file What the staff and the company's Admins read of a company's reserved
  * hours (decisions 0068 and 0069): whether its Hours tab shows, its balance,
  * its bundles with what's used and left of each and how each changed, and
  * the time logged on its requests. The balance is worked out from the
@@ -73,13 +73,13 @@ export interface BundleView extends BundleValues {
   versions?: BundleVersionView[];
 }
 
-/** A company's prepaid hours, as its Hours tab shows them to the staff or its Admins. */
+/** A company's reserved hours, as its Hours tab shows them to the staff or its Admins. */
 export interface CompanyHoursView {
   /** Who reads them: the staff, or the company's Admins. */
   audience: 'staff' | 'company';
   /** Today in Adiutor's default time zone, which the days follow. */
   today: string;
-  /** What prepaid hours are low below, in minutes. */
+  /** What reserved hours are low below, in minutes. */
   lowMinutes: number;
   /** The balance today, from the bundles that aren't removed. */
   balance: HoursBalance;
@@ -95,7 +95,7 @@ export interface CompanyHoursView {
    */
   usage: DayUsage[] | null;
   /**
-   * The entries per day the company would see once its prepaid hours cover them, for the bundle
+   * The entries per day the company would see once its reserved hours cover them, for the bundle
    * dialog to say how many a new first day shows it; only for readers who change bundles.
    */
   seenEntries: DayEntries[] | null;
@@ -204,7 +204,7 @@ async function readBundleTerms(
 }
 
 /**
- * Reads the entries per day a company would see once its prepaid hours
+ * Reads the entries per day a company would see once its reserved hours
  * cover them: the time on its requests that counts or is shown to it, the
  * removed time left out.
  *
@@ -270,7 +270,7 @@ export async function showsCompanyHours(
 }
 
 /**
- * Checks that a reader may read the company's prepaid hours, while logging
+ * Checks that a reader may read the company's reserved hours, while logging
  * time is on: the staff always, the company's Admins once it has a bundle
  * that isn't removed.
  *
@@ -296,7 +296,7 @@ async function hoursToRead(ctx: ServiceContext, actor: Actor, company: string) {
 }
 
 /**
- * Reads a company's prepaid hours for its Hours tab: the balance, every
+ * Reads a company's reserved hours for its Hours tab: the balance, every
  * bundle with what's used and left of it and how it changed, and, for those
  * who change bundles, the counted time per day the bundle dialog works the
  * balance out from and the entries per day the company would see. The
@@ -307,7 +307,7 @@ async function hoursToRead(ctx: ServiceContext, actor: Actor, company: string) {
  * @param actor - The acting user; needs `hours:view` in the company.
  * @param ref - The company.
  * @param ref.company - The company's ID or URL name.
- * @returns Its prepaid hours.
+ * @returns Its reserved hours.
  * @throws {ServiceError} `not_found`, `forbidden`.
  */
 export async function getCompanyHours(

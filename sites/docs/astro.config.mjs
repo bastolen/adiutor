@@ -34,6 +34,15 @@ export default defineConfig({
   compressHTML: false,
   /** Stylesheets as files: the CSP's `style-src 'self'` refuses inline styles. */
   build: { inlineStylesheets: 'never' },
+  /**
+   * Pages that moved, so links to their old addresses keep working. The static build writes each
+   * old address as a small page that sends the browser on at once (a refresh and a canonical link,
+   * no script or style), which nginx serves like any other page.
+   */
+  redirects: {
+    '/staff/prepaid-hours': '/staff/reserved-hours/',
+    '/using/prepaid-hours': '/using/reserved-hours/',
+  },
   integrations: [
     starlight({
       title: 'Adiutor',

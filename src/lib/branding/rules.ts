@@ -72,6 +72,8 @@ export const PALETTE_RULES: readonly PaletteRule[] = [
   // The text on buttons, at rest and hovered.
   ...readableOn(['primary-foreground'], ['primary', 'primary-hover'], 4.5),
   ...readableOn(['danger-foreground'], ['danger', 'danger-hover'], 4.5),
+  // The marks of a graph, and the statuses a graph shows, on every surface.
+  ...readableOn(['chart-1', 'chart-2', 'chart-3', 'success'], SURFACES, 3),
   // Borders of inputs and other controls.
   ...readableOn(['border-strong'], ['background', 'surface', 'raised'], 3),
   // Focus rings, also around the item the keyboard is on in a raised layer.

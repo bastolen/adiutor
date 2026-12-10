@@ -32,7 +32,14 @@ configurations in VS Code, which turn the time limit off (see
   for the editor with `markdownEditor(page, label)` (`e2e/support/helpers.ts`). What the editor
   knows of Markdown is tested without a browser, on an editor without a page
   (`editor-extensions.test.ts`, `editor-formatting.test.ts`); a test of the editor component asks
-  for the real module with `vi.importActual` (`editor.test.tsx`).
+  for the real module with `vi.importActual` (`editor.test.tsx`). The differential tests
+  (`*.differential.test.tsx`) compare the editor with what the server shows over hundreds or
+  thousands of texts generated from a seed, so they keep each test short enough for a busy machine:
+  each generates its texts once and splits them into tests of their own (batches, with `inBatches`
+  from `tests/ui/batches.ts`, or one per formatting the first text starts with), shares its
+  editors, emptying one with a fresh state where a test types into it, and reads the server's text
+  as the HTML it sends (`shownByServer`, `tests/ui/shown-by-server.tsx`), without a React root for
+  each text.
 - **Navigation:** `vitest.setup.ts` also gives component tests a router that does nothing
   (`useRouter` from `next/navigation`: `push`, `refresh`, `back` and `replace`; the rest of the
   module stays real). A test that checks navigation must mock `next/navigation` itself, which

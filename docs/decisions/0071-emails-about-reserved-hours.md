@@ -6,7 +6,7 @@
 ## Context
 
 A company's balance of reserved hours is worked out every time it's read and never stored
-([decision 0068](0068-prepaid-hours-with-a-worked-out-balance.md)). The staff want its Admins, and
+([decision 0068](0068-reserved-hours-with-a-worked-out-balance.md)). The staff want its Admins, and
 the staff who keep reserved hours, to hear when the hours run low or are used up, when a bundle is
 about to expire with hours left, and when hours are added. Nothing marks the moment a balance
 falls: it falls because time was logged or corrected, a bundle expired, was changed or removed,

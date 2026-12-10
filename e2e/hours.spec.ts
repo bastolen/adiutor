@@ -6,12 +6,12 @@
  * time that doesn't count for a colleague, from a dialog that opens and
  * closes with the keyboard; and Support corrects their time, sees how it was
  * logged and changed, and removes it with the keyboard, which leaves the
- * focus on the card's heading. Finance adds a bundle of prepaid hours to a
+ * focus on the card's heading. Finance adds a bundle of reserved hours to a
  * company of its own (decision 0068), from a dialog that says what the
  * balance becomes, sees the balance on a request's Time card, changes the
  * bundle and sees how it changed, and removes it with the keyboard; Support
  * reads the Hours tab without changing anything. Once a company has
- * prepaid hours (decision 0069), Support shows it time that doesn't count;
+ * reserved hours (decision 0069), Support shows it time that doesn't count;
  * its Admin reads its Hours tab and, on a request, the time that counts or
  * is shown to it, and a Watcher reads the time on the request without an
  * Hours tab. The hours report on Reports adds up a company's time and
@@ -86,9 +86,9 @@ async function logTime(
 test('a staff Admin turns logging time on and chooses how it’s rounded', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/requests');
-  const card = page.getByRole('region', { name: 'Time and prepaid hours' });
-  // Prepaid hours are low below 2 hours to begin with.
-  const low = card.getByRole('group', { name: 'Prepaid hours are low below' });
+  const card = page.getByRole('region', { name: 'Time and reserved hours' });
+  // Reserved hours are low below 2 hours to begin with.
+  const low = card.getByRole('group', { name: 'Reserved hours are low below' });
   await expect(low.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('2');
   await card.getByRole('checkbox', { name: 'Log time on requests' }).check();
   await card.getByRole('combobox', { name: 'Round time up to' }).click();
@@ -107,7 +107,7 @@ test('a staff Admin turns logging time on and chooses how it’s rounded', async
   await expect(add).toHaveCount(0);
 });
 
-test('Support logs time on a request, rounded up, which a company without prepaid hours doesn’t see', async ({
+test('Support logs time on a request, rounded up, which a company without reserved hours doesn’t see', async ({
   page,
 }) => {
   await setLoggingTime(true, 15);
@@ -232,7 +232,7 @@ test('Support corrects their time, sees how it changed, and removes it', async (
   await expectAccessible(page);
 });
 
-test('Finance keeps a company’s prepaid hours, and Support reads them', async ({ page }) => {
+test('Finance keeps a company’s reserved hours, and Support reads them', async ({ page }) => {
   await setLoggingTime(true, 15);
   const slug = `adiutor-tests-hours-${randomUUID().slice(0, 8)}`;
   await createCompany({ name: 'Adiutor Tests Hours', slug });
@@ -248,7 +248,7 @@ test('Finance keeps a company’s prepaid hours, and Support reads them', async 
   });
   await signIn(page, FINANCE_STAFF);
   await page.goto(`/companies/${slug}/hours`);
-  const balance = page.getByRole('region', { name: 'Prepaid hours' });
+  const balance = page.getByRole('region', { name: 'Reserved hours' });
   const bundles = page.getByRole('region', { name: 'Bundles' });
   await expect(balance).toContainText('Adiutor Tests Hours has no bundle that has started yet');
   await expect(bundles).toContainText('No bundles yet');
@@ -257,7 +257,7 @@ test('Finance keeps a company’s prepaid hours, and Support reads them', async 
 
   // The dialog says what the balance becomes: the 2 hours since June come off at once.
   await balance.getByRole('button', { name: 'Add bundle' }).click();
-  const add = page.getByRole('dialog', { name: 'Add a bundle of prepaid hours' });
+  const add = page.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
   await add.getByRole('spinbutton', { name: 'Hours' }).fill('3');
   await add.getByLabel('First day').fill('2026-01-01');
   await expect(add).toContainText('With this, Adiutor Tests Hours has 1 h left today.');
@@ -275,9 +275,9 @@ test('Finance keeps a company’s prepaid hours, and Support reads them', async 
   await page.goto(`/requests/${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
   await expect(card).toContainText(
-    'Adiutor Tests Hours has 1 h of prepaid hours left, which is low.',
+    'Adiutor Tests Hours has 1 h of reserved hours left, which is low.',
   );
-  await card.getByRole('link', { name: 'prepaid hours' }).click();
+  await card.getByRole('link', { name: 'reserved hours' }).click();
   await expect(page).toHaveURL(new RegExp(`/companies/${slug}/hours$`));
 
   await bundles
@@ -373,6 +373,15 @@ test('the hours report adds up a company’s time and bundles, which Finance dow
     .click();
   await expect(page).toHaveURL(/\/admin\/reports\/hours$/);
   await expect(page.getByRole('region', { name: 'By month', exact: true })).toBeVisible();
+  // Each card draws its numbers above its table.
+  await expect(
+    page.getByRole('application', { name: /^Hours reserved and time logged per month/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('application', {
+      name: /^The reserved hours each company on this page has left/,
+    }),
+  ).toBeVisible();
 
   // The month narrows the companies and the file of time.
   const companies = page.getByRole('region', { name: 'By company', exact: true });
@@ -397,7 +406,7 @@ test('the hours report adds up a company’s time and bundles, which Finance dow
   expect(timeText).toContain('30,30,"No","No","Explained the settings."');
 
   // What's left today, and every bundle in a file.
-  const balances = page.getByRole('region', { name: 'Prepaid hours left', exact: true });
+  const balances = page.getByRole('region', { name: 'Reserved hours left', exact: true });
   await expect(balances.getByRole('row', { name: new RegExp(name) })).toContainText('8 h 30 min');
   const bundlesFile = page.waitForEvent('download');
   await balances.getByRole('link', { name: 'Download every bundle as a CSV file' }).click();
@@ -421,26 +430,26 @@ test('the hours report adds up a company’s time and bundles, which Finance dow
   expect((await page.request.get('/admin/reports/hours/bundles')).status()).toBe(404);
 });
 
-test('a company with prepaid hours sees the time shown to it, its Admin also its Hours tab', async ({
+test('a company with reserved hours sees the time shown to it, its Admin also its Hours tab', async ({
   page,
   browser,
 }) => {
   // Two new accounts, an authenticator and five scans: room beyond the 30-second default on CI.
   test.setTimeout(90_000);
   await setLoggingTime(true, 15);
-  const slug = `adiutor-tests-prepaid-${randomUUID().slice(0, 8)}`;
-  const companyId = await createCompany({ name: 'Adiutor Tests Prepaid', slug });
-  const adminEmail = freshAddress('prepaid-admin');
+  const slug = `adiutor-tests-reserved-${randomUUID().slice(0, 8)}`;
+  const companyId = await createCompany({ name: 'Adiutor Tests Reserved', slug });
+  const adminEmail = freshAddress('reserved-admin');
   await createFreshAccount(page, {
     companyId,
     email: adminEmail,
-    name: 'Prepaid Admin Tester',
-    password: 'prepaid-admin-password',
+    name: 'Reserved Admin Tester',
+    password: 'reserved-admin-password',
     role: 'admin',
     landsOn: '/account/security?setup=required',
   });
   // The Admin stays signed in: signing in again would take their authenticator's code.
-  await setUpAuthenticator(page, 'prepaid-admin-password');
+  await setUpAuthenticator(page, 'reserved-admin-password');
   const number = await storeRequest({
     companySlug: slug,
     raisedBy: adminEmail,
@@ -476,9 +485,9 @@ test('a company with prepaid hours sees the time shown to it, its Admin also its
     await staffCard.getByRole('button', { name: 'Log time' }).click();
     const dialog = staff.getByRole('dialog', { name: 'Log time' });
     await expect(dialog).toContainText(
-      'Adiutor Tests Prepaid sees time that counts, and time you show to it, from the first day of its prepaid hours.',
+      'Adiutor Tests Reserved sees time that counts, and time you show to it, from the first day of its reserved hours.',
     );
-    const show = dialog.getByRole('checkbox', { name: 'Show to Adiutor Tests Prepaid' });
+    const show = dialog.getByRole('checkbox', { name: 'Show to Adiutor Tests Reserved' });
     await expect(show).toHaveCount(0);
     await dialog.getByRole('checkbox', { name: 'Counts' }).uncheck();
     await show.check();
@@ -486,7 +495,7 @@ test('a company with prepaid hours sees the time shown to it, its Admin also its
     await logTime(staff, { hours: '', minutes: '10', description: 'Showed the new badges.' });
     await expect(
       staffCard.getByRole('listitem').filter({ hasText: 'Showed the new badges.' }),
-    ).toContainText('Shown to Adiutor Tests Prepaid');
+    ).toContainText('Shown to Adiutor Tests Reserved');
   } finally {
     await staffContext.close();
   }
@@ -494,7 +503,9 @@ test('a company with prepaid hours sees the time shown to it, its Admin also its
   // Its Admin reads the time that counts or is shown to it, as typed when it doesn't count.
   await page.goto(`/requests/${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
-  await expect(card).toContainText("2 h of it is taken off Adiutor Tests Prepaid's prepaid hours.");
+  await expect(card).toContainText(
+    "2 h of it is taken off Adiutor Tests Reserved's reserved hours.",
+  );
   const shown = card.getByRole('listitem').filter({ hasText: 'Showed the new badges.' });
   await expect(shown).toContainText('10 min');
   await expect(shown).toContainText('Not counted');
@@ -510,7 +521,7 @@ test('a company with prepaid hours sees the time shown to it, its Admin also its
     .getByRole('navigation', { name: 'Company sections' })
     .getByRole('link', { name: 'Hours' })
     .click();
-  const balance = page.getByRole('region', { name: 'Prepaid hours' });
+  const balance = page.getByRole('region', { name: 'Reserved hours' });
   await expect(balance).toContainText('8 h left');
   await expect(page.getByRole('region', { name: 'Bundles' })).toContainText('Reference: INV-E2E-2');
   await expect(page.getByRole('button', { name: 'Add bundle' })).toHaveCount(0);
@@ -530,8 +541,8 @@ test('a company with prepaid hours sees the time shown to it, its Admin also its
   await page.emulateMedia({ colorScheme: 'light' });
   await createFreshAccount(page, {
     companyId,
-    name: 'Prepaid Watcher Tester',
-    password: 'prepaid-watcher-password',
+    name: 'Reserved Watcher Tester',
+    password: 'reserved-watcher-password',
     role: 'watcher',
   });
   await page.goto(`/requests/${number}`);

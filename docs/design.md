@@ -334,15 +334,16 @@ keyboard support.
   | `primary`, `primary-hover`, `primary-foreground` | Main actions and the text on them              |
   | `highlight`, `ring`                              | Links and highlights; focus rings              |
   | `danger`, `success`, `warning` (+ `-soft` fills) | Errors and destructive actions; statuses       |
+  | `chart-1`, `chart-2`, `chart-3`                  | A graph's series, in that order                |
 
   Layers that float above the page use `raised`, a step lighter than `surface` in dark mode so they
   stand apart (white in light mode), and fills inside them `raised-muted`, not `muted`, which would
   vanish on them.
 
   The rules every palette keeps are data, `PALETTE_RULES` in `src/lib/branding/rules.ts`: text
-  4.5:1 on every surface and on the buttons it's written on, input borders and focus rings 3:1,
-  highlighted code 4.5:1 on `background`, and in dark mode raised layers lighter than the surfaces
-  under them. Code reads the theme's colours from a copy, `THEME_PALETTE`
+  4.5:1 on every surface and on the buttons it's written on, input borders, focus rings and a
+  graph's series (`chart-*`, `success`) 3:1, highlighted code 4.5:1 on `background`, and in dark
+  mode raised layers lighter than the surfaces under them. Code reads the theme's colours from a copy, `THEME_PALETTE`
   (`src/lib/branding/theme-colours.ts`); `src/styles/theme.test.ts` checks that the copy has the
   same tokens and values as `theme.css`, and that the theme keeps every rule in both modes. A new
   colour token goes in both, and a rule for it in `PALETTE_RULES` when it stands on another.
@@ -738,7 +739,8 @@ equally light in every hue:
   without an accent changes dark mode only, light mode keeping the theme's. `adjusted` says
   when a mode's accent had to move. With a tint alone, the theme's own accent is moved the same way,
   should a tinted grey ever need it. Anything that isn't six hex digits counts as the theme's own.
-- **Kept:** `danger`, `success`, `warning` and their fills, and the code colours other than comments.
+- **Kept:** `danger`, `success`, `warning` and their fills, the graphs' `chart-*`, and the code
+  colours other than comments.
 
 A grey that would still break a rule is nudged in lightness, away from what it stands on, until it
 keeps it. The tests (`src/lib/branding/palette.test.ts`) work out palettes for tints and accents of

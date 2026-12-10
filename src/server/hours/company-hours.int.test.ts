@@ -1,6 +1,6 @@
 /**
  * @file Integration tests for what the staff and the company's Admins read
- * of a company's prepaid hours (decisions 0068 and 0069): the balance from
+ * of a company's reserved hours (decisions 0068 and 0069): the balance from
  * the bundles that aren't removed and the counted time, each bundle's use
  * and versions, the counted time and the entries per day only for those who
  * change bundles, the company's time list, what the Time card says is left,
@@ -88,7 +88,7 @@ async function setUp() {
   return { support, company, another, ownRequest, first, second, removed };
 }
 
-describe('a company’s prepaid hours', () => {
+describe('a company’s reserved hours', () => {
   it('work out the balance from the bundles and the counted time', async () => {
     const { company, first, second, removed } = await setUp();
     const finance = await staffActor(db, 'finance');

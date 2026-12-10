@@ -1,12 +1,16 @@
 /**
  * @file The hours report's card of months (decisions 0066 and 0068): the
- * hours bought and the time logged, counted and not counted in each month,
+ * hours reserved and the time logged, counted and not counted in each month,
  * this month first, across every company and internal request. Its text
  * comes from `admin.reports.hours`.
  */
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import Card from '@/components/ui/card';
+import BarChart from '@/components/ui/charts/bar-chart';
+import ChartLegend from '@/components/ui/charts/chart-legend';
+import { monthPoints } from '@/components/ui/charts/points';
+import type { ChartSeries } from '@/components/ui/charts/series';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { hoursAndMinutes } from '@/lib/calendar';
 import { formatMonth } from '@/lib/format';
@@ -40,6 +44,14 @@ export default async function HoursMonthsCard({
    */
   const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
   const words = { duration, none: t('none') };
+  /** The graph's series: the hours reserved, beside the time logged, which counts or doesn't. */
+  const series: ChartSeries[] = [
+    { key: 'reserved', label: t('reserved'), colour: 'chart-1' },
+    { key: 'counted', label: t('counted'), colour: 'chart-2', stack: 'logged' },
+    { key: 'notCounted', label: t('notCounted'), colour: 'chart-3', stack: 'logged' },
+  ];
+  const keys = ['reserved', 'counted', 'notCounted'] as const;
+  const anything = report.months.some((row) => row.reserved > 0 || row.logged > 0);
   return (
     <Card
       id="hours-months"
@@ -47,13 +59,30 @@ export default async function HoursMonthsCard({
       description={t('monthsDescription', { zone: report.timeZone })}
       flush
     >
-      <div className="pb-2">
+      <div className="flex flex-col gap-6 pb-2">
+        {anything && (
+          <div className="flex flex-col gap-4 px-4 sm:px-6">
+            <ChartLegend series={series} />
+            <BarChart
+              name={t('monthsGraphName')}
+              series={series}
+              points={monthPoints(report.months, locale, (row) => ({
+                values: Object.fromEntries(keys.map((key) => [key, row[key] / 60])),
+                shown: Object.fromEntries(
+                  keys.map((key) => [key, row[key] === 0 ? words.none : duration(row[key])]),
+                ),
+              }))}
+              locale={locale}
+              unit="hour"
+            />
+          </div>
+        )}
         <Table caption={t('monthsCaption')} wide>
           <thead>
             <tr>
               <Th>{t('month')}</Th>
               {hoursHeadCells({
-                bought: t('bought'),
+                reserved: t('reserved'),
                 logged: t('logged'),
                 counted: t('counted'),
                 notCounted: t('notCounted'),

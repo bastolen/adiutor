@@ -29,6 +29,7 @@
       "title": "Rapport",
       "description": "Hoeveel deadlines deze maand en de 11 maanden ervoor zijn gehaald en gemist, elk geteld in de maand waarin ze zijn gehaald of verstreken ({zone}).",
       "monthsCaption": "Deadlines per maand",
+      "graphName": "{kind, select, response {Reactiedeadlines gehaald en gemist per maand. De tabel hieronder bevat de aantallen.} other {Oplossingsdeadlines gehaald en gemist per maand. De tabel hieronder bevat de aantallen.}}",
       "typesTitle": "Totalen per type verzoek",
       "month": "Maand",
       "type": "Type",

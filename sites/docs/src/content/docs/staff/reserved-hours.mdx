@@ -1,6 +1,6 @@
 ---
-title: 'Prepaid hours'
-description: "The hours a company buys in advance: its Hours tab, adding, changing and removing bundles, how the balance is worked out, what's left on a request's Time card, and what the company sees."
+title: 'Reserved hours'
+description: "The hours reserved for a company: its Hours tab, adding, changing and removing bundles, how the balance is worked out, what's left on a request's Time card, and what the company sees."
 sidebar:
   order: 9
 ---
@@ -12,16 +12,16 @@ import hoursLight from '../../../assets/screens/staff/hours-light.png';
 import addBundleDark from '../../../assets/screens/staff/add-bundle-dark.png';
 import addBundleLight from '../../../assets/screens/staff/add-bundle-light.png';
 
-This page is for every staff role: Admins, Managers and Finance keep a company's prepaid hours, and Support reads them. It explains a company's **Hours** tab, adding a bundle of hours it bought, how the time it uses is taken off, and changing or removing a bundle.
+This page is for every staff role: Admins, Managers and Finance keep a company's reserved hours, and Support reads them. It explains a company's **Hours** tab, adding a bundle of hours reserved for it, how the time it uses is taken off, and changing or removing a bundle.
 
-Prepaid hours come with logging time, which is off until a staff Admin turns it on in **Settings** › **Requests** ([Time and prepaid hours](/settings/requests/#time-and-prepaid-hours)). While it's off, nothing on this page shows. Once a company has a bundle, its Admins see its **Hours** tab too, and everyone at the company the time on its requests: see [What the company sees](#what-the-company-sees).
+Reserved hours come with logging time, which is off until a staff Admin turns it on in **Settings** › **Requests** ([Time and reserved hours](/settings/requests/#time-and-reserved-hours)). While it's off, nothing on this page shows. Once a company has a bundle, its Admins see its **Hours** tab too, and everyone at the company the time on its requests: see [What the company sees](#what-the-company-sees).
 
 ## The Hours tab
 
 A company's **Hours** tab has three cards:
 
-- **Prepaid hours**: what's left, such as "4 h 30 min left", with **Low** when less is left than the low limit Settings gives, and **Used up** once nothing is left, or "2 h over" when the company used more than it bought. Below are the time counted since its first bundle started and what bundles that start later add. Before a bundle has started, it says "Adiutor Alpha has no bundle that has started yet, so there's no balance."
-- **Bundles**: each bundle the company bought, the latest first day first, with **Upcoming**, **Current** or **Ended**, its days, what's used and left of it (or what expired), its reference and its note.
+- **Reserved hours**: what's left, such as "4 h 30 min left", with **Low** when less is left than the low limit Settings gives, and **Used up** once nothing is left, or "2 h over" when the company used more than was reserved for it. Below are the time counted since its first bundle started and what bundles that start later add. Before a bundle has started, it says "Adiutor Alpha has no bundle that has started yet, so there's no balance."
+- **Bundles**: each bundle reserved for the company, the latest first day first, with **Upcoming**, **Current** or **Ended**, its days, what's used and left of it (or what expired), its reference and its note.
 - **Time**: all the time logged on the company's requests, the latest day first, with the request, who worked it and the time, marked **Not counted** when it doesn't count. Removed time is left out.
 
 <GuideScreenshot
@@ -32,12 +32,12 @@ A company's **Hours** tab has three cards:
 
 ## Add a bundle
 
-When a company buys hours in advance, a staff Admin, Manager or Finance adds them as a bundle.
+To reserve hours for a company, a staff Admin, Manager or Finance adds a bundle.
 
 <Steps>
 
-1. Open the company's **Hours** tab and press **Add bundle** in the **Prepaid hours** card.
-2. Fill in the **Hours bought** in **Hours** and **Minutes**: at least 1 minute and at most 9,999 hours.
+1. Open the company's **Hours** tab and press **Add bundle** in the **Reserved hours** card.
+2. Fill in the **Hours reserved** in **Hours** and **Minutes**: at least 1 minute and at most 9,999 hours.
 3. Check the **First day**. It starts as today, and can be a day that has passed or one still to come.
 4. Fill in a **Last day** for hours that expire: "What's left after this day expires. Leave it empty for hours that don't expire."
 5. Fill in a **Reference**, such as an order number, which the company's Admins see, and a **Note**, which only the staff see, if you like.
@@ -49,7 +49,7 @@ When a company buys hours in advance, a staff Admin, Manager or Finance adds the
 <GuideScreenshot
   light={addBundleLight}
   dark={addBundleDark}
-  alt="The Add a bundle of prepaid hours dialog: 20 hours bought, today as the first day, no last day, the reference ORD-0051, and the line 'With this, Adiutor Alpha has 24 h 30 min left today.' above its Add bundle button."
+  alt="The Add a bundle of reserved hours dialog: 20 hours reserved, today as the first day, no last day, the reference ORD-0051, and the line 'With this, Adiutor Alpha has 24 h 30 min left today.' above its Add bundle button."
 />
 
 A bundle with a first day that has passed takes off the time counted since that day at once, and shows the company the time since that day, which is why the dialog says both before you add it.
@@ -61,14 +61,14 @@ Adiutor works the balance out from the bundles and the time that counts, every t
 - A bundle's hours are there from its first day.
 - Time that counts is taken off the bundle that ends first. A bundle without a last day comes after the ones that have one.
 - What's left of a bundle after its last day expires.
-- The company can use more than it bought: the balance goes below zero, and the next bundle that starts makes that up first.
+- The company can use more than was reserved for it: the balance goes below zero, and the next bundle that starts makes that up first.
 - Time worked before the company's first bundle starts is never taken off.
 
 Time is taken off as it counts: rounded as Settings says, and only time that counts. Correcting or removing time, or changing a bundle, changes the balance at once.
 
 ## Change or remove a bundle
 
-To correct a bundle, for example when the order changed, press **Change** under it, correct what's wrong and press **Save changes**. You see "Bundle changed." What's used and left of it follows at once.
+To correct a bundle, for example when what was agreed changed, press **Change** under it, correct what's wrong and press **Save changes**. You see "Bundle changed." What's used and left of it follows at once.
 
 To remove a bundle that was added by mistake, press **Remove** and then **Remove bundle**. "The bundle stays listed, marked as removed, and counts for nothing from now on." The time it covered is taken off the other bundles. You see "Bundle removed."
 
@@ -78,7 +78,7 @@ A bundle that was changed or removed says **Changed**. Press it to see how the b
 
 ## On a request
 
-A request's **Time** card says what the company has left, such as "Adiutor Alpha has 4 h 30 min of prepaid hours left.", with a link to its **Hours** tab ([Logging time](/staff/logging-time/#the-time-card)). Once the hours are used up, **Log time** says "Adiutor Alpha has no prepaid hours left. The time is logged all the same."
+A request's **Time** card says what the company has left, such as "Adiutor Alpha has 4 h 30 min of reserved hours left.", with a link to its **Hours** tab ([Logging time](/staff/logging-time/#the-time-card)). Once the hours are used up, **Log time** says "Adiutor Alpha has no reserved hours left. The time is logged all the same."
 
 ## What the company sees
 
@@ -87,11 +87,11 @@ Once a company has a bundle that isn't removed:
 - **Everyone at the company** sees, on its requests, the time worked from the first day of its earliest bundle that counts, or that the staff showed it with **Show to Adiutor Alpha** ([Logging time](/staff/logging-time/#what-the-company-sees)).
 - **Its Admins** also get its **Hours** tab: the balance, the bundles that aren't removed with their references, and the time it sees. They don't see notes, removed bundles, how a bundle was changed, or **Add bundle**, **Change** and **Remove**.
 
-Clients and Watchers get no **Hours** tab. What it looks like for them is in [Prepaid hours for companies](/using/prepaid-hours/).
+Clients and Watchers get no **Hours** tab. What it looks like for them is in [Reserved hours for companies](/using/reserved-hours/).
 
 ## Example
 
-Adiutor Alpha bought 8 hours a month ago, with order ORD-0042. Morgan Manager opened Adiutor Alpha's **Hours** tab, pressed **Add bundle**, filled in 8 in **Hours**, chose that day as the **First day**, left **Last day** empty and typed ORD-0042 in **Reference**. The next day the order turned out to be for 10 hours, so Morgan pressed **Change**, made it 10 hours and pressed **Save changes**. Since then, Sam Support and Morgan logged 5 h 30 min that counts on Adiutor Alpha's requests, so the **Prepaid hours** card says "4 h 30 min left". The 4 hours Adiutor Alpha bought before that expired unused, and the 10 hours it bought for next month show under bundles that start later. Frankie Finance reads all of it. Avery Alpha, Adiutor Alpha's Admin, sees the balance and the bundles with their references, without the notes, and Avery and Casey Client see the time on Adiutor Alpha's requests that counts.
+A month ago, Morgan Manager reserved 8 hours for Adiutor Alpha: they opened Adiutor Alpha's **Hours** tab, pressed **Add bundle**, filled in 8 in **Hours**, chose that day as the **First day**, left **Last day** empty and typed ORD-0042 in **Reference**. The next day it turned out to be 10 hours, so Morgan pressed **Change**, made it 10 hours and pressed **Save changes**. Since then, Sam Support and Morgan logged 5 h 30 min that counts on Adiutor Alpha's requests, so the **Reserved hours** card says "4 h 30 min left". The 4 hours reserved earlier expired unused, and the 10 hours reserved for next month show under bundles that start later. Frankie Finance reads all of it. Avery Alpha, Adiutor Alpha's Admin, sees the balance and the bundles with their references, without the notes, and Avery and Casey Client see the time on Adiutor Alpha's requests that counts.
 
 ## Who can do this
 
@@ -117,5 +117,5 @@ A company's Admins see its **Hours** tab once it has a bundle, as [What the comp
 - [Logging time](/staff/logging-time/)
 - [Companies](/staff/companies/)
 - [Reports](/staff/reports/#the-hours-report): every company's balance, and the bundles as a file.
-- [Request numbers, types and SLAs](/settings/requests/#time-and-prepaid-hours): turning prepaid hours on and the low limit.
+- [Request numbers, types and SLAs](/settings/requests/#time-and-reserved-hours): turning reserved hours on and the low limit.
 - [Roles and permissions](/reference/roles-and-permissions/)

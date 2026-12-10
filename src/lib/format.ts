@@ -149,6 +149,26 @@ export function formatMonth(month: string, locale: Locale): string {
   return format.format(new Date(`${month}-01T00:00:00Z`));
 }
 
+/** Short month formats by locale, made once each. */
+const shortMonthFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Names a month that belongs to no zone in short, as a graph's axis shows
+ * it; its tooltip names it in full ({@link formatMonth}).
+ *
+ * @param month - The month, `YYYY-MM`.
+ * @param locale - The reader's language.
+ * @returns The month, e.g. "Nov".
+ */
+export function formatShortMonth(month: string, locale: Locale): string {
+  let format = shortMonthFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+    shortMonthFormats.set(locale, format);
+  }
+  return format.format(new Date(`${month}-01T00:00:00Z`));
+}
+
 /**
  * Names a day of the week in the reader's language.
  *

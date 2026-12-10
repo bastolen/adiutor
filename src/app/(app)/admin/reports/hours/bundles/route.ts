@@ -4,7 +4,7 @@
  * company, the removed ones too, with what's used, left and expired of each
  * today, as a CSV file in the reader's language, its cells separated as
  * their spreadsheet expects (`csvSeparator`). For the staff who keep
- * prepaid hours (`exportBundles` checks `hours:manage`); "not found" for
+ * reserved hours (`exportBundles` checks `hours:manage`); "not found" for
  * anyone else and while logging time is off. Behind the proxy like every
  * page. Text cells a spreadsheet would read as a formula are made safe
  * (`toCsv`).
@@ -38,7 +38,7 @@ export async function GET(): Promise<Response> {
         [
           t('company'),
           t('companyUrlName'),
-          t('boughtMinutes'),
+          t('reservedMinutes'),
           t('firstDay'),
           t('lastDay'),
           t('reference'),

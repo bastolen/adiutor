@@ -4,9 +4,10 @@
  * (the host, never the address), changing, renewing, turning off and on,
  * removing, the refusals (addresses inside Adiutor's network, fields that
  * aren't valid), the second step from the last 15 minutes that every change
- * which can send more needs, and the audit log, which names the webhook and
- * its host only. Which roles may manage webhooks is in the authorization
- * matrix.
+ * which can send more needs, the audit log, which names the webhook and
+ * its host only, and logged time, which Settings neither offers nor shows
+ * while logging time is off, keeping each webhook's choice. Which roles may
+ * manage webhooks is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -21,6 +22,7 @@ import {
   enableTwoFactor,
   fillRateLimitBucket,
   readWebhook,
+  saveSettings,
   setupTestContext,
   staffActor,
   storeRequest,
@@ -31,6 +33,7 @@ import { RATE_LIMITS } from '../rate-limit';
 import {
   addWebhook,
   getWebhook,
+  listWebhookEvents,
   listWebhooks,
   removeWebhook,
   renewWebhookSecret,
@@ -321,6 +324,59 @@ describe('updateWebhook', () => {
         webhook: '019abcde-0000-7000-8000-000000000000',
       }),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+});
+
+describe('logged time (decision 0066)', () => {
+  it('is offered, shown and changed like any event while logging time is on', async () => {
+    await saveSettings(db, { 'hours.enabled': true });
+    const id = await storeWebhook(db, { events: ['raised'] });
+
+    expect(await listWebhookEvents(ctx, admin)).toContain('time');
+    await updateWebhook(ctx, admin, { ...FORM, url: '', events: ['raised', 'time'], webhook: id });
+    expect(await getWebhook(ctx, admin, { webhook: id })).toMatchObject({
+      events: ['raised', 'time'],
+    });
+    await updateWebhook(ctx, admin, { ...FORM, url: '', events: ['raised'], webhook: id });
+    expect(await readWebhook(db, id)).toMatchObject({ events: ['raised'] });
+  });
+
+  it('is neither offered nor shown while logging time is off, and each webhook keeps its choice', async () => {
+    await saveSettings(db, { 'hours.enabled': false });
+    const withTime = await storeWebhook(db, { name: 'Time', events: ['raised', 'time'] });
+    const without = await storeWebhook(db, { name: 'No time', events: ['raised'] });
+
+    expect(await listWebhookEvents(ctx, admin)).not.toContain('time');
+    expect((await listWebhooks(ctx, admin)).map(({ name, events }) => ({ name, events }))).toEqual([
+      { name: 'No time', events: ['raised'] },
+      { name: 'Time', events: ['raised'] },
+    ]);
+    expect(await getWebhook(ctx, admin, { webhook: withTime })).toMatchObject({
+      events: ['raised'],
+    });
+
+    // The form doesn't show it, so what it sends neither drops nor adds it.
+    await updateWebhook(ctx, admin, {
+      ...FORM,
+      url: '',
+      events: ['raised', 'reply'],
+      webhook: withTime,
+    });
+    await updateWebhook(ctx, admin, {
+      ...FORM,
+      url: '',
+      events: ['raised', 'reply', 'time'],
+      webhook: without,
+    });
+    const { id: added } = await addWebhook(ctx, admin, { ...FORM, events: ['raised', 'time'] });
+
+    expect(await readWebhook(db, withTime)).toMatchObject({ events: ['raised', 'reply', 'time'] });
+    expect(await readWebhook(db, without)).toMatchObject({ events: ['raised', 'reply'] });
+    expect(await readWebhook(db, added)).toMatchObject({ events: ['raised'] });
+    await expect(addWebhook(ctx, admin, { ...FORM, events: ['time'] })).rejects.toMatchObject({
+      code: 'invalid',
+      key: 'validation.webhookEvents.empty',
+    });
   });
 });
 

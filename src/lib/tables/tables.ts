@@ -55,7 +55,7 @@ export type CompanyTimeSort = 'date';
 export type HoursCompanySort = 'name';
 
 /**
- * How the prepaid hours left on the hours report can be sorted: by what's
+ * How the reserved hours left on the hours report can be sorted: by what's
  * left, or by the company's name.
  */
 export type HoursBalanceSort = 'left' | 'name';
@@ -201,7 +201,7 @@ export const COMPANY_TIME_TABLE: TableDefinition<CompanyTimeSort> = {
 };
 
 /**
- * The prepaid hours each company has left, on the Hours tab of Reports
+ * The reserved hours each company has left, on the Hours tab of Reports
  * (`/admin/reports/hours`), in the card of its own (`hours-balances`), the
  * last on the page, so sorting and paging come back to it: the least left
  * first, so the companies that need hours lead; companies whose bundles
@@ -218,8 +218,9 @@ export const HOURS_BALANCES_TABLE: TableDefinition<HoursBalanceSort> = {
 };
 
 /**
- * The hours each company bought and logged, on the Hours tab of Reports,
- * in the card of its own (`hours-companies`): by name, A to Z.
+ * The hours reserved for each company and the time logged on its requests,
+ * on the Hours tab of Reports, in the card of its own (`hours-companies`):
+ * by name, A to Z.
  */
 export const HOURS_COMPANIES_TABLE: TableDefinition<HoursCompanySort> = {
   prefix: 'co-',

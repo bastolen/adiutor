@@ -372,8 +372,8 @@
       "title": "Tiempo",
       "none": "Todavía no se ha registrado tiempo.",
       "total": "{kind, select, internal {{total} registrados. El tiempo de las solicitudes internas nunca cuenta.} all {{total} registrados, que cuentan todos.} none {{total} registrados, de los que no cuenta nada.} other {{total} registrados, de los que cuentan {counted}.}}",
-      "companyDescription": "El tiempo trabajado en esta solicitud, primero el día más reciente. El tiempo que cuenta se descuenta de las horas prepagadas de {company}.",
-      "companyTotal": "{kind, select, none {Nada de esto se descuenta de las horas prepagadas de {company}.} other {De esto, se descuentan {total} de las horas prepagadas de {company}.}}",
+      "companyDescription": "El tiempo trabajado en esta solicitud, primero el día más reciente. El tiempo que cuenta se descuenta de las horas reservadas de {company}.",
+      "companyTotal": "{kind, select, none {Nada de esto se descuenta de las horas reservadas de {company}.} other {De esto, se descuentan {total} de las horas reservadas de {company}.}}",
       "listLabel": "Tiempo registrado",
       "showAll": "Mostrar los {count, number}",
       "notCounted": "No cuenta",
@@ -382,7 +382,7 @@
       "typed": "Escrito como {time}",
       "log": "Registrar tiempo",
       "logTitle": "Registrar tiempo",
-      "logDescription": "{rounding, plural, =1 {El tiempo se registra al minuto.} other {El tiempo se redondea hacia arriba a # minutos.}} {hasCompany, select, yes {{company} ve el tiempo que cuenta, y el que le muestres, desde el primer día de sus horas prepagadas.} other {Solo lo ve el personal.}}",
+      "logDescription": "{rounding, plural, =1 {El tiempo se registra al minuto.} other {El tiempo se redondea hacia arriba a # minutos.}} {hasCompany, select, yes {{company} ve el tiempo que cuenta, y el que le muestres, desde el primer día de sus horas reservadas.} other {Solo lo ve el personal.}}",
       "logConfirm": "Registrar tiempo",
       "workerLabel": "Quién trabajó",
       "workerYou": "Tú",
@@ -400,7 +400,7 @@
       "change": "Cambiar",
       "changeLabel": "Cambiar {time} de {name} del {day}",
       "changeTitle": "Cambiar tiempo registrado",
-      "changeDescription": "{rounding, plural, =1 {El tiempo se sigue registrando al minuto, como cuando se registró.} other {El tiempo se sigue redondeando hacia arriba a # minutos, como cuando se registró.}} {hasCompany, select, yes {{company} ve el tiempo que cuenta, y el que le muestres, desde el primer día de sus horas prepagadas.} other {Solo lo ve el personal.}}",
+      "changeDescription": "{rounding, plural, =1 {El tiempo se sigue registrando al minuto, como cuando se registró.} other {El tiempo se sigue redondeando hacia arriba a # minutos, como cuando se registró.}} {hasCompany, select, yes {{company} ve el tiempo que cuenta, y el que le muestres, desde el primer día de sus horas reservadas.} other {Solo lo ve el personal.}}",
       "changeConfirm": "Guardar cambios",
       "changedDone": "{changed, select, yes {Tiempo cambiado.} other {No ha cambiado nada.}}",
       "remove": "Quitar",
@@ -415,8 +415,8 @@
       "versionsDescription": "Cómo se registró este tiempo y cada cambio desde entonces, el más reciente primero. Solo el personal los ve.",
       "versionLine": "{change, select, logged {{name} lo registró el {time}.} other {{name} lo cambió el {time}.}}",
       "versionCurrent": "Actual",
-      "companyBalance": "{kind, select, over {{company} ha usado {time} más que sus <link>horas prepagadas</link>.} usedUp {A {company} no le quedan <link>horas prepagadas</link>.} low {A {company} le quedan {time} de <link>horas prepagadas</link>, y son pocas.} none {Las <link>horas prepagadas</link> de {company} aún no han empezado.} other {A {company} le quedan {time} de <link>horas prepagadas</link>.}}",
-      "usedUp": "A {company} no le quedan horas prepagadas. El tiempo se registra igualmente."
+      "companyBalance": "{kind, select, over {{company} ha usado {time} más que sus <link>horas reservadas</link>.} usedUp {A {company} no le quedan <link>horas reservadas</link>.} low {A {company} le quedan {time} de <link>horas reservadas</link>, y son pocas.} none {Las <link>horas reservadas</link> de {company} aún no han empezado.} other {A {company} le quedan {time} de <link>horas reservadas</link>.}}",
+      "usedUp": "A {company} no le quedan horas reservadas. El tiempo se registra igualmente."
     }
   }
 }

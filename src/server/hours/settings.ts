@@ -1,5 +1,5 @@
 /**
- * @file The settings of logged time and prepaid hours (decisions 0066 and
+ * @file The settings of logged time and reserved hours (decisions 0066 and
  * 0068), as staff Admins set them on the Requests tab of Settings: whether
  * the staff log time at all (`hours.enabled`, off until one turns it on),
  * what logged time is rounded up to (`hours.rounding`), what a company's
@@ -43,7 +43,7 @@ export interface HoursSettings {
   enabled: boolean;
   /** What logged time is rounded up to, in minutes. */
   rounding: TimeRounding;
-  /** What a company's prepaid hours are low below, in minutes. */
+  /** What a company's reserved hours are low below, in minutes. */
   lowMinutes: number;
   /** Which emails about reserved hours go out. */
   emails: HoursNoticeSwitches;

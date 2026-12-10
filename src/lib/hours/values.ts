@@ -45,7 +45,7 @@ export const TIME_MAX_MINUTES = TIME_MAX_HOURS * 60;
  */
 export const TIME_EARLIEST_DAY = '2000-01-01';
 
-/** The most hours one bundle of prepaid hours may have (decision 0068). */
+/** The most hours one bundle of reserved hours may have (decision 0068). */
 export const BUNDLE_MAX_HOURS = 9999;
 
 /** The most minutes one bundle may have: {@link BUNDLE_MAX_HOURS} and not a minute more. */
@@ -53,7 +53,7 @@ export const BUNDLE_MAX_MINUTES = BUNDLE_MAX_HOURS * 60;
 
 /**
  * The most bundles a company may have that aren't removed: far more than
- * anyone buys, and a bound on the work every balance does.
+ * anyone reserves, and a bound on the work every balance does.
  */
 export const BUNDLES_MAX = 200;
 
@@ -74,13 +74,16 @@ export function isBundleDay(day: string): boolean {
   return day >= TIME_EARLIEST_DAY && day <= BUNDLE_LATEST_DAY;
 }
 
-/** What changed a bundle of prepaid hours, as its versions keep it: adding, changing or removing it. */
+/**
+ * What changed a bundle of reserved hours, as its versions keep it: adding,
+ * changing or removing it.
+ */
 export const BUNDLE_CHANGES = ['added', 'changed', 'removed'] as const;
 
 /** One kind of change to a bundle. */
 export type BundleChange = (typeof BUNDLE_CHANGES)[number];
 
-/** What a company's prepaid hours are low below, until a staff Admin sets it: 2 hours. */
+/** What a company's reserved hours are low below, until a staff Admin sets it: 2 hours. */
 export const DEFAULT_LOW_MINUTES = 120;
 
 /** The most hours the low limit may be. */
