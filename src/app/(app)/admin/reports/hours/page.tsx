@@ -2,8 +2,9 @@
  * @file The hours report, `/admin/reports/hours` (decisions 0066 and 0068),
  * the Hours tab of Reports while logging time is on: the hours bought and
  * the time logged per month, the same per company for those months or one
- * of them (`?month=`), and what each company with a bundle has left today.
- * For the staff (`getHoursReport` checks `reports:view`,
+ * of them (`?month=`), and what each company with a bundle has left today,
+ * with the CSV files of the time and the bundles for those who keep
+ * prepaid hours. For the staff (`getHoursReport` checks `reports:view`,
  * `hours:view` and the staff's details of time); the 404 page while logging
  * time is off. Its text comes from `admin.reports.hours`.
  */

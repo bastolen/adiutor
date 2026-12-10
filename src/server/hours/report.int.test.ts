@@ -4,7 +4,7 @@
  * per month and per company (for the 12 months or one of them), the time on
  * internal requests apart, what each company with a bundle has left and how
  * that table sorts, removed time and bundles left out, and who gets the
- * report. Which roles may read it is in the authorization
+ * report and its files. Which roles may read it is in the authorization
  * matrix.
  */
 import { eq } from 'drizzle-orm';
@@ -299,6 +299,14 @@ describe('getHoursReport', () => {
     expect(report.companies).toMatchObject({ items: [], total: 0 });
     expect(report.balances).toMatchObject({ items: [], total: 0 });
     expect(report.internal).toBeNull();
+  });
+
+  it('lets the staff who keep prepaid hours download its files', async () => {
+    const support = await getHoursReport(ctx, await staffActor(db, 'support'));
+    const finance = await getHoursReport(ctx, await staffActor(db, 'finance'));
+
+    expect(support.mayExport).toBe(false);
+    expect(finance.mayExport).toBe(true);
   });
 
   it('is not found while logging time is off', async () => {

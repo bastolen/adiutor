@@ -2,13 +2,16 @@
  * @file The hours report's card of what each company with a bundle has
  * left today (decision 0068): what's left (or over), marked Low or Used up
  * as the company's Hours tab marks it, and the hours of bundles that start
- * later. Each company links to its Hours tab. Its text comes from
- * `admin.reports.hours` and `companies.hours`.
+ * later. Each company links to its Hours tab. For the staff who keep
+ * prepaid hours, a link downloads every bundle as a CSV file
+ * (`bundles/route.ts`). Its text comes from `admin.reports.hours` and
+ * `companies.hours`.
  */
 import { getTranslations } from 'next-intl/server';
 
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
+import DownloadLink from '@/components/ui/download-link';
 import { paginationFooter } from '@/components/ui/pagination';
 import SortMenu from '@/components/ui/sort-menu';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
@@ -20,9 +23,13 @@ import type { HoursBalanceRow, HoursReport } from '@/server/hours';
 
 import { timeOrNone } from './hours-cells';
 
+/** The address of the file of bundles. */
+export const BUNDLES_FILE_PATH = '/admin/reports/hours/bundles';
+
 /**
  * The card of balances: the Sort menu, a table with a row per company with
- * a bundle (one page of them) and the pagination.
+ * a bundle (one page of them), the pagination, and the download for those
+ * who keep prepaid hours.
  *
  * @param props - Component props.
  * @param props.report - The report.
@@ -32,7 +39,7 @@ export default async function HoursBalancesCard({
   report,
   table,
 }: {
-  report: Pick<HoursReport, 'balances' | 'lowMinutes'>;
+  report: Pick<HoursReport, 'balances' | 'lowMinutes' | 'mayExport'>;
   table: TableLinks<HoursBalanceSort>;
 }) {
   const [t, tHours, tDuration] = await Promise.all([
@@ -110,6 +117,11 @@ export default async function HoursBalancesCard({
         </Table>
       ) : (
         <p className="px-4 pb-4 text-sm text-muted-foreground sm:px-6">{t('balancesEmpty')}</p>
+      )}
+      {report.mayExport && (
+        <p className="px-4 py-3 sm:px-6">
+          <DownloadLink href={BUNDLES_FILE_PATH}>{t('downloadBundles')}</DownloadLink>
+        </p>
       )}
     </Card>
   );

@@ -1,7 +1,8 @@
 /**
  * @file Tests for the hours report's card of balances: what each company
  * has left or is over, marked Low or Used up, Not started before its first
- * bundle, the hours that start later, and a note without any bundle.
+ * bundle, the hours that start later, the download for those who keep
+ * prepaid hours, even without a bundle, and a note then.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import { createPageUrl } from '@/lib/tables/page-url';
 import { HOURS_BALANCES_TABLE } from '@/lib/tables/tables';
 import type { HoursBalanceRow } from '@/server/hours';
 
-import HoursBalancesCard from './balances-card';
+import HoursBalancesCard, { BUNDLES_FILE_PATH } from './balances-card';
 
 /** The table's links in its default state. */
 const TABLE = createPageUrl('/admin/reports/hours', {}, translator('en-US', 'tables')).table(
@@ -45,6 +46,7 @@ describe('HoursBalancesCard', () => {
       await HoursBalancesCard({
         report: {
           lowMinutes: 120,
+          mayExport: true,
           balances: {
             items: [
               balanceOf({ id: 'gamma', name: 'Adiutor Tests Gamma', left: -45, level: 'usedUp' }),
@@ -92,13 +94,17 @@ describe('HoursBalancesCard', () => {
     expect(beta).toHaveTextContent('Deactivated');
     expect(delta).toHaveTextContent('Not started2 h');
     expect(alpha).toHaveTextContent('None');
+
+    const download = screen.getByRole('link', { name: 'Download every bundle as a CSV file' });
+    expect(download).toHaveAttribute('href', BUNDLES_FILE_PATH);
   });
 
-  it('says so without any bundle', async () => {
+  it('says so without any bundle, and still offers the file, which holds removed bundles too', async () => {
     render(
       await HoursBalancesCard({
         report: {
           lowMinutes: 120,
+          mayExport: true,
           balances: { items: [], total: 0, page: 1, size: 25 },
         },
         table: TABLE,
@@ -106,5 +112,8 @@ describe('HoursBalancesCard', () => {
     );
 
     expect(screen.getByText(/No company has a bundle yet/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Download every bundle as a CSV file' }),
+    ).toHaveAttribute('href', BUNDLES_FILE_PATH);
   });
 });

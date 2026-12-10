@@ -3,13 +3,15 @@
  * hours each company bought and the time logged on its requests, counted
  * and not counted, in the report's 12 months or the one chosen in its Month
  * menu (`?month=`), with the time on internal requests in a row of its own
- * at the foot. Each company links to its Hours tab. Its text comes from
- * `admin.reports.hours`.
+ * at the foot. Each company links to its Hours tab. For the staff who keep
+ * prepaid hours, a link downloads the time of the period as a CSV file
+ * (`time/route.ts`). Its text comes from `admin.reports.hours`.
  */
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
+import DownloadLink from '@/components/ui/download-link';
 import FilterMenu from '@/components/ui/filter-menu';
 import { paginationFooter } from '@/components/ui/pagination';
 import SortMenu from '@/components/ui/sort-menu';
@@ -24,9 +26,21 @@ import type { HoursReport } from '@/server/hours';
 import { hoursCells, hoursHeadCells } from './hours-cells';
 
 /**
+ * The address of the file of time: of one month, or of every month of the report.
+ *
+ * @param month - The month, or `null`.
+ * @returns The address.
+ */
+export function timeFilePath(month: string | null): string {
+  return month === null
+    ? '/admin/reports/hours/time'
+    : `/admin/reports/hours/time?${new URLSearchParams({ month }).toString()}`;
+}
+
+/**
  * The card of companies: the Month menu and the Sort menu, a table with a
  * row per company (one page of them) and the internal requests at its foot,
- * and the pagination.
+ * the pagination, and the download for those who keep prepaid hours.
  *
  * @param props - Component props.
  * @param props.report - The report.
@@ -36,7 +50,7 @@ export default async function HoursCompaniesCard({
   report,
   table,
 }: {
-  report: Pick<HoursReport, 'companies' | 'internal' | 'months' | 'period'>;
+  report: Pick<HoursReport, 'companies' | 'internal' | 'months' | 'period' | 'mayExport'>;
   table: TableLinks<HoursCompanySort>;
 }) {
   const [t, tDuration, locale] = await Promise.all([
@@ -131,6 +145,11 @@ export default async function HoursCompaniesCard({
       ) : (
         <p className="px-4 pb-4 text-sm text-muted-foreground sm:px-6">
           {t('companiesEmpty', which)}
+        </p>
+      )}
+      {report.mayExport && hasRows && (
+        <p className="px-4 py-3 sm:px-6">
+          <DownloadLink href={timeFilePath(period.month)}>{t('downloadTime', which)}</DownloadLink>
         </p>
       )}
     </Card>

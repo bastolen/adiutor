@@ -103,6 +103,8 @@ import { notFoundError, ServiceError, type ServiceErrorCode } from './errors';
 import {
   addBundle,
   changeBundle,
+  exportBundles,
+  exportTime,
   getCompanyHours,
   getHoursReport,
   getHoursSettings,
@@ -1349,6 +1351,8 @@ function listOperations(): Operation[] {
     ['list company time (own)', (w) => listCompanyTime(ctx, w.actor, { company: w.own.id })],
     ['list company time (other)', (w) => listCompanyTime(ctx, w.actor, { company: w.other.id })],
     ['view hours report', (w) => getHoursReport(ctx, w.actor)],
+    ['export time', (w) => exportTime(ctx, w.actor)],
+    ['export bundles', (w) => exportBundles(ctx, w.actor)],
     ['add bundle (own)', (w) => addBundle(ctx, w.actor, { ...NEW_BUNDLE, company: w.own.id })],
     ['add bundle (other)', (w) => addBundle(ctx, w.actor, { ...NEW_BUNDLE, company: w.other.id })],
     [
@@ -1404,6 +1408,8 @@ const READS: ReadonlySet<string> = new Set([
   'list company time (own)',
   'list company time (other)',
   'view hours report',
+  'export time',
+  'export bundles',
   'list SLAs',
   'view business hours',
   'view company SLA (own)',
@@ -1873,8 +1879,11 @@ const EXPECTED: Record<string, string> = {
   'view company hours (other)': 'NNNAAAA',
   'list company time (own)': 'FFAAAAA',
   'list company time (other)': 'NNNAAAA',
-  // Every staff role reads the hours report on Reports, which no company's Admin gets.
+  // Every staff role reads the hours report on Reports, which no company's Admin gets; its files
+  // are for those who keep the bundles.
   'view hours report': 'FFFAAAA',
+  'export time': 'FFFFAAA',
+  'export bundles': 'FFFFAAA',
   // Staff Admins, Managers and Finance keep the bundles, also of a company nobody's in.
   'add bundle (own)': 'FFFFAAA',
   'add bundle (other)': 'NNNFAAA',

@@ -12,6 +12,7 @@
  * Only while logging time is on, and only for the staff with `reports:view`
  * and `hours:view` who read the staff's details of time in every company
  * (`requests:view-internal`): the report holds time a company doesn't see.
+ * The CSV files (`export.ts`) take the same check with `hours:manage`.
  * Nothing here imports the requests' services.
  */
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
@@ -101,6 +102,8 @@ export interface HoursReport {
   internal: HoursRow | null;
   /** What each company with a bundle has left today, one page of them. */
   balances: Paged<HoursBalanceRow>;
+  /** Whether the reader downloads the time and the bundles as CSV files (`hours:manage`). */
+  mayExport: boolean;
 }
 
 /**
@@ -434,5 +437,6 @@ export async function getHoursReport(
     companies: slicePage(byName(companyRows, rank, companiesState.dir), companiesState),
     internal,
     balances: slicePage(sortedBalances, balancesState),
+    mayExport: readsReport(actor, 'hours:manage'),
   };
 }

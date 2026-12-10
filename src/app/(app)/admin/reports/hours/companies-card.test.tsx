@@ -1,7 +1,8 @@
 /**
  * @file Tests for the hours report's card of companies: a row per company
  * linking to its Hours tab, a Deactivated mark, the internal requests at the
- * foot, the Month menu, and a note when nothing was bought or logged.
+ * foot, the Month menu, the download for those who keep prepaid hours, and
+ * a note when nothing was bought or logged.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ import { createPageUrl } from '@/lib/tables/page-url';
 import { HOURS_COMPANIES_TABLE } from '@/lib/tables/tables';
 import type { HoursReport } from '@/server/hours';
 
-import HoursCompaniesCard from './companies-card';
+import HoursCompaniesCard, { timeFilePath } from './companies-card';
 
 /** The table's links in its default state. */
 const TABLE = createPageUrl('/admin/reports/hours', {}, translator('en-US', 'tables')).table(
@@ -63,6 +64,7 @@ function reportOf(
       size: 25,
     },
     internal: { ...NONE, logged: 45, notCounted: 45 },
+    mayExport: true,
     ...values,
   };
 }
@@ -98,7 +100,28 @@ describe('HoursCompaniesCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('says so when nothing was bought or logged', async () => {
+  it('downloads the time of the period for those who keep prepaid hours', async () => {
+    const { unmount } = render(
+      await HoursCompaniesCard({
+        report: reportOf({
+          period: { month: '2026-11', from: '2026-11-01', until: '2026-12-01' },
+        }),
+        table: TABLE,
+      }),
+    );
+
+    const download = screen.getByRole('link', {
+      name: 'Download the time of November 2026 as a CSV file',
+    });
+    expect(download).toHaveAttribute('href', '/admin/reports/hours/time?month=2026-11');
+    expect(download).toHaveAttribute('download');
+    unmount();
+
+    render(await HoursCompaniesCard({ report: reportOf({ mayExport: false }), table: TABLE }));
+    expect(screen.queryByRole('link', { name: /CSV/ })).not.toBeInTheDocument();
+  });
+
+  it('says so when nothing was bought or logged, without a download', async () => {
     render(
       await HoursCompaniesCard({
         report: reportOf({
@@ -114,5 +137,13 @@ describe('HoursCompaniesCard', () => {
       screen.getByText('No hours were bought or logged in November 2026.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /CSV/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('timeFilePath', () => {
+  it('names the month, or none for the 12 months', () => {
+    expect(timeFilePath(null)).toBe('/admin/reports/hours/time');
+    expect(timeFilePath('2026-11')).toBe('/admin/reports/hours/time?month=2026-11');
   });
 });
