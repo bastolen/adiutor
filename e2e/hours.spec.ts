@@ -14,11 +14,15 @@
  * prepaid hours (decision 0069), Support shows it time that doesn't count;
  * its Admin reads its Hours tab and, on a request, the time that counts or
  * is shown to it, and a Watcher reads the time on the request without an
- * Hours tab. The cards and the dialogs are scanned in light and dark mode.
+ * Hours tab. The hours report on Reports adds up a company's time and
+ * bundles for a month, which Finance downloads as CSV files and Support
+ * reads without them. The cards and the dialogs are scanned in light and
+ * dark mode.
  * Logging time is turned off again after the tests, as on a fresh install,
  * so later specs don't show the Time card.
  */
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
 import type { Page } from '@playwright/test';
 
@@ -322,6 +326,96 @@ test('Finance keeps a company’s prepaid hours, and Support reads them', async 
   await expect(bundles).toContainText('Removed');
   await expect(page.getByRole('button', { name: 'Add bundle' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Change the bundle/ })).toHaveCount(0);
+});
+
+test('the hours report adds up a company’s time and bundles, which Finance downloads', async ({
+  page,
+}) => {
+  // Two people, two downloads and two scans in one test.
+  test.setTimeout(90_000);
+  await setLoggingTime(true);
+  const slug = `adiutor-tests-report-${randomUUID().slice(0, 8)}`;
+  const name = `Adiutor Tests Report ${slug.slice(-8)}`;
+  await createCompany({ name, slug });
+  // The first of this month, which is always one of the report's months.
+  const day = `${new Date().toISOString().slice(0, 7)}-01`;
+  const month = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T00:00:00Z`));
+  await storeBundle(slug, { minutes: 600, startsOn: day, reference: 'INV-E2E-REPORT' });
+  const number = await storeRequest({
+    companySlug: slug,
+    raisedBy: REQUESTS_CLIENT.email,
+    title: 'E2E The scanner jams',
+  });
+  await storeTime(number, SUPPORT_STAFF.email, {
+    minutes: 90,
+    day,
+    description: 'Cleared the scanner’s rollers.',
+  });
+  await storeTime(number, SUPPORT_STAFF.email, {
+    minutes: 30,
+    day,
+    description: 'Explained the settings.',
+    counts: false,
+  });
+
+  await signIn(page, FINANCE_STAFF);
+  await page.goto('/admin/reports');
+  await page
+    .getByRole('navigation', { name: 'Report sections' })
+    .getByRole('link', { name: 'Hours' })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/reports\/hours$/);
+  await expect(page.getByRole('region', { name: 'By month', exact: true })).toBeVisible();
+
+  // The month narrows the companies and the file of time.
+  const companies = page.getByRole('region', { name: 'By company', exact: true });
+  await companies.getByRole('button', { name: /^Month/ }).click();
+  await page.getByRole('menuitemradio', { name: month }).click();
+  await expect(companies).toContainText(`in ${month}`);
+  const row = companies.getByRole('row', { name: new RegExp(name) });
+  await expect(row).toContainText('10 h');
+  await expect(row).toContainText('2 h');
+  await expect(row).toContainText('1 h 30 min');
+  await expect(row).toContainText('30 min');
+  const timeFile = page.waitForEvent('download');
+  await companies
+    .getByRole('link', { name: `Download the time of ${month} as a CSV file` })
+    .click();
+  const time = await timeFile;
+  expect(time.suggestedFilename()).toBe(`time-${day.slice(0, 7)}.csv`);
+  const timeText = await readFile(await time.path(), 'utf8');
+  expect(timeText.startsWith('﻿"Day","Company"')).toBe(true);
+  expect(timeText).toContain(`"${name}","${slug}"`);
+  expect(timeText).toContain('90,90,"Yes","Yes","Cleared the scanner’s rollers."');
+  expect(timeText).toContain('30,30,"No","No","Explained the settings."');
+
+  // What's left today, and every bundle in a file.
+  const balances = page.getByRole('region', { name: 'Prepaid hours left', exact: true });
+  await expect(balances.getByRole('row', { name: new RegExp(name) })).toContainText('8 h 30 min');
+  const bundlesFile = page.waitForEvent('download');
+  await balances.getByRole('link', { name: 'Download every bundle as a CSV file' }).click();
+  const bundles = await readFile(await (await bundlesFile).path(), 'utf8');
+  expect(bundles).toContain(
+    `"${name}","${slug}",600,"${day}",,"INV-E2E-REPORT",,"Current",90,510,0,"No"`,
+  );
+
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(balances).toBeVisible();
+  await expectAccessible(page);
+
+  // Support reads the report without its files.
+  await signOut(page);
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto('/admin/reports/hours');
+  await expect(balances.getByRole('row', { name: new RegExp(name) })).toContainText('8 h 30 min');
+  await expect(page.getByRole('link', { name: /CSV file/ })).toHaveCount(0);
+  expect((await page.request.get('/admin/reports/hours/bundles')).status()).toBe(404);
 });
 
 test('a company with prepaid hours sees the time shown to it, its Admin also its Hours tab', async ({

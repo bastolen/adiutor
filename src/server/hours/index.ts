@@ -3,8 +3,9 @@
  * is the module's public API; the files next to it are its internals: its
  * settings (`settings.ts`), a company's bundles of prepaid hours
  * (`bundles.ts`), what the staff and the company's Admins read of them
- * (`company-hours.ts`), and which time a company's people see
- * (`company-time.ts`). Logging time on a
+ * (`company-hours.ts`), which time a company's people see
+ * (`company-time.ts`), and the hours report on Reports (`report.ts`) with
+ * its CSV files (`export.ts`). Logging time on a
  * request is request work, so it lives with the requests
  * (`src/server/requests/time.ts`), which import this module; this module
  * never imports the requests.
@@ -30,6 +31,15 @@ export {
   showsCompanyHours,
 } from './company-hours';
 export { seenByCompany } from './company-time';
+export { type BundleExportRow, exportBundles, exportTime, type TimeExportRow } from './export';
+export {
+  getHoursReport,
+  type HoursBalanceRow,
+  type HoursReport,
+  type HoursRow,
+  type ReportCompany,
+  showsHoursReport,
+} from './report';
 export {
   assertHoursOn,
   getHoursSettings,

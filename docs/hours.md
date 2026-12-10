@@ -6,7 +6,9 @@ The staff log the time they spend on requests, on each request's page, and corre
 there. Each entry is rounded up as Settings says, says whether it counts, and keeps every version of
 itself. Companies buy hours in advance in bundles, and the counted time is taken off them, so the
 staff see what each company has left. Once a company has a bundle, its people see the time on its
-requests that counts or is shown to them, and its Admins its Hours tab. Why it works this way is in
+requests that counts or is shown to them, and its Admins its Hours tab. The staff's Reports page adds
+it all up per month and per company, and the staff who keep the bundles download the time and the
+bundles as CSV files. Why it works this way is in
 [decision 0066](decisions/0066-time-logged-on-requests.md) (logged time),
 [decision 0068](decisions/0068-prepaid-hours-with-a-worked-out-balance.md) (prepaid hours) and
 [decision 0069](decisions/0069-what-companies-see-of-their-hours.md) (what companies see).
@@ -234,6 +236,60 @@ Every screen that says the hours are used up asks this one rule, so they agree a
   nor on an internal request. Once the hours are used up, Log time says so, and logs the time all
   the same.
 
+## The hours report
+
+While logging time is on, the staff's Reports page (`/admin/reports`, `reports:view`) has two tabs,
+**SLAs** and **Hours** (`ReportsHeader`, `showsHoursReport`); the Hours tab is
+`/admin/reports/hours` (`getHoursReport` in `src/server/hours/report.ts`). Every staff role reads it
+(it also needs `hours:view` and `requests:view-internal`, which every staff role has); a company's
+Admin, who has `hours:view` only for their own company, never does. It's "not found" while logging
+time is off. Its months are this month and the 11 before (`reportMonths` in
+`src/lib/hours/report.ts`), as days of the default time zone. Removed time and removed bundles count
+for nothing, and time counts as it's rounded, so logged time is always counted plus not counted.
+
+- **By month** (card `hours-months`): per month, the hours **Bought** (a bundle's hours count in the
+  month of its first day), and the time **Logged**, **Counted** and **Not counted** (in the month it
+  was worked), across every company and internal request. A dash, read as "None", stands for no
+  time.
+- **By company** (card `hours-companies`, table `HOURS_COMPANIES_TABLE`): the same per company with
+  any in the 12 months, by name, each linking to its Hours tab, and the time on internal requests in
+  the table's foot (it never counts). Its **Month** menu (`?month=`, one of the report's months;
+  any other counts as none) narrows it, and the file of time, to one month.
+- **Prepaid hours left** (card `hours-balances`, table `HOURS_BALANCES_TABLE`): every company with a bundle that isn't removed, with what it has left today
+  (`hoursBalance`), **Low** or **Used up** (`hoursLevel`, with the low limit), what's over, or
+  **Not started** before its first bundle, and the hours of the bundles that **Start later**. It
+  sorts by what's left, the least first (companies whose bundles haven't started last), or by name.
+
+### The CSV files
+
+The staff who keep prepaid hours (`hours:manage`: staff Admins, Managers and Finance) get a link
+under each table to download it as a file, a plain `<a download>` (`DownloadLink`), never a link
+the router would prefetch. Each file is a route that reads the actor and calls its service, which
+checks `hours:manage` itself (`exportTime` and `exportBundles` in `src/server/hours/export.ts`);
+anyone else, and everyone while logging time is off, gets "not found". The files are UTF-8 with a
+byte order mark and CRLF line ends, in the reader's language, kept by no cache
+(`Cache-Control: private, no-store`), and written by `toCsv` (`src/lib/csv.ts`). Their cells are
+separated as a spreadsheet in the reader's language expects (`csvSeparator`): by a semicolon where
+the decimal mark is a comma (nl-NL, es-ES), by a comma elsewhere (en-US), so Excel opens them in
+columns. Every text cell is quoted, and one that starts with `=`, `+`, `-` or `@` (after spaces,
+also in their full-width forms), a tab or a line break gets a leading `'`, as does such a start
+right after a `;` or `,` inside the text, where a spreadsheet that splits on the other sign would
+begin a cell: a spreadsheet never reads someone's text as a formula. Numbers stay numbers.
+
+- **The time** (`/admin/reports/hours/time`, `?month=` as the Month menu has it): every entry that
+  isn't removed in the 12 months or the month, the oldest day first: the day, the company and its
+  URL name (none for an internal request), the request's number and title, its type, who worked it
+  (none once their account is deleted), the minutes as typed and as counted, whether it counts,
+  whether the company sees it (as its own views decide, `seenByCompany`: it counts or is shown to
+  the company, and was worked from its first bundle's first day on; never on an internal request),
+  and what was done. Named `time-2026-11.csv`, or
+  `time-2026-01_2026-12.csv` for the 12 months.
+- **The bundles** (`/admin/reports/hours/bundles`): every bundle, the removed ones too, by company
+  and first day: the company and its URL name, the minutes bought, the first and last day, the
+  reference and the note, its state, the minutes used, left and expired today, and whether it's
+  removed (a removed one has no state or use, and one that starts later nothing used, left or
+  expired yet). Named after the day, `bundles-2026-12-09.csv`.
+
 ## In the code
 
 - `src/lib/hours/`: the roundings, the limits and `roundUpMinutes`, and the balance
@@ -245,12 +301,16 @@ Every screen that says the hours are used up asks this one rule, so they agree a
 - `src/db/schema/hours.ts`: `request_time`, `request_time_version`, `hours_bundle` and
   `hours_bundle_version`.
 - `src/server/hours/`: the settings, the bundles (`bundles.ts`), what the staff and the company's
-  Admins read of a company's prepaid hours (`company-hours.ts`), and which time a company sees
-  (`company-time.ts`, `seenByCompany`). It never imports the requests.
+  Admins read of a company's prepaid hours (`company-hours.ts`), which time a company sees
+  (`company-time.ts`, `seenByCompany`), the hours report (`report.ts`) and its CSV files
+  (`export.ts`). It never imports the requests.
+- `src/lib/hours/report.ts`: the report's months and the period a month chooses; `src/lib/csv.ts`:
+  the CSV text, safe against formulas.
 - `src/lib/hours/seen.ts`: the pure mirror of `seenByCompany` the bundle dialog works with.
 - `src/server/requests/time.ts`: logging, correcting and removing time; `detail-time.ts`: the Time
   card's data, the staff's with each changed entry's versions and the company's.
 - `src/app/(app)/requests/[number]/request-time.tsx`, `log-time-dialog.tsx`,
   `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields;
   `src/app/(app)/admin/settings/requests/hours-settings-form.tsx`: the settings;
-  `src/app/(app)/companies/[companyId]/hours/`: the Hours tab and its bundle dialog.
+  `src/app/(app)/companies/[companyId]/hours/`: the Hours tab and its bundle dialog;
+  `src/app/(app)/admin/reports/hours/`: the hours report, its cards and the routes of its files.

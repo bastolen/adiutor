@@ -1,0 +1,49 @@
+/**
+ * @file Tests for the hours report's card of months: a row per month with
+ * the hours bought, logged, counted and not counted, and a dash that's read
+ * as "None" for no time.
+ */
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import HoursMonthsCard from './months-card';
+
+/** No hours. */
+const NONE = { bought: 0, logged: 0, counted: 0, notCounted: 0 };
+
+describe('HoursMonthsCard', () => {
+  it('shows each month with its hours, and a dash for none', async () => {
+    render(
+      await HoursMonthsCard({
+        report: {
+          timeZone: 'Europe/Amsterdam',
+          months: [
+            { month: '2026-12', bought: 600, logged: 105, counted: 75, notCounted: 30 },
+            { month: '2026-11', ...NONE },
+          ],
+        },
+      }),
+    );
+
+    expect(screen.getByRole('region', { name: 'By month' })).toHaveTextContent(
+      'by the days of the default time zone (Europe/Amsterdam)',
+    );
+    const table = screen.getByRole('table', { name: 'Hours by month' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Month', 'Bought', 'Logged', 'Counted', 'Not counted']);
+    const [, december, november] = within(table).getAllByRole('row');
+    expect(
+      within(december ?? document.body)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['December 2026', '10 h', '1 h 45 min', '1 h 15 min', '30 min']);
+    expect(
+      within(november ?? document.body)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['November 2026', '—None', '—None', '—None', '—None']);
+  });
+});

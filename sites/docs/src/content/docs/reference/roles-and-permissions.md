@@ -96,11 +96,13 @@ The staff never approve their own solution: that's the company's. Finance reads 
 
 ### Reports
 
-| Ability                                                 | Admin | Manager | Finance | Support |
-| ------------------------------------------------------- | ----- | ------- | ------- | ------- |
-| See the SLA reports of every company, under **Reports** | Yes   | Yes     | Yes     | Yes     |
+| Ability                                                                    | Admin | Manager | Finance | Support |
+| -------------------------------------------------------------------------- | ----- | ------- | ------- | ------- |
+| See the SLA reports of every company, under **Reports**                    | Yes   | Yes     | Yes     | Yes     |
+| See the hours report of every company, on the **Hours** tab of **Reports** | Yes   | Yes     | Yes     | Yes     |
+| Download the time and the bundles as CSV files                             | Yes   | Yes     | Yes     | No      |
 
-A company's own report is on its **SLA** tab, for everyone at the company once it has an SLA.
+A company's own report is on its **SLA** tab, for everyone at the company once it has an SLA. The hours report is there only while logging time is on, and only for the staff.
 
 ### Logs
 

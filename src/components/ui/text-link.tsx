@@ -23,6 +23,21 @@ interface TextLinkProps extends ComponentProps<typeof Link> {
 }
 
 /**
+ * The classes of a text link, for {@link TextLink} and the links that can't
+ * be a Next.js link (a download, `DownloadLink`).
+ *
+ * @param standalone - Whether the link stands on its own (underlined on hover only).
+ * @returns The classes.
+ */
+export function textLinkClasses(standalone: boolean): string {
+  return cn(
+    '-my-0.5 rounded-sm py-0.5 font-medium text-highlight underline-offset-4',
+    standalone ? 'hover:underline' : 'underline decoration-1 hover:decoration-2',
+    focusRing,
+  );
+}
+
+/**
  * A Next.js link styled as a text link: the highlight colour and a medium
  * weight. Inside a sentence it's underlined, thinly at rest and thicker on
  * hover, so it's told apart from the text around it by more than its colour
@@ -36,15 +51,5 @@ interface TextLinkProps extends ComponentProps<typeof Link> {
  * the line as it is.
  */
 export default function TextLink({ standalone = false, className = '', ...props }: TextLinkProps) {
-  return (
-    <Link
-      className={cn(
-        '-my-0.5 rounded-sm py-0.5 font-medium text-highlight underline-offset-4',
-        standalone ? 'hover:underline' : 'underline decoration-1 hover:decoration-2',
-        focusRing,
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <Link className={cn(textLinkClasses(standalone), className)} {...props} />;
 }

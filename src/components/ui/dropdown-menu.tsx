@@ -34,7 +34,11 @@ const itemClasses = cn(
 );
 
 /**
- * The menu panel, rendered in a portal above the page.
+ * The menu panel, rendered in a portal above the page. It's never taller
+ * than the room on screen beside its button (Radix's available height), and
+ * scrolls inside when its items need more, such as a menu of months: the page
+ * behind an open menu doesn't scroll, so items off screen couldn't be
+ * reached with the pointer.
  */
 export function MenuContent({
   className = '',
@@ -48,7 +52,7 @@ export function MenuContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          'z-50 min-w-48 rounded-lg border border-border bg-raised p-1 shadow-lg',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 overflow-y-auto rounded-lg border border-border bg-raised p-1 shadow-lg',
           className,
         )}
         {...props}

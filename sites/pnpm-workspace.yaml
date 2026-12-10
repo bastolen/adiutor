@@ -8,3 +8,12 @@ packages:
 # Wait 3 days (in minutes) after a release before installing it, as the app does
 # (../pnpm-workspace.yaml): settings there don't reach this workspace.
 minimumReleaseAge: 4320
+
+overrides:
+  # css-what before 8.1.0 has three advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and
+  # GHSA-9j36-46c5-8qff), and the image optimiser Astro builds with, svgo, still asks for css-what 7
+  # and css-select 6 in its latest release, 4.1.0. css-what 8 changed nothing but becoming ESM-only,
+  # which Node loads for them (`.nvmrc`). Goes away once svgo asks for css-what 8 itself, which
+  # Renovate will propose.
+  'svgo>css-what': ^8.1.0
+  'css-select>css-what': ^8.1.0

@@ -170,7 +170,9 @@ of totals per request type, each row with the response's and the resolution's **
 - **On a company's SLA tab** (card `sla-report`): that company's, for whoever reads the tab.
 - **On the staff's Reports page** (`/admin/reports`, `reports:view`, every staff role, in the menu
   and as a dashboard tile; card `staff-report`): every company's, or the one its **Company** menu
-  chooses (`?company=`).
+  chooses (`?company=`). While logging time is on, the page has two tabs, **SLAs** (this report) and
+  **Hours** (see [the hours report](hours.md#the-hours-report)); its heading and tabs are the
+  section's layout (`src/app/(app)/admin/reports/layout.tsx`).
 - **Every number above zero is a link** to the list of the requests it counts, for everyone who
   reads the report: every status, the report's type, `outcome` (`response-met`,
   `response-missed`, `resolution-met`, `resolution-missed`, `REPORT_OUTCOMES`) and, for a month's

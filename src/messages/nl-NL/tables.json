@@ -15,7 +15,8 @@
       "raised": "Ingediend",
       "priority": "Prioriteit",
       "date": "Datum",
-      "due": "Eerstvolgende deadline"
+      "due": "Eerstvolgende deadline",
+      "left": "Resterend"
     },
     "directions": {
       "aToZ": "A tot Z",

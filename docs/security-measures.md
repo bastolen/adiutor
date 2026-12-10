@@ -389,6 +389,21 @@ load or mislead in a reader's browser:
   which goes through everything above like text typed into a plain field. Its libraries are kept
   current like every dependency (`pnpm audit`): a paste into an editor is input from elsewhere.
 
+## Spreadsheet files
+
+The hours report's CSV files (see [The CSV files](hours.md#the-csv-files)) hold text people typed,
+such as what was done, a request's title and a bundle's reference, and are opened in spreadsheets,
+which read a cell that starts with `=`, `+`, `-` or `@` as a formula. `toCsv` (`src/lib/csv.ts`)
+quotes every text cell and puts a `'` before one that starts with one of these (after spaces, also
+in their full-width forms, checked on the text's NFKC form), a tab or a line break, so it shows as
+text; numbers are written as numbers. It does the same after a `;` or `,` inside the text: Excel
+splits a file on the separator of its own language, and one that splits on a sign the file
+doesn't separate by reads the quotes as text, so a separator inside a cell could begin a cell of
+its own. The files are separated as the reader's language expects (`csvSeparator`), which keeps
+that case rare. The files are for the
+staff who keep prepaid hours only (`hours:manage`, checked in the services), are "not found" for
+anyone else, and no cache keeps them (`Cache-Control: private, no-store`).
+
 ## Pictures from providers
 
 A person's picture is the picture of a GitHub or Google account they connected, but browsers never

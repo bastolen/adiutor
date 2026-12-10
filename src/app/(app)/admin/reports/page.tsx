@@ -1,15 +1,16 @@
 /**
  * @file The staff's Reports page, `/admin/reports` (decision 0061): the SLA
  * report across every company, or for the one chosen in its Company menu
- * (`?company=`), narrowed to one request type (`?type=`). Every staff role
- * sees it (`reports:view`); its numbers link to the list of the requests they
- * count. Its text comes from `admin.reports` and `slas.report`.
+ * (`?company=`), narrowed to one request type (`?type=`), under the heading
+ * its layout shows (`layout.tsx`; its SLAs tab while logging time is on).
+ * Every staff role sees it (`reports:view`); its numbers link to the list of
+ * the requests they count. Its text comes from `admin.reports` and
+ * `slas.report`.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import FilterMenu from '@/components/ui/filter-menu';
-import PageHeader from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { companyChoiceLabels } from '@/lib/company-choices';
 import { type SearchParams, searchParam } from '@/lib/search-params';
@@ -56,9 +57,8 @@ function reportsPath({ company, type }: { company?: string; type?: string }): st
  */
 async function Reports({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const actor = await requireGlobalPermission('reports:view');
-  const [query, t, tReport, tCommon, companies, types] = await Promise.all([
+  const [query, tReport, tCommon, companies, types] = await Promise.all([
     searchParams,
-    getTranslations('admin.reports'),
     getTranslations('slas.report'),
     getTranslations('common'),
     listRequestCompanies(appContext, actor),
@@ -70,44 +70,41 @@ async function Reports({ searchParams }: { searchParams: Promise<SearchParams> }
   const report = await getSlaReport(appContext, actor, { company, type });
 
   return (
-    <>
-      <PageHeader title={t('title')} description={t('description')} />
-      <SlaReportCard
-        id="staff-report"
-        report={report}
-        listPath="/requests"
-        listParams={{ company }}
-        filters={
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterMenu
-              label={tReport('companyFilter')}
-              menuLabel={tReport('companyMenu')}
-              options={[
-                {
-                  value: '',
-                  label: tReport('allCompanies'),
-                  href: reportsPath({ type }),
-                  current: company === undefined,
-                },
-                ...companyChoiceLabels(companies, ({ name, slug }) =>
-                  tCommon('companyWithUrlName', { name, urlName: slug }),
-                ).map(({ slug, label }) => ({
-                  value: slug,
-                  label,
-                  href: reportsPath({ company: slug, type }),
-                  current: slug === company,
-                })),
-              ]}
-            />
-            <ReportTypeMenu
-              types={types}
-              chosen={type ?? null}
-              hrefFor={(chosen) => reportsPath({ company, type: chosen })}
-            />
-          </div>
-        }
-      />
-    </>
+    <SlaReportCard
+      id="staff-report"
+      report={report}
+      listPath="/requests"
+      listParams={{ company }}
+      filters={
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterMenu
+            label={tReport('companyFilter')}
+            menuLabel={tReport('companyMenu')}
+            options={[
+              {
+                value: '',
+                label: tReport('allCompanies'),
+                href: reportsPath({ type }),
+                current: company === undefined,
+              },
+              ...companyChoiceLabels(companies, ({ name, slug }) =>
+                tCommon('companyWithUrlName', { name, urlName: slug }),
+              ).map(({ slug, label }) => ({
+                value: slug,
+                label,
+                href: reportsPath({ company: slug, type }),
+                current: slug === company,
+              })),
+            ]}
+          />
+          <ReportTypeMenu
+            types={types}
+            chosen={type ?? null}
+            hrefFor={(chosen) => reportsPath({ company, type: chosen })}
+          />
+        </div>
+      }
+    />
   );
 }
 
@@ -116,7 +113,7 @@ async function Reports({ searchParams }: { searchParams: Promise<SearchParams> }
  */
 export default function ReportsPage({ searchParams }: PageProps<'/admin/reports'>) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton header={false} />}>
       <Reports searchParams={searchParams} />
     </Suspense>
   );

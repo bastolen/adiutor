@@ -1117,6 +1117,25 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
+      test('the hours report, with a bundle of prepaid hours', async ({ page }) => {
+        try {
+          await setLoggingTime(true, 15);
+          await storeBundle(COMPANY_SLUG, {
+            minutes: 600,
+            startsOn: '2026-01-01',
+            reference: 'INV-E2E-A11Y',
+          });
+          await page.goto('/admin/reports/hours');
+          await expect(
+            page.getByRole('region', { name: 'Prepaid hours left', exact: true }),
+          ).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await removeBundles(COMPANY_SLUG);
+          await setLoggingTime(false);
+        }
+      });
+
       test('a request’s deadlines in its details, and their labels in the list', async ({
         page,
       }) => {
