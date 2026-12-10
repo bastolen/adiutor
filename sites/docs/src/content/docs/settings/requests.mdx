@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, the SLAs with their business hours and closed days, and time and prepaid hours.'
+description: 'The prefix of request numbers, the request types companies choose from, the SLAs with their business hours and closed days, and time and reserved hours.'
 sidebar:
   order: 4
 ---
@@ -160,15 +160,15 @@ The **Business hours** card holds one **Opens at** and one **Closes at** time, a
 
 The **Closed days** card lists days such as public holidays, the latest first. Press **Add closed day**, fill in the **Date** and the **Name** (for example Christmas Day) and press **Add day**. **Remove** asks first and then counts the day as a working day again. Past days stay in the list, since requests raised before them are counted without them. A day can be closed once: "That day is a closed day already."
 
-## Time and prepaid hours
+## Time and reserved hours
 
-The **Time and prepaid hours** card turns on logging time and prepaid hours: the staff then log the time they spend on requests with **Log time** on a request's page ([Logging time](/staff/logging-time/)), and each company gets an **Hours** tab for the hours it buys in advance ([Prepaid hours](/staff/prepaid-hours/)). **Reports** gets an **Hours** tab that adds them up ([The hours report](/staff/reports/#the-hours-report)). Once a company has hours, its people see the time on its requests that counts or is shown to them, and its Admins its **Hours** tab ([Prepaid hours for companies](/using/prepaid-hours/)).
+The **Time and reserved hours** card turns on logging time and reserved hours: the staff then log the time they spend on requests with **Log time** on a request's page ([Logging time](/staff/logging-time/)), and each company gets an **Hours** tab for the hours reserved for it ([Reserved hours](/staff/reserved-hours/)). **Reports** gets an **Hours** tab that adds them up ([The hours report](/staff/reports/#the-hours-report)). Once a company has hours, its people see the time on its requests that counts or is shown to them, and its Admins its **Hours** tab ([Reserved hours for companies](/using/reserved-hours/)).
 
 <Steps>
 
 1. Tick **Log time on requests**.
 2. Choose what to **Round time up to**: **The minute (no rounding)**, or 5, 10, 15 or 30 minutes. "Each entry is rounded up when it's logged. A new rounding is for time logged from then on."
-3. Fill in when **Prepaid hours are low below**, in **Hours** and **Minutes**: 2 hours to begin with. "A company's balance says Low once less than this is left. One limit for every company."
+3. Fill in when **Reserved hours are low below**, in **Hours** and **Minutes**: 2 hours to begin with. "A company's balance says Low once less than this is left. One limit for every company."
 4. Press **Save time settings**. You see "Time settings saved."
 
 </Steps>
@@ -176,10 +176,10 @@ The **Time and prepaid hours** card turns on logging time and prepaid hours: the
 <GuideScreenshot
   light={loggedTimeLight}
   dark={loggedTimeDark}
-  alt="The Time and prepaid hours card with Log time on requests ticked, Round time up to set to 15 minutes, Prepaid hours are low below set to 2 hours, and its Save time settings button."
+  alt="The Time and reserved hours card with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, and its Save time settings button."
 />
 
-When you turn it off again, nothing about logged time or prepaid hours shows anywhere, not even **Time counts** on the request types, a company's **Hours** tab or the **Hours** tab of **Reports**, and nobody can log, correct or remove time, or change bundles. What was logged and the bundles are kept, and show again once you turn it back on.
+When you turn it off again, nothing about logged time or reserved hours shows anywhere, not even **Time counts** on the request types, a company's **Hours** tab or the **Hours** tab of **Reports**, and nobody can log, correct or remove time, or change bundles. What was logged and the bundles are kept, and show again once you turn it back on.
 
 ## Example
 
@@ -197,7 +197,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - Nothing here asks you to confirm it's you, and nothing sends an email.
 - Adding, editing, archiving and restoring a type are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
-- Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and prepaid hours.
+- Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.
 

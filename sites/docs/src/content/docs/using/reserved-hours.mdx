@@ -1,0 +1,85 @@
+---
+title: 'Reserved hours'
+description: "For a company with hours reserved for it: the time on a request's Time card, and, for its Admins, the Hours tab with what's left."
+sidebar:
+  order: 9
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import companyHoursDark from '../../../assets/screens/using/company-hours-dark.png';
+import companyHoursLight from '../../../assets/screens/using/company-hours-light.png';
+import companyTimeDark from '../../../assets/screens/using/company-time-dark.png';
+import companyTimeLight from '../../../assets/screens/using/company-time-light.png';
+
+This page is for everyone at a company the staff reserve hours for. It explains the time you see on a request, and, for your company's Admins, the **Hours** tab with what's left of the hours.
+
+You see none of this until the staff have reserved hours for your company, and only while the staff log their time. A company without reserved hours sees no time at all.
+
+## The time on a request
+
+Once hours are reserved for your company, a request's page has a **Time** card when the staff logged time on it that you get to see. It says how much of it is taken off your company's reserved hours, such as "3 h 45 min of it is taken off Adiutor Alpha's reserved hours.", and lists each entry, the latest day first:
+
+- the time it counts as;
+- **Not counted** for time the staff showed you that isn't taken off your hours, such as showing you around;
+- what was done;
+- who worked and on which day, such as "Sam Support, Dec 4, 2026".
+
+The first five entries show, then **Show all**.
+
+<GuideScreenshot
+  light={companyTimeLight}
+  dark={companyTimeDark}
+  alt="The Time card of Move the intranet to the new server as Avery sees it: 3 h 45 min of it is taken off Adiutor Alpha's reserved hours, with three entries by Sam Support and Morgan Manager, one of them marked Not counted."
+/>
+
+You see the time worked from the first day of your company's reserved hours, that is taken off them or that the staff chose to show you. Time the staff log only for themselves, and time worked before your company's first hours started, stay with the staff. Time is rounded up as the staff's settings say, so 1 h 10 min can count as 1 h 15 min.
+
+You can mention the staff who worked the time you see in a reply, as you can mention the staff who replied.
+
+## The Hours tab
+
+Your company's Admins have an **Hours** tab on the company's page, with three cards:
+
+- **Reserved hours**: what's left, such as "4 h 30 min left", with **Low** when little is left and **Used up** once nothing is left, or "2 h over" when your company used more than was reserved for it. Below are the time counted since your first hours started and what hours that start later add.
+- **Bundles**: each lot of hours reserved for your company, the latest first day first, with **Upcoming**, **Current** or **Ended**, its days, what's used and left of it (or what expired), and its reference, such as an order number.
+- **Time**: the time you see on your company's requests, the latest day first, with the request, who worked it and the time, marked **Not counted** when it isn't taken off your hours.
+
+<GuideScreenshot
+  light={companyHoursLight}
+  dark={companyHoursDark}
+  alt="Adiutor Alpha's Hours tab as Avery sees it: 4 h 30 min left, its bundles with what's used and left of each and their references, and the time logged on Adiutor Alpha's requests."
+/>
+
+## How what's left is worked out
+
+- Your hours are there from their first day.
+- Time that counts is taken off the hours that end first. Hours without a last day come after the ones that have one.
+- What's left of a bundle after its last day expires.
+- When your company uses more than was reserved for it, what's left goes below zero, and the next hours that start make that up first.
+- Time worked before your company's first hours start is never taken off.
+
+When the staff correct or remove time, or correct a bundle, what's left changes at once.
+
+## Example
+
+The staff reserved 10 hours for Adiutor Alpha with reference ORD-0042. Sam Support copied its intranet to a new server for "Move the intranet to the new server" and logged 2 hours; Morgan Manager logged 1 h 45 min for moving the database. Sam also spent 30 minutes showing Avery Alpha around the new intranet, logged it as not counting and showed it to Adiutor Alpha. Avery, Casey Client and Wren Watcher see all three entries on the request, the last one marked **Not counted**, and "3 h 45 min of it is taken off Adiutor Alpha's reserved hours." Avery, an Admin, opens the **Hours** tab and sees what's left of the 10 hours.
+
+## Who can do this
+
+|                                   | Admin | Client | Watcher |
+| --------------------------------- | ----- | ------ | ------- |
+| See the time on a request         | Yes   | Yes    | Yes     |
+| See the **Hours** tab             | Yes   | No     | No      |
+| Add hours, or log or correct time | No    | No     | No      |
+
+## Good to know
+
+- Only the staff add the hours reserved for your company, and log and correct time. To ask about a bundle or an entry, reply on a request or contact the staff.
+- The staff see more of their time than you do, such as notes on a bundle and how an entry was corrected: [What companies never see](/concepts/#what-companies-never-see) lists it.
+- If your company is deactivated by the staff, its people lose access until it's reactivated.
+
+## Related
+
+- [Following a request](/using/following-a-request/)
+- [Your company](/using/your-company/)
+- [Roles and permissions](/reference/roles-and-permissions/)
