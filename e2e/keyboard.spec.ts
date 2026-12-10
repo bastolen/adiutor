@@ -23,6 +23,9 @@ import {
   storeOwnRequest,
   removeSlas,
   storeSla,
+  removeBundles,
+  setLoggingTime,
+  storeBundle,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -1310,6 +1313,46 @@ test.describe('tables', () => {
     await expect(months).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => months.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  });
+
+  test('a report’s graph is reached with Tab, and the arrow keys show its months', async ({
+    page,
+  }) => {
+    try {
+      await setLoggingTime(true);
+      await storeBundle(COMPANY_SLUG, {
+        minutes: 600,
+        startsOn: new Date().toISOString().slice(0, 10),
+        reference: 'INV-E2E-KEYS',
+      });
+      await page.goto('/admin/reports/hours');
+      const graph = page.getByRole('application', {
+        name: /^Hours bought and time logged per month/,
+      });
+      await expect(graph).toBeVisible();
+
+      // Nothing between the section's tab and the graph takes focus: the legend is text.
+      await page
+        .getByRole('navigation', { name: 'Report sections' })
+        .getByRole('link', { name: 'Hours' })
+        .focus();
+      await page.keyboard.press('Tab');
+      await expect(graph).toBeFocused();
+      // The arrow keys move the graph's tooltip from month to month, and back.
+      const tooltip = page
+        .locator('.recharts-wrapper', { has: graph })
+        .locator('.recharts-tooltip-wrapper');
+      await page.keyboard.press('ArrowRight');
+      await expect(tooltip).toContainText('Bought');
+      const month = await tooltip.locator('p').first().textContent();
+      await page.keyboard.press('ArrowRight');
+      await expect(tooltip.locator('p').first()).not.toHaveText(month ?? '');
+      await page.keyboard.press('ArrowLeft');
+      await expect(tooltip.locator('p').first()).toHaveText(month ?? '');
+    } finally {
+      await removeBundles(COMPANY_SLUG);
+      await setLoggingTime(false);
+    }
   });
 
   test('the pagination keeps focus when the control used goes away', async ({ page }) => {
