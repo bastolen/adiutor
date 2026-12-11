@@ -19,6 +19,7 @@ import {
   storeEntries,
   storeOwnRequest,
   storeRequest,
+  storeTags,
   turnOffNewRequestEmails,
 } from './support/db';
 import {
@@ -918,6 +919,73 @@ test('the staff assign a request, find it as theirs, and the company sees who wo
     `Assigned ${PLATFORM_MANAGER.name} to this request.`,
   );
   await expect(assigned().getByRole('button')).toHaveCount(0);
+});
+
+test('the staff put tags on a request and take one off, which the company never sees', async ({
+  page,
+}) => {
+  // Tags of the test's own, left in place: their history entries keep them.
+  const prefix = `E2E put ${randomUUID().slice(0, 8)}`;
+  await storeTags(prefix);
+  const blue = `${prefix} blue`;
+  const green = `${prefix} green`;
+  const number = await storeOwnRequest({ title: 'Tag this request' });
+  /**
+   * The Tags detail of the request on the page.
+   *
+   * @returns Its value.
+   */
+  const tags = () => detail(page, 'Tags');
+
+  // Two tags picked with the keyboard from the searchable multi-select.
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/requests/${number}`);
+  await expect(tags()).toHaveText(/^No tags/);
+  await tags().getByRole('button', { name: 'Change tags' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change this request’s tags' });
+  const field = dialog.getByRole('combobox', { name: 'Tags' });
+  const panel = await searchSelect(field, `${prefix} blu`);
+  await expect(panel.getByRole('option')).toHaveText([blue]);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(`${prefix} gree`);
+  await expect(panel.getByRole('option')).toHaveText([green]);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(dialog.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText([
+    blue,
+    green,
+  ]);
+  await dialog.getByRole('button', { name: 'Save tags' }).click();
+  await expect(toasts(page)).toContainText('Tags saved.');
+  await expect(dialog).toHaveCount(0);
+  await expect(tags().getByRole('button', { name: 'Change tags' })).toBeFocused();
+  await expect(tags().getByRole('listitem')).toHaveText([blue, green]);
+  await expect(conversation(page)).toContainText(`Added the tag ${blue}.`);
+  await expect(conversation(page)).toContainText(`Added the tag ${green}.`);
+
+  // One taken off with its chip's button.
+  await tags().getByRole('button', { name: 'Change tags' }).click();
+  await dialog.getByRole('button', { name: `Remove ${blue}` }).click();
+  await dialog.getByRole('button', { name: 'Save tags' }).click();
+  await expect(toasts(page)).toContainText('Tags saved.');
+  await expect(tags().getByRole('listitem')).toHaveText([green]);
+  await expect(conversation(page)).toContainText(`Removed the tag ${blue}.`);
+  await signOut(page);
+
+  // Someone at the company sees no tags: no row, no history, no name anywhere.
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/requests/${number}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Tag this request' })).toBeVisible();
+  await expect(detail(page, 'Type')).toHaveText('Bug');
+  await expect(
+    page.getByRole('region', { name: 'Details' }).locator('dt', { hasText: /^Tags$/ }),
+  ).toHaveCount(0);
+  await expect(main(page)).not.toContainText(prefix);
+  // The history holds only tag changes, so the company has nothing in it to read.
+  await expect(main(page)).not.toContainText(/the tag/);
+  await expect(page.getByRole('button', { name: 'Change tags' })).toHaveCount(0);
 });
 
 test('people subscribe to a request, and the staff change who else follows it', async ({

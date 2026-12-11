@@ -1,11 +1,11 @@
 /**
  * @file Tests for the actions that reply, add a note, edit a text, and
- * change a request's details, its assignees and its subscribers. A reply, a
+ * change a request's details, its assignees, its tags and its subscribers. A reply, a
  * note and an edit send the files uploaded for them by their IDs. The details action passes on what the form
  * started from, and refreshes the page also when a colleague changed the
  * same detail meanwhile, so the dialog starts from the request as it is when
- * it's opened again. The assignees and subscribers actions add and remove
- * only what their dialog's checkboxes changed. The activity view's action
+ * it's opened again. The assignees, tags and subscribers actions add and
+ * remove only what their dialog changed. The activity view's action
  * passes the menus' choice on and refreshes the page. The services' own
  * rules are in `src/server/requests`.
  */
@@ -18,6 +18,7 @@ import {
   addNote,
   changeAssignees,
   changeRequestStatus,
+  changeRequestTags,
   changeSubscribers,
   editReply,
   editRequestDescription,
@@ -34,6 +35,7 @@ import {
   changeSubscribersAction,
   changeStatusAction,
   changeSubscriptionAction,
+  changeTagsAction,
   editTextAction,
   noteAction,
   replyAction,
@@ -48,6 +50,7 @@ vi.mock('@/server/requests', () => ({
   addNote: vi.fn(),
   changeAssignees: vi.fn(),
   changeRequestStatus: vi.fn(),
+  changeRequestTags: vi.fn(),
   changeSubscribers: vi.fn(),
   editReply: vi.fn(),
   editRequestDescription: vi.fn(),
@@ -278,6 +281,49 @@ function formOf(fields: Record<string, string[]>): FormData {
   );
   return data;
 }
+
+describe('changeTagsAction', () => {
+  beforeEach(() => {
+    vi.mocked(changeRequestTags).mockReset();
+  });
+
+  it('adds the tags chosen since it opened and removes those taken off, leaving the rest alone', async () => {
+    vi.mocked(changeRequestTags).mockResolvedValue({ added: 1, removed: 1 });
+
+    expect(
+      await changeTagsAction(null, formOf({ tag: ['kept', 'new'], was_tag: ['kept', 'gone'] })),
+    ).toEqual({ ok: true, message: 'Tags saved.' });
+
+    expect(changeRequestTags).toHaveBeenCalledWith({ name: 'app context' }, support, {
+      request: '142',
+      add: ['new'],
+      remove: ['gone'],
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('takes every tag off when none is chosen, and says so when nothing changed', async () => {
+    vi.mocked(changeRequestTags).mockResolvedValue({ added: 0, removed: 0 });
+
+    expect(await changeTagsAction(null, formOf({ was_tag: ['gone'] }))).toEqual({
+      ok: true,
+      message: 'Nothing changed.',
+    });
+    expect(changeRequestTags).toHaveBeenCalledWith({ name: 'app context' }, support, {
+      request: '142',
+      add: [],
+      remove: ['gone'],
+    });
+  });
+
+  it('shows why the service refused', async () => {
+    vi.mocked(changeRequestTags).mockRejectedValue(
+      new ServiceError('invalid', 'errors.tags.unavailable'),
+    );
+
+    expect(await changeTagsAction(null, formOf({ tag: ['old'] }))).toMatchObject({ ok: false });
+  });
+});
 
 describe('changeSubscriptionAction', () => {
   beforeEach(() => {

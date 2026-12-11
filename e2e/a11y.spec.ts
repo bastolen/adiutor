@@ -873,6 +873,27 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
+      test('a request’s Change tags dialog, with its list open and a tag chosen', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it: the dialog is never saved.
+        const keys = await storeTags('E2E look');
+        try {
+          await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+          await page.getByRole('button', { name: 'Change tags' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Change this request’s tags' });
+          await expect(dialog).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await dialog.getByRole('combobox', { name: 'Tags' }).click();
+          await page.getByRole('option', { name: 'E2E look purple' }).click();
+          await expect(dialog.getByRole('list', { name: 'Tags' })).toContainText('E2E look purple');
+          await expect(page.getByRole('listbox', { name: 'Tags' })).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await removeTags(keys);
+        }
+      });
+
       test('a request’s reply, with the list of people at @ open', async ({ page }) => {
         // The seeded request, which nothing here changes: nothing is sent.
         await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);

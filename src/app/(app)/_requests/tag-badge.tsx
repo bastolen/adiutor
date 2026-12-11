@@ -4,13 +4,18 @@
  * looks the same wherever it appears. The name is the staff's own, so it
  * needs no message.
  */
+import type { ReactNode } from 'react';
+
 import Badge from '@/components/ui/badge';
 import type { TagTone } from '@/lib/requests';
 
 /** Props for {@link TagBadge}. */
 interface TagBadgeProps {
-  /** The tag's name. */
-  name: string;
+  /**
+   * The tag's name: its text, or that text with the part a search matched
+   * marked (a select's list).
+   */
+  name: ReactNode;
   /** Its tone. */
   tone: TagTone;
   /** Let a long name wrap onto more lines in a narrow place (`Badge`'s `wrap`). */
