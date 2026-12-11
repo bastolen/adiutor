@@ -64,7 +64,7 @@ type's and each company's (`percentile_cont(0.5)` in `src/server/reports/times.t
 companies in one query with `grouping sets`), and **Totals** shows both for the period too. A month
 or a row without a reply or a request done shows a dash, and a gap in the graph's line.
 
-**Ratings** shows, while ratings are on ([decision 0078](decisions/0078-ratings-of-done-requests.md)),
+**Ratings** shows, while ratings are on ([decision 0079](decisions/0079-ratings-of-done-requests.md)),
 how companies rated their done requests (`readRequestRatings` in `src/server/reports/ratings.ts`,
 `ratings` in the report, `null` while they're off): per month, the average stars and how many
 ratings, by when each rating was given or last changed (`request_rating.rated_at`, one rating per

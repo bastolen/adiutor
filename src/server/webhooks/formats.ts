@@ -6,14 +6,16 @@
  *   request as it is now and its events in order, each with its own ID, so a
  *   receiver can drop one it already has. Machine values (statuses,
  *   priorities, type keys) and texts in Markdown as they were written, with
- *   mentions as "@" and the name. A test is `webhook.test`.
+ *   mentions as "@" and the name; a custom field's value typed by its kind,
+ *   a number as a JSON number with every digit. A test is `webhook.test`.
  * - **Chat:** `{"text": "…"}`, which Slack, Google Chat, Mattermost and
  *   Discord's Slack-compatible address take as it is, in Adiutor's default
  *   language: the reference and title, a sentence per event with up to 300
  *   characters of each text as plain text (read from its Markdown, so no
  *   formatting or image comes along), logged time as the history names it,
- *   tags by their names, links to other requests by their number and title,
- *   and the link on a line of its own.
+ *   tags by their names, custom fields as the history tells them (a long
+ *   text only said to have changed), links to other requests by their number
+ *   and title, and the link on a line of its own.
  *   What someone wrote never forms a chat app's markup: `<` and `>` become
  *   `‹` and `›` (no `<!here>`, `<@id>` or `<users/all>`), every `@` is
  *   followed by a word joiner (no `@here`, `@channel`, `@everyone` or
@@ -31,12 +33,12 @@ import {
   nestingDepth,
 } from '@/components/ui/markdown/tree';
 import { hoursAndMinutes } from '@/lib/calendar';
-import { formatCalendarDay } from '@/lib/format';
+import { formatCalendarDay, formatFieldNumber, formatList } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
 import translator from '@/lib/i18n/translator';
-import { MOST_STARS, statusChangeKind } from '@/lib/requests';
+import { type FieldKind, MOST_STARS, statusChangeKind } from '@/lib/requests';
 
-import type { WebhookNews, WebhookNewsEvent } from '../requests';
+import type { WebhookFieldValue, WebhookNews, WebhookNewsEvent } from '../requests';
 
 /** The most characters of one text a chat message shows. */
 const EXCERPT_LENGTH = 300;
@@ -45,13 +47,41 @@ const EXCERPT_LENGTH = 300;
 const MAX_CHAT_LENGTH = 3000;
 
 /**
+ * `JSON.rawJSON`, which puts a number's text into JSON as it is (Node.js
+ * has it; TypeScript's library doesn't name it yet).
+ */
+const { rawJSON } = JSON as JSON & { rawJSON: (text: string) => unknown };
+
+/**
+ * A custom field's value as JSON: a number as a JSON number with every
+ * digit of its written form, which a JavaScript number would round past
+ * about 16 digits; every other value as it is.
+ *
+ * @param kind - The field's kind.
+ * @param value - The value.
+ * @returns What the body holds for it.
+ */
+function fieldValueJson(kind: FieldKind, value: WebhookFieldValue): unknown {
+  return kind === 'number' && typeof value === 'string' ? rawJSON(value) : value;
+}
+
+/**
  * An event as JSON: its fields, with its time as an ISO string.
  *
  * @param event - The event.
  * @returns What the body holds for it.
  */
 function eventJson(event: WebhookNewsEvent) {
-  return { ...event, at: event.at.toISOString() };
+  const at = event.at.toISOString();
+  if (event.type === 'fields') {
+    return {
+      ...event,
+      at,
+      from: fieldValueJson(event.field.kind, event.from),
+      to: fieldValueJson(event.field.kind, event.to),
+    };
+  }
+  return { ...event, at };
 }
 
 /**
@@ -64,13 +94,21 @@ function eventJson(event: WebhookNewsEvent) {
  * @returns The body.
  */
 export function jsonBody(news: WebhookNews, options: { baseUrl: string; now: Date }): string {
-  const { path, raisedAt, lastActivityAt, ...request } = news.request;
+  const { path, raisedAt, lastActivityAt, fields, ...request } = news.request;
   return JSON.stringify({
     type: 'request.updated',
     timestamp: options.now.toISOString(),
     data: {
       request: {
         ...request,
+        ...(fields && {
+          fields: Object.fromEntries(
+            Object.entries(fields).map(([key, { kind, value }]) => [
+              key,
+              fieldValueJson(kind, value),
+            ]),
+          ),
+        }),
         url: `${options.baseUrl}${path}`,
         raisedAt: raisedAt.toISOString(),
         lastActivityAt: lastActivityAt.toISOString(),
@@ -191,6 +229,40 @@ export function excerptOf(text: string, format: 'markdown' | 'plain'): string {
 }
 
 /**
+ * A custom field's value as the chat message names it, as the request's
+ * history does: a number and a day as the language writes them, yes or no
+ * in its words, options by their names.
+ *
+ * @param kind - The field's kind.
+ * @param value - The value, not `null`.
+ * @param locale - The language.
+ * @returns The value's text, not yet made safe for a chat app.
+ */
+function chatFieldValue(
+  kind: FieldKind,
+  value: Exclude<WebhookFieldValue, null>,
+  locale: Locale,
+): string {
+  if (Array.isArray(value)) {
+    return formatList(
+      value.map(({ name }) => name),
+      locale,
+    );
+  }
+  if (typeof value === 'boolean') {
+    return translator(locale, 'requests')('entry.fieldYesNo', { value: value ? 'yes' : 'no' });
+  }
+  switch (kind) {
+    case 'number':
+      return formatFieldNumber(value as `${number}`, locale);
+    case 'date':
+      return formatCalendarDay(value, locale);
+    default:
+      return excerptOf(value, 'plain');
+  }
+}
+
+/**
  * One event's sentence in a chat message.
  *
  * @param event - The event.
@@ -244,6 +316,35 @@ function chatLine(event: WebhookNewsEvent, locale: Locale, internal: boolean): s
       });
     case 'tags':
       return t('tags', { name, change: event.change, tag: chatSafe(event.tag.name) });
+    case 'fields': {
+      let change: 'filled' | 'changed' | 'cleared' = 'changed';
+      if (event.from === null) {
+        change = 'filled';
+      } else if (event.to === null) {
+        change = 'cleared';
+      }
+      const field = chatSafe(event.field.name);
+      // As in the history: a long text is only said to have changed.
+      if (event.field.kind === 'long_text') {
+        return t('fieldText', { name, change, field });
+      }
+      const { kind } = event.field;
+      /**
+       * One of the change's values as the message names it.
+       *
+       * @param value - The value.
+       * @returns Its text, safe for a chat app; empty when it isn't filled in.
+       */
+      const shown = (value: WebhookFieldValue) =>
+        value === null ? '' : chatSafe(chatFieldValue(kind, value, locale));
+      return t('fields', {
+        name,
+        change,
+        field,
+        from: shown(event.from),
+        to: shown(event.to),
+      });
+    }
     case 'links':
       return event.request
         ? t('link', {

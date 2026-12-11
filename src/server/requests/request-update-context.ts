@@ -340,7 +340,7 @@ export interface NewsContext {
   /** The staff's prefix for request numbers, e.g. "AD". */
   prefix: string;
   /**
-   * The request's rating as it is now, for news of it (decision 0078); `null` without news of a
+   * The request's rating as it is now, for news of it (decision 0079); `null` without news of a
    * rating, while ratings are off or once it has none.
    */
   rating: { comment: string | null } | null;

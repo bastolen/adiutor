@@ -7,7 +7,7 @@
  * ({@link tellStaffOnRequest}, decision 0032): nobody at the company is ever
  * told about a note, which the email checks again when it's read
  * (`readRequestUpdate`). A rating goes only to the staff on the request
- * ({@link tellStaffOfRating}, decision 0078). Being put on a request goes to the one it's about,
+ * ({@link tellStaffOfRating}, decision 0079). Being put on a request goes to the one it's about,
  * unless they did it themselves: assigned ({@link tellAssigned}), mentioned in
  * a text ({@link tellMentioned}), subscribed by someone else
  * ({@link tellSubscribed}) or having it raised for them by a staff member
@@ -200,7 +200,7 @@ export async function tellStaffOnRequest(
 
 /**
  * Queues a rating, or a change of it, for the staff on the request (its
- * assignees and its staff subscribers, decision 0078): nobody at the company
+ * assignees and its staff subscribers, decision 0079): nobody at the company
  * is told about a rating, whoever gave it.
  *
  * @param tx - The change's transaction.

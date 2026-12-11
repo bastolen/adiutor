@@ -16,7 +16,7 @@ This page is for the staff who work on requests: Admins, Managers and Support. F
 
 ## The request's page
 
-A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, the request's **Tags** (or "No tags"), and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**. The **SLA**, **Response** and **Resolution** rows show the request's [deadlines](/using/following-a-request/#deadlines) as the company sees them; a request you raised yourself has no response deadline. While logging time is on, a **Time** card under the details shows the time logged on the request ([Logging time](/staff/logging-time/)).
+A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, the request's **Tags** (or "No tags"), the fields placed there, and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**. The **SLA**, **Response** and **Resolution** rows show the request's [deadlines](/using/following-a-request/#deadlines) as the company sees them; a request you raised yourself has no response deadline. While logging time is on, a **Time** card under the details shows the time logged on the request ([Logging time](/staff/logging-time/)).
 
 ## Change the status
 
@@ -66,6 +66,22 @@ Tags are the staff's own labels, which staff Admins add in [Settings](/settings/
 The dialog says "Only the staff see tags. Each tag added or taken off shows in the request’s history, for the staff only. A request holds at most 10 tags." You see "Tags saved." or "Nothing changed." The history gets a line per tag, such as "Added the tag Billing." or "Removed the tag Billing.", which only the staff read. Tags email nobody.
 
 Only what you changed is saved: a tag a colleague put on or took off meanwhile stays as they left it. An archived tag isn't offered any more, but a request that has it keeps it until someone takes it off.
+
+## Fields
+
+Fields are the facts staff Admins ask for on every request, set up in [Settings](/settings/requests/#fields). Each shows where its setting puts it: as a row in **Details**, or in a **Fields** card below it. A field nobody filled in shows "Not filled in". Fields marked **(staff only)** are the staff's own: the company never sees them, their values or the lines about them in its history.
+
+<Steps>
+
+1. With the **Details** card's controls, press **Edit fields**. The **Edit this request’s fields** dialog says "Each change shows in the request’s history. The company sees only the fields it fills in, never those marked staff only."
+2. Fill in, change or clear each field you need: a text, a number, a date, an option from the list (or several), or **Yes**, **No** or **Not filled in**.
+3. Press **Save fields**.
+
+</Steps>
+
+You see "Fields saved." or "Nothing changed." The history gets a line per field you changed, such as "Changed Environment from Staging to Production." or "Filled in Order number: 4500012345."; a long text only says "Changed Root cause.". The lines about the staff's own fields show only to the staff. Fields email nobody.
+
+The dialog remembers each field as it was when it opened, and only what you changed is saved: a field you left alone stays as a colleague or the company left it meanwhile. If someone changed a field you changed too, nothing is saved: "Someone changed Environment meanwhile. Look at it again, then make your change." You can change fields on a closed request too; the company can't.
 
 ## Related requests
 
@@ -161,6 +177,8 @@ Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, s
 | **Change tags**                                     | Yes   | Yes     | No      | Yes     |
 | See related requests                                | Yes   | Yes     | Yes     | Yes     |
 | **Link a request**, **Merge into another request…** | Yes   | Yes     | No      | Yes     |
+| See a request's fields, the staff's own too         | Yes   | Yes     | Yes     | Yes     |
+| **Edit fields**                                     | Yes   | Yes     | No      | Yes     |
 | Reply, and wait for the company                     | Yes   | Yes     | No      | Yes     |
 | Edit the description, or your own reply             | Yes   | Yes     | No      | Yes     |
 | Read **Earlier versions**                           | Yes   | Yes     | Yes     | Yes     |
@@ -170,7 +188,7 @@ Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, s
 ## Good to know
 
 - A deactivated company's requests can only be read, by the staff too: "This company is deactivated, so its requests can only be read."
-- A status change and a reply email everyone on the request but you. Changes to the details, the tags or the links, and edits of texts, don't. A merge emails the duplicate's people once, in place of its status change.
+- A status change and a reply email everyone on the request but you. Changes to the details, the tags, the fields or the links, and edits of texts, don't. A merge emails the duplicate's people once, in place of its status change.
 - Staff Admins and Managers, who read the audit log, see when someone did something while signed in as a user: see [Signing in as a user](/staff/signing-in-as-a-user/).
 
 ## Related

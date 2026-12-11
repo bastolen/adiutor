@@ -381,7 +381,7 @@ describe('logged time (decision 0066)', () => {
   });
 });
 
-describe('ratings (decision 0078)', () => {
+describe('ratings (decision 0079)', () => {
   it('are offered only while ratings are on, and each webhook keeps its choice while they’re off', async () => {
     await saveSettings(db, { 'ratings.enabled': true });
     const id = await storeWebhook(db, { events: ['raised'] });

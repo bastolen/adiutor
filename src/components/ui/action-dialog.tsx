@@ -106,7 +106,7 @@ interface ActionDialogProps {
   /**
    * Opens the dialog once when the page arrives, as if its button had been
    * pressed, e.g. for a link from an email that asks for a rating
-   * (decision 0078). Focus goes to the button first, so closing the dialog
+   * (decision 0079). Focus goes to the button first, so closing the dialog
    * returns it there. A page kept alive and shown again doesn't open it a
    * second time, nor does a disabled button.
    */

@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
+description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
 sidebar:
   order: 4
 ---
@@ -20,7 +20,7 @@ import businessHoursLight from '../../../assets/screens/settings/business-hours-
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the fields asked and kept on every request, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
@@ -118,6 +118,41 @@ Press **Edit** in the tag's row, change the **Name** or the **Colour**, and pres
 Press **Archive** in a tag's row, then **Archive tag** to confirm. "It can no longer be put on requests. The requests that have it keep it, and you can restore it later." You see "Billing archived." An archived tag shows an **Archived** badge and a **Restore** button, which offers it again at once: "Billing restored." Tags are never deleted.
 
 How the staff put tags on requests is in [Handling a request](/staff/handling-a-request/#tags), and how they find requests by tag in [Lists and the board](/staff/lists-and-board/#search-and-filters).
+
+## Fields
+
+The **Fields** card holds the facts the staff ask for and keep on every request: "Facts the staff ask for and keep on every request, such as an order number or a version, in this order. Companies fill in their fields when they raise a request; the staff’s own fields are never shown to companies. An archived field hides from requests, which keep their values." Each row shows the field's name and kind, with a **Required** or **Staff only** badge where it applies, and **Up**, **Down**, **Edit** and **Archive**. A new install has none: "No fields yet".
+
+### Adding a field
+
+<Steps>
+
+1. Press **Add field**. The **Add a field** dialog says "It’s used right away, at the end of the list."
+2. Fill in **Name** (at most 40 characters) and, if you like, a **Hint**: "Shown with the field where it’s filled in. Optional."
+3. Choose its **Kind**: **Short text**, **Long text**, **Number**, **Date**, **Choice** or **Yes or no**.
+4. Under **Filled in by**, choose **The company** ("Asked when a request is raised. The company’s Admins and Clients can change it while the request is open.") or **The staff only** ("Only the staff see it and fill it in.").
+5. For a company field, tick **Required when raising** if a request can only be raised with it filled in.
+6. For a choice, tick **Several choices** if more than one option can be chosen, and fill in the **Options**: **Add option** adds one, **Up** and **Down** change their order, and **Remove** takes a new one away again.
+7. Under **Where it shows**, choose **In Details**, a row of the request's Details card for short values, or **In the Fields card**, a card of its own below Details for longer values.
+8. Press **Add field**. You see "Field added."
+
+</Steps>
+
+"The kind, who fills it in and whether it takes several choices can’t be changed once the field is added." Each name can be used once, whatever its capitals: "Another field already has that name. Choose another one." At most 50 fields are in use at a time, each with at most 50 options.
+
+### Editing a field
+
+Press **Edit** in the field's row, change what you need, and press **Save field**. You see "Field saved." or "Nothing changed." "The requests that have a value for it keep it, under its new name." An option you no longer want is archived with its **Archive** button, not removed: "Archived: it can’t be chosen any more." The requests that have it keep it, and **Restore** offers it again.
+
+### Changing the order
+
+**Up** and **Down** move a field one place; you see "Order saved." The raise form, a request's Details and the Fields card show the fields in this order.
+
+### Archiving and restoring
+
+Press **Archive** in a field's row, then **Archive field** to confirm. "It’s no longer asked and hides from requests. Their values are kept, and show again when you restore it." You see "Order number archived." An archived field shows an **Archived** badge and a **Restore** button: "Order number restored." Fields are never deleted.
+
+How the staff fill fields in is in [Handling a request](/staff/handling-a-request/#fields), and how companies fill theirs in when they raise a request in [Raising a request](/using/raising-a-request/).
 
 ## Shared replies
 
@@ -246,6 +281,8 @@ Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems 
 
 Then Alex adds three tags for the staff: "Billing" in Blue, "Onboarding" in Green and "Urgent fix" in Red. Sam Support can put them on requests straight away.
 
+Alex also wants the order number on every request about an order. In the **Fields** card, Alex presses **Add field**, names it "Order number", leaves **Kind** at **Short text** and **Filled in by** at **The company**, and ticks **Required when raising**. Then Alex adds "Environment", a **Choice** with the options Production and Staging, and "Root cause", a **Long text** filled in by **The staff only**, shown **In the Fields card**. From then on, Avery Alpha is asked the order number and the environment when raising a request, and only the staff see the root cause.
+
 Next, Alex writes down a promise for urgent fixes that covers the weekend. In the **SLAs** card, Alex presses **Add SLA** and types the name "Weekend cover". For **Hotfix**, Alex leaves **Counted on** at **All days**, so Saturdays and Sundays count, and fills in 1 in the **Hours** of the **Response time** and 8 in the **Hours** of the **Resolution time**. The other types stay empty, so they have no deadline in this SLA. Alex presses **Add SLA**, and the card lists Weekend cover with "Times for 1 request type".
 
 Last, Alex adds Easter Monday, which nobody works. In the **Closed days** card, Alex presses **Add closed day**, fills in the **Date** (March 29, 2027) and the **Name** "Easter Monday", and presses **Add day**. From then on, SLA times counted on working days or in business hours leave that day out. Weekend cover's Hotfix times are counted on all days, so they count it.
@@ -257,7 +294,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 ## Good to know
 
 - Nothing here asks you to confirm it's you, and saving sends no email.
-- Adding, editing, archiving and restoring a type or a tag are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
+- Adding, editing, archiving and restoring a type, a tag or a field are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
 - Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours and to ratings.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.

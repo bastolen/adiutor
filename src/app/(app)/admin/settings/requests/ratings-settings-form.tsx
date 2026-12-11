@@ -1,5 +1,5 @@
 /**
- * @file Form for whether companies rate done requests (decision 0078), on
+ * @file Form for whether companies rate done requests (decision 0079), on
  * the Requests tab of Settings. Its text comes from
  * `admin.settings.requests.ratings`, which the page passes through
  * `ClientMessages`.

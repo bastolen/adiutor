@@ -1,5 +1,5 @@
 /**
- * @file Whether companies rate done requests (decision 0078): the
+ * @file Whether companies rate done requests (decision 0079): the
  * `ratings.enabled` setting, off until a staff Admin turns it on in the
  * Requests tab of Settings. Off, no rating shows or can be given, and what's
  * stored stays. Turning it on or off is in the audit log.

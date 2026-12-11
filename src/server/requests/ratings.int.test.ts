@@ -1,5 +1,5 @@
 /**
- * @file Integration tests for rating a request (decision 0078): an Admin or
+ * @file Integration tests for rating a request (decision 0079): an Admin or
  * a Client rates a done request and may change the rating, each real change
  * leaving a `rating` entry that every reader sees; the same rating again
  * changes nothing; the staff on the request are told and nobody at the

@@ -1,6 +1,6 @@
 /**
  * @file Tests for the "Rate this request" dialog on a request's page
- * (decision 0078): the stars as radio buttons, the comment, what it sends,
+ * (decision 0079): the stars as radio buttons, the comment, what it sends,
  * the rating it already has, and a refusal shown inside the dialog.
  */
 import { render, screen } from '@testing-library/react';

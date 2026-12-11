@@ -6,7 +6,9 @@
  * are in the files next to it: who reads the page (`detail-reader.ts`), its
  * texts (`detail-texts.ts`), its files (`detail-files.ts`), its
  * conversation (`detail-thread.ts`) and the time logged on it
- * (`detail-time.ts`). Its tags are only for the staff (decision 0073).
+ * (`detail-time.ts`). Its tags are only for the staff (decision 0073); its
+ * custom fields (decision 0078) come from `request-fields.ts`, a field the
+ * staff fill in only for the staff.
  */
 import { and, eq, min } from 'drizzle-orm';
 
@@ -61,10 +63,11 @@ import {
 import { type LinkedRequestView, linkedRequests, mergedInto, type MergedIntoView } from './links';
 import { ASSIGNED, loadSubscribers } from './participants';
 import { readRatingsEnabled } from './ratings-setting';
+import { requestFieldValues, type RequestFieldValueView } from './request-fields';
 import { type TagView, tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
-/** A request's rating, as its page shows it (decision 0078). */
+/** A request's rating, as its page shows it (decision 0079). */
 export interface RatingView {
   /** The stars, from one to five. */
   stars: RatingStars;
@@ -111,6 +114,11 @@ export interface RequestDetail {
    */
   tags: TagView[] | null;
   /**
+   * Its custom fields that are in use, in order, with its values (decision 0078): every one for
+   * readers with `requests:view-internal`, the ones the company fills in for everyone else.
+   */
+  fields: RequestFieldValueView[];
+  /**
    * The requests linked to it as related (decision 0077), lowest number first, or `null` for
    * readers without `requests:view-internal`: only the staff see links.
    */
@@ -120,10 +128,10 @@ export interface RequestDetail {
    * otherwise. Every reader sees it: the two belong to the same company.
    */
   mergedInto: MergedIntoView | null;
-  /** Whether companies rate done requests (`ratings.enabled`, decision 0078). */
+  /** Whether companies rate done requests (`ratings.enabled`, decision 0079). */
   ratingsOn: boolean;
   /**
-   * Its rating, for every reader (decision 0078); `null` when it has none or while ratings are
+   * Its rating, for every reader (decision 0079); `null` when it has none or while ratings are
    * off.
    */
   rating: RatingView | null;
@@ -364,6 +372,7 @@ export async function getRequest(
     balance,
     companyTimeRows,
     tags,
+    fields,
     links,
     original,
     ratingsOn,
@@ -381,6 +390,12 @@ export async function getRequest(
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
     showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
     reader.internal ? tagsOnRequest(ctx.db, found.id) : null,
+    requestFieldValues(
+      ctx.db,
+      found.id,
+      { ...reader, readOnly: company?.deactivatedAt != null },
+      found.status,
+    ),
     reader.internal ? linkedRequests(ctx.db, found.id) : null,
     mergedInto(ctx.db, found.mergedIntoId),
     readRatingsEnabled(ctx.db),
@@ -471,6 +486,7 @@ export async function getRequest(
     reopenedAt: found.reopenedAt,
     priority: reader.internal ? found.priority : null,
     tags,
+    fields,
     links,
     mergedInto: original,
     ratingsOn,

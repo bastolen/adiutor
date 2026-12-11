@@ -98,6 +98,39 @@
       "webAddress": "Remove web addresses from the tag’s name."
     },
     "tagTone": "Choose a colour for the tag.",
+    "field": "Choose a field.",
+    "fieldName": {
+      "empty": "Enter a name for the field.",
+      "tooLong": "Use at most {maximum, number} characters for the field’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the field’s name.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the field’s name.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the field’s name.",
+      "webAddress": "Remove web addresses from the field’s name."
+    },
+    "fieldDescription": {
+      "tooLong": "Use at most {maximum, number} characters for the field’s hint.",
+      "controlCharacters": "Remove line breaks and control characters from the field’s hint.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the field’s hint."
+    },
+    "fieldOptionName": {
+      "empty": "Enter a name for each option.",
+      "tooLong": "Use at most {maximum, number} characters for an option’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the options’ names.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the options’ names.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in each option’s name.",
+      "webAddress": "Remove web addresses from the options’ names."
+    },
+    "fieldKind": "Choose what kind of field it is.",
+    "fieldFiller": "Choose who fills in the field.",
+    "fieldPlacement": "Choose where the field shows.",
+    "fieldText": {
+      "tooLong": "Use at most {maximum, number} characters.",
+      "controlCharacters": "Remove line breaks and control characters from the text.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the text."
+    },
+    "fieldNumber": "Enter a number with at most 15 digits before the point and 4 after it.",
+    "fieldDay": "Enter a date between 1900 and 2100 that exists.",
+    "fieldYesNo": "Choose yes or no.",
     "requestReference": "Enter the number of a request.",
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",

@@ -60,6 +60,10 @@ solution the company approves. Your staff see every company's requests; each com
 - **Tags.** Your staff label requests with tags of their own, in a few colours, and find the
   requests that have every tag they pick, on the list and the board. Companies never see them. See
   [Tags](docs/requests.md#tags).
+- **Custom fields.** Your staff ask for the facts their work needs on every request, such as an
+  order number, a version or the environment: companies fill in theirs when they raise a request,
+  and the staff keep fields of their own that companies never see. See
+  [Custom fields](docs/requests.md#custom-fields).
 - **Related and merged requests.** Your staff link requests that belong together, across
   companies and to internal requests, and see them side by side on each request; companies never
   see the links. A duplicate is merged into the request it repeats: it's cancelled with a pointer

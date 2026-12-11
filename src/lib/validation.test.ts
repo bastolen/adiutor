@@ -6,6 +6,7 @@ import type { z } from 'zod';
 
 import cpuTimeOf from '../../tests/cpu-time';
 import {
+  FIELD_NAME_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
@@ -28,6 +29,14 @@ import {
   CHOOSE_COMPANY_ROLE_MESSAGE,
   CHOOSE_STAFF_ROLE_MESSAGE,
   companyNameSchema,
+  fieldDescriptionSchema,
+  fieldFillerSchema,
+  fieldKindSchema,
+  fieldNameSchema,
+  fieldOptionNameSchema,
+  fieldPlacementSchema,
+  fieldValueSchema,
+  fieldSchema,
   companyRoleSchema,
   containsWebAddress,
   EMAIL_MAX_LENGTH,
@@ -345,6 +354,9 @@ describe('a name far too long', () => {
     ['companyNameSchema', companyNameSchema, 'validation.companyName.tooLong'],
     ['staffNameSchema', staffNameSchema, 'validation.staffName.tooLong'],
     ['requestTypeNameSchema', requestTypeNameSchema, 'validation.requestTypeName.tooLong'],
+    ['fieldNameSchema', fieldNameSchema, 'validation.fieldName.tooLong'],
+    ['fieldDescriptionSchema', fieldDescriptionSchema, 'validation.fieldDescription.tooLong'],
+    ['fieldOptionNameSchema', fieldOptionNameSchema, 'validation.fieldOptionName.tooLong'],
     ['webhookNameSchema', webhookNameSchema, 'validation.webhookName.tooLong'],
     ['slaNameSchema', slaNameSchema, 'validation.slaName.tooLong'],
     ['slaClosedDayNameSchema', slaClosedDayNameSchema, 'validation.slaClosedDayName.tooLong'],
@@ -657,6 +669,33 @@ describe('messages', () => {
     expect(issueFor(requestTypeDescriptionSchema, 'Two\nlines')?.message).toBe(
       'validation.requestTypeDescription.controlCharacters',
     );
+    expect(issueFor(fieldSchema, 'Order number')?.message).toBe('validation.field');
+    expect(issueFor(fieldNameSchema, ' ')?.message).toBe('validation.fieldName.empty');
+    expect(issueFor(fieldNameSchema, 'a'.repeat(FIELD_NAME_MAX_LENGTH + 1))).toMatchObject({
+      message: 'validation.fieldName.tooLong',
+      maximum: FIELD_NAME_MAX_LENGTH,
+    });
+    expect(fieldDescriptionSchema.parse(' ')).toBe('');
+    expect(issueFor(fieldDescriptionSchema, 'Two\nlines')?.message).toBe(
+      'validation.fieldDescription.controlCharacters',
+    );
+    expect(issueFor(fieldOptionNameSchema, '')?.message).toBe('validation.fieldOptionName.empty');
+    expect(issueFor(fieldKindSchema, 'colour')?.message).toBe('validation.fieldKind');
+    expect(issueFor(fieldFillerSchema, 'everyone')?.message).toBe('validation.fieldFiller');
+    expect(issueFor(fieldPlacementSchema, 'sidebar')?.message).toBe('validation.fieldPlacement');
+    expect(issueFor(fieldValueSchema('short_text'), 'a'.repeat(201))?.message).toBe(
+      'validation.fieldText.tooLong',
+    );
+    expect(issueFor(fieldValueSchema('short_text'), 'Two\nlines')?.message).toBe(
+      'validation.fieldText.controlCharacters',
+    );
+    expect(issueFor(fieldValueSchema('long_text'), 'a'.repeat(2001))?.message).toBe(
+      'validation.fieldText.tooLong',
+    );
+    expect(issueFor(fieldValueSchema('number'), '1,5')?.message).toBe('validation.fieldNumber');
+    expect(issueFor(fieldValueSchema('date'), '2026-02-30')?.message).toBe('validation.fieldDay');
+    expect(issueFor(fieldValueSchema('date'), '1899-12-31')?.message).toBe('validation.fieldDay');
+    expect(issueFor(fieldValueSchema('yes_no'), 'maybe')?.message).toBe('validation.fieldYesNo');
     expect(issueFor(requestPrioritySchema, 'urgent')?.message).toBe('validation.requestPriority');
     expect(issueFor(requestStatusSchema, 'closed')?.message).toBe('validation.requestStatus');
     expect(issueFor(requestPrefixSchema, 'a-d')?.message).toBe('validation.requestPrefix');
@@ -890,6 +929,7 @@ describe('the webhook schemas', () => {
     expect(webhookEventsSchema.parse(['reply', 'raised', 'reply'])).toEqual(['raised', 'reply']);
     expect(webhookEventsSchema.parse(['time', 'deadline'])).toEqual(['deadline', 'time']);
     expect(webhookEventsSchema.parse(['tags', 'time'])).toEqual(['time', 'tags']);
+    expect(webhookEventsSchema.parse(['fields', 'tags'])).toEqual(['tags', 'fields']);
     expect(messagesFor(webhookEventsSchema, [])).toEqual(['validation.webhookEvents.empty']);
     expect(messagesFor(webhookEventsSchema, ['everything'])).toEqual([
       'validation.webhookEvents.unknown',
@@ -1098,5 +1138,28 @@ describe('the business hours', () => {
     expect(
       businessHoursSchema.safeParse({ opensAt: 540, closesAt: 1020, workingDays: [0] }).success,
     ).toBe(false);
+  });
+});
+
+describe('fieldValueSchema', () => {
+  it('gives each kind’s value in its written form, and empty to clear the field', () => {
+    expect(fieldValueSchema('short_text').parse('  PO-1001 ')).toBe('PO-1001');
+    expect(fieldValueSchema('long_text').parse('One\r\nTwo')).toBe('One\nTwo');
+    expect(fieldValueSchema('number').parse(' 007.50 ')).toBe('7.5');
+    expect(fieldValueSchema('number').parse('')).toBe('');
+    expect(fieldValueSchema('date').parse('2026-12-24')).toBe('2026-12-24');
+    expect(fieldValueSchema('yes_no').parse('false')).toBe('false');
+    expect(fieldValueSchema('yes_no').parse('')).toBe('');
+  });
+
+  it('refuses a long text more than twice the limit before cleaning it', () => {
+    // Invisible characters are dropped by the cleaning, so this one would fit once cleaned.
+    const padded = `${'\u200b'.repeat(2001)}${'a'.repeat(2000)}`;
+    const issue = fieldValueSchema('long_text').safeParse(padded).error?.issues[0];
+    expect(issue?.message).toBe('validation.fieldText.tooLong');
+    expect(issue?.code === 'custom' && issue.params).toEqual({ maximum: 2000 });
+    expect(fieldValueSchema('long_text').parse(`${'\u200b'.repeat(2000)}${'a'.repeat(2000)}`)).toBe(
+      'a'.repeat(2000),
+    );
   });
 });

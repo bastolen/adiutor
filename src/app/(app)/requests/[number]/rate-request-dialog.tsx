@@ -1,6 +1,6 @@
 /**
  * @file The company's "Rate this request" dialog on a done request's page
- * (decision 0078): one to five stars and a comment if they like. Its text
+ * (decision 0079): one to five stars and a comment if they like. Its text
  * comes from the `requests` namespace, which the page passes through
  * `ClientMessages`. Opened from the email that asks for a rating, it opens
  * by itself with the stars clicked chosen (`?rate=`), once.

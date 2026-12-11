@@ -232,7 +232,7 @@ interface RequestLinkContext extends SessionCookieContext {
  * @param link.entry - The entry the link points at, passed on wherever it goes (`?entry=`), so
  *   the request's page shows it whatever the reader's activity filter; anything that isn't an
  *   entry's ID is left out.
- * @param link.rate - The stars a rating link stands for (decision 0078), passed on the same way
+ * @param link.rate - The stars a rating link stands for (decision 0079), passed on the same way
  *   (`?rate=`), so the request's page opens its rating dialog with them chosen; anything but 1
  *   to 5 is left out.
  * @returns Where to go, and whom to sign in first.

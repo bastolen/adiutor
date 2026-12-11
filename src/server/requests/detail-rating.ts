@@ -1,5 +1,5 @@
 /**
- * @file A request's rating as its page shows it (decision 0078): the stars,
+ * @file A request's rating as its page shows it (decision 0079): the stars,
  * the comment and who rated, for every reader of the request, while ratings
  * are on.
  */

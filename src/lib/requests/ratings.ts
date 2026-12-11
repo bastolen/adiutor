@@ -1,5 +1,5 @@
 /**
- * @file Ratings (decision 0078): someone at the company rates a request
+ * @file Ratings (decision 0079): someone at the company rates a request
  * that's done from one to five stars, with a comment if they like. A
  * request has one rating, which they may change while it's done. Free of
  * zod and server code, so the schema, the services and client components

@@ -384,7 +384,7 @@ export async function readRequestUpdate(
     loadNewsAttachments(db, about.requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
-    // Only the staff hear of a rating (decision 0078).
+    // Only the staff hear of a rating (decision 0079).
     told.readsNotes && news.some(({ event }) => event === 'rated')
       ? loadNewsRating(db, about.requestId)
       : null,
@@ -414,7 +414,7 @@ export async function readRequestUpdate(
     ({ event, entryId }) => event === 'status' && entryId !== null && entryId === proposalEntryId,
   );
   // The email that says a request is done asks someone who may rate it for a rating, while it's
-  // still done and ratings are on (decision 0078).
+  // still done and ratings are on (decision 0079).
   const rateable =
     found.companyId !== null &&
     mayRate(told.permissions, found.status, 'company') &&

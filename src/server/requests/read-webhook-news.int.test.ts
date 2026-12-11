@@ -6,14 +6,16 @@
  * The request's priority only for a webhook that chose changes of it.
  * Logged time as each change left it, and nothing of it while logging time
  * is off. Tags by their names as they are now, and the request's tags only
- * for a webhook that chose them. Links by the other request's number and
- * title as they are now. Never an email address, a user ID or who did something while
+ * for a webhook that chose them. Custom fields' changes with typed values,
+ * the staff's own fields too, options by their names as they are now, and
+ * the request's fields only for a webhook that chose them. Links by the
+ * other request's number and title as they are now. Never an email address, a user ID or who did something while
  * signed in as someone else.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { requestMention, tag, user } from '@/db/schema';
+import { requestFieldOption, requestMention, tag, user } from '@/db/schema';
 import { storedMentionMarker } from '@/lib/requests';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 
@@ -24,6 +26,7 @@ import {
   memberActor,
   saveSettings,
   staffActor,
+  storeField,
   storeTag,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
@@ -31,6 +34,7 @@ import { linkRequests, unlinkRequests } from './links';
 import mergeRequest from './merge';
 import rateRequest from './ratings';
 import { readWebhookNews } from './read-webhook-news';
+import changeRequestFields from './request-fields';
 import changeRequestTags from './request-tags';
 import {
   ctx,
@@ -106,6 +110,7 @@ describe('readWebhookNews', () => {
         type: { key: 'bug', name: 'Bug' },
         priority: 'high',
         tags: [],
+        fields: {},
         company: { id: company.id, name: 'Adiutor Tests Client' },
         path: `/requests/${raised.number}`,
         raisedAt: raised.createdAt,
@@ -558,6 +563,156 @@ describe('readWebhookNews', () => {
     expect(withoutTags?.request).not.toHaveProperty('tags');
     expect(JSON.stringify(withoutTags)).not.toContain('billing');
     expect(withTags?.request.tags).toEqual([{ key: 'billing', name: 'Billing' }]);
+  });
+
+  it('tells of every field changed with typed values, the staff’s own too (decision 0078)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    const client = await memberActor(db, company.id, 'client');
+    await db.update(user).set({ name: 'Cleo Client' }).where(eq(user.id, client.id));
+    await storeField(db);
+    await storeField(db, { key: 'estimate', name: 'Estimate', kind: 'number', filledBy: 'staff' });
+    await storeField(db, { key: 'go_live', name: 'Go-live', kind: 'date' });
+    await storeField(db, { key: 'urgent', name: 'Urgent', kind: 'yes_no' });
+    await storeField(db, { key: 'apps', name: 'Apps', kind: 'choice', multiple: true }, [
+      'Web',
+      'Mobile',
+    ]);
+    const { id } = await storeRequest(company.id, { createdBy: pat });
+    await changeRequestFields(ctx, client, {
+      request: id,
+      values: { order_number: { was: null, to: 'PO-1001' }, apps: { was: null, to: ['web'] } },
+    });
+    await changeRequestFields(ctx, ann, {
+      request: id,
+      values: {
+        order_number: { was: 'PO-1001', to: '' },
+        estimate: { was: null, to: '123456789012345.1234' },
+        go_live: { was: null, to: '2026-12-24' },
+        urgent: { was: null, to: 'false' },
+        apps: { was: 'web', to: ['mobile', 'web'] },
+      },
+    });
+    // Options are named as they are now.
+    await db
+      .update(requestFieldOption)
+      .set({ name: 'Browser' })
+      .where(eq(requestFieldOption.key, 'web'));
+    const queued = (await entriesOf(id)).flatMap(({ id: entryId, kind }) =>
+      kind === 'field' || kind === 'staff_field' ? [{ event: 'fields' as const, entryId }] : [],
+    );
+
+    const news = await readWebhookNews(db, id, queued, ['fields']);
+
+    const cleo = { name: 'Cleo Client', side: 'company' };
+    const by = { name: 'Ann Support', side: 'staff' };
+    /**
+     * A field as the news names it.
+     *
+     * @param key - Its key.
+     * @param name - Its name.
+     * @param kind - Its kind.
+     * @param staffOnly - Whether only the staff fill it in.
+     * @returns The field.
+     */
+    const field = (key: string, name: string, kind: string, staffOnly = false) => ({
+      key,
+      name,
+      kind,
+      staffOnly,
+    });
+    const web = { key: 'web', name: 'Browser' };
+    const mobile = { key: 'mobile', name: 'Mobile' };
+    expect(news?.events).toEqual([
+      expect.objectContaining({
+        type: 'fields',
+        by: cleo,
+        field: field('order_number', 'Order number', 'short_text'),
+        from: null,
+        to: 'PO-1001',
+      }),
+      expect.objectContaining({
+        type: 'fields',
+        by: cleo,
+        field: field('apps', 'Apps', 'choice'),
+        from: null,
+        to: [web],
+      }),
+      expect.objectContaining({
+        type: 'fields',
+        by,
+        field: field('order_number', 'Order number', 'short_text'),
+        from: 'PO-1001',
+        to: null,
+      }),
+      expect.objectContaining({
+        type: 'fields',
+        by,
+        field: field('estimate', 'Estimate', 'number', true),
+        from: null,
+        to: '123456789012345.1234',
+      }),
+      expect.objectContaining({
+        type: 'fields',
+        by,
+        field: field('go_live', 'Go-live', 'date'),
+        from: null,
+        to: '2026-12-24',
+      }),
+      expect.objectContaining({
+        type: 'fields',
+        by,
+        field: field('urgent', 'Urgent', 'yes_no'),
+        from: null,
+        to: false,
+      }),
+      expect.objectContaining({
+        type: 'fields',
+        by,
+        field: field('apps', 'Apps', 'choice'),
+        from: [web],
+        to: [web, mobile],
+      }),
+    ]);
+    // The request's fields as they are now, by key, the staff's own too.
+    expect(news?.request.fields).toEqual({
+      order_number: { kind: 'short_text', value: null },
+      estimate: { kind: 'number', value: '123456789012345.1234' },
+      go_live: { kind: 'date', value: '2026-12-24' },
+      urgent: { kind: 'yes_no', value: false },
+      apps: { kind: 'choice', value: [web, mobile] },
+    });
+    expect(JSON.stringify(news)).not.toContain('@adiutor.test');
+    expect(JSON.stringify(news)).not.toContain(client.id);
+  });
+
+  it('tells the request’s fields only to a webhook that chose fields (decision 0078)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    await storeField(db, {
+      key: 'root_cause',
+      name: 'Root cause',
+      kind: 'long_text',
+      filledBy: 'staff',
+    });
+    const archived = await storeField(db, { key: 'old', name: 'Old', archivedAt: new Date() });
+    const { id } = await storeRequest(company.id, { createdBy: pat });
+    await changeRequestFields(ctx, ann, {
+      request: id,
+      values: { root_cause: { was: null, to: 'The certificate ran out.' } },
+    });
+    const raised = [{ event: 'raised' as const, entryId: null }];
+
+    const withoutFields = await readWebhookNews(db, id, raised, ['raised', 'details', 'tags']);
+    const withFields = await readWebhookNews(db, id, raised, ['raised', 'fields']);
+
+    // The staff's own fields are only for the staff: a webhook that didn't choose them may send
+    // to a company.
+    expect(withoutFields?.request).not.toHaveProperty('fields');
+    expect(JSON.stringify(withoutFields)).not.toContain('certificate');
+    // Active fields only.
+    expect(withFields?.request.fields).toEqual({
+      root_cause: { kind: 'long_text', value: 'The certificate ran out.' },
+    });
+    expect(withFields?.request.fields).not.toHaveProperty(archived.key);
   });
 
   it('tells of links made and removed by the other request’s number and title (decision 0077)', async () => {

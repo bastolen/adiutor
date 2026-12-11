@@ -42,12 +42,14 @@ describe('AddWebhookDialog', () => {
     // Internal requests go to every webhook (decision 0048), so the warning names them too.
     expect(dialog).toHaveTextContent('Every webhook gets the internal requests');
     expect(dialog).toHaveTextContent('send them only to a place that the staff alone read');
-    // Logged time and tags are staff-only data too, chosen like the rest and never ticked to begin with.
+    // Logged time, tags, related requests and the staff's own fields are staff-only data too,
+    // chosen like the rest and never ticked to begin with.
     expect(dialog).toHaveTextContent(
-      'get internal notes, priorities, logged time, tags and related requests',
+      'get internal notes, priorities, logged time, tags, related requests and the fields only the staff fill in',
     );
     expect(screen.getByRole('checkbox', { name: 'Logged time' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Tags' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Fields' })).not.toBeChecked();
 
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Procurement');
     await user.type(
@@ -62,6 +64,7 @@ describe('AddWebhookDialog', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Internal notes' }));
     await user.click(screen.getByRole('checkbox', { name: 'Logged time' }));
     await user.click(screen.getByRole('checkbox', { name: 'Tags' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Fields' }));
     await user.click(screen.getByRole('button', { name: 'Add webhook', hidden: false }));
 
     await waitFor(() => expect(addWebhookAction).toHaveBeenCalledTimes(1));
@@ -78,6 +81,7 @@ describe('AddWebhookDialog', () => {
       'status',
       'time',
       'tags',
+      'fields',
     ]);
     // A refusal stays in the dialog.
     expect(await screen.findByText('Not now.')).toBeInTheDocument();
@@ -98,7 +102,7 @@ describe('AddWebhookDialog', () => {
     expect(screen.getByRole('checkbox', { name: 'Missed deadlines' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Logged time' })).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent(
-      'get internal notes, priorities, tags and related requests. All five',
+      'get internal notes, priorities, tags, related requests and the fields only the staff fill in. All six',
     );
     expect(dialog).not.toHaveTextContent('logged time');
   });

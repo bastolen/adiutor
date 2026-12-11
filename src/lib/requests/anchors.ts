@@ -16,7 +16,7 @@ import { parseRatingStars } from './ratings';
 /** The anchor of a request's description, the card at the top of its page. */
 export const DESCRIPTION_ANCHOR = 'request-description';
 
-/** The anchor of a request's rating in its Details (decision 0078), where an email asks for one. */
+/** The anchor of a request's rating in its Details (decision 0079), where an email asks for one. */
 export const RATING_ANCHOR = 'request-rating';
 
 /** The query parameter that names the entry an address points at: `?entry=<entry ID>`. */
@@ -24,7 +24,7 @@ export const ENTRY_PARAM = 'entry';
 
 /**
  * The query parameter that names the stars clicked in the email that asks
- * for a rating (decision 0078): `?rate=<1 to 5>`. The page opens its rating
+ * for a rating (decision 0079): `?rate=<1 to 5>`. The page opens its rating
  * dialog with them chosen; nothing is saved until the reader sends it.
  */
 export const RATE_PARAM = 'rate';

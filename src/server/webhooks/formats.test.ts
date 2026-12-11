@@ -2,7 +2,8 @@
  * @file Tests for the formats a webhook is sent in: the JSON body and the
  * chat message, with what someone wrote kept from forming a chat app's
  * markup, pinging anyone or loading an image, texts shortened to plain
- * text, and logged time and tags told as the history tells them.
+ * text, and logged time, tags and custom fields told as the history tells
+ * them, a field's number in JSON with every digit.
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
@@ -72,6 +73,32 @@ function timeEvent(
       description: 'Replaced the toner',
       ...time,
     },
+  };
+}
+
+/**
+ * A change of a custom field by Ann Admin.
+ *
+ * @param field - The field's name and kind.
+ * @param field.name - Its name.
+ * @param field.kind - Its kind.
+ * @param from - What it was.
+ * @param to - What it became.
+ * @returns The event.
+ */
+function fieldEvent(
+  field: { name: string; kind: Extract<WebhookNewsEvent, { type: 'fields' }>['field']['kind'] },
+  from: Extract<WebhookNewsEvent, { type: 'fields' }>['from'],
+  to: Extract<WebhookNewsEvent, { type: 'fields' }>['to'],
+): WebhookNewsEvent {
+  return {
+    type: 'fields',
+    id: 'e7',
+    at: AT,
+    by: STAFF,
+    field: { key: 'field', staffOnly: false, ...field },
+    from,
+    to,
   };
 }
 
@@ -209,6 +236,72 @@ describe('jsonBody', () => {
         tag: { key: 'billing', name: 'Billing' },
       },
     ]);
+  });
+
+  it('tells of a field’s change and the request’s fields, typed, a number with every digit', () => {
+    const news = newsWith(
+      fieldEvent({ name: 'Estimate', kind: 'number' }, '7.5', '123456789012345.1234'),
+      {
+        type: 'fields',
+        id: 'e8',
+        at: AT,
+        by: STAFF,
+        field: { key: 'environment', name: 'Environment', kind: 'choice', staffOnly: false },
+        from: null,
+        to: [{ key: 'staging', name: 'Staging' }],
+      },
+    );
+    const body = jsonBody(
+      {
+        ...news,
+        request: {
+          ...news.request,
+          fields: {
+            estimate: { kind: 'number', value: '123456789012345.1234' },
+            go_live: { kind: 'date', value: '2026-12-24' },
+            urgent: { kind: 'yes_no', value: false },
+            environment: { kind: 'choice', value: [{ key: 'staging', name: 'Staging' }] },
+            root_cause: { kind: 'long_text', value: null },
+          },
+        },
+      },
+      { baseUrl: 'https://adiutor.dev', now: NOW },
+    );
+
+    // Every digit, which a JavaScript number would round.
+    expect(body).toContain('"from":7.5,"to":123456789012345.1234');
+    expect(body).toContain('"estimate":123456789012345.1234');
+    const parsed = JSON.parse(body) as {
+      data: { request: { fields: unknown }; events: unknown[] };
+    };
+    expect(parsed.data.request.fields).toEqual({
+      // JSON.parse rounds it, as any receiver reading a float would; the body above holds it whole.
+      estimate: Number('123456789012345.1234'),
+      go_live: '2026-12-24',
+      urgent: false,
+      environment: [{ key: 'staging', name: 'Staging' }],
+      root_cause: null,
+    });
+    expect(parsed.data.events[1]).toEqual({
+      type: 'fields',
+      id: 'e8',
+      at: '2026-11-25T10:00:00.000Z',
+      by: { name: 'Ann Admin', side: 'staff' },
+      field: { key: 'environment', name: 'Environment', kind: 'choice', staffOnly: false },
+      from: null,
+      to: [{ key: 'staging', name: 'Staging' }],
+    });
+  });
+
+  it('leaves the request’s fields out when it has none to tell', () => {
+    const body = JSON.parse(
+      jsonBody(newsWith(fieldEvent({ name: 'Version', kind: 'short_text' }, null, '2.1')), {
+        baseUrl: 'https://adiutor.dev',
+        now: NOW,
+      }),
+    ) as { data: { request: object } };
+
+    expect(body.data.request).not.toHaveProperty('fields');
   });
 
   it('makes a test of its own type', () => {
@@ -369,6 +462,39 @@ describe('chatBody', () => {
     );
     expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
       'Ann Admin añadió la etiqueta Billing a esta solicitud.',
+    );
+  });
+
+  it('tells fields as the history does, in each language, a long text without its words', () => {
+    const news = newsWith(
+      fieldEvent({ name: 'Version', kind: 'short_text' }, '2.1', '2.2 @here'),
+      fieldEvent({ name: 'Estimate', kind: 'number' }, null, '1234.5'),
+      fieldEvent({ name: 'Go-live', kind: 'date' }, '2026-12-24', null),
+      fieldEvent({ name: 'Urgent', kind: 'yes_no' }, false, true),
+      fieldEvent({ name: 'Apps', kind: 'choice' }, null, [
+        { key: 'web', name: 'Web' },
+        { key: 'mobile', name: 'Mobile' },
+      ]),
+      fieldEvent({ name: 'Root cause', kind: 'long_text' }, 'Old', 'The certificate ran out.'),
+    );
+
+    expect(
+      textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'en-US' }))
+        .split('\n')
+        .slice(1, -1),
+    ).toEqual([
+      'Ann Admin changed Version from 2.1 to 2.2 @\u2060here.',
+      'Ann Admin filled in Estimate: 1,234.5.',
+      'Ann Admin cleared Go-live.',
+      'Ann Admin changed Urgent from No to Yes.',
+      'Ann Admin filled in Apps: Web and Mobile.',
+      'Ann Admin changed Root cause.',
+    ]);
+    const dutch = textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'nl-NL' }));
+    expect(dutch).toContain('Ann Admin heeft het veld Estimate ingevuld: 1.234,5.');
+    expect(dutch).toContain('Ann Admin heeft het veld Urgent gewijzigd van Nee naar Ja.');
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
+      'Ann Admin rellenó el campo Apps: Web y Mobile.',
     );
   });
 

@@ -1,6 +1,6 @@
 /**
  * @file Tests for the actions that reply, add a note, edit a text, and
- * change a request's details, its assignees, its tags and its subscribers. A reply, a
+ * change a request's details, its custom fields, its assignees, its tags and its subscribers. A reply, a
  * note and an edit send the files uploaded for them by their IDs. The details action passes on what the form
  * started from, and refreshes the page also when a colleague changed the
  * same detail meanwhile, so the dialog starts from the request as it is when
@@ -12,11 +12,13 @@
 import { refresh } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { defined } from '@/lib/defined';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import {
   addNote,
   changeAssignees,
+  changeRequestFields,
   changeRequestStatus,
   changeRequestTags,
   changeSubscribers,
@@ -35,6 +37,7 @@ import {
 import form from '../../../../../tests/ui/form';
 import {
   changeAssigneesAction,
+  changeFieldsAction,
   changeLinkAction,
   changeSubscribersAction,
   changeStatusAction,
@@ -54,6 +57,7 @@ vi.mock('@/server/authz', () => ({ getActor: vi.fn() }));
 vi.mock('@/server/requests', () => ({
   addNote: vi.fn(),
   changeAssignees: vi.fn(),
+  changeRequestFields: vi.fn(),
   changeRequestStatus: vi.fn(),
   changeRequestTags: vi.fn(),
   changeSubscribers: vi.fn(),
@@ -159,6 +163,64 @@ describe('editTextAction', () => {
       { request: '142', text: 'Same.', edits: 0, attachments: [] },
     );
     expect(result).toEqual({ ok: true, message: 'Nothing changed.' });
+  });
+});
+
+describe('changeFieldsAction', () => {
+  beforeEach(() => {
+    vi.mocked(changeRequestFields).mockReset();
+  });
+
+  it('sends each field the dialog showed with the value it started from', async () => {
+    vi.mocked(changeRequestFields).mockResolvedValue({ changed: 2 });
+    const sent = form({
+      request: '142',
+      'was.version': '2.1',
+      'field.version': '2.2',
+      'was.environment': 'production',
+      'field.environment': '-',
+      'was.systems': 'web',
+      'was.regions': '',
+    });
+    sent.append('field.regions', 'eu');
+    sent.append('field.regions', 'us');
+
+    expect(await changeFieldsAction(null, sent)).toEqual({ ok: true, message: 'Fields saved.' });
+
+    expect(changeRequestFields).toHaveBeenCalledExactlyOnceWith({ name: 'app context' }, support, {
+      request: '142',
+      values: {
+        version: { was: '2.1', to: '2.2' },
+        // "Not filled in" goes as it's sent: the service, which knows the field's kind, reads it.
+        // A choice of several with nothing chosen sends nothing, so it's cleared.
+        environment: { was: 'production', to: '-' },
+        systems: { was: 'web', to: null },
+        regions: { was: '', to: ['eu', 'us'] },
+      },
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a key such as __proto__ a key of its own, for the service to refuse', async () => {
+    vi.mocked(changeRequestFields).mockResolvedValue({ changed: 0 });
+
+    await changeFieldsAction(null, form({ request: '142', 'was.__proto__': '' }));
+
+    const { values } = defined(vi.mocked(changeRequestFields).mock.calls.at(-1), 'the call')[2];
+    expect(Object.keys(values)).toEqual(['__proto__']);
+    expect(Object.getPrototypeOf(values)).toBe(Object.prototype);
+  });
+
+  it('refreshes the page when a field changed meanwhile, and says so', async () => {
+    vi.mocked(changeRequestFields).mockRejectedValue(
+      new ServiceError('conflict', 'errors.fields.changed', { field: 'Version' }),
+    );
+
+    expect(await changeFieldsAction(null, form({ request: '142', 'was.version': '2.1' }))).toEqual({
+      ok: false,
+      message: 'Someone changed Version meanwhile. Look at it again, then make your change.',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });
 

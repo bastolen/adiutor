@@ -15,6 +15,7 @@ import {
   mayChangeTime,
   mayContribute,
   mayEditDescription,
+  mayEditField,
   mayEditNote,
   mayEditReply,
   mayLogTime,
@@ -315,6 +316,27 @@ describe('mayEditDescription', () => {
     expect(mayEditDescription(finance, 'open')).toBe(false);
     expect(mayEditDescription(support, 'done')).toBe(false);
     expect(mayEditDescription(client, 'cancelled')).toBe(false);
+  });
+});
+
+describe('mayEditField', () => {
+  it('lets the staff who work on requests change every field, also on a closed request', () => {
+    expect(mayEditField(support, 'open', 'staff')).toBe(true);
+    expect(mayEditField(support, 'done', 'company')).toBe(true);
+    expect(mayEditField(support, 'cancelled', 'staff')).toBe(true);
+  });
+
+  it('lets the company’s people who take part change its own fields while the request is open', () => {
+    expect(mayEditField(client, 'open', 'company')).toBe(true);
+    expect(mayEditField(permissionsOf(null, 'admin'), 'waiting', 'company')).toBe(true);
+    expect(mayEditField(client, 'done', 'company')).toBe(false);
+    expect(mayEditField(client, 'open', 'staff')).toBe(false);
+  });
+
+  it('refuses Watchers and Finance, who only read', () => {
+    expect(mayEditField(watcher, 'open', 'company')).toBe(false);
+    expect(mayEditField(finance, 'open', 'company')).toBe(false);
+    expect(mayEditField(finance, 'open', 'staff')).toBe(false);
   });
 });
 

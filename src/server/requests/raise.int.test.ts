@@ -1,15 +1,25 @@
 /**
- * @file Integration tests for raising a request. Which roles may raise one is
- * in the authorization matrix.
+ * @file Integration tests for raising a request, with the custom fields it
+ * starts with. Which roles may raise one is in the authorization matrix.
  */
 import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
 import type { DatabaseTransaction } from '@/db';
-import { membership, request, requestParticipant, setting, user } from '@/db/schema';
+import {
+  membership,
+  request,
+  requestFieldChoice,
+  requestFieldOption,
+  requestFieldValue,
+  requestParticipant,
+  setting,
+  user,
+} from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { appUrl } from '@/lib/env';
+import { INTERNAL_CHOICE, NOT_FILLED_CHOICE } from '@/lib/requests';
 
 import {
   actorFor,
@@ -20,12 +30,20 @@ import {
   inSequence,
   memberActor,
   staffActor,
+  storeField,
 } from '../../../tests/integration/helpers';
 import { RATE_LIMITS } from '../rate-limit';
 import { incrementSetting } from '../settings';
 import mentionKey from './mention-key';
 import raiseRequest from './raise';
-import { ctx, db, deactivatedMeanwhile, storedRequest, storeRequestType } from './test-helpers';
+import {
+  ctx,
+  db,
+  deactivatedMeanwhile,
+  entriesOf,
+  storedRequest,
+  storeRequestType,
+} from './test-helpers';
 
 /**
  * Reads the request counter's row, the `requests.last_number` setting.
@@ -654,5 +672,254 @@ describe('raiseRequest: for someone at the company', () => {
         raisedFor: mentionKey(company.id, client.id),
       }),
     ).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+});
+
+describe('raiseRequest with custom fields', () => {
+  /**
+   * Stores the fields the tests raise with: an order number the company must fill in, an
+   * environment to choose one of (Production, Staging and an archived Legacy), urgent or not,
+   * and a root cause only the staff fill in.
+   *
+   * @returns The stored fields.
+   */
+  async function storeRaiseFields() {
+    const order = await storeField(db, { required: true });
+    const environment = await storeField(
+      db,
+      { key: 'environment', name: 'Environment', kind: 'choice' },
+      ['Production', 'Staging', 'Legacy'],
+    );
+    await db
+      .update(requestFieldOption)
+      .set({ archivedAt: new Date() })
+      .where(eq(requestFieldOption.key, 'legacy'));
+    const urgent = await storeField(db, { key: 'urgent', name: 'Urgent', kind: 'yes_no' });
+    const cause = await storeField(db, {
+      key: 'root_cause',
+      name: 'Root cause',
+      kind: 'long_text',
+      filledBy: 'staff',
+    });
+    return { order, environment, urgent, cause };
+  }
+
+  /**
+   * What a request holds for its fields, read straight from the tables.
+   *
+   * @param requestId - The request.
+   * @returns Each value as `[field ID, text, boolean]`, and the chosen options' keys.
+   */
+  async function valuesOf(requestId: string) {
+    const values = await db
+      .select({
+        fieldId: requestFieldValue.fieldId,
+        text: requestFieldValue.textValue,
+        boolean: requestFieldValue.booleanValue,
+      })
+      .from(requestFieldValue)
+      .where(eq(requestFieldValue.requestId, requestId));
+    const choices = await db
+      .select({ key: requestFieldOption.key })
+      .from(requestFieldChoice)
+      .innerJoin(requestFieldOption, eq(requestFieldOption.id, requestFieldChoice.optionId))
+      .where(eq(requestFieldChoice.requestId, requestId));
+    return {
+      values: values.map(({ fieldId, text, boolean }) => [fieldId, text, boolean]),
+      choices: choices.map(({ key }) => key),
+    };
+  }
+
+  it('starts the request with the company’s fields filled in, and no line in its history', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const { order, urgent } = await storeRaiseFields();
+
+    const raised = await raiseRequest(ctx, client, {
+      ...INPUT,
+      companyId: company.id,
+      fields: { order_number: ' PO-1001 ', environment: 'production', urgent: 'false' },
+    });
+
+    expect(await valuesOf(raised.id)).toEqual({
+      values: expect.arrayContaining([
+        [order.id, 'PO-1001', null],
+        [urgent.id, null, false],
+      ]),
+      choices: ['production'],
+    });
+    expect((await valuesOf(raised.id)).values).toHaveLength(2);
+    expect(await entriesOf(raised.id)).toEqual([]);
+  });
+
+  it('takes the rate limit before it reads the fields', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+    await fillRateLimitBucket(db, `request:user:${client.id}`, RATE_LIMITS.requestsPerUser.limit);
+
+    await expect(
+      raiseRequest(ctx, client, { ...INPUT, companyId: company.id, fields: {} }),
+    ).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+
+  it('stores a text of a dash as it is, and reads "Not filled in" as no choice', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const { order } = await storeRaiseFields();
+
+    const raised = await raiseRequest(ctx, client, {
+      ...INPUT,
+      companyId: company.id,
+      fields: { order_number: NOT_FILLED_CHOICE, environment: NOT_FILLED_CHOICE },
+    });
+
+    expect(await valuesOf(raised.id)).toEqual({ values: [[order.id, '-', null]], choices: [] });
+  });
+
+  it('refuses a required field left out or empty, and raises nothing', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    const tries: Record<string, string | null>[] = [
+      {},
+      { order_number: '   ' },
+      { order_number: null },
+    ];
+    for (const fields of tries) {
+      // eslint-disable-next-line no-await-in-loop -- one refusal after the other
+      await expect(
+        raiseRequest(ctx, client, { ...INPUT, companyId: company.id, fields }),
+      ).rejects.toMatchObject({
+        code: 'invalid',
+        key: 'errors.fields.required',
+        values: { field: 'Order number' },
+      });
+    }
+    expect(await db.$count(request)).toBe(0);
+    expect(await counterRow()).toEqual([]);
+  });
+
+  it('leaves out a field only the staff fill in, and a key no field has', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const { order } = await storeRaiseFields();
+
+    const raised = await raiseRequest(ctx, support, {
+      ...INPUT,
+      companyId: company.id,
+      fields: { order_number: 'PO-1', root_cause: 'Known already.', no_such_field: 'x' },
+    });
+
+    expect(await valuesOf(raised.id)).toEqual({
+      values: [[order.id, 'PO-1', null]],
+      choices: [],
+    });
+  });
+
+  it('requires nothing on an internal request, which no company fills in', async () => {
+    const support = await staffActor(db, 'support');
+    const { urgent } = await storeRaiseFields();
+
+    const raised = await raiseRequest(ctx, support, {
+      ...INPUT,
+      companyId: INTERNAL_CHOICE,
+      fields: { urgent: 'true' },
+    });
+
+    expect(await valuesOf(raised.id)).toEqual({ values: [[urgent.id, null, true]], choices: [] });
+  });
+
+  it('stores the fields of a request the staff raise for someone at the company', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const client = await memberActor(db, company.id, 'client');
+    const { order } = await storeRaiseFields();
+
+    const raised = await raiseRequest(ctx, support, {
+      ...INPUT,
+      companyId: company.id,
+      raisedFor: mentionKey(company.id, client.id),
+      fields: { order_number: 'PO-7', environment: 'staging' },
+    });
+
+    expect(await valuesOf(raised.id)).toEqual({
+      values: [[order.id, 'PO-7', null]],
+      choices: ['staging'],
+    });
+    expect(await storedRequest(raised.id)).toMatchObject({ createdBy: client.id });
+  });
+
+  it.each([
+    ['an archived option', 'legacy', 'errors.fields.unavailable'],
+    ['two options for a choice of one', ['production', 'staging'], 'errors.fields.oneChoice'],
+    ['an option of no field', 'nowhere', 'errors.fields.unavailable'],
+  ])('refuses %s', async (_case, environment, key) => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    await expect(
+      raiseRequest(ctx, client, {
+        ...INPUT,
+        companyId: company.id,
+        fields: { order_number: 'PO-1', environment },
+      }),
+    ).rejects.toMatchObject({ code: 'invalid', key });
+    expect(await db.$count(request)).toBe(0);
+  });
+
+  it('refuses a value that doesn’t fit its kind', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    await expect(
+      raiseRequest(ctx, client, {
+        ...INPUT,
+        companyId: company.id,
+        fields: { order_number: 'PO-1', urgent: 'maybe' },
+      }),
+    ).rejects.toMatchObject({
+      code: 'invalid',
+      key: 'errors.fields.yesNo',
+      values: { field: 'Urgent' },
+    });
+    expect(await db.$count(request)).toBe(0);
+  });
+
+  it('refuses an option archived while the request was under way, and raises nothing', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    const { second } = await atTheSameMoment(
+      db,
+      (tx) =>
+        tx
+          .select({ id: requestFieldOption.id })
+          .from(requestFieldOption)
+          .where(eq(requestFieldOption.key, 'staging'))
+          .for('update'),
+      () =>
+        raiseRequest(ctx, client, {
+          ...INPUT,
+          companyId: company.id,
+          fields: { order_number: 'PO-1', environment: 'staging' },
+        }),
+      async (tx) => {
+        await tx
+          .update(requestFieldOption)
+          .set({ archivedAt: new Date() })
+          .where(eq(requestFieldOption.key, 'staging'));
+      },
+    );
+
+    expect(second).toMatchObject({
+      status: 'rejected',
+      reason: { code: 'invalid', key: 'errors.fields.unavailable' },
+    });
+    expect(await db.$count(request)).toBe(0);
   });
 });

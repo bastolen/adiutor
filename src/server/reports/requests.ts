@@ -111,7 +111,7 @@ export interface RequestsReport {
   internal: (RequestTotals & RequestTimes) | null;
   /**
    * The ratings companies gave done requests in the report's months
-   * (decision 0078), or `null` while ratings are off.
+   * (decision 0079), or `null` while ratings are off.
    */
   ratings: RequestsRatings | null;
 }

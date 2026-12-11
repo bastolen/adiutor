@@ -56,7 +56,7 @@ export const MAX_TAGS_PER_REQUEST = 10;
 /** The most requests one request is linked to (`linkRequests`, decision 0077). */
 export const MAX_LINKS_PER_REQUEST = 20;
 
-/** The longest comment a rating holds (`rateRequest`, decision 0078, and its field's `maxLength`). */
+/** The longest comment a rating holds (`rateRequest`, decision 0079, and its field's `maxLength`). */
 export const RATING_COMMENT_MAX_LENGTH = 1000;
 
 /**
@@ -68,6 +68,37 @@ export const REQUEST_REFERENCE_MAX_LENGTH = 30;
 
 /** The most tags a list of requests is filtered by at once (`parseTagFilter`, decision 0073). */
 export const MAX_TAG_FILTER = 5;
+
+/** The longest name of a custom field (`fieldNameSchema`, and its field's `maxLength`). */
+export const FIELD_NAME_MAX_LENGTH = 40;
+
+/**
+ * The longest text that says what a custom field is for, shown as its hint
+ * (`fieldDescriptionSchema`, and its field's `maxLength`): one line.
+ */
+export const FIELD_DESCRIPTION_MAX_LENGTH = 200;
+
+/** The longest name of an option of a choice field (`fieldOptionNameSchema`, and its `maxLength`). */
+export const FIELD_OPTION_NAME_MAX_LENGTH = 60;
+
+/** The most custom fields that are active (not archived) at once (decision 0078). */
+export const MAX_ACTIVE_FIELDS = 50;
+
+/** The most active options a choice field has (decision 0078). */
+export const MAX_FIELD_OPTIONS = 50;
+
+/**
+ * The most options a choice field keeps, archived ones too: options are
+ * never deleted, and a save of the field sends them all, so this bounds the
+ * work one save makes.
+ */
+export const MAX_FIELD_OPTIONS_KEPT = 4 * MAX_FIELD_OPTIONS;
+
+/** The longest value of a short text field: one line. */
+export const FIELD_SHORT_TEXT_MAX_LENGTH = 200;
+
+/** The longest value of a long text field: plain text of several lines. */
+export const FIELD_LONG_TEXT_MAX_LENGTH = 2000;
 
 /**
  * The longest text that says what a request type is for

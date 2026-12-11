@@ -1,5 +1,5 @@
 /**
- * @file Tests for the Requests report's Ratings card (decision 0078): the
+ * @file Tests for the Requests report's Ratings card (decision 0079): the
  * average and count per month and per type, the line graph of the average
  * above the table, the latest ratings with their comments and links, and
  * what it says without any rating.

@@ -1,5 +1,5 @@
 /**
- * @file Unit tests for a rating's stars (decision 0078): which values are
+ * @file Unit tests for a rating's stars (decision 0079): which values are
  * stars, and reading them from text.
  */
 import { describe, expect, it } from 'vitest';

@@ -11,7 +11,7 @@
  * once, when it's made. While logging time is turned off, Settings neither
  * offers nor shows logged time as an event, and a webhook keeps the choice
  * it had (decision 0066); the same goes for ratings while they're off
- * (decision 0078).
+ * (decision 0079).
  *
  * The rows are locked `FOR NO KEY UPDATE`: a request change that queues a
  * delivery only takes `FOR KEY SHARE` on the webhook (its foreign key), so
@@ -144,7 +144,7 @@ async function checkedUrl(value: string): Promise<{ url: string; host: string }>
 /**
  * The events Settings offers and shows: every one, but logged time while
  * logging time is turned off (decision 0066) and ratings while they're off
- * (decision 0078), when nothing about them shows.
+ * (decision 0079), when nothing about them shows.
  *
  * @param db - Database client.
  * @returns The events, in the order of `WEBHOOK_EVENTS`.

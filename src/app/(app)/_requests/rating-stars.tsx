@@ -1,5 +1,5 @@
 /**
- * @file A rating's stars as a picture (decision 0078): five stars, as many
+ * @file A rating's stars as a picture (decision 0079): five stars, as many
  * of them filled as the rating gives, named for screen readers by the label
  * it's given ("4 of 5 stars"). It renders anywhere: on a request's page and
  * in Reports.

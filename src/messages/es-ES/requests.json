@@ -171,6 +171,9 @@
       "deadline": "{deadline, select, response {Se incumplió el plazo de respuesta.} other {Se incumplió el plazo de resolución.}}",
       "time": "{change, select, logged {{self, select, yes {Registró {time} trabajados el {day}.} other {{known, select, yes {Registró {time} que {name} trabajó el {day}.} other {Registró {time} que un miembro del personal trabajó el {day}.}}}}} changed {Cambió a {time} el tiempo registrado del {day}.} other {Quitó {time} registrados del {day}.}}",
       "tags": "{change, select, removed {Etiqueta {name} quitada.} other {Etiqueta {name} añadida.}}",
+      "field": "{change, select, filled {Campo {field} rellenado: {value}.} cleared {Campo {field} vaciado.} other {Campo {field} cambiado de {from} a {to}.}}",
+      "fieldText": "{change, select, filled {Campo {field} rellenado.} cleared {Campo {field} vaciado.} other {Campo {field} cambiado.}}",
+      "fieldYesNo": "{value, select, yes {Sí} other {No}}",
       "link": "{change, select, unlinked {Quitó el vínculo con <link>{reference}</link>: {title}.} other {Vinculó esta solicitud con <link>{reference}</link>: {title}.}}",
       "linkGone": "{change, select, unlinked {Quitó el vínculo con una solicitud que ya no existe.} other {Vinculó esta solicitud con una solicitud que ya no existe.}}",
       "merge": "{side, select, from {Fusionó <link>{reference}</link>: {title} con esta solicitud.} other {Fusionó esta solicitud con <link>{reference}</link>: {title}.}}",
@@ -250,6 +253,10 @@
       "priorityLabel": "Prioridad",
       "priorityHint": "Un tipo nuevo fija su propia prioridad hasta que elijas una.",
       "saveDetails": "Guardar datos",
+      "editFields": "Editar campos",
+      "fieldsTitle": "Editar los campos de esta solicitud",
+      "fieldsDescription": "{audience, select, staff {Cada cambio aparece en el historial de la solicitud. La empresa solo ve los campos que rellena ella, nunca los que son solo para el personal.} other {Cada cambio aparece en el historial de la solicitud.}}",
+      "saveFields": "Guardar campos",
       "assignToMe": "Asignármela",
       "changeAssignees": "Cambiar asignación",
       "assigneesTitle": "Cambiar a quién está asignada",
@@ -283,6 +290,7 @@
       "subscription": "{change, select, subscribed {Te has suscrito a esta solicitud.} other {Has cancelado tu suscripción a esta solicitud.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Cambios guardados.} other {No ha cambiado nada.}}} one {Guardado, con # archivo más.} other {Guardado, con # archivos más.}}",
       "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}",
+      "fields": "{changed, plural, =0 {No ha cambiado nada.} other {Campos guardados.}}",
       "link": "{change, select, unlinked {{changed, select, no {Estas solicitudes no estaban vinculadas.} other {Vínculo quitado.}}} other {{changed, select, no {Estas solicitudes ya estaban vinculadas.} other {Solicitud vinculada.}}}}",
       "merged": "Solicitud fusionada.",
       "rating": "{changed, select, no {No ha cambiado nada.} other {Gracias por tu valoración.}}"
@@ -495,6 +503,14 @@
       "removeDescription": "{kind, select, shared {Nadie podrá ponerla ya. Los textos en los que ya se puso se quedan como están.} other {Ya no podrás ponerla. Los textos en los que ya la pusiste se quedan como están.}}",
       "removeConfirm": "Quitar respuesta",
       "removed": "{title} quitada."
+    },
+    "fields": {
+      "card": "Campos",
+      "notFilled": "Sin rellenar",
+      "yes": "Sí",
+      "no": "No",
+      "requiredLabel": "{name} (obligatorio)",
+      "staffOnlyLabel": "{name} (solo el personal)"
     },
     "merge": {
       "open": "Fusionar con otra solicitud…",

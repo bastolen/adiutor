@@ -79,6 +79,7 @@ import {
   staffActor,
   storeQueuedJob,
   storeRequest,
+  storeField,
   storeTag,
   storeWebhook,
   tokenFrom,
@@ -191,12 +192,15 @@ import { findErrorReference, listRecentErrors } from './recorded-errors';
 import { getRequestsReport } from './reports';
 import {
   addNote,
+  addRequestField,
   addRequestType,
   addTag,
   answerSolution,
+  archiveRequestField,
   archiveRequestType,
   archiveTag,
   changeAssignees,
+  changeRequestFields,
   changeRequestTags,
   changeRequestStatus,
   linkRequests,
@@ -215,22 +219,26 @@ import {
   listMentionable,
   listRaisableFor,
   listRequestCompanies,
+  listRequestFields,
   listRequests,
   listRequestTypes,
   listTags,
   changeTime,
   listSubscribable,
   logTime,
+  moveRequestField,
   moveRequestType,
   raiseRequest,
   removeTime,
   replyToRequest,
+  restoreRequestField,
   restoreRequestType,
   restoreTag,
   setActivityView,
   subscribe,
   unsubscribe,
   updateRequestDetails,
+  updateRequestField,
   updateRequestType,
   updateTag,
   loadAttachment,
@@ -366,7 +374,7 @@ interface World {
    * request of its place above (decision 0077).
    */
   duplicates: { own: string; other: string; internal: string };
-  /** Done requests to rate (decision 0078): the own company's, the other's and an internal one. */
+  /** Done requests to rate (decision 0079): the own company's, the other's and an internal one. */
   done: { own: string; other: string; internal: string };
   /**
    * A file attached to each request's description, one to an internal note on the own one, and
@@ -384,6 +392,8 @@ interface World {
   slas: { kept: string; closedDay: string };
   /** The key of a tag to edit, archive and restore (decision 0073). */
   tag: string;
+  /** The key of a custom field to edit, move, archive and restore (decision 0078). */
+  field: string;
   /** A Support staff member nothing else changes, to log time for (decision 0066). */
   timeWorker: string;
   /**
@@ -437,11 +447,15 @@ const NEW_BUNDLE = {
   note: '',
 };
 
-/** A request as its form sends it, without its company. */
+/**
+ * A request as its form sends it, without its company: with the stored
+ * custom field filled in, which `edit request field` may have made required.
+ */
 const NEW_REQUEST = {
   title: 'The printer is broken',
   description: 'It prints blank pages.',
   type: 'bug',
+  fields: { order_number: 'PO-1001' },
 } as const;
 
 /** The password the acting user is given in `deactivate own account`. */
@@ -881,6 +895,39 @@ function listOperations(): Operation[] {
     ['edit tag', (w) => updateTag(ctx, w.actor, { tag: w.tag, name: 'Invoices', tone: 'blue' })],
     ['archive tag', (w) => archiveTag(ctx, w.actor, { tag: w.tag })],
     ['restore tag', (w) => restoreTag(ctx, w.actor, { tag: w.tag })],
+    ['list request fields', (w) => listRequestFields(ctx, w.actor)],
+    [
+      'add request field',
+      (w) =>
+        addRequestField(ctx, w.actor, {
+          name: 'Version',
+          description: '',
+          kind: 'short_text',
+          filledBy: 'company',
+          required: false,
+          multiple: false,
+          placement: 'details',
+          options: [],
+        }),
+    ],
+    [
+      'edit request field',
+      (w) =>
+        updateRequestField(ctx, w.actor, {
+          field: w.field,
+          name: 'Purchase order',
+          description: 'From your system.',
+          required: true,
+          placement: 'card',
+          options: [],
+        }),
+    ],
+    [
+      'move request field',
+      (w) => moveRequestField(ctx, w.actor, { field: w.field, direction: 'down' }),
+    ],
+    ['archive request field', (w) => archiveRequestField(ctx, w.actor, { field: w.field })],
+    ['restore request field', (w) => restoreRequestField(ctx, w.actor, { field: w.field })],
     [
       'list saved replies for a request',
       (w) => listSavedRepliesFor(ctx, w.actor, { request: w.requests.own }),
@@ -1149,6 +1196,14 @@ function listOperations(): Operation[] {
         }),
     ],
     [
+      'change request fields (internal)',
+      (w) =>
+        changeRequestFields(ctx, w.actor, {
+          request: w.requests.internal,
+          values: { [w.field]: { was: null, to: 'PO-1001' } },
+        }),
+    ],
+    [
       'edit request description (internal)',
       (w) =>
         editRequestDescription(ctx, w.actor, {
@@ -1306,6 +1361,23 @@ function listOperations(): Operation[] {
       'change request tags (other)',
       (w) =>
         changeRequestTags(ctx, w.actor, { request: w.requests.other, add: [w.tag], remove: [] }),
+    ],
+    // A company field (decision 0078): the company's people who take part fill it in too.
+    [
+      'change request fields (own)',
+      (w) =>
+        changeRequestFields(ctx, w.actor, {
+          request: w.requests.own,
+          values: { [w.field]: { was: null, to: 'PO-1001' } },
+        }),
+    ],
+    [
+      'change request fields (other)',
+      (w) =>
+        changeRequestFields(ctx, w.actor, {
+          request: w.requests.other,
+          values: { [w.field]: { was: null, to: 'PO-1001' } },
+        }),
     ],
     // Links are the staff's (decision 0077): the staff who work on requests make and remove them.
     [
@@ -1625,6 +1697,7 @@ const READS: ReadonlySet<string> = new Set([
   'view incoming mail settings',
   'list request types',
   'list tags',
+  'list request fields',
   'list users',
   'view user',
   "list a user's companies",
@@ -1702,6 +1775,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'assign request (other)',
   'change request tags (own)',
   'change request tags (other)',
+  'change request fields (own)',
+  'change request fields (other)',
   'link requests (own)',
   'link requests (other)',
   'unlink requests (own)',
@@ -1731,6 +1806,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'edit request details (internal)',
   'assign request (internal)',
   'change request tags (internal)',
+  'change request fields (internal)',
   'link requests (internal)',
   'merge a duplicate (internal)',
   'edit request description (internal)',
@@ -1914,6 +1990,13 @@ const EXPECTED: Record<string, string> = {
   'edit tag': 'FFFFFFA',
   'archive tag': 'FFFFFFA',
   'restore tag': 'FFFFFFA',
+  // Everyone who reads requests lists the fields; a company never gets the staff's (decision 0078).
+  'list request fields': 'AAAAAAA',
+  'add request field': 'FFFFFFA',
+  'edit request field': 'FFFFFFA',
+  'move request field': 'FFFFFFA',
+  'archive request field': 'FFFFFFA',
+  'restore request field': 'FFFFFFA',
   // Saved replies (decision 0074) are for the staff who work on requests, and refused to
   // everyone else before any request is looked up; only staff Admins keep the shared ones.
   'list saved replies for a request': 'FFFAFAA',
@@ -2024,7 +2107,7 @@ const EXPECTED: Record<string, string> = {
   // The staff who work on requests send a solution; the company's Admins and Clients answer it.
   'send a reply as the solution (own)': 'FFFAFAA',
   'answer a solution (own)': 'FAAFFFF',
-  // The company's Admins and Clients rate a done request; the staff never do (decision 0078).
+  // The company's Admins and Clients rate a done request; the staff never do (decision 0079).
   'rate a request (own)': 'FAAFFFF',
   'rate a request (other)': 'NNNFFFF',
   // Every other status, and a request's details, are the staff's.
@@ -2037,6 +2120,8 @@ const EXPECTED: Record<string, string> = {
   'assign request (other)': 'NNNAFAA',
   'change request tags (own)': 'FFFAFAA',
   'change request tags (other)': 'NNNAFAA',
+  'change request fields (own)': 'FAAAFAA',
+  'change request fields (other)': 'NNNAFAA',
   // Links are the staff's (decision 0077), like tags.
   'link requests (own)': 'FFFAFAA',
   'link requests (other)': 'NNNAFAA',
@@ -2092,6 +2177,7 @@ const EXPECTED: Record<string, string> = {
   'edit request details (internal)': 'NNNAFAA',
   'assign request (internal)': 'NNNAFAA',
   'change request tags (internal)': 'NNNAFAA',
+  'change request fields (internal)': 'NNNAFAA',
   'link requests (internal)': 'NNNAFAA',
   'merge a duplicate (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
@@ -2253,7 +2339,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
   await saveSettings(db, { 'attachments.enabled': true });
   // Logging time is on (decision 0066).
   await saveSettings(db, { 'hours.enabled': true });
-  // Ratings are on (decision 0078).
+  // Ratings are on (decision 0079).
   await saveSettings(db, { 'ratings.enabled': true });
   const own = await createCompany(db, { name: 'Adiutor Tests A' });
   const other = await createCompany(db, { name: 'Adiutor Tests B' });
@@ -2411,6 +2497,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
     webhooks: await storeMatrixWebhooks(),
     slas: await storeMatrixSlas(own.id),
     tag: (await storeTag(db)).key,
+    field: (await storeField(db)).key,
     timeWorker,
     times: {
       own: await storeTime(ownRequest.id, actor.id),

@@ -2,7 +2,8 @@
  * @file Requests: what companies raise with the staff and work through with
  * them. This is the module's public API: the values a request can have, the
  * rules of working on one, how its activity is read, the board's lanes, its
- * number, its text, the files that may be attached to it and its tags. The code lives in the
+ * number, its text, the files that may be attached to it, its tags and its
+ * custom fields. The code lives in the
  * files next to it, and nothing outside this folder imports them directly.
  *
  * Everything here is free of zod and of server code, so the database schema,
@@ -70,6 +71,30 @@ export type { TagChange, TagTone } from './tags';
 export { isRatingStars, MOST_STARS, parseRatingStars, RATING_STARS } from './ratings';
 export type { RatingStars } from './ratings';
 export {
+  canonicalFieldValue,
+  FIELD_CHOICE_SEPARATOR,
+  FIELD_DATE_MAX,
+  FIELD_DATE_MIN,
+  FIELD_FILLERS,
+  FIELD_KEY_MAX_LENGTH,
+  FIELD_KEY_PATTERN,
+  FIELD_KINDS,
+  FIELD_NUMBER_MAX_DECIMALS,
+  FIELD_NUMBER_MAX_DIGITS,
+  FIELD_PLACEMENTS,
+  fieldKeyFromName,
+  fieldNumber,
+  fieldOptionKeyFromName,
+  isFieldDay,
+  isFieldFiller,
+  isFieldKey,
+  isFieldKind,
+  isFieldPlacement,
+  NOT_FILLED_CHOICE,
+  parseCanonicalFieldValue,
+} from './fields';
+export type { FieldFiller, FieldKind, FieldPlacement, FieldValue } from './fields';
+export {
   isLinkChange,
   isMergeSide,
   LINK_CHANGES,
@@ -90,6 +115,7 @@ export {
   mayChangeTime,
   mayContribute,
   mayEditDescription,
+  mayEditField,
   mayEditNote,
   mayEditReply,
   mayLogTime,

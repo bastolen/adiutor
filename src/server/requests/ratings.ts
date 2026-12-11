@@ -1,5 +1,5 @@
 /**
- * @file Rating a request (decision 0078): someone at the company who takes
+ * @file Rating a request (decision 0079): someone at the company who takes
  * part in its requests rates it from one to five stars while it's done, with
  * a comment if they like, and may change the rating while it's done. A
  * request has one rating (`request_rating`); each rating and each change is

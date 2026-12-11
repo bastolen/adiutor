@@ -1,7 +1,7 @@
 /**
  * @file Server actions for a request's page: replying, adding an internal
- * note, changing the status, changing the details, changing who it's
- * assigned to, changing its tags, editing a text, removing an attachment, subscribing to it,
+ * note, changing the status, changing the details, changing its custom
+ * fields, changing who it's assigned to, changing its tags, editing a text, removing an attachment, subscribing to it,
  * logging, correcting and removing time on it, and saving how the reader
  * reads its activity. The services check who may do what; these read the
  * form, refresh the page and word the confirmation in the request's language
@@ -21,11 +21,13 @@ import {
   addNote,
   answerSolution,
   changeAssignees,
+  changeRequestFields,
   changeRequestStatus,
   changeRequestTags,
   changeSubscribers,
   changeTime,
   editReply,
+  type FieldValueChange,
   editRequestDescription,
   linkRequests,
   mergeRequest,
@@ -41,6 +43,7 @@ import {
   updateRequestDetails,
 } from '@/server/requests';
 
+import { sentFields } from '../../_requests/field-form';
 import refreshOnConflict from '../../_requests/refresh-on-conflict';
 
 /**
@@ -192,6 +195,42 @@ export async function updateDetailsAction(
 }
 
 /**
+ * Changes a request's custom fields (decision 0078) from the Edit fields
+ * dialog. It sends every field it shows: what was filled in
+ * (`field.<key>`) and the value the field started from (`was.<key>`), so
+ * only what its editor changed is saved, and a field a colleague changed
+ * meanwhile is refused (the page is refreshed all the same, and then shows
+ * it as it is).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `request` (its number), and per field `was.<key>` and `field.<key>`
+ *   (several times for a choice of several; none when nothing is chosen).
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeFieldsAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { filled, was } = sentFields(formData);
+    // Own properties only (`fromEntries`): a key such as `__proto__` stays a key the service refuses.
+    const values = Object.fromEntries(
+      [...was].map(([key, started]): [string, FieldValueChange] => [
+        key,
+        { was: started, to: filled.get(key) ?? null },
+      ]),
+    );
+    const { changed } = await refreshOnConflict(
+      changeRequestFields(appContext, actor, { request: field(formData, 'request'), values }),
+    );
+    refresh();
+    const t = await getTranslations('requests.saved');
+    return { ok: true, message: t('fields', { changed }) };
+  });
+}
+
+/**
  * Changes who a request is assigned to: the people to add (`add`, as
  * "Assign to me" sends it), and what the dialog's checkboxes changed. The
  * dialog sends who's ticked (`assignee`) and who was assigned when it
@@ -310,7 +349,7 @@ export async function mergeRequestAction(
 }
 
 /**
- * Rates a done request, or changes its rating (decision 0078).
+ * Rates a done request, or changes its rating (decision 0079).
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `request` (its number), `stars` (1 to 5) and `comment` (may be empty).

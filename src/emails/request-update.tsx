@@ -181,7 +181,7 @@ export interface RequestUpdateEmailProps extends EmailBaseProps {
    */
   answerLinks?: { approve: string; deny: string };
   /**
-   * The reader's links that ask for a rating (decision 0078), one per number
+   * The reader's links that ask for a rating (decision 0079), one per number
    * of stars from 1 to 5: only for someone at the company who may rate the
    * request the email says is done. Each opens the request's rating dialog
    * with those stars chosen; nothing is saved from the email.

@@ -1,6 +1,6 @@
 /**
  * @file Tests for the form that turns ratings of done requests on or off,
- * on the Requests tab of Settings (decision 0078).
+ * on the Requests tab of Settings (decision 0079).
  */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

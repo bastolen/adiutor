@@ -1,10 +1,10 @@
 /**
  * @file The details of a request next to its conversation: its status, who
  * it's assigned to, who is subscribed to it, its type and (for the staff)
- * priority and tags, its company, who raised it (and the staff member who raised it
- * for them) and when, when the staff first replied, its SLA and deadlines,
+ * priority and tags, the custom fields placed in Details, its company, who
+ * raised it (and the staff member who raised it for them) and when, when the staff first replied, its SLA and deadlines,
  * and when it last had activity, with the controls its viewer may use. Its
- * text comes from `requests.detail` and `requests.deadline`.
+ * text comes from `requests.detail`, `requests.deadline` and `requests.fields`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -34,6 +34,7 @@ import PersonLine, {
 } from '../../_requests/request-person';
 import TagBadge from '../../_requests/tag-badge';
 import DeadlineValue from './deadline-value';
+import { FieldValueText } from './field-values';
 
 // i18n-check doesn't follow `tDeadline`, so these name the keys the deadline rows use:
 // i18n-check t('requests.deadline.sla')
@@ -85,7 +86,9 @@ function Detail({
  * get the priority see no row for it. The staff (`requests:view-internal`)
  * see the request's tags as badges, or that it has none, with the button
  * that changes them below (`tagControls`); for anyone else the request
- * carries no tags, and there's no row for them (decision 0073). The first response is how long the staff took to reply
+ * carries no tags, and there's no row for them (decision 0073). Under them
+ * come the custom fields the reader sees that are placed in Details, each
+ * with its value or "Not filled in" (decision 0078). The first response is how long the staff took to reply
  * for the first time, with the moment itself on hover; a request the staff
  * raised themselves has none to wait for. Under it are the request's SLA and
  * how each of its deadlines stands (`DeadlineValue`), for every reader, while
@@ -101,8 +104,8 @@ function Detail({
  * @param props.subscriberControls - "Subscribe" or "Unsubscribe", and "Change subscribers".
  * @param props.tagControls - The staff's "Change tags" button.
  * @param props.ratingControls - The company's "Rate this request" or "Change rating" button.
- * @param props.controls - The buttons under the details: Edit details, or Mark as done, Cancel
- *   request and Reopen.
+ * @param props.controls - The buttons under the details: Edit details and Edit fields, or Mark
+ *   as done, Cancel request and Reopen.
  */
 export default async function RequestDetails({
   detail,
@@ -252,6 +255,14 @@ export default async function RequestDetails({
             </div>
           </Detail>
         )}
+        {/* The custom fields placed in Details (the others have a card of their own). */}
+        {detail.fields
+          .filter(({ placement }) => placement === 'details')
+          .map((field) => (
+            <Detail key={field.key} term={field.name}>
+              <FieldValueText field={field} />
+            </Detail>
+          ))}
         <Detail term={t('company')}>
           {detail.company ? (
             <TextLink standalone href={`/companies/${detail.company.slug}`}>

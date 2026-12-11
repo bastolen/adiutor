@@ -1,5 +1,5 @@
 /**
- * @file The Requests report's Ratings card (decision 0078): per month, the
+ * @file The Requests report's Ratings card (decision 0079): per month, the
  * average stars companies gave done requests and how many ratings there
  * were, as a line graph above the table that holds the same numbers; the
  * same per request type over the report's months; and the latest ratings

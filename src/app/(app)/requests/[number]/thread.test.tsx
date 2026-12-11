@@ -70,6 +70,7 @@ function entryOf(id: string, entry: Partial<RequestEntryView>): RequestEntryView
     subjectIsAuthor: false,
     time: null,
     tag: null,
+    field: null,
     related: null,
     ...entry,
   };
@@ -95,6 +96,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     reopenedAt: null,
     priority: null,
     tags: null,
+    fields: [],
     links: null,
     mergedInto: null,
     ratingsOn: false,
@@ -220,6 +222,102 @@ describe('Thread', () => {
       'removing a tag',
       { kind: 'tags', to: 'removed', tag: { name: 'Billing', tone: 'blue' } },
       'Removed the tag Billing.',
+    ],
+    [
+      'filling in a choice field',
+      {
+        kind: 'field',
+        field: {
+          name: 'Environment',
+          kind: 'choice',
+          change: 'filled',
+          from: null,
+          to: null,
+          fromChoices: [],
+          toChoices: ['Production', 'Staging'],
+        },
+      },
+      'Filled in Environment: Production and Staging.',
+    ],
+    [
+      'changing a number field',
+      {
+        kind: 'staff_field',
+        field: {
+          name: 'Estimate',
+          kind: 'number',
+          change: 'changed',
+          from: '1234.5',
+          to: '-0.25',
+          fromChoices: [],
+          toChoices: [],
+        },
+      },
+      'Changed Estimate from 1,234.5 to -0.25.',
+    ],
+    [
+      'changing a date field',
+      {
+        kind: 'field',
+        field: {
+          name: 'Go-live',
+          kind: 'date',
+          change: 'changed',
+          from: '2026-12-24',
+          to: '2027-01-04',
+          fromChoices: [],
+          toChoices: [],
+        },
+      },
+      'Changed Go-live from Thu, Dec 24, 2026 to Mon, Jan 4, 2027.',
+    ],
+    [
+      'filling in a yes-or-no field',
+      {
+        kind: 'field',
+        field: {
+          name: 'Urgent',
+          kind: 'yes_no',
+          change: 'filled',
+          from: null,
+          to: 'false',
+          fromChoices: [],
+          toChoices: [],
+        },
+      },
+      'Filled in Urgent: No.',
+    ],
+    [
+      'clearing a short text field',
+      {
+        kind: 'field',
+        field: {
+          name: 'Order number',
+          kind: 'short_text',
+          change: 'cleared',
+          from: 'PO-1001',
+          to: null,
+          fromChoices: [],
+          toChoices: [],
+        },
+      },
+      'Cleared Order number.',
+    ],
+    [
+      'changing a long text field, which it doesn’t quote',
+      {
+        kind: 'staff_field',
+        field: {
+          name: 'Root cause',
+          kind: 'long_text',
+          change: 'changed',
+          from: null,
+          to: null,
+          fromChoices: [],
+          toChoices: [],
+        },
+      },
+      'Changed Root cause.',
     ],
     [
       'linking a request',

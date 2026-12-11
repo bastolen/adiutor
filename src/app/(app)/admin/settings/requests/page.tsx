@@ -1,7 +1,8 @@
 /**
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
  * the prefix request numbers are shown with, the request types companies
- * pick from, the tags the staff put on requests (decision 0073), the shared
+ * pick from, the tags the staff put on requests (decision 0073), the custom
+ * fields asked and kept on every request (decision 0078), the shared
  * replies the staff put into their texts (decision 0074), SLAs (decision
  * 0061) with the business hours and closed days
  * their times are counted with, and the settings of logged time (decision
@@ -25,6 +26,7 @@ import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
 import {
   getRatingsEnabled,
+  listRequestFields,
   listRequestTypes,
   listSharedSavedReplies,
   listTags,
@@ -34,6 +36,7 @@ import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 import SavedRepliesCard from '../../../_requests/saved-replies-card';
 import BusinessHoursForm from './business-hours-form';
 import ClosedDaysCard from './closed-days-card';
+import FieldsCard from './fields-card';
 import HoursSettingsForm from './hours-settings-form';
 import RatingsSettingsForm from './ratings-settings-form';
 import RequestPrefixForm from './request-prefix-form';
@@ -66,17 +69,19 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
   const query = await searchParams;
   const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, query);
   const repliesRequested = parseTableState(SHARED_REPLIES_TABLE, query);
-  const [settings, types, tags, replies, slas, hours, days, time, ratingsOn] = await Promise.all([
-    getStaffSettings(appContext, actor),
-    listRequestTypes(appContext, actor),
-    listTags(appContext, actor),
-    listSharedSavedReplies(appContext, actor, repliesRequested),
-    listSlas(appContext, actor),
-    getBusinessHours(appContext, actor),
-    listClosedDays(appContext, actor, requested),
-    getHoursSettings(appContext, actor),
-    getRatingsEnabled(appContext, actor),
-  ]);
+  const [settings, types, tags, fields, replies, slas, hours, days, time, ratingsOn] =
+    await Promise.all([
+      getStaffSettings(appContext, actor),
+      listRequestTypes(appContext, actor),
+      listTags(appContext, actor),
+      listRequestFields(appContext, actor),
+      listSharedSavedReplies(appContext, actor, repliesRequested),
+      listSlas(appContext, actor),
+      getBusinessHours(appContext, actor),
+      listClosedDays(appContext, actor, requested),
+      getHoursSettings(appContext, actor),
+      getRatingsEnabled(appContext, actor),
+    ]);
   const url = createPageUrl('/admin/settings/requests', {}, await getTranslations('tables'));
   return (
     <ClientMessages namespaces={['admin.settings.requests', 'slas', 'requests.savedReplies']}>
@@ -87,6 +92,8 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
       <RequestTypesCard types={types} timeOn={time.enabled} />
 
       <TagsCard tags={tags} />
+
+      <FieldsCard fields={fields} />
 
       <SavedRepliesCard
         shared

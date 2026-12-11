@@ -1,5 +1,5 @@
 /**
- * @file End-to-end tests for ratings of done requests (decision 0078): a
+ * @file End-to-end tests for ratings of done requests (decision 0079): a
  * staff Admin turns them on in Settings; a Client rates a done request from
  * its Details and changes the rating, which the history and the staff see,
  * and the Requests report counts; and the email that says a request is done

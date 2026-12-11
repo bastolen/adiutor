@@ -99,7 +99,7 @@ export const SETTINGS = {
    */
   'hours.enabled': defineSetting(z.boolean(), false),
   /**
-   * Whether companies rate the requests that are done (decision 0078),
+   * Whether companies rate the requests that are done (decision 0079),
    * "Ask companies to rate done requests" on the Requests tab of Settings:
    * off until a staff Admin turns it on. Off, no rating shows or can be
    * given, and what's stored stays.

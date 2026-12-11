@@ -15,7 +15,7 @@
  * answer gets its own Approve and Deny links (`createAnswerLink`, decision
  * 0033), all made as it's sent. An email that tells someone at the company
  * their request is done, while they may rate it, links one to five stars
- * (`RequestUpdate.rateable`, decision 0078): the same request link, naming
+ * (`RequestUpdate.rateable`, decision 0079): the same request link, naming
  * the stars (`?rate=`) and the rating's anchor, so the request opens its
  * rating dialog with them chosen. Every email about a request belongs to the
  * request's thread (`requestThreadId`), so mail apps show them together.

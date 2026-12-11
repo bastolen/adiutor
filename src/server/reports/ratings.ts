@@ -1,5 +1,5 @@
 /**
- * @file The ratings in the Requests report (decision 0078): per month, the
+ * @file The ratings in the Requests report (decision 0079): per month, the
  * average stars and how many ratings were given, by when each request's
  * rating was last given or changed, in the default time zone; the same per
  * request type over the report's months; and the latest ratings with their

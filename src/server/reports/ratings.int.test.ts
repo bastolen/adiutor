@@ -1,6 +1,6 @@
 /**
  * @file Integration tests for the ratings in the Requests report (decision
- * 0078): the average and count per month (by when a rating was last given,
+ * 0079): the average and count per month (by when a rating was last given,
  * in the default time zone) and per type, the latest ratings with their
  * comments and who gave them, narrowing to a company or a type, and nothing
  * while ratings are off.

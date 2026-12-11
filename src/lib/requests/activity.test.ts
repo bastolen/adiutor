@@ -157,6 +157,7 @@ describe('activityKinds', () => {
       'type',
       'assignee',
       'deadline',
+      'field',
       'merge',
       'rating',
     ]);
@@ -168,6 +169,8 @@ describe('activityKinds', () => {
       'deadline',
       'time',
       'tags',
+      'field',
+      'staff_field',
       'link',
       'merge',
       'rating',

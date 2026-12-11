@@ -26,7 +26,7 @@ import { defineQueuedKind } from './define';
  * the request into another one as a duplicate (`merged`, decision 0077: told
  * in place of its status change, since its people now follow the other),
  * or someone at the company rated it or changed its rating (`rated`,
- * decision 0078: only ever for the staff).
+ * decision 0079: only ever for the staff).
  */
 const REQUEST_UPDATE_EVENTS = [
   'reply',
