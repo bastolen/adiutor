@@ -3,12 +3,13 @@
  * expired sign-in links, codes and reset tokens, the links in emails about
  * requests that expired or were ended, reply addresses (replies by email)
  * 30 days after they stopped working, held mails (requests raised by email)
- * 30 days after their link expired or was used, expired sessions, and
+ * 30 days after their link expired or was used, and an hour after a run left
+ * one unfinished (`heldAt`), expired sessions, and
  * finished rate-limit windows (the app's and Better Auth's). Invitations and
  * invite links are kept as history; their tokens are stored hashed and stop
  * working when they expire.
  */
-import { lt, sql } from 'drizzle-orm';
+import { and, isNull, lt, or, sql } from 'drizzle-orm';
 
 import {
   heldMail,
@@ -65,12 +66,16 @@ export default defineRecurringJob({
         .returning({ id: requestReplyAddress.id }),
       ctx.db
         .delete(heldMail)
-        // Kept a while, so its page still says what became of it. Its files' rows stay for the
+        // Kept a while, so its page still says what became of it; one a stopped run left
+        // unfinished (never held, so it has no link), an hour on. Its files' rows stay for the
         // hourly `attachment-files` job, which deletes their files.
         .where(
-          lt(
-            sql`coalesce(${heldMail.usedAt}, ${heldMail.expiresAt})`,
-            sql`now() - make_interval(days => ${KEPT_HELD_MAIL_DAYS})`,
+          or(
+            lt(
+              sql`coalesce(${heldMail.usedAt}, ${heldMail.expiresAt})`,
+              sql`now() - make_interval(days => ${KEPT_HELD_MAIL_DAYS})`,
+            ),
+            and(isNull(heldMail.heldAt), lt(heldMail.createdAt, sql`now() - interval '1 hour'`)),
           ),
         )
         .returning({ id: heldMail.id }),

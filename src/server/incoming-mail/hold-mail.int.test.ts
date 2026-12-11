@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   company,
@@ -35,6 +35,7 @@ import {
   storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
+import { forgetSecondStepSkips } from '../auth/second-step-skips';
 import { RATE_LIMITS } from '../rate-limit';
 import { DAILY_UPLOAD_BYTES } from '../requests';
 import { heldFileKey } from '../storage';
@@ -53,6 +54,11 @@ beforeEach(async () => {
   const email = `casey-${randomUUID().slice(0, 8)}@adiutor.test`;
   casey = { id: await createUser(db, email), email };
   await addMember(db, companyId, casey.id, 'client');
+});
+
+// A test that fails before it restores the storage it spied on mustn't leave the spy to the next.
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 /**
@@ -450,5 +456,96 @@ describe('holdMail', () => {
 
     await expect(take(mail)).resolves.toBe('held');
     expect(await db.select().from(heldMailFile)).toHaveLength(2);
+    const [held] = await db.select({ heldAt: heldMail.heldAt }).from(heldMail);
+    expect(held?.heldAt).toBeInstanceOf(Date);
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['its link ends', () => forgetSecondStepSkips(db, casey.id)],
+    ['it’s deleted', () => db.delete(heldMail)],
+  ])(
+    'holds a mail afresh on the next run when %s while its files are written',
+    async (_case, change) => {
+      const mail = plainMail({
+        from: casey.email,
+        files: [{ name: 'one.png', type: 'image/png', content: PNG }],
+      });
+      const put = storage.put.bind(storage);
+      const keys: string[] = [];
+      const writing = vi.spyOn(storage, 'put').mockImplementation(async (key, bytes, type) => {
+        await change();
+        keys.push(key);
+        return put(key, bytes, type);
+      });
+
+      await expect(take(mail)).rejects.toThrow('A held mail ended while its files were written.');
+      writing.mockRestore();
+
+      expect(await heldMails()).toEqual([]);
+      expect(await db.select().from(incomingMail)).toEqual([]);
+      expect(await heldMailJobs()).toEqual([]);
+      expect(await db.select().from(heldMailFile)).toEqual([]);
+      expect(await storage.get(keys[0] ?? '')).toBeNull();
+
+      await expect(take(mail)).resolves.toBe('held');
+      expect(await heldMailJobs()).toHaveLength(1);
+    },
+  );
+
+  it('leaves no file without a row when a write fails after the storage kept it and the cleanup fails too', async () => {
+    const mail = plainMail({
+      from: casey.email,
+      files: [{ name: 'one.png', type: 'image/png', content: PNG }],
+    });
+    const put = storage.put.bind(storage);
+    const keys: string[] = [];
+    const failing = vi.spyOn(storage, 'put').mockImplementation(async (key, bytes, type) => {
+      keys.push(key);
+      await put(key, bytes, type);
+      throw new Error('The storage timed out.');
+    });
+    const deleting = vi.spyOn(storage, 'delete').mockRejectedValue(new Error('Still down.'));
+
+    await expect(take(mail)).rejects.toThrow('The storage timed out.');
+    failing.mockRestore();
+    deleting.mockRestore();
+
+    // Not held, and the file it wrote still has its row, for the hourly job to find.
+    expect(await heldMails()).toEqual([]);
+    expect(await db.select().from(incomingMail)).toEqual([]);
+    expect(await heldMailJobs()).toEqual([]);
+    const rows = await db.select().from(heldMailFile);
+    expect(rows.map(({ id }) => heldFileKey(id))).toEqual(keys);
+    expect(rows.map(({ heldMailId }) => heldMailId)).toEqual([null]);
+  });
+
+  it('holds a mail two runs read at once only once, and leaves none of the other’s files', async () => {
+    const mail = plainMail({
+      from: casey.email,
+      files: [{ name: 'one.png', type: 'image/png', content: PNG }],
+    });
+    const put = storage.put.bind(storage);
+    const keys: string[] = [];
+    const writing = vi.spyOn(storage, 'put').mockImplementation(async (key, bytes, type) => {
+      keys.push(key);
+      return put(key, bytes, type);
+    });
+
+    const outcomes = await Promise.all([take(mail), take(mail)]);
+    writing.mockRestore();
+
+    expect(outcomes.sort()).toEqual(['held', 'ignored']);
+    expect(await heldMails()).toHaveLength(1);
+    expect(await heldMailJobs()).toHaveLength(1);
+    const kept = (await db.select({ id: heldMailFile.id }).from(heldMailFile)).map(({ id }) =>
+      heldFileKey(id),
+    );
+    expect(kept).toHaveLength(1);
+    for (const key of keys) {
+      // One file at a time.
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      const stored = await storage.get(key);
+      expect(stored === null, key).toBe(!kept.includes(key));
+    }
   });
 });

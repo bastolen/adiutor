@@ -455,21 +455,26 @@ A mail without a working token is **held** instead of set aside when no machine 
 active company: an Admin or Client, never the staff (`mailHolder` in `hold-mail.ts`; why in
 [decision 0075](decisions/0075-requests-raised-by-email-wait-for-a-click.md)). Nothing is raised
 yet. At most ten are held an hour per person (`heldMailsPerUser`; past that a mail is set aside).
-`holdMail` writes, in one transaction, its `incoming_mail` row (outcome `held`, by a hash of the
-person and its `Message-ID`, so a mail read again is held once) and its `held_mail` row: the
+`holdMail` keeps it in three steps, as an upload is stored, so no file is ever in the storage
+without a row. A first transaction writes its `held_mail` row, unfinished (`held_at` empty): the
 person, the title (`heldTitle`: its subject cleaned, else its text's first line, at most 150
 characters), its text read as a reply's (`mailTextOf` in `mail-text.ts`) or, when it can't be a
 request as it is, why (`problem`: `tooBig`, `empty`, `tooLong` or `holdsEmail`, and then no files),
 the files left out, and 7 days to confirm it (`HELD_MAIL_DAYS`). Its files aren't uploads yet: each
-that passes the checks that need no reading (attaching on, its type, not empty, its size, at most 10) is written to the storage under `heldFileKey(<row ID>)` (`mails/…`) with a `held_mail_file` row
-(its name, size and place), no more bytes of a person's held files in 24 hours than they may upload
-(`DAILY_UPLOAD_BYTES`; the rest are left out as `limit`). A failure deletes the files written so
-far, and the mail is tried again. The same transaction queues the `held-mail` job, which emails the
+that passes the checks that need no reading (attaching on, its type, not empty, its size, at most 10) gets a `held_mail_file` row (its name, size and place), no more bytes of a person's held files
+in 24 hours than they may upload (`DAILY_UPLOAD_BYTES`; the rest are left out as `limit`). Then the
+files are written to the storage, each under `heldFileKey(<row ID>)` (`mails/…`). A second
+transaction writes its `incoming_mail` row (outcome `held`, by a hash of the person and its
+`Message-ID`, so a mail read again is held once), marks the held mail held (`held_at`) and queues
+the `held-mail` job. A step that fails deletes the files written so far and the held mail
+(`discardUnfinished`), and the mail is tried again; a second run that read the same mail finds its
+`incoming_mail` row taken, deletes its own the same way and ignores the mail. What a run that stops
+midway leaves, the hourly jobs delete after an hour (below). The `held-mail` job emails the
 account's own address (`heldMailEmail`): it makes the link's token only then (`heldMailEmailFor`:
 128 bits, only its hash stored, a later email replacing the link), names the support address and
 when the mail came, never the mail, links to `/mail/<token>` (`heldMailPath`), and is marked
-`Auto-Submitted: auto-replied`; it's skipped while incoming mail is off, or once the mail was
-confirmed or expired or its person can no longer raise by email. Like a reply address, the link
+`Auto-Submitted: auto-replied`; it's skipped while incoming mail is off, for a mail that was never
+held, or once the mail was confirmed or expired or its person can no longer raise by email. Like a reply address, the link
 ends with the person's sign-in links (`forgetSecondStepSkips`) and when incoming mail is turned off
 (`endAllReplyAddresses`).
 
@@ -488,8 +493,9 @@ from the storage (`lost`), is left out and named on the page. The service's `onS
 held mail used, with the request it became, in the request's transaction, so a second press raises
 nothing, and the uploads of a press that didn't raise are discarded (`discardUploads`). Its held
 files are deleted once it's used. The hourly `attachment-files` job deletes the held files of mails
-that are used, expired or deleted, and the `expired-sign-in-data` job deletes held mails 30 days
-after they're used or expire (`KEPT_HELD_MAIL_DAYS`).
+that are used, expired or deleted, or left unfinished for an hour, and the `expired-sign-in-data`
+job deletes held mails 30 days after they're used or expire (`KEPT_HELD_MAIL_DAYS`), and an
+unfinished one after an hour.
 
 A held mail whose subject names a request becomes a reply to it instead. `holdMail` reads the first
 number written with the staff's prefix in any case and standing on its own (`subjectRequestNumber`

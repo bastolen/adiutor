@@ -10,7 +10,7 @@
  * its person alone, without a session, like the Approve and Deny links.
  * Opening the page changes nothing.
  */
-import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { DatabaseTransaction } from '@/db';
@@ -601,9 +601,10 @@ export interface HeldMailEmail {
 /**
  * Makes the link for the email that asks a held mail's person, when it's
  * sent: a new token each time, whose hash replaces any earlier one's, so only
- * the email sent last works. Nothing for a mail that was confirmed, expired
- * or is gone, or a person who can no longer raise requests by email (or, for
- * a reply, reply to its request).
+ * the email sent last works. Nothing for a mail that was never held (a run
+ * that stopped before its files were written), was confirmed, expired or is
+ * gone, or a person who can no longer raise requests by email (or, for a
+ * reply, reply to its request).
  *
  * @param ctx - Service context.
  * @param heldMailId - The held mail.
@@ -625,7 +626,12 @@ export async function heldMailEmailFor(
     .from(heldMail)
     .innerJoin(user, eq(user.id, heldMail.userId))
     .where(
-      and(eq(heldMail.id, heldMailId), isNull(heldMail.usedAt), gt(heldMail.expiresAt, sql`now()`)),
+      and(
+        eq(heldMail.id, heldMailId),
+        isNotNull(heldMail.heldAt),
+        isNull(heldMail.usedAt),
+        gt(heldMail.expiresAt, sql`now()`),
+      ),
     );
   const person = found ? await loadActor(ctx.db, found.userId) : null;
   if (!found || !person || !(await mailHolder(ctx, { from: person.email }))) {

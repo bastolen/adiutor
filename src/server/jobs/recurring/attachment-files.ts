@@ -5,10 +5,10 @@
  * soon as the uploader's account is gone) and uploads that never finished
  * (after an hour), and deletes the files of removed attachments that
  * couldn't be deleted when they were removed, and the files of held mails
- * (decision 0075) once the mail was confirmed, expired or deleted. Each file
- * is deleted before
- * its row is (or is marked deleted), so a run that stops halfway leaves
- * nothing a later run can't find. It does nothing while no storage is
+ * (decision 0075) once the mail was confirmed, expired or deleted, or left
+ * unfinished for an hour. Each file is deleted before its row is (or is
+ * marked deleted), so a run that stops halfway leaves nothing a later run
+ * can't find. It does nothing while no storage is
  * chosen, or while it isn't set up (a folder without its marker: a server
  * started without its volume); turning attachments off in Settings doesn't
  * stop it.
@@ -26,7 +26,7 @@ const CHUNK_ROWS = 100;
 /** Unsent files past this are purged: an hour past the day a text may claim them. */
 const UNSENT = sql`now() - interval '25 hours'`;
 
-/** Uploads still unfinished past this are purged. */
+/** Uploads, and held mails, still unfinished past this are purged. */
 const UNFINISHED = sql`now() - interval '1 hour'`;
 
 /** The rows of unsent files to purge. */
@@ -39,11 +39,19 @@ const PURGEABLE = and(
   ),
 );
 
-/** The held files whose mail was confirmed, expired or deleted: never uploaded from here now. */
+/**
+ * The held files whose mail was confirmed, expired or deleted, or left
+ * unfinished an hour ago by a run that stopped: never uploaded from here now.
+ * A mail still being held counts only by its age, since ending its link
+ * doesn't stop the run writing its files.
+ */
 const HELD_DONE = or(
   isNull(heldMail.id),
-  isNotNull(heldMail.usedAt),
-  lt(heldMail.expiresAt, sql`now()`),
+  and(
+    isNotNull(heldMail.heldAt),
+    or(isNotNull(heldMail.usedAt), lt(heldMail.expiresAt, sql`now()`)),
+  ),
+  and(isNull(heldMail.heldAt), lt(heldMail.createdAt, UNFINISHED)),
 );
 
 /** The rows of removed files whose bytes are still in storage. */

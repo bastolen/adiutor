@@ -1033,6 +1033,7 @@ export async function storeHeldMail({
           body,
           leftOut,
           tokenHash: hashToken(token),
+          heldAt: new Date(),
           expiresAt: new Date(Date.now() + HELD_MAIL_DAYS * 86_400_000),
         })
         .returning({ id: schema.heldMail.id }),

@@ -150,7 +150,10 @@ export const incomingMailAttempt = pgTable(
  * The link works for 7 days (`HELD_MAIL_DAYS`; ended sooner, like reply
  * addresses, when its person signs out everywhere or changes how they sign
  * in, or incoming mail is turned off), and the hourly `expired-sign-in-data`
- * job deletes the mail 30 days after it expired or was used.
+ * job deletes the mail 30 days after it expired or was used. A mail is
+ * stored with its files' rows before its files are written, and counts as
+ * held only once they are (`heldAt`); one a stopped run left unfinished is
+ * deleted by the same job after an hour, and its files by `attachment-files`.
  */
 export const heldMail = pgTable(
   'held_mail',
@@ -178,6 +181,11 @@ export const heldMail = pgTable(
     /** The link's token's SHA-256 hash, in hex; `null` until its email is sent. */
     tokenHash: text('token_hash'),
     createdAt: createdAt(),
+    /**
+     * When it was held, once its files were written to the storage; `null`
+     * while they're being written, or when the run that held it stopped.
+     */
+    heldAt: timestampTz('held_at'),
     /** When its link stops working: 7 days after it came, or when it was ended. */
     expiresAt: timestampTz('expires_at').notNull(),
     /** When its person confirmed it. */
@@ -212,8 +220,10 @@ export const heldMail = pgTable(
  * files that pass the checks that need no reading are kept (attaching is on,
  * a type by its name, not empty, not too large, at most 10). The hourly
  * `attachment-files` job deletes the files of a mail once it was confirmed or
- * expired, and of one that's gone (its account or request deleted), whose
- * row is kept until then for it to find.
+ * expired, of one left unfinished for an hour (`heldAt`), and of one that's
+ * gone (its account or request deleted, or a hold that didn't finish), whose
+ * row is kept until then for it to find. Its row is stored before its file is
+ * written, so no file is ever in the storage without a row.
  */
 export const heldMailFile = pgTable(
   'held_mail_file',

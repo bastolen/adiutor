@@ -65,7 +65,8 @@ describe('expired-sign-in-data', () => {
       .where(eq(requestReplyAddress.tokenHash, hashToken(late)));
 
     // Held mails: one used and one expired over 30 days ago, one that expired just now (kept, so
-    // its page still says so), and one still waiting.
+    // its page still says so), one still waiting, one a stopped run left unfinished over an hour
+    // ago, and one being held right now.
     /**
      * A held mail of Jane's that expires at a time.
      *
@@ -78,22 +79,30 @@ describe('expired-sign-in-data', () => {
       title: 'The printer jams',
       body: 'Every second page.',
       expiresAt: date,
+      heldAt: new Date(),
     });
     await db
       .insert(heldMail)
-      .values([{ ...ago(future), usedAt: longAgo }, ago(longAgo), ago(past), ago(future)]);
+      .values([
+        { ...ago(future), usedAt: longAgo },
+        ago(longAgo),
+        ago(past),
+        ago(future),
+        { ...ago(future), heldAt: null, createdAt: new Date(Date.now() - 61 * 60 * 1000) },
+        { ...ago(future), heldAt: null },
+      ]);
 
     await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
       summary: {
         verifications: 1,
         requestLinks: 1,
         replyAddresses: 1,
-        heldMails: 2,
+        heldMails: 3,
         sessions: 1,
         rateLimits: 1,
       },
     });
-    expect(await db.select().from(heldMail)).toHaveLength(2);
+    expect(await db.select().from(heldMail)).toHaveLength(3);
     expect(await db.select().from(requestSignInLink)).toHaveLength(1);
     expect(await db.select().from(requestReplyAddress)).toHaveLength(2);
     expect((await db.select().from(session)).map(({ id }) => id)).toEqual([kept]);

@@ -119,13 +119,19 @@ describe('attachment-files', () => {
     expect(await left()).not.toContain(orphan);
   });
 
-  it('deletes the files of held mails once confirmed, expired or deleted, and keeps those still waiting', async () => {
+  it('deletes the files of held mails once confirmed, expired, deleted or left unfinished an hour, and keeps those still waiting or being held', async () => {
     const files = new Map<string, string>();
-    for (const [state, usedAt, expiresAt] of [
-      ['waiting', null, minutesAgo(-60)],
-      ['used', minutesAgo(5), minutesAgo(-60)],
-      ['expired', null, minutesAgo(5)],
-      ['deleted', null, minutesAgo(-60)],
+    const kept = ['waiting', 'being held', 'being held, its link ended'];
+    for (const [state, usedAt, expiresAt, heldAt, createdAt] of [
+      ['waiting', null, minutesAgo(-60), minutesAgo(5), minutesAgo(5)],
+      ['used', minutesAgo(5), minutesAgo(-60), minutesAgo(10), minutesAgo(10)],
+      ['expired', null, minutesAgo(5), minutesAgo(10), minutesAgo(10)],
+      ['deleted', null, minutesAgo(-60), minutesAgo(5), minutesAgo(5)],
+      // Its run stopped before its files were all written, or it's being held right now.
+      ['unfinished', null, minutesAgo(-60), null, minutesAgo(61)],
+      ['being held', null, minutesAgo(-60), null, minutesAgo(1)],
+      // Its person signed out everywhere meanwhile: its run is still writing its files.
+      ['being held, its link ended', null, minutesAgo(1), null, minutesAgo(1)],
     ] as const) {
       // One after another, each with its file.
       // eslint-disable-next-line no-await-in-loop -- See above.
@@ -138,6 +144,8 @@ describe('attachment-files', () => {
           body: 'Every second page.',
           expiresAt,
           usedAt,
+          heldAt,
+          createdAt,
         })
         .returning({ id: heldMail.id });
       // eslint-disable-next-line no-await-in-loop -- See above.
@@ -155,14 +163,14 @@ describe('attachment-files', () => {
       }
     }
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 3 } });
+    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 4 } });
 
     const rows = await db.select({ id: heldMailFile.id }).from(heldMailFile);
-    expect(rows.map(({ id }) => id)).toEqual([files.get('waiting')]);
+    expect(rows.map(({ id }) => id).sort()).toEqual(kept.map((state) => files.get(state)).sort());
     for (const [state, id] of files) {
       // eslint-disable-next-line no-await-in-loop -- one file at a time
       const stored = await storage.get(heldFileKey(id));
-      expect(stored === null, state).toBe(state !== 'waiting');
+      expect(stored === null, state).toBe(!kept.includes(state));
     }
   });
 

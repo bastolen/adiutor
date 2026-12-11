@@ -68,8 +68,10 @@ choices behind it:
   under a key made from its row's ID, with its name and size. On the click each is uploaded as the
   person through the service every upload goes through, so it meets every rule of a file attached
   on the page then, and is claimed with the request; a file refused then, or missing from the
-  storage, is left out and named on the page. Held files are deleted once their mail is used, and
-  by the hourly files job once it has expired.
+  storage, is left out and named on the page. As for an upload, each file's row is stored before
+  the file is written, and the mail counts as held only once its files are, so a run that stops
+  midway leaves nothing the hourly jobs can't find. Held files are deleted once their mail is used,
+  and by the hourly files job once it has expired or was left unfinished.
 - **Bounds:** at most ten held mails per person an hour, and no more bytes of held files per person
   a day than they may upload; past that a mail is set aside, or a file left out, without a word.
   Each mail is held once (its `incoming_mail` row), whoever reads it again. Held mails are kept 30

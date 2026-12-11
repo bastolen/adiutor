@@ -51,6 +51,7 @@ async function aHeldMail(overrides: Partial<typeof heldMail.$inferInsert> = {}) 
         kind: 'request',
         title: TITLE,
         body: BODY,
+        heldAt: new Date(),
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         ...overrides,
       })
@@ -163,6 +164,20 @@ describe('the held-mail job', () => {
     ['expired', { expiresAt: new Date(Date.now() - 1000) }],
   ])('is skipped when the held mail %s', async (_what, overrides) => {
     const { heldMailId } = await aHeldMail(overrides);
+    await queueJob(db, kind, { heldMailId });
+
+    await sendQueuedEmails(ctx, [heldMailJob]);
+
+    expect(sent).toHaveLength(0);
+    const [kept] = await db
+      .select({ tokenHash: heldMail.tokenHash })
+      .from(heldMail)
+      .where(eq(heldMail.id, heldMailId));
+    expect(kept?.tokenHash).toBeNull();
+  });
+
+  it('is skipped, without a token, for a mail a run never finished holding', async () => {
+    const { heldMailId } = await aHeldMail({ heldAt: null });
     await queueJob(db, kind, { heldMailId });
 
     await sendQueuedEmails(ctx, [heldMailJob]);

@@ -6,14 +6,16 @@
  * request they may reply to (`AD-1234`), what the reply would say. An email
  * with a link goes to that account's own address; nothing is raised or added
  * until its person presses the button on the link's page
- * (`confirmHeldMail`), since anyone can write any `From` line. Its files are kept apart in the storage (`heldFileKey`),
- * never uploaded until then, so a faked mail costs its person none of their
- * uploads. Only people at a company raise requests by email: a staff
+ * (`confirmHeldMail`), since anyone can write any `From` line. Its files are
+ * kept apart in the storage (`heldFileKey`), never uploaded until then, so a
+ * faked mail costs its person none of their uploads, and each file's row is
+ * stored before the file is written, so none is ever in the storage without
+ * one. Only people at a company raise requests by email: a staff
  * member's mail, and anyone else's, is set aside without a word, and so is a
  * mail past the ones held for one person an hour. Nothing about a mail is
  * logged.
  */
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
 import { heldMail, heldMailFile, incomingMail, user } from '@/db/schema';
@@ -207,15 +209,55 @@ async function withinDailyTotal(
 }
 
 /**
- * Holds a mail to the plain address until its person confirms it: notes it
- * taken (`held`), keeps what the request would be raised from (or, when its
- * subject names a request they may reply to, what the reply would say) and
- * its files, and queues the email that asks its person (`held-mail`), all in
- * one transaction. A mail that can't be raised as it is (too big, no text, too
- * long, holding an email's links) is held too, without its files, for its
- * page to say why. The files go to the storage inside the transaction: one
- * that fails stops it, its files so far are deleted, and the mail is tried
- * again.
+ * Deletes a hold that didn't finish: its files from the storage (all of
+ * them, since a write that failed may still have been kept), the rows of
+ * those that are gone, and the mail. Never throws, so the reason the hold
+ * failed is the one reported; whatever it can't delete, the hourly jobs do.
+ *
+ * @param ctx - Service context.
+ * @param storage - The storage the files were written to; `null` when none were kept.
+ * @param heldId - The unfinished held mail.
+ * @param files - Its files' rows.
+ */
+async function discardUnfinished(
+  ctx: ServiceContext,
+  storage: FileStorage | null,
+  heldId: string,
+  files: readonly { id: string }[],
+): Promise<void> {
+  try {
+    const deleted = await Promise.all(
+      files.map(({ id }) =>
+        (storage ? storage.delete(heldFileKey(id)) : Promise.resolve()).then(
+          () => id,
+          () => null,
+        ),
+      ),
+    );
+    const gone = deleted.filter((id) => id !== null);
+    if (gone.length > 0) {
+      await ctx.db.delete(heldMailFile).where(inArray(heldMailFile.id, gone));
+    }
+    await ctx.db.delete(heldMail).where(eq(heldMail.id, heldId));
+  } catch {
+    // The hourly jobs delete what's left: see above.
+  }
+}
+
+/**
+ * Holds a mail to the plain address until its person confirms it, in three
+ * steps, as an upload is stored. First, in one transaction, what the request
+ * would be raised from (or, when its subject names a request they may reply
+ * to, what the reply would say) and its files' rows, within their daily
+ * total; then the files, to the storage; then, in a second transaction, the
+ * mail noted taken (`held`), the held mail marked held (`heldAt`) and the
+ * email that asks its person queued (`held-mail`). A mail that can't be
+ * raised as it is (too big, no text, too long, holding an email's links) is
+ * held too, without its files, for its page to say why. A step that fails
+ * deletes what was written so far (`discardUnfinished`) and the mail is tried
+ * again, as it is when the held mail was deleted or its link ended while its
+ * files were written; a run that stops midway leaves an unfinished mail for
+ * the hourly jobs to delete.
  *
  * @param ctx - Service context.
  * @param read - The mail, as the mailbox read it.
@@ -255,56 +297,76 @@ export default async function holdMail(
   // A mail that can't be raised keeps no files: its page only says why.
   const { kept, storage, leftOut } =
     problem === null ? await sortFiles(ctx, mail.files) : { kept: [], storage: null, leftOut: [] };
-  const stored: string[] = [];
+  // First the mail and its files' rows, so no file is ever in the storage without a row; it
+  // counts as held only once its files are written (`heldAt`).
+  const { heldId, files } = await ctx.db.transaction(async (tx) => {
+    const { fits, over } = await withinDailyTotal(tx, actor.id, kept);
+    const held = firstRow(
+      await tx
+        .insert(heldMail)
+        .values({
+          userId: actor.id,
+          kind: requestId === null ? 'request' : 'reply',
+          requestId,
+          title,
+          body: 'body' in written ? written.body : null,
+          problem,
+          leftOut: problem === null ? leftOutFiles([...leftOut, ...over], mail.moreFiles) : null,
+          expiresAt: sql`now() + make_interval(days => ${HELD_MAIL_DAYS})`,
+        })
+        .returning({ id: heldMail.id }),
+      'the held mail',
+    );
+    const rows =
+      storage && fits.length > 0
+        ? await tx
+            .insert(heldMailFile)
+            .values(
+              fits.map(({ file }, position) => ({
+                heldMailId: held.id,
+                name: file.name,
+                size: file.content.byteLength,
+                position,
+              })),
+            )
+            .returning({ id: heldMailFile.id, position: heldMailFile.position })
+        : [];
+    return {
+      heldId: held.id,
+      files: rows.map((row) => ({ id: row.id, kept: fits[row.position] })),
+    };
+  });
   try {
+    for (const file of files) {
+      if (!storage || !file.kept) {
+        throw new Error('A held file has no place in its mail.');
+      }
+      // One after another: each is written before the next.
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      await storage.put(
+        heldFileKey(file.id),
+        new Uint8Array(file.kept.file.content),
+        file.kept.contentType,
+      );
+    }
     await ctx.db.transaction(async (tx) => {
       await tx.insert(incomingMail).values({ mailHash, outcome: 'held' });
-      const { fits, over } = await withinDailyTotal(tx, actor.id, kept);
-      const held = firstRow(
-        await tx
-          .insert(heldMail)
-          .values({
-            userId: actor.id,
-            kind: requestId === null ? 'request' : 'reply',
-            requestId,
-            title,
-            body: 'body' in written ? written.body : null,
-            problem,
-            leftOut: problem === null ? leftOutFiles([...leftOut, ...over], mail.moreFiles) : null,
-            expiresAt: sql`now() + make_interval(days => ${HELD_MAIL_DAYS})`,
-          })
-          .returning({ id: heldMail.id }),
-        'the held mail',
-      );
-      if (storage && fits.length > 0) {
-        const rows = await tx
-          .insert(heldMailFile)
-          .values(
-            fits.map(({ file }, position) => ({
-              heldMailId: held.id,
-              name: file.name,
-              size: file.content.byteLength,
-              position,
-            })),
-          )
-          .returning({ id: heldMailFile.id, position: heldMailFile.position });
-        for (const row of rows) {
-          const { file, contentType } = fits[row.position] ?? {};
-          if (!file || !contentType) {
-            throw new Error('A held file has no place in its mail.');
-          }
-          const key = heldFileKey(row.id);
-          // One after another: each is written before the next.
-          // eslint-disable-next-line no-await-in-loop -- See above.
-          await storage.put(key, new Uint8Array(file.content), contentType);
-          stored.push(key);
-        }
+      const marked = await tx
+        .update(heldMail)
+        .set({ heldAt: sql`now()` })
+        .where(and(eq(heldMail.id, heldId), gt(heldMail.expiresAt, sql`now()`)))
+        .returning({ id: heldMail.id });
+      if (marked.length === 0) {
+        // Deleted (its account or request, or an hourly job) or its link ended (a sign-out
+        // everywhere) while its files were written: the next run reads the mail afresh.
+        throw new Error('A held mail ended while its files were written.');
       }
-      await queueJob(tx, heldMailJob, { heldMailId: held.id });
+      await queueJob(tx, heldMailJob, { heldMailId: heldId });
     });
   } catch (error) {
-    // Nothing was held: the files written so far would belong to nobody.
-    await Promise.all(stored.map((key) => storage?.delete(key).catch(() => undefined)));
+    // Not held: what was written so far belongs to nobody. Anything this leaves, the hourly
+    // jobs delete (`expired-sign-in-data` the unfinished mail, `attachment-files` its files).
+    await discardUnfinished(ctx, storage, heldId, files);
     // Held meanwhile, by a run that read it too.
     if (isUniqueViolation(error)) {
       return 'ignored';
