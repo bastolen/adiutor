@@ -175,6 +175,23 @@
   --warning-soft: light-dark(#fcf1dc, #3a2e18);
 
   /**
+   * The tones of tags (decision 0073): a text colour and the soft fill it's
+   * written on, 4.5:1 or more in both modes. Kept apart from the status
+   * colours, so a tag never borrows a status's meaning; a grey tag uses
+   * `muted` and `foreground`. Fixed hues: brand colours don't change them.
+   */
+  --tag-blue: light-dark(#1f4fb3, #9cc0ff);
+  --tag-blue-soft: light-dark(#e8effc, #1c2c5a);
+  --tag-green: light-dark(#3b6a12, #a6dc7a);
+  --tag-green-soft: light-dark(#eef6e1, #1f3317);
+  --tag-yellow: light-dark(#735400, #f2d36b);
+  --tag-yellow-soft: light-dark(#fbf1c7, #3a3315);
+  --tag-red: light-dark(#a8243f, #ff9db0);
+  --tag-red-soft: light-dark(#fce8ec, #441c2a);
+  --tag-purple: light-dark(#6b2fa3, #d4b0ff);
+  --tag-purple-soft: light-dark(#f2eafb, #33215a);
+
+  /**
    * The series of a graph (`src/components/ui/charts/`), always in this order:
    * blue, orange and magenta, which readers with any kind of colour blindness
    * tell apart in every pair, each 3:1 or more on every surface in both modes
@@ -248,6 +265,16 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-tag-blue: var(--tag-blue);
+  --color-tag-blue-soft: var(--tag-blue-soft);
+  --color-tag-green: var(--tag-green);
+  --color-tag-green-soft: var(--tag-green-soft);
+  --color-tag-yellow: var(--tag-yellow);
+  --color-tag-yellow-soft: var(--tag-yellow-soft);
+  --color-tag-red: var(--tag-red);
+  --color-tag-red-soft: var(--tag-red-soft);
+  --color-tag-purple: var(--tag-purple);
+  --color-tag-purple-soft: var(--tag-purple-soft);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

@@ -1,7 +1,8 @@
 /**
  * @file Server actions for the Requests tab of Settings: the prefix request
  * numbers are shown with; adding, editing, reordering, archiving and
- * restoring request types; adding, editing, archiving and restoring SLAs;
+ * restoring request types; adding, editing, archiving and restoring tags
+ * and SLAs;
  * the business hours and closed days SLA times are counted with; and the
  * settings of logged time.
  */
@@ -21,10 +22,14 @@ import { setHoursSettings } from '@/server/hours';
 import { setRequestPrefix } from '@/server/people/staff';
 import {
   addRequestType,
+  addTag,
   archiveRequestType,
+  archiveTag,
   moveRequestType,
   restoreRequestType,
+  restoreTag,
   updateRequestType,
+  updateTag,
 } from '@/server/requests';
 import {
   addClosedDay,
@@ -181,6 +186,93 @@ export async function restoreRequestTypeAction(
     const { name } = await restoreRequestType(appContext, actor, { type: field(formData, 'type') });
     refresh();
     const t = await getTranslations('admin.settings.requests.requestTypes');
+    return { ok: true, message: t('restored', { name }) };
+  });
+}
+
+/**
+ * Adds a tag.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `name` and `tone`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function addTagAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await addTag(appContext, actor, {
+      name: field(formData, 'name'),
+      tone: field(formData, 'tone'),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.tags');
+    return { ok: true, message: t('added') };
+  });
+}
+
+/**
+ * Changes a tag's name and tone.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `tag` (its key), `name` and `tone`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function updateTagAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await updateTag(appContext, actor, {
+      tag: field(formData, 'tag'),
+      name: field(formData, 'name'),
+      tone: field(formData, 'tone'),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.tags');
+    return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * Archives a tag. The confirmation names it as the service found it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `tag` (its key).
+ * @returns A confirmation, or why it failed.
+ */
+export async function archiveTagAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { name } = await archiveTag(appContext, actor, { tag: field(formData, 'tag') });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.tags');
+    return { ok: true, message: t('archivedDone', { name }) };
+  });
+}
+
+/**
+ * Restores an archived tag. The confirmation names it as the service found it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `tag` (its key).
+ * @returns A confirmation, or why it failed.
+ */
+export async function restoreTagAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { name } = await restoreTag(appContext, actor, { tag: field(formData, 'tag') });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.tags');
     return { ok: true, message: t('restored', { name }) };
   });
 }

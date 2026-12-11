@@ -29,10 +29,12 @@ import {
   giveCompanySla,
   removeBundles,
   removeSlas,
+  removeTags,
   removeWebhooks,
   setLoggingTime,
   storeBundle,
   storeSla,
+  storeTags,
   storeWebhookToLookAt,
   findCompanyId,
   findUserId,
@@ -1053,6 +1055,27 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);
+      });
+
+      test('the Tags card with a tag in every tone, and the dialog that edits one', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it; the dialog is only opened and closed.
+        const keys = await storeTags('E2E tone');
+        try {
+          await page.goto('/admin/settings/requests');
+          const card = page.getByRole('region', { name: 'Tags' });
+          await expect(card.getByRole('list', { name: 'Tags' })).toContainText('E2E tone purple');
+          await expectAccessible(page);
+          await card.getByRole('button', { name: 'Edit E2E tone blue' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Edit E2E tone blue' });
+          await expect(dialog.getByRole('radio', { name: 'Blue' })).toBeChecked();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+        } finally {
+          await removeTags(keys);
+        }
       });
 
       test('the dialog that adds a webhook', async ({ page }) => {
