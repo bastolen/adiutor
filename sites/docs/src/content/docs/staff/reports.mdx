@@ -64,7 +64,7 @@ The **Requests** tab counts this month and the 11 months before, by the days of 
 
 Above the table, two graphs show the months: **Raised and closed** sets the requests raised beside those closed, solved and cancelled together, and **Open at each month's end** draws a line through the requests still open. Point at a month, or select a graph with Tab and use the left and right arrow keys, to see its numbers. The graphs show nothing that isn't in the table.
 
-- **By month** has a row per month, this month first: the requests **Raised**, the requests **Solved** (moved to Done) and **Cancelled** while they were still being worked on, the requests **Reopened** (moved from Done or Cancelled back to a status that's worked on), and how many were **Open at the end** of the month. A dash means none.
+- **By month** has a row per month, this month first: the requests **Raised**, the requests **Solved** (moved to Done) and **Cancelled** (a merged duplicate included) while they were still being worked on, the requests **Reopened** (moved from Done or Cancelled back to a status that's worked on), and how many were **Open at the end** of the month. A dash means none.
 - **Company** narrows the report to one company, or to **Internal requests**, and **Type** to one request type.
 - **Response and solution times** has a row per month: the **First response**, how long requests waited for the staff's first reply, and the **Solution**, how long they took to be solved (moved to Done) the first time, each the median of the replies and changes in that month. A line graph above the table shows both in hours.
 - **Totals** has the same for each request type and, with every company, for each company, with the internal requests at the bottom, and the median **First response** and **Solution** of their replies and changes in the period. **Month** narrows it to one month, and **Open at the end** is then the number at that month's end. Select a company to open its requests.
@@ -128,6 +128,7 @@ A company's people never see the requests report or the hours report. A company'
 - A deadline that passed while its request waited for the company stood still, so it isn't missed for that time.
 - A card without anything to count, such as a report with no deadlines yet, shows no graph, only its table.
 - A request counts under the type it has now: change its type, and its counts move to the new type, in every month.
+- A duplicate merged into another request is cancelled, so it counts as **Cancelled** in the month it was merged ([Merge a duplicate](/staff/handling-a-request/#merge-a-duplicate)).
 - The **Ratings** card isn't there while ratings are off, and a rating counts in the month it was last given or changed.
 - The **Hours** tab isn't there while logging time is off. Turning it on again shows everything as it was, since nothing is deleted.
 

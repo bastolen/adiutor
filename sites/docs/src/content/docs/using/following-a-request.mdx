@@ -20,7 +20,8 @@ This page is for everyone at a company. It explains a request's page, what its s
 The header shows the title, the number and the company. The page has these cards:
 
 - **Description**: who raised it, when, and the text. It says **Edited** if the text changed. Staff names carry a badge with the staff's name.
-- **Details**: the **Status**, **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, **Company**, **Raised by**, **Raised**, **First response**, the **SLA** with the **Response** and **Resolution** deadlines when your company has one (see [Deadlines](#deadlines)), and **Last activity**. You'll never see a priority.
+- **Details**: the **Status**, the **Rating** of a done request when the staff ask for ratings (see [Rate a done request](#rate-a-done-request)), **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, the fields your company fills in that are placed here, **Company**, **Raised by**, **Raised**, **First response**, the **SLA** with the **Response** and **Resolution** deadlines when your company has one (see [Deadlines](#deadlines)), and **Last activity**. You'll never see a priority.
+- **Fields**, a card of its own below **Details** for the fields your company fills in that hold longer values, such as a long text. A field nobody filled in shows "Not filled in". See [Edit fields](#edit-fields).
 - **Time**, when hours are reserved for your company and the staff logged time on the request that you get to see. See [Reserved hours](/using/reserved-hours/).
 - **Files**, when there are files. See [Files](/using/files/).
 - **Conversation**: replies and changes, with the reply form below them, or above them when you show the newest first.
@@ -75,6 +76,16 @@ When the staff merge a request into another one that asks the same, it's cancell
 
 Each is recorded in the conversation, and the people on the request are told.
 
+## Edit fields
+
+The fields your company fills in, such as an **Order number**, show in **Details** or in the **Fields** card, as the staff placed them. Admins and Clients change them while the request is open:
+
+1. Press **Edit fields**.
+2. Fill in, change or clear each field you need.
+3. Press **Save fields**.
+
+You see "Fields saved." or "Nothing changed." Each change shows in the conversation, under **Other changes**, such as "Filled in Order number: 4500012345.". Only what you changed is saved: a field a colleague changed meanwhile stays as they left it, unless you changed it too and they changed it to something else, and then nothing is saved and the dialog asks you to look at it again. Watchers read the fields but can't change them, and nobody at your company can change them once the request is closed. The staff keep fields of their own on a request, which you never see.
+
 ## Rate a done request
 
 When the staff have turned ratings on, a done request's **Details** card has a **Rating** row. Admins and Clients rate how it went:
@@ -103,7 +114,7 @@ A cancelled request isn't rated. Reopening a request keeps its rating, and you c
   alt="Part of the Conversation card: the Show and order menus, the line saying the response deadline was missed, replies and status changes, a reply marked by email, and the reply form."
 />
 
-The **Show** menu has checkboxes for **Replies**, **Status changes** and **Other changes** (assignees, the title and type, and missed deadlines), under **Everything**; any mix works. Next to it a menu sets the order, **Oldest first** or **Newest first**. Both choices are saved with your account. If nothing matches, the conversation says so, with a **Show everything** button. Long conversations start with the latest activity; **Show earlier activity** loads earlier entries, 50 at a time.
+The **Show** menu has checkboxes for **Replies**, **Status changes** and **Other changes** (assignees, the title and type, changes to the fields, a merge, ratings and missed deadlines), under **Everything**; any mix works. Next to it a menu sets the order, **Oldest first** or **Newest first**. Both choices are saved with your account. If nothing matches, the conversation says so, with a **Show everything** button. Long conversations start with the latest activity; **Show earlier activity** loads earlier entries, 50 at a time.
 
 ## Subscribers
 
@@ -140,6 +151,7 @@ Avery Alpha opens "Wrong address on invoices" (AD-3). It was reopened, so **Reop
 | Read the request and its conversation            | Yes   | Yes    | Yes     |
 | Reply                                            | Yes   | Yes    | No      |
 | **Mark as done**, **Cancel request**, **Reopen** | Yes   | Yes    | No      |
+| **Edit fields**, while the request is open       | Yes   | Yes    | No      |
 | **Rate this request**, **Change rating**         | Yes   | Yes    | No      |
 | **Subscribe** and **Unsubscribe**                | Yes   | Yes    | Yes     |
 | **Change subscribers**                           | Yes   | No     | No      |
