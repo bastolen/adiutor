@@ -245,6 +245,52 @@ export async function resumeJob(name: string): Promise<void> {
 }
 
 /**
+ * Makes a recurring job due at the next tick, as if it last started two
+ * minutes ago: a job that runs every minute may have run within this one.
+ *
+ * @param name - The job's name.
+ */
+export async function makeJobDue(name: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db
+      .update(schema.jobState)
+      .set({ lastStartedAt: new Date(Date.now() - 2 * 60_000) })
+      .where(eq(schema.jobState.name, name));
+  });
+}
+
+/** The reply address {@link setIncomingMail} saves. */
+export const E2E_REPLY_ADDRESS = 'support@adiutor.test';
+
+/**
+ * Sets incoming mail up, as a staff Admin would in Settings, or turns it
+ * off again. The test server reads the inbox folder (`INBOX_DIR`) instead of
+ * the mailbox, so the password is never used; it isn't encrypted.
+ *
+ * @param on - Whether replies by email are read.
+ */
+export async function setIncomingMail(on: boolean): Promise<void> {
+  await withTestDatabase(async (db) => {
+    if (!on) {
+      await db.delete(schema.setting).where(eq(schema.setting.key, 'email.imap'));
+      return;
+    }
+    await db.transaction((tx) =>
+      writeSettings(tx, {
+        'email.imap': {
+          host: 'imap.adiutor.test',
+          port: 993,
+          security: 'tls',
+          username: 'replies@adiutor.test',
+          password: 'not-encrypted',
+          replyAddress: E2E_REPLY_ADDRESS,
+        },
+      }),
+    );
+  });
+}
+
+/**
  * Makes the last tick look two hours old, so the Jobs page and the dashboard
  * warn that background jobs aren't running, until the next tick.
  */

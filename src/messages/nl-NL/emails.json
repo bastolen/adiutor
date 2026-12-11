@@ -121,6 +121,42 @@
       "advice": "Wie de mailserver beheert, kan de inloglinks en codes lezen die {staff} verstuurt. Herken je dit niet, controleer dan de instellingen voor de mailserver en de auditlog.",
       "button": "Instellingen voor de mailserver openen"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} leest reacties uit een andere mailbox",
+      "subjectOff": "{staff} leest geen reacties per e-mail meer",
+      "reason": "Je ontvangt dit omdat je beheerder van de medewerkers bent op {staff}: beheerders horen het altijd wanneer de mailbox voor reacties wijzigt.",
+      "heading": "De mailbox voor reacties is gewijzigd",
+      "headingOff": "Reageren per e-mail staat uit",
+      "changedBy": "{by} heeft de mailbox waaruit {staff} reacties per e-mail leest gewijzigd in {mailbox}.",
+      "changed": "De mailbox waaruit {staff} reacties per e-mail leest is gewijzigd in {mailbox}.",
+      "turnedOffBy": "{by} heeft reageren per e-mail op {staff} uitgezet.",
+      "turnedOff": "Reageren per e-mail op {staff} is uitgezet.",
+      "repliesGoTo": "Reacties per e-mail gaan naar {replyAddress}.",
+      "replyAddressChanged": "Het antwoordadres is ook gewijzigd: reacties per e-mail gaan nu naar {replyAddress}.",
+      "advice": "Wie deze mailbox beheert, leest elke reactie op de e-mails die {staff} over verzoeken verstuurt. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
+      "adviceOff": "E-mails over verzoeken krijgen geen antwoordadres meer. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
+      "button": "Instellingen voor inkomende mail openen"
+    },
+    "replyNotice": {
+      "subject": "Je reactie over {reference} is niet toegevoegd",
+      "reason": "Je krijgt dit omdat er een mail kwam als antwoord op een e-mail die {staff} je over een verzoek stuurde.",
+      "heading": "Je reactie is niet toegevoegd",
+      "notAdded": "{staff} heeft de reactie die je over {reference} mailde niet aan het verzoek toegevoegd.",
+      "reasons": {
+        "otherSender": "Ze kwam van een ander adres dan dat van je account, en reacties worden alleen aangenomen van het adres waarmee je inlogt. Heb je haar niet gestuurd, dan kun je deze e-mail negeren: er is niets toegevoegd.",
+        "expired": "De e-mail die je beantwoordde is meer dan 30 dagen oud, of het antwoordadres ervan werkt niet meer, bijvoorbeeld omdat je bent uitgelogd of je manier van inloggen hebt veranderd, dus reacties erop worden niet meer gelezen.",
+        "tooBig": "De mail is groter dan 25 MB.",
+        "empty": "Er is geen reactie gevonden boven de e-mail die je beantwoordde. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
+        "tooLong": "Je reactie is langer dan een reactie mag zijn.",
+        "holdsEmail": "Je reactie bevat de e-mail die je beantwoordde, met de links erin die je inloggen, dus ze is niet toegevoegd. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
+        "mfaRequired": "Je account heeft een tweede inlogstap (MFA) nodig voordat je kunt reageren. Voeg er een toe op de pagina Beveiliging van je account en stuur je reactie daarna opnieuw.",
+        "cannotReply": "Je mag niet meer op dit verzoek reageren.",
+        "companyDeactivated": "Het bedrijf van het verzoek is gedeactiveerd, dus de verzoeken ervan kunnen niet worden gewijzigd.",
+        "tooMany": "Je hebt het afgelopen uur te vaak gereageerd. Probeer het later opnieuw."
+      },
+      "replyThere": "Je kunt in plaats daarvan op de pagina van het verzoek reageren.",
+      "button": "Open het verzoek"
+    },
     "smtpTest": {
       "subject": "{staff} kan e-mail versturen via deze mailserver",
       "reason": "Je ontvangt dit omdat je een mailserver opslaat op het tabblad Integraties van de instellingen.",
@@ -290,6 +326,8 @@
       "deny": "Afwijzen",
       "answerNote": "Goedkeuren rondt het verzoek af. Afwijzen stuurt het terug naar de medewerkers, en daarna kun je laten weten wat er nog niet goed is. Deze knoppen werken alleen voor jou, en maar één keer.",
       "noReply": "Antwoorden op deze e-mail worden niet gelezen. Open het verzoek om te reageren.",
+      "replyNote": "{kind, select, note {Je antwoord op deze e-mail wordt als interne notitie aan het verzoek toegevoegd: alleen medewerkers zien die.} other {Beantwoord deze e-mail of open het verzoek om te reageren.}}",
+      "replyMarker": "{kind, select, note {Antwoord boven deze regel om een interne notitie toe te voegen} other {Antwoord boven deze regel om te reageren}}",
       "signInNote": "{days, plural, one {Met de links in deze e-mail log je # dag lang in bij {staff}, dus stuur hem niet door.} other {Met de links in deze e-mail log je # dagen lang in bij {staff}, dus stuur hem niet door.}}"
     },
     "webhookTurnedOff": {

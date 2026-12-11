@@ -5,6 +5,7 @@
  * `read-request-update.ts`).
  */
 import type {
+  EmailReplyKind,
   RequestAudience,
   RequestParticipantRole,
   RequestSide,
@@ -163,6 +164,12 @@ export interface RequestUpdate {
    * and the reader may answer it (`mayAnswerSolution`).
    */
   answerable?: { proposalEntryId: string };
+  /**
+   * What the reader's reply to the email becomes (`emailReplyAs`): a reply,
+   * an internal note when the email shows one, or `null` when it gets no
+   * reply address. Only used while incoming mail is set up.
+   */
+  replyAs: EmailReplyKind | null;
   /** The jobs whose news isn't in the email, because what they were about is gone. */
   skipped: string[];
 }

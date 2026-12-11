@@ -130,6 +130,7 @@
       "description": "Descripción",
       "details": "Datos",
       "noReplies": "Aún no hay respuestas.",
+      "viaEmail": "por correo",
       "status": "Estado",
       "type": "Tipo",
       "priority": "Prioridad",

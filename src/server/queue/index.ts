@@ -12,6 +12,11 @@ export { defineQueuedKind } from './define';
 export type { JobPayload, QueuedJobKind } from './define';
 export { queueJob, queueJobs } from './queue-job';
 export { type HoursNoticePayload, hoursNoticeJob } from './hours-notices';
+export {
+  incomingMailChangedJob,
+  type ReplyNoticePayload,
+  replyNoticeJob,
+} from './incoming-mail-emails';
 export { smtpChangedJob } from './mail-server-emails';
 export { addedToCompanyJob, staffAdminAddedJob } from './people-emails';
 export { isWebhookNews, REQUEST_UPDATES_GROUP, requestUpdateJob } from './request-updates';

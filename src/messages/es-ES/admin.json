@@ -879,6 +879,46 @@
           "save": "Probar y guardar el servidor de correo",
           "saved": "Servidor de correo guardado. Te ha llegado un correo de prueba a través de él.",
           "confirmFirst": "Para cambiar el servidor de correo, primero confirma que eres tú."
+        },
+        "incoming": {
+          "title": "Correo entrante",
+          "description": "Se puede contestar a los correos sobre solicitudes respondiendo a ellos: las respuestas se leen de este buzón y se añaden a la solicitud.",
+          "none": "Las respuestas por correo están desactivadas hasta que se configure un buzón.",
+          "mailboxOnly": "Usa un buzón que sea solo para estas respuestas: se lee cada correo que contiene y luego se mueve a su carpeta Processed.",
+          "unreadable": "El entorno del servidor elige el buzón, pero no se puede leer su dirección.",
+          "host": "Servidor",
+          "hostHint": "El nombre de host IMAP del buzón, por ejemplo imap.adiutor.dev.",
+          "security": "Seguridad",
+          "securities": {
+            "tls": "TLS",
+            "starttls": "STARTTLS",
+            "none": "Ninguna"
+          },
+          "securityHints": {
+            "tls": "Cifrado desde el principio, normalmente en el puerto 993.",
+            "starttls": "Cifrado una vez conectado, normalmente en el puerto 143.",
+            "none": "Sin cifrar. En producción, solo para un buzón en este ordenador."
+          },
+          "port": "Puerto",
+          "portHint": "Déjalo vacío para el puerto habitual: 993 con TLS, 143 con STARTTLS o sin él.",
+          "username": "Nombre de usuario",
+          "usernameHint": "Con qué usuario se inicia sesión en el buzón, a menudo su dirección.",
+          "password": "Contraseña",
+          "passwordSaved": "Hay una contraseña guardada. Deja esto vacío para conservarla mientras el servidor, el puerto y el nombre de usuario sigan iguales.",
+          "signsIn": "Inicia sesión como",
+          "replyAddress": "Dirección de respuesta",
+          "replyAddressHint": "La dirección a la que se responde, que debe llegar a este buzón. Cada correo recibe su propia variante, como support+…@adiutor.dev, así que el buzón debe aceptar direcciones con un más.",
+          "whoIsTold": "Al guardar se inicia sesión en el buzón para probarlo y luego se avisa a todos los administradores del personal, también a ti.",
+          "save": "Probar y guardar el correo entrante",
+          "saved": "Correo entrante guardado. Las respuestas a los correos sobre solicitudes se leen de este buzón.",
+          "confirmFirst": "Para cambiar el correo entrante, primero tienes que confirmar que eres tú.",
+          "turnOff": {
+            "label": "Desactivar",
+            "title": "¿Desactivar las respuestas por correo?",
+            "description": "Los correos sobre solicitudes dejan de tener dirección de respuesta, y las respuestas a los que ya se enviaron dejan de leerse. Se avisa a todos los administradores del personal.",
+            "confirmLabel": "Desactivar las respuestas por correo",
+            "done": "Respuestas por correo desactivadas."
+          }
         }
       },
       "integrations": {

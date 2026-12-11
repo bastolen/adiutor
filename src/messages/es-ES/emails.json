@@ -121,6 +121,42 @@
       "advice": "Quien controla el servidor de correo puede leer los enlaces de inicio de sesión y los códigos que envía {staff}. Si no reconoces este cambio, revisa los ajustes del servidor de correo y el registro de auditoría.",
       "button": "Abrir los ajustes del servidor de correo"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} lee las respuestas de otro buzón",
+      "subjectOff": "{staff} ya no lee respuestas por correo",
+      "reason": "Recibes esto porque eres administrador del personal en {staff}: los administradores del personal reciben un aviso cada vez que cambia el buzón de las respuestas.",
+      "heading": "Ha cambiado el buzón de las respuestas",
+      "headingOff": "Las respuestas por correo están desactivadas",
+      "changedBy": "{by} ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
+      "changed": "Se ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
+      "turnedOffBy": "{by} ha desactivado las respuestas por correo en {staff}.",
+      "turnedOff": "Se han desactivado las respuestas por correo en {staff}.",
+      "repliesGoTo": "Las respuestas por correo van a {replyAddress}.",
+      "replyAddressChanged": "La dirección de respuesta también ha cambiado: las respuestas por correo ahora van a {replyAddress}.",
+      "advice": "Quien controla este buzón lee todas las respuestas a los correos que {staff} envía sobre solicitudes. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
+      "adviceOff": "Los correos sobre solicitudes dejan de tener dirección de respuesta. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
+      "button": "Abrir los ajustes del correo entrante"
+    },
+    "replyNotice": {
+      "subject": "Tu respuesta sobre {reference} no se ha añadido",
+      "reason": "Recibes esto porque llegó un correo en respuesta a un correo que {staff} te envió sobre una solicitud.",
+      "heading": "Tu respuesta no se ha añadido",
+      "notAdded": "{staff} no ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}.",
+      "reasons": {
+        "otherSender": "Llegó desde otra dirección que la de tu cuenta, y las respuestas solo se aceptan desde la dirección con la que inicias sesión. Si no la enviaste tú, puedes ignorar este correo: no se ha añadido nada.",
+        "expired": "El correo que respondiste tiene más de 30 días, o su dirección de respuesta ya no funciona, por ejemplo porque cerraste sesión o cambiaste cómo inicias sesión, así que ya no se leen las respuestas a él.",
+        "tooBig": "El correo ocupa más de 25 MB.",
+        "empty": "No se ha encontrado ninguna respuesta encima del correo que respondiste. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "tooLong": "Tu respuesta es más larga de lo que puede ser una respuesta.",
+        "holdsEmail": "Tu respuesta contiene el correo que respondiste, con los enlaces que te inician sesión, así que no se ha añadido. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "mfaRequired": "Tu cuenta necesita un segundo paso para iniciar sesión (MFA) antes de que puedas responder. Añade uno en la página Seguridad de tu cuenta y vuelve a enviar tu respuesta.",
+        "cannotReply": "Ya no puedes responder a esta solicitud.",
+        "companyDeactivated": "La empresa de la solicitud está desactivada, así que sus solicitudes no se pueden cambiar.",
+        "tooMany": "Has respondido demasiadas veces en la última hora. Vuelve a intentarlo más tarde."
+      },
+      "replyThere": "En su lugar, puedes responder en la página de la solicitud.",
+      "button": "Abrir la solicitud"
+    },
     "smtpTest": {
       "subject": "{staff} puede enviar correo a través de este servidor",
       "reason": "Recibes esto porque estás guardando un servidor de correo en la pestaña Integraciones de los ajustes.",
@@ -290,6 +326,8 @@
       "deny": "Rechazar",
       "answerNote": "Si la apruebas, la solicitud se cierra. Si la rechazas, vuelve al personal y después puedes decirles qué sigue sin funcionar. Estos botones solo funcionan para ti, y solo una vez.",
       "noReply": "Nadie lee las respuestas a este correo. Para responder, abre la solicitud.",
+      "replyNote": "{kind, select, note {Tu respuesta a este correo se añade a la solicitud como nota interna: solo la ve el personal.} other {Para responder, contesta a este correo o abre la solicitud.}}",
+      "replyMarker": "{kind, select, note {Responde encima de esta línea para añadir una nota interna} other {Responde encima de esta línea para contestar}}",
       "signInNote": "{days, plural, one {Los enlaces de este correo inician tu sesión en {staff} durante # día, así que no lo reenvíes.} other {Los enlaces de este correo inician tu sesión en {staff} durante # días, así que no lo reenvíes.}}"
     },
     "webhookTurnedOff": {

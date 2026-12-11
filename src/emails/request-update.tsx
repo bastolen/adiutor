@@ -4,6 +4,8 @@
  * to them, a text that mentions them, someone who subscribed them). Several
  * pieces of news about one request are one email. A text's files are named
  * under it, never attached or linked: the request's page downloads them.
+ * While incoming mail is set up, it can be answered by replying to it
+ * (`replyAs`).
  */
 import type { ReactNode } from 'react';
 import { Section, Text } from 'react-email';
@@ -17,7 +19,9 @@ import type { Email } from '@/lib/email';
 import { formatFileSize } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
 import translator from '@/lib/i18n/translator';
+import { replyMarkerLine } from '@/lib/incoming-mail';
 import {
+  type EmailReplyKind,
   type RequestAudience,
   type RequestParticipantRole,
   type RequestSide,
@@ -144,6 +148,13 @@ export interface RequestUpdateEmailProps extends EmailBaseProps {
    * (decision 0033): only for someone at the company who may answer it.
    */
   answerLinks?: { approve: string; deny: string };
+  /**
+   * What a reply to the email becomes, when it has a reply address (replies
+   * by email): a reply, or an internal note for an email that shows one. It
+   * then opens with the marker line and says so instead of "replies aren't
+   * read".
+   */
+  replyAs?: EmailReplyKind;
 }
 
 /**
@@ -370,7 +381,9 @@ function UpdateItem({
  * A button opens the request; for someone at the company who may answer a
  * solution the email tells of, Approve and Deny buttons (`answerLinks`, links
  * that work once and only for them) take its place. A note says replies to
- * the email aren't read. The links to the request sign the reader in (`url`,
+ * the email aren't read, or, for an email with a reply address (`replyAs`),
+ * which opens with the marker line, what a reply becomes. The links to the
+ * request sign the reader in (`url`,
  * decision 0036), so a last note says so, and not to forward the email.
  */
 export default function RequestUpdateEmail({
@@ -383,6 +396,7 @@ export default function RequestUpdateEmail({
   audience,
   items,
   answerLinks = undefined,
+  replyAs = undefined,
   locale,
   logoSrc = undefined,
   brand = undefined,
@@ -397,6 +411,7 @@ export default function RequestUpdateEmail({
       locale={locale}
       logoSrc={logoSrc}
       brand={brand}
+      {...(replyAs && { replyMarker: replyMarkerLine(t('replyMarker', { kind: replyAs })) })}
       reason={t.rich('reason', {
         role,
         account: accountLinkTag(
@@ -444,7 +459,9 @@ export default function RequestUpdateEmail({
           {t('button')}
         </EmailButton>
       )}
-      <EmailNote colours={colours}>{t('noReply')}</EmailNote>
+      <EmailNote colours={colours}>
+        {replyAs ? t('replyNote', { kind: replyAs }) : t('noReply')}
+      </EmailNote>
       <EmailNote colours={colours}>
         {t('signInNote', { days: REQUEST_LINK_DAYS, staff: emailName(brand) })}
       </EmailNote>

@@ -176,6 +176,11 @@ const RULES: ImportRule[] = [
     instead:
       'previews are drawn on the server only: show a file’s preview from `/attachments/<id>/preview`.',
   })),
+  ...['src/server/incoming-mail', 'imapflow', 'mailparser'].map((module) => ({
+    module,
+    instead:
+      'the mailbox is read on the server only, by the incoming-mail job; pages use the services.',
+  })),
 ];
 
 /**

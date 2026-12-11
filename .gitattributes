@@ -3,3 +3,5 @@
 # which files are text; images are marked binary so they're never touched.
 * text=auto eol=lf
 *.png binary
+# Mails end their lines in CRLF (RFC 5322), so the test mails keep them in every checkout.
+tests/fixtures/mail/*.eml text eol=crlf

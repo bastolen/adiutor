@@ -4,9 +4,10 @@
  * to the staff on the request and the staff it mentions, never to anyone at
  * the company (decision 0032).
  */
+import type { DatabaseTransaction } from '@/db';
 import { requestEntry } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
-import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
+import { type EntryVia, WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import { requestReplySchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
@@ -33,6 +34,10 @@ import { tellWebhooks } from './tell-webhooks';
  * replies: it's a text like one. Unlike a reply, it keeps its links to the
  * staff's pages (`withoutStaffPageLinks` isn't for it): only the staff read it.
  *
+ * A reply by email to an email that showed a note becomes a note (decision
+ * 0072): it comes `via: 'email'`, and its `onStored` notes the mail in the
+ * note's transaction.
+ *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:manage` in the request's company.
  * @param input - Form input.
@@ -40,6 +45,9 @@ import { tellWebhooks } from './tell-webhooks';
  * @param input.body - The note.
  * @param input.attachments - Files the actor uploaded for the note (`claimAttachments`), which
  *   only the readers of notes can download.
+ * @param options - How it came.
+ * @param options.via - How the note came, when it wasn't written on the request's page.
+ * @param options.onStored - Runs in the note's transaction, once it's stored.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without
  *   `requests:manage`, `invalid` when the company is deactivated, `rate_limited` when the
@@ -51,6 +59,7 @@ export default async function addNote(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; body: string; attachments?: readonly string[] },
+  options: { via?: EntryVia; onStored?: (tx: DatabaseTransaction) => Promise<void> } = {},
 ): Promise<void> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:manage');
   const body = requestReplySchema.parse(input.body);
@@ -68,11 +77,13 @@ export default async function addNote(
           ...signedInAsWork(actor),
           body,
           bodyFormat: WRITTEN_TEXT_FORMAT,
+          via: options.via ?? null,
           createdAt: CHANGE_MOMENT,
         })
         .returning({ id: requestEntry.id }),
       'the new note',
     );
+    await options.onStored?.(tx);
     await claimAttachments(
       tx,
       actor,

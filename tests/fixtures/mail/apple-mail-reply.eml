@@ -1,0 +1,23 @@
+From: Casey Client <casey@adiutor.test>
+Content-Type: text/plain;
+	charset=utf-8;
+	format=flowed;
+	delsp=no
+Content-Transfer-Encoding: 7bit
+Mime-Version: 1.0
+Subject: Re: AD-142: The printer on the second floor prints blank pages
+Date: Thu, 11 Dec 2026 10:30:00 +0100
+References: <request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test> <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+To: Adiutor Tests <support+0123456789abcdef0123456789abcdef@adiutor.test>
+In-Reply-To: <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+Message-Id: <A1B2C3D4-0001@adiutor.test>
+
+This line is long enough that Apple Mail wraps it, and format=flowed 
+joins it again.
+
+Sent from my iPhone
+
+> On 11 Dec 2026, at 10:04, Adiutor Tests <no-reply@adiutor.test> wrote:
+>
+> ##- Reply above this line to answer -##
+> Could you send a photo of the test page?

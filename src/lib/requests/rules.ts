@@ -394,6 +394,44 @@ export function mayWriteNote(permissions: ReadonlySet<Permission>): boolean {
 }
 
 /**
+ * How an email about a request may be answered by replying to it (replies by
+ * email): what a reply to it becomes.
+ */
+export const EMAIL_REPLY_KINDS = ['reply', 'note'] as const;
+
+/** What a reply to an email about a request becomes ({@link EMAIL_REPLY_KINDS}). */
+export type EmailReplyKind = (typeof EMAIL_REPLY_KINDS)[number];
+
+/**
+ * What a reader's reply to an email about a request becomes, which decides
+ * the reply address it gets: a reply while they may contribute
+ * ({@link mayContribute}), or, when the email shows an internal note (or a
+ * mention in one), an internal note while they may write one
+ * ({@link mayWriteNote}), since an answer to a note must never reach the
+ * company. `null` gives the email no reply address. The services check again
+ * when the reply comes.
+ *
+ * @param permissions - Their permissions in the request's company.
+ * @param company - The request's company, with whether it's deactivated; `null` for an internal
+ *   request, which has none.
+ * @param showsNote - Whether the email shows an internal note or a mention in one.
+ * @returns What a reply becomes, or `null` for none.
+ */
+export function emailReplyAs(
+  permissions: ReadonlySet<Permission>,
+  company: { deactivated: boolean } | null,
+  showsNote: boolean,
+): EmailReplyKind | null {
+  if (!mayContribute(permissions, company)) {
+    return null;
+  }
+  if (showsNote) {
+    return mayWriteNote(permissions) ? 'note' : null;
+  }
+  return 'reply';
+}
+
+/**
  * Whether someone may use saved replies (decision 0074): keep their own, and
  * put them and the shared ones into a reply or a note. Only the staff who
  * work on requests (`requests:manage`), the ones who write notes; nobody at

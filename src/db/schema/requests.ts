@@ -28,6 +28,7 @@ import {
   ASSIGNMENT_CHANGES,
   ATTACHMENT_CONTENT_TYPES,
   ATTACHMENT_PREVIEW_STATES,
+  ENTRY_VIA,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
   REQUEST_PRIORITIES,
@@ -364,6 +365,12 @@ export const requestEntry = pgTable(
       .default(WRITTEN_TEXT_FORMAT),
     /** When a reply or note was last edited, or `null` while it's as it was written. */
     editedAt: timestampTz('edited_at'),
+    /**
+     * How a reply or note came when it wasn't written on the request's page
+     * (`ENTRY_VIA`: by email, decision 0072); `null` for one written there and
+     * for every change.
+     */
+    via: text('via', { enum: ENTRY_VIA }),
     /** What a change replaced: a status, type or priority, or the earlier title. */
     fromValue: text('from_value'),
     /**
@@ -422,7 +429,13 @@ export const requestEntry = pgTable(
         ASSIGNMENT_CHANGES.map((change) => `'${change}'`).join(', '),
       )}) else ${table.subjectUserId} is null end`,
     ),
+    /** Only a reply or a note comes another way. */
+    check(
+      'request_entry_via_written',
+      sql`${table.via} is null or ${table.kind} in (${sql.raw(WRITTEN_KINDS)})`,
+    ),
     oneOf('request_entry_kind_valid', table.kind, REQUEST_ENTRY_KINDS),
+    oneOf('request_entry_via_valid', table.via, ENTRY_VIA),
     oneOf('request_entry_author_side_valid', table.authorSide, REQUEST_SIDES),
     oneOf('request_entry_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
     /** A staff member is named only for an entry made while signed in as someone. */

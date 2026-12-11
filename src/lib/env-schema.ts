@@ -13,6 +13,7 @@
  */
 import { z } from 'zod';
 
+import { imapUrlConfig } from './incoming-mail';
 import isLocalHostname, { isSecureOrLocalUrl } from './local-host';
 import { parseAuthSecrets } from './sign-in/auth-secrets';
 import {
@@ -99,6 +100,26 @@ function isProductionSmtpUrl(url: URL): boolean {
 }
 
 /**
+ * Whether an IMAP URL is fit for production, as {@link isProductionSmtpUrl}
+ * is for SMTP: encrypted from the start (`imaps://`), with STARTTLS required
+ * (`imap://…?requireTLS=true`), or to a server on this computer. Without
+ * either, someone on the network could read the mailbox's password and the
+ * replies.
+ *
+ * @param url - `IMAP_URL`, parsed.
+ * @returns Whether it may be used in production.
+ */
+function isProductionImapUrl(url: URL): boolean {
+  if (url.protocol === 'imaps:') {
+    return true;
+  }
+  if (url.protocol === 'imap:' && url.searchParams.get('requireTLS') === 'true') {
+    return true;
+  }
+  return isLocalHostname(url.hostname);
+}
+
+/**
  * Schema for all server-side environment variables.
  */
 const envSchema = z
@@ -170,13 +191,40 @@ const envSchema = z
      */
     EMAIL_FROM: optionalString,
     /**
+     * IMAP connection URL of the mailbox emailed replies are read from, which
+     * wins over the mailbox saved on the Integrations tab of Settings, e.g.
+     * `imaps://user:password@imap.adiutor.dev:993`, or
+     * `imap://user:password@imap.adiutor.dev:143?requireTLS=true` for STARTTLS.
+     * Set together with `EMAIL_REPLY_ADDRESS`. In production it must use TLS,
+     * except to a server on this computer ({@link isProductionImapUrl}).
+     */
+    IMAP_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+    /**
+     * The address emailed replies go to, e.g. `support@adiutor.dev`, which must
+     * reach the mailbox `IMAP_URL` names: each email about a request gets its
+     * own variant of it (`support+<token>@adiutor.dev`). Set together with
+     * `IMAP_URL`.
+     */
+    EMAIL_REPLY_ADDRESS: z.preprocess(emptyToUndefined, z.email().optional()),
+    /**
      * Folder to write outgoing emails to as JSON files instead of sending them.
      * For automated tests only; takes precedence over SMTP. Refused in
      * production unless `E2E_TESTS` is `1`, so a stray value can't silently
      * stop real email and leave links on disk.
      */
     EMAIL_OUTBOX_DIR: optionalString,
-    /** Set to `1` by the end-to-end tests, which run a production build with an email outbox. */
+    /**
+     * Folder of `.eml` files to read emailed replies from instead of the
+     * mailbox, as the email outbox stands in for the mail server. For
+     * automated tests only; takes precedence over the mailbox in use, and is
+     * read only while incoming mail is set up. Refused in production unless
+     * `E2E_TESTS` is `1`.
+     */
+    EMAIL_INBOX_DIR: optionalString,
+    /**
+     * Set to `1` by the end-to-end tests, which run a production build with an
+     * email outbox and inbox.
+     */
     E2E_TESTS: z.preprocess(emptyToUndefined, z.literal('1').optional()),
     /** PostgreSQL connection string for the integration and end-to-end test database. */
     DATABASE_URL_TEST: z.preprocess(emptyToUndefined, z.url().optional()),
@@ -371,16 +419,43 @@ const envSchema = z
     }
   })
   .superRefine((value, ctx) => {
+    // The incoming mail rules, everywhere: the mailbox and the address replies go to come together.
+    if (value.IMAP_URL && !value.EMAIL_REPLY_ADDRESS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_REPLY_ADDRESS'],
+        message: 'Required when IMAP_URL is set: the address replies go to.',
+      });
+    }
+    if (value.EMAIL_REPLY_ADDRESS && !value.IMAP_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IMAP_URL'],
+        message: 'Required when EMAIL_REPLY_ADDRESS is set: the mailbox replies are read from.',
+      });
+    }
+    if (value.IMAP_URL && imapUrlConfig(value.IMAP_URL) === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IMAP_URL'],
+        message:
+          'Use imaps://user:password@host (or imap://…?requireTLS=true for STARTTLS), with the user and password percent-encoded.',
+      });
+    }
+  })
+  .superRefine((value, ctx) => {
     // The production rules; development, tests and scripts without NODE_ENV aren't affected.
     if (value.NODE_ENV !== 'production') {
       return;
     }
-    if (value.EMAIL_OUTBOX_DIR && value.E2E_TESTS !== '1') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['EMAIL_OUTBOX_DIR'],
-        message: 'Only for automated tests; leave it empty in production.',
-      });
+    for (const testOnly of ['EMAIL_OUTBOX_DIR', 'EMAIL_INBOX_DIR'] as const) {
+      if (value[testOnly] && value.E2E_TESTS !== '1') {
+        ctx.addIssue({
+          code: 'custom',
+          path: [testOnly],
+          message: 'Only for automated tests; leave it empty in production.',
+        });
+      }
     }
     const appUrl = parsedUrl(value.BETTER_AUTH_URL);
     if (appUrl && !isProductionAppUrl(appUrl)) {
@@ -389,6 +464,15 @@ const envSchema = z
         path: ['BETTER_AUTH_URL'],
         message:
           'Use an https:// address in production, e.g. https://adiutor.dev; http:// only works for localhost.',
+      });
+    }
+    const imapUrl = parsedUrl(value.IMAP_URL);
+    if (imapUrl && !isProductionImapUrl(imapUrl)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IMAP_URL'],
+        message:
+          'Use TLS in production: imaps://… (usually port 993), or add ?requireTLS=true to an imap:// URL (STARTTLS, usually port 143).',
       });
     }
     const smtpUrl = parsedUrl(value.SMTP_URL);

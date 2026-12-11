@@ -4,6 +4,7 @@
  */
 import { eq } from 'drizzle-orm';
 
+import type { DatabaseTransaction } from '@/db';
 import { request, requestEntry } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { appUrl } from '@/lib/env';
@@ -14,7 +15,7 @@ import {
   statusAfterReply,
   WRITTEN_TEXT_FORMAT,
 } from '@/lib/requests';
-import type { RequestStatus } from '@/lib/requests';
+import type { EntryVia, RequestStatus } from '@/lib/requests';
 import { requestReplySchema, requestStatusSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
@@ -53,6 +54,10 @@ import { tellWebhooks } from './tell-webhooks';
  * request keeps them, since only the staff read it, and is never sent as a
  * solution: nobody could approve it (decision 0048).
  *
+ * A reply by email (decision 0072) comes `via: 'email'`, which its history
+ * shows, and its `onStored` notes the mail in the reply's transaction, so a
+ * mail is added exactly once.
+ *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:contribute` in the request's company.
  * @param input - Form input.
@@ -60,6 +65,9 @@ import { tellWebhooks } from './tell-webhooks';
  * @param input.body - The reply.
  * @param input.status - A status to set with it (`REQUEST_STATUSES`); empty to leave that to the reply.
  * @param input.attachments - Files the actor uploaded for the reply (`claimAttachments`).
+ * @param options - How it came.
+ * @param options.via - How the reply came, when it wasn't written on the request's page.
+ * @param options.onStored - Runs in the reply's transaction, once it's stored.
  * @returns The request's status after the reply.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without
@@ -74,6 +82,7 @@ export default async function replyToRequest(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; body: string; status?: string; attachments?: readonly string[] },
+  options: { via?: EntryVia; onStored?: (tx: DatabaseTransaction) => Promise<void> } = {},
 ): Promise<{ status: RequestStatus }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
   const { permissions } = access;
@@ -100,10 +109,17 @@ export default async function replyToRequest(
     const reply = firstRow(
       await tx
         .insert(requestEntry)
-        .values({ ...entry, kind: 'comment', body, bodyFormat: WRITTEN_TEXT_FORMAT })
+        .values({
+          ...entry,
+          kind: 'comment',
+          body,
+          bodyFormat: WRITTEN_TEXT_FORMAT,
+          via: options.via ?? null,
+        })
         .returning({ id: requestEntry.id }),
       'the new reply',
     );
+    await options.onStored?.(tx);
     await claimAttachments(
       tx,
       actor,

@@ -21,6 +21,16 @@ export interface OutboxEmail {
   text: string;
   /** HTML body. */
   html: string;
+  /** The email's own `Message-ID`, when it names one. */
+  messageId?: string;
+  /** The thread it belongs to (`In-Reply-To` and `References`), when it's in one. */
+  thread?: string;
+  /** Where replies go (`Reply-To`), when it has a reply address. */
+  replyTo?: string;
+  /** Whether it answers a mail it read (`Auto-Submitted: auto-replied`). */
+  autoReplied?: boolean;
+  /** Whether Adiutor sent it by itself (`Auto-Submitted: auto-generated`). */
+  automatic?: boolean;
 }
 
 /**

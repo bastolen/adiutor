@@ -879,6 +879,46 @@
           "save": "Test and save mail server",
           "saved": "Mail server saved. A test email reached you through it.",
           "confirmFirst": "Changing the mail server needs you to confirm it’s you first."
+        },
+        "incoming": {
+          "title": "Incoming mail",
+          "description": "People can answer the emails about requests by replying to them: their replies are read from this mailbox and added to the request.",
+          "none": "Replies by email are off until a mailbox is set up.",
+          "mailboxOnly": "Use a mailbox that’s only for these replies: every mail in it is read, then moved to its Processed folder.",
+          "unreadable": "The server’s environment chooses the mailbox, but its address can’t be read.",
+          "host": "Server",
+          "hostHint": "The mailbox’s IMAP host name, e.g. imap.adiutor.dev.",
+          "security": "Security",
+          "securities": {
+            "tls": "TLS",
+            "starttls": "STARTTLS",
+            "none": "None"
+          },
+          "securityHints": {
+            "tls": "Encrypted from the start, usually on port 993.",
+            "starttls": "Encrypted once connected, usually on port 143.",
+            "none": "Not encrypted. In production, only for a mailbox on this computer."
+          },
+          "port": "Port",
+          "portHint": "Leave it empty for the usual port: 993 with TLS, 143 with STARTTLS or without.",
+          "username": "Username",
+          "usernameHint": "Who to sign in to the mailbox as, often its address.",
+          "password": "Password",
+          "passwordSaved": "A password is saved. Leave this empty to keep it while the server, port and username stay the same.",
+          "signsIn": "Signs in as",
+          "replyAddress": "Reply address",
+          "replyAddressHint": "The address people reply to, which must reach this mailbox. Each email gets its own variant of it, like support+…@adiutor.dev, so the mailbox must take addresses with a plus.",
+          "whoIsTold": "Saving signs in to the mailbox to try it, then tells every staff Admin, you included.",
+          "save": "Test and save incoming mail",
+          "saved": "Incoming mail saved. Replies to the emails about requests are read from this mailbox.",
+          "confirmFirst": "Changing incoming mail needs you to confirm it’s you first.",
+          "turnOff": {
+            "label": "Turn off",
+            "title": "Turn off replies by email?",
+            "description": "Emails about requests no longer get a reply address, and replies to the ones already sent are no longer read. Every staff Admin is told.",
+            "confirmLabel": "Turn off replies by email",
+            "done": "Replies by email turned off."
+          }
         }
       },
       "integrations": {

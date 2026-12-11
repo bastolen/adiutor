@@ -404,9 +404,22 @@ written and sent is in [Email](email.md), and the jobs that send them in
   and passes it on to the request (`?entry=<ID>`, `requestPathWithEntry`), also through its
   confirmation page, so the page shows that entry whatever the reader's activity filter; the
   browser keeps the anchor through the link's redirect. Replies to the email
-  aren't read, and it says so. An email that tells someone at the company of a solution they may
+  aren't read, and it says so, unless incoming mail is set up: then an email its reader may answer
+  gets a reply address of its own (`RequestUpdate.replyAs`, `emailReplyAs`; see
+  [Incoming mail](email.md#incoming-mail)), opens with the marker line and says what a reply
+  becomes: a reply, or an internal note for an email to the staff that shows one (see Replies by
+  email, below). An email that
+  tells someone at the company of a solution they may
   answer has Approve and Deny buttons of their own (see [Solutions](#solutions)), made when it's
   sent (`RequestUpdate.answerable`).
+- **Replies by email** ([decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)):
+  a reply from the account's own address is added as that person, through `replyToRequest` or
+  `addNote` like one written on the page, with every check of request work, and shows "by email"
+  after its time to every reader (`request_entry.via`, `RequestEntryView.via`). It never sets a
+  status, sends a solution or answers one (it moves a request that waited for the company back to in
+  progress, as any reply from them does). A reply that can't be added is told to the person at
+  their account's address, with why (the `reply-notice` email). How a mail is read and cut is in
+  [Incoming mail](email.md#incoming-mail).
 - **Its links sign the reader in:** the request's number and the button are the reader's own link,
   made as the email is sent (`createRequestLink`), which signs them in and opens the request for
   14 days, without the step-up page ([decision 0036](decisions/0036-sign-in-links-in-request-emails.md);
