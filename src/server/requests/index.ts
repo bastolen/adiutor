@@ -103,7 +103,8 @@ export {
 export type { RequestTypeView } from './types';
 export { default as changeRequestTags } from './request-tags';
 export { linkRequests, unlinkRequests } from './links';
-export type { LinkedRequestView } from './links';
+export { default as mergeRequest } from './merge';
+export type { LinkedRequestView, MergedIntoView } from './links';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';
 export {

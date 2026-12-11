@@ -74,6 +74,36 @@ export async function linkedRequests(
     .orderBy(asc(request.number));
 }
 
+/** The request a merged duplicate points to, as its page names it to every reader. */
+export interface MergedIntoView {
+  /** Its number. */
+  number: number;
+  /** Its title. */
+  title: string;
+}
+
+/**
+ * The request a duplicate was merged into (decision 0077). The two belong to
+ * the same company, so whoever reads the duplicate reads it too.
+ *
+ * @param db - The database.
+ * @param mergedIntoId - The request's `merged_into_id`.
+ * @returns The original, or `null` when the request isn't merged.
+ */
+export async function mergedInto(
+  db: DatabaseOrTransaction,
+  mergedIntoId: string | null,
+): Promise<MergedIntoView | null> {
+  if (mergedIntoId === null) {
+    return null;
+  }
+  const [found] = await db
+    .select({ number: request.number, title: request.title })
+    .from(request)
+    .where(eq(request.id, mergedIntoId));
+  return found ?? null;
+}
+
 /**
  * Finds the other request of a link the actor works on: by its number as
  * the staff typed it, with or without the prefix. A request the actor may
@@ -82,20 +112,22 @@ export async function linkedRequests(
  * @param ctx - Service context.
  * @param actor - The acting user.
  * @param typed - What was typed.
+ * @param unknown - The message for a request there isn't: one to link, or to merge into.
  * @returns The request, as `requestToChange` loads it.
- * @throws {ServiceError} `invalid` (`errors.links.unknown`) when there's no such request for
- *   the actor, or its company is deactivated.
+ * @throws {ServiceError} `invalid` (`unknown`) when there's no such request for the actor, or
+ *   when its company is deactivated.
  * @throws {ZodError} When nothing, or too much, was typed.
  */
 export async function otherRequestToChange(
   ctx: ServiceContext,
   actor: Actor,
   typed: string,
+  unknown: 'errors.links.unknown' | 'errors.merge.unknown' = 'errors.links.unknown',
 ): Promise<RequestAccess> {
   const reference = requestReferenceSchema.parse(typed);
   const number = parseRequestReference(reference, await getRequestPrefix(ctx.db));
   if (number === null) {
-    throw new ServiceError('invalid', 'errors.links.unknown');
+    throw new ServiceError('invalid', unknown);
   }
   try {
     return await requestToChange(ctx, actor, String(number), 'requests:manage');
@@ -104,7 +136,7 @@ export async function otherRequestToChange(
       error instanceof ServiceError &&
       (error.code === 'not_found' || error.code === 'forbidden')
     ) {
-      throw new ServiceError('invalid', 'errors.links.unknown');
+      throw new ServiceError('invalid', unknown);
     }
     throw error;
   }

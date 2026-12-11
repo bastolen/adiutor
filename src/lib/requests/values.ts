@@ -174,7 +174,10 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
  * or a tag put on it or taken off (`tags`, decision 0073: its value is which,
  * `TAG_CHANGES`, and the tag is the entry's `tag_id`), or a link to another
  * request made or removed (`link`, decision 0077: its value is which,
- * `LINK_CHANGES`, and the other request is the entry's `related_request_id`).
+ * `LINK_CHANGES`, and the other request is the entry's `related_request_id`),
+ * or a duplicate merged into another request (`merge`, decision 0077: its
+ * value is which side this request was, `MERGE_SIDES`, and the other request
+ * is the entry's `related_request_id`).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -188,6 +191,7 @@ export const REQUEST_ENTRY_KINDS = [
   'time',
   'tags',
   'link',
+  'merge',
 ] as const;
 
 /** One kind of history entry. */

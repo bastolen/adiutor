@@ -14,6 +14,7 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -27,8 +28,9 @@ import {
 import {
   ASSIGNMENT_CHANGES,
   ATTACHMENT_CONTENT_TYPES,
-  LINK_CHANGES,
   ATTACHMENT_PREVIEW_STATES,
+  LINK_CHANGES,
+  MERGE_SIDES,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
   REQUEST_PRIORITIES,
@@ -61,6 +63,9 @@ const TAG_CHANGE_LIST = TAG_CHANGES.map((change) => `'${change}'`).join(', ');
 
 /** What a `link` entry can say of the other request, as a list for a check constraint. */
 const LINK_CHANGE_LIST = LINK_CHANGES.map((change) => `'${change}'`).join(', ');
+
+/** Which side of a merge a `merge` entry's request was, as a list for a check constraint. */
+const MERGE_SIDE_LIST = MERGE_SIDES.map((side) => `'${side}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -202,6 +207,14 @@ export const request = pgTable(
      * done or cancelled again.
      */
     reopenedAt: timestampTz('reopened_at'),
+    /**
+     * The request this one was merged into as a duplicate (decision 0077),
+     * while it's merged: merging cancels it, and any later change of its
+     * status (reopening it) ends the merge. Its history keeps the merge.
+     */
+    mergedIntoId: uuid('merged_into_id').references((): AnyPgColumn => request.id, {
+      onDelete: 'set null',
+    }),
     /** Who raised it, while their account exists. */
     createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
     /**
@@ -253,6 +266,8 @@ export const request = pgTable(
     index('request_type_idx').on(table.type),
     /** The requests raised in a period, which the Requests report counts by month. */
     index('request_created_idx').on(table.createdAt),
+    /** The duplicates merged into a request; also serves the foreign key. */
+    index('request_merged_into_idx').on(table.mergedIntoId),
     oneOf('request_priority_valid', table.priority, REQUEST_PRIORITIES),
     oneOf('request_status_valid', table.status, REQUEST_STATUSES),
     oneOf('request_created_by_side_valid', table.createdBySide, REQUEST_SIDES),
@@ -274,6 +289,11 @@ export const request = pgTable(
      * An internal request (without a company) is raised by the staff, so
      * it's never raised for someone at a company either.
      */
+    /** A merged request is a cancelled one, merged into another request. */
+    check(
+      'request_merged_fits',
+      sql`${table.mergedIntoId} is null or (${table.mergedIntoId} <> ${table.id} and ${table.status} = 'cancelled')`,
+    ),
     check(
       'request_internal_by_staff',
       sql`${table.companyId} is not null or ${table.createdBySide} = 'staff'`,
@@ -388,8 +408,8 @@ export const requestEntry = pgTable(
      */
     tagId: uuid('tag_id').references(() => tag.id, { onDelete: 'restrict' }),
     /**
-     * The other request a `link` entry is about (decision 0077); `null` for
-     * every other kind, and once that request is gone (deleted with its
+     * The other request a `link` or `merge` entry is about (decision 0077);
+     * `null` for every other kind, and once that request is gone (deleted with its
      * company): the history then names it in general terms.
      */
     relatedRequestId: uuid('related_request_id').references(() => request.id, {
@@ -471,12 +491,14 @@ export const requestEntry = pgTable(
     ),
     /**
      * A change of links is the staff's, says whether the other request was
-     * linked or unlinked (`LINK_CHANGES`) and replaces no value; no other kind
-     * names a request. The other request may be gone, so it isn't required.
+     * linked or unlinked (`LINK_CHANGES`) and replaces no value; so is a
+     * merge, which says which side this request was (`MERGE_SIDES`). No other
+     * kind names a request. The other request may be gone, so it isn't
+     * required.
      */
     check(
       'request_entry_related_fits_values',
-      sql`case when ${table.kind} = 'link' then ${table.toValue} in (${sql.raw(LINK_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.relatedRequestId} is null end`,
+      sql`case when ${table.kind} = 'link' then ${table.toValue} in (${sql.raw(LINK_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' when ${table.kind} = 'merge' then ${table.toValue} in (${sql.raw(MERGE_SIDE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.relatedRequestId} is null end`,
     ),
     /** Each deadline of a request passes once in its history, however often it's worked out again. */
     uniqueIndex('request_entry_deadline_idx')

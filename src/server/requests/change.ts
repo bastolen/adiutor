@@ -299,7 +299,8 @@ export function changeTwoRequests<T>(
 /**
  * What a new status does to a request's row: the status itself, the moment
  * it was reopened (set when it's worked on again after being closed, cleared
- * when it's closed) and its last activity.
+ * when it's closed), the end of a merge (any status but cancelled) and its
+ * last activity.
  *
  * @param from - The status it has.
  * @param to - The status it gets.
@@ -308,8 +309,18 @@ export function changeTwoRequests<T>(
 function statusChange(
   from: RequestStatus,
   to: RequestStatus,
-): { status: RequestStatus; reopenedAt?: SQL | null; lastActivityAt: SQL } {
-  const change = { status: to, lastActivityAt: CHANGE_MOMENT };
+): {
+  status: RequestStatus;
+  reopenedAt?: SQL | null;
+  mergedIntoId?: null;
+  lastActivityAt: SQL;
+} {
+  // A merged duplicate is cancelled; any other status ends the merge (decision 0077).
+  const change = {
+    status: to,
+    lastActivityAt: CHANGE_MOMENT,
+    ...(to === 'cancelled' ? {} : { mergedIntoId: null }),
+  };
   if (isReopening(from, to)) {
     return { ...change, reopenedAt: CHANGE_MOMENT };
   }

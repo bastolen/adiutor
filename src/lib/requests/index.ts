@@ -65,8 +65,16 @@ export {
   tagKeyFromName,
 } from './tags';
 export type { TagChange, TagTone } from './tags';
-export { isLinkChange, LINK_CHANGES, linkPair } from './links';
-export type { LinkChange } from './links';
+export {
+  isLinkChange,
+  isMergeSide,
+  LINK_CHANGES,
+  linkPair,
+  MERGE_SIDES,
+  mayBeMerged,
+  mergeRefusal,
+} from './links';
+export type { LinkChange, MergeRefusal, MergeSide } from './links';
 export {
   isReopening,
   mayAnswerSolution,

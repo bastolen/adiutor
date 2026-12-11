@@ -23,6 +23,7 @@ import {
   editReply,
   editRequestDescription,
   linkRequests,
+  mergeRequest,
   replyToRequest,
   setActivityView,
   subscribe,
@@ -40,6 +41,7 @@ import {
   changeSubscriptionAction,
   changeTagsAction,
   editTextAction,
+  mergeRequestAction,
   noteAction,
   replyAction,
   saveActivityViewAction,
@@ -58,6 +60,7 @@ vi.mock('@/server/requests', () => ({
   editReply: vi.fn(),
   editRequestDescription: vi.fn(),
   linkRequests: vi.fn(),
+  mergeRequest: vi.fn(),
   replyToRequest: vi.fn(),
   setActivityView: vi.fn(),
   subscribe: vi.fn(),
@@ -333,6 +336,35 @@ describe('changeLinkAction', () => {
     expect(await changeLinkAction(null, formOf({ other: ['142'] }))).toEqual({
       ok: false,
       message: 'A request can’t be linked to itself. Enter the number of another request.',
+    });
+  });
+});
+
+describe('mergeRequestAction', () => {
+  beforeEach(() => {
+    vi.mocked(mergeRequest).mockReset();
+  });
+
+  it('merges the request into the one typed', async () => {
+    vi.mocked(mergeRequest).mockResolvedValue({ number: 12 });
+
+    expect(await mergeRequestAction(null, formOf({ into: ['AD-12'] }))).toEqual({
+      ok: true,
+      message: 'Request merged.',
+    });
+    expect(mergeRequest).toHaveBeenCalledWith({ name: 'app context' }, support, {
+      request: '142',
+      into: 'AD-12',
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('shows why the service refused', async () => {
+    vi.mocked(mergeRequest).mockRejectedValue(new ServiceError('invalid', 'errors.merge.closed'));
+
+    expect(await mergeRequestAction(null, formOf({ into: ['12'] }))).toEqual({
+      ok: false,
+      message: 'This request is done or cancelled by now, so it can’t be merged. Reopen it first.',
     });
   });
 });

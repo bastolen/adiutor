@@ -268,7 +268,7 @@
     },
     "requestUpdate": {
       "subject": "{reference}: {title}",
-      "preview": "{event, select, reply {{name} replied.} status {{name} changed the status.} assigned {{name} assigned this request to you.} mentioned {{name} mentioned you.} note {{name} wrote an internal note.} raised {{name} raised this request for you.} new {{name} raised a new request.} received {{name} received your request.} other {{name} subscribed you to this request.}}",
+      "preview": "{event, select, reply {{name} replied.} status {{name} changed the status.} assigned {{name} assigned this request to you.} mentioned {{name} mentioned you.} note {{name} wrote an internal note.} raised {{name} raised this request for you.} new {{name} raised a new request.} received {{name} received your request.} merged {{name} merged this request into another one.} other {{name} subscribed you to this request.}}",
       "reason": "{role, select, assignee {You’re receiving this because this request is assigned to you. You can turn off emails about requests in <account>your account</account>.} new {You’re receiving this because you turned on emails about new requests. To stop, turn them off in <account>your account</account>.} other {You’re receiving this because you’re subscribed to this request. To stop, open the request and choose Unsubscribe, or turn off emails about requests in <account>your account</account>.}}",
       "where": "<link>{reference}</link> · {company}",
       "whereInternal": "<link>{reference}</link> · Internal",
@@ -284,6 +284,7 @@
       "raised": "<strong>{name}</strong> raised this request for you:",
       "new": "<strong>{name}</strong> raised a new request:",
       "received": "<strong>{name}</strong> received your request. You’ll get an email when someone replies to it or changes its status. What you wrote:",
+      "merged": "<strong>{name}</strong> merged this request into {reference}: {title}. The conversation goes on there, and you follow that request now.",
       "button": "Open request",
       "answerQuestion": "Does this solve your request?",
       "approve": "Approve",

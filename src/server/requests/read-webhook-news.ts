@@ -43,6 +43,7 @@ import {
   isRequestPriority,
   isRequestStatus,
   isLinkChange,
+  isMergeSide,
   isTagChange,
   isTimeChange,
   nameStoredMentions,
@@ -284,7 +285,10 @@ export type WebhookNewsEvent =
       tag: WebhookTag;
     }
   | {
-      /** Someone linked the request to another one, or removed their link (decision 0077). */
+      /**
+       * Someone linked the request to another one, or removed their link, or merged one of the
+       * two into the other as a duplicate (decision 0077).
+       */
       type: 'links';
       /** The entry's ID. */
       id: string;
@@ -292,8 +296,11 @@ export type WebhookNewsEvent =
       at: Date;
       /** Who: always someone on the staff's side. */
       by: WebhookPerson;
-      /** Whether the two were linked or unlinked. */
-      change: LinkChange;
+      /**
+       * Whether the two were linked or unlinked, or this request was merged into the other
+       * (`merged_into`) or the other into it (`merged_from`).
+       */
+      change: LinkChange | 'merged_into' | 'merged_from';
       /** The other request, as it is now; `null` once it's gone (deleted with its company). */
       request: WebhookLinkedRequest | null;
     };
@@ -653,6 +660,20 @@ export async function readWebhookNews(
                   ...base,
                   type: 'links',
                   change: to,
+                  request: entry.related && {
+                    ...entry.related,
+                    reference: formatRequestNumber(prefix, entry.related.number),
+                  },
+                },
+              ]
+            : [];
+        case 'merge':
+          return isMergeSide(to)
+            ? [
+                {
+                  ...base,
+                  type: 'links',
+                  change: to === 'into' ? 'merged_into' : 'merged_from',
                   request: entry.related && {
                     ...entry.related,
                     reference: formatRequestNumber(prefix, entry.related.number),

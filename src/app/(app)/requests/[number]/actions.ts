@@ -28,6 +28,7 @@ import {
   editReply,
   editRequestDescription,
   linkRequests,
+  mergeRequest,
   logTime,
   removeAttachment,
   removeTime,
@@ -278,6 +279,32 @@ export async function changeLinkAction(
         changed: changed ? 'yes' : 'no',
       }),
     };
+  });
+}
+
+/**
+ * Merges a request, as a duplicate, into the request it repeats (decision
+ * 0077): it's cancelled with a pointer to that one, and its people are
+ * subscribed to that one.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number) and `into` (the original's number, as typed,
+ *   with or without the prefix).
+ * @returns A confirmation, or why it failed.
+ */
+export async function mergeRequestAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await mergeRequest(appContext, actor, {
+      request: field(formData, 'request'),
+      into: field(formData, 'into'),
+    });
+    refresh();
+    const t = await getTranslations('requests.saved');
+    return { ok: true, message: t('merged') };
   });
 }
 

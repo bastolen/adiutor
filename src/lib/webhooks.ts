@@ -56,6 +56,7 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   time: 'time',
   tags: 'tags',
   link: 'links',
+  merge: 'links',
 } as const satisfies Record<RequestEntryKind, WebhookEvent | null>;
 
 /** What decides whether a webhook hears of a piece of news. */

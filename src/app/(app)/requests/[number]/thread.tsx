@@ -3,7 +3,7 @@
  * only the staff get from the service), every change of its status, title,
  * type or priority, everyone assigned or removed, and every tag added or
  * removed and every link to another request made or removed (only the staff
- * get those), in the groups and
+ * get those), every duplicate merged into another request, in the groups and
  * order the reader chose (oldest first unless they chose newest first; the
  * service applies the choice). Each entry names who wrote or changed it and
  * when, and, for the readers who may know, that a staff member did it while
@@ -14,6 +14,7 @@ import {
   CircleDot,
   Clock,
   Flag,
+  GitMerge,
   Link2,
   Lock,
   type LucideIcon,
@@ -37,6 +38,7 @@ import {
   entryAnchor,
   formatRequestNumber,
   isLinkChange,
+  isMergeSide,
   isRequestPriority,
   isRequestStatus,
   isTagChange,
@@ -78,6 +80,7 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   time: Timer,
   tags: Tags,
   link: Link2,
+  merge: GitMerge,
 };
 
 /**
@@ -169,7 +172,7 @@ function requestLink(number: number) {
  * without anyone ("The response deadline was missed."). A change of logged
  * time names the time it left, the day it was worked and, when it's a
  * colleague's, who worked it. A link to another request names it by its
- * number, as a link to its page, and its title. A value this version doesn't
+ * number, as a link to its page, and its title, and so does a merge. A value this version doesn't
  * know is shown as it was stored.
  *
  * @param props - Component props.
@@ -268,6 +271,19 @@ function ChangeText({
             link: requestLink(related.number),
           })
         : t('entry.linkGone', { change });
+    }
+    case 'merge': {
+      // A side this version doesn't know is told as merged into the other.
+      const side = isMergeSide(to) ? to : 'into';
+      const { related } = entry;
+      return related
+        ? t.rich('entry.merge', {
+            side,
+            reference: formatRequestNumber(prefix, related.number),
+            title: related.title,
+            link: requestLink(related.number),
+          })
+        : t('entry.mergeGone', { side });
     }
     default:
       return t('entry.title', { from, to });

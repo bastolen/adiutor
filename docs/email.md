@@ -33,7 +33,9 @@ One file per email in `src/emails/`:
   anyone at the company), and for someone who is put on one (assigned, mentioned, subscribed
   by someone else, or having it raised for them by a staff member, with its description), for
   the staff who chose emails about new requests when someone else raises one (`new`), and for
-  whoever raised one at a company themselves, as a confirmation (`received`): one
+  whoever raised one at a company themselves, as a confirmation (`received`), and for the people
+  on a duplicate the staff merged into another request, where the conversation goes on (`merged`,
+  decision 0077): one
   email per person and request with everything that happened, each reply in full
   (`EmailMarkdown`) with the names and sizes of its files (never attached or linked), the statuses
   in the reader's words, the request's number as its first link

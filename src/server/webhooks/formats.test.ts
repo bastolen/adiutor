@@ -411,6 +411,48 @@ describe('chatBody', () => {
     );
   });
 
+  it('tells a merge from both sides, in each language', () => {
+    /**
+     * One side of a merge by Ann Admin.
+     *
+     * @param change - Which side this request was.
+     * @param title - The other request's title, or `null` once it's gone.
+     * @returns The event.
+     */
+    const mergeEvent = (
+      change: 'merged_into' | 'merged_from',
+      title: string | null,
+    ): WebhookNewsEvent => ({
+      type: 'links',
+      id: 'e8',
+      at: AT,
+      by: STAFF,
+      change,
+      request: title === null ? null : { id: 'r12', number: 12, reference: 'AD-12', title },
+    });
+    const news = newsWith(
+      mergeEvent('merged_into', 'The printer is broken'),
+      mergeEvent('merged_from', 'The printer is broken'),
+      mergeEvent('merged_into', null),
+    );
+
+    expect(
+      textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'en-US' }))
+        .split('\n')
+        .slice(1, -1),
+    ).toEqual([
+      'Ann Admin merged this request into AD-12: The printer is broken.',
+      'Ann Admin merged AD-12: The printer is broken into this request.',
+      'Ann Admin merged this request into a request that’s gone.',
+    ]);
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'nl-NL' }))).toContain(
+      'Ann Admin heeft dit verzoek samengevoegd met AD-12: The printer is broken.',
+    );
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
+      'Ann Admin fusionó esta solicitud con AD-12: The printer is broken.',
+    );
+  });
+
   it('keeps what was done and who worked from pinging anyone', () => {
     const text = textOf(
       chatBody(

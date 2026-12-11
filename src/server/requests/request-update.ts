@@ -117,6 +117,19 @@ export type RequestUpdateItem =
       by: string;
       /** Its description, as it is by now. */
       text: RequestUpdateText;
+    }
+  | {
+      /** The staff merged the request into another one as a duplicate (decision 0077). */
+      event: 'merged';
+      /** Who. */
+      by: string;
+      /** The request it was merged into, which the reader follows now. */
+      into: {
+        /** Its number as people see it, e.g. "AD-12". */
+        reference: string;
+        /** Its title, as it is by now. */
+        title: string;
+      };
     };
 
 /** What one person's email about a request may show. */

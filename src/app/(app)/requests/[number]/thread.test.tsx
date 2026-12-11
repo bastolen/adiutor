@@ -95,6 +95,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     priority: null,
     tags: null,
     links: null,
+    mergedInto: null,
     raisedBy: CASEY,
     assignees: [],
     subscribers: [],
@@ -231,6 +232,21 @@ describe('Thread', () => {
       'linking a request that’s gone since',
       { kind: 'link', to: 'linked', related: null },
       'Linked this request to a request that’s gone.',
+    ],
+    [
+      'merging this request into another',
+      { kind: 'merge', to: 'into', related: { number: 12, title: 'The printer is broken' } },
+      'Merged this request into AD-12: The printer is broken.',
+    ],
+    [
+      'merging another request into this one',
+      { kind: 'merge', to: 'from', related: { number: 13, title: 'Printer broken' } },
+      'Merged AD-13: Printer broken into this request.',
+    ],
+    [
+      'merging into a request that’s gone since',
+      { kind: 'merge', to: 'into', related: null },
+      'Merged this request into a request that’s gone.',
     ],
     [
       'a value it does not know',

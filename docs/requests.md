@@ -69,8 +69,9 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
   requests put them on requests (`requests:manage`), and only readers with `requests:view-internal`
   see them (see [Tags](#tags)).
 - **Links between requests** are the staff's too: the staff who work on requests link and unlink
-  them (`requests:manage`), and only readers with `requests:view-internal` see them (see
-  [Related requests](#related-requests)).
+  them (`requests:manage`), and only readers with `requests:view-internal` see them. The same staff
+  merge a duplicate into the request it repeats, which everyone who reads it sees (see
+  [Related and merged requests](#related-and-merged-requests)).
 - While a staff member is **signed in as a user**, they can do that user's request work, which
   records them (see [Signed in as a user](#signed-in-as-a-user)); managing request types and tags
   stays off.
@@ -104,7 +105,9 @@ and Cancelled are the closed statuses.
   (`mayContribute`).
 - **Reopening** from the company's side returns the request to Open. A reopened request shows a
   **Reopened** label, on the list and on its page, until it's done or cancelled again
-  (`request.reopened_at`), and the conversation says who reopened it and when.
+  (`request.reopened_at`), and the conversation says who reopened it and when. Reopening a merged
+  duplicate, or any other change of its status, ends the merge (see
+  [Related and merged requests](#related-and-merged-requests)).
 - The waiting status is worded for its reader, as one message: "Waiting for the company" (the
   staff), "Waiting for your reply" (those at the company who can reply), "Waiting for your
   company" (a Watcher). `requestAudience` decides which, from the reader's permissions in the
@@ -248,7 +251,7 @@ The staff can say a request is fixed without closing it, for the company to conf
   (`parseTagFilter`, `tagFilterParam`); a key no tag has is dropped, and only as much of the
   parameter as five of the longest keys take is read (`TAG_FILTER_MAX_LENGTH`). The board keeps it.
 
-## Related requests
+## Related and merged requests
 
 Why it's built this way is in
 [decision 0077](decisions/0077-related-and-merged-requests.md).
@@ -283,6 +286,34 @@ Why it's built this way is in
   other request is gone (deleted with its company), `related_request_id` becomes `null` and the
   entry says "a request that's gone". Webhooks that chose related requests hear of each change
   (`links`; see [Webhooks](#webhooks)).
+- **Merging a duplicate** (**Merge into another request…** under Details, for the staff who work
+  on requests): `mergeRequest` in `src/server/requests/merge.ts`, with the number of the request it
+  repeats, typed as for a link (`errors.merge.unknown`). It's refused for the request itself, a
+  request of another company (an internal request merges only into an internal one), a duplicate
+  that's done or cancelled (so the merge counts as a cancel in Reports; reopen it first) and an
+  original that was merged itself (`mergeRefusal` in `src/lib/requests/links.ts`, messages
+  `errors.merge.*`); the original may have any status. Through `changeTwoRequests`, in one
+  transaction, the duplicate is cancelled (`recordStatusChange`, so SLAs, Reports and webhooks see
+  an ordinary cancel) and points to the original (`request.merged_into_id`, the check
+  `request_merged_fits`: only while cancelled, never itself), both requests get a `merge` entry
+  (`into` on the duplicate, `from` on the original, the other request in `related_request_id`),
+  the original's last activity moves, and the duplicate's people who can read the original
+  (`loadPeopleOn`, `subscribable`) are subscribed to it, without an entry, also someone who had
+  unsubscribed from it (as a reply or a mention subscribes them again). Requests merged into the
+  duplicate before point to the original from then on. The duplicate keeps its texts, files and
+  history.
+- **Everyone sees a merge:** the two belong to the same company, so `merge` entries aren't
+  staff-only, and `getRequest` gives every reader `mergedInto` (the original's number and title).
+  The duplicate's page shows "This request was merged into AD-12: …" with a link, above the
+  description, and its reply form stays. The history says "Merged this request into AD-12: …" and,
+  on the original, "Merged AD-13: … into this request."
+- **Any change of the duplicate's status ends the merge** (`statusChange` in `change.ts` clears
+  `merged_into_id` for every status but Cancelled), in practice reopening it; its history keeps the
+  merge, and it can be merged again.
+- **Who hears of it:** the duplicate's people get one email, that it was merged and that they
+  follow the original now (`merged`, in place of its status change); nobody on the original is
+  emailed. Webhooks hear of the duplicate's status change (`status`) and, on both requests, of the
+  merge (`links`, `merged_into` and `merged_from`).
 
 ## Assigning
 
@@ -400,6 +431,8 @@ written and sent is in [Email](email.md), and the jobs that send them in
   request is told to whoever it was raised for, the people its description mentions, the staff who
   chose emails about new requests (`new`, with its description) and, as a confirmation, whoever
   raised it at a company themselves (`received`; [decision 0064](decisions/0064-emails-about-new-requests.md)).
+  A duplicate merged into another request is told to its people as that (`merged`, in place of its
+  status change; see [Related and merged requests](#related-and-merged-requests)).
   A changed title, type or priority, an
   edited text (unless the edit adds a mention) and being taken off a request email nobody.
 - **Emails about new requests:** a staff member whose role works on requests (`mayBeAssigned`)
@@ -478,7 +511,7 @@ Admins set up (see [Webhooks](webhooks.md)). Which webhooks hear of what is deci
 `tellWebhooks` (`src/server/requests/tell-webhooks.ts`), queued in the change's transaction like
 the emails: a request raised, a reply, an internal note, a status change, an assignment or removal,
 a change of title, type or priority, a missed deadline, a change of logged time, a tag put on
-or taken off and a link to another request made or removed, for the webhooks that chose it and cover the request's type, whoever made the change.
+or taken off, a link to another request made or removed and a merge, for the webhooks that chose it and cover the request's type, whoever made the change.
 
 ## Numbers
 
@@ -1811,7 +1844,7 @@ says so with a "Show everything" button.
   response, its SLA and how each of its deadlines stands (see [SLAs](slas.md#a-requests-deadlines)),
   and the last activity, with the
   controls, and under it, for the staff, the Related requests card (see
-  [Related requests](#related-requests)) and the Files card (every file on the request, see
+  [Related and merged requests](#related-and-merged-requests)) and the Files card (every file on the request, see
   [Attachments](#attachments)). The bar is on
   the right on wide screens, and between the description and the conversation on narrower ones.
   On a screen wider than 1280px the page grows past the width other pages have, up to 1200px of

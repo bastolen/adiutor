@@ -38,7 +38,9 @@ it. It covers this month and the 11 before, by the days of Adiutor's default tim
 
 A change between Done and Cancelled leaves a request closed, so it counts for neither, and the
 numbers always add up: open at the end = open at the start + raised + reopened − solved −
-cancelled. A request counts under its company and the type it has now, so a change of type moves its
+cancelled. A duplicate merged into another request is cancelled by the merge, from a status that's
+worked on, so it counts as cancelled ([decision 0077](decisions/0077-related-and-merged-requests.md)).
+A request counts under its company and the type it has now, so a change of type moves its
 counts in every month.
 
 **Company** narrows the report to one company or to the internal requests (`_internal`), and

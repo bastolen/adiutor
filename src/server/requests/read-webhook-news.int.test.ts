@@ -27,6 +27,7 @@ import {
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { linkRequests, unlinkRequests } from './links';
+import mergeRequest from './merge';
 import { readWebhookNews } from './read-webhook-news';
 import changeRequestTags from './request-tags';
 import {
@@ -579,6 +580,43 @@ describe('readWebhookNews', () => {
     expect(news?.events).toEqual([
       expect.objectContaining({ type: 'links', by, change: 'linked', request: linked }),
       expect.objectContaining({ type: 'links', by, change: 'unlinked', request: linked }),
+    ]);
+  });
+
+  it('tells of a merge on both requests, by which side each was (decision 0077)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    const original = await storeRequest(company.id, { title: 'Printers print blank pages' });
+    const duplicate = await storeRequest(company.id, { title: 'The printer is broken' });
+    await mergeRequest(ctx, ann, { request: duplicate.id, into: String(original.number) });
+    /**
+     * The merge as a webhook hears of it on one of the two requests.
+     *
+     * @param requestId - The request.
+     * @returns Its events.
+     */
+    const mergeNews = async (requestId: string) => {
+      const queued = (await entriesOf(requestId)).flatMap(({ id: entryId, kind }) =>
+        kind === 'merge' ? [{ event: 'links' as const, entryId }] : [],
+      );
+      return (await readWebhookNews(db, requestId, queued, ['links']))?.events;
+    };
+
+    const by = { name: 'Ann Support', side: 'staff' };
+    expect(await mergeNews(duplicate.id)).toEqual([
+      expect.objectContaining({
+        type: 'links',
+        by,
+        change: 'merged_into',
+        request: expect.objectContaining({ number: original.number }),
+      }),
+    ]);
+    expect(await mergeNews(original.id)).toEqual([
+      expect.objectContaining({
+        type: 'links',
+        by,
+        change: 'merged_from',
+        request: expect.objectContaining({ title: 'The printer is broken' }),
+      }),
     ]);
   });
 

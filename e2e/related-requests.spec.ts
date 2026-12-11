@@ -1,9 +1,11 @@
 /**
- * @file End-to-end tests for related requests (decision 0077): the staff link
- * a request to another by its number from the Related requests card, both
- * requests show the link and a line in their history, the link is removed
- * again with Remove, and someone at the company sees none of it. Each test
- * stores requests of its own, with titles no other test uses.
+ * @file End-to-end tests for related and merged requests (decision 0077): the
+ * staff link a request to another by its number from the Related requests
+ * card, both requests show the link and a line in their history, the link is
+ * removed again with Remove, and someone at the company sees none of it; the
+ * staff merge a duplicate into the request it repeats, which cancels it with
+ * a notice everyone sees, until reopening it ends the merge. Each test stores
+ * requests of its own, with titles no other test uses.
  */
 import type { Page } from '@playwright/test';
 
@@ -39,9 +41,6 @@ test('the staff link two requests and remove the link, which the company never s
   const one = await storeOwnRequest({ title: 'E2E related: the printer is broken' });
   const other = await storeOwnRequest({ title: 'E2E related: replace the printers' });
   await page.context().addCookies(staffCookies());
-  /**
-   *
-   */
   /**
    * The Related requests card of the request on the page.
    *
@@ -112,4 +111,51 @@ test('the staff are told when the number names no request they can link', async 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(related.getByRole('button', { name: 'Link a request' })).toBeFocused();
+});
+
+test('the staff merge a duplicate, which the company sees until it reopens it', async ({
+  browser,
+  page,
+}) => {
+  const original = await storeOwnRequest({ title: 'E2E merge: the printers print blank pages' });
+  const duplicate = await storeOwnRequest({ title: 'E2E merge: the printer is broken' });
+  await page.context().addCookies(staffCookies());
+
+  await page.goto(`/requests/${String(duplicate)}`);
+  const details = page.getByRole('region', { name: 'Details' });
+  await details.getByRole('button', { name: 'Merge into another request…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Merge into another request' });
+  await dialog
+    .getByRole('textbox', { name: 'Number of the request it repeats' })
+    .fill(String(original));
+  await dialog.getByRole('button', { name: 'Merge request' }).click();
+  await expect(toasts(page)).toContainText('Request merged.');
+  await expect(main(page)).toContainText(
+    /This request was merged into [A-Z]+-\d+: E2E merge: the printers print blank pages\./,
+  );
+  await expect(details.getByRole('button', { name: 'Merge into another request…' })).toHaveCount(0);
+  await expect(conversation(page)).toContainText(
+    /Merged this request into [A-Z]+-\d+: E2E merge: the printers print blank pages\./,
+  );
+
+  // The original says so too, and its link leads there.
+  await main(page)
+    .getByRole('status')
+    .filter({ hasText: 'This request was merged into' })
+    .getByRole('link', { name: new RegExp(`-${String(original)}$`) })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/requests/${String(original)}$`));
+  await expect(conversation(page)).toContainText(
+    /Merged [A-Z]+-\d+: E2E merge: the printer is broken into this request\./,
+  );
+
+  // Someone at the company sees the notice, and reopening the duplicate ends the merge.
+  const client = await browser.newContext();
+  await client.addCookies(clientCookies());
+  const theirs = await client.newPage();
+  await theirs.goto(`/requests/${String(duplicate)}`);
+  await expect(main(theirs)).toContainText('This request was merged into');
+  await theirs.getByRole('button', { name: 'Reopen' }).click();
+  await expect(main(theirs)).not.toContainText('This request was merged into');
+  await client.close();
 });

@@ -195,6 +195,7 @@ import {
   changeRequestTags,
   changeRequestStatus,
   linkRequests,
+  mergeRequest,
   unlinkRequests,
   changeSubscribers,
   countAssignedRequests,
@@ -354,6 +355,11 @@ interface World {
    * (decision 0048), raised by a staff member.
    */
   requests: { own: string; other: string; internal: string };
+  /**
+   * A request in each company and an internal one, each to merge as a duplicate into the
+   * request of its place above (decision 0077).
+   */
+  duplicates: { own: string; other: string; internal: string };
   /**
    * A file attached to each request's description, one to an internal note on the own one, and
    * one on the own one to remove.
@@ -1096,6 +1102,11 @@ function listOperations(): Operation[] {
       (w) => linkRequests(ctx, w.actor, { request: w.requests.internal, other: w.requests.own }),
     ],
     [
+      'merge a duplicate (internal)',
+      (w) =>
+        mergeRequest(ctx, w.actor, { request: w.duplicates.internal, into: w.requests.internal }),
+    ],
+    [
       'assign request (internal)',
       (w) =>
         changeAssignees(ctx, w.actor, {
@@ -1272,6 +1283,14 @@ function listOperations(): Operation[] {
       'unlink requests (other)',
       (w) =>
         unlinkRequests(ctx, w.actor, { request: w.requests.other, other: w.requests.internal }),
+    ],
+    [
+      'merge a duplicate (own)',
+      (w) => mergeRequest(ctx, w.actor, { request: w.duplicates.own, into: w.requests.own }),
+    ],
+    [
+      'merge a duplicate (other)',
+      (w) => mergeRequest(ctx, w.actor, { request: w.duplicates.other, into: w.requests.other }),
     ],
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
@@ -1643,6 +1662,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'link requests (other)',
   'unlink requests (own)',
   'unlink requests (other)',
+  'merge a duplicate (own)',
+  'merge a duplicate (other)',
   'edit request description (own)',
   'edit request description (other)',
   'edit a reply that is not your own (own)',
@@ -1666,6 +1687,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'assign request (internal)',
   'change request tags (internal)',
   'link requests (internal)',
+  'merge a duplicate (internal)',
   'edit request description (internal)',
   'add internal note (internal)',
   'subscribe to request (internal)',
@@ -1967,6 +1989,8 @@ const EXPECTED: Record<string, string> = {
   // Links are the staff's (decision 0077), like tags.
   'link requests (own)': 'FFFAFAA',
   'link requests (other)': 'NNNAFAA',
+  'merge a duplicate (own)': 'FFFAFAA',
+  'merge a duplicate (other)': 'NNNAFAA',
   'unlink requests (own)': 'FFFAFAA',
   'unlink requests (other)': 'NNNAFAA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
@@ -2017,6 +2041,7 @@ const EXPECTED: Record<string, string> = {
   'assign request (internal)': 'NNNAFAA',
   'change request tags (internal)': 'NNNAFAA',
   'link requests (internal)': 'NNNAFAA',
+  'merge a duplicate (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
   'add internal note (internal)': 'NNNAFAA',
   'list who can be mentioned in a request (internal)': 'NNNAFAA',
@@ -2312,6 +2337,11 @@ async function createWorld(role: MatrixRole): Promise<World> {
       other: String(otherRequest.number),
       // Stored as a staff member raised it, so the world doesn't depend on raising one.
       internal: String(internalRequest.number),
+    },
+    duplicates: {
+      own: (await storeRequest(db, own.id)).id,
+      other: (await storeRequest(db, other.id)).id,
+      internal: (await storeRequest(db, null, { createdBy: staffMember })).id,
     },
     attachments: {
       own: await storeAttachment(db, storage, { requestId: ownRequest.id }),

@@ -215,6 +215,13 @@
     "savedReplies": {
       "tooManyOwn": "Je kunt maximaal {max, number} opgeslagen reacties bewaren. Verwijder eerst een reactie die je niet meer gebruikt.",
       "tooManyShared": "Er kunnen maximaal {max, number} gedeelde reacties zijn. Verwijder eerst een reactie die niet meer wordt gebruikt."
+    },
+    "merge": {
+      "unknown": "Er is geen verzoek met dat nummer waarmee je kunt samenvoegen. Controleer het nummer en probeer het opnieuw.",
+      "self": "Een verzoek kan niet met zichzelf worden samengevoegd. Vul het nummer in van het verzoek dat het herhaalt.",
+      "otherCompany": "Een verzoek kan alleen worden samengevoegd met een verzoek van hetzelfde bedrijf, of een intern verzoek met een intern verzoek.",
+      "closed": "Dit verzoek is inmiddels afgerond of geannuleerd, dus het kan niet worden samengevoegd. Heropen het eerst.",
+      "target": "Dat verzoek is zelf al samengevoegd met een ander verzoek. Voeg samen met het verzoek waarmee het is samengevoegd."
     }
   }
 }

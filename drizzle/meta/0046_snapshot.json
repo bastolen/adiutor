@@ -1,5 +1,5 @@
 {
-  "id": "7f92b946-a522-4344-83b6-fa9f6bde2699",
+  "id": "fa9817dc-a79d-4f3d-956b-0d72a024b356",
   "prevId": "00f1c465-08c4-42b7-8126-bbbece4aa436",
   "version": "7",
   "dialect": "postgresql",
@@ -2946,6 +2946,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "merged_into_id": {
+          "name": "merged_into_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -3137,6 +3143,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "request_merged_into_idx": {
+          "name": "request_merged_into_idx",
+          "columns": [
+            {
+              "expression": "merged_into_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3164,6 +3185,19 @@
             "key"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "request_merged_into_id_request_id_fk": {
+          "name": "request_merged_into_id_request_id_fk",
+          "tableFrom": "request",
+          "tableTo": "request",
+          "columnsFrom": [
+            "merged_into_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "request_created_by_user_id_fk": {
@@ -3233,6 +3267,10 @@
         "request_created_on_behalf_fits": {
           "name": "request_created_on_behalf_fits",
           "value": "(\"request\".\"created_on_behalf_by\" is null or \"request\".\"created_on_behalf\") and (not \"request\".\"created_on_behalf\" or \"request\".\"created_by_side\" = 'company')"
+        },
+        "request_merged_fits": {
+          "name": "request_merged_fits",
+          "value": "\"request\".\"merged_into_id\" is null or (\"request\".\"merged_into_id\" <> \"request\".\"id\" and \"request\".\"status\" = 'cancelled')"
         },
         "request_internal_by_staff": {
           "name": "request_internal_by_staff",
@@ -4121,7 +4159,7 @@
         },
         "request_entry_kind_valid": {
           "name": "request_entry_kind_valid",
-          "value": "\"request_entry\".\"kind\" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags', 'link')"
+          "value": "\"request_entry\".\"kind\" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags', 'link', 'merge')"
         },
         "request_entry_author_side_valid": {
           "name": "request_entry_author_side_valid",
@@ -4149,7 +4187,7 @@
         },
         "request_entry_related_fits_values": {
           "name": "request_entry_related_fits_values",
-          "value": "case when \"request_entry\".\"kind\" = 'link' then \"request_entry\".\"to_value\" in ('linked', 'unlinked') and \"request_entry\".\"from_value\" is null and \"request_entry\".\"author_side\" = 'staff' else \"request_entry\".\"related_request_id\" is null end"
+          "value": "case when \"request_entry\".\"kind\" = 'link' then \"request_entry\".\"to_value\" in ('linked', 'unlinked') and \"request_entry\".\"from_value\" is null and \"request_entry\".\"author_side\" = 'staff' when \"request_entry\".\"kind\" = 'merge' then \"request_entry\".\"to_value\" in ('into', 'from') and \"request_entry\".\"from_value\" is null and \"request_entry\".\"author_side\" = 'staff' else \"request_entry\".\"related_request_id\" is null end"
         }
       },
       "isRLSEnabled": false

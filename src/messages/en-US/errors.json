@@ -215,6 +215,13 @@
     "savedReplies": {
       "tooManyOwn": "You can keep at most {max, number} saved replies. Remove one you no longer use first.",
       "tooManyShared": "There can be at most {max, number} shared replies. Remove one that’s no longer used first."
+    },
+    "merge": {
+      "unknown": "There’s no request with that number that you can merge into. Check the number and try again.",
+      "self": "A request can’t be merged into itself. Enter the number of the request it repeats.",
+      "otherCompany": "A request can only be merged into a request of the same company, or an internal request into an internal one.",
+      "closed": "This request is done or cancelled by now, so it can’t be merged. Reopen it first.",
+      "target": "That request was merged into another one itself. Merge into the request it was merged into."
     }
   }
 }

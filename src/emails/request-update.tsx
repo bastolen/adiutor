@@ -110,6 +110,19 @@ export type RequestUpdateEmailItem =
       by: string;
       /** Its description, with the people it mentions by name. */
       text: EmailText;
+    }
+  | {
+      /** The staff merged the request into another one as a duplicate . */
+      event: 'merged';
+      /** Who. */
+      by: string;
+      /** The request it was merged into, which the reader follows now. */
+      into: {
+        /** Its number as people see it, e.g. "AD-12". */
+        reference: string;
+        /** Its title, as it is by now. */
+        title: string;
+      };
     };
 
 /**
@@ -354,6 +367,13 @@ function UpdateItem({
       </EmailParagraph>
     );
   }
+  if (item.event === 'merged') {
+    return (
+      <EmailParagraph colours={colours}>
+        {t.rich('merged', { ...who, reference: item.into.reference, title: item.into.title })}
+      </EmailParagraph>
+    );
+  }
   return <EmailParagraph colours={colours}>{t.rich(item.event, who)}</EmailParagraph>;
 }
 
@@ -363,8 +383,8 @@ function UpdateItem({
  * A reply, an internal note (only ever in an email to the staff, marked as
  * one), a text that mentions the reader and the description of a request
  * raised for them are shown in full, formatted as
- * on the request's page (`EmailMarkdown`); a status change, an assignment
- * and a subscription in a sentence, with the statuses worded for the reader.
+ * on the request's page (`EmailMarkdown`); a status change, an assignment,
+ * a subscription and a merge into another request in a sentence, with the statuses worded for the reader.
  * Only the staff read an internal request, so its texts keep their links to
  * the staff's pages, as a note does, and its company reads "Internal".
  * A button opens the request; for someone at the company who may answer a

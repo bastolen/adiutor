@@ -18,8 +18,8 @@ import { StatusBadge } from '../../_requests/request-badges';
 import { changeLinkAction } from './actions';
 import LinkRequestDialog from './link-request-dialog';
 
-/** The number the dialog's hint gives as an example of what to type. */
-const EXAMPLE_NUMBER = 12;
+/** The number the dialogs' hints give as an example of what to type: another request's. */
+export const EXAMPLE_NUMBER = 12;
 
 /**
  * The Related requests card, for the staff.

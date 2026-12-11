@@ -98,9 +98,9 @@ export interface RequestEntryView {
    */
   tag: EntryTagView | null;
   /**
-   * The other request a `link` entry is about (decision 0077), as it is now; `null` for every
-   * other kind, and once that request is gone (deleted with its company). Its `to` says whether
-   * it was linked or unlinked.
+   * The other request a `link` or `merge` entry is about (decision 0077), as it is now; `null`
+   * for every other kind, and once that request is gone (deleted with its company). Its `to`
+   * says whether it was linked or unlinked, or which side of the merge this request was.
    */
   related: EntryRelatedView | null;
 }
@@ -374,6 +374,6 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     // A `tags` entry always has its tag (a check of the database's); it's named as it is now.
     tag: entry.kind === 'tags' && tagged ? tagged : null,
     // A `link` entry's other request may be gone, with its company: the page then says so.
-    related: entry.kind === 'link' && related ? related : null,
+    related: (entry.kind === 'link' || entry.kind === 'merge') && related ? related : null,
   };
 }
