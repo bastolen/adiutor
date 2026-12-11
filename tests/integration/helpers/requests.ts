@@ -1,11 +1,18 @@
 /**
- * @file Storing requests and the people on them directly, for tests that
- * are about something else, and reading back who a request is assigned to.
+ * @file Storing requests, the people on them and tags directly, for tests
+ * that are about something else, and reading back who a request is assigned to.
  */
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/db';
-import { request, requestAttachment, requestEntry, requestParticipant } from '@/db/schema';
+import {
+  request,
+  requestAttachment,
+  requestEntry,
+  requestParticipant,
+  requestTag,
+  tag,
+} from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { incrementSetting } from '@/server/settings';
 import { attachmentKey, type FileStorage, pageKey, previewKey } from '@/server/storage';
@@ -47,6 +54,41 @@ export async function storeRequest(
       'the stored request',
     );
   });
+}
+
+/**
+ * Stores a tag without going through the service.
+ *
+ * @param db - Test database.
+ * @param values - What to store instead of the defaults (`billing`, "Billing", blue).
+ * @returns The stored tag.
+ */
+export async function storeTag(db: Database, values: Partial<typeof tag.$inferInsert> = {}) {
+  return firstRow(
+    await db
+      .insert(tag)
+      .values({ key: 'billing', name: 'Billing', tone: 'blue', ...values })
+      .returning(),
+    'the stored tag',
+  );
+}
+
+/**
+ * Puts tags on a request without going through the service, and without
+ * history entries.
+ *
+ * @param db - Test database.
+ * @param requestId - The request.
+ * @param tagIds - The tags.
+ */
+export async function storeRequestTags(
+  db: Database,
+  requestId: string,
+  tagIds: readonly string[],
+): Promise<void> {
+  if (tagIds.length > 0) {
+    await db.insert(requestTag).values(tagIds.map((tagId) => ({ requestId, tagId })));
+  }
 }
 
 /**

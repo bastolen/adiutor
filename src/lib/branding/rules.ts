@@ -1,8 +1,8 @@
 /**
  * @file The rules every palette keeps, in light and dark mode: text readable
  * (WCAG AA, 4.5:1) on every surface it stands on and on the fills it's
- * written on, borders of controls and focus rings visible (3:1), highlighted
- * code readable on the background it stands on, and in dark mode raised
+ * written on (a tag's tone too), borders of controls and focus rings visible
+ * (3:1), highlighted code readable on the background it stands on, and in dark mode raised
  * layers (dialogs, menus, selects, toasts) a step lighter than the surfaces
  * they open over, which is how elevation shows on a dark background.
  *
@@ -74,6 +74,12 @@ export const PALETTE_RULES: readonly PaletteRule[] = [
   ...readableOn(['danger-foreground'], ['danger', 'danger-hover'], 4.5),
   // The marks of a graph, and the statuses a graph shows, on every surface.
   ...readableOn(['chart-1', 'chart-2', 'chart-3', 'success'], SURFACES, 3),
+  // The text of each tag tone on its soft fill (decision 0073).
+  ...readableOn(['tag-blue'], ['tag-blue-soft'], 4.5),
+  ...readableOn(['tag-green'], ['tag-green-soft'], 4.5),
+  ...readableOn(['tag-yellow'], ['tag-yellow-soft'], 4.5),
+  ...readableOn(['tag-red'], ['tag-red-soft'], 4.5),
+  ...readableOn(['tag-purple'], ['tag-purple-soft'], 4.5),
   // Borders of inputs and other controls.
   ...readableOn(['border-strong'], ['background', 'surface', 'raised'], 3),
   // Focus rings, also around the item the keyboard is on in a raised layer.

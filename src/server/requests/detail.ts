@@ -6,7 +6,7 @@
  * are in the files next to it: who reads the page (`detail-reader.ts`), its
  * texts (`detail-texts.ts`), its files (`detail-files.ts`), its
  * conversation (`detail-thread.ts`) and the time logged on it
- * (`detail-time.ts`).
+ * (`detail-time.ts`). Its tags are only for the staff (decision 0073).
  */
 import { and, eq, min } from 'drizzle-orm';
 
@@ -57,6 +57,7 @@ import {
   timeView,
 } from './detail-time';
 import { ASSIGNED, loadSubscribers } from './participants';
+import { type TagView, tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
 /** A request with everything its page shows. */
@@ -88,6 +89,11 @@ export interface RequestDetail {
   reopenedAt: Date | null;
   /** Its priority, or `null` for readers who don't see priorities. */
   priority: RequestPriority | null;
+  /**
+   * Its tags, sorted by name (archived ones too: it keeps them), or `null` for readers without
+   * `requests:view-internal`: only the staff see tags (decision 0073).
+   */
+  tags: TagView[] | null;
   /** Who raised it: for a request raised for someone, that person. */
   raisedBy: RequestPerson;
   /**
@@ -324,6 +330,7 @@ export async function getRequest(
     zone,
     balance,
     companyTimeRows,
+    tags,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -337,6 +344,7 @@ export async function getRequest(
     showsTime ? readSettings(ctx.db, ['staff.default_time_zone']) : null,
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
     showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
+    reader.internal ? tagsOnRequest(ctx.db, found.id) : null,
   ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -421,6 +429,7 @@ export async function getRequest(
     status: found.status,
     reopenedAt: found.reopenedAt,
     priority: reader.internal ? found.priority : null,
+    tags,
     raisedBy: requestPerson(
       people.raisedBy ?? { id: null, name: null },
       found.createdBySide,

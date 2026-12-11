@@ -62,6 +62,7 @@ const ENTRY_KIND_GROUP: Record<RequestEntryKind, ActivityGroup> = {
   assignee: 'changes',
   deadline: 'changes',
   time: 'changes',
+  tags: 'changes',
 };
 
 /** The groups that, chosen together, show everything (for the staff, Replies holds the notes). */

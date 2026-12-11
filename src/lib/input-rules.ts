@@ -47,6 +47,15 @@ export const REQUEST_PREFIX_MAX_LENGTH = 5;
 /** The longest name of a request type (`requestTypeNameSchema`, and its field's `maxLength`). */
 export const REQUEST_TYPE_NAME_MAX_LENGTH = 40;
 
+/** The longest name of a tag (`tagNameSchema`, and its field's `maxLength`). */
+export const TAG_NAME_MAX_LENGTH = 40;
+
+/** The most tags one request holds (`changeRequestTags`, decision 0073). */
+export const MAX_TAGS_PER_REQUEST = 10;
+
+/** The most tags a list of requests is filtered by at once (`parseTagFilter`, decision 0073). */
+export const MAX_TAG_FILTER = 5;
+
 /**
  * The longest text that says what a request type is for
  * (`requestTypeDescriptionSchema`, and its field's `maxLength`).

@@ -37,6 +37,7 @@ import {
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
+  TAG_NAME_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
@@ -49,6 +50,8 @@ import {
   REQUEST_PRIORITIES,
   REQUEST_STATUSES,
   REQUEST_TYPE_KEY_PATTERN,
+  TAG_KEY_PATTERN,
+  TAG_TONES,
 } from './requests';
 import { businessHoursProblem, minutesOfClockTime, SLA_COUNTINGS, WEEKDAYS } from './slas';
 import { DEFAULT_SMTP_PORTS, SMTP_FIELD_MAX_LENGTH, SMTP_SECURITIES } from './smtp';
@@ -314,6 +317,7 @@ type NameField =
   | 'requestTitle'
   | 'requestTypeName'
   | 'requestTypeDescription'
+  | 'tagName'
   | 'slaName'
   | 'slaClosedDayName'
   | 'timeDescription'
@@ -621,6 +625,31 @@ export const requestTypeDescriptionSchema = withCharacterSafety(
   }),
   'requestTypeDescription',
 );
+
+/**
+ * A tag's key, e.g. from the form that edits one. Only its form is checked
+ * here: whether a tag with that key exists is for the services.
+ */
+export const tagSchema = z
+  .string()
+  .trim()
+  .regex(TAG_KEY_PATTERN, { error: 'validation.tag' satisfies ValidationMessageKey });
+
+/** A tag's name, which the staff choose: one text for every language, unique ignoring case. */
+export const tagNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: TAG_NAME_MAX_LENGTH,
+    tooShort: 'validation.tagName.empty',
+    tooLong: 'validation.tagName.tooLong',
+  }),
+  'tagName',
+);
+
+/** A tag's tone, one of `TAG_TONES`. */
+export const tagToneSchema = z.enum(TAG_TONES, {
+  error: 'validation.tagTone' satisfies ValidationMessageKey,
+});
 
 /** An SLA's name, which the staff choose: one text for every language, shown to companies. */
 export const slaNameSchema = withNameSafety(

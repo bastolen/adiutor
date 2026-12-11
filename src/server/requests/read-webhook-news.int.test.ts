@@ -5,13 +5,14 @@
  * account is gone), mentions by name, and nothing that's no longer there.
  * The request's priority only for a webhook that chose changes of it.
  * Logged time as each change left it, and nothing of it while logging time
- * is off. Never an email address, a user ID or who did something while
+ * is off. Tags by their names as they are now, and the request's tags only
+ * for a webhook that chose them. Never an email address, a user ID or who did something while
  * signed in as someone else.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { requestMention, user } from '@/db/schema';
+import { requestMention, tag, user } from '@/db/schema';
 import { storedMentionMarker } from '@/lib/requests';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 
@@ -21,9 +22,11 @@ import {
   createUser,
   saveSettings,
   staffActor,
+  storeTag,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { readWebhookNews } from './read-webhook-news';
+import changeRequestTags from './request-tags';
 import {
   ctx,
   db,
@@ -97,6 +100,7 @@ describe('readWebhookNews', () => {
         status: 'open',
         type: { key: 'bug', name: 'Bug' },
         priority: 'high',
+        tags: [],
         company: { id: company.id, name: 'Adiutor Tests Client' },
         path: `/requests/${raised.number}`,
         raisedAt: raised.createdAt,
@@ -483,6 +487,72 @@ describe('readWebhookNews', () => {
 
     expect(timeOnly).toBeNull();
     expect(withReply?.events).toEqual([expect.objectContaining({ type: 'reply', id: reply.id })]);
+  });
+
+  it('tells of tags put on and taken off by their names as they are now (decision 0073)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    const { id } = await storeRequest(company.id, { createdBy: pat });
+    const billing = await storeTag(db, { key: 'billing', name: 'Billing' });
+    await storeTag(db, { key: 'urgent', name: 'Urgent fix' });
+    await storeTag(db, { key: 'onboarding', name: 'Onboarding' });
+    await changeRequestTags(ctx, ann, { request: id, add: ['billing', 'urgent'], remove: [] });
+    await changeRequestTags(ctx, ann, { request: id, add: ['onboarding'], remove: ['urgent'] });
+    await db.update(tag).set({ name: 'Invoices' }).where(eq(tag.id, billing.id));
+    const entries = (await entriesOf(id)).flatMap(({ id: entryId, kind }) =>
+      kind === 'tags' ? [entryId] : [],
+    );
+    const queued = entries.map((entryId) => ({ event: 'tags' as const, entryId }));
+
+    const news = await readWebhookNews(db, id, queued, ['tags']);
+
+    const by = { name: 'Ann Support', side: 'staff' };
+    expect(news?.events).toEqual([
+      expect.objectContaining({
+        type: 'tags',
+        by,
+        change: 'added',
+        tag: { key: 'billing', name: 'Invoices' },
+      }),
+      expect.objectContaining({
+        type: 'tags',
+        by,
+        change: 'added',
+        tag: { key: 'urgent', name: 'Urgent fix' },
+      }),
+      expect.objectContaining({
+        type: 'tags',
+        by,
+        change: 'added',
+        tag: { key: 'onboarding', name: 'Onboarding' },
+      }),
+      expect.objectContaining({
+        type: 'tags',
+        by,
+        change: 'removed',
+        tag: { key: 'urgent', name: 'Urgent fix' },
+      }),
+    ]);
+    // The request's tags as they are now, sorted by name.
+    expect(news?.request.tags).toEqual([
+      { key: 'billing', name: 'Invoices' },
+      { key: 'onboarding', name: 'Onboarding' },
+    ]);
+  });
+
+  it('tells the request’s tags only to a webhook that chose tags (decision 0073)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    const { id } = await storeRequest(company.id, { createdBy: pat });
+    await storeTag(db, { key: 'billing', name: 'Billing' });
+    await changeRequestTags(ctx, ann, { request: id, add: ['billing'], remove: [] });
+    const raised = [{ event: 'raised' as const, entryId: null }];
+
+    const withoutTags = await readWebhookNews(db, id, raised, ['raised', 'details']);
+    const withTags = await readWebhookNews(db, id, raised, ['raised', 'tags']);
+
+    // Tags are only for the staff: a webhook that didn't choose them may send to a company.
+    expect(withoutTags?.request).not.toHaveProperty('tags');
+    expect(JSON.stringify(withoutTags)).not.toContain('billing');
+    expect(withTags?.request.tags).toEqual([{ key: 'billing', name: 'Billing' }]);
   });
 
   it('leaves out news that’s no longer there, and tells nothing when none is left', async () => {

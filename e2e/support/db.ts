@@ -21,7 +21,7 @@ import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
 import { INVITATION_VALID_DAYS } from '../../src/lib/invitation-lifetimes';
 import type { RequestPriority, RequestStatus } from '../../src/lib/requests';
-import { answerLinkPath } from '../../src/lib/requests';
+import { answerLinkPath, TAG_TONES } from '../../src/lib/requests';
 import { EMAIL_LINK_MINUTES, EMAIL_LINK_PATH } from '../../src/lib/sign-in/email-link';
 import { REQUEST_LINK_DAYS } from '../../src/lib/sign-in/request-link';
 import {
@@ -1394,6 +1394,61 @@ export async function storeWebhookToLookAt(name: string): Promise<string> {
       { webhookId: stored.id, test: true, status: 'failed', attempts: 1, lastError: 'timeout' },
     ]);
     return stored.id;
+  });
+}
+
+/**
+ * Stores a tag in every tone, named `<prefix> <tone>`, for a test that looks
+ * at them; {@link removeTags} takes them away again.
+ *
+ * @param prefix - What their names start with, unique to the test.
+ * @returns Their keys.
+ */
+export async function storeTags(prefix: string): Promise<string[]> {
+  const key = prefix.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  return withTestDatabase(async (db) => {
+    const stored = await db
+      .insert(schema.tag)
+      .values(TAG_TONES.map((tone) => ({ key: `${key}_${tone}`, name: `${prefix} ${tone}`, tone })))
+      .returning({ key: schema.tag.key });
+    return stored.map((tag) => tag.key);
+  });
+}
+
+/**
+ * Puts tags on a test's own request without going through the app, and
+ * without history entries.
+ *
+ * @param number - The request's number.
+ * @param keys - The tags' keys.
+ */
+export async function tagStoredRequest(number: number, keys: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const [found] = await db
+      .select({ id: schema.request.id })
+      .from(schema.request)
+      .where(eq(schema.request.number, number));
+    const tags = await db
+      .select({ id: schema.tag.id })
+      .from(schema.tag)
+      .where(inArray(schema.tag.key, [...keys]));
+    if (!found || tags.length !== keys.length) {
+      throw new Error(`Request ${number} or one of its tags isn't stored.`);
+    }
+    await db
+      .insert(schema.requestTag)
+      .values(tags.map((tag) => ({ requestId: found.id, tagId: tag.id })));
+  });
+}
+
+/**
+ * Removes tags a test stored or added.
+ *
+ * @param keys - The tags' keys.
+ */
+export async function removeTags(keys: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.delete(schema.tag).where(inArray(schema.tag.key, [...keys]));
   });
 }
 

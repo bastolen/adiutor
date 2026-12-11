@@ -12,10 +12,13 @@ import {
   request,
   requestDeadline,
   requestParticipant,
+  requestTag,
   requestType,
+  tag,
   user,
 } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
+import { MAX_TAG_FILTER } from '@/lib/input-rules';
 import {
   ACTIVE_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
@@ -25,6 +28,7 @@ import {
   isRequestStatusFilter,
   isClosedStatus,
   isRequestTypeKey,
+  isTagKey,
   REQUEST_PRIORITIES,
   type RequestAudience,
   requestNumberStartInSearch,
@@ -65,6 +69,7 @@ import {
 } from './access';
 import { loadRequestDeadlines } from './deadline-view';
 import { ASSIGNED } from './participants';
+import { type TagLabel, tagsOnRequests } from './tags';
 
 /** A company whose requests someone sees. */
 export interface RequestCompany {
@@ -150,6 +155,11 @@ export interface ListRequestsOptions extends Partial<TableState<StaffRequestSort
   outcome?: string;
   /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
   month?: string;
+  /**
+   * The keys of tags a request must all have, for the staff (decision 0073);
+   * ignored for everyone else. See {@link RequestListFilters.tags}.
+   */
+  tags?: readonly string[];
 }
 
 /** A request in a list. */
@@ -181,6 +191,11 @@ export interface RequestListItem {
    * reader (decision 0061): the labels under its title.
    */
   deadlineLabels: DeadlineLabel[];
+  /**
+   * Its tags, sorted by name, for readers with `requests:view-internal` (the
+   * staff, decision 0073); always empty for everyone else.
+   */
+  tags: TagLabel[];
   /**
    * How to address the reader about it: as the staff, as someone who takes
    * part in its company, or as a follower there. The same as on the
@@ -361,6 +376,24 @@ export interface RequestListFilters {
   outcome?: string;
   /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
   month?: string;
+  /**
+   * The keys of tags a request must all have, for the staff; ignored
+   * otherwise. A key no tag has narrows nothing, as a type's does; at most
+   * `MAX_TAG_FILTER` count, the rest (and anything that isn't a key) are
+   * ignored.
+   */
+  tags?: readonly string[];
+}
+
+/**
+ * Whether a request has a tag, or no tag has the key: what a list filtered
+ * by that tag keeps.
+ *
+ * @param key - The tag's key.
+ * @returns The condition.
+ */
+function taggedWith(key: string): SQL {
+  return sql`(exists (select 1 from ${requestTag} inner join ${tag} on ${tag.id} = ${requestTag.tagId} where ${requestTag.requestId} = ${request.id} and ${tag.key} = ${key}) or not exists (select 1 from ${tag} where ${tag.key} = ${key}))`;
 }
 
 /**
@@ -373,8 +406,9 @@ export interface RequestListFilters {
  * Across companies, the requests of a deactivated company are left out when
  * every status asked for is still worked on (they're in the other lists and
  * in the company's own); an internal request has no company to be
- * deactivated, so it stays. Priority, assignee and deadline only narrow the
- * list for readers with `requests:view-internal`; a report's outcome narrows
+ * deactivated, so it stays. Priority, assignee, deadline and tags (a request
+ * must have every tag chosen) only narrow the list for readers with
+ * `requests:view-internal`; a report's outcome narrows
  * it for everyone, to the requests they see.
  *
  * @param ctx - Service context.
@@ -400,6 +434,7 @@ export async function requestListCondition(
     deadline,
     outcome,
     month,
+    tags = [],
   } = filters;
   const conditions: (SQL | undefined)[] = [visibleRequests(scope)];
   if (companyRef === INTERNAL_CHOICE) {
@@ -442,6 +477,12 @@ export async function requestListCondition(
   if (scope.internal && isDeadlineFilter(deadline)) {
     conditions.push(OVERDUE);
   }
+  if (scope.internal) {
+    // Every tag chosen, each a condition of its own: a request needs all of them.
+    [...new Set(tags.filter(isTagKey))]
+      .slice(0, MAX_TAG_FILTER)
+      .forEach((key) => conditions.push(taggedWith(key)));
+  }
   if (reportOutcome) {
     // What a number in an SLA report counts, which everyone who reads the report may list.
     const { kind, result } = outcomeParts(reportOutcome);
@@ -479,7 +520,7 @@ export const requestListColumns = {
 /** A request as {@link requestListColumns} selects it. */
 export type RequestListRow = Omit<
   RequestListItem,
-  'assignees' | 'reopened' | 'audience' | 'deadlineLabels'
+  'assignees' | 'reopened' | 'audience' | 'deadlineLabels' | 'tags'
 > & {
   /** When it was reopened, or `null`. */
   reopenedAt: Date | null;
@@ -490,7 +531,8 @@ export type RequestListRow = Omit<
 /**
  * Turns selected request rows into what a list shows: who each is assigned
  * to (with pictures), how to address the reader per company, the labels of
- * its deadlines, and no priority for readers who don't see priorities.
+ * its deadlines, and no priority or tags for readers who don't see them
+ * (only the staff see tags, so nothing about them is read for anyone else).
  *
  * @param ctx - Service context.
  * @param actor - The reader.
@@ -504,9 +546,10 @@ export async function loadRequestListItems(
 ): Promise<RequestListItem[]> {
   const { internal } = requestScope(actor);
   const ids = rows.map(({ id }) => id);
-  const [assigned, deadlines] = await Promise.all([
+  const [assigned, deadlines, tagged] = await Promise.all([
     assigneesOf(ctx, actor, ids),
     loadRequestDeadlines(ctx.db, ids),
+    internal ? tagsOnRequests(ctx.db, ids) : new Map<string, TagLabel[]>(),
   ]);
   return rows.map(({ reopenedAt, companyDeactivatedAt, ...row }) => ({
     ...row,
@@ -514,6 +557,7 @@ export async function loadRequestListItems(
     deadlineLabels: deadlineLabels(deadlines.get(row.id)?.deadlines ?? []),
     reopened: reopenedAt !== null,
     priority: internal ? row.priority : null,
+    tags: tagged.get(row.id) ?? [],
     // Per company: someone can take part in one and only follow another.
     audience: requestAudienceIn(
       actor,
@@ -534,8 +578,8 @@ export async function loadRequestListItems(
  * on them. They're in the other lists and in the company's own.
  *
  * Readers who don't see priorities get none, and can't filter or sort by
- * them: asking for it changes nothing. Only the staff filter by assignee and
- * by an overdue deadline, and sort by the next deadline (decision 0061);
+ * them: asking for it changes nothing. Only the staff filter by assignee, by
+ * tags and by an overdue deadline, and sort by the next deadline (decision 0061);
  * everyone sees who each request is assigned to, as on its page.
  *
  * @param ctx - Service context.
@@ -561,6 +605,7 @@ export async function listRequests(
     deadline,
     outcome,
     month,
+    tags,
     ...table
   } = options;
   const state = requestTableState(actor, table);
@@ -577,6 +622,7 @@ export async function listRequests(
     deadline,
     outcome,
     month,
+    tags,
   });
   const order = requestListOrder(state);
 

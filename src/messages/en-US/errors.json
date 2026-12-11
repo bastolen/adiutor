@@ -103,6 +103,11 @@
       "unavailable": "This type can’t be chosen any more. Pick another one.",
       "lastActive": "Keep at least one type that isn’t archived, or no request can be raised."
     },
+    "tags": {
+      "nameTaken": "Another tag already has that name. Choose another one.",
+      "unavailable": "That tag can’t be put on requests any more. Pick another one.",
+      "tooMany": "A request holds at most {maximum, number} tags. Take one off first."
+    },
     "slas": {
       "nameTaken": "Another SLA already has that name. Choose another one.",
       "archived": "This SLA is archived, so its times stay as they are. Restore it to change them.",

@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, the SLAs with their business hours and closed days, and time and reserved hours.'
+description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the SLAs with their business hours and closed days, and time and reserved hours.'
 sidebar:
   order: 4
 ---
@@ -20,7 +20,7 @@ import businessHoursLight from '../../../assets/screens/settings/business-hours-
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, and whether the staff log their time on requests.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, and whether the staff log their time on requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
@@ -92,6 +92,32 @@ Press **Archive** in a type's row, then **Archive type** to confirm. "It’s no 
 An archived type shows an **Archived** badge and a **Restore** button instead of **Archive**. **Restore** offers it again at once, without asking, and you see "Account access restored."
 
 Types are never deleted, so a request never loses its type. You can't archive the last type that isn't archived: "Keep at least one type that isn’t archived, or no request can be raised."
+
+## Tags
+
+The **Tags** card holds the labels the staff put on requests to sort and find them by: "Labels the staff put on requests to sort and find them by. Only the staff see them. An archived tag stays on the requests that have it." Each row shows the tag in its colour, with **Edit** and **Archive**. Tags are sorted by name, and archived ones come last. A new install has none: "No tags yet".
+
+### Adding a tag
+
+<Steps>
+
+1. Press **Add tag**. The **Add a tag** dialog says "The staff can put it on requests right away."
+2. Fill in **Name** (at most 40 characters) and choose a **Colour**: Grey, Blue, Green, Yellow, Red or Purple.
+3. Press **Add tag**. You see "Tag added."
+
+</Steps>
+
+Each name can be used once, whatever its capitals: "Another tag already has that name. Choose another one." A tag always shows its name, so its colour is only a help to the eye.
+
+### Editing a tag
+
+Press **Edit** in the tag's row, change the **Name** or the **Colour**, and press **Save tag**. You see "Tag saved." The requests that have it keep it, under its new name, and their history and webhooks name it as it's called now. Links to a filtered list keep working: they hold the tag's key, which never changes.
+
+### Archiving and restoring
+
+Press **Archive** in a tag's row, then **Archive tag** to confirm. "It can no longer be put on requests. The requests that have it keep it, and you can restore it later." You see "Billing archived." An archived tag shows an **Archived** badge and a **Restore** button, which offers it again at once: "Billing restored." Tags are never deleted.
+
+How the staff put tags on requests is in [Handling a request](/staff/handling-a-request/#tags), and how they find requests by tag in [Lists and the board](/staff/lists-and-board/#search-and-filters).
 
 ## Shared replies
 
@@ -203,6 +229,8 @@ When you turn it off again, nothing about logged time or reserved hours shows an
 
 Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
 
+Then Alex adds three tags for the staff: "Billing" in Blue, "Onboarding" in Green and "Urgent fix" in Red. Sam Support can put them on requests straight away.
+
 Next, Alex writes down a promise for urgent fixes that covers the weekend. In the **SLAs** card, Alex presses **Add SLA** and types the name "Weekend cover". For **Hotfix**, Alex leaves **Counted on** at **All days**, so Saturdays and Sundays count, and fills in 1 in the **Hours** of the **Response time** and 8 in the **Hours** of the **Resolution time**. The other types stay empty, so they have no deadline in this SLA. Alex presses **Add SLA**, and the card lists Weekend cover with "Times for 1 request type".
 
 Last, Alex adds Easter Monday, which nobody works. In the **Closed days** card, Alex presses **Add closed day**, fills in the **Date** (March 29, 2027) and the **Name** "Easter Monday", and presses **Add day**. From then on, SLA times counted on working days or in business hours leave that day out. Weekend cover's Hotfix times are counted on all days, so they count it.
@@ -214,7 +242,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 ## Good to know
 
 - Nothing here asks you to confirm it's you, and saving sends no email.
-- Adding, editing, archiving and restoring a type are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
+- Adding, editing, archiving and restoring a type or a tag are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
 - Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.

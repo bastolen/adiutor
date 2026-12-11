@@ -373,6 +373,44 @@
           "restoreLabel": "Restaurar {name}",
           "restored": "{name} restaurado."
         },
+        "tags": {
+          "title": "Etiquetas",
+          "description": "Etiquetas que el personal pone en las solicitudes para ordenarlas y encontrarlas. Solo las ve el personal. Una etiqueta archivada se queda en las solicitudes que la tienen.",
+          "listLabel": "Etiquetas",
+          "archived": "Archivada",
+          "emptyTitle": "Aún no hay etiquetas",
+          "emptyDescription": "Añade una para ordenar las solicitudes según de qué tratan.",
+          "add": "Añadir etiqueta",
+          "addTitle": "Añadir una etiqueta",
+          "addDescription": "El personal puede ponerla en las solicitudes enseguida.",
+          "addConfirm": "Añadir etiqueta",
+          "added": "Etiqueta añadida.",
+          "edit": "Editar",
+          "editLabel": "Editar {name}",
+          "editTitle": "Editar {name}",
+          "editDescription": "Las solicitudes que la tienen la conservan, con su nombre nuevo.",
+          "save": "Guardar etiqueta",
+          "saved": "{changed, select, yes {Etiqueta guardada.} other {No ha cambiado nada.}}",
+          "nameLabel": "Nombre",
+          "toneLegend": "Color",
+          "tones": {
+            "grey": "Gris",
+            "blue": "Azul",
+            "green": "Verde",
+            "yellow": "Amarillo",
+            "red": "Rojo",
+            "purple": "Morado"
+          },
+          "archive": "Archivar",
+          "archiveLabel": "Archivar {name}",
+          "archiveTitle": "¿Archivar {name}?",
+          "archiveDescription": "Ya no se puede poner en las solicitudes. Las solicitudes que la tienen la conservan, y puedes restaurarla más adelante.",
+          "archiveConfirm": "Archivar etiqueta",
+          "archivedDone": "{name} archivada.",
+          "restore": "Restaurar",
+          "restoreLabel": "Restaurar {name}",
+          "restored": "{name} restaurada."
+        },
         "slas": {
           "title": "SLA",
           "description": "Los tiempos de respuesta y de resolución que prometes a las empresas, por tipo de solicitud.",
@@ -499,7 +537,8 @@
           "assignee": "Personal asignado",
           "details": "Título, tipo y prioridad",
           "deadline": "Plazos incumplidos",
-          "time": "Tiempo registrado"
+          "time": "Tiempo registrado",
+          "tags": "Etiquetas"
         },
         "summary": "A {host} · {types}",
         "fields": {
@@ -515,7 +554,7 @@
           "allTypesHint": "Todos los tipos, también los que se añadan más adelante.",
           "chosenTypes": "Tipos elegidos",
           "eventsLegend": "Enviar",
-          "staffOnly": "{time, select, yes {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades y el tiempo registrado. Los cuatro son solo para el personal: envíalos solo a un lugar que únicamente lea el personal.} other {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas y las prioridades. Las tres son solo para el personal: envíalas solo a un lugar que únicamente lea el personal.}}"
+          "staffOnly": "{time, select, yes {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades, el tiempo registrado y las etiquetas. Los cinco son solo para el personal: envíalos solo a un lugar que únicamente lea el personal.} other {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades y las etiquetas. Las cuatro son solo para el personal: envíalas solo a un lugar que únicamente lea el personal.}}"
         },
         "add": {
           "button": "Añadir webhook",

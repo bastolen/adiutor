@@ -15,6 +15,8 @@ import {
   inSequence,
   memberActor,
   staffActor,
+  storeRequestTags,
+  storeTag,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { getRequest } from './detail';
@@ -262,6 +264,50 @@ describe('listRequests: filters and search', () => {
     expect(await list('someone')).toEqual(['Mine', 'Shared', 'Theirs', 'Nobody']);
   });
 
+  it('shows the staff the requests that have every tag chosen, and ignores tags for the company', async () => {
+    const company = await createCompany(db);
+    const [billing, urgent, onboarding] = [
+      await storeTag(db),
+      await storeTag(db, { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' }),
+      await storeTag(db, { key: 'onboarding', name: 'Onboarding', archivedAt: new Date() }),
+    ];
+    const both = await storeRequest(company.id, { title: 'Both' });
+    const onlyBilling = await storeRequest(company.id, { title: 'Billing only' });
+    const archived = await storeRequest(company.id, { title: 'Archived tag' });
+    await storeRequest(company.id, { title: 'None' });
+    await storeRequestTags(db, both.id, [billing.id, urgent.id]);
+    await storeRequestTags(db, onlyBilling.id, [billing.id]);
+    await storeRequestTags(db, archived.id, [onboarding.id, billing.id]);
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, company.id, 'client'),
+    ];
+    /**
+     * The titles a reader's list shows when filtered by tags, oldest first.
+     *
+     * @param reader - Whoever reads the list.
+     * @param tags - The tags' keys.
+     * @returns The titles.
+     */
+    const taggedFor = async (reader: Actor, tags: string[]) =>
+      titles(await listRequests(ctx, reader, { tags, sort: 'raised', dir: 'asc' }));
+
+    expect(await taggedFor(support, ['billing'])).toEqual(['Both', 'Billing only', 'Archived tag']);
+    // Every tag chosen: a request needs all of them.
+    expect(await taggedFor(support, ['billing', 'urgent_fix'])).toEqual(['Both']);
+    // An archived tag can still be filtered by.
+    expect(await taggedFor(support, ['onboarding'])).toEqual(['Archived tag']);
+    // A key no tag has narrows nothing, as a type's doesn't; nor does anything that isn't a key.
+    expect(await taggedFor(support, ['urgent_fix', 'gone', 'Not a key'])).toEqual(['Both']);
+    // Only the staff filter by tags.
+    expect(await taggedFor(client, ['billing', 'urgent_fix'])).toEqual([
+      'Both',
+      'Billing only',
+      'Archived tag',
+      'None',
+    ]);
+  });
+
   it('ignores the assignee filter for the company', async () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');
@@ -454,6 +500,50 @@ describe('listRequests: what a request shows', () => {
         { userId: null, name: 'Sam Support' },
       ],
       [],
+    ]);
+  });
+
+  it('gives each request’s tags, sorted by name, to the staff only', async () => {
+    const company = await createCompany(db);
+    const [billing, urgent, archived] = [
+      await storeTag(db),
+      await storeTag(db, { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' }),
+      await storeTag(db, {
+        key: 'onboarding',
+        name: 'Onboarding',
+        tone: 'green',
+        archivedAt: new Date(),
+      }),
+    ];
+    const tagged = await storeRequest(company.id, { title: 'Tagged' });
+    await storeRequest(company.id, { title: 'Untagged' });
+    await storeRequestTags(db, tagged.id, [urgent.id, billing.id, archived.id]);
+    const internal = await storeRequest(null, { title: 'Internal' });
+    await storeRequestTags(db, internal.id, [billing.id]);
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, company.id, 'client'),
+    ];
+
+    const forStaff = await listRequests(ctx, support, { sort: 'raised', dir: 'asc' });
+    expect(forStaff.items.map(({ title, tags }) => [title, tags])).toEqual([
+      [
+        'Tagged',
+        [
+          { key: 'billing', name: 'Billing', tone: 'blue' },
+          // An archived tag stays on the requests it's on.
+          { key: 'onboarding', name: 'Onboarding', tone: 'green' },
+          { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+        ],
+      ],
+      ['Untagged', []],
+      ['Internal', [{ key: 'billing', name: 'Billing', tone: 'blue' }]],
+    ]);
+    // Only the staff see tags: a company user's list has none.
+    const forClient = await listRequests(ctx, client, { sort: 'raised', dir: 'asc' });
+    expect(forClient.items.map(({ title, tags }) => [title, tags])).toEqual([
+      ['Tagged', []],
+      ['Untagged', []],
     ]);
   });
 

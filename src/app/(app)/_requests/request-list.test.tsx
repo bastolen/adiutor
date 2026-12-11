@@ -5,7 +5,7 @@
  * offers to raise one; its filter menus; what the staff see of who each
  * request is assigned to; and a long status that wraps in its column.
  */
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +18,7 @@ import {
   listRequestCompanies,
   listRequests,
   listRequestTypes,
+  listTags,
   type RequestListItem,
 } from '@/server/requests';
 
@@ -34,6 +35,7 @@ vi.mock('@/server/requests', () => ({
   listRequestCompanies: vi.fn(),
   listRequests: vi.fn(),
   listRequestTypes: vi.fn(),
+  listTags: vi.fn(),
 }));
 
 /** What a staff member who works on requests may do in every company. */
@@ -82,6 +84,7 @@ const newRequest = () => screen.queryByRole('link', { name: 'New request' });
 beforeEach(() => {
   vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(new Set());
   vi.mocked(listAssignableStaff).mockResolvedValue([]);
+  vi.mocked(listTags).mockResolvedValue([]);
   vi.mocked(listRequestTypes).mockResolvedValue([
     {
       key: 'bug',
@@ -299,6 +302,7 @@ describe('a request list for the staff', () => {
     })),
     lastActivityAt: new Date('2026-11-13T09:00:00Z'),
     deadlineLabels: [],
+    tags: [],
     audience: 'staff',
   });
 
@@ -393,6 +397,40 @@ describe('a request list for the staff', () => {
     expect(within(title ?? document.body).getByText('Resolution due soon')).toBeInTheDocument();
     expect(overdue.closest('.md\\:hidden')).toBeNull();
     expect(onTrack).not.toHaveTextContent('overdue');
+  });
+
+  it('shows a request’s tags under its title with its deadlines, at every width', async () => {
+    vi.mocked(listRequests).mockResolvedValue({
+      items: [
+        {
+          ...itemOf('Tagged', []),
+          deadlineLabels: [{ kind: 'response', status: 'overdue' }],
+          tags: [
+            { key: 'billing', name: 'Billing', tone: 'blue' },
+            { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+          ],
+        },
+        itemOf('Plain', []),
+      ],
+      total: 2,
+      page: 1,
+      size: 25,
+    });
+
+    await renderForStaff();
+
+    const [tagged, plain] = screen.getAllByRole('row').slice(1);
+    const title = within(tagged ?? document.body).getAllByRole('cell')[0];
+    const billing = within(title ?? document.body).getByText('Billing');
+    expect(within(title ?? document.body).getByText('Urgent fix')).toBeInTheDocument();
+    // In the same row as the deadline, which shows at every width.
+    expect(billing.closest('span.flex')).toBe(
+      within(title ?? document.body)
+        .getByText('Response overdue')
+        .closest('span.flex'),
+    );
+    expect(billing.closest('.md\\:hidden')).toBeNull();
+    expect(plain).not.toHaveTextContent('Billing');
   });
 
   describe('across companies', () => {
@@ -567,6 +605,76 @@ describe('a request list for the staff', () => {
       sam,
       expect.objectContaining({ outcome: 'response-missed', month: '2026-11' }),
     );
+  });
+
+  describe('the Tags filter', () => {
+    beforeEach(() => {
+      vi.mocked(listRequests).mockResolvedValue({ items: [], total: 0, page: 1, size: 25 });
+      vi.mocked(listTags).mockResolvedValue([
+        { key: 'billing', name: 'Billing', tone: 'blue', archived: false },
+        { key: 'urgent_fix', name: 'Urgent fix', tone: 'red', archived: false },
+        { key: 'old', name: 'Old', tone: 'grey', archived: true },
+      ]);
+    });
+
+    it('offers every tag as a checkbox that adds or takes it away, the archived last', async () => {
+      await renderForStaff({ tags: 'billing' });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Tags: Billing' }));
+
+      const options = screen.getAllByRole('menuitemcheckbox');
+      expect(options.map((option) => option.textContent)).toEqual([
+        'Billing',
+        'Urgent fix',
+        'Old (archived)',
+      ]);
+      expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+        'true',
+        'false',
+        'false',
+      ]);
+      // Taking the only tag away leaves no parameter; adding one keeps the keys sorted.
+      expect(options[0]).toHaveAttribute('href', '/requests');
+      expect(decodeURIComponent(options[2]?.getAttribute('href') ?? '')).toBe(
+        '/requests?tags=billing,old',
+      );
+      expect(screen.getByRole('menuitem', { name: 'Clear tags' })).toHaveAttribute(
+        'href',
+        '/requests',
+      );
+      expect(listRequests).toHaveBeenLastCalledWith(
+        expect.anything(),
+        sam,
+        expect.objectContaining({ tags: ['billing'] }),
+      );
+    });
+
+    it('says how many more are chosen, and offers no Clear link without a choice', async () => {
+      await renderForStaff({ tags: 'urgent_fix,billing,gone' });
+      expect(screen.getByRole('button', { name: 'Tags: Billing +1' })).toBeInTheDocument();
+
+      cleanup();
+      await renderForStaff();
+      await userEvent.click(screen.getByRole('button', { name: 'Tags' }));
+      expect(screen.queryByRole('menuitem', { name: 'Clear tags' })).not.toBeInTheDocument();
+    });
+
+    it('is not offered to someone at a company, nor without tags', async () => {
+      vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(new Set(['requests:view']));
+      await renderForStaff({ tags: 'billing' });
+      expect(screen.queryByRole('button', { name: /^Tags/ })).not.toBeInTheDocument();
+      expect(listRequests).toHaveBeenLastCalledWith(
+        expect.anything(),
+        sam,
+        expect.objectContaining({ tags: [] }),
+      );
+
+      cleanup();
+      vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+      vi.mocked(listTags).mockResolvedValue([]);
+      await renderForStaff();
+      expect(screen.queryByRole('button', { name: /^Tags/ })).not.toBeInTheDocument();
+    });
   });
 
   it('lets the staff filter by an overdue deadline, which the list is loaded with', async () => {

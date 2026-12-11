@@ -1,6 +1,6 @@
 /**
  * @file Tests for {@link loadRequestFilters}: it loads the staff who can be
- * assigned only for the staff, and reads the page's filters against what it
+ * assigned and the tags only for the staff, and reads the page's filters against what it
  * loaded.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import {
   listAssignableStaff,
   listRequestCompanies,
   listRequestTypes,
+  listTags,
 } from '@/server/requests';
 
 import loadRequestFilters from './load-request-filters';
@@ -24,6 +25,7 @@ vi.mock('@/server/requests', () => ({
   listAssignableStaff: vi.fn(),
   listRequestCompanies: vi.fn(),
   listRequestTypes: vi.fn(),
+  listTags: vi.fn(),
 }));
 
 /** The viewer; the mocked permissions decide what they are. */
@@ -45,6 +47,9 @@ beforeEach(() => {
   ]);
   vi.mocked(getRequestSettings).mockResolvedValue({ prefix: 'AD', staffName: 'Adiutor Tests' });
   vi.mocked(listAssignableStaff).mockResolvedValue([{ id: 'staff-1', name: 'Sam Support' }]);
+  vi.mocked(listTags).mockResolvedValue([
+    { key: 'billing', name: 'Billing', tone: 'blue', archived: false },
+  ]);
   vi.mocked(listRequestTypes).mockResolvedValue([
     {
       key: 'bug',
@@ -58,31 +63,45 @@ beforeEach(() => {
 });
 
 describe('loadRequestFilters', () => {
-  it('loads no assignable staff for someone at a company, and drops their assignee filter', async () => {
+  it('loads no assignable staff or tags for someone at a company, and drops their filters', async () => {
     const loaded = await loadRequestFilters(
       viewer,
-      { assignee: 'staff-1', company: 'adiutor-tests-paging', type: 'bug' },
+      { assignee: 'staff-1', company: 'adiutor-tests-paging', type: 'bug', tags: 'billing' },
       undefined,
     );
 
     expect(listAssignableStaff).not.toHaveBeenCalled();
+    expect(listTags).not.toHaveBeenCalled();
     expect(loaded.assignable).toEqual([]);
+    expect(loaded.tags).toEqual([]);
     expect(loaded.settings).toEqual({ prefix: 'AD', staffName: 'Adiutor Tests' });
     expect(loaded.filters).toMatchObject({
       company: 'adiutor-tests-paging',
       type: 'bug',
       assignee: undefined,
+      tags: [],
     });
   });
 
   it('loads the assignable staff for the staff, who filter by them', async () => {
     vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
 
-    const loaded = await loadRequestFilters(viewer, { assignee: 'staff-1' }, 'adiutor-tests');
+    const loaded = await loadRequestFilters(
+      viewer,
+      { assignee: 'staff-1', tags: 'billing,gone' },
+      'adiutor-tests',
+    );
 
     expect(listAssignableStaff).toHaveBeenCalledWith({ name: 'app context' }, viewer);
+    expect(listTags).toHaveBeenCalledWith({ name: 'app context' }, viewer);
     expect(loaded.assignable).toHaveLength(1);
-    // On a company's own page, the company comes from the page, not the query.
-    expect(loaded.filters).toMatchObject({ assignee: 'staff-1', company: undefined });
+    expect(loaded.tags).toHaveLength(1);
+    // On a company's own page, the company comes from the page, not the query; a tag there
+    // isn't is dropped.
+    expect(loaded.filters).toMatchObject({
+      assignee: 'staff-1',
+      company: undefined,
+      tags: ['billing'],
+    });
   });
 });

@@ -34,6 +34,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     status: 'open',
     reopenedAt: null,
     priority: null,
+    tags: null,
     raisedBy: {
       userId: null,
       name: 'Casey Client',
@@ -105,6 +106,8 @@ describe('RequestDetails', () => {
     expect(valueOf('Raised')).toHaveTextContent('Nov 13, 2026, 9:00 AM');
     expect(valueOf('Last activity')).toHaveTextContent('5 minutes ago');
     expect(screen.queryByText('Priority')).not.toBeInTheDocument();
+    // A company user's request carries no tags, so there's no row for them.
+    expect(screen.queryByText('Tags')).not.toBeInTheDocument();
   });
 
   it('names an internal request Internal in the Company row, without a link to a company', async () => {
@@ -303,6 +306,37 @@ describe('RequestDetails', () => {
 
     expect(valueOf('Priority')).toHaveTextContent('High');
     expect(valueOf('Priority')).not.toHaveTextContent('High priority');
+  });
+
+  it('shows the staff the request’s tags as badges, with their button below', async () => {
+    await renderDetails({
+      detail: detailOf({
+        audience: 'staff',
+        tags: [
+          { key: 'billing', name: 'Billing', tone: 'blue', archived: false },
+          { key: 'legacy', name: 'Legacy', tone: 'grey', archived: true },
+        ],
+      }),
+      tagControls: <button type="button">Change tags</button>,
+    });
+
+    const tags = within(valueOf('Tags')).getByRole('list', { name: 'Tags' });
+    expect(
+      within(tags)
+        .getAllByRole('listitem')
+        .map((tag) => tag.textContent),
+    ).toEqual(['Billing', 'Legacy']);
+    expect(within(tags).getByText('Billing').parentElement).toHaveClass('bg-tag-blue-soft');
+    expect(
+      within(valueOf('Tags')).getByRole('button', { name: 'Change tags' }),
+    ).toBeInTheDocument();
+  });
+
+  it('tells the staff a request has no tags', async () => {
+    await renderDetails({ detail: detailOf({ audience: 'staff', tags: [] }) });
+
+    expect(valueOf('Tags')).toHaveTextContent('No tags');
+    expect(within(valueOf('Tags')).queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('says a request was reopened, next to its status', async () => {

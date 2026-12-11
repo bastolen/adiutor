@@ -15,7 +15,10 @@
  * place the company reads. Logged time (decision 0066) is told only in its
  * own events, to the webhooks that chose it, as the change left it, with
  * every detail the staff see of it; while logging time is turned off,
- * nothing about it is told.
+ * nothing about it is told. Tags (decision 0073) are only for the staff too:
+ * a webhook that chose them hears of each one put on or taken off, by the
+ * tag's name as it is now, and gets the request's tags with it; every other
+ * webhook learns nothing of them.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -27,6 +30,7 @@ import {
   requestEntry,
   requestMention,
   requestTimeVersion,
+  tag,
   user,
 } from '@/db/schema';
 import { visibleName } from '@/lib/display-name';
@@ -36,6 +40,7 @@ import {
   formatRequestNumber,
   isRequestPriority,
   isRequestStatus,
+  isTagChange,
   isTimeChange,
   nameStoredMentions,
   requestPathAt,
@@ -43,6 +48,7 @@ import {
   type RequestSide,
   type RequestStatus,
   type RequestTextFormat,
+  type TagChange,
   type TimeChange,
 } from '@/lib/requests';
 import { type DeadlineKind, isDeadlineKind } from '@/lib/slas';
@@ -51,6 +57,7 @@ import { WEBHOOK_EVENT_OF_ENTRY, type WebhookEvent } from '@/lib/webhooks';
 import { readHoursSettings } from '../hours';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
+import { tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
 /** One piece of news queued for a webhook: what happened, and the entry it's about. */
@@ -79,6 +86,14 @@ export interface WebhookText {
 
 /** A request type, by its key and its name. */
 export interface WebhookRequestType {
+  /** The key, which never changes. */
+  key: string;
+  /** Its name. */
+  name: string;
+}
+
+/** A tag, by its key and its name as it is now. */
+export interface WebhookTag {
   /** The key, which never changes. */
   key: string;
   /** Its name. */
@@ -237,6 +252,20 @@ export type WebhookNewsEvent =
       change: TimeChange;
       /** The time as the change left it; for a removal, as it was when it was removed. */
       time: WebhookTime;
+    }
+  | {
+      /** Someone put a tag on the request or took one off (decision 0073). */
+      type: 'tags';
+      /** The entry's ID. */
+      id: string;
+      /** When. */
+      at: Date;
+      /** Who: always someone on the staff's side. */
+      by: WebhookPerson;
+      /** Whether the tag was put on or taken off. */
+      change: TagChange;
+      /** The tag, by its name as it is now. */
+      tag: WebhookTag;
     };
 
 /** What a webhook is told about a request. */
@@ -261,6 +290,12 @@ export interface WebhookNews {
      * the staff (decision 0046).
      */
     priority?: RequestPriority;
+    /**
+     * Its tags as they are now, sorted by name, only for a webhook that
+     * chose tags (`tags`); left out for every other, since tags are only for
+     * the staff (decision 0073).
+     */
+    tags?: WebhookTag[];
     /** Its company; `null` for an internal request, which has none (decision 0048). */
     company: { id: string; name: string } | null;
     /**
@@ -315,8 +350,8 @@ async function loadRequest(db: DatabaseOrTransaction, requestId: string) {
 const subject = alias(user, 'subject');
 
 /**
- * Loads the entries news is about, with the names of their authors and of
- * whom an assignment is about.
+ * Loads the entries news is about, with the names of their authors, of
+ * whom an assignment is about and of the tag a change of tags is about.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -337,11 +372,14 @@ function loadEntries(db: DatabaseOrTransaction, requestId: string, entryIds: rea
           authorName: user.name,
           authorSide: requestEntry.authorSide,
           subjectName: subject.name,
+          tagKey: tag.key,
+          tagName: tag.name,
           createdAt: requestEntry.createdAt,
         })
         .from(requestEntry)
         .leftJoin(user, eq(requestEntry.authorId, user.id))
         .leftJoin(subject, eq(requestEntry.subjectUserId, subject.id))
+        .leftJoin(tag, eq(requestEntry.tagId, tag.id))
         .where(and(eq(requestEntry.requestId, requestId), inArray(requestEntry.id, [...entryIds])));
 }
 
@@ -418,7 +456,7 @@ async function loadMentionNames(
  * that isn't the event it was queued as, and logged time while logging time
  * is turned off. The request's priority is told only to a webhook that
  * chose the event a change of priority is (`details`), the same webhooks
- * that hear of those changes.
+ * that hear of those changes, and its tags only to one that chose tags.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -437,7 +475,8 @@ export async function readWebhookNews(
     return null;
   }
   const entryIds = [...new Set(news.flatMap(({ entryId }) => (entryId ? [entryId] : [])))];
-  const [entries, staffName, prefix, typeNames, hoursOn] = await Promise.all([
+  const tagsChosen = chosen.includes(WEBHOOK_EVENT_OF_ENTRY.tags);
+  const [entries, staffName, prefix, typeNames, hoursOn, tags] = await Promise.all([
     loadEntries(db, requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
@@ -446,6 +485,8 @@ export async function readWebhookNews(
     news.some(({ event }) => event === 'time')
       ? readHoursSettings(db).then(({ enabled }) => enabled)
       : false,
+    // Only for the staff: a webhook gets the request's tags only by choosing them.
+    tagsChosen ? tagsOnRequest(db, requestId) : undefined,
   ]);
   // An internal request has nobody on the company's side to name.
   const sideNames: Record<RequestSide, string> = {
@@ -558,6 +599,17 @@ export async function readWebhookNews(
           const time = times.get(entry.id);
           return time && isTimeChange(to) ? [{ ...base, type: 'time', change: to, time }] : [];
         }
+        case 'tags':
+          return entry.tagKey !== null && entry.tagName !== null && isTagChange(to)
+            ? [
+                {
+                  ...base,
+                  type: 'tags',
+                  change: to,
+                  tag: { key: entry.tagKey, name: entry.tagName },
+                },
+              ]
+            : [];
         default:
           return [];
       }
@@ -577,6 +629,7 @@ export async function readWebhookNews(
       type: typeOf(found.type),
       // Only for the staff: a webhook gets it only by choosing changes of title, type and priority.
       ...(chosen.includes(WEBHOOK_EVENT_OF_ENTRY.priority) ? { priority: found.priority } : {}),
+      ...(tags ? { tags: tags.map(({ key, name }) => ({ key, name })) } : {}),
       company:
         found.companyId === null || found.companyName === null
           ? null

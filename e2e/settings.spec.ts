@@ -1,7 +1,7 @@
 /**
  * @file End-to-end tests for Settings: the staff's name, the brand colours,
  * the logo and the icon made from it, light and dark mode, the request
- * number prefix, request types, where attached files are kept (and the
+ * number prefix, request types, tags, where attached files are kept (and the
  * storage chosen kept through confirming it's you), inviting staff, staff
  * roles and the last-Admin guard, confirming it's you before giving a staff
  * role or a company's Admin role, and the addresses of the tabs merged into
@@ -21,6 +21,7 @@ import {
   attachmentSettingRows,
   backdateMfaConfirmation,
   removeBrandImages,
+  removeTags,
   setForcedTheme,
   restoreAttachmentSettings,
   restoreSmtpSetting,
@@ -698,6 +699,61 @@ test('an Admin adds a request type, which a company raises requests with until i
   await page.keyboard.press('Escape');
   await page.goto(requestUrl);
   await expect(details).toContainText(renamed);
+});
+
+test('an Admin adds a tag, edits it, archives it and restores it', async ({ page }) => {
+  // A name of this run's own, and its key; the tag is removed after the test.
+  const run = randomUUID().slice(0, 6);
+  const added = `Billing ${run}`;
+  const renamed = `Invoices ${run}`;
+  const card = page.getByRole('region', { name: 'Tags' });
+  const tag = card.getByRole('list', { name: 'Tags' }).getByRole('listitem').filter({
+    hasText: run,
+  });
+
+  try {
+    await signIn(page, PLATFORM_ADMIN);
+    await page.goto('/admin/settings/requests');
+    await card.getByRole('button', { name: 'Add tag' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a tag' });
+    await dialog.getByRole('textbox', { name: 'Name' }).fill(added);
+    await dialog.getByRole('radio', { name: 'Blue' }).check();
+    await dialog.getByRole('button', { name: 'Add tag' }).click();
+    await expect(toasts(page)).toContainText('Tag added.');
+    await expect(tag).toContainText(added);
+
+    // Another tag can't have the name, in any capitals; the dialog keeps what was typed.
+    await card.getByRole('button', { name: 'Add tag' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill(added.toUpperCase());
+    await dialog.getByRole('button', { name: 'Add tag' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
+      'Another tag already has that name. Choose another one.',
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    // A new name and tone keep the tag.
+    await card.getByRole('button', { name: `Edit ${added}` }).click();
+    const edit = page.getByRole('dialog', { name: `Edit ${added}` });
+    await expect(edit.getByRole('radio', { name: 'Blue' })).toBeChecked();
+    await edit.getByRole('textbox', { name: 'Name' }).fill(renamed);
+    await edit.getByRole('radio', { name: 'Purple' }).check();
+    await edit.getByRole('button', { name: 'Save tag' }).click();
+    await expect(toasts(page)).toContainText('Tag saved.');
+    await expect(tag).toContainText(renamed);
+
+    // Archived after a confirmation, it's marked and can be restored.
+    await card.getByRole('button', { name: `Archive ${renamed}` }).click();
+    const confirm = page.getByRole('alertdialog', { name: `Archive ${renamed}?` });
+    await confirm.getByRole('button', { name: 'Archive tag' }).click();
+    await expect(toasts(page)).toContainText(`${renamed} archived.`);
+    await expect(tag).toContainText('Archived');
+    await card.getByRole('button', { name: `Restore ${renamed}` }).click();
+    await expect(toasts(page)).toContainText(`${renamed} restored.`);
+    await expect(tag).not.toContainText('Archived');
+  } finally {
+    await removeTags([`billing_${run}`]);
+  }
 });
 
 test("an Admin changes Adiutor's default language, which visitors without a choice get", async ({

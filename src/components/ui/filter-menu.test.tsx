@@ -1,13 +1,15 @@
 /**
  * @file Tests for the filter menu: its button, the choices as links with the
- * current one checked, and the keyboard behaviour that Radix brings.
+ * current one checked, and the keyboard behaviour that Radix brings; and for
+ * the menu of a filter that takes several choices, whose button says what's
+ * chosen.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import renderInLocale from '../../../tests/i18n/render';
-import FilterMenu, { type FilterOption } from './filter-menu';
+import FilterMenu, { FilterChecksMenu, type FilterOption } from './filter-menu';
 
 /**
  * The types of requests to filter by.
@@ -95,5 +97,106 @@ describe('FilterMenu', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Type: Bug' })).toBeInTheDocument();
+  });
+});
+
+/**
+ * Tags to filter by.
+ *
+ * @param chosen - The keys of the tags chosen.
+ * @returns The choices.
+ */
+function tagOptions(chosen: string[]) {
+  return [
+    { value: 'billing', label: 'Billing' },
+    { value: 'onboarding', label: 'Onboarding' },
+    { value: 'urgent', label: 'Urgent' },
+  ].map((option) => ({
+    ...option,
+    href: `/requests?tags=${option.value}`,
+    checked: chosen.includes(option.value),
+  }));
+}
+
+describe('FilterChecksMenu', () => {
+  it.each([
+    [[], 'Tags'],
+    [['onboarding'], 'Tags: Onboarding'],
+    [['billing', 'urgent'], 'Tags: Billing +1'],
+    [['billing', 'onboarding', 'urgent'], 'Tags: Billing +2'],
+  ])('with %j chosen, says %s', (chosen, name) => {
+    render(
+      <FilterChecksMenu
+        label="Tags"
+        menuLabel="Filter by tags"
+        options={tagOptions(chosen)}
+        clearLabel="Clear tags"
+        clearHref="/requests"
+      />,
+    );
+
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  it('lists the choices with their state, the note and the Clear link', async () => {
+    const user = userEvent.setup();
+    render(
+      <FilterChecksMenu
+        label="Tags"
+        menuLabel="Filter by tags"
+        options={tagOptions(['urgent'])}
+        clearLabel="Clear tags"
+        clearHref="/requests"
+        limitNote="Up to 5 tags at a time."
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Tags: Urgent' }));
+
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByText('Filter by tags')).toBeInTheDocument();
+    expect(within(menu).getByText('Up to 5 tags at a time.')).toBeInTheDocument();
+    expect(
+      within(menu)
+        .getAllByRole('menuitemcheckbox')
+        .map((item) => item.getAttribute('aria-checked')),
+    ).toEqual(['false', 'false', 'true']);
+    expect(within(menu).getByRole('menuitem', { name: 'Clear tags' })).toHaveAttribute(
+      'href',
+      '/requests',
+    );
+  });
+
+  it('closes as soon as a choice is made', async () => {
+    const user = userEvent.setup();
+    render(
+      <FilterChecksMenu
+        label="Tags"
+        menuLabel="Filter by tags"
+        options={tagOptions([])}
+        clearLabel="Clear tags"
+        clearHref="/requests"
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Tags' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Billing' }));
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it.each(['nl-NL', 'es-ES'] as const)('says how many more are chosen in %s too', (locale) => {
+    renderInLocale(
+      locale,
+      <FilterChecksMenu
+        label="Tags"
+        menuLabel="Filter by tags"
+        options={tagOptions(['billing', 'urgent'])}
+        clearLabel="Clear tags"
+        clearHref="/requests"
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Tags: Billing +1' })).toBeInTheDocument();
   });
 });

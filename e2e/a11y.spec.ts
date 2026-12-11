@@ -29,10 +29,12 @@ import {
   giveCompanySla,
   removeBundles,
   removeSlas,
+  removeTags,
   removeWebhooks,
   setLoggingTime,
   storeBundle,
   storeSla,
+  storeTags,
   storeWebhookToLookAt,
   findCompanyId,
   findUserId,
@@ -836,6 +838,18 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="menu"]');
         await page.keyboard.press('Escape');
 
+        // The Tags filter's checkboxes, one ticked so its Clear link shows; on no request.
+        const tagKeys = await storeTags('E2E filter look');
+        try {
+          await page.goto(`/requests?tags=${tagKeys[0] ?? ''}`);
+          await page.getByRole('button', { name: /^Tags: / }).click();
+          await expect(page.getByRole('menuitem', { name: 'Clear tags' })).toBeVisible();
+          await expectAccessible(page, '[role="menu"]');
+          await page.keyboard.press('Escape');
+        } finally {
+          await removeTags(tagKeys);
+        }
+
         // The seeded request, which nothing here changes: the menus are only opened.
         await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
         await page.getByRole('combobox', { name: 'Status' }).click();
@@ -869,6 +883,27 @@ test.describe('in forced-colours mode', () => {
         await page.getByRole('button', { name: /^Show the \d+ subscribers?$/ }).click();
         await expect(page.getByRole('dialog', { name: 'Subscribers' })).toBeVisible();
         await expectAccessible(page);
+      });
+
+      test('a request’s Change tags dialog, with its list open and a tag chosen', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it: the dialog is never saved.
+        const keys = await storeTags('E2E look');
+        try {
+          await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+          await page.getByRole('button', { name: 'Change tags' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Change this request’s tags' });
+          await expect(dialog).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await dialog.getByRole('combobox', { name: 'Tags' }).click();
+          await page.getByRole('option', { name: 'E2E look purple' }).click();
+          await expect(dialog.getByRole('list', { name: 'Tags' })).toContainText('E2E look purple');
+          await expect(page.getByRole('listbox', { name: 'Tags' })).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await removeTags(keys);
+        }
       });
 
       test('a request’s reply, with the list of people at @ open', async ({ page }) => {
@@ -1053,6 +1088,27 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);
+      });
+
+      test('the Tags card with a tag in every tone, and the dialog that edits one', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it; the dialog is only opened and closed.
+        const keys = await storeTags('E2E tone');
+        try {
+          await page.goto('/admin/settings/requests');
+          const card = page.getByRole('region', { name: 'Tags' });
+          await expect(card.getByRole('list', { name: 'Tags' })).toContainText('E2E tone purple');
+          await expectAccessible(page);
+          await card.getByRole('button', { name: 'Edit E2E tone blue' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Edit E2E tone blue' });
+          await expect(dialog.getByRole('radio', { name: 'Blue' })).toBeChecked();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
+        } finally {
+          await removeTags(keys);
+        }
       });
 
       test('the dialog that adds a shared reply, with its placeholder menu', async ({ page }) => {

@@ -2,7 +2,7 @@
  * @file Tests for the formats a webhook is sent in: the JSON body and the
  * chat message, with what someone wrote kept from forming a chat app's
  * markup, pinging anyone or loading an image, texts shortened to plain
- * text, and logged time told as the history tells it.
+ * text, and logged time and tags told as the history tells them.
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
@@ -182,6 +182,35 @@ describe('jsonBody', () => {
     ]);
   });
 
+  it('tells of a tag and the request’s tags, by key and name', () => {
+    const news = newsWith({
+      type: 'tags',
+      id: 'e6',
+      at: AT,
+      by: STAFF,
+      change: 'added',
+      tag: { key: 'billing', name: 'Billing' },
+    });
+    const body = JSON.parse(
+      jsonBody(
+        { ...news, request: { ...news.request, tags: [{ key: 'billing', name: 'Billing' }] } },
+        { baseUrl: 'https://adiutor.dev', now: NOW },
+      ),
+    ) as { data: { request: { tags: unknown }; events: unknown[] } };
+
+    expect(body.data.request.tags).toEqual([{ key: 'billing', name: 'Billing' }]);
+    expect(body.data.events).toEqual([
+      {
+        type: 'tags',
+        id: 'e6',
+        at: '2026-11-25T10:00:00.000Z',
+        by: { name: 'Ann Admin', side: 'staff' },
+        change: 'added',
+        tag: { key: 'billing', name: 'Billing' },
+      },
+    ]);
+  });
+
   it('makes a test of its own type', () => {
     expect(JSON.parse(testJsonBody({ name: 'Procurement', now: NOW }))).toEqual({
       type: 'webhook.test',
@@ -306,6 +335,40 @@ describe('chatBody', () => {
     );
     expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
       'Ann Admin registró 1 h 15 min que Sam Support trabajó el mié, 9 dic 2026 (no cuenta): Replaced the toner',
+    );
+  });
+
+  it('tells tags put on and taken off by name, in each language, without pinging anyone', () => {
+    /**
+     * A change of tags by Ann Admin.
+     *
+     * @param change - Whether the tag was put on or taken off.
+     * @param name - The tag's name.
+     * @returns The event.
+     */
+    const tagEvent = (change: 'added' | 'removed', name: string): WebhookNewsEvent => ({
+      type: 'tags',
+      id: 'e6',
+      at: AT,
+      by: STAFF,
+      change,
+      tag: { key: 'billing', name },
+    });
+    const news = newsWith(tagEvent('added', 'Billing'), tagEvent('removed', '@here <b>'));
+
+    expect(
+      textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'en-US' }))
+        .split('\n')
+        .slice(1, -1),
+    ).toEqual([
+      'Ann Admin added the tag Billing to this request.',
+      'Ann Admin removed the tag @\u2060here ‹b› from this request.',
+    ]);
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'nl-NL' }))).toContain(
+      'Ann Admin heeft de tag Billing aan dit verzoek toegevoegd.',
+    );
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
+      'Ann Admin añadió la etiqueta Billing a esta solicitud.',
     );
   });
 
