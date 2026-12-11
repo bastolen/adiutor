@@ -6,7 +6,7 @@
       "new": "Nieuw verzoek",
       "rows": "verzoeken",
       "searchLabel": "Verzoeken zoeken",
-      "searchPlaceholder": "Titel of nummer",
+      "searchPlaceholder": "Titel, tekst of nummer",
       "statusLabel": "Verzoeken filteren op status",
       "statusOption": "{status, select, active {Actief} waiting {Wachtend} closed {Gesloten} other {Alle}}",
       "onlyStatus": "Alleen verzoeken met deze status:",
@@ -530,6 +530,12 @@
       "commentLabel": "Opmerking",
       "commentHint": "Niet verplicht. Maximaal {maximum, number} tekens.",
       "confirm": "Beoordeling versturen"
+    },
+    "found": {
+      "description": "In de beschrijving: <excerpt></excerpt>",
+      "by": "{place, select, note {In een interne notitie van {name}} other {In een reactie van {name}}}: <excerpt></excerpt>",
+      "own": "{place, select, note {In je interne notitie} other {In je reactie}}: <excerpt></excerpt>",
+      "unnamed": "{place, select, note {In een interne notitie} other {In een reactie}}: <excerpt></excerpt>"
     }
   }
 }

@@ -6,7 +6,7 @@
       "new": "Nueva solicitud",
       "rows": "solicitudes",
       "searchLabel": "Buscar solicitudes",
-      "searchPlaceholder": "Título o número",
+      "searchPlaceholder": "Título, texto o número",
       "statusLabel": "Filtrar solicitudes por estado",
       "statusOption": "{status, select, active {Activas} waiting {En espera} closed {Cerradas} other {Todas}}",
       "onlyStatus": "Solo solicitudes con este estado:",
@@ -530,6 +530,12 @@
       "commentLabel": "Comentario",
       "commentHint": "Opcional. Como máximo {maximum, number} caracteres.",
       "confirm": "Enviar valoración"
+    },
+    "found": {
+      "description": "En la descripción: <excerpt></excerpt>",
+      "by": "{place, select, note {En una nota interna de {name}} other {En una respuesta de {name}}}: <excerpt></excerpt>",
+      "own": "{place, select, note {En tu nota interna} other {En tu respuesta}}: <excerpt></excerpt>",
+      "unnamed": "{place, select, note {En una nota interna} other {En una respuesta}}: <excerpt></excerpt>"
     }
   }
 }

@@ -356,6 +356,44 @@ test('someone at a company sees its requests only, without priorities', async ({
   );
 });
 
+test('a search finds what is written, says where, and keeps notes from the company', async ({
+  context,
+  page,
+}) => {
+  // Words of this test's own, so nothing another spec stores matches them.
+  const word = `zq${randomUUID()
+    .replace(/[^a-f]/g, '')
+    .slice(0, 8)}`;
+  const title = `Search ${randomUUID()}`;
+  const number = await storeRequest({
+    companySlug: COMPANY_SLUG,
+    raisedBy: REQUESTS_CLIENT.email,
+    title,
+  });
+  await storeEntries(number, [
+    { by: SUPPORT_STAFF.email, side: 'staff', kind: 'comment', text: `The ${word}replied part.` },
+    { by: SUPPORT_STAFF.email, side: 'staff', kind: 'note', text: `Ask ${word}noted internally.` },
+  ]);
+
+  // The company finds the reply, from the start of a word, and reads where it was found.
+  await context.addCookies(clientCookies());
+  await page.goto(`/requests?q=${word}repl`);
+  const row = requestRows(page).filter({ hasText: title });
+  await expect(row).toContainText(`In a reply by ${SUPPORT_STAFF.name}: The ${word}replied part.`);
+  await expect(row.locator('mark')).toHaveText(`${word}repl`);
+  // An internal note's words find nothing for the company.
+  await page.goto(`/requests?q=${word}noted`);
+  await expect(main(page).getByText('No matching requests')).toBeVisible();
+
+  // The staff find it by the note, on the board too.
+  await context.clearCookies();
+  await context.addCookies(supportCookies());
+  await page.goto(`/requests/board?q=${word}noted`);
+  const card = boardLane(page, 'Open');
+  await expect(card).toContainText(`In an internal note by ${SUPPORT_STAFF.name}:`);
+  await expect(card.locator('mark')).toHaveText(`${word}noted`);
+});
+
 test('someone at a company raises a request, which the staff then find', async ({ page }) => {
   await signIn(page, REQUESTS_CLIENT);
   await page.goto('/requests');

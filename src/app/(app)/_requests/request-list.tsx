@@ -33,6 +33,7 @@ import loadRequestFilters from './load-request-filters';
 import { DeadlineBadge, PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
 import { RequestFilterBar, type RequestFilters } from './request-filters';
 import { PeopleAvatars, personName } from './request-person';
+import SearchFound from './search-found';
 import TagBadge from './tag-badge';
 
 /**
@@ -307,6 +308,13 @@ export default async function RequestList({
                             </>
                           )}
                         </span>
+                        {/* Where a search found it, when that's outside its title and number. */}
+                        {request.found && (
+                          <SearchFound
+                            found={request.found}
+                            names={{ ...names, company: request.company?.name ?? '' }}
+                          />
+                        )}
                         {/* Its deadlines that ask for attention or stand still, and its tags (the
                             staff's only: the service gives no one else any), at every width. */}
                         {(request.deadlineLabels.length > 0 || request.tags.length > 0) && (
