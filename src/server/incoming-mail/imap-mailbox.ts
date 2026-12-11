@@ -7,7 +7,12 @@
  */
 import { ImapFlow } from 'imapflow';
 
-import { FOLDER_REFUSED_CODE, type ImapConfig, PROCESSED_FOLDER } from '@/lib/incoming-mail';
+import {
+  FOLDER_REFUSED_CODE,
+  type ImapConfig,
+  MAIL_HEAD_BYTES,
+  PROCESSED_FOLDER,
+} from '@/lib/incoming-mail';
 
 import type { Mailbox, MailSource, WaitingMail } from './mailbox';
 
@@ -27,10 +32,15 @@ export const IMAP_TEST_TIMEOUT_MS = 20_000;
 
 /**
  * The longest one step of reading the mailbox may take as a whole (opening
- * it, listing, reading a mail of up to 25 MB, moving one), so a server that
- * answers slowly can't hold the job past its deadline.
+ * it, listing, reading a mail of up to 25 MB, moving one): as long as the
+ * longest other piece of work a job may start just before its deadline, one
+ * email (`SEND_TIMEOUT_MS`), so the tick's time adds up (`REQUEST_RUN_SECONDS`).
+ * A step never runs past the end the job gives the mailbox either.
  */
-export const IMAP_STEP_TIMEOUT_MS = 30_000;
+export const IMAP_STEP_TIMEOUT_MS = 15_000;
+
+/** The longest signing out may take before the connection is closed anyway. */
+export const IMAP_LOGOUT_TIMEOUT_MS = 2_000;
 
 /**
  * A client for a mailbox, not yet connected: TLS from the start, STARTTLS
@@ -85,6 +95,22 @@ export async function withinTimeLimit<T>(
 }
 
 /**
+ * The folder mails move to, when it exists: some servers refuse to create a
+ * folder that exists without saying that's why (`ALREADYEXISTS`).
+ *
+ * @param client - A connected client.
+ * @returns Its full path, or `null` when it doesn't exist or the server won't say.
+ */
+async function existingProcessedFolder(client: ImapFlow): Promise<string | null> {
+  try {
+    const status = await client.status(PROCESSED_FOLDER, { messages: true });
+    return status ? status.path : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Makes sure the folder mails move to exists, creating it when it's missing.
  *
  * @param client - A connected client.
@@ -99,6 +125,10 @@ export async function ensureProcessedFolder(client: ImapFlow): Promise<string> {
   } catch (error) {
     const refusal = (error ?? {}) as { responseStatus?: unknown };
     if (refusal.responseStatus === 'NO' || refusal.responseStatus === 'BAD') {
+      const existing = await existingProcessedFolder(client);
+      if (existing !== null) {
+        return existing;
+      }
       // Only the kind: never the server's reply.
       throw Object.assign(new Error('The mailbox refused to create the folder'), {
         code: FOLDER_REFUSED_CODE,
@@ -137,25 +167,34 @@ export async function tryImapMailbox(config: ImapConfig): Promise<void> {
 
 /**
  * Opens the mailbox for the job: signs in, makes sure the `Processed` folder
- * exists and selects the inbox. Each step that follows has its own time
- * limit ({@link IMAP_STEP_TIMEOUT_MS}); a step that runs out closes the
- * connection, so the steps after it fail too.
+ * exists and selects the inbox. Each step, this one too, has its own time
+ * limit ({@link IMAP_STEP_TIMEOUT_MS}), cut short where it would run past
+ * `until`; a step that runs out closes the connection, so the steps after it
+ * fail too.
  *
  * @param config - The mailbox, its password decrypted.
+ * @param until - When the job needs the mailbox to be done with, if it does.
  * @returns The mailbox.
  * @throws {Error} What imapflow or the network threw, which `imapFailureOf` names.
  */
-export async function openImapMailbox(config: ImapConfig): Promise<Mailbox> {
+export async function openImapMailbox(config: ImapConfig, until?: Date): Promise<Mailbox> {
   const client = imapClient(config);
   // A connection error between steps must not crash the process: the next step fails instead.
   client.on('error', () => {});
   /**
-   * Runs one step against the mailbox within its time limit.
+   * Runs one step against the mailbox within its time limit, and before `until`.
    *
    * @param work - The step.
    * @returns What the step returned.
    */
-  const step = <T>(work: () => Promise<T>) => withinTimeLimit(client, work, IMAP_STEP_TIMEOUT_MS);
+  const step = <T>(work: () => Promise<T>) =>
+    withinTimeLimit(
+      client,
+      work,
+      until
+        ? Math.max(0, Math.min(IMAP_STEP_TIMEOUT_MS, until.getTime() - Date.now()))
+        : IMAP_STEP_TIMEOUT_MS,
+    );
   let processed: string;
   try {
     processed = await step(async () => {
@@ -192,27 +231,28 @@ export async function openImapMailbox(config: ImapConfig): Promise<Mailbox> {
           .sort((a, b) => Number(a.id) - Number(b.id));
       }),
     /**
-     * Downloads a mail, never more than one byte past the limit.
+     * Downloads a mail, never more than one byte past the limit, and only
+     * the start of one the mailbox says is larger.
      *
      * @param mail - The mail, as listed.
      * @param maxBytes - The most a mail may hold.
-     * @returns Its source, `'tooBig'`, or `null` when it's gone.
+     * @returns Its source, or `null` when it's gone.
      */
     read: (mail: WaitingMail, maxBytes: number) =>
-      step(async (): Promise<MailSource> => {
-        if (mail.size !== null && mail.size > maxBytes) {
-          return 'tooBig';
-        }
+      step(async (): Promise<MailSource | null> => {
+        const tooBig = mail.size !== null && mail.size > maxBytes;
         // One byte more than the limit tells a mail that's too big from one that just fits.
         const found = await client.fetchOne(
           mail.id,
-          { uid: true, source: { maxLength: maxBytes + 1 } },
+          { uid: true, source: { maxLength: tooBig ? MAIL_HEAD_BYTES : maxBytes + 1 } },
           { uid: true },
         );
         if (!found || !found.source) {
           return null;
         }
-        return found.source.length > maxBytes ? 'tooBig' : found.source;
+        return tooBig || found.source.length > maxBytes
+          ? { source: found.source.subarray(0, MAIL_HEAD_BYTES), complete: false }
+          : { source: found.source, complete: true };
       }),
     /**
      * Moves a mail to the `Processed` folder, as the server named it.
@@ -231,13 +271,14 @@ export async function openImapMailbox(config: ImapConfig): Promise<Mailbox> {
         }
       }),
     /**
-     * Logs out and closes the connection, never throwing.
+     * Logs out and closes the connection, never throwing, within
+     * {@link IMAP_LOGOUT_TIMEOUT_MS}: a server that's slow to answer is left.
      *
      * @returns Once it's closed.
      */
     close: async () => {
       try {
-        await step(() => client.logout());
+        await withinTimeLimit(client, () => client.logout(), IMAP_LOGOUT_TIMEOUT_MS);
       } catch {
         // Closing below is all that's left to do.
       } finally {

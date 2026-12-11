@@ -1,0 +1,343 @@
+/**
+ * @file Integration tests for taking a mail from the mailbox for replies: a
+ * reply from its person's own address added as theirs, by email, as a reply
+ * or a note; the refusals, each with a notice to the person's own address;
+ * and the mails set aside without a word. Nothing is added twice.
+ */
+import { randomUUID } from 'node:crypto';
+
+import { and, eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  company,
+  incomingMail,
+  membership,
+  queuedJob,
+  requestEntry,
+  requestReplyAddress,
+  user,
+} from '@/db/schema';
+import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
+import { hashToken } from '@/lib/sign-in/tokens';
+
+import {
+  addMember,
+  createCompany,
+  createUser,
+  fillRateLimitBucket,
+  setUpIncomingMail,
+  setupTestContext,
+  staffActor,
+  storeRequest,
+  TEST_REPLY_ADDRESS,
+} from '../../../tests/integration/helpers';
+import { RATE_LIMITS } from '../rate-limit';
+import { createReplyAddress } from '../requests';
+import takeMail from './take-mail';
+
+const { ctx, db } = setupTestContext();
+
+/** The marker line, as a mail app quotes it. */
+const QUOTED_MARKER = '> ##- Reply above this line to answer -##';
+
+/** Someone at the company, their request, and a reply address for them. */
+let casey: { id: string; email: string };
+let companyId: string;
+let requestId: string;
+let token: string;
+
+beforeEach(async () => {
+  await setUpIncomingMail(db);
+  companyId = (await createCompany(db)).id;
+  const email = `casey-${randomUUID().slice(0, 8)}@adiutor.test`;
+  casey = { id: await createUser(db, email), email };
+  await addMember(db, companyId, casey.id, 'client');
+  ({ id: requestId } = await storeRequest(db, companyId));
+  token = await createReplyAddress(db, { userId: casey.id, requestId, asNote: false });
+});
+
+/**
+ * A mail, as a mail app sends a reply.
+ *
+ * @param options - What's different about it.
+ * @param options.from - Who it says it's from; Casey by default.
+ * @param options.to - Where it went; Casey's reply address by default.
+ * @param options.text - What was written above the quote.
+ * @param options.headers - More headers.
+ * @param options.messageId - Its `Message-ID`; a new one by default.
+ * @returns Its source.
+ */
+function mail(
+  options: {
+    from?: string;
+    to?: string;
+    text?: string;
+    headers?: string[];
+    messageId?: string | null;
+  } = {},
+): Buffer {
+  const messageId =
+    options.messageId === undefined ? `<${randomUUID()}@mail.adiutor.test>` : options.messageId;
+  return Buffer.from(
+    [
+      `From: Casey Client <${options.from ?? casey.email}>`,
+      `To: ${options.to ?? `support+${token}@adiutor.test`}`,
+      'Subject: Re: AD-1: The printer prints blank pages',
+      ...(messageId === null ? [] : [`Message-ID: ${messageId}`]),
+      ...(options.headers ?? []),
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      options.text ?? 'The *toner* is in.\n<b>Thanks</b>',
+      '',
+      'On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests <no-reply@adiutor.test> wrote:',
+      QUOTED_MARKER,
+      '> Could you check the toner?',
+    ].join('\r\n'),
+  );
+}
+
+/**
+ * Takes a mail, all of it read.
+ *
+ * @param source - The mail.
+ * @param complete - Whether all of it was read.
+ * @returns What became of it.
+ */
+function take(source: Buffer, complete = true) {
+  return takeMail(ctx, { source, complete }, TEST_REPLY_ADDRESS);
+}
+
+/**
+ * The replies and notes on the request.
+ *
+ * @returns Their kind, author, text and how they came.
+ */
+function writtenEntries() {
+  return db
+    .select({
+      kind: requestEntry.kind,
+      authorId: requestEntry.authorId,
+      body: requestEntry.body,
+      via: requestEntry.via,
+    })
+    .from(requestEntry)
+    .where(eq(requestEntry.requestId, requestId));
+}
+
+/**
+ * The notices of refused replies that were queued.
+ *
+ * @returns Their payloads.
+ */
+async function notices() {
+  const rows = await db
+    .select({ payload: queuedJob.payload })
+    .from(queuedJob)
+    .where(eq(queuedJob.kind, 'reply-notice'));
+  return rows.map(({ payload }) => payload);
+}
+
+describe('takeMail', () => {
+  it('adds a reply from the person’s own address as theirs, by email, as it was written', async () => {
+    await expect(take(mail({ from: casey.email.toUpperCase() }))).resolves.toBe('added');
+
+    expect(await writtenEntries()).toEqual([
+      {
+        kind: 'comment',
+        authorId: casey.id,
+        body: 'The \\*toner\\* is in\\.\n\\<b\\>Thanks\\<\\/b\\>',
+        via: 'email',
+      },
+    ]);
+    const [address] = await db.select().from(requestReplyAddress);
+    expect(address?.lastUsedAt).toBeInstanceOf(Date);
+    expect(await db.select({ outcome: incomingMail.outcome }).from(incomingMail)).toEqual([
+      { outcome: 'added' },
+    ]);
+    expect(await notices()).toEqual([]);
+  });
+
+  it('adds a reply to an email that showed a note as a note', async () => {
+    const support = await staffActor(db, 'support');
+    token = await createReplyAddress(db, { userId: support.id, requestId, asNote: true });
+
+    await expect(take(mail({ from: support.email }))).resolves.toBe('added');
+
+    expect(await writtenEntries()).toEqual([
+      expect.objectContaining({ kind: 'note', authorId: support.id, via: 'email' }),
+    ]);
+  });
+
+  it('refuses a reply from someone whose role needs MFA they haven’t set up', async () => {
+    const manager = await staffActor(db, 'manager');
+    token = await createReplyAddress(db, { userId: manager.id, requestId, asNote: true });
+
+    await expect(take(mail({ from: manager.email }))).resolves.toBe('refused');
+
+    expect(await notices()).toEqual([
+      { recipientId: manager.id, requestId, reason: 'mfaRequired' },
+    ]);
+  });
+
+  it('finds the reply address by the email a reply sent to the plain address answers', async () => {
+    const source = mail({
+      to: TEST_REPLY_ADDRESS,
+      headers: [`In-Reply-To: <reply.${token}@adiutor.test>`],
+    });
+
+    await expect(take(source)).resolves.toBe('added');
+  });
+
+  it('adds a mail read twice once, with or without a Message-ID', async () => {
+    const source = mail();
+    const withoutId = mail({ messageId: null, text: 'Another one.' });
+
+    await expect(take(source)).resolves.toBe('added');
+    await expect(take(source)).resolves.toBe('ignored');
+    await expect(take(withoutId)).resolves.toBe('added');
+    await expect(take(withoutId)).resolves.toBe('ignored');
+    expect(await writtenEntries()).toHaveLength(2);
+  });
+
+  it('refuses a mail from another address, telling the person at their own', async () => {
+    await expect(take(mail({ from: 'someone@adiutor.test' }))).resolves.toBe('refused');
+
+    expect(await writtenEntries()).toEqual([]);
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'otherSender' }]);
+  });
+
+  it('refuses a mail with two From lines, even when one is the account’s', async () => {
+    const source = mail({ headers: ['From: someone@adiutor.test'] });
+
+    await expect(take(source)).resolves.toBe('refused');
+
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'otherSender' }]);
+  });
+
+  it('answers a mail refused once, once', async () => {
+    const source = mail({ from: 'someone@adiutor.test' });
+
+    await take(source);
+    await expect(take(source)).resolves.toBe('ignored');
+
+    expect(await notices()).toHaveLength(1);
+  });
+
+  it.each<[string, () => Promise<Buffer>, string, boolean?]>([
+    [
+      'an expired reply address',
+      async () => {
+        await db
+          .update(requestReplyAddress)
+          .set({ expiresAt: new Date(Date.now() - 1000) })
+          .where(eq(requestReplyAddress.tokenHash, hashToken(token)));
+        return mail();
+      },
+      'expired',
+    ],
+    ['a mail over the limit', () => Promise.resolve(mail()), 'tooBig', false],
+    ['nothing above the quote', () => Promise.resolve(mail({ text: '' })), 'empty'],
+    [
+      'a reply longer than a reply may be',
+      () => Promise.resolve(mail({ text: '.'.repeat(REQUEST_TEXT_MAX_LENGTH / 2 + 1) })),
+      'tooLong',
+    ],
+    [
+      'a reply longer than a reply may be, before it’s written as Markdown',
+      () => Promise.resolve(mail({ text: 'a'.repeat(REQUEST_TEXT_MAX_LENGTH + 1) })),
+      'tooLong',
+    ],
+    [
+      'a mail whose text is too long to look through',
+      () => Promise.resolve(mail({ text: 'a\n'.repeat(500_001) })),
+      'tooLong',
+    ],
+    [
+      'a reply that holds the email’s link that signs its reader in',
+      () =>
+        Promise.resolve(
+          mail({
+            text: `Here.\n\nAD-1 ${ctx.baseUrl}/api/auth/request-link/sign-in?token=0123 · Adiutor Tests`,
+          }),
+        ),
+      'holdsEmail',
+    ],
+    [
+      'someone who may no longer reply',
+      async () => {
+        await db
+          .update(membership)
+          .set({ role: 'watcher' })
+          .where(and(eq(membership.userId, casey.id), eq(membership.companyId, companyId)));
+        return mail();
+      },
+      'cannotReply',
+    ],
+    [
+      'a deactivated company',
+      async () => {
+        await db
+          .update(company)
+          .set({ deactivatedAt: new Date() })
+          .where(eq(company.id, companyId));
+        return mail();
+      },
+      'companyDeactivated',
+    ],
+    [
+      'someone who replied too often',
+      async () => {
+        await fillRateLimitBucket(
+          db,
+          `request-reply:user:${casey.id}`,
+          RATE_LIMITS.requestRepliesPerUser.limit,
+        );
+        return mail();
+      },
+      'tooMany',
+    ],
+  ])('refuses %s, saying so', async (_case, prepare, reason, complete = true) => {
+    const source = await prepare();
+
+    await expect(take(source, complete)).resolves.toBe('refused');
+
+    expect(await writtenEntries()).toEqual([]);
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason }]);
+  });
+
+  it('tells someone of no more than ten refused replies an hour', async () => {
+    for (let index = 0; index < 12; index += 1) {
+      // One after another, as the job takes them.
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      await take(mail({ from: 'someone@adiutor.test' }));
+    }
+
+    expect(await notices()).toHaveLength(RATE_LIMITS.replyNoticesPerUser.limit);
+  });
+
+  it.each<[string, () => Promise<Buffer>]>([
+    ['an auto-reply', () => Promise.resolve(mail({ headers: ['Auto-Submitted: auto-replied'] }))],
+    [
+      'a mail to no reply address',
+      () => Promise.resolve(mail({ to: 'support+0123456789abcdef0123456789abcdef@adiutor.test' })),
+    ],
+    ['a mail to another address', () => Promise.resolve(mail({ to: 'casey@adiutor.test' }))],
+    [
+      'a mail for a deactivated account',
+      async () => {
+        await db.update(user).set({ deactivatedAt: new Date() }).where(eq(user.id, casey.id));
+        return mail();
+      },
+    ],
+    ['a mail that isn’t one', () => Promise.resolve(Buffer.from('\u0000\u0001'))],
+  ])('sets aside %s without a word', async (_case, prepare) => {
+    const source = await prepare();
+
+    await expect(take(source)).resolves.toBe('ignored');
+
+    expect(await writtenEntries()).toEqual([]);
+    expect(await notices()).toEqual([]);
+    expect(await db.select().from(incomingMail)).toEqual([]);
+  });
+});

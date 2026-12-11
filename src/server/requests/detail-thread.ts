@@ -17,6 +17,7 @@ import {
   effectiveActivityGroups,
   mayEditNote,
   mayEditReply,
+  type EntryVia,
   type RequestEntryKind,
   STAFF_ONLY_ENTRY_KINDS,
 } from '@/lib/requests';
@@ -62,6 +63,8 @@ export interface RequestEntryView {
   createdAt: Date;
   /** A reply's or a note's text; `null` for a change. */
   body: RequestText | null;
+  /** How a reply or note came when it wasn't written on the page (by email); `null` otherwise. */
+  via: EntryVia | null;
   /** What a change replaced, or `null`. For a `type` entry, the type's name. */
   from: string | null;
   /**
@@ -153,6 +156,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
       body: requestEntry.body,
       bodyFormat: requestEntry.bodyFormat,
       editedAt: requestEntry.editedAt,
+      via: requestEntry.via,
       from: requestEntry.fromValue,
       to: requestEntry.toValue,
       author: { id: user.id, name: user.name },

@@ -9,6 +9,12 @@
 /** How long a reply address works after its email: 90 days. */
 export const REPLY_ADDRESS_DAYS = 90;
 
+/**
+ * How long a reply address is kept after it stops working: 30 days, so a
+ * late reply to it is still answered with why it wasn't added.
+ */
+export const EXPIRED_REPLY_ADDRESS_DAYS = 30;
+
 /** A reply address's token: 32 lowercase hex characters. */
 export const REPLY_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 

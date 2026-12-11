@@ -87,9 +87,12 @@ Only staff Admins open **Settings**. Everyone else gets the "This page doesn't e
 
 - Saving is recorded in the audit log as "Changed the mailbox for replies by email", with the server and its port, never a password or address. Turning it off is recorded as "Turned off replies by email".
 - You can test and save 20 times an hour. After that you read, for example, "Too many attempts. Try again in 12 minutes."
+- The mailbox is read at every tick of the background jobs, at most once a minute. Ask whoever runs Adiutor to tick every minute, so replies show within a minute. See [Background jobs](/self-hosting/background-jobs/).
+- Only a reply from the address of the account an email went to is added, as that person. Any other reply is refused, and the account's own address is told why. See [Replying by email](/using/replying-by-email/).
 
 ## Related
 
+- [Replying by email](/using/replying-by-email/): what people see when they reply.
 - [Mail server](/settings/mail-server/): the server emails go out through.
 - [Environment variables](/reference/environment-variables/#email): `IMAP_URL` and `EMAIL_REPLY_ADDRESS`.
 - [Emails](/reference/emails/): every email Adiutor sends.

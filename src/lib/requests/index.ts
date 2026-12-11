@@ -14,6 +14,7 @@ export {
   ASSIGNMENT_CHANGES,
   CLOSED_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
+  ENTRY_VIA,
   INTERNAL_CHOICE,
   isAssignmentChange,
   isClosedStatus,
@@ -41,6 +42,7 @@ export {
 } from './values';
 export type {
   AssignmentChange,
+  EntryVia,
   RequestEntryKind,
   RequestParticipantRole,
   RequestPriority,

@@ -135,6 +135,26 @@
       "adviceOff": "E-mails over verzoeken krijgen geen antwoordadres meer. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
       "button": "Instellingen voor inkomende mail openen"
     },
+    "replyNotice": {
+      "subject": "Je reactie over {reference} is niet toegevoegd",
+      "reason": "Je krijgt dit omdat er een mail kwam als antwoord op een e-mail die {staff} je over een verzoek stuurde.",
+      "heading": "Je reactie is niet toegevoegd",
+      "notAdded": "{staff} heeft de reactie die je over {reference} mailde niet aan het verzoek toegevoegd.",
+      "reasons": {
+        "otherSender": "Ze kwam van een ander adres dan dat van je account, en reacties worden alleen aangenomen van het adres waarmee je inlogt. Heb je haar niet gestuurd, dan kun je deze e-mail negeren: er is niets toegevoegd.",
+        "expired": "De e-mail die je beantwoordde is meer dan 90 dagen oud, dus reacties erop worden niet meer gelezen.",
+        "tooBig": "De mail is groter dan 25 MB.",
+        "empty": "Er is geen reactie gevonden boven de e-mail die je beantwoordde. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
+        "tooLong": "Je reactie is langer dan een reactie mag zijn.",
+        "holdsEmail": "Je reactie bevat de e-mail die je beantwoordde, met de links erin die je inloggen, dus ze is niet toegevoegd. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
+        "mfaRequired": "Je account heeft een tweede inlogstap (MFA) nodig voordat je kunt reageren. Voeg er een toe op de pagina Beveiliging van je account en stuur je reactie daarna opnieuw.",
+        "cannotReply": "Je mag niet meer op dit verzoek reageren.",
+        "companyDeactivated": "Het bedrijf van het verzoek is gedeactiveerd, dus de verzoeken ervan kunnen niet worden gewijzigd.",
+        "tooMany": "Je hebt het afgelopen uur te vaak gereageerd. Probeer het later opnieuw."
+      },
+      "replyThere": "Je kunt in plaats daarvan op de pagina van het verzoek reageren.",
+      "button": "Open het verzoek"
+    },
     "smtpTest": {
       "subject": "{staff} kan e-mail versturen via deze mailserver",
       "reason": "Je ontvangt dit omdat je een mailserver opslaat op het tabblad Integraties van de instellingen.",

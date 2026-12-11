@@ -27,6 +27,8 @@ export interface OutboxEmail {
   thread?: string;
   /** Where replies go (`Reply-To`), when it has a reply address. */
   replyTo?: string;
+  /** Whether it answers a mail it read (`Auto-Submitted: auto-replied`). */
+  autoReplied?: boolean;
 }
 
 /**

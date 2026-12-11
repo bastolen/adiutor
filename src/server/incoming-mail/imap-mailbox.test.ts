@@ -7,9 +7,14 @@
 import { ImapFlow } from 'imapflow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FOLDER_REFUSED_CODE, PROCESSED_FOLDER } from '@/lib/incoming-mail';
+import { FOLDER_REFUSED_CODE, MAIL_HEAD_BYTES, PROCESSED_FOLDER } from '@/lib/incoming-mail';
 
-import { ensureProcessedFolder, openImapMailbox, withinTimeLimit } from './imap-mailbox';
+import {
+  ensureProcessedFolder,
+  IMAP_LOGOUT_TIMEOUT_MS,
+  openImapMailbox,
+  withinTimeLimit,
+} from './imap-mailbox';
 
 vi.mock('imapflow', () => ({ ImapFlow: vi.fn() }));
 
@@ -17,12 +22,16 @@ vi.mock('imapflow', () => ({ ImapFlow: vi.fn() }));
  * A fake client with only what the helpers use.
  *
  * @param mailboxCreate - What creating a folder does.
+ * @param status - What asking for a folder's status does; it doesn't exist by default.
  * @returns The client, and its calls to look at.
  */
-function fakeClient(mailboxCreate: () => Promise<unknown> = () => Promise.resolve({})) {
+function fakeClient(
+  mailboxCreate: () => Promise<unknown> = () => Promise.resolve({}),
+  status: () => Promise<unknown> = () => Promise.reject(new Error('Mailbox doesn’t exist')),
+) {
   const create = vi.fn(mailboxCreate);
   const close = vi.fn();
-  const client = { mailboxCreate: create, close } as unknown as ImapFlow;
+  const client = { mailboxCreate: create, status: vi.fn(status), close } as unknown as ImapFlow;
   return { client, create, close };
 }
 
@@ -45,6 +54,15 @@ describe('ensureProcessedFolder', () => {
 
     expect(error).toMatchObject({ code: FOLDER_REFUSED_CODE });
     expect((error as Error).message).not.toContain('secret server reply');
+  });
+
+  it('passes when the server refuses to create a folder that exists without saying why', async () => {
+    const { client } = fakeClient(
+      () => Promise.reject(Object.assign(new Error('Mailbox exists'), { responseStatus: 'NO' })),
+      () => Promise.resolve({ path: 'INBOX.Processed', messages: 4 }),
+    );
+
+    await expect(ensureProcessedFolder(client)).resolves.toBe('INBOX.Processed');
   });
 
   it('names a BAD reply the same way', async () => {
@@ -186,27 +204,38 @@ describe('openImapMailbox', () => {
     expect(server.fetchAll).not.toHaveBeenCalled();
   });
 
-  it('reads a mail up to one byte past the limit, and no mail it knows is too big', async () => {
+  it('reads a mail up to one byte past the limit, and only the start of one it knows is too big', async () => {
     const server = fakeServer();
     const mailbox = await openImapMailbox(config);
 
-    await expect(mailbox.read({ id: '3', size: 4 }, 10)).resolves.toEqual(Buffer.from('mail'));
+    await expect(mailbox.read({ id: '3', size: 4 }, 10)).resolves.toEqual({
+      source: Buffer.from('mail'),
+      complete: true,
+    });
     expect(server.fetchOne).toHaveBeenCalledWith(
       '3',
       { uid: true, source: { maxLength: 11 } },
       { uid: true },
     );
-    server.fetchOne.mockClear();
-    await expect(mailbox.read({ id: '3', size: 11 }, 10)).resolves.toBe('tooBig');
-    expect(server.fetchOne).not.toHaveBeenCalled();
+    await expect(mailbox.read({ id: '3', size: 11 }, 10)).resolves.toEqual({
+      source: Buffer.from('mail'),
+      complete: false,
+    });
+    expect(server.fetchOne).toHaveBeenLastCalledWith(
+      '3',
+      { uid: true, source: { maxLength: MAIL_HEAD_BYTES } },
+      { uid: true },
+    );
   });
 
-  it('calls a mail too big when more than the limit came, and gone when nothing did', async () => {
+  it('keeps only the start of a mail when more than the limit came, and calls it gone when nothing did', async () => {
     const server = fakeServer();
     const mailbox = await openImapMailbox(config);
 
-    server.fetchOne.mockResolvedValueOnce({ uid: 3, source: Buffer.alloc(11) });
-    await expect(mailbox.read({ id: '3', size: null }, 10)).resolves.toBe('tooBig');
+    server.fetchOne.mockResolvedValueOnce({ uid: 3, source: Buffer.alloc(MAIL_HEAD_BYTES + 2) });
+    const read = await mailbox.read({ id: '3', size: null }, MAIL_HEAD_BYTES + 1);
+    expect(read?.complete).toBe(false);
+    expect(read?.source).toHaveLength(MAIL_HEAD_BYTES);
     server.fetchOne.mockResolvedValueOnce(false as never);
     await expect(mailbox.read({ id: '3', size: null }, 10)).resolves.toBeNull();
   });
@@ -222,6 +251,38 @@ describe('openImapMailbox', () => {
     await expect(mailbox.moveToProcessed({ id: '3', size: 100 })).rejects.toMatchObject({
       code: FOLDER_REFUSED_CODE,
     });
+  });
+
+  it('cuts a step short where it would run past the end the job gave it', async () => {
+    vi.useFakeTimers();
+    try {
+      const server = fakeServer({ search: vi.fn(() => new Promise<never>(() => {})) });
+      const mailbox = await openImapMailbox(config, new Date(Date.now() + 4000));
+      const listing = mailbox.list(20).catch((caught: unknown) => caught);
+
+      await vi.advanceTimersByTimeAsync(4000);
+
+      expect(await listing).toMatchObject({ code: 'ETIMEOUT' });
+      expect(server.close).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('closes a connection whose server is slow to sign out, soon', async () => {
+    vi.useFakeTimers();
+    try {
+      const server = fakeServer({ logout: vi.fn(() => new Promise<never>(() => {})) });
+      const mailbox = await openImapMailbox(config);
+      const closing = mailbox.close();
+
+      await vi.advanceTimersByTimeAsync(IMAP_LOGOUT_TIMEOUT_MS);
+
+      await expect(closing).resolves.toBeUndefined();
+      expect(server.close).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('logs out and closes, and never throws while closing', async () => {

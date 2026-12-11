@@ -1,11 +1,14 @@
 /**
- * @file Drizzle schema for replies by email: the reply addresses emails about
- * requests are given (`src/server/requests/reply-addresses.ts`).
+ * @file Drizzle schema for replies by email (decision 0072): the reply
+ * addresses emails about requests are given
+ * (`src/server/requests/reply-addresses.ts`), and the mails that answered one
+ * (`src/server/incoming-mail/take-mail.ts`), so none is taken twice.
  */
 import { boolean, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
+import { INCOMING_MAIL_OUTCOMES } from '../../lib/incoming-mail';
 import { user } from './auth';
-import { createdAt, id, timestampTz } from './columns';
+import { createdAt, id, oneOf, timestampTz } from './columns';
 import { request } from './requests';
 
 /**
@@ -15,7 +18,8 @@ import { request } from './requests';
  * that showed an internal note, as a note. Each email gets its own. Only the
  * token's SHA-256 hash is stored (`hashToken`); the token is in the email and
  * nowhere else. It works for 90 days, and the hourly `expired-sign-in-data`
- * job deletes it once it has expired.
+ * job deletes it 30 days after that: until then, a late reply to it is
+ * answered with why it wasn't added.
  */
 export const requestReplyAddress = pgTable(
   'request_reply_address',
@@ -44,5 +48,35 @@ export const requestReplyAddress = pgTable(
     index('request_reply_address_user_idx').on(table.userId),
     index('request_reply_address_request_idx').on(table.requestId),
     index('request_reply_address_expires_at_idx').on(table.expiresAt),
+  ],
+);
+
+/**
+ * A mail that answered a reply address, added to its request or refused, so
+ * a mail read again (the job stopped before moving it out of the inbox) is
+ * never added twice or answered twice. Written in the transaction that adds
+ * the reply or queues the notice. Kept 120 days (the daily `retention`
+ * job), as long as a mail to its reply address is read at all, so one sent
+ * again is still known; a mail is moved to the Processed folder once it's
+ * read.
+ */
+export const incomingMail = pgTable(
+  'incoming_mail',
+  {
+    id: id(),
+    /**
+     * The SHA-256 hash, in hex, of the reply address's ID with the mail's
+     * `Message-ID`, or with the whole mail when it has none: one sender can't
+     * hold up another's mail by sending one with its `Message-ID` first.
+     */
+    mailHash: text('mail_hash').notNull(),
+    /** What it became (`INCOMING_MAIL_OUTCOMES`). */
+    outcome: text('outcome', { enum: INCOMING_MAIL_OUTCOMES }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('incoming_mail_mail_hash_idx').on(table.mailHash),
+    index('incoming_mail_created_at_idx').on(table.createdAt),
+    oneOf('incoming_mail_outcome_valid', table.outcome, INCOMING_MAIL_OUTCOMES),
   ],
 );

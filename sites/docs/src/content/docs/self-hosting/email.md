@@ -68,6 +68,8 @@ People can answer the emails about requests by replying to them, once Adiutor ha
 
 Each email about a request gets its own variant of the reply address, such as `support+…@adiutor.dev`, so the mailbox must take addresses with a plus. Most providers deliver those to the same mailbox.
 
+The `incoming-mail` job reads the mailbox at every tick of the [background jobs](/self-hosting/background-jobs/), so start the tick every minute for replies to show within a minute. A reply is added only when it comes from the address of the account the email went to; any other reply is refused, and the account's own address is told why. Out-of-office replies and bounces are moved without an answer. Of a mail over 25 MB only the first 64 KB is read, and the reply is refused. Each call to the mailbox may take 15 seconds at most, so the mail server must hand over a 25 MB mail within that. See [Replying by email](/using/replying-by-email/).
+
 ## Example
 
 Adiutor runs at `https://adiutor.dev` and the mail provider's server is `smtp.adiutor.dev`. In `.env`:

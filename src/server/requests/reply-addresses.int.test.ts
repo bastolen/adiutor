@@ -11,7 +11,7 @@ import { REPLY_TOKEN_PATTERN } from '@/lib/incoming-mail';
 import { hashToken } from '@/lib/sign-in/tokens';
 
 import { createCompany, createUser } from '../../../tests/integration/helpers';
-import { createReplyAddress, findReplyAddress } from './reply-addresses';
+import { createReplyAddress, findReplyAddress, noteReplyAddressUsed } from './reply-addresses';
 import { db, storeRequest } from './test-helpers';
 
 /**
@@ -55,10 +55,22 @@ describe('findReplyAddress', () => {
       id: expect.any(String),
       ...about,
       asNote: true,
+      expired: false,
     });
   });
 
-  it('finds nothing for an expired token, an unknown one or one in another form', async () => {
+  it('finds an expired one as expired, so a late reply is told why', async () => {
+    const about = await aPersonAndRequest();
+    const token = await createReplyAddress(db, { ...about, asNote: false });
+    await db
+      .update(requestReplyAddress)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(requestReplyAddress.tokenHash, hashToken(token)));
+
+    await expect(findReplyAddress(db, token)).resolves.toMatchObject({ expired: true });
+  });
+
+  it('finds nothing for an unknown token or one in another form', async () => {
     const about = await aPersonAndRequest();
     const token = await createReplyAddress(db, { ...about, asNote: false });
     const unknown = '0123456789abcdef0123456789abcdef';
@@ -67,10 +79,21 @@ describe('findReplyAddress', () => {
     // A mail server may change an address's case; a token is only ever lowercase.
     await expect(findReplyAddress(db, token.toUpperCase())).resolves.toBeNull();
     await expect(findReplyAddress(db, `${token}x`)).resolves.toBeNull();
-    await db
-      .update(requestReplyAddress)
-      .set({ expiresAt: new Date(Date.now() - 1000) })
-      .where(eq(requestReplyAddress.tokenHash, hashToken(token)));
-    await expect(findReplyAddress(db, token)).resolves.toBeNull();
+  });
+});
+
+describe('noteReplyAddressUsed', () => {
+  it('notes when a reply to it was added', async () => {
+    const about = await aPersonAndRequest();
+    const token = await createReplyAddress(db, { ...about, asNote: false });
+    const found = await findReplyAddress(db, token);
+    if (!found) {
+      throw new Error('The reply address wasn’t found.');
+    }
+
+    await noteReplyAddressUsed(db, found.id);
+
+    const [row] = await db.select().from(requestReplyAddress);
+    expect(row?.lastUsedAt).toBeInstanceOf(Date);
   });
 });

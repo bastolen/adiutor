@@ -1,18 +1,32 @@
 /**
- * @file Incoming mail's public API (decision record pending): the mailbox
+ * @file Incoming mail's public API (decision 0072): the mailbox
  * emailed replies are read from, the reply addresses, and the rules for a
  * mail and its text. Pure: free of zod and server code, so client components
  * may import it.
  */
-export { REPLY_ADDRESS_DAYS, REPLY_TOKEN_PATTERN, replyAddressFor } from './addresses';
+export {
+  EXPIRED_REPLY_ADDRESS_DAYS,
+  REPLY_ADDRESS_DAYS,
+  REPLY_TOKEN_PATTERN,
+  replyAddressFor,
+} from './addresses';
+export { holdsEmailLinks } from './email-links';
 export {
   isAutomaticMail,
+  MAIL_HEAD_BYTES,
   MAIL_MAX_BYTES,
   type MailHeaders,
   MAILS_PER_RUN,
   replyTokenOf,
 } from './mail-rules';
 export { REPLY_MARKER_CLOSE, REPLY_MARKER_OPEN, replyMarkerLine } from './marker';
+export {
+  INCOMING_MAIL_OUTCOMES,
+  type IncomingMailOutcome,
+  REPLY_REFUSALS,
+  type ReplyRefusal,
+  refusalLinksToRequest,
+} from './outcomes';
 export { cutReply, literalMarkdown } from './reply-text';
 export {
   DEFAULT_IMAP_PORTS,

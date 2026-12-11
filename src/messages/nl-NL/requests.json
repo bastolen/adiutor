@@ -125,6 +125,7 @@
       "description": "Beschrijving",
       "details": "Gegevens",
       "noReplies": "Nog geen reacties.",
+      "viaEmail": "per e-mail",
       "status": "Status",
       "type": "Type",
       "priority": "Prioriteit",

@@ -67,6 +67,7 @@ code is the source if they ever differ.
 | Starting to sign in as a user (`impersonationsPerUser`)         | 10    | 1 hour      | staff member          |
 | Requests raised (`requestsPerUser`)                             | 60    | 1 hour      | user                  |
 | Replies and internal notes (`requestRepliesPerUser`)            | 200   | 1 hour      | user                  |
+| Notices of replies by email not added (`replyNoticesPerUser`)   | 10    | 1 hour      | user                  |
 | Other changes to requests (`requestChangesPerUser`)             | 300   | 1 hour      | user                  |
 | Storages tried in Settings (`storageChecksPerUser`)             | 20    | 1 hour      | user                  |
 | Files uploaded to attach (`attachmentUploadsPerUser`)           | 100   | 1 hour      | user                  |
@@ -233,7 +234,8 @@ pages only send relative paths that pass: the redirect targets they read from th
 Invitation and invite-link tokens, the answer links of an email about a solution, the links in
 emails about requests (`request_sign_in_link`, see
 [Links in emails about requests](authentication.md#links-in-emails-about-requests)), their reply
-addresses (`request_reply_address`, 128 random bits, see [Email](email.md#incoming-mail)), and Better
+addresses (`request_reply_address`, 128 random bits, kept 30 days after they expire to tell a late
+reply why, see [Email](email.md#incoming-mail)), and Better
 Auth's reset, welcome and magic links and emailed codes, are stored as SHA-256 hashes (sign-in
 links with the app's own hasher, `hashEmailLinkToken` in `src/lib/sign-in/tokens.ts`, so the page
 they open can look them up).
@@ -646,6 +648,44 @@ address people reply to, so it's guarded like the mail server:
 - **A staff Admin can make the server connect to any host it reaches**, as with the mail server. An
   operator who doesn't want that sets `IMAP_URL`, which the card then only shows, without its
   password.
+
+A mail in that mailbox is taken only within these limits
+([decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)):
+
+- **Only from its person's own address, with its token:** the token in the address it went to (or
+  in the `Message-ID` of the email it answers directly, never one further up the thread) names one
+  person, request and kind of reply, and the mail must have one `From` line, naming that person's
+  account address. A faked sender also needs the token, which only the email and the replies to it
+  carry (someone it was forwarded to, or copied on a reply, has it too).
+- **No more than the person may do:** the reply is added as them, without a session, through the
+  services that add one on the page (`replyToRequest`, `addNote`), which check every rule of request
+  work again: a deactivated account or company, someone who may no longer reply, a role that needs
+  MFA that isn't set up, the reply rate limit. A mail never sets a status or answers a solution (a
+  reply from the company moves a request that waited for them back to in progress, as on the
+  page), and a reply to an email to the staff that shows a note can only become a note. A reply
+  holding the email's links that sign its reader in or answer a solution (written out,
+  percent-encoded, or as Proofpoint's older link checker rewrites them) is refused, so a mail app
+  that left the email in it doesn't show them to everyone on the request; a link a mail gateway
+  turned into an ID of its own can't be recognised, and the marker line and the quote keep the
+  email out of most replies.
+- **Answered at the account's address only:** a refused mail is told to the account's own address,
+  never the address it came from, so a faked sender learns nothing and nothing answers a machine;
+  auto-replies and bounces are set aside without a word. The notice never quotes the mail, is
+  marked `Auto-Submitted: auto-replied` so an out-of-office reply leaves it alone, and at most ten
+  go to a person an hour (`replyNoticesPerUser`).
+- **Bounded before it's parsed:** 20 mails a run, each of up to 25 MB (of a larger one only its first
+  64 KB is read, for its headers), mailparser without images, attached mails or more than 2,000,000
+  characters of HTML turned into text, no reply looked for in a text of over 1,000,000 characters
+  (and looking takes time in proportion to the text: lines of over 1,000 characters are never matched
+  against the quote header's patterns, and each line is looked at once), and a time limit on every mailbox step that
+  never runs past one limit after the job's deadline.
+- **Text as written:** the reply is stored as literal Markdown, so nothing in a mail becomes
+  formatting, HTML, a link or a mention (see [Text people write](#text-people-write)).
+- **Taken once:** a hash of the reply address and the mail's `Message-ID` is recorded in the
+  transaction that adds the reply or the refusal, and kept for 120 days, as long as a mail to the
+  reply address is read, so a mail read twice is added or answered once.
+- **Nothing in a mail is logged or recorded:** not its addresses, subject or text; the job's summary
+  holds counts only.
 
 ## Where attached files are kept
 

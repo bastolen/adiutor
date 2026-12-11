@@ -334,21 +334,63 @@ that replies aren't read.
 The mailbox is opened with `openActiveMailbox` (`src/server/incoming-mail/mailbox.ts`), only while
 incoming mail is set up: the folder of `.eml` files `EMAIL_INBOX_DIR` names in the automated tests
 (refused in production unless `E2E_TESTS=1`, as the outbox is), else the environment's or the saved
-mailbox over IMAP (`openImapMailbox`: it signs in, makes sure `Processed` exists and opens the inbox,
-and each step after has 30 seconds, `IMAP_STEP_TIMEOUT_MS`). The 20 oldest mails are listed
-(`MAILS_PER_RUN`), each of up to 25 MB is read (`MAIL_MAX_BYTES`; a larger one isn't downloaded) and
-then moved to `Processed`. `readMail` parses a mail with mailparser, which skips images, attached
-mails and checksums and turns no HTML of over 2,000,000 characters into text: what it answers, its one
-sender, the addresses it went to, the headers that say a machine sent it (`isAutomaticMail` in
+mailbox over IMAP (`openImapMailbox`: it signs in, makes sure `Processed` exists, also on a server
+that refuses to create an existing folder without saying so, and opens the inbox; each step has 15
+seconds, `IMAP_STEP_TIMEOUT_MS`, never past the end the job gives it, and signing out 2). The 20
+oldest mails are listed (`MAILS_PER_RUN`), each of up to 25 MB is read (`MAIL_MAX_BYTES`; of a larger
+one only its first 64 KB, `MAIL_HEAD_BYTES`) and then moved to `Processed`. `readMail` parses a mail with mailparser, which skips images, attached
+mails and checksums and turns no HTML of over 2,000,000 characters into text: the email it answers
+directly (its `In-Reply-To`, else the newest of its `References`, never older ones, which a forwarded
+or copied mail carries along), its sender when it has one `From` line naming one address, the
+addresses it went to, the headers that say a machine sent it (`isAutomaticMail` in
 `src/lib/incoming-mail/`: an auto-reply, a bounce, a list's mail or a report) and its text, the
 plain-text part or the HTML as text. The reply address it answers is the token in an address it went
 to, or in the `Message-ID` it answers (`replyTokenOf`). `cutReply` keeps what stands above the marker,
-without the line the mail app wrote above its quote ("On … wrote:" in English, Dutch and Spanish, or
-Outlook's block of headers) and a signature, or, when nothing stands above a quoted marker, the lines
-outside the quote. `literalMarkdown` writes it as Markdown that shows it as written: a backslash
+without the line the mail app wrote above its quote ("On … wrote:" in English, Dutch, Spanish, German
+and French; Outlook's block of headers, known by its own field names, with the line it draws above it; or,
+right above a quote, a short paragraph that ends in a colon and names its author's address in angle
+brackets and a date or time) and a signature, or, when nothing stands
+above a quoted marker, the lines outside the quote. A mail without a marker or a quote is kept whole.
+It looks at the last lines above each quote only, once each, and never matches a line of over 1,000
+characters (`HEADER_LINE_MAX`) against its patterns, so cutting stays linear in the mail's length;
+a text of over 1,000,000 characters isn't cut at all (`MAIL_TEXT_MAX_LENGTH` in `take-mail.ts`). `literalMarkdown` writes it as Markdown that shows it as written: a backslash
 before each ASCII punctuation mark, its line breaks kept, the spaces a line starts with left out,
 and whole `http` and `https` addresses linked as `<https://…>`, so nothing in a mail becomes
 formatting, HTML or a mention.
+
+The `incoming-mail` job (`readIncomingMail` in `src/server/incoming-mail/read-incoming-mail.ts`)
+does this at every tick, at most once a minute, last of the scheduled jobs, starting no mail past its
+deadline and done with the mailbox one step's limit after it at most (a mail taken with less than a
+second of that left is moved by the next run, which finds it taken before); a mail it couldn't take for a
+fault of Adiutor's stays in the inbox for the next run, and a failure of the mailbox is named by its
+kind only. Each mail goes through `takeMail` (`take-mail.ts`; why in
+[decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)). It's **set aside** without
+a word, and moved, when a machine sent it, it has no working token, it was taken before (a row in
+`incoming_mail` for the hash of its reply address and its `Message-ID`, or the whole mail), or the
+account is deactivated or gone. It's **refused** when its one `From` address isn't the account's
+(compared without case), the reply address expired (expired ones are kept 30 days more for this,
+`EXPIRED_REPLY_ADDRESS_DAYS`), it's over 25 MB (only its first 64 KB is read then,
+`MAIL_HEAD_BYTES`, for its headers), nothing stands above the marker, the text is longer than a
+reply may be (or too long to look through), the reply holds the email's links that sign its reader
+in or answer a solution (`holdsEmailLinks`: a mail app that doesn't quote can leave the email in the
+reply, which everyone on the request would see; it finds them written out, percent-encoded or as
+Proofpoint's older link checker rewrites them, never a link a mail gateway turned into an ID of its
+own), the person's role needs MFA they haven't set up,
+they may no longer reply or the request's company is deactivated, or they replied too often (the
+reply rate limit). Else it's
+**added** as the person, without a session, with `replyToRequest`, or `addNote` for a note address,
+marked `via: 'email'`; the services' `onStored` writes the `incoming_mail` row in the same
+transaction, so a mail read twice is added once. A refusal writes its row and queues the
+`reply-notice` email (`queueReplyNotice` in `reply-notices.ts`) in one transaction: to the account's
+own address only, never the address the mail came from, at most ten an hour per person
+(`replyNoticesPerUser`, past which it's left out), naming the request by its number and why, with a
+link to the request unless they may no longer reply or its company is deactivated
+(`refusalLinksToRequest`), never quoting the mail, and marked `Auto-Submitted: auto-replied` (with
+Exchange's `X-Auto-Response-Suppress`, `Email.autoReplied`), so an out-of-office reply doesn't
+answer it. It's read again when it's sent
+(`readReplyNotice`): nothing for a deactivated or deleted account or a deleted request. The
+`retention` job deletes `incoming_mail` rows after 120 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
+as a mail to its reply address is read at all, so one sent again is still known).
 
 imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
 without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the

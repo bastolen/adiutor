@@ -12,6 +12,7 @@ import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
 import { HOURS_NOTICE_AUDIENCES, HOURS_NOTICE_KINDS, type HoursNoticeKind } from '@/lib/hours';
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
+import { REPLY_REFUSALS } from '@/lib/incoming-mail';
 import { EMAIL_REPLY_KINDS } from '@/lib/requests';
 import { SECURITY_NOTICE_KINDS, type SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
@@ -27,6 +28,7 @@ import { invitationReminderEmail } from './invitation-reminder';
 import { inviteLinkConfirmationEmail } from './invite-link-confirmation';
 import { jobFailingEmail } from './job-failing';
 import { magicLinkEmail } from './magic-link';
+import { replyNoticeEmail } from './reply-notice';
 import { requestUpdateEmail } from './request-update';
 import { resetPasswordEmail } from './reset-password';
 import { securityNoticeEmail } from './security-notice';
@@ -799,6 +801,55 @@ describe('staff-made changes', () => {
     });
     expect(offByNobody.text).toContain('Replies by email were turned off on Adiutor.');
   });
+});
+
+describe('replies by email', () => {
+  it('tells someone their reply wasn’t added, why, and where to reply instead', async () => {
+    const url = `${appUrl}/requests/142`;
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      reason: 'otherSender',
+      url,
+    });
+
+    expect(email.subject).toBe('Your reply about AD-142 wasn’t added');
+    expect(email.text).toContain('Adiutor didn’t add the reply you emailed about AD-142');
+    expect(email.text).toContain('If you didn’t send it, you can ignore this email');
+    expect(email.text).toContain('You can reply on the request’s page instead.');
+    expectBasics(email, url);
+  });
+
+  it('has no link to a request its reader may no longer open', async () => {
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      reason: 'cannotReply',
+      url: null,
+    });
+
+    expect(email.text).toContain('You may no longer reply to this request.');
+    expect(email.text).not.toContain('/requests/');
+    expect(email.text).not.toContain('reply on the request’s page');
+  });
+
+  it.each(LOCALES.flatMap((locale) => REPLY_REFUSALS.map((reason) => [locale, reason] as const)))(
+    '%s: says why for %s, in its own words',
+    async (locale, reason) => {
+      const props = { appUrl, reference: 'AD-142', reason, url: null } as const;
+      const [email, otherReason] = await Promise.all([
+        replyNoticeEmail('casey@adiutor.test', { ...props, locale }),
+        replyNoticeEmail('casey@adiutor.test', {
+          ...props,
+          locale,
+          reason: reason === 'empty' ? 'tooLong' : 'empty',
+        }),
+      ]);
+
+      expect(email.text).not.toMatch(/[{}]/);
+      expect(email.text).not.toBe(otherReason.text);
+    },
+  );
 });
 
 describe('background jobs', () => {
@@ -1907,6 +1958,25 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         brand,
         mailbox: null,
         byName: null,
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "your reply wasn't added" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a reply by email not added': async (locale, brand) => {
+      const url = `${appUrl}/requests/142`;
+      const email = await replyNoticeEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'AD-142',
+        reason: 'empty',
         url,
       });
       return { email, url };

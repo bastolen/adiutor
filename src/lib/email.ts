@@ -31,7 +31,8 @@
  * tell the staff Admins of a change through the server it replaced.
  *
  * An email may name its own `Message-ID`, the thread it belongs to and where
- * replies go ({@link Email}), as the emails about requests do.
+ * replies go ({@link Email}), as the emails about requests do, and say it
+ * answers a mail it read, as the notice about an emailed reply does.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -69,7 +70,20 @@ export interface Email {
    * reply to it reaches the mailbox Adiutor reads.
    */
   replyTo?: string;
+  /**
+   * Set on an email Adiutor sends in answer to a mail it read (the notice
+   * that an emailed reply wasn't added): sent as `Auto-Submitted:
+   * auto-replied` (RFC 3834), so an out-of-office reply doesn't answer it in
+   * turn, and Exchange's `X-Auto-Response-Suppress`, which it follows instead.
+   */
+  autoReplied?: boolean;
 }
+
+/** The headers of an email sent in answer to a mail (`Email.autoReplied`). */
+const AUTO_REPLIED_HEADERS = {
+  'Auto-Submitted': 'auto-replied',
+  'X-Auto-Response-Suppress': 'All',
+} as const;
 
 /**
  * nodemailer's message for an email: what every email has, the headers of
@@ -80,7 +94,7 @@ export interface Email {
  * @returns The message to send.
  */
 function messageOf(from: string, email: Email) {
-  const { to, subject, text, html, messageId, thread, replyTo } = email;
+  const { to, subject, text, html, messageId, thread, replyTo, autoReplied } = email;
   return {
     from,
     to,
@@ -90,6 +104,7 @@ function messageOf(from: string, email: Email) {
     ...(messageId ? { messageId } : {}),
     ...(thread ? { inReplyTo: thread, references: thread } : {}),
     ...(replyTo ? { replyTo } : {}),
+    ...(autoReplied ? { headers: AUTO_REPLIED_HEADERS } : {}),
   };
 }
 
@@ -242,7 +257,7 @@ async function withinSendTimeout(sending: Promise<unknown>): Promise<void> {
  * @param email - The email.
  */
 async function toOutbox(outbox: string, email: Email): Promise<void> {
-  const { to, subject, text, html, messageId, thread, replyTo } = email;
+  const { to, subject, text, html, messageId, thread, replyTo, autoReplied } = email;
   await mkdir(outbox, { recursive: true });
   const file = join(outbox, `${Date.now()}-${randomUUID()}.json`);
   await writeFile(
@@ -255,6 +270,7 @@ async function toOutbox(outbox: string, email: Email): Promise<void> {
       ...(messageId ? { messageId } : {}),
       ...(thread ? { thread } : {}),
       ...(replyTo ? { replyTo } : {}),
+      ...(autoReplied ? { autoReplied } : {}),
       sentAt: new Date().toISOString(),
     }),
   );

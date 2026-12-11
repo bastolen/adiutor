@@ -3,18 +3,20 @@
     "descriptions": {
       "leftover-provider-tokens": "Borra los tokens que entregó un proveedor de inicio de sesión cuando un inicio de sesión con él no terminó.",
       "finished-sign-ins-as-users": "Termina los inicios de sesión como usuario cuyo tiempo se ha acabado, y lo registra en el registro de auditoría.",
+      "incoming-mail": "Lee en cada tic el buzón de las respuestas por correo: añade cada respuesta a su solicitud, avisa a su persona cuando una no se puede añadir y mueve cada correo leído a la carpeta Processed.",
       "expired-sign-in-data": "Elimina los enlaces, códigos y sesiones de inicio de sesión caducados, los enlaces de correos sobre solicitudes que terminaron y los límites de intentos vencidos.",
       "invitation-reminders": "Recuerda una vez a las personas las invitaciones que aún no han aceptado, dos días antes de que caduquen.",
       "attachment-files": "Elimina los archivos que se subieron para adjuntar pero nunca se enviaron, al cabo de un día, y las subidas que nunca terminaron.",
       "attachment-previews": "Genera las vistas previas de los archivos adjuntos que aún no tienen una, como los que se adjuntaron antes de que existieran las vistas previas.",
       "missed-deadlines": "Registra los plazos del SLA que vencieron: una línea en la conversación de la solicitud y un aviso para los webhooks que lo eligieron.",
       "reserved-hours": "Revisa cada hora las horas reservadas de cada empresa y envía un correo cuando el tiempo registrado las deja en pocas o agotadas, un paquete está a punto de caducar o se han añadido horas.",
-      "retention": "Elimina los eventos de auditoría al cabo de un año, los errores a los 7 días y el historial de tareas y los envíos a webhooks a los 30 días.",
+      "retention": "Elimina los eventos de auditoría al cabo de un año, los errores a los 7 días, el historial de tareas y los envíos a webhooks a los 30 días, y las notas de los correos leídos para respuestas a los 120 días.",
       "security-notice": "Avisa a las personas de los cambios en la seguridad de su cuenta.",
       "added-to-company": "Avisa a las personas de que el personal las ha añadido a una empresa.",
       "staff-admin-added": "Avisa a los administradores del personal de que alguien se ha convertido en administrador del personal.",
       "smtp-changed": "Avisa a los administradores del personal de que ha cambiado el servidor de correo.",
       "incoming-mail-changed": "Avisa a los administradores del personal de que ha cambiado el buzón de las respuestas por correo.",
+      "reply-notice": "Avisa a alguien de que su respuesta por correo no se ha añadido a la solicitud, y de por qué.",
       "request-update": "Avisa a las personas de una solicitud, y a los webhooks que lo quieren, de lo que ha pasado con ella.",
       "webhook-delivery": "Vuelve a intentar un envío a un webhook cuando un intento anterior falló.",
       "webhook-turned-off": "Avisa a los administradores del personal de que se desactivó un webhook porque seguía fallando.",
@@ -40,13 +42,17 @@
       "jobRuns": "{count, plural, one {# ejecución eliminada} other {# ejecuciones eliminadas}}",
       "queuedJobs": "{count, plural, one {# tarea en cola eliminada} other {# tareas en cola eliminadas}}",
       "webhookDeliveries": "{count, plural, one {# envío a un webhook eliminado} other {# envíos a webhooks eliminados}}",
+      "incomingMails": "{count, plural, one {# nota de un correo leído eliminada} other {# notas de correos leídos eliminadas}}",
       "unsentFiles": "{count, plural, one {# archivo no enviado eliminado} other {# archivos no enviados eliminados}}",
       "removedFiles": "{count, plural, one {# archivo quitado eliminado} other {# archivos quitados eliminados}}",
       "previews": "{count, plural, one {# vista previa generada} other {# vistas previas generadas}}",
       "withoutPreview": "{count, plural, one {# archivo sin vista previa} other {# archivos sin vista previa}}",
       "noted": "{count, plural, one {# plazo incumplido registrado} other {# plazos incumplidos registrados}}",
       "companies": "{count, plural, one {# empresa revisada} other {# empresas revisadas}}",
-      "notices": "{count, plural, one {# correo en cola} other {# correos en cola}}"
+      "notices": "{count, plural, one {# correo en cola} other {# correos en cola}}",
+      "added": "{count, plural, one {# respuesta añadida} other {# respuestas añadidas}}",
+      "refused": "{count, plural, one {# respuesta rechazada} other {# respuestas rechazadas}}",
+      "ignored": "{count, plural, one {# correo apartado} other {# correos apartados}}"
     }
   }
 }

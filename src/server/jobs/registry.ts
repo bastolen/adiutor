@@ -6,6 +6,7 @@ import type { JobBatch, QueuedJobRunner, RecurringJob } from './define';
 import addedToCompanyJob from './queued/added-to-company';
 import hoursNoticeJob from './queued/hours-notice';
 import incomingMailChangedJob from './queued/incoming-mail-changed';
+import replyNoticeJob from './queued/reply-notice';
 import requestDeadlinesJob from './queued/request-deadlines';
 import { requestUpdateRunner, requestUpdatesBatch } from './queued/request-updates';
 import securityNoticeJob from './queued/security-notice';
@@ -17,6 +18,7 @@ import attachmentFiles from './recurring/attachment-files';
 import attachmentPreviews from './recurring/attachment-previews';
 import expiredSignInData from './recurring/expired-sign-in-data';
 import finishedSignInsAsUsers from './recurring/finished-sign-ins-as-users';
+import incomingMail from './recurring/incoming-mail';
 import invitationReminders from './recurring/invitation-reminders';
 import leftoverProviderTokens from './recurring/leftover-provider-tokens';
 import missedDeadlines from './recurring/missed-deadlines';
@@ -34,6 +36,8 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   missedDeadlines,
   reservedHours,
   retention,
+  // Last: it's due at every tick, so a mailbox full of mail never takes the other jobs' time.
+  incomingMail,
 ];
 
 /**
@@ -53,6 +57,7 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   staffAdminAddedJob,
   smtpChangedJob,
   incomingMailChangedJob,
+  replyNoticeJob,
   requestUpdateRunner,
   requestDeadlinesJob,
   webhookDeliveryJob,

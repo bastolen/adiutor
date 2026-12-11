@@ -75,11 +75,14 @@ describe('openActiveMailbox', () => {
       () => Promise.resolve(),
     );
 
-    const opened = await openActiveMailbox(db, {});
+    const until = new Date(Date.now() + 30_000);
+    const opened = await openActiveMailbox(db, {}, until);
 
     expect(opened).toEqual({ mailbox: { fake: 'imap' }, replyAddress: 'support@adiutor.test' });
+    // With the end the job gave it.
     expect(openImapMailbox).toHaveBeenCalledWith(
       expect.objectContaining({ host: 'imap.adiutor.test', password: 'secret-password' }),
+      until,
     );
   });
 
@@ -94,6 +97,7 @@ describe('openActiveMailbox', () => {
     expect(opened?.replyAddress).toBe('help@adiutor.test');
     expect(openImapMailbox).toHaveBeenCalledWith(
       expect.objectContaining({ username: 'replies@adiutor.test', password: 'env-secret' }),
+      undefined,
     );
   });
 });

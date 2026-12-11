@@ -1,13 +1,16 @@
 /**
- * @file The queued email that tells a staff Admin the mailbox emailed
- * replies are read from changed or was turned off (`incoming-mail-changed`),
- * one job per staff Admin (`tellStaffAdminsOfIncomingMailChange` in
- * `src/server/incoming-mail/`). Its payload holds IDs and the new mailbox's
- * host and port only; names and addresses are read when it's sent.
+ * @file The queued emails of incoming mail: the one that tells a staff Admin
+ * the mailbox emailed replies are read from changed or was turned off
+ * (`incoming-mail-changed`), one job per staff Admin
+ * (`tellStaffAdminsOfIncomingMailChange` in `src/server/incoming-mail/`),
+ * and the one that tells someone their emailed reply wasn't added
+ * (`reply-notice`, from `takeMail`). Their payloads hold IDs, the new
+ * mailbox's host and port and a reason only; names and addresses are read
+ * when they're sent.
  */
 import { z } from 'zod';
 
-import { IMAP_FIELD_MAX_LENGTH } from '@/lib/incoming-mail';
+import { IMAP_FIELD_MAX_LENGTH, REPLY_REFUSALS } from '@/lib/incoming-mail';
 
 import { defineQueuedKind } from './define';
 
@@ -29,3 +32,23 @@ export const incomingMailChangedJob = defineQueuedKind({
       .nullable(),
   }),
 });
+
+/**
+ * The "your reply wasn't added" email, to the person whose reply address a
+ * mail answered, at their account's own address: never to whoever the mail
+ * says it's from.
+ */
+export const replyNoticeJob = defineQueuedKind({
+  name: 'reply-notice',
+  payload: z.object({
+    /** The person whose reply address it was. */
+    recipientId: z.uuid(),
+    /** The request the reply was for. */
+    requestId: z.uuid(),
+    /** Why it wasn't added. */
+    reason: z.enum(REPLY_REFUSALS),
+  }),
+});
+
+/** What a `reply-notice` job is about. */
+export type ReplyNoticePayload = z.infer<typeof replyNoticeJob.payload>;

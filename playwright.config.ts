@@ -3,8 +3,9 @@
  *
  * The tests run against their own server on port 3100 (or the port
  * `E2E_PORT` names, see `e2e/support/fixtures.ts`), using the test
- * database (prepared and seeded by `e2e/support/global-setup.ts`) and writing emails
- * to `e2e/.outbox` instead of sending them. Locally the app is built first,
+ * database (prepared and seeded by `e2e/support/global-setup.ts`), writing emails
+ * to `e2e/.outbox` instead of sending them and reading replies by email from
+ * `e2e/.inbox`. Locally the app is built first,
  * unless nothing the build reads changed since the last one
  * (`tests/build/build-state.ts`; `E2E_REBUILD=1` builds anyway); in CI the
  * build from the earlier step is reused. Your `pnpm dev` server and
@@ -19,6 +20,7 @@ import {
   E2E_CRON_SECRET,
   E2E_PORT,
   E2E_TIME_ZONE,
+  INBOX_DIR,
   OUTBOX_DIR,
 } from './e2e/support/fixtures';
 import { buildIsCurrent } from './tests/build/build-state';
@@ -86,6 +88,8 @@ export default defineConfig({
       // The email helpers start the jobs' tick with it, so queued emails go out.
       CRON_SECRET: E2E_CRON_SECRET,
       EMAIL_OUTBOX_DIR: OUTBOX_DIR,
+      // Replies by email are read from this folder while a spec has incoming mail set up.
+      EMAIL_INBOX_DIR: INBOX_DIR,
       // Allows the email outbox in this production build.
       E2E_TESTS: '1',
       // A commit for the build to compile in (only `pnpm build` reads it), so a local run is a

@@ -6,7 +6,15 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { appError, auditEvent, jobRun, queuedJob, signInError, webhookDelivery } from '@/db/schema';
+import {
+  appError,
+  auditEvent,
+  incomingMail,
+  jobRun,
+  queuedJob,
+  signInError,
+  webhookDelivery,
+} from '@/db/schema';
 
 import {
   auditEvents,
@@ -150,5 +158,19 @@ describe('retention', () => {
       summary: { webhookDeliveries: 3 },
     });
     expect(await db.select().from(webhookDelivery)).toHaveLength(1);
+  });
+
+  it('removes the notes of read mails after 120 days, while their reply address can’t be read', async () => {
+    await db.insert(incomingMail).values([
+      { mailHash: 'a'.repeat(64), outcome: 'added', createdAt: sql`now() - interval '121 days'` },
+      { mailHash: 'b'.repeat(64), outcome: 'refused', createdAt: sql`now() - interval '119 days'` },
+    ]);
+
+    await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({
+      summary: { incomingMails: 1 },
+    });
+    expect(await db.select({ outcome: incomingMail.outcome }).from(incomingMail)).toEqual([
+      { outcome: 'refused' },
+    ]);
   });
 });

@@ -2,6 +2,7 @@
  * @file Integration tests for the job that deletes expired sign-in data,
  * against the test database.
  */
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,6 +12,7 @@ import {
   session,
   verification,
 } from '@/db/schema';
+import { hashToken } from '@/lib/sign-in/tokens';
 
 import {
   createCompany,
@@ -27,9 +29,10 @@ import expiredSignInData from './expired-sign-in-data';
 const { ctx, db } = setupTestContext();
 
 describe('expired-sign-in-data', () => {
-  it('removes expired values, ended request links, expired reply addresses, sessions and rate-limit windows only', async () => {
+  it('removes expired values, ended request links, reply addresses expired 30 days, sessions and rate-limit windows only', async () => {
     const jane = await createUser(db, 'jane@adiutor.test');
     const past = new Date(Date.now() - 60_000);
+    const longAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
     const future = new Date(Date.now() + 60_000);
     await db.insert(verification).values([
       { identifier: 'old', value: 'x', expiresAt: past },
@@ -46,16 +49,25 @@ describe('expired-sign-in-data', () => {
     await createRequestLink(db, { userId: jane, requestId });
     await db.update(requestSignInLink).set({ expiresAt: past });
     await createRequestLink(db, { userId: jane, requestId });
-    // A reply address that expired, and one that still works.
+    // A reply address that expired over 30 days ago, one that expired just now (kept, so a late
+    // reply is told why), and one that still works.
+    const old = await createReplyAddress(db, { userId: jane, requestId, asNote: false });
+    const late = await createReplyAddress(db, { userId: jane, requestId, asNote: false });
     await createReplyAddress(db, { userId: jane, requestId, asNote: false });
-    await db.update(requestReplyAddress).set({ expiresAt: past });
-    await createReplyAddress(db, { userId: jane, requestId, asNote: false });
+    await db
+      .update(requestReplyAddress)
+      .set({ expiresAt: longAgo })
+      .where(eq(requestReplyAddress.tokenHash, hashToken(old)));
+    await db
+      .update(requestReplyAddress)
+      .set({ expiresAt: past })
+      .where(eq(requestReplyAddress.tokenHash, hashToken(late)));
 
     await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
       summary: { verifications: 1, requestLinks: 1, replyAddresses: 1, sessions: 1, rateLimits: 1 },
     });
     expect(await db.select().from(requestSignInLink)).toHaveLength(1);
-    expect(await db.select().from(requestReplyAddress)).toHaveLength(1);
+    expect(await db.select().from(requestReplyAddress)).toHaveLength(2);
     expect((await db.select().from(session)).map(({ id }) => id)).toEqual([kept]);
     expect(await db.select().from(verification)).toHaveLength(1);
     expect(await db.select().from(rateLimitBucket)).toHaveLength(1);

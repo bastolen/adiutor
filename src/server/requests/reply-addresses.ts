@@ -9,7 +9,7 @@
  */
 import { randomBytes } from 'node:crypto';
 
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
 import { requestReplyAddress } from '@/db/schema';
@@ -26,6 +26,8 @@ export interface FoundReplyAddress {
   requestId: string;
   /** Whether a reply becomes an internal note. */
   asNote: boolean;
+  /** Whether it stopped working: a reply to it is refused, and its person told why. */
+  expired: boolean;
 }
 
 /**
@@ -53,12 +55,13 @@ export async function createReplyAddress(
 }
 
 /**
- * Finds the reply address a token names, while it works.
+ * Finds the reply address a token names, also one that stopped working but
+ * is still kept (`EXPIRED_REPLY_ADDRESS_DAYS`), so a late reply is refused
+ * with a reason.
  *
  * @param db - Database client or transaction.
  * @param token - The token, as a reply's address gave it.
- * @returns The reply address, or `null` for a token that isn't one, an unknown one or an
- *   expired one.
+ * @returns The reply address, or `null` for a token that isn't one or an unknown one.
  */
 export async function findReplyAddress(
   db: DatabaseOrTransaction,
@@ -73,13 +76,22 @@ export async function findReplyAddress(
       userId: requestReplyAddress.userId,
       requestId: requestReplyAddress.requestId,
       asNote: requestReplyAddress.asNote,
+      expired: sql<boolean>`${requestReplyAddress.expiresAt} <= now()`,
     })
     .from(requestReplyAddress)
-    .where(
-      and(
-        eq(requestReplyAddress.tokenHash, hashToken(token)),
-        gt(requestReplyAddress.expiresAt, sql`now()`),
-      ),
-    );
+    .where(eq(requestReplyAddress.tokenHash, hashToken(token)));
   return found ?? null;
+}
+
+/**
+ * Notes that a reply to a reply address was added, in the reply's transaction.
+ *
+ * @param db - The reply's transaction.
+ * @param id - The reply address's row.
+ */
+export async function noteReplyAddressUsed(db: DatabaseOrTransaction, id: string): Promise<void> {
+  await db
+    .update(requestReplyAddress)
+    .set({ lastUsedAt: sql`now()` })
+    .where(eq(requestReplyAddress.id, id));
 }

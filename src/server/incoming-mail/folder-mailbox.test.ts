@@ -10,6 +10,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { MAIL_HEAD_BYTES } from '@/lib/incoming-mail';
+
 import openFolderMailbox from './folder-mailbox';
 
 /** The folder of each test. */
@@ -37,17 +39,23 @@ describe('openFolderMailbox', () => {
     ]);
   });
 
-  it('reads a mail unless it’s too big, and calls a missing one gone', async () => {
+  it('reads a mail, only its start when it’s too big, and calls a missing one gone', async () => {
     await writeFile(join(folder, 'reply.eml'), 'the mail');
+    await writeFile(join(folder, 'big.eml'), Buffer.alloc(MAIL_HEAD_BYTES + 10));
     const mailbox = await openFolderMailbox(folder);
-    const [mail] = await mailbox.list(20);
 
-    await expect(mailbox.read({ id: 'reply.eml', size: 8 }, 8)).resolves.toEqual(
-      Buffer.from('the mail'),
-    );
-    await expect(mailbox.read({ id: 'reply.eml', size: 8 }, 7)).resolves.toBe('tooBig');
+    await expect(mailbox.read({ id: 'reply.eml', size: 8 }, 8)).resolves.toEqual({
+      source: Buffer.from('the mail'),
+      complete: true,
+    });
+    await expect(mailbox.read({ id: 'reply.eml', size: 8 }, 7)).resolves.toEqual({
+      source: Buffer.from('the mail'),
+      complete: false,
+    });
+    const big = await mailbox.read({ id: 'big.eml', size: null }, MAIL_HEAD_BYTES);
+    expect(big?.complete).toBe(false);
+    expect(big?.source).toHaveLength(MAIL_HEAD_BYTES);
     await expect(mailbox.read({ id: 'gone.eml', size: null }, 8)).resolves.toBeNull();
-    expect(mail).toEqual({ id: 'reply.eml', size: 8 });
   });
 
   it('moves a mail to its Processed folder, so it isn’t listed again', async () => {

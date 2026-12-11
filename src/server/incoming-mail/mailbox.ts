@@ -28,8 +28,16 @@ export interface WaitingMail {
   size: number | null;
 }
 
-/** A mail's source as read: its bytes, `tooBig` past the limit, or `null` when it's gone. */
-export type MailSource = Buffer | 'tooBig' | null;
+/**
+ * A mail's source as read: all of it, or, for a mail over the limit, only
+ * its start (`MAIL_HEAD_BYTES`), enough for its headers.
+ */
+export interface MailSource {
+  /** Its bytes. */
+  source: Buffer;
+  /** Whether that's the whole mail. */
+  complete: boolean;
+}
 
 /** The mailbox replies by email are read from. */
 export interface Mailbox {
@@ -41,13 +49,13 @@ export interface Mailbox {
    */
   list(limit: number): Promise<WaitingMail[]>;
   /**
-   * Reads a mail, unless it's larger than the limit.
+   * Reads a mail: all of it up to the limit, and only its start past it.
    *
    * @param mail - The mail, as listed.
-   * @param maxBytes - The largest mail to read.
-   * @returns Its source, `tooBig`, or `null` when it's no longer there.
+   * @param maxBytes - The largest mail to read whole.
+   * @returns Its source, or `null` when it's no longer there.
    */
-  read(mail: WaitingMail, maxBytes: number): Promise<MailSource>;
+  read(mail: WaitingMail, maxBytes: number): Promise<MailSource | null>;
   /**
    * Moves a mail to the `Processed` folder, so it isn't read again.
    *
@@ -73,12 +81,15 @@ export interface OpenedMailbox {
  *
  * @param db - Database client or transaction.
  * @param environment - The server's environment.
+ * @param until - When the job needs the mailbox to be done with: no step of the IMAP mailbox
+ *   runs past it.
  * @returns The opened mailbox, or `null` when incoming mail isn't set up.
  * @throws {Error} What the connection threw (`imapFailureOf` names it).
  */
 export async function openActiveMailbox(
   db: DatabaseOrTransaction,
   environment: IncomingMailEnvironment = env,
+  until?: Date,
 ): Promise<OpenedMailbox | null> {
   const replyAddress = await activeReplyAddress(db, environment);
   if (replyAddress === null) {
@@ -94,5 +105,5 @@ export async function openActiveMailbox(
     return null;
   }
   const config = environment.IMAP_URL ? chosen : await openImap(chosen);
-  return { mailbox: await openImapMailbox(config), replyAddress };
+  return { mailbox: await openImapMailbox(config, until), replyAddress };
 }

@@ -24,6 +24,7 @@ export const RECURRING_JOB_NAMES = [
   'missed-deadlines',
   'reserved-hours',
   'retention',
+  'incoming-mail',
 ] as const;
 
 /** The kinds of queued job, in the order the registry lists them. */
@@ -33,6 +34,7 @@ export const QUEUED_JOB_NAMES = [
   'staff-admin-added',
   'smtp-changed',
   'incoming-mail-changed',
+  'reply-notice',
   'request-update',
   'request-deadlines',
   'webhook-delivery',
@@ -103,9 +105,18 @@ const JOB_SUMMARY_KEYS = [
   'noted',
   /** Deliveries to webhooks deleted after 30 days. */
   'webhookDeliveries',
+  /** Notes of mails taken from the mailbox for replies, deleted after 30 days. */
+  'incomingMails',
   /** Companies whose reserved hours were checked, and the emails about them queued. */
   'companies',
   'notices',
+  /**
+   * Mails read from the mailbox for replies: added to their request, refused
+   * (their person told why) or set aside without a word.
+   */
+  'added',
+  'refused',
+  'ignored',
 ] as const;
 
 /** One count a run can report. */

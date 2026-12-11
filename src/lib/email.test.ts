@@ -88,6 +88,20 @@ describe('sendEmail', () => {
     );
   });
 
+  it('marks an email that answers a mail, so an out-of-office reply leaves it alone', async () => {
+    await sendEmail({ ...email, autoReplied: true });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: { 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' },
+      }),
+    );
+    await sendEmail(email);
+    expect(sendMail).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ headers: expect.anything() }),
+    );
+  });
+
   it('fails a send the mail server never finishes, 15 seconds after it started', async () => {
     vi.useFakeTimers();
     // A mail server that accepted the connection and then went silent.

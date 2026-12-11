@@ -63,6 +63,7 @@ function entryOf(id: string, entry: Partial<RequestEntryView>): RequestEntryView
     author: SAM,
     createdAt: new Date('2026-11-12T10:00:00Z'),
     body: null,
+    via: null,
     from: null,
     to: null,
     subject: null,
@@ -619,5 +620,30 @@ describe('Thread', () => {
     // member's account is gone, they're "a staff member".
     expect(change).toContain('A staff member did this while signed in as Casey Client');
     expect(own).not.toContain('signed in as');
+  });
+
+  it('says which reply and note came by email', () => {
+    render(
+      <Thread
+        address={ADDRESS}
+        detail={detailOf({
+          entries: [
+            entryOf('1', {
+              author: CASEY,
+              body: { text: 'Monday to Friday.', format: 'plain' },
+              via: 'email',
+            }),
+            entryOf('2', { kind: 'note', body: { text: 'Noted.', format: 'plain' }, via: 'email' }),
+            entryOf('3', { body: { text: 'Thanks.', format: 'plain' } }),
+          ],
+        })}
+        earlierHref={null}
+      />,
+    );
+
+    const [reply, note, own] = entryTexts();
+    expect(reply).toContain('by email');
+    expect(note).toContain('by email');
+    expect(own).not.toContain('by email');
   });
 });

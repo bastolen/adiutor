@@ -125,6 +125,7 @@
       "description": "Description",
       "details": "Details",
       "noReplies": "No replies yet.",
+      "viaEmail": "by email",
       "status": "Status",
       "type": "Type",
       "priority": "Priority",

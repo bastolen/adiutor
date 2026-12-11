@@ -11,6 +11,12 @@ import { REPLY_TOKEN_PATTERN } from './addresses';
 /** The largest mail that's read: 25 MB. A larger one is set aside, and its person told. */
 export const MAIL_MAX_BYTES = 25 * 1024 * 1024;
 
+/**
+ * How much of a larger mail is read: its first 64 KB, for the headers that
+ * say whose reply it is, so they're told it wasn't added.
+ */
+export const MAIL_HEAD_BYTES = 64 * 1024;
+
 /** How many mails one run of the job reads at most; the rest wait for the next tick. */
 export const MAILS_PER_RUN = 20;
 

@@ -1,8 +1,8 @@
 /**
  * @file The hourly job that deletes sign-in data nobody can use any more:
  * expired sign-in links, codes and reset tokens, the links in emails about
- * requests that expired or were ended, expired reply addresses (replies by
- * email), expired sessions, and
+ * requests that expired or were ended, reply addresses (replies by email)
+ * 30 days after they stopped working, expired sessions, and
  * finished rate-limit windows (the app's and Better Auth's). Invitations and
  * invite links are kept as history; their tokens are stored hashed and stop
  * working when they expire.
@@ -17,6 +17,7 @@ import {
   session,
   verification,
 } from '@/db/schema';
+import { EXPIRED_REPLY_ADDRESS_DAYS } from '@/lib/incoming-mail';
 
 import { defineRecurringJob } from '../define';
 
@@ -45,7 +46,13 @@ export default defineRecurringJob({
           .returning({ id: requestSignInLink.id }),
         ctx.db
           .delete(requestReplyAddress)
-          .where(lt(requestReplyAddress.expiresAt, sql`now()`))
+          // Kept a while after they stop working, so a late reply is told why it wasn't added.
+          .where(
+            lt(
+              requestReplyAddress.expiresAt,
+              sql`now() - make_interval(days => ${EXPIRED_REPLY_ADDRESS_DAYS})`,
+            ),
+          )
           .returning({ id: requestReplyAddress.id }),
         ctx.db
           .delete(session)

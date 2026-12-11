@@ -8,7 +8,7 @@
 import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { PROCESSED_FOLDER } from '@/lib/incoming-mail';
+import { MAIL_HEAD_BYTES, PROCESSED_FOLDER } from '@/lib/incoming-mail';
 
 import type { Mailbox, MailSource, WaitingMail } from './mailbox';
 
@@ -51,19 +51,18 @@ export default async function openFolderMailbox(folder: string): Promise<Mailbox
       );
     },
     /**
-     * Reads a mail from the folder.
+     * Reads a mail from the folder, only its start when it's larger than the limit.
      *
      * @param mail - The mail, as listed.
      * @param maxBytes - The most a mail may hold.
-     * @returns Its source, `'tooBig'`, or `null` when it's gone.
+     * @returns Its source, or `null` when it's gone.
      */
-    read: async (mail: WaitingMail, maxBytes: number): Promise<MailSource> => {
-      if (mail.size !== null && mail.size > maxBytes) {
-        return 'tooBig';
-      }
+    read: async (mail: WaitingMail, maxBytes: number): Promise<MailSource | null> => {
       try {
         const source = await readFile(pathOf(folder, mail));
-        return source.length > maxBytes ? 'tooBig' : source;
+        return source.length > maxBytes
+          ? { source: source.subarray(0, MAIL_HEAD_BYTES), complete: false }
+          : { source, complete: true };
       } catch {
         return null;
       }

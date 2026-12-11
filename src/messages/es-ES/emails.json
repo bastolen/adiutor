@@ -135,6 +135,26 @@
       "adviceOff": "Los correos sobre solicitudes dejan de tener dirección de respuesta. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
       "button": "Abrir los ajustes del correo entrante"
     },
+    "replyNotice": {
+      "subject": "Tu respuesta sobre {reference} no se ha añadido",
+      "reason": "Recibes esto porque llegó un correo en respuesta a un correo que {staff} te envió sobre una solicitud.",
+      "heading": "Tu respuesta no se ha añadido",
+      "notAdded": "{staff} no ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}.",
+      "reasons": {
+        "otherSender": "Llegó desde otra dirección que la de tu cuenta, y las respuestas solo se aceptan desde la dirección con la que inicias sesión. Si no la enviaste tú, puedes ignorar este correo: no se ha añadido nada.",
+        "expired": "El correo que respondiste tiene más de 90 días, así que ya no se leen las respuestas a él.",
+        "tooBig": "El correo ocupa más de 25 MB.",
+        "empty": "No se ha encontrado ninguna respuesta encima del correo que respondiste. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "tooLong": "Tu respuesta es más larga de lo que puede ser una respuesta.",
+        "holdsEmail": "Tu respuesta contiene el correo que respondiste, con los enlaces que te inician sesión, así que no se ha añadido. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "mfaRequired": "Tu cuenta necesita un segundo paso para iniciar sesión (MFA) antes de que puedas responder. Añade uno en la página Seguridad de tu cuenta y vuelve a enviar tu respuesta.",
+        "cannotReply": "Ya no puedes responder a esta solicitud.",
+        "companyDeactivated": "La empresa de la solicitud está desactivada, así que sus solicitudes no se pueden cambiar.",
+        "tooMany": "Has respondido demasiadas veces en la última hora. Vuelve a intentarlo más tarde."
+      },
+      "replyThere": "En su lugar, puedes responder en la página de la solicitud.",
+      "button": "Abrir la solicitud"
+    },
     "smtpTest": {
       "subject": "{staff} puede enviar correo a través de este servidor",
       "reason": "Recibes esto porque estás guardando un servidor de correo en la pestaña Integraciones de los ajustes.",
