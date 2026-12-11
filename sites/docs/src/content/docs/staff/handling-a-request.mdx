@@ -11,12 +11,20 @@ import replyButtonsDark from '../../../assets/screens/staff/reply-buttons-dark.p
 import replyButtonsLight from '../../../assets/screens/staff/reply-buttons-light.png';
 import editDetailsDark from '../../../assets/screens/staff/edit-details-dark.png';
 import editDetailsLight from '../../../assets/screens/staff/edit-details-light.png';
+import tagsFieldsDark from '../../../assets/screens/staff/request-tags-fields-dark.png';
+import tagsFieldsLight from '../../../assets/screens/staff/request-tags-fields-light.png';
+import relatedDark from '../../../assets/screens/staff/related-requests-dark.png';
+import relatedLight from '../../../assets/screens/staff/related-requests-light.png';
+import mergeDark from '../../../assets/screens/staff/merge-request-dark.png';
+import mergeLight from '../../../assets/screens/staff/merge-request-light.png';
 
 This page is for the staff who work on requests: Admins, Managers and Support. Finance reads everything on it, the priority and the earlier versions of texts too, but changes none of it. It covers the request's page, its status, its details, related and merged requests, replying and editing.
 
 ## The request's page
 
-A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, the request's **Tags** (or "No tags"), the fields placed there, and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**. The **SLA**, **Response** and **Resolution** rows show the request's [deadlines](/using/following-a-request/#deadlines) as the company sees them; a request you raised yourself has no response deadline. While logging time is on, a **Time** card under the details shows the time logged on the request ([Logging time](/staff/logging-time/)).
+A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, the request's **Tags** (or "No tags"), the **Rating** of a done request once the company rated it (see [Ratings](#ratings)), the fields placed there, and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**. The **SLA**, **Response** and **Resolution** rows show the request's [deadlines](/using/following-a-request/#deadlines) as the company sees them; a request you raised yourself has no response deadline. While logging time is on, a **Time** card under the details shows the time logged on the request ([Logging time](/staff/logging-time/)).
+
+A request, reply or note that came in by email says "by email" after its time, for everyone who reads it. A request someone [raised by email](/using/raising-by-email/) has the type chosen in [Settings › Requests](/settings/requests/#requests-raised-by-email), and its fields start empty, required ones too.
 
 ## Change the status
 
@@ -71,6 +79,12 @@ Only what you changed is saved: a tag a colleague put on or took off meanwhile s
 
 Fields are the facts staff Admins ask for on every request, set up in [Settings](/settings/requests/#fields). Each shows where its setting puts it: as a row in **Details**, or in a **Fields** card below it. A field nobody filled in shows "Not filled in". Fields marked **(staff only)** are the staff's own: the company never sees them, their values or the lines about them in its history.
 
+<GuideScreenshot
+  light={tagsFieldsLight}
+  dark={tagsFieldsDark}
+  alt="The Details card of Checkout shows an error after paying with the tags Billing and Urgent fix and their Change tags button, the fields Order number and Environment, and the Edit details, Edit fields and Merge into another request… buttons; below it, the Fields card with the staff’s Root cause."
+/>
+
 <Steps>
 
 1. With the **Details** card's controls, press **Edit fields**. The **Edit this request’s fields** dialog says "Each change shows in the request’s history. The company sees only the fields it fills in, never those marked staff only."
@@ -82,6 +96,12 @@ Fields are the facts staff Admins ask for on every request, set up in [Settings]
 You see "Fields saved." or "Nothing changed." The history gets a line per field you changed, such as "Changed Environment from Staging to Production." or "Filled in Order number: 4500012345."; a long text only says "Changed Root cause.". The lines about the staff's own fields show only to the staff. Fields email nobody.
 
 The dialog remembers each field as it was when it opened, and only what you changed is saved: a field you left alone stays as a colleague or the company left it meanwhile. If someone changed a field you changed too, nothing is saved: "Someone changed Environment meanwhile. Look at it again, then make your change." You can change fields on a closed request too; the company can't.
+
+## Ratings
+
+When staff Admins have turned on [ratings](/settings/requests/#ratings), an Admin or a Client of the company can rate a done request from one to five stars, with a comment. The **Rating** row in **Details** then shows the stars, the comment and who rated it, with when, and the history gets a line, such as "Rated this request 5 stars out of 5." Only people at the company rate: you read ratings, but don't give them. A rating is for everyone who reads the request, so the company sees it too, and [Reports](/staff/reports/#the-requests-report) adds them up.
+
+The staff on the request, who are assigned to it or subscribed to it, get an email when a request is rated or its rating is changed. Nobody at the company is emailed about it.
 
 ## Related requests
 
@@ -97,6 +117,12 @@ Link requests that belong together, such as a company's request and the internal
 
 You see "Request linked.", or "These requests were linked already." Both requests list each other in their **Related requests** card, by number (a link to the request), title, company or "Internal", and status, and both histories get a line, such as "Linked this request to AD-11: Move the intranet to the new server.", which only the staff read. **Remove** (such as "Remove the link to AD-11") takes the link away from both. Links email nobody and don't move a request up the list. A request can be linked to at most 20 others.
 
+<GuideScreenshot
+  light={relatedLight}
+  dark={relatedDark}
+  alt="The Related requests card with its Link a request button and one linked request: AD-3 Wrong address on invoices, of Adiutor Alpha, Open, with its Remove button."
+/>
+
 ## Merge a duplicate
 
 When a request repeats another one of the same company, merge it into that one, so the conversation goes on in one place. An internal request merges only into another internal request.
@@ -108,6 +134,12 @@ When a request repeats another one of the same company, merge it into that one, 
 3. Press **Merge request**.
 
 </Steps>
+
+<GuideScreenshot
+  light={mergeLight}
+  dark={mergeDark}
+  alt="The Merge into another request dialog, which says what a merge does, with AD-6 typed in Number of the request it repeats, and its Cancel and Merge request buttons."
+/>
 
 You see "Request merged." The duplicate is cancelled, and its page shows, to everyone who reads it, "This request was merged into AD-3: Wrong address on invoices. The conversation goes on there.", with a link. Its replies and files stay on it, and its reply form stays too. Everyone on the duplicate is subscribed to the request it was merged into, and gets one email saying so. Nobody on that request is emailed. Both histories get a line: "Merged this request into AD-3: Wrong address on invoices." and, on AD-3, "Merged AD-14: … into this request."
 
@@ -156,7 +188,7 @@ An edited text says **Edited**. The staff, Finance too, can press it to open **E
 
 ## The conversation menus
 
-**Show** picks what the conversation shows: **Everything**, or any mix of **Replies**, **Internal notes**, **Status changes** and **Other changes** (assignments, title, type and priority). **Internal notes** is only offered to the staff; while **Replies** is ticked, the notes are included. The order menu has **Oldest first** and **Newest first**. Both choices are saved with your account.
+**Show** picks what the conversation shows: **Everything**, or any mix of **Replies**, **Internal notes**, **Status changes** and **Other changes** (assignments, title, type and priority, and also tags, fields, links, merges, ratings and logged time). **Internal notes** is only offered to the staff; while **Replies** is ticked, the notes are included. The order menu has **Oldest first** and **Newest first**. Both choices are saved with your account.
 
 ## Remove a file
 

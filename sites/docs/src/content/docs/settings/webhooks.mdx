@@ -17,7 +17,7 @@ This page is for staff Admins. A webhook sends what happens to requests to a sys
 <GuideScreenshot
   light={addWebhookLight}
   dark={addWebhookDark}
-  alt="The Add a webhook dialog, filled in: the name Procurement, the address https://hooks.adiutor.dev/requests, Signed JSON, All request types, and Requests raised, Replies and Status changes ticked, with the warning about staff-only information under them."
+  alt="The Add a webhook dialog, filled in: the name Procurement, the address https://hooks.adiutor.dev/requests, Signed JSON, All request types, and Requests raised, Replies and Status changes ticked among events that include Tags, Fields, Related requests and Ratings, with the warning about staff-only information under them."
 />
 
 ## Add a webhook
@@ -76,7 +76,7 @@ The address is checked when you save it, and again each time something is sent.
 
 A webhook hears of the events it chose, for the request types it covers, whoever made the change. When a request changes type, the webhooks of the old type and of the new type both hear of it, once. What happens while a webhook is off isn't sent later.
 
-**Logged time** is there only while logging time is on ([Request numbers, types and SLAs](/settings/requests/)). While it's off, the dialog and the list don't show it, nothing about time is sent, and a webhook that chose it keeps that choice for when it's on again. **Ratings** is there only while ratings are on ([Ratings](/settings/requests/#ratings)), in the same way.
+**Logged time** is there only while logging time is on ([Request settings](/settings/requests/)). While it's off, the dialog and the list don't show it, nothing about time is sent, and a webhook that chose it keeps that choice for when it's on again. **Ratings** is there only while ratings are on ([Ratings](/settings/requests/#ratings)), in the same way.
 
 :::caution
 Under the events, the dialog warns: "Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities, logged time, tags, related requests and the fields only the staff fill in. All seven are only for the staff: send them only to a place that the staff alone read." While logging time is off, it leaves logged time out.
@@ -149,7 +149,7 @@ To turn it on again, fix the receiver, check it with **Send a test**, then press
 
 ## What a Signed JSON delivery holds
 
-A delivery of the type `request.updated` holds the request (its number, reference, title, status, type, company and link, and its priority for webhooks that choose **Title, type and priority**) and the events since the last delivery, in order. People appear by name and side only (the company or the staff). An internal request has no company. The fields are listed on [Webhook events](/reference/webhook-events/).
+A delivery of the type `request.updated` holds the request (its number, reference, title, status, type, company and link; then its priority for webhooks that choose **Title, type and priority**, its tags for webhooks that choose **Tags**, and its fields, the staff's own too, for webhooks that choose **Fields**) and the events since the last delivery, in order. People appear by name and side only (the company or the staff). An internal request has no company. The fields are listed on [Webhook events](/reference/webhook-events/).
 
 What never goes out: email addresses, user IDs, sign-in links, and who was signed in as whom.
 

@@ -1,6 +1,6 @@
 ---
-title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the type of requests raised by email, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
+title: 'Request settings'
+description: 'The prefix of request numbers, the type of requests raised by email, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, the replies shared by the staff, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
 sidebar:
   order: 4
 ---
@@ -19,8 +19,12 @@ import businessHoursDark from '../../../assets/screens/settings/business-hours-a
 import businessHoursLight from '../../../assets/screens/settings/business-hours-and-closed-days-light.png';
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
+import tagsAndFieldsDark from '../../../assets/screens/settings/tags-and-fields-dark.png';
+import tagsAndFieldsLight from '../../../assets/screens/settings/tags-and-fields-light.png';
+import sharedRepliesDark from '../../../assets/screens/settings/shared-replies-dark.png';
+import sharedRepliesLight from '../../../assets/screens/settings/shared-replies-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the type of requests raised by email, the types people choose from when they raise a request, the tags the staff sort requests by, the fields asked and kept on every request, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the type of requests raised by email, the types people choose from when they raise a request, the tags the staff sort requests by, the fields asked and kept on every request, the replies shared by every staff member, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
@@ -111,6 +115,12 @@ Types are never deleted, so a request never loses its type. You can't archive th
 
 The **Tags** card holds the labels the staff put on requests to sort and find them by: "Labels the staff put on requests to sort and find them by. Only the staff see them. An archived tag stays on the requests that have it." Each row shows the tag in its colour, with **Edit** and **Archive**. Tags are sorted by name, and archived ones come last. A new install has none: "No tags yet".
 
+<GuideScreenshot
+  light={tagsAndFieldsLight}
+  dark={tagsAndFieldsDark}
+  alt="The Tags card with its Add tag button and the tags Billing, Onboarding and Urgent fix, each with Edit and Archive; below it, the Fields card with its Add field button and the fields Order number (Short text, Required), Environment (Choice) and Root cause (Long text, Staff only), each with Edit, Up, Down and Archive."
+/>
+
 ### Adding a tag
 
 <Steps>
@@ -171,6 +181,12 @@ How the staff fill fields in is in [Handling a request](/staff/handling-a-reques
 ## Shared replies
 
 The **Shared replies** card lists the replies every staff member who works on requests can put into a reply or an internal note with the **Saved replies** button above the text ([Saved replies](/staff/handling-a-request/#saved-replies)). Each staff member also keeps replies of their own, in [their account](/using/your-account/#preferences).
+
+<GuideScreenshot
+  light={sharedRepliesLight}
+  dark={sharedRepliesDark}
+  alt="The Shared replies card with its sort menu and Add reply button, and the replies Ask for more details and Fixed, please check, each with the start of its text and its Edit and Remove buttons."
+/>
 
 <Steps>
 
@@ -267,7 +283,7 @@ The **Time and reserved hours** card turns on logging time and reserved hours: t
 <GuideScreenshot
   light={loggedTimeLight}
   dark={loggedTimeDark}
-  alt="The Time and reserved hours card with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, the four Emails about reserved hours ticked, and its Save time settings button."
+  alt="The Time and reserved hours card with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, the four Emails about reserved hours ticked, and its Save time settings button; below it, the Ratings card with Ask companies to rate done requests ticked and its Save ratings setting button."
 />
 
 The emails about reserved hours go "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves." An untick stops that email for every company, and ticking it again never sends news from the time it was off. Who gets which email, and when, is in [Emails about reserved hours](/staff/reserved-hours/#emails-about-reserved-hours).
@@ -308,7 +324,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 ## Good to know
 
 - Nothing here asks you to confirm it's you, and saving sends no email.
-- Adding, editing, archiving and restoring a type, a tag or a field are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
+- Adding, editing, archiving and restoring a type, a tag or a field are recorded in the audit log, which staff Admins and Managers can read, and so are adding, editing and removing a shared reply. Changing the prefix, the type of requests raised by email and the order isn't recorded.
 - Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours and to ratings.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.

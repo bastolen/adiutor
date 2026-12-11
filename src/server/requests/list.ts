@@ -5,12 +5,26 @@
  * which have no company (decision 0048), so every query left-joins a
  * request's company.
  */
-import { and, count, eq, ilike, inArray, isNull, like, not, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  like,
+  not,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 
 import {
   company,
   request,
   requestDeadline,
+  requestEntry,
   requestParticipant,
   requestTag,
   requestType,
@@ -22,6 +36,8 @@ import { MAX_TAG_FILTER } from '@/lib/input-rules';
 import {
   ACTIVE_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
+  excerptAround,
+  type ExcerptPart,
   INTERNAL_CHOICE,
   isRequestPriority,
   isRequestStatus,
@@ -29,13 +45,18 @@ import {
   isClosedStatus,
   isRequestTypeKey,
   isTagKey,
+  isWrittenEntryKind,
+  LIST_EXCERPT_LENGTH,
+  plainTextOf,
   REQUEST_PRIORITIES,
   type RequestAudience,
   requestNumberStartInSearch,
+  searchWords,
   type RequestPriority,
   type RequestStatus,
   type RequestStatusFilter,
   statusesOfFilter,
+  type WrittenEntryKind,
 } from '@/lib/requests';
 import {
   type DeadlineLabel,
@@ -69,6 +90,13 @@ import {
 } from './access';
 import { loadRequestDeadlines } from './deadline-view';
 import { ASSIGNED } from './participants';
+import {
+  descriptionMatches,
+  entriesMatch,
+  entryMatches,
+  searchQuery,
+  titleMatches,
+} from './search';
 import { type TagLabel, tagsOnRequests } from './tags';
 
 /** A company whose requests someone sees. */
@@ -125,7 +153,10 @@ export async function listRequestCompanies(
 
 /** What {@link listRequests} can be asked for: filters, a search, and the table's sort and page. */
 export interface ListRequestsOptions extends Partial<TableState<StaffRequestSort>> {
-  /** Text to match against the title, or a request's number ("AD-142", "142"). */
+  /**
+   * Text to look for: in the title, a request's number ("AD-142", "142"), or
+   * the words of what's written on it that the reader may read (`matchesSearch`).
+   */
   search?: string;
   /** A status filter (`REQUEST_STATUS_FILTERS`); anything else shows the requests that are still worked on. */
   status?: string;
@@ -202,6 +233,23 @@ export interface RequestListItem {
    * request's own page (`RequestDetail.audience`).
    */
   audience: RequestAudience;
+  /**
+   * Where a search found it, when that's outside its title and number: its
+   * description, or one of the replies (and, for the staff, internal notes)
+   * the reader may read, with an excerpt. `null` without a search, and when
+   * the title or number matched.
+   */
+  found: SearchFound | null;
+}
+
+/** Where a search found a request, outside its title and number. */
+export interface SearchFound {
+  /** The text it was found in: the description, a reply (`comment`) or an internal note. */
+  place: 'description' | WrittenEntryKind;
+  /** Who wrote the reply or note, by name only; `null` for the description. */
+  author: RequestPerson | null;
+  /** The text around the first word found, with the words found marked; built as text. */
+  excerpt: ExcerptPart[];
 }
 
 /** A request's priority as a number, lowest first, to sort by. */
@@ -263,22 +311,44 @@ export function requestTableState(
 }
 
 /**
- * The condition of a search: the title contains the term, or the term is a
- * number that the request's number starts with ("AD-1" finds 1, 10 to 19,
- * 100 and up), so a number narrows the list as it's typed, like a title.
+ * The words a search looks for in what's written (`searchWords`): none when
+ * the term is a request's number with a prefix or "#" ("AD-142"), which
+ * names a request rather than words in one. Bare digits are looked for in
+ * the texts too: they may be an order number someone wrote.
+ *
+ * @param term - The search term, trimmed.
+ * @returns The words.
+ */
+function textSearchWords(term: string): string[] {
+  return requestNumberStartInSearch(term) !== null && !/^\d+$/.test(term) ? [] : searchWords(term);
+}
+
+/**
+ * The condition of a search: the term is a number that the request's number
+ * starts with ("AD-1" finds 1, 10 to 19, 100 and up), so a number narrows the
+ * list as it's typed; or the title contains the term; or every word of it
+ * (`textSearchWords`) starts a word of one text the reader may read: the title,
+ * the description, a reply, or an internal note for readers with
+ * `requests:view-internal` (see `./search.ts`).
  *
  * @param term - The search term, trimmed and not empty.
+ * @param internal - Whether the reader sees what only the staff see.
  * @returns The condition.
  */
-function matchesSearch(term: string): SQL | undefined {
+function matchesSearch(term: string, internal: boolean): SQL | undefined {
   const inTitle = ilike(request.title, containsPattern(term));
   const digits = requestNumberStartInSearch(term);
+  const inTexts: (SQL | undefined)[] = [inTitle];
+  if (textSearchWords(term).length > 0) {
+    const query = searchQuery(term);
+    inTexts.push(titleMatches(query), descriptionMatches(query), entriesMatch(query, internal));
+  }
   if (digits === null) {
-    return inTitle;
+    return or(...inTexts);
   }
   // Only digits, so nothing in it means anything to LIKE. The title search reads every row
   // the filters leave anyway, so comparing the number as text costs nothing more.
-  return or(like(sql`${request.number}::text`, `${digits}%`), inTitle);
+  return or(like(sql`${request.number}::text`, `${digits}%`), ...inTexts);
 }
 
 /**
@@ -347,7 +417,7 @@ function assignedTo(assignee: string, actor: Actor): SQL | undefined {
 
 /** What narrows a list of requests down: see {@link requestListCondition}. */
 export interface RequestListFilters {
-  /** Text to match against the title, or a request's number. */
+  /** Text to look for in the title, the number, or what's written on a request (`matchesSearch`). */
   search?: string;
   /**
    * The statuses to include, or `null` for every status. A set of statuses
@@ -494,7 +564,7 @@ export async function requestListCondition(
   }
   const term = search.trim();
   if (term) {
-    conditions.push(matchesSearch(term));
+    conditions.push(matchesSearch(term, scope.internal));
   }
   return and(...conditions);
 }
@@ -520,7 +590,7 @@ export const requestListColumns = {
 /** A request as {@link requestListColumns} selects it. */
 export type RequestListRow = Omit<
   RequestListItem,
-  'assignees' | 'reopened' | 'audience' | 'deadlineLabels' | 'tags'
+  'assignees' | 'reopened' | 'audience' | 'deadlineLabels' | 'tags' | 'found'
 > & {
   /** When it was reopened, or `null`. */
   reopenedAt: Date | null;
@@ -529,27 +599,148 @@ export type RequestListRow = Omit<
 };
 
 /**
+ * Whether a search matched a request by its number, or its title contained
+ * it, as `matchesSearch` does. Whether the title has its words is asked of
+ * the database (`titleMatches`), which reads words as the index does.
+ *
+ * @param row - The request.
+ * @param row.number - Its number.
+ * @param row.title - Its title.
+ * @param term - The search, trimmed.
+ * @returns Whether the number matched or the title contains the search.
+ */
+function foundByNumberOrTitle({ number, title }: { number: number; title: string }, term: string) {
+  const digits = requestNumberStartInSearch(term);
+  return (
+    (digits !== null && String(number).startsWith(digits)) ||
+    title.toLowerCase().includes(term.toLowerCase())
+  );
+}
+
+/**
+ * Finds where a search found each request of a page that its number and
+ * title don't explain: the description, else the latest reply (or, for
+ * readers with `requests:view-internal`, internal note) that has every word,
+ * the same texts `matchesSearch` looked in. Three queries, whatever the page.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @param rows - The page's requests.
+ * @param search - The search, as typed.
+ * @param excerptLength - The most characters an excerpt shows.
+ * @returns Where each was found, by request ID; requests without one are left out.
+ */
+async function whereFound(
+  ctx: ServiceContext,
+  actor: Actor,
+  rows: readonly RequestListRow[],
+  search: string,
+  excerptLength: number,
+): Promise<Map<string, SearchFound>> {
+  const found = new Map<string, SearchFound>();
+  const term = search.trim();
+  const words = textSearchWords(term);
+  const candidates = rows.filter((row) => !foundByNumberOrTitle(row, term)).map(({ id }) => id);
+  if (candidates.length === 0 || words.length === 0) {
+    return found;
+  }
+  const { internal } = requestScope(actor);
+  const query = searchQuery(term);
+  const inTitle = new Set(
+    (
+      await ctx.db
+        .select({ id: request.id })
+        .from(request)
+        .where(and(inArray(request.id, candidates), titleMatches(query)))
+    ).map(({ id }) => id),
+  );
+  const ids = candidates.filter((id) => !inTitle.has(id));
+  if (ids.length === 0) {
+    return found;
+  }
+  const [descriptions, entries] = await Promise.all([
+    ctx.db
+      .select({ id: request.id, description: request.description })
+      .from(request)
+      .where(and(inArray(request.id, ids), descriptionMatches(query))),
+    ctx.db
+      .selectDistinctOn([requestEntry.requestId], {
+        requestId: requestEntry.requestId,
+        kind: requestEntry.kind,
+        body: requestEntry.body,
+        authorSide: requestEntry.authorSide,
+        author: { id: user.id, name: user.name },
+      })
+      .from(requestEntry)
+      .leftJoin(user, eq(requestEntry.authorId, user.id))
+      .where(and(inArray(requestEntry.requestId, ids), entryMatches(query, internal)))
+      .orderBy(requestEntry.requestId, desc(requestEntry.id)),
+  ]);
+  /**
+   * The excerpt of a stored text around the first word found.
+   *
+   * @param text - The stored Markdown.
+   * @returns The excerpt's parts.
+   */
+  const excerptOf = (text: string) => excerptAround(plainTextOf(text), words, excerptLength);
+  const pictures = await loadPictures(
+    ctx.db,
+    entries.flatMap(({ author }) => (author ? [author.id] : [])),
+  );
+  entries.forEach(({ requestId, kind, body, authorSide, author }) => {
+    if (body !== null && isWrittenEntryKind(kind)) {
+      found.set(requestId, {
+        place: kind,
+        author: requestPerson(author ?? { id: null, name: null }, authorSide, actor, pictures),
+        excerpt: excerptOf(body),
+      });
+    }
+  });
+  // The description comes first: it's what the request is about.
+  descriptions.forEach(({ id, description }) => {
+    found.set(id, { place: 'description', author: null, excerpt: excerptOf(description) });
+  });
+  return found;
+}
+
+/** What {@link loadRequestListItems} is told of the search that picked the rows. */
+export interface ListSearch {
+  /** The search, as typed; empty or left out for none. */
+  search?: string;
+  /** The most characters an excerpt of where it was found shows (`LIST_EXCERPT_LENGTH`). */
+  excerptLength?: number;
+}
+
+/**
  * Turns selected request rows into what a list shows: who each is assigned
  * to (with pictures), how to address the reader per company, the labels of
- * its deadlines, and no priority or tags for readers who don't see them
- * (only the staff see tags, so nothing about them is read for anyone else).
+ * its deadlines, no priority or tags for readers who don't see them
+ * (only the staff see tags, so nothing about them is read for anyone else),
+ * and, with a search, where it found each request outside its title.
  *
  * @param ctx - Service context.
  * @param actor - The reader.
  * @param rows - Requests selected with {@link requestListColumns}.
+ * @param listSearch - The search that picked them, if any.
+ * @param listSearch.search - The search, as typed; none for no search.
+ * @param listSearch.excerptLength - The most characters an excerpt shows.
  * @returns The items, in the order of the rows.
  */
 export async function loadRequestListItems(
   ctx: ServiceContext,
   actor: Actor,
   rows: RequestListRow[],
+  { search = '', excerptLength = LIST_EXCERPT_LENGTH }: ListSearch = {},
 ): Promise<RequestListItem[]> {
   const { internal } = requestScope(actor);
   const ids = rows.map(({ id }) => id);
-  const [assigned, deadlines, tagged] = await Promise.all([
+  const [assigned, deadlines, tagged, found] = await Promise.all([
     assigneesOf(ctx, actor, ids),
     loadRequestDeadlines(ctx.db, ids),
     internal ? tagsOnRequests(ctx.db, ids) : new Map<string, TagLabel[]>(),
+    search.trim()
+      ? whereFound(ctx, actor, rows, search, excerptLength)
+      : new Map<string, SearchFound>(),
   ]);
   return rows.map(({ reopenedAt, companyDeactivatedAt, ...row }) => ({
     ...row,
@@ -563,6 +754,7 @@ export async function loadRequestListItems(
       actor,
       row.company && { id: row.company.id, deactivatedAt: companyDeactivatedAt },
     ),
+    found: found.get(row.id) ?? null,
   }));
 }
 
@@ -648,7 +840,7 @@ export async function listRequests(
         .limit(limit)
         .offset(offset),
   );
-  return { ...page, items: await loadRequestListItems(ctx, actor, page.items) };
+  return { ...page, items: await loadRequestListItems(ctx, actor, page.items, { search }) };
 }
 
 /**

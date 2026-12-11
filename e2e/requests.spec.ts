@@ -165,8 +165,10 @@ test('the staff find every company’s requests, and narrow them down', async ({
   // Every status: the closed company's request and the done one are there.
   await filters.getByRole('link', { name: 'All', exact: true }).click();
   await expect(page).toHaveURL('/requests?status=all&q=SSL');
-  await expect(requestRows(page)).toHaveCount(1);
-  await expect(requestRows(page).first()).toContainText(SEEDED_REQUESTS.closedCompany.title);
+  // The search finds what's written too, so another request may mention SSL: only this one counts.
+  await expect(
+    requestRows(page).filter({ hasText: SEEDED_REQUESTS.closedCompany.title }),
+  ).toHaveCount(1);
 
   // By number, with any prefix or none: every request whose number starts with what was typed,
   // so request 3 and 30, not 13. (Other specs add requests, so the rows aren't counted.)
@@ -354,6 +356,44 @@ test('someone at a company sees its requests only, without priorities', async ({
   await expect(main(page).getByRole('table')).toHaveAccessibleName(
     /^All requests matching “.+”, sorted by Last activity, most recent first$/,
   );
+});
+
+test('a search finds what is written, says where, and keeps notes from the company', async ({
+  context,
+  page,
+}) => {
+  // Words of this test's own, so nothing another spec stores matches them.
+  const word = `zq${randomUUID()
+    .replace(/[^a-f]/g, '')
+    .slice(0, 8)}`;
+  const title = `Search ${randomUUID()}`;
+  const number = await storeRequest({
+    companySlug: COMPANY_SLUG,
+    raisedBy: REQUESTS_CLIENT.email,
+    title,
+  });
+  await storeEntries(number, [
+    { by: SUPPORT_STAFF.email, side: 'staff', kind: 'comment', text: `The ${word}replied part.` },
+    { by: SUPPORT_STAFF.email, side: 'staff', kind: 'note', text: `Ask ${word}noted internally.` },
+  ]);
+
+  // The company finds the reply, from the start of a word, and reads where it was found.
+  await context.addCookies(clientCookies());
+  await page.goto(`/requests?q=${word}repl`);
+  const row = requestRows(page).filter({ hasText: title });
+  await expect(row).toContainText(`In a reply by ${SUPPORT_STAFF.name}: The ${word}replied part.`);
+  await expect(row.locator('mark')).toHaveText(`${word}repl`);
+  // An internal note's words find nothing for the company.
+  await page.goto(`/requests?q=${word}noted`);
+  await expect(main(page).getByText('No matching requests')).toBeVisible();
+
+  // The staff member who wrote the note finds it on the board, as theirs.
+  await context.clearCookies();
+  await context.addCookies(supportCookies());
+  await page.goto(`/requests/board?q=${word}noted`);
+  const card = boardLane(page, 'Open');
+  await expect(card).toContainText('In your internal note: Ask');
+  await expect(card.locator('mark')).toHaveText(`${word}noted`);
 });
 
 test('someone at a company raises a request, which the staff then find', async ({ page }) => {

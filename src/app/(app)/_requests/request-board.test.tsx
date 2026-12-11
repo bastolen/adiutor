@@ -70,6 +70,7 @@ function card(values: Partial<BoardCard> & { number: number; title: string }): B
     deadlineLabels: [],
     tags: [],
     audience: 'contributor',
+    found: null,
     moves: ['done', 'cancelled'],
     ...values,
   };

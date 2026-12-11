@@ -304,6 +304,7 @@ describe('a request list for the staff', () => {
     deadlineLabels: [],
     tags: [],
     audience: 'staff',
+    found: null,
   });
 
   /**
@@ -352,6 +353,39 @@ describe('a request list for the staff', () => {
     expect(cell).toHaveTextContent('Morgan Manager and Sam Support');
     expect(shared).toHaveTextContent('Assigned to Morgan Manager and Sam Support');
     expect(nobody).toHaveTextContent('Not assigned');
+  });
+
+  it('says where a search found a request outside its title', async () => {
+    vi.mocked(listRequests).mockResolvedValue({
+      items: [
+        {
+          ...itemOf('Printer', []),
+          found: {
+            place: 'note',
+            author: {
+              userId: 'morgan',
+              name: 'Morgan Manager',
+              side: 'staff',
+              isViewer: false,
+              picture: null,
+            },
+            excerpt: [
+              { text: 'Ask the ', match: false },
+              { text: 'vendor', match: true },
+            ],
+          },
+        },
+      ],
+      total: 1,
+      page: 1,
+      size: 25,
+    });
+
+    await renderForStaff({ q: 'vendor' });
+
+    const [row] = screen.getAllByRole('row').slice(1);
+    expect(row).toHaveTextContent('In an internal note by Morgan Manager: Ask the vendor');
+    expect(row?.querySelector('mark')).toHaveTextContent('vendor');
   });
 
   it('lets a long status wrap in its column, so the table fits a tablet', async () => {

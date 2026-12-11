@@ -66,6 +66,10 @@ When the staff think a request is solved, they send their reply as the solution,
 - **The staff** reopen a request by giving it any status that isn't closed. It shows **Reopened** as well.
 - A reply to a closed request never reopens it, and the texts of a closed request can't be edited.
 
+## Merging
+
+When the staff merge a request into another one that repeats it (see [Merge a duplicate](/staff/handling-a-request/#merge-a-duplicate)), the duplicate becomes **Cancelled**, and everyone who reads it is told which request the conversation goes on in. Only a request that's still worked on can be merged, so a done or cancelled one is reopened first. Pressing **Reopen**, or any other change of the duplicate's status, ends the merge. A merged duplicate counts as cancelled in the deadlines and in [Reports](/staff/reports/), like any request cancelled while it was worked on.
+
 ## Statuses and deadlines
 
 When the request's company has an SLA with times for its type, the request has a deadline for each time its type has there, **Response** and **Resolution**; one the staff raised themselves has only the resolution, and an internal request has none (see [Deadlines](/using/following-a-request/#deadlines)). The status decides whether their clock runs:

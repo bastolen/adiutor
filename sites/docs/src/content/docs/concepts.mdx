@@ -38,11 +38,11 @@ A company is one of the businesses the staff support. Its people have an account
 one, a Watcher in another. There's no public sign-up: people join through an invitation or an
 invite link from the staff or one of the company's Admins, or the staff add them to the company.
 
-| Role    | What it's for                                              | What they can do                                                                                                                                                                              |
-| ------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Admin   | Raises requests and manages who in the company has access. | Everything a Client can, plus subscribing colleagues to a request and managing the company's members and invitations.                                                                         |
-| Client  | Raises requests, comments on them and approves work.       | Raising requests, replying, editing the description and their own replies, marking a request done, cancelling and reopening it, approving or denying a solution, and subscribing to requests. |
-| Watcher | Follows requests without taking part.                      | Reading the company's requests and subscribing to them.                                                                                                                                       |
+| Role    | What it's for                                              | What they can do                                                                                                                                                                                                                                   |
+| ------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin   | Raises requests and manages who in the company has access. | Everything a Client can, plus subscribing colleagues to a request and managing the company's members and invitations.                                                                                                                              |
+| Client  | Raises requests, comments on them and approves work.       | Raising requests, replying, editing the description and their own replies, editing the company's fields, marking a request done, cancelling and reopening it, approving or denying a solution, rating a done request, and subscribing to requests. |
+| Watcher | Follows requests without taking part.                      | Reading the company's requests and subscribing to them.                                                                                                                                                                                            |
 
 Nobody can give themselves a higher role. Admins of a company must protect their account with a strong
 second step, such as a passkey or an authenticator app ([Account security](/using/account-security/)).
@@ -58,6 +58,11 @@ it, and from then on it has its own page with:
 - a **type**, chosen from the types the staff set up, such as Bug, Support or New feature;
 - a **description**, written in [Markdown](/using/writing/), with any [files](/using/files/) you
   attach;
+- the **fields** the staff ask for, such as an order number, which the company fills in when it
+  raises the request ([Edit fields](/using/following-a-request/#edit-fields));
+- the staff's own **tags**, which a company never sees;
+- a **rating** once it's done, when the staff turned ratings on
+  ([Rate a done request](/using/following-a-request/#rate-a-done-request));
 - a **status**, which says where it stands;
 - a **conversation**: the replies of both sides and every change, in order.
 
@@ -117,6 +122,7 @@ in an email:
 - the request's **priority** (Low, Normal or High), and every change to it;
 - **internal notes**, the staff's notes to each other on a request, and their files;
 - the **tags** the staff put on requests, every change to them, and the Tags filter;
+- the **links** the staff make between requests, and the lines about them;
 - the **fields** only the staff fill in, their values and every change to them;
 - **internal requests**, the staff's own requests, which belong to no company;
 - which staff members follow a request;
@@ -130,19 +136,27 @@ A request shows people by name only, never by email address.
 - **Admin**: A company role that manages the company's members, or the staff role that manages staff, companies and settings.
 - **Assignee**: A staff member who works on a request.
 - **Board**: The requests shown as lanes, one per status. See [Finding your way](/using/finding-your-way/).
+- **Bundle**: A number of hours reserved for a company, from a first day until a last one. See [Reserved hours](/staff/reserved-hours/).
 - **Business hours**: The hours of the working days that SLA times counted in business hours count, such as 09:00 to 17:00 on Monday to Friday. See [Business hours](/settings/requests/#business-hours).
 - **Client**: A company role that raises requests, comments on them and approves work.
 - **Closed day**: A day such as a public holiday, which SLA times counted on working days or in business hours leave out. See [Closed days](/settings/requests/#closed-days).
 - **Company**: One of the businesses the staff support. Its people raise requests.
 - **Deadline**: When a request's first response or its resolution is due under its company's SLA. It's paused while the request waits for the company. See [Deadlines](/using/following-a-request/#deadlines).
+- **Field**: A fact the staff ask for on every request, such as an order number. A company fills in its fields, and the staff keep fields of their own. See [Fields](/staff/handling-a-request/#fields).
 - **Internal note**: A note the staff write on a request for each other. Companies never see it.
 - **Internal request**: A request the staff raise for their own work, without a company. Companies never see it.
+- **Merge**: Cancelling a duplicate request and pointing it to the request it repeats, so the conversation goes on in one place. See [Merge a duplicate](/staff/handling-a-request/#merge-a-duplicate).
 - **Mention**: A person named in a text with @. They get an email and are subscribed.
 - **Priority**: How urgent the staff consider a request: Low, Normal or High. Only the staff see it.
+- **Rating**: How a company rated a done request, from one to five stars with a comment, once the staff turned ratings on. See [Rate a done request](/using/following-a-request/#rate-a-done-request).
+- **Related request**: A request the staff linked to another one, across companies. Only the staff see links. See [Related requests](/staff/handling-a-request/#related-requests).
 - **Request**: Something a company asks of the staff, with its own page and conversation.
 - **Request type**: The kind of request, such as Bug or Support. The staff set up the types.
-- **SLA**: The response and resolution times the staff promise a company, per request type. A company has one SLA or none. See [Request numbers, types and SLAs](/settings/requests/#slas).
+- **Reserved hours**: Hours the staff reserve for a company in bundles. The time they log on its requests comes off them, so you see what's left. See [Reserved hours](/using/reserved-hours/).
+- **Saved reply**: An answer the staff give often, kept to put into a reply or an internal note with one choice, their own or shared by every staff member. See [Saved replies](/staff/handling-a-request/#saved-replies).
+- **SLA**: The response and resolution times the staff promise a company, per request type. A company has one SLA or none. See [Request settings](/settings/requests/#slas).
 - **Solution**: A staff reply sent as the answer to a request, which the company approves or denies.
 - **Staff**: The people who run Adiutor and work on requests, shown under the name their Admin chose.
 - **Subscriber**: Someone who follows a request and gets its emails.
+- **Tag**: A label the staff put on requests to sort them, which a company never sees. See [Tags](/staff/handling-a-request/#tags).
 - **Watcher**: A company role that follows requests without taking part.

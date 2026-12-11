@@ -24,6 +24,7 @@ export {
   isRequestStatusFilter,
   isRequestTypeKey,
   isTimeChange,
+  isWrittenEntryKind,
   ONLY_STATUS_PARAM,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
@@ -258,3 +259,16 @@ export {
   VIDEO_FRAME_MAX_BYTES,
   VIDEO_FRAME_SIZE,
 } from './attachments';
+export {
+  CARD_EXCERPT_LENGTH,
+  excerptAround,
+  foldForSearch,
+  LIST_EXCERPT_LENGTH,
+  MAX_SEARCH_WORDS,
+  MIN_PREFIX_LENGTH,
+  MIN_SEARCH_WORD_LENGTH,
+  plainTextOf,
+  SEARCH_TEXT_MAX_LENGTH,
+  searchWords,
+} from './search';
+export type { ExcerptPart } from './search';

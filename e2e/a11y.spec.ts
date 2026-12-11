@@ -147,6 +147,8 @@ const APP_PATHS = [
   // One status instead of a link's group, as a lane of the board links to it.
   '/requests?only=done',
   '/requests?status=all&q=no-such-request',
+  // A search found in a seeded request's description: the line that says where, words marked.
+  '/requests?status=all&q=toner',
   // More requests than fit on a page: pagination, another sort, the last page.
   `/requests?company=${PAGING_COMPANY_SLUG}&sort=raised&page=2`,
   // The staff's own requests, without a company: "Internal" where the company would be.
@@ -154,6 +156,7 @@ const APP_PATHS = [
   // The board: a lane per status, the open ones fuller than they show, and empty ones.
   '/requests/board',
   '/requests/board?q=no-such-request',
+  '/requests/board?q=toner',
   '/requests/new',
   // The form with an internal request chosen: its hint, and no "Raise it for".
   '/requests/new?company=_internal',

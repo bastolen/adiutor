@@ -1,0 +1,3 @@
+CREATE INDEX "request_title_search_idx" ON "request" USING gin (to_tsvector('simple', regexp_replace(normalize(regexp_replace("title", '\[@\]\(mention:[0-9a-f-]+\)', ' ', 'g'), NFD), '[\u0300-\u036f]', '', 'g')));--> statement-breakpoint
+CREATE INDEX "request_description_search_idx" ON "request" USING gin (to_tsvector('simple', regexp_replace(normalize(regexp_replace("description", '\[@\]\(mention:[0-9a-f-]+\)', ' ', 'g'), NFD), '[\u0300-\u036f]', '', 'g')));--> statement-breakpoint
+CREATE INDEX "request_entry_body_search_idx" ON "request_entry" USING gin (to_tsvector('simple', regexp_replace(normalize(regexp_replace("body", '\[@\]\(mention:[0-9a-f-]+\)', ' ', 'g'), NFD), '[\u0300-\u036f]', '', 'g'))) WHERE "request_entry"."kind" in ('comment', 'note');

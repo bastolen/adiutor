@@ -12,8 +12,9 @@ the emails about it in [decision 0031](decisions/0031-emails-about-requests.md),
 board in [decision 0037](decisions/0037-a-board-of-requests.md), for raising one for someone
 in [decision 0047](decisions/0047-staff-raise-a-request-for-someone.md), for internal requests
 in [decision 0048](decisions/0048-internal-requests-have-no-company.md), for its attachments
-in [decision 0044](decisions/0044-attachments.md), and for its custom fields in
-[decision 0078](decisions/0078-custom-fields.md).
+in [decision 0044](decisions/0044-attachments.md), for its custom fields in
+[decision 0078](decisions/0078-custom-fields.md), and for the search of what's written in
+[decision 0080](decisions/0080-search-what-is-written.md).
 
 ## Words
 
@@ -685,6 +686,44 @@ saved on the page).
   (`requestNumberStartInSearch` in `src/lib/requests/number.ts`). The list keeps its own order.
 - Page titles carry the number, never the request's title ("Request AD-142 · Adiutor"): titles end
   up in the browser's history.
+
+## Search
+
+The search box on the list and the board (`?q=`) finds a request by its number, by part of its
+title, or by the words of what's written on it that the reader may read
+([decision 0080](decisions/0080-search-what-is-written.md)):
+
+- **Where it looks:** the title, the description and the replies, for everyone; the internal
+  notes too for readers with `requests:view-internal` (the staff). A company reader is never
+  matched by the text of an entry only the staff see (`STAFF_ONLY_ENTRY_KINDS`). Replies that came
+  by email are replies like any other. Only the current texts count: the versions an edit kept
+  (`request_text_version`) aren't searched. Custom field values and tag names aren't searched
+  (the filters cover tags).
+- **How it matches:** Postgres full-text search with the `simple` configuration (no stemming, the
+  same in every language), each word from its start as people type ("draw" finds "drawer"; a
+  word of two characters only whole, so "ok" doesn't find "okay" and stays cheap), and
+  every word in one text (the title, the description, or one reply or note). Accents are folded:
+  "informacion" finds "información". Words of one character, and anything past the first 8
+  words or 200 characters, are left out of the text search (`searchWords`); the title still
+  matches the whole search as typed, and a number as in [Numbers](#numbers). A number with a
+  prefix or "#" ("AD-142") names a request, so it isn't looked for in the texts; bare digits are,
+  as they may be an order number someone wrote.
+- **The indexes:** GIN expression indexes on the title, the description and the replies and
+  notes (`request_title_search_idx`, `request_description_search_idx`,
+  `request_entry_body_search_idx`), all on `searchVector` (`src/db/search.ts`), which folds the
+  accents with `normalize()` and takes out stored mentions' markers, so an ID in a marker is
+  never a word to find. The queries (`src/server/requests/search.ts`) use the same expression,
+  and turn the search into a `tsquery` through it, so a word is looked for as the index keeps it
+  and nothing typed is read as an operator.
+- **Where it was found:** when a request matched outside its title and number, the list and the
+  board say where, under the title: "In the description:", "In a reply by Ann Smith:", "In your
+  reply:" or, for the staff, "In an internal note by Sam:", then an excerpt of about 140
+  characters on the list and 80 on a card, with the words found marked (`SearchFound`). The
+  description comes first, else the latest reply or note found. The service builds the excerpt
+  from the stored text (`excerptAround` and `plainTextOf` in `src/lib/requests/search.ts`), as
+  text: a mention shows as "@", a link its text with its address in brackets (the search looks in
+  addresses too), and nothing reaches the page as HTML. Its patterns run in linear time on any
+  stored text.
 
 ## Text
 
@@ -1952,7 +1991,7 @@ says so with a "Show everything" button.
 ## Pages
 
 - **`/requests`**, for everyone signed in: every request they may see. The status links (Active,
-  Waiting, Closed, All) open on Active; next to them a search on title and number, and menus for
+  Waiting, Closed, All) open on Active; next to them a search (see [Search](#search)), and menus for
   the company (when there's more than one; for the staff, "Internal" counts as one, see
   [Internal requests](#internal-requests)), the type and, for the staff, the priority
   (`FilterMenu`, a sibling of `SortMenu`). It sorts by last activity or the day it was raised,
@@ -2153,7 +2192,7 @@ no Move menu.
   `claimAttachments`), `listRequestCompanies`, `listRequests` (built from
   `requestListCondition`, the WHERE every view of the requests shares, `requestListOrder`, its
   sort, and `loadRequestListItems`, which turns selected `requestListColumns` rows into
-  `RequestListItem`s), `listBoard` (the board's lanes, see [The board](#the-board)), `findRequest`,
+  `RequestListItem`s, with where a search found each, see [Search](#search)), `listBoard` (the board's lanes, see [The board](#the-board)), `findRequest`,
   `findRequestNumber`, `getRequest`, `setActivityView` (how the reader reads the activity),
   `raiseRequest`, `replyToRequest`, `addNote`, `changeRequestStatus`,
   `updateRequestDetails`, `changeAssignees`, `listAssignableStaff`, `countAssignedRequests`,

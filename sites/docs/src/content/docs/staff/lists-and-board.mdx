@@ -22,7 +22,7 @@ New requests show up here. Admins, Managers and Support can also get an email ab
 <GuideScreenshot
   light={staffListLight}
   dark={staffListDark}
-  alt="The requests list as the staff see it in a wide window, with the status links, search, the Company, Type, Priority, Assignee and Deadline filters, the sort menu, the Company, Priority and Assigned to columns, and deadline labels such as Response overdue under some titles."
+  alt="The requests list as the staff see it in a wide window, with the status links, search, the Company, Type, Priority, Assignee, Deadline and Tags filters, the sort menu, the Company, Priority and Assigned to columns, and deadline labels such as Response overdue and tags such as Billing under some titles."
 />
 
 The columns are:
@@ -46,7 +46,7 @@ Across companies, the requests of a deactivated company drop out of **Active** a
 
 ### Search and filters
 
-Type in the search box ("Title or number") and press **Search** to find a request by its title or number. A number search ignores the prefix and matches the start of the number: `3` or `AD-3` finds AD-3, and AD-30 to AD-39 too. A search looks only within the status link you chose.
+Type in the search box ("Text or number") and press **Search** to find a request by its title, its number, or the words in its description, its replies and its internal notes. Words match from their start ("draw" finds "drawer"), accents don't matter ("informacion" finds "información"), and every word must be in one text. When a request was found outside its title, a line under the title says where, such as "In an internal note by Sam:", with the words found marked. Earlier versions of an edited text aren't searched. A number search ignores the prefix and matches the start of the number: `3` or `AD-3` finds AD-3, and AD-30 to AD-39 too. A search looks only within the status link you chose.
 
 The filters are:
 
@@ -70,7 +70,7 @@ The board shows the same requests as cards in lanes, one per status. Open it wit
 <GuideScreenshot
   light={staffBoardLight}
   dark={staffBoardDark}
-  alt="The board in a wide window, with every lane in the staff's words and cards with priority badges and deadline labels."
+  alt="The board in a wide window, with every lane in the staff's words and cards with priority badges, deadline labels and tags."
 />
 
 The lanes are **Open**, **To do**, **In progress**, a **Waiting** column with **Waiting for the company** above **Waiting for approval**, and a **Closed** column with **Done** above **Cancelled**. A card shows the number and type, the title, a priority badge, the request's tags (all of them, for the staff only), the company or **Internal** (across companies), **Reopened**, the assignees and the last activity.

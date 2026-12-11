@@ -6,6 +6,9 @@ sidebar:
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import heldMailDark from '../../../assets/screens/using/held-mail-dark.png';
+import heldMailLight from '../../../assets/screens/using/held-mail-light.png';
 
 Once the staff have set up incoming mail, you can raise a request by writing to their support address, such as support@adiutor.dev. Nothing is raised straight away: you get an email with a link, and the request is raised when you press a button on the page it opens. Anyone can put your address on a mail, so a request is raised as yours only once you confirm it.
 
@@ -20,6 +23,12 @@ Once the staff have set up incoming mail, you can raise a request by writing to 
 5. Press **Raise the request**. The page says "Raised as AD-12", with an **Open the request** button.
 
 </Steps>
+
+<GuideScreenshot
+  light={heldMailLight}
+  dark={heldMailDark}
+  alt="The page Raise your mail as a request?, which says when the mail came from your address, with the request as it will be raised: Company Adiutor Alpha, the title Please add Robin to the shared calendar, its text and the file team-calendar.png; below it, the Raise the request button and the note that nothing is raised until you press it."
+/>
 
 The request has "by email" after its raised time, for everyone who reads it. Its type is the one the staff chose for requests raised by email, and the staff hear of it as of any new request. The fields the form asks for, such as an **Order number**, start empty, required ones too: fill them in on the request with **Edit fields**.
 
@@ -76,4 +85,4 @@ Avery Alpha writes to support@adiutor.dev from alpha.admin@adiutor.dev, the addr
 - [Replying by email](/using/replying-by-email/)
 - [Files](/using/files/)
 - [Emails](/reference/emails/)
-- [Request numbers, types and SLAs](/settings/requests/#requests-raised-by-email), for staff Admins
+- [Request settings](/settings/requests/#requests-raised-by-email), for staff Admins

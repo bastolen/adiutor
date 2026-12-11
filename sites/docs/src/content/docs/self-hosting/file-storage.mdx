@@ -94,6 +94,8 @@ A video is played a part at a time: let the proxy pass the `Range` header and th
 
 Every storage keeps files at the same paths: `attachments/<two characters>/<ID>`, their previews at `previews/<two characters>/<ID>` and the large pages of PDFs at `pages/<two characters>/<ID>`. To move to another storage, copy everything under `attachments/`, `previews/` and `pages/` there as it is (with `rclone copy`, say), then switch the storage.
 
+The files of a mail that waits to be raised as a request by email ([Raising a request by email](/using/raising-by-email/)) are kept under `mails/<two characters>/<ID>`, apart from the attachments, until the person confirms the mail. Once it's confirmed they're uploaded like any file; the held copies are deleted then, or by the hourly job once the mail has expired or was left unfinished. They don't need to be moved or backed up.
+
 See [Upgrading](/self-hosting/upgrading/#backups) for the rest of what to back up.
 
 ## Previews

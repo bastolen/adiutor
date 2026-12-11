@@ -20,7 +20,7 @@ An internal request has no company. Use it for the staff's own work: renewing a 
 
 1. In **Requests**, press **New request**.
 2. In **Company**, choose **Internal**. It's the first choice, and the select starts at "Choose a company, or Internal". The form then says "Only the staff see an internal request."
-3. Fill in the **Title**, the **Type**, the **Description** and, if you like, the **Priority**.
+3. Fill in the **Title**, the **Type**, the **Description** and, if you like, the **Priority**. The company's fields are asked below the description too, but none is required for an internal request.
 4. Press **Raise request**.
 
 </Steps>
@@ -28,7 +28,7 @@ An internal request has no company. Use it for the staff's own work: renewing a 
 <GuideScreenshot
   light={internalLight}
   dark={internalDark}
-  alt="The New request form with Company set to Internal and the notice that only the staff see an internal request."
+  alt="The New request form with Company set to Internal and the notice that only the staff see an internal request, with the fields Order number and Environment, neither of them required."
 />
 
 **Raise it for** isn't offered: there's nobody at a company to raise it for. Typing @ in the description lists only the staff.
@@ -48,6 +48,7 @@ Where a company would show, an internal request says **Internal** with a lock: i
 - Nothing waits for a company, since there's none: **Send as solution** and **Send and wait for the company** aren't offered, and neither **Waiting for approval** nor **Waiting for the company** is in the status menu or on the board. An internal request that already waits for the company keeps that status until you move it on.
 - Only the staff can be subscribed or mentioned.
 - Links to the staff's own pages stay links in its texts, as they do in [internal notes](/staff/internal-notes/).
+- A duplicate merges only into another internal request, never into a company's ([Merge a duplicate](/staff/handling-a-request/#merge-a-duplicate)). Links, which only the staff see, can join an internal request to a company's, such as the request it fixes ([Related requests](/staff/handling-a-request/#related-requests)).
 - The dialogs for assigning, subscribing and editing the details don't mention the company.
 
 ## What stays the same
