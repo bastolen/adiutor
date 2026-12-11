@@ -38,6 +38,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     fields: [],
     links: null,
     mergedInto: null,
+    via: null,
     ratingsOn: false,
     rating: null,
     raisedBy: {

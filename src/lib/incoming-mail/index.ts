@@ -12,6 +12,18 @@ export {
 } from './addresses';
 export { holdsEmailLinks } from './email-links';
 export {
+  HELD_MAIL_DAYS,
+  HELD_MAIL_KINDS,
+  HELD_MAIL_PATH,
+  HELD_MAIL_PROBLEMS,
+  type HeldMailKind,
+  heldMailPath,
+  type HeldMailProblem,
+  heldTitle,
+  KEPT_HELD_MAIL_DAYS,
+  subjectRequestNumber,
+} from './held-mail';
+export {
   FILE_LEFT_OUT_REASONS,
   type FileLeftOutReason,
   isReplyFile,

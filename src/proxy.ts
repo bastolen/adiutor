@@ -1,8 +1,8 @@
 /**
  * @file Proxy (formerly middleware): every page requires a signed-in user,
  * except the public ones in `PUBLIC_PATHS` (sign-in, invitations, invite links,
- * first-run setup, the links in emails that answer a solution, the brand's
- * images, the health check and the jobs' tick).
+ * first-run setup, the links in emails that answer a solution or raise a held
+ * mail, the brand's images, the health check and the jobs' tick).
  *
  * Signed-out visitors are sent to the sign-in page (API routes get a 401).
  * This only checks that a session cookie exists, which is fast but not secure
@@ -29,8 +29,11 @@ import PATHNAME_HEADER from '@/lib/request/pathname-header';
  * (`answerTickRequest`), since the proxy is never the security check.
  * `/answer` holds the links in an email that answer a proposed solution
  * (decision 0033): each works only with its secret token, for its person.
- * `/branding` serves the logo and the icon made from the brand (decision
- * 0052), which the sign-in pages show and mail clients fetch.
+ * `/mail` holds the links in an email that raise a mail someone sent to the
+ * support address as a request (decision 0075): likewise, each works only
+ * with its secret token, for its person, and only its button changes
+ * anything. `/branding` serves the logo and the icon made from the brand
+ * (decision 0052), which the sign-in pages show and mail clients fetch.
  */
 const PUBLIC_PATHS = [
   '/answer',
@@ -38,6 +41,7 @@ const PUBLIC_PATHS = [
   '/branding',
   '/invite',
   '/join',
+  '/mail',
   '/setup',
   '/sign-in-error',
   '/api/auth',

@@ -26,7 +26,9 @@ export const MAX_MAIL_FILES = 50;
  * - `tooLarge`: it's over the size a file may be;
  * - `empty`: it's empty;
  * - `tooMany`: the reply had more files than a text may have;
- * - `limit`: they uploaded too many files this hour or today.
+ * - `limit`: they uploaded too many files this hour or today;
+ * - `lost`: a held mail's file (decision 0075) was no longer in the storage
+ *   when its person confirmed the mail (the storage was changed meanwhile).
  */
 export const FILE_LEFT_OUT_REASONS = [
   'off',
@@ -36,6 +38,7 @@ export const FILE_LEFT_OUT_REASONS = [
   'empty',
   'tooMany',
   'limit',
+  'lost',
 ] as const;
 
 /** Why a file of an emailed reply was left out. */

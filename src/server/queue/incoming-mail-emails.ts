@@ -69,3 +69,20 @@ export const replyNoticeJob = defineQueuedKind({
 
 /** What a `reply-notice` job is about. */
 export type ReplyNoticePayload = z.infer<typeof replyNoticeJob.payload>;
+
+/**
+ * The "raise your mail as a request?" email (decision 0075), with the link to
+ * the page that raises a held mail once its person presses its button: to
+ * the held mail's person, at their account's own address, never to whoever
+ * the mail says it's from. Its job makes the link when it sends the email.
+ */
+export const heldMailJob = defineQueuedKind({
+  name: 'held-mail',
+  payload: z.object({
+    /** The held mail (`held_mail`). */
+    heldMailId: z.uuid(),
+  }),
+});
+
+/** What a `held-mail` job is about. */
+export type HeldMailPayload = z.infer<typeof heldMailJob.payload>;

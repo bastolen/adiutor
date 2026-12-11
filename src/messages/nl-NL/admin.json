@@ -335,6 +335,13 @@
           "save": "Voorvoegsel opslaan",
           "saved": "Voorvoegsel opgeslagen."
         },
+        "emailRequests": {
+          "title": "Verzoeken per e-mail",
+          "description": "Als iemand van een bedrijf een e-mail naar het supportadres stuurt en dat met een link bevestigt, wordt die e-mail een verzoek van dit type.",
+          "label": "Type",
+          "save": "Type opslaan",
+          "saved": "Type opgeslagen."
+        },
         "requestTypes": {
           "title": "Verzoektypes",
           "description": "Waaruit mensen kiezen als ze een verzoek indienen, in deze volgorde. Elk type bepaalt met welke prioriteit een nieuw verzoek begint. Een gearchiveerd type blijft bij de verzoeken die het hebben.",

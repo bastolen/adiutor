@@ -168,11 +168,24 @@
           "tooLarge": "{name}: the file is larger than the {maximum, number} MB a file may be.",
           "empty": "{name}: the file is empty.",
           "tooMany": "{name}: a reply holds at most {maximum, number} files.",
-          "limit": "{name}: you’ve attached a lot lately, so it can’t be attached now."
+          "limit": "{name}: you’ve attached a lot lately, so it can’t be attached now.",
+          "lost": "{name}: the file couldn’t be read."
         },
         "more": "{count, plural, one {And # more file.} other {And # more files.}}",
         "addThere": "{count, plural, one {You can attach it on the request’s page.} other {You can attach them on the request’s page.}}"
       }
+    },
+    "heldMail": {
+      "subject": "Raise your mail as a request?",
+      "subjectReply": "Add your mail to {reference}?",
+      "reason": "You’re receiving this because {staff} received a mail from your email address at {supportAddress}.",
+      "heading": "Raise your mail as a request?",
+      "headingReply": "Add your mail to {reference}?",
+      "body": "{staff} received a mail from your email address at {supportAddress} on {when}. Nothing is raised until you review it and press the button on the page.",
+      "bodyReply": "{staff} received a mail from your email address at {supportAddress} on {when}, about {reference}. Nothing is added to the request until you review it and press the button on the page.",
+      "button": "Review the mail",
+      "note": "{days, plural, one {The link works for # day.} other {The link works for # days.}} If you didn’t send it, ignore this email: nothing is raised.",
+      "noteReply": "{days, plural, one {The link works for # day.} other {The link works for # days.}} If you didn’t send it, ignore this email: nothing is added."
     },
     "smtpTest": {
       "subject": "{staff} can send email through this mail server",

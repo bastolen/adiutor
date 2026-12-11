@@ -5,7 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { assertStorageKey, attachmentKey, checkKey, pageKey, previewKey } from './keys';
+import {
+  assertStorageKey,
+  attachmentKey,
+  checkKey,
+  heldFileKey,
+  pageKey,
+  previewKey,
+} from './keys';
 
 /** An ID as the database makes one. */
 const ID = '0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3a';
@@ -16,6 +23,7 @@ describe('storage keys', () => {
     expect(previewKey(ID)).toBe(`previews/3a/${ID}`);
     expect(pageKey(ID)).toBe(`pages/3a/${ID}`);
     expect(checkKey(ID)).toBe(`checks/3a/${ID}`);
+    expect(heldFileKey(ID)).toBe(`mails/3a/${ID}`);
   });
 
   it('refuses anything that isn’t an ID', () => {

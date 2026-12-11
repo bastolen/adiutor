@@ -679,9 +679,9 @@ A mail in that mailbox is taken only within these limits
   `Auto-Submitted: auto-generated` (`Email.automatic`), so an auto-responder that follows the mark
   never answers one as the person.
 - **Bounded before it's parsed:** 20 mails a run, each read first only up to 64 KB, for its headers,
-  and read whole (up to 25 MB) only when they name a reply address that exists or run past those
-  64 KB, so a flood of mail to
-  the plain address costs only their starts; a mail that fails 3 times is moved aside unread, so none
+  and read whole (up to 25 MB) only when they name a reply address that exists, come from one
+  sender who may raise requests by email, or run past those 64 KB, so a flood of mail to
+  the plain address from anyone else costs only their starts; a mail that fails 3 times is moved aside unread, so none
   holds up the rest; mailparser without image links, parsing attached mails or more than 2,000,000
   characters of HTML turned into text, a mail's images found in one pass over its HTML however many
   parts it has, at most 50 files taken, no reply looked for in a text of over 1,000,000 characters
@@ -711,6 +711,38 @@ A mail in that mailbox is taken only within these limits
   everywhere, a password or MFA change, or turning incoming mail off ends it. Its token is also in
   each email's `Message-ID`, which mail servers and message-trace tools log; that's accepted, within
   those bounds (decision 0072).
+
+A mail to the plain support address, without a token, can only ask its person to raise it, or to
+add it to the request its subject names
+([decision 0075](decisions/0075-requests-raised-by-email-wait-for-a-click.md)):
+
+- **Held, never raised at once:** only a mail whose one `From` line is the address of an active
+  account that may raise requests (an Admin or Client of an active company, never the staff) is
+  held; anything else is set aside without a word. A held mail becomes a request only when its
+  person presses the button on the page that the email to their account's own address links to.
+  Opening the page changes nothing, and the request is raised as them through `raiseRequest`, with
+  every check of raising then, MFA included.
+- **A named request reveals nothing:** a subject's request number counts only when its person may
+  reply to that request now (`replyableRequest`), checked again when the page reads the link and
+  when the reply is added through `replyToRequest`, with every check of a reply then. Any other
+  number holds the mail as a new request, so a faked mail learns nothing of which requests exist,
+  and the email and page name a request only to a person who can read it.
+- **Nothing of the mail reaches its sender:** the email goes to the account's address, never the
+  one the mail came from, and never quotes the mail: it names the support address and when the
+  mail came. It's marked `Auto-Submitted: auto-replied`.
+- **A link like a reply address:** 256 bits, stored as a hash, made when the email is sent, for 7
+  days, ending with the person's sign-in links and when incoming mail is turned off. The page
+  shows the mail only to whoever holds the link, and an unknown link counts against the visitor's
+  IP address (`heldMailLinkMissesPerIp`).
+- **Bounded for a faked sender:** at most ten held mails per person an hour, the held files no more
+  bytes a day than the person may upload, kept apart from uploads (so they use none of the
+  person's upload limits) under keys made from IDs, each stored only once its row is, and deleted
+  once used or expired. On the click, each is uploaded through `uploadAttachment` as the person,
+  with every check of an upload then.
+- **The mail kept no longer than needed:** a held mail's title and text are cleared once it's used
+  (the request or the reply holds them) and by the hourly `expired-sign-in-data` job once its link
+  expires or ends; what's left (which files were left out, and what became of it) is deleted 30
+  days later.
 
 ## Where attached files are kept
 

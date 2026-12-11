@@ -118,6 +118,7 @@ export default async function readIncomingMail(
   const { mailbox, replyAddress } = opened;
   const counts: Record<TakenMail | 'unreadable', number> = {
     added: 0,
+    held: 0,
     refused: 0,
     ignored: 0,
     unreadable: 0,

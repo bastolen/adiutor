@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
+description: 'The prefix of request numbers, the type of requests raised by email, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
 sidebar:
   order: 4
 ---
@@ -20,12 +20,12 @@ import businessHoursLight from '../../../assets/screens/settings/business-hours-
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the fields asked and kept on every request, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the type of requests raised by email, the types people choose from when they raise a request, the tags the staff sort requests by, the fields asked and kept on every request, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
   dark={requestSettingsDark}
-  alt="The Requests tab of Settings: the Request numbers card with the prefix AD and the line 'Requests are shown as AD-142.', and the Request types card with Hotfix, Bug, Support and New feature, each with its priority and its Edit, Up, Down and Archive buttons."
+  alt="The Requests tab of Settings: the Request numbers card with the prefix AD and the line 'Requests are shown as AD-142.', the Requests raised by email card with the type Hotfix, and the Request types card with Hotfix, Bug, Support and New feature, each with its priority and its Edit, Up, Down and Archive buttons."
 />
 
 ## Request numbers
@@ -44,6 +44,20 @@ Every request has a number people can quote. It's shown after a prefix you choos
 If the prefix isn't allowed, you read "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD."
 
 The prefix changes only how numbers are shown. Requests keep their numbers, and the numbers run on as one series across Adiutor, internal requests included. A search ignores the prefix, so people still find a request by an older prefix. The links Adiutor sends hold the number alone (/requests/142), so links in earlier emails keep working. Only an address someone typed with the prefix, such as /requests/AD-142, needs the current one: with an older prefix it leads to the "This page doesn't exist or you don't have access to it." page. A request's browser tab shows its number with the prefix, never its title.
+
+## Requests raised by email
+
+Once [incoming mail](/settings/incoming-mail/) is set up, people at a company can raise a request by writing to the support address and confirming it with a link (see [Raising a request by email](/using/raising-by-email/)). The **Requests raised by email** card chooses the type those requests get.
+
+<Steps>
+
+1. Open **Settings** › **Requests**.
+2. In the **Requests raised by email** card, choose the **Type**.
+3. Press **Save type**. You see "Type saved."
+
+</Steps>
+
+Until you choose one, they get the first type in the list. If you archive the type you chose, they get the first type in the list again, until you choose another.
 
 ## Request types
 
@@ -131,7 +145,7 @@ The **Fields** card holds the facts the staff ask for and keep on every request:
 2. Fill in **Name** (at most 40 characters) and, if you like, a **Hint**: "Shown with the field where it’s filled in. Optional."
 3. Choose its **Kind**: **Short text**, **Long text**, **Number**, **Date**, **Choice** or **Yes or no**.
 4. Under **Filled in by**, choose **The company** ("Asked when a request is raised. The company’s Admins and Clients can change it while the request is open.") or **The staff only** ("Only the staff see it and fill it in.").
-5. For a company field, tick **Required when raising** if a request can only be raised with it filled in.
+5. For a company field, tick **Required when raising** if a request can only be raised with it filled in. A request [raised by email](/using/raising-by-email/) starts without it, as a mail can't fill it in.
 6. For a choice, tick **Several choices** if more than one option can be chosen, and fill in the **Options**: **Add option** adds one, **Up** and **Down** change their order, and **Remove** takes a new one away again.
 7. Under **Where it shows**, choose **In Details**, a row of the request's Details card for short values, or **In the Fields card**, a card of its own below Details for longer values.
 8. Press **Add field**. You see "Field added."

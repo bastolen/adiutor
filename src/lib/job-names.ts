@@ -35,6 +35,7 @@ export const QUEUED_JOB_NAMES = [
   'smtp-changed',
   'incoming-mail-changed',
   'reply-notice',
+  'held-mail',
   'request-update',
   'request-deadlines',
   'webhook-delivery',

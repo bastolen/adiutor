@@ -220,13 +220,14 @@ export const WRITTEN_ENTRY_KINDS = [
 export type WrittenEntryKind = (typeof WRITTEN_ENTRY_KINDS)[number];
 
 /**
- * How a reply or a note came, when it wasn't written on the request's page:
- * by email, a reply to an email about the request (decision 0072). Its
- * history shows "by email" after its time, to every reader.
+ * How a request, a reply or a note came, when it wasn't written on Adiutor's
+ * pages: by email, a reply to an email about the request (decision 0072) or
+ * a mail that raised the request. Its page shows "by email" after its time,
+ * to every reader.
  */
 export const ENTRY_VIA = ['email'] as const;
 
-/** How a reply or a note came, other than written on the request's page. */
+/** How a request, a reply or a note came, other than written on Adiutor's pages. */
 export type EntryVia = (typeof ENTRY_VIA)[number];
 
 /**

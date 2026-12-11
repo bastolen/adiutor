@@ -80,7 +80,60 @@ describe('raiseRequest', () => {
       reopenedAt: null,
       createdBy: client.id,
       createdBySide: 'company',
+      via: null,
     });
+  });
+
+  it('notes a request that came by email, and stores what goes with it in its transaction', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const seen: { number: number; stored: boolean }[] = [];
+
+    const raised = await raiseRequest(
+      ctx,
+      client,
+      { ...INPUT, companyId: company.id },
+      {
+        via: 'email',
+        /**
+         * Notes whether the new request can be read in its own transaction.
+         *
+         * @param tx - The request's transaction.
+         * @param stored - The new request.
+         */
+        onStored: async (tx: DatabaseTransaction, stored) => {
+          const [row] = await tx
+            .select({ id: request.id })
+            .from(request)
+            .where(eq(request.id, stored.id));
+          seen.push({ number: stored.number, stored: row !== undefined });
+        },
+      },
+    );
+
+    expect(seen).toEqual([{ number: raised.number, stored: true }]);
+    expect(await storedRequest(raised.id)).toMatchObject({ via: 'email' });
+  });
+
+  it('raises nothing when what goes with it fails', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+
+    await expect(
+      raiseRequest(
+        ctx,
+        client,
+        { ...INPUT, companyId: company.id },
+        {
+          /** Fails, as a mail that was used meanwhile would. */
+          onStored: async () => {
+            throw new Error('used meanwhile');
+          },
+        },
+      ),
+    ).rejects.toThrow('used meanwhile');
+
+    expect(await db.select({ id: request.id }).from(request)).toEqual([]);
   });
 
   it('takes the company by its URL name too', async () => {
@@ -829,6 +882,21 @@ describe('raiseRequest with custom fields', () => {
     });
 
     expect(await valuesOf(raised.id)).toEqual({ values: [[urgent.id, null, true]], choices: [] });
+  });
+
+  it('requires nothing on a request raised from a mail, which can’t fill them in', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    const raised = await raiseRequest(
+      ctx,
+      client,
+      { ...INPUT, companyId: company.id },
+      { via: 'email' },
+    );
+
+    expect(await valuesOf(raised.id)).toEqual({ values: [], choices: [] });
   });
 
   it('stores the fields of a request the staff raise for someone at the company', async () => {

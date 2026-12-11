@@ -258,6 +258,11 @@ export const request = pgTable(
     createdOnBehalfBy: uuid('created_on_behalf_by').references(() => user.id, {
       onDelete: 'set null',
     }),
+    /**
+     * How it was raised when not on its page (`ENTRY_VIA`): by email, a mail
+     * its person confirmed; `null` for one raised on the page.
+     */
+    via: text('via', { enum: ENTRY_VIA }),
     /** When it was raised: the moment its number was taken (`raiseRequest`), not this default. */
     createdAt: createdAt(),
     /** When it was raised, replied to or changed last: what lists sort by. */
@@ -286,6 +291,7 @@ export const request = pgTable(
     oneOf('request_status_valid', table.status, REQUEST_STATUSES),
     oneOf('request_created_by_side_valid', table.createdBySide, REQUEST_SIDES),
     oneOf('request_description_format_valid', table.descriptionFormat, REQUEST_TEXT_FORMATS),
+    oneOf('request_via_valid', table.via, ENTRY_VIA),
     /** A staff member is named only for a request raised while signed in as someone. */
     check(
       'request_created_signed_in_as_fits',

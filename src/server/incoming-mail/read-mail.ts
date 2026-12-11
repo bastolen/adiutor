@@ -42,6 +42,8 @@ export interface ReadMail {
   answers: string[];
   /** Its sender's address, when it has one `From` line naming exactly one. */
   from: string | null;
+  /** Its subject, decoded; `null` without one. */
+  subject: string | null;
   /** The addresses it went to: `To`, `Cc`, `Delivered-To`, `X-Original-To` and `Envelope-To`. */
   recipients: string[];
   /** The headers that tell a machine sent it (`isAutomaticMail`), and those it went to. */
@@ -162,6 +164,7 @@ export default async function readMail(source: Buffer): Promise<ReadMail> {
     messageId: parsed.messageId ?? null,
     answers: answered ? [answered] : [],
     from: fromLines === 1 && from.length === 1 ? (from[0] ?? null) : null,
+    subject: parsed.subject ?? null,
     recipients: [
       ...addressesOf(parsed.to),
       ...addressesOf(parsed.cc),

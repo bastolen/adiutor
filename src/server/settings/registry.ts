@@ -22,6 +22,7 @@ import {
   lowMinutesSchema,
   maxFileMbSchema,
   requestPrefixSchema,
+  requestTypeSchema,
   staffNameSchema,
   storedImapSchema,
   storedSmtpSchema,
@@ -83,6 +84,13 @@ export const SETTINGS = {
    * with it.
    */
   'requests.prefix': defineSetting(requestPrefixSchema, DEFAULT_REQUEST_PREFIX as string),
+  /**
+   * The type a request raised by email gets (decision 0075), a type's key,
+   * set on the Requests tab of Settings: `null` until one is chosen, and the
+   * first type in the list is given while it's `null`, or once the chosen
+   * one is archived (`emailRequestType`).
+   */
+  'requests.email_type': defineSetting(requestTypeSchema.nullable(), null as string | null),
   /**
    * The staff's business hours and working days (decision 0061), set on the
    * Requests tab of Settings: SLA times counted in business hours count only

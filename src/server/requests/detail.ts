@@ -16,6 +16,7 @@ import { requestEntry, requestParticipant, user } from '@/db/schema';
 import { getGlobalPermissions, type Permission } from '@/lib/authz/permissions';
 import {
   type ActivityView,
+  type EntryVia,
   mayEditDescription,
   parseRequestReference,
   type RatingStars,
@@ -147,6 +148,8 @@ export interface RequestDetail {
    * when it's set, `raisedBy` otherwise), for the readers who may know.
    */
   raisedSignedInAs?: SignedInAsMark;
+  /** How it was raised when not on its page: by email; `null` for one raised on the page. */
+  via: EntryVia | null;
   /** The staff members it's assigned to, by name; empty while nobody is. */
   assignees: RequestPerson[];
   /**
@@ -511,6 +514,7 @@ export async function getRequest(
       ),
     }),
     ...(raisedSignedInAs && { raisedSignedInAs }),
+    via: found.via,
     assignees: people.assignees.map((person) => requestPerson(person, 'staff', actor, pictures)),
     // Someone on the staff who is also in the company is a colleague to the company's readers.
     subscribers: subscribers.map(({ id, name, staff }) =>

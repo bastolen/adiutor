@@ -168,11 +168,24 @@
           "tooLarge": "{name}: el archivo supera los {maximum, number} MB que puede tener un archivo.",
           "empty": "{name}: el archivo está vacío.",
           "tooMany": "{name}: una respuesta puede tener como máximo {maximum, number} archivos.",
-          "limit": "{name}: has adjuntado mucho últimamente, así que ahora no se puede adjuntar."
+          "limit": "{name}: has adjuntado mucho últimamente, así que ahora no se puede adjuntar.",
+          "lost": "{name}: no se ha podido leer el archivo."
         },
         "more": "{count, plural, one {Y # archivo más.} other {Y # archivos más.}}",
         "addThere": "{count, plural, one {Puedes adjuntarlo en la página de la solicitud.} other {Puedes adjuntarlos en la página de la solicitud.}}"
       }
+    },
+    "heldMail": {
+      "subject": "¿Quieres crear una solicitud con tu correo?",
+      "subjectReply": "¿Quieres añadir tu correo a {reference}?",
+      "reason": "Recibes esto porque {staff} recibió un correo desde tu dirección de correo en {supportAddress}.",
+      "heading": "¿Quieres crear una solicitud con tu correo?",
+      "headingReply": "¿Quieres añadir tu correo a {reference}?",
+      "body": "{staff} recibió un correo desde tu dirección de correo en {supportAddress} el {when}. No se crea nada hasta que lo revises y pulses el botón de la página.",
+      "bodyReply": "{staff} recibió un correo desde tu dirección de correo en {supportAddress} el {when}, sobre {reference}. No se añade nada a la solicitud hasta que lo revises y pulses el botón de la página.",
+      "button": "Revisar el correo",
+      "note": "{days, plural, one {El enlace funciona durante # día.} other {El enlace funciona durante # días.}} Si no lo enviaste tú, ignora este email: no se crea nada.",
+      "noteReply": "{days, plural, one {El enlace funciona durante # día.} other {El enlace funciona durante # días.}} Si no lo enviaste tú, ignora este email: no se añade nada."
     },
     "smtpTest": {
       "subject": "{staff} puede enviar correo a través de este servidor",

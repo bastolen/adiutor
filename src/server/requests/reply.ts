@@ -19,7 +19,7 @@ import { requestReplySchema, requestStatusSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
-import { forbiddenError } from '../errors';
+import { forbiddenError, ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
 import claimAttachments from './attachment-claims';
 import {
@@ -37,6 +37,45 @@ import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
 import { tellPeopleOnRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';
+
+/** A request someone may reply to, as {@link replyableRequest} finds it. */
+export interface ReplyableRequest {
+  /** Its ID. */
+  id: string;
+  /** Its number. */
+  number: number;
+  /** Its title. */
+  title: string;
+}
+
+/**
+ * The request someone may reply to now, when they may: what
+ * {@link replyToRequest} checks before anything else (they see it, may
+ * contribute there, and its company is active), without replying or counting
+ * a reply. For a mail held as a reply to the request its subject names
+ * (decision 0075), which is added only once its person confirms it.
+ *
+ * @param ctx - Service context.
+ * @param actor - The person who would reply.
+ * @param ref - The request's number or ID.
+ * @returns The request, or `null` when they may not reply to it (or it doesn't exist).
+ */
+export async function replyableRequest(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+): Promise<ReplyableRequest | null> {
+  try {
+    const { request: found } = await requestToChange(ctx, actor, ref, 'requests:contribute');
+    return { id: found.id, number: found.number, title: found.title };
+  } catch (error) {
+    // Not theirs to see, nor to reply to, or a deactivated company's.
+    if (error instanceof ServiceError && error.code !== 'rate_limited') {
+      return null;
+    }
+    throw error;
+  }
+}
 
 /**
  * Replies to a request, and may set its status with the reply: the staff

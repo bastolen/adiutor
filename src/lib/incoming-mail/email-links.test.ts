@@ -18,6 +18,9 @@ describe('holdsEmailLinks', () => {
     expect(
       holdsEmailLinks('Approve: https://Adiutor.test/answer/abc/approve', 'adiutor.test'),
     ).toBe(true);
+    expect(holdsEmailLinks('Review the mail: https://adiutor.test/mail/abc', 'adiutor.test')).toBe(
+      true,
+    );
   });
 
   it('finds them inside a link a mail app wrapped and encoded', () => {

@@ -822,15 +822,16 @@ export interface RaisedFieldValues {
 /**
  * Checks what the raise form filled in for the custom fields, before the
  * request is raised: each active company field's value against its kind,
- * limits and options, and that every required one is filled in, except on
- * an internal request, which no company fills in. What's sent for any
+ * limits and options, and, when asked, that every required one is filled
+ * in (not on an internal request, which no company fills in, nor on one
+ * raised from a mail, which can't fill them in). What's sent for any
  * other key (a field of the staff's own, an archived one, one that doesn't
  * exist) is left out: the form never asks those, and none is stored.
  *
  * @param db - The database.
  * @param filled - What was filled in, by field key.
  * @param options - Options.
- * @param options.internal - Whether the request is internal: then no field is required.
+ * @param options.required - Whether every required field must be filled in.
  * @returns The values to store with the request.
  * @throws {ServiceError} `invalid` when a required field isn't filled in
  *   (`errors.fields.required`), a choice doesn't fit (`errors.fields.oneChoice`,
@@ -840,7 +841,7 @@ export interface RaisedFieldValues {
 export async function checkRaisedFieldValues(
   db: DatabaseOrTransaction,
   filled: Readonly<Record<string, string | readonly string[] | null>>,
-  { internal }: { internal: boolean },
+  { required }: { required: boolean },
 ): Promise<RaisedFieldValues> {
   const fields = await db
     .select({
@@ -871,7 +872,7 @@ export async function checkRaisedFieldValues(
       sent,
     );
     if (next === null) {
-      if (field.required && !internal) {
+      if (field.required && required) {
         throw new ServiceError('invalid', 'errors.fields.required', { field: field.name });
       }
       return;

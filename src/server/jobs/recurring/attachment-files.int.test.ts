@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { requestAttachment } from '@/db/schema';
+import { heldMail, heldMailFile, requestAttachment } from '@/db/schema';
 
 import {
   createCompany,
@@ -25,7 +25,7 @@ import {
   storeAttachment,
   storeRequest,
 } from '../../../../tests/integration/helpers';
-import { attachmentKey, pageKey, previewKey, storageFor } from '../../storage';
+import { attachmentKey, heldFileKey, pageKey, previewKey, storageFor } from '../../storage';
 import attachmentFiles from './attachment-files';
 
 const { ctx, db, storage } = setupTestContext();
@@ -100,7 +100,7 @@ describe('attachment-files', () => {
       createdAt: minutesAgo(30 * 24 * 60),
     });
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 2, removedFiles: 0 } });
+    expect(await run()).toEqual({ summary: { unsentFiles: 2, removedFiles: 0, heldFiles: 0 } });
 
     expect((await left()).sort()).toEqual([recent, uploading, sent].sort());
     expect(await storage.get(attachmentKey(old))).toBeNull();
@@ -115,8 +115,63 @@ describe('attachment-files', () => {
     const orphan = await storeAttachment(db, storage, { uploadedBy: null });
     await storeAttachment(db, storage, { uploadedBy: gone });
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 1, removedFiles: 0 } });
+    expect(await run()).toEqual({ summary: { unsentFiles: 1, removedFiles: 0, heldFiles: 0 } });
     expect(await left()).not.toContain(orphan);
+  });
+
+  it('deletes the files of held mails once confirmed, expired, deleted or left unfinished an hour, and keeps those still waiting or being held', async () => {
+    const files = new Map<string, string>();
+    const kept = ['waiting', 'being held', 'being held, its link ended'];
+    for (const [state, usedAt, expiresAt, heldAt, createdAt] of [
+      ['waiting', null, minutesAgo(-60), minutesAgo(5), minutesAgo(5)],
+      ['used', minutesAgo(5), minutesAgo(-60), minutesAgo(10), minutesAgo(10)],
+      ['expired', null, minutesAgo(5), minutesAgo(10), minutesAgo(10)],
+      ['deleted', null, minutesAgo(-60), minutesAgo(5), minutesAgo(5)],
+      // Its run stopped before its files were all written, or it's being held right now.
+      ['unfinished', null, minutesAgo(-60), null, minutesAgo(61)],
+      ['being held', null, minutesAgo(-60), null, minutesAgo(1)],
+      // Its person signed out everywhere meanwhile: its run is still writing its files.
+      ['being held, its link ended', null, minutesAgo(1), null, minutesAgo(1)],
+    ] as const) {
+      // One after another, each with its file.
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      const [held] = await db
+        .insert(heldMail)
+        .values({
+          userId: uploader,
+          kind: 'request',
+          title: 'The printer jams',
+          body: 'Every second page.',
+          expiresAt,
+          usedAt,
+          heldAt,
+          createdAt,
+        })
+        .returning({ id: heldMail.id });
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      const [file] = await db
+        .insert(heldMailFile)
+        .values({ heldMailId: held?.id, name: 'jam.png', size: 3, position: 0 })
+        .returning({ id: heldMailFile.id });
+      const id = file?.id ?? '';
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      await storage.put(heldFileKey(id), new Uint8Array([1, 2, 3]), 'image/png');
+      files.set(state, id);
+      if (state === 'deleted' && held) {
+        // eslint-disable-next-line no-await-in-loop -- See above.
+        await db.delete(heldMail).where(eq(heldMail.id, held.id));
+      }
+    }
+
+    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 4 } });
+
+    const rows = await db.select({ id: heldMailFile.id }).from(heldMailFile);
+    expect(rows.map(({ id }) => id).sort()).toEqual(kept.map((state) => files.get(state)).sort());
+    for (const [state, id] of files) {
+      // eslint-disable-next-line no-await-in-loop -- one file at a time
+      const stored = await storage.get(heldFileKey(id));
+      expect(stored === null, state).toBe(!kept.includes(state));
+    }
   });
 
   it('deletes the files of removed attachments still in storage, and notes they’re gone', async () => {
@@ -137,7 +192,7 @@ describe('attachment-files', () => {
       .set({ removedAt: minutesAgo(5), fileDeletedAt: minutesAgo(5) })
       .where(eq(requestAttachment.id, deletedAlready));
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 1 } });
+    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 1, heldFiles: 0 } });
 
     expect(await storage.get(attachmentKey(removed))).toBeNull();
     expect(await storage.get(previewKey(removed))).toBeNull();
@@ -149,7 +204,7 @@ describe('attachment-files', () => {
     expect(row?.fileDeletedAt).toBeInstanceOf(Date);
     // Its row stays: it's the mark that says who removed it.
     expect(await left()).toContain(removed);
-    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0 } });
+    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 } });
   });
 
   it('does nothing in a folder that isn’t set up as Adiutor’s', async () => {
@@ -171,7 +226,7 @@ describe('attachment-files', () => {
            */
           storage: async () => unmarked,
         }),
-      ).toEqual({ summary: { unsentFiles: 0, removedFiles: 0 } });
+      ).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 } });
       expect(await left()).toEqual([old]);
     } finally {
       await rm(empty, { recursive: true, force: true });
@@ -181,7 +236,7 @@ describe('attachment-files', () => {
   it('does nothing while no storage is chosen', async () => {
     await storeAttachment(db, storage, { uploadedBy: uploader, createdAt: minutesAgo(26 * 60) });
     expect(await run({ ...ctx, storage: noStorage })).toEqual({
-      summary: { unsentFiles: 0, removedFiles: 0 },
+      summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 },
     });
     expect(await left()).toHaveLength(1);
   });

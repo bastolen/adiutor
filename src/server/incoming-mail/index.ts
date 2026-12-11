@@ -32,4 +32,13 @@ export {
   saveIncomingMailSettings,
   type TryMailbox,
 } from './settings';
+export {
+  confirmHeldMail,
+  type HeldMailCompany,
+  type HeldMailEmail,
+  heldMailEmailFor,
+  type HeldMailTarget,
+  type HeldMailView,
+  readHeldMail,
+} from './held-mails';
 export { type TakenMail, default as takeMail } from './take-mail';
