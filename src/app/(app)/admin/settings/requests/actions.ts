@@ -28,6 +28,7 @@ import {
   moveRequestType,
   restoreRequestType,
   restoreTag,
+  setRatingsEnabled,
   updateRequestType,
   updateTag,
 } from '@/server/requests';
@@ -444,6 +445,30 @@ export async function setHoursSettingsAction(
     });
     refresh();
     const t = await getTranslations('admin.settings.requests.time');
+    return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * Turns ratings of done requests on or off (decision 0078).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `enabled` (`yes` when ticked).
+ * @returns A confirmation, or why it failed.
+ */
+export async function setRatingsEnabledAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await setRatingsEnabled(
+      appContext,
+      actor,
+      field(formData, 'enabled') === 'yes',
+    );
+    refresh();
+    const t = await getTranslations('admin.settings.requests.ratings');
     return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
   });
 }

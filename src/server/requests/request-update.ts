@@ -6,6 +6,7 @@
  */
 import type {
   EmailReplyKind,
+  RatingStars,
   RequestAudience,
   RequestParticipantRole,
   RequestSide,
@@ -131,6 +132,18 @@ export type RequestUpdateItem =
         /** Its title, as it is by now. */
         title: string;
       };
+    }
+  | {
+      /** Someone at the company rated the request or changed its rating (decision 0078). */
+      event: 'rated';
+      /** Who. */
+      by: string;
+      /** The stars it gave. */
+      stars: RatingStars;
+      /** The stars it replaced; `null` for its first rating. */
+      previous: RatingStars | null;
+      /** The rating's comment as it is by now; `null` without one. */
+      comment: string | null;
     };
 
 /** What one person's email about a request may show. */

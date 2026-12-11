@@ -245,6 +245,10 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
     duplicate's `status` event, to `cancelled`. A webhook gets it only once it chooses it, and
     hears of it by the type of the request the news is about: it names the other request whatever
     that one's type.
+  - `ratings`: someone at the company rated the request or changed its rating (decision 0078),
+    with `stars` (1 to 5), `previous` (the stars it replaced, `null` for a first rating) and
+    `comment`, the rating's comment as it is when it's sent (`null` for none). A webhook gets it
+    only once it chooses it, and nothing about it while ratings are off.
 - **A test** is `{ "type": "webhook.test", "timestamp": "…", "data": { "webhook": { "name": "…" } } }`.
 
 ### Chat

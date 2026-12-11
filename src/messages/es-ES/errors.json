@@ -237,6 +237,11 @@
       "otherCompany": "Una solicitud solo se puede fusionar con una solicitud de la misma empresa, o una solicitud interna con una interna.",
       "closed": "Esta solicitud ya está resuelta o cancelada, así que no se puede fusionar. Reábrela primero.",
       "target": "Esa solicitud ya se fusionó con otra. Fusiona con la solicitud con la que se fusionó."
+    },
+    "ratings": {
+      "off": "Las valoraciones están desactivadas.",
+      "notDone": "Esta solicitud ya no está terminada, así que ahora no se puede valorar.",
+      "stars": "Elige de una a cinco estrellas."
     }
   }
 }

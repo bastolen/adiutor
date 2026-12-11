@@ -34,7 +34,7 @@ import { hoursAndMinutes } from '@/lib/calendar';
 import { formatCalendarDay } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
 import translator from '@/lib/i18n/translator';
-import { statusChangeKind } from '@/lib/requests';
+import { MOST_STARS, statusChangeKind } from '@/lib/requests';
 
 import type { WebhookNews, WebhookNewsEvent } from '../requests';
 
@@ -253,6 +253,19 @@ function chatLine(event: WebhookNewsEvent, locale: Locale, internal: boolean): s
             title: chatSafe(event.request.title),
           })
         : t('linkGone', { name, change: event.change });
+    case 'ratings': {
+      let change: 'first' | 'changed' | 'comment' = 'first';
+      if (event.previous !== null) {
+        change = event.previous === event.stars ? 'comment' : 'changed';
+      }
+      return t('rating', {
+        name,
+        change,
+        from: event.previous ?? 0,
+        to: event.stars,
+        most: MOST_STARS,
+      });
+    }
     default:
       if (event.field === 'title') {
         return t('title', { name, from: chatSafe(event.from), to: chatSafe(event.to) });

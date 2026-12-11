@@ -508,6 +508,14 @@
           },
           "save": "Tijdinstellingen opslaan",
           "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
+        },
+        "ratings": {
+          "title": "Beoordelingen",
+          "description": "Vraag bedrijven hoe een verzoek ging zodra het afgerond is: een Admin of een Client beoordeelt het met één tot vijf sterren, met een opmerking als die wil. Zolang het uit staat, is er geen beoordeling te zien of te geven, en wat er bewaard is blijft.",
+          "enabledLabel": "Bedrijven vragen afgeronde verzoeken te beoordelen",
+          "enabledHint": "De details van een afgerond verzoek bieden Dit verzoek beoordelen, de e-mail die zegt dat het afgerond is vraagt om een beoordeling, en Rapporten tonen de beoordelingen.",
+          "save": "Instelling voor beoordelingen opslaan",
+          "saved": "{changed, select, yes {Instelling voor beoordelingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }
       },
       "webhooks": {
@@ -539,7 +547,8 @@
           "deadline": "Gemiste deadlines",
           "time": "Geregistreerde tijd",
           "tags": "Tags",
-          "links": "Gerelateerde verzoeken"
+          "links": "Gerelateerde verzoeken",
+          "ratings": "Beoordelingen"
         },
         "summary": "Naar {host} · {types}",
         "fields": {

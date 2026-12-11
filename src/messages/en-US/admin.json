@@ -508,6 +508,14 @@
           },
           "save": "Save time settings",
           "saved": "{changed, select, yes {Time settings saved.} other {Nothing changed.}}"
+        },
+        "ratings": {
+          "title": "Ratings",
+          "description": "Ask companies how a request went once it’s done: an Admin or a Client rates it from one to five stars, with a comment if they like. While it’s off, no rating shows or can be given, and what’s stored is kept.",
+          "enabledLabel": "Ask companies to rate done requests",
+          "enabledHint": "A done request’s Details offer Rate this request, the email that says it’s done asks for a rating, and Reports show the ratings.",
+          "save": "Save ratings setting",
+          "saved": "{changed, select, yes {Ratings setting saved.} other {Nothing changed.}}"
         }
       },
       "webhooks": {
@@ -539,7 +547,8 @@
           "deadline": "Missed deadlines",
           "time": "Logged time",
           "tags": "Tags",
-          "links": "Related requests"
+          "links": "Related requests",
+          "ratings": "Ratings"
         },
         "summary": "To {host} · {types}",
         "fields": {

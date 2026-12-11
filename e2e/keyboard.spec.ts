@@ -20,6 +20,7 @@ import {
   storeRequest,
   choosePictureOf,
   storeAttachment,
+  setRatings,
   storeOwnRequest,
   storeSavedReply,
   removeSlas,
@@ -2009,6 +2010,42 @@ test.describe('requests', () => {
       await page.keyboard.press('Escape');
       await expect(names).toHaveCount(0);
       await expect(avatars).toBeFocused();
+    });
+
+    test('the stars of a rating are chosen with the arrows, and Escape returns focus', async ({
+      page,
+    }) => {
+      try {
+        await setRatings(true);
+        const number = await storeOwnRequest({
+          title: 'A request rated with the keyboard',
+          status: 'done',
+        });
+        await page.goto(`/requests/${number}`);
+        const rate = page
+          .getByRole('region', { name: 'Details' })
+          .getByRole('button', { name: 'Rate this request' });
+        const dialog = page.getByRole('dialog', { name: 'Rate this request' });
+
+        await rate.focus();
+        await page.keyboard.press('Enter');
+        await expect(dialog).toBeVisible();
+        // The stars are one stop, highest first: the arrows move along them and choose.
+        const five = dialog.getByRole('radio', { name: '5 stars' });
+        await five.focus();
+        await page.keyboard.press('ArrowDown');
+        const four = dialog.getByRole('radio', { name: '4 stars' });
+        await expect(four).toBeFocused();
+        await expect(four).toBeChecked();
+        await page.keyboard.press('Tab');
+        await expect(dialog.getByRole('textbox', { name: 'Comment' })).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        await expect(rate).toBeFocused();
+      } finally {
+        await setRatings(false);
+      }
     });
 
     test('unsubscribing and subscribing again keep focus on the one button', async ({ page }) => {

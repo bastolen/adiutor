@@ -177,7 +177,9 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
  * `LINK_CHANGES`, and the other request is the entry's `related_request_id`),
  * or a duplicate merged into another request (`merge`, decision 0077: its
  * value is which side this request was, `MERGE_SIDES`, and the other request
- * is the entry's `related_request_id`).
+ * is the entry's `related_request_id`), or someone at the company rating
+ * the request or changing its rating (`rating`, decision 0078: its value is
+ * the stars, and its earlier value the stars it replaced).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -192,6 +194,7 @@ export const REQUEST_ENTRY_KINDS = [
   'tags',
   'link',
   'merge',
+  'rating',
 ] as const;
 
 /** One kind of history entry. */

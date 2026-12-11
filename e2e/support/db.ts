@@ -509,6 +509,19 @@ export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 
 }
 
 /**
+ * Turns ratings of done requests on or off directly (decision 0078): on for
+ * a test that rates, and off again after it, as on a fresh install, so later
+ * specs don't show the Rating row.
+ *
+ * @param enabled - Whether companies rate done requests.
+ */
+export async function setRatings(enabled: boolean): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'ratings.enabled': enabled }));
+  });
+}
+
+/**
  * Stores logged time directly, to the minute, for a test that reads it
  * somewhere else than where it's logged (decision 0066).
  *

@@ -29,6 +29,7 @@ import {
   editRequestDescription,
   linkRequests,
   mergeRequest,
+  rateRequest,
   logTime,
   removeAttachment,
   removeTime,
@@ -305,6 +306,30 @@ export async function mergeRequestAction(
     refresh();
     const t = await getTranslations('requests.saved');
     return { ok: true, message: t('merged') };
+  });
+}
+
+/**
+ * Rates a done request, or changes its rating (decision 0078).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `stars` (1 to 5) and `comment` (may be empty).
+ * @returns A confirmation, or why it failed.
+ */
+export async function rateRequestAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await rateRequest(appContext, actor, {
+      request: field(formData, 'request'),
+      stars: Number(field(formData, 'stars')),
+      comment: field(formData, 'comment'),
+    });
+    refresh();
+    const t = await getTranslations('requests.saved');
+    return { ok: true, message: t('rating', { changed: changed ? 'yes' : 'no' }) };
   });
 }
 

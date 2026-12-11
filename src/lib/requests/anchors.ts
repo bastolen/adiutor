@@ -13,6 +13,9 @@ import { requestPath } from './number';
 /** The anchor of a request's description, the card at the top of its page. */
 export const DESCRIPTION_ANCHOR = 'request-description';
 
+/** The anchor of a request's rating in its Details (decision 0078), where an email asks for one. */
+export const RATING_ANCHOR = 'request-rating';
+
 /** The query parameter that names the entry an address points at: `?entry=<entry ID>`. */
 export const ENTRY_PARAM = 'entry';
 

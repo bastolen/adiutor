@@ -571,6 +571,38 @@ describe('staff-made changes', () => {
     expectBasics(email, url);
   });
 
+  it('tells the staff on a request of its rating, with the comment as text', async () => {
+    const url = `${appUrl}/requests/142#entry-019a0000-0000-7000-8000-0000000000e2`;
+    const email = await requestUpdateEmail('sam@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'assignee',
+      audience: 'staff',
+      items: [
+        { event: 'rated', by: 'Casey Client', stars: 2, previous: null, comment: null },
+        {
+          event: 'rated',
+          by: 'Casey Client',
+          stars: 4,
+          previous: 2,
+          comment: 'Fine <b>after</b> all.',
+        },
+      ],
+    });
+
+    expect(email.text).toContain('Casey Client rated this request 2 stars out of 5.');
+    expect(email.text).toContain(
+      'Casey Client changed the rating of this request from 2 to 4 stars.',
+    );
+    expect(email.text).toContain('Fine <b>after</b> all.');
+    // The comment is text, never HTML.
+    expect(email.html).toContain('Fine &lt;b&gt;after&lt;/b&gt; all.');
+    expectBasics(email, url);
+  });
+
   it('tells a staff member who chose it of a new request, with its description and its own reason', async () => {
     const url = `${appUrl}/requests/142#request-description`;
     const email = await requestUpdateEmail('sam@adiutor.test', {
@@ -1840,6 +1872,13 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
             event: 'merged',
             by: 'Sam Support',
             into: { reference: 'AD-12', title: 'Adiutor Tests' },
+          },
+          {
+            event: 'rated',
+            by: 'Casey Client',
+            stars: 4,
+            previous: 2,
+            comment: 'Adiutor Tests',
           },
         ],
       });

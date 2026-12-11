@@ -37,6 +37,8 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     tags: null,
     links: null,
     mergedInto: null,
+    ratingsOn: false,
+    rating: null,
     raisedBy: {
       userId: null,
       name: 'Casey Client',
@@ -339,6 +341,50 @@ describe('RequestDetails', () => {
 
     expect(valueOf('Tags')).toHaveTextContent('No tags');
     expect(within(valueOf('Tags')).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('shows a done request’s rating to every reader, with its comment and who gave it', async () => {
+    await renderDetails({
+      detail: detailOf({
+        status: 'done',
+        audience: 'staff',
+        ratingsOn: true,
+        rating: {
+          stars: 4,
+          comment: 'Quick and clear.',
+          ratedAt: new Date('2026-11-13T10:00:00Z'),
+          by: {
+            userId: null,
+            name: 'Casey Client',
+            side: 'company',
+            isViewer: false,
+            picture: null,
+          },
+        },
+      }),
+    });
+
+    expect(within(valueOf('Rating')).getByRole('img', { name: '4 of 5 stars' })).toBeVisible();
+    expect(valueOf('Rating')).toHaveTextContent('Quick and clear.');
+    expect(valueOf('Rating')).toHaveTextContent('By Casey Client');
+  });
+
+  it('offers a request without a rating to whoever may rate it, and hides it from the rest', async () => {
+    const { unmount } = render(
+      await RequestDetails({
+        detail: detailOf({ status: 'done', ratingsOn: true }),
+        ratingControls: <button type="button">Rate this request</button>,
+      }),
+    );
+
+    expect(valueOf('Rating')).toHaveTextContent('Not rated yet');
+    expect(
+      within(valueOf('Rating')).getByRole('button', { name: 'Rate this request' }),
+    ).toBeVisible();
+    unmount();
+
+    await renderDetails({ detail: detailOf({ status: 'done', ratingsOn: true }) });
+    expect(screen.queryByText('Rating', { selector: 'dt' })).not.toBeInTheDocument();
   });
 
   it('says a request was reopened, next to its status', async () => {

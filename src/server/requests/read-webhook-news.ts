@@ -31,6 +31,7 @@ import {
   request,
   requestEntry,
   requestMention,
+  requestRating,
   requestTimeVersion,
   tag,
   user,
@@ -47,6 +48,8 @@ import {
   isTagChange,
   isTimeChange,
   nameStoredMentions,
+  parseRatingStars,
+  type RatingStars,
   requestPathAt,
   type RequestPriority,
   type RequestSide,
@@ -62,6 +65,7 @@ import { WEBHOOK_EVENT_OF_ENTRY, type WebhookEvent } from '@/lib/webhooks';
 import { readHoursSettings } from '../hours';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
+import { readRatingsEnabled } from './ratings-setting';
 import { tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
@@ -303,6 +307,22 @@ export type WebhookNewsEvent =
       change: LinkChange | 'merged_into' | 'merged_from';
       /** The other request, as it is now; `null` once it's gone (deleted with its company). */
       request: WebhookLinkedRequest | null;
+    }
+  | {
+      /** Someone at the company rated the request, or changed its rating (decision 0078). */
+      type: 'ratings';
+      /** The entry's ID. */
+      id: string;
+      /** When. */
+      at: Date;
+      /** Who: always someone on the company's side. */
+      by: WebhookPerson;
+      /** The stars it gave, from one to five. */
+      stars: RatingStars;
+      /** The stars it replaced; `null` for the request's first rating. */
+      previous: RatingStars | null;
+      /** The rating's comment as it is now; `null` without one. */
+      comment: string | null;
     };
 
 /** What a webhook is told about a request. */
@@ -348,6 +368,28 @@ export interface WebhookNews {
   };
   /** What happened, in the order of the request's history. */
   events: WebhookNewsEvent[];
+}
+
+/**
+ * Loads a request's rating as it is now, for news of ratings: `null` while
+ * ratings are off, so nothing about them is told then, or once it has none.
+ *
+ * @param db - The database.
+ * @param requestId - The request.
+ * @returns Its comment, or `null`.
+ */
+async function loadRating(
+  db: DatabaseOrTransaction,
+  requestId: string,
+): Promise<{ comment: string | null } | null> {
+  if (!(await readRatingsEnabled(db))) {
+    return null;
+  }
+  const [found] = await db
+    .select({ comment: requestRating.comment })
+    .from(requestRating)
+    .where(eq(requestRating.requestId, requestId));
+  return found ?? null;
 }
 
 /**
@@ -519,7 +561,7 @@ export async function readWebhookNews(
   }
   const entryIds = [...new Set(news.flatMap(({ entryId }) => (entryId ? [entryId] : [])))];
   const tagsChosen = chosen.includes(WEBHOOK_EVENT_OF_ENTRY.tags);
-  const [entries, staffName, prefix, typeNames, hoursOn, tags] = await Promise.all([
+  const [entries, staffName, prefix, typeNames, hoursOn, rating, tags] = await Promise.all([
     loadEntries(db, requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
@@ -528,6 +570,8 @@ export async function readWebhookNews(
     news.some(({ event }) => event === 'time')
       ? readHoursSettings(db).then(({ enabled }) => enabled)
       : false,
+    // Only news of ratings needs the rating, and only while ratings are on.
+    news.some(({ event }) => event === 'ratings') ? loadRating(db, requestId) : null,
     // Only for the staff: a webhook gets the request's tags only by choosing them.
     tagsChosen ? tagsOnRequest(db, requestId) : undefined,
   ]);
@@ -562,6 +606,7 @@ export async function readWebhookNews(
       const entry = byId.get(id);
       return entry &&
         (entry.kind !== 'time' || hoursOn) &&
+        (entry.kind !== 'rating' || rating !== null) &&
         news.some(
           (piece) => piece.entryId === id && piece.event === WEBHOOK_EVENT_OF_ENTRY[entry.kind],
         )
@@ -681,6 +726,20 @@ export async function readWebhookNews(
                 },
               ]
             : [];
+        case 'rating': {
+          const stars = parseRatingStars(to);
+          return stars === null
+            ? []
+            : [
+                {
+                  ...base,
+                  type: 'ratings',
+                  stars,
+                  previous: parseRatingStars(from),
+                  comment: rating?.comment ?? null,
+                },
+              ];
+        }
         default:
           return [];
       }

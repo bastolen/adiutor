@@ -23,13 +23,19 @@ import { requireGlobalPermission } from '@/server/authz';
 import { getHoursSettings } from '@/server/hours';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
-import { listRequestTypes, listSharedSavedReplies, listTags } from '@/server/requests';
+import {
+  getRatingsEnabled,
+  listRequestTypes,
+  listSharedSavedReplies,
+  listTags,
+} from '@/server/requests';
 import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
 import SavedRepliesCard from '../../../_requests/saved-replies-card';
 import BusinessHoursForm from './business-hours-form';
 import ClosedDaysCard from './closed-days-card';
 import HoursSettingsForm from './hours-settings-form';
+import RatingsSettingsForm from './ratings-settings-form';
 import RequestPrefixForm from './request-prefix-form';
 import RequestTypesCard from './request-types-card';
 import SlasCard from './slas-card';
@@ -60,7 +66,7 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
   const query = await searchParams;
   const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, query);
   const repliesRequested = parseTableState(SHARED_REPLIES_TABLE, query);
-  const [settings, types, tags, replies, slas, hours, days, time] = await Promise.all([
+  const [settings, types, tags, replies, slas, hours, days, time, ratingsOn] = await Promise.all([
     getStaffSettings(appContext, actor),
     listRequestTypes(appContext, actor),
     listTags(appContext, actor),
@@ -69,6 +75,7 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
     getBusinessHours(appContext, actor),
     listClosedDays(appContext, actor, requested),
     getHoursSettings(appContext, actor),
+    getRatingsEnabled(appContext, actor),
   ]);
   const url = createPageUrl('/admin/settings/requests', {}, await getTranslations('tables'));
   return (
@@ -112,6 +119,10 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
           lowMinutes={time.lowMinutes}
           emails={time.emails}
         />
+      </Card>
+
+      <Card id="ratings" title={t('ratings.title')} description={t('ratings.description')}>
+        <RatingsSettingsForm enabled={ratingsOn} />
       </Card>
     </ClientMessages>
   );

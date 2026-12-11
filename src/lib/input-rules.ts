@@ -56,6 +56,9 @@ export const MAX_TAGS_PER_REQUEST = 10;
 /** The most requests one request is linked to (`linkRequests`, decision 0077). */
 export const MAX_LINKS_PER_REQUEST = 20;
 
+/** The longest comment a rating holds (`rateRequest`, decision 0078, and its field's `maxLength`). */
+export const RATING_COMMENT_MAX_LENGTH = 1000;
+
 /**
  * The longest request number the staff may type to link or merge a request
  * (`requestReferenceSchema`, and its field's `maxLength`): a prefix, a dash

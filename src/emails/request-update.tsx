@@ -14,7 +14,13 @@ import EmailButton from '@/components/email/email-button';
 import EmailLayout from '@/components/email/email-layout';
 import EmailMarkdown, { type EmailText } from '@/components/email/email-markdown';
 import { EmailHeading, EmailLink, EmailNote, EmailParagraph } from '@/components/email/email-text';
-import { type EmailColours, emailColours, emailName, small } from '@/components/email/theme';
+import {
+  type EmailColours,
+  emailColours,
+  emailName,
+  paragraph,
+  small,
+} from '@/components/email/theme';
 import type { Email } from '@/lib/email';
 import { formatFileSize } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
@@ -26,6 +32,7 @@ import {
   type RequestParticipantRole,
   type RequestSide,
   type RequestStatus,
+  MOST_STARS,
   statusChangeKind,
 } from '@/lib/requests';
 import { REQUEST_LINK_DAYS } from '@/lib/sign-in/request-link';
@@ -127,6 +134,18 @@ export type RequestUpdateEmailItem =
         /** Its title, as it is by now. */
         title: string;
       };
+    }
+  | {
+      /** Someone at the company rated the request or changed its rating, told only to the staff. */
+      event: 'rated';
+      /** Who. */
+      by: string;
+      /** The stars it gave, from one to five. */
+      stars: number;
+      /** The stars it replaced; `null` for its first rating. */
+      previous: number | null;
+      /** The rating's comment, as plain text; `null` without one. */
+      comment: string | null;
     };
 
 /**
@@ -383,6 +402,46 @@ function UpdateItem({
       <EmailParagraph colours={colours}>
         {t.rich('merged', { ...who, reference: item.into.reference, title: item.into.title })}
       </EmailParagraph>
+    );
+  }
+  if (item.event === 'rated') {
+    let change: 'first' | 'changed' | 'comment' = 'first';
+    if (item.previous !== null) {
+      change = item.previous === item.stars ? 'comment' : 'changed';
+    }
+    return (
+      <Section>
+        <EmailParagraph colours={colours}>
+          {t.rich('rated', {
+            ...who,
+            change,
+            from: item.previous ?? 0,
+            to: item.stars,
+            most: MOST_STARS,
+          })}
+        </EmailParagraph>
+        {item.comment !== null && (
+          <Section
+            style={{
+              borderLeft: `3px solid ${colours.border}`,
+              margin: '0 0 20px',
+              padding: '0 0 0 16px',
+            }}
+          >
+            {/* Plain text, as it was typed: never Markdown or HTML. */}
+            <Text
+              style={{
+                ...paragraph(colours),
+                margin: '0',
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {item.comment}
+            </Text>
+          </Section>
+        )}
+      </Section>
     );
   }
   return <EmailParagraph colours={colours}>{t.rich(item.event, who)}</EmailParagraph>;

@@ -9,6 +9,7 @@ import {
   emailReplyAs,
   isReopening,
   mayAnswerSolution,
+  mayRate,
   mayBeAssigned,
   mayChangeStatus,
   mayChangeTime,
@@ -466,6 +467,16 @@ describe('a solution the company approves', () => {
     expect(mayAnswerSolution(watcher, 'proposed')).toBe(false);
     expect(mayAnswerSolution(support, 'proposed')).toBe(false);
     expect(mayAnswerSolution(client, 'waiting')).toBe(false);
+  });
+
+  it('is rated by the company’s Admins and Clients while it’s done, never on an internal request', () => {
+    expect(mayRate(client, 'done', 'company')).toBe(true);
+    expect(mayRate(permissionsOf(null, 'admin'), 'done', 'company')).toBe(true);
+    expect(mayRate(watcher, 'done', 'company')).toBe(false);
+    expect(mayRate(support, 'done', 'company')).toBe(false);
+    expect(mayRate(client, 'cancelled', 'company')).toBe(false);
+    expect(mayRate(client, 'proposed', 'company')).toBe(false);
+    expect(mayRate(client, 'done', 'internal')).toBe(false);
   });
 
   it('closes the request when approved and puts it back in progress when denied', () => {

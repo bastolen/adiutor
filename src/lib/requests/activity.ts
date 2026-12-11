@@ -65,6 +65,7 @@ const ENTRY_KIND_GROUP: Record<RequestEntryKind, ActivityGroup> = {
   tags: 'changes',
   link: 'changes',
   merge: 'changes',
+  rating: 'changes',
 };
 
 /** The groups that, chosen together, show everything (for the staff, Replies holds the notes). */

@@ -97,6 +97,8 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     tags: null,
     links: null,
     mergedInto: null,
+    ratingsOn: false,
+    rating: null,
     raisedBy: CASEY,
     assignees: [],
     subscribers: [],
@@ -248,6 +250,21 @@ describe('Thread', () => {
       'merging into a request that’s gone since',
       { kind: 'merge', to: 'into', related: null },
       'Merged this request into a request that’s gone.',
+    ],
+    [
+      'rating a request',
+      { kind: 'rating', from: null, to: '1' },
+      'Rated this request 1 star out of 5.',
+    ],
+    [
+      'changing its rating',
+      { kind: 'rating', from: '2', to: '4' },
+      'Changed the rating from 2 to 4 stars.',
+    ],
+    [
+      'changing the comment of its rating',
+      { kind: 'rating', from: '4', to: '4' },
+      'Changed the comment of the rating (4 stars).',
     ],
     [
       'a value it does not know',

@@ -152,7 +152,11 @@
       "moreSubscribers": "+{count, number}",
       "tags": "Tags",
       "noTags": "Geen tags",
-      "merged": "Dit verzoek is samengevoegd met <link>{reference}</link>: {title}. Het gesprek gaat daar verder."
+      "merged": "Dit verzoek is samengevoegd met <link>{reference}</link>: {title}. Het gesprek gaat daar verder.",
+      "rating": "Beoordeling",
+      "ratingStars": "{stars, number} van de {most, number} sterren",
+      "ratedBy": "Door {name}, {when}",
+      "notRated": "Nog niet beoordeeld"
     },
     "status": "{status, select, open {Open} todo {Te doen} in_progress {In behandeling} waiting {{audience, select, contributor {Wacht op jouw reactie} follower {Wacht op je bedrijf} other {Wacht op het bedrijf}}} proposed {{audience, select, contributor {Wacht op jouw goedkeuring} follower {Wacht op goedkeuring van je bedrijf} other {Wacht op goedkeuring}}} done {Afgerond} cancelled {Geannuleerd} other {Onbekend}}",
     "reopened": "Heropend",
@@ -171,6 +175,7 @@
       "linkGone": "{change, select, unlinked {Koppeling met een verzoek dat er niet meer is verwijderd.} other {Dit verzoek gekoppeld aan een verzoek dat er niet meer is.}}",
       "merge": "{side, select, from {<link>{reference}</link>: {title} samengevoegd met dit verzoek.} other {Dit verzoek samengevoegd met <link>{reference}</link>: {title}.}}",
       "mergeGone": "{side, select, from {Een verzoek dat er niet meer is samengevoegd met dit verzoek.} other {Dit verzoek samengevoegd met een verzoek dat er niet meer is.}}",
+      "rating": "{change, select, changed {Beoordeling gewijzigd van {from, number} naar {to, plural, one {# ster} other {# sterren}}.} comment {Opmerking bij de beoordeling gewijzigd ({to, plural, one {# ster} other {# sterren}}).} other {Dit verzoek beoordeeld met {to, plural, one {# ster} other {# sterren}} van de {most, number}.}}",
       "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {
@@ -279,7 +284,8 @@
       "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}",
       "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}",
       "link": "{change, select, unlinked {{changed, select, no {Deze verzoeken waren niet gekoppeld.} other {Koppeling verwijderd.}}} other {{changed, select, no {Deze verzoeken waren al gekoppeld.} other {Verzoek gekoppeld.}}}}",
-      "merged": "Verzoek samengevoegd."
+      "merged": "Verzoek samengevoegd.",
+      "rating": "{changed, select, no {Er is niets gewijzigd.} other {Bedankt voor je beoordeling.}}"
     },
     "edit": {
       "editDescription": "Beschrijving bewerken",
@@ -497,6 +503,17 @@
       "confirm": "Verzoek samenvoegen",
       "numberLabel": "Nummer van het verzoek dat het herhaalt",
       "numberHint": "Bijvoorbeeld {example}."
+    },
+    "rating": {
+      "open": "Dit verzoek beoordelen",
+      "change": "Beoordeling wijzigen",
+      "title": "Dit verzoek beoordelen",
+      "description": "Hoe ging het? Je beoordeling en opmerking staan bij dit verzoek, voor je bedrijf en {staff}. Je kunt ze wijzigen zolang het verzoek afgerond is.",
+      "starsLabel": "Sterren",
+      "stars": "{stars, plural, one {# ster} other {# sterren}}",
+      "commentLabel": "Opmerking",
+      "commentHint": "Niet verplicht. Maximaal {maximum, number} tekens.",
+      "confirm": "Beoordeling versturen"
     }
   }
 }

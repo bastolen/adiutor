@@ -237,6 +237,11 @@
       "otherCompany": "A request can only be merged into a request of the same company, or an internal request into an internal one.",
       "closed": "This request is done or cancelled by now, so it can’t be merged. Reopen it first.",
       "target": "That request was merged into another one itself. Merge into the request it was merged into."
+    },
+    "ratings": {
+      "off": "Ratings are turned off.",
+      "notDone": "This request isn’t done any more, so it can’t be rated now.",
+      "stars": "Choose from one to five stars."
     }
   }
 }

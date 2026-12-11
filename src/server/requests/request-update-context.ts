@@ -16,6 +16,7 @@ import {
   requestEntry,
   requestMention,
   requestParticipant,
+  requestRating,
   user,
 } from '@/db/schema';
 import {
@@ -27,6 +28,7 @@ import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
 import { mayBeAssigned, type RequestSide } from '@/lib/requests';
 
 import { membershipIn } from './participants';
+import { readRatingsEnabled } from './ratings-setting';
 import type { QueuedRequestNews } from './request-update';
 
 /** The other request an entry names: the one a duplicate was merged into. */
@@ -206,6 +208,28 @@ export async function newsReader(
 }
 
 /**
+ * Loads a request's rating as it is now, for news of it: `null` while
+ * ratings are off, so nobody is told about them then, or once it has none.
+ *
+ * @param db - Database client.
+ * @param requestId - The request.
+ * @returns Its comment, or `null`.
+ */
+export async function loadNewsRating(
+  db: Database,
+  requestId: string,
+): Promise<{ comment: string | null } | null> {
+  if (!(await readRatingsEnabled(db))) {
+    return null;
+  }
+  const [found] = await db
+    .select({ comment: requestRating.comment })
+    .from(requestRating)
+    .where(eq(requestRating.requestId, requestId));
+  return found ?? null;
+}
+
+/**
  * Loads the entries of a request's history that news is about, with their
  * authors' names and the number and title of the request a merge names.
  *
@@ -315,4 +339,9 @@ export interface NewsContext {
   sideNames: Record<RequestSide, string>;
   /** The staff's prefix for request numbers, e.g. "AD". */
   prefix: string;
+  /**
+   * The request's rating as it is now, for news of it (decision 0078); `null` without news of a
+   * rating, while ratings are off or once it has none.
+   */
+  rating: { comment: string | null } | null;
 }

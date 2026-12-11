@@ -19,6 +19,7 @@ import {
   formatRequestNumber,
   isRequestStatus,
   mayAnswerSolution,
+  parseRatingStars,
   requestAudience,
   requestSide,
   type RequestSide,
@@ -39,6 +40,7 @@ import {
   loadNewsAttachments,
   loadNewsEntries,
   loadNewsMentions,
+  loadNewsRating,
   loadNewsRequest,
   type NewsContext,
   newsReader,
@@ -227,6 +229,16 @@ function itemOf(
       },
     };
   }
+  const stars = event === 'rated' && entry?.kind === 'rating' ? parseRatingStars(entry.to) : null;
+  if (stars !== null && entry && told.readsNotes && context.rating) {
+    return {
+      event: 'rated',
+      by,
+      stars,
+      previous: parseRatingStars(entry.from),
+      comment: context.rating.comment,
+    };
+  }
   if (event === 'new' && told.newRequest) {
     return {
       event,
@@ -364,12 +376,16 @@ export async function readRequestUpdate(
     return null;
   }
   const entryIds = [...new Set(news.flatMap(({ entryId }) => (entryId ? [entryId] : [])))];
-  const [entries, mentions, attachments, staffName, prefix] = await Promise.all([
+  const [entries, mentions, attachments, staffName, prefix, rating] = await Promise.all([
     loadNewsEntries(db, about.requestId, entryIds),
     loadNewsMentions(db, about.requestId, entryIds),
     loadNewsAttachments(db, about.requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
+    // Only the staff hear of a rating (decision 0078).
+    told.readsNotes && news.some(({ event }) => event === 'rated')
+      ? loadNewsRating(db, about.requestId)
+      : null,
   ]);
   const { items, anchor, skipped } = tellNews(
     {
@@ -381,6 +397,7 @@ export async function readRequestUpdate(
       // An internal request has nobody on the company's side to name.
       sideNames: { company: found.companyName ?? staffName, staff: staffName },
       prefix,
+      rating,
     },
     news,
   );

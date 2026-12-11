@@ -290,6 +290,30 @@ export function mayAnswerSolution(
 }
 
 /**
+ * Whether someone may rate a request or change its rating (decision 0078):
+ * someone at the company who takes part in its requests (an Admin or a
+ * Client, not a Watcher), while the request is done. The staff never rate,
+ * and an internal request has nobody to rate it.
+ *
+ * @param permissions - Their permissions in the request's company.
+ * @param from - The status the request has.
+ * @param place - Whether the request is a company's or internal.
+ * @returns Whether they may.
+ */
+export function mayRate(
+  permissions: ReadonlySet<Permission>,
+  from: RequestStatus,
+  place: 'company' | 'internal',
+): boolean {
+  return (
+    place === 'company' &&
+    from === 'done' &&
+    permissions.has('requests:contribute') &&
+    !permissions.has('requests:manage')
+  );
+}
+
+/**
  * The status an answer to a solution gives the request: approving closes
  * it, denying puts it back in progress.
  *

@@ -69,6 +69,9 @@
       "empty": "Schrijf eerst je reactie.",
       "tooLong": "Gebruik maximaal {maximum, number} tekens voor je reactie."
     },
+    "ratingComment": {
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor je opmerking."
+    },
     "requestCompany": "Kies voor welk bedrijf dit verzoek is.",
     "requestType": "Kies wat voor verzoek dit is.",
     "requestTypeName": {

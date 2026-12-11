@@ -38,13 +38,13 @@ in [decision 0044](decisions/0044-attachments.md).
 
 Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 
-| Permission               | What it allows                                                                                                                              | Who has it                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `requests:view`          | See the company's requests and their conversations                                                                                          | Everyone in an active company; every staff role    |
-| `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies | Company Admin and Client; staff who work on them   |
-| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, links       | Staff Admin, Manager and Support                   |
-| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, links, and logged time beyond what the company sees                        | Every staff role (Finance reads, but doesn't work) |
-| `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                          | Staff Admin and Manager                            |
+| Permission               | What it allows                                                                                                                                                                  | Who has it                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `requests:view`          | See the company's requests and their conversations                                                                                                                              | Everyone in an active company; every staff role    |
+| `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies, rate a done request (company only) | Company Admin and Client; staff who work on them   |
+| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, links                                           | Staff Admin, Manager and Support                   |
+| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, links, and logged time beyond what the company sees                                                            | Every staff role (Finance reads, but doesn't work) |
+| `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                                                              | Staff Admin and Manager                            |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.
 - **Finance** reads every company's requests, with the priority, the internal notes and the tags,
@@ -72,6 +72,8 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
   them (`requests:manage`), and only readers with `requests:view-internal` see them. The same staff
   merge a duplicate into the request it repeats, which everyone who reads it sees (see
   [Related and merged requests](#related-and-merged-requests)).
+- **Ratings** are the company's: its Admins and Clients rate a done request (`requests:contribute`
+  without `requests:manage`), and every reader sees the rating (see [Ratings](#ratings)).
 - While a staff member is **signed in as a user**, they can do that user's request work, which
   records them (see [Signed in as a user](#signed-in-as-a-user)); managing request types and tags
   stays off.
@@ -315,6 +317,38 @@ Why it's built this way is in
   emailed. Webhooks hear of the duplicate's status change (`status`) and, on both requests, of the
   merge (`links`, `merged_into` and `merged_from`).
 
+## Ratings
+
+A company rates a done request from one to five stars, with a comment if it likes, so the staff
+learn how their work landed. Why it's built this way is in
+[decision 0078](decisions/0078-ratings-of-done-requests.md).
+
+- **Turned on by a staff Admin:** Settings › Requests › Ratings (`ratings.enabled`, off by
+  default; `setRatingsEnabled` in `src/server/requests/ratings-setting.ts`, with the audit event
+  `ratings_settings_changed`). While it's off, `getRequest` gives no rating (`ratingsOn: false`,
+  `rating: null`), emails and webhooks tell of none, and `rateRequest` refuses
+  (`errors.ratings.off`); stored ratings and their history entries are kept.
+- **Who rates:** an Admin or a Client of the request's company, while it's done (`mayRate` in
+  `src/lib/requests/rules.ts`): not a Watcher, not the staff, never on an internal request or a
+  cancelled one. Reopening keeps the rating; once it's done again it can be changed.
+- **Rating:** `rateRequest` in `src/server/requests/ratings.ts`, as request work
+  (`changeRequest`, the rule checked again on the locked row, `errors.ratings.notDone`). One row
+  per request in `request_rating`: the stars (1 to 5, `RATING_STARS` in
+  `src/lib/requests/ratings.ts`), the comment (plain text, cleaned with `cleanMultilineText`, at
+  most `RATING_COMMENT_MAX_LENGTH`, 1000 characters; empty is none), who rated last and when, and
+  the staff member signed in as them. A rating that changes nothing (same stars and comment)
+  stores nothing. Otherwise it leaves a `rating` entry (`from_value` the stars it replaced, or
+  none, `to_value` the stars, on the company's side), for every reader, and moves the last
+  activity.
+- **On the page:** the Details card's Rating row (`#request-rating`, `RATING_ANCHOR`) shows the
+  stars ("4 of 5 stars"), the comment and "By Casey Client, …" to every reader, and to whoever may
+  rate **Rate this request** or **Change rating**, a dialog with the stars as radio buttons and the
+  comment. The history says "Rated this request 4 stars out of 5.", "Changed the rating from 2 to 4
+  stars." or "Changed the comment of the rating (4 stars)."
+- **Who hears of it:** the staff on the request get an email (`rated`, `tellStaffOfRating`, with
+  the stars and the comment as they are when it's sent); nobody at the company is emailed. Webhooks
+  hear of it only by choosing `ratings`.
+
 ## Assigning
 
 - **Who can be assigned:** the staff who work on requests: Admins, Managers and Support
@@ -433,6 +467,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   raised it at a company themselves (`received`; [decision 0064](decisions/0064-emails-about-new-requests.md)).
   A duplicate merged into another request is told to its people as that (`merged`, in place of its
   status change; see [Related and merged requests](#related-and-merged-requests)).
+  A rating is told to the staff on the request only (`rated`; see [Ratings](#ratings)).
   A changed title, type or priority, an
   edited text (unless the edit adds a mention) and being taken off a request email nobody.
 - **Emails about new requests:** a staff member whose role works on requests (`mayBeAssigned`)
@@ -525,7 +560,8 @@ Admins set up (see [Webhooks](webhooks.md)). Which webhooks hear of what is deci
 `tellWebhooks` (`src/server/requests/tell-webhooks.ts`), queued in the change's transaction like
 the emails: a request raised, a reply, an internal note, a status change, an assignment or removal,
 a change of title, type or priority, a missed deadline, a change of logged time, a tag put on
-or taken off, a link to another request made or removed and a merge, for the webhooks that chose it and cover the request's type, whoever made the change.
+or taken off, a link to another request made or removed and a merge, a rating given or changed,
+for the webhooks that chose it and cover the request's type, whoever made the change.
 
 ## Numbers
 

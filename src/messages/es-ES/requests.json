@@ -152,7 +152,11 @@
       "moreSubscribers": "+{count, number}",
       "tags": "Etiquetas",
       "noTags": "Sin etiquetas",
-      "merged": "Esta solicitud se fusionó con <link>{reference}</link>: {title}. La conversación continúa allí."
+      "merged": "Esta solicitud se fusionó con <link>{reference}</link>: {title}. La conversación continúa allí.",
+      "rating": "Valoración",
+      "ratingStars": "{stars, number} de {most, number} estrellas",
+      "ratedBy": "Por {name}, {when}",
+      "notRated": "Aún sin valorar"
     },
     "status": "{status, select, open {Abierta} todo {Por hacer} in_progress {En curso} waiting {{audience, select, contributor {A la espera de tu respuesta} follower {A la espera de tu empresa} other {A la espera de la empresa}}} proposed {{audience, select, contributor {A la espera de tu aprobación} follower {A la espera de la aprobación de tu empresa} other {A la espera de aprobación}}} done {Resuelta} cancelled {Cancelada} other {Desconocido}}",
     "reopened": "Reabierta",
@@ -171,6 +175,7 @@
       "linkGone": "{change, select, unlinked {Quitó el vínculo con una solicitud que ya no existe.} other {Vinculó esta solicitud con una solicitud que ya no existe.}}",
       "merge": "{side, select, from {Fusionó <link>{reference}</link>: {title} con esta solicitud.} other {Fusionó esta solicitud con <link>{reference}</link>: {title}.}}",
       "mergeGone": "{side, select, from {Fusionó una solicitud que ya no existe con esta solicitud.} other {Fusionó esta solicitud con una solicitud que ya no existe.}}",
+      "rating": "{change, select, changed {Cambió la valoración de {from, number} a {to, plural, one {# estrella} other {# estrellas}}.} comment {Cambió el comentario de la valoración ({to, plural, one {# estrella} other {# estrellas}}).} other {Valoró esta solicitud con {to, plural, one {# estrella} other {# estrellas}} de {most, number}.}}",
       "timeNotCounted": "No cuenta"
     },
     "codeNote": {
@@ -279,7 +284,8 @@
       "text": "{files, plural, =0 {{changed, select, yes {Cambios guardados.} other {No ha cambiado nada.}}} one {Guardado, con # archivo más.} other {Guardado, con # archivos más.}}",
       "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}",
       "link": "{change, select, unlinked {{changed, select, no {Estas solicitudes no estaban vinculadas.} other {Vínculo quitado.}}} other {{changed, select, no {Estas solicitudes ya estaban vinculadas.} other {Solicitud vinculada.}}}}",
-      "merged": "Solicitud fusionada."
+      "merged": "Solicitud fusionada.",
+      "rating": "{changed, select, no {No ha cambiado nada.} other {Gracias por tu valoración.}}"
     },
     "edit": {
       "editDescription": "Editar descripción",
@@ -497,6 +503,17 @@
       "confirm": "Fusionar solicitud",
       "numberLabel": "Número de la solicitud que repite",
       "numberHint": "Por ejemplo, {example}."
+    },
+    "rating": {
+      "open": "Valorar esta solicitud",
+      "change": "Cambiar la valoración",
+      "title": "Valorar esta solicitud",
+      "description": "¿Qué tal ha ido? Tu valoración y tu comentario aparecen en esta solicitud, para tu empresa y {staff}. Puedes cambiarlos mientras la solicitud esté terminada.",
+      "starsLabel": "Estrellas",
+      "stars": "{stars, plural, one {# estrella} other {# estrellas}}",
+      "commentLabel": "Comentario",
+      "commentHint": "Opcional. Como máximo {maximum, number} caracteres.",
+      "confirm": "Enviar valoración"
     }
   }
 }

@@ -508,6 +508,14 @@
           },
           "save": "Guardar ajustes de tiempo",
           "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
+        },
+        "ratings": {
+          "title": "Valoraciones",
+          "description": "Pregunta a las empresas qué tal fue una solicitud cuando esté terminada: un Admin o un Client la valora de una a cinco estrellas, con un comentario si quiere. Mientras esté desactivado, no se muestra ni se puede dar ninguna valoración, y lo guardado se conserva.",
+          "enabledLabel": "Pedir a las empresas que valoren las solicitudes terminadas",
+          "enabledHint": "Los detalles de una solicitud terminada ofrecen Valorar esta solicitud, el correo que dice que está terminada pide una valoración, e Informes muestra las valoraciones.",
+          "save": "Guardar el ajuste de valoraciones",
+          "saved": "{changed, select, yes {Ajuste de valoraciones guardado.} other {No ha cambiado nada.}}"
         }
       },
       "webhooks": {
@@ -539,7 +547,8 @@
           "deadline": "Plazos incumplidos",
           "time": "Tiempo registrado",
           "tags": "Etiquetas",
-          "links": "Solicitudes relacionadas"
+          "links": "Solicitudes relacionadas",
+          "ratings": "Valoraciones"
         },
         "summary": "A {host} · {types}",
         "fields": {

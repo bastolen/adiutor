@@ -47,6 +47,7 @@ import {
   DESCRIPTION_ANCHOR,
   formatRequestNumber,
   mayAnswerSolution,
+  mayRate,
   mayBeMerged,
   mayChangeStatus,
   mayContribute,
@@ -105,6 +106,7 @@ import EditDetails, { type EditableType } from './edit-details';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
 import MergeRequestDialog from './merge-request-dialog';
+import RateRequestDialog from './rate-request-dialog';
 import RelatedRequests, { EXAMPLE_NUMBER } from './related-requests';
 import ReplyForm from './reply-form';
 import RequestDetails from './request-details';
@@ -232,6 +234,9 @@ async function RequestContent({
   const canPropose = manages && mayProposeSolution(detail.permissions, detail.status, place);
   // The company's Admins and Clients answer a solution that waits for them.
   const answers = contributes && mayAnswerSolution(detail.permissions, detail.status);
+  // The company's Admins and Clients rate a done request, while ratings are on (decision 0078).
+  const rates =
+    contributes && detail.ratingsOn && mayRate(detail.permissions, detail.status, place);
   // Who the staff may assign: everyone who can be, and anyone assigned now who no longer could
   // be (gone meanwhile), so the dialog can still remove them.
   const assigned = detail.assignees.flatMap(({ userId }) => (userId ? [userId] : []));
@@ -527,6 +532,19 @@ async function RequestContent({
                       />
                     )}
                   </>
+                )
+              }
+              ratingControls={
+                rates && (
+                  <RateRequestDialog
+                    request={detail.number}
+                    current={
+                      detail.rating && {
+                        stars: detail.rating.stars,
+                        comment: detail.rating.comment,
+                      }
+                    }
+                  />
                 )
               }
               tagControls={
