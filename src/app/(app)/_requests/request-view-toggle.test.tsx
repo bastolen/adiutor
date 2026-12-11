@@ -29,6 +29,7 @@ function filtersOf(searchParams: Record<string, string>) {
     companies: [{ slug: 'adiutor-tests' }, { slug: 'adiutor-tests-paging' }],
     types: [{ key: 'question' }],
     assignable: [],
+    tags: [],
   });
 }
 

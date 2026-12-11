@@ -21,6 +21,7 @@ import {
   listBoard,
   listRequestCompanies,
   listRequestTypes,
+  listTags,
 } from '@/server/requests';
 
 import RequestBoard from './request-board';
@@ -34,6 +35,7 @@ vi.mock('@/server/requests', () => ({
   listBoard: vi.fn(),
   listRequestCompanies: vi.fn(),
   listRequestTypes: vi.fn(),
+  listTags: vi.fn(),
 }));
 vi.mock('./board-actions', () => ({ moveRequestAction: vi.fn() }));
 
@@ -121,6 +123,7 @@ beforeEach(() => {
     new Set<Permission>(['requests:view', 'requests:contribute']),
   );
   vi.mocked(listAssignableStaff).mockResolvedValue([]);
+  vi.mocked(listTags).mockResolvedValue([]);
   vi.mocked(listRequestTypes).mockResolvedValue([
     {
       key: 'bug',
@@ -154,10 +157,30 @@ describe('the board of requests', () => {
       type: undefined,
       priority: undefined,
       assignee: undefined,
+      tags: [],
       sort: 'raised',
       dir: 'desc',
       size: 50,
     });
+  });
+
+  it('loads the staff’s lanes with the tags chosen, and keeps them in the lanes’ links', async () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    vi.mocked(listTags).mockResolvedValue([
+      { key: 'billing', name: 'Billing', tone: 'blue', archived: false },
+      { key: 'urgent_fix', name: 'Urgent fix', tone: 'red', archived: false },
+    ]);
+    await renderBoard({ tags: 'urgent_fix,billing' });
+
+    expect(listBoard).toHaveBeenCalledWith(
+      { name: 'app context' },
+      viewer,
+      expect.objectContaining({ tags: ['billing', 'urgent_fix'] }),
+    );
+    expect(screen.getByRole('button', { name: 'Tags: Billing +1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'List' }).getAttribute('href')).toContain(
+      'tags=billing',
+    );
   });
 
   it('loads the staff’s lanes with the overdue filter and the next deadline’s sort', async () => {

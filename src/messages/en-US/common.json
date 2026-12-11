@@ -56,7 +56,8 @@
       "sortBy": "Sort by"
     },
     "filter": {
-      "chosen": "{filter}: {choice}"
+      "chosen": "{filter}: {choice}",
+      "chosenSeveral": "{filter}: {choice} +{more, number}"
     },
     "select": {
       "searchPlaceholder": "Type to search",

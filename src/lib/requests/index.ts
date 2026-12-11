@@ -56,9 +56,12 @@ export {
   isTagChange,
   isTagKey,
   isTagTone,
+  parseTagFilter,
   TAG_CHANGES,
+  TAG_FILTER_SEPARATOR,
   TAG_KEY_PATTERN,
   TAG_TONES,
+  tagFilterParam,
   tagKeyFromName,
 } from './tags';
 export type { TagChange, TagTone } from './tags';

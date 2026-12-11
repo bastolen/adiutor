@@ -1416,6 +1416,32 @@ export async function storeTags(prefix: string): Promise<string[]> {
 }
 
 /**
+ * Puts tags on a test's own request without going through the app, and
+ * without history entries.
+ *
+ * @param number - The request's number.
+ * @param keys - The tags' keys.
+ */
+export async function tagStoredRequest(number: number, keys: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const [found] = await db
+      .select({ id: schema.request.id })
+      .from(schema.request)
+      .where(eq(schema.request.number, number));
+    const tags = await db
+      .select({ id: schema.tag.id })
+      .from(schema.tag)
+      .where(inArray(schema.tag.key, [...keys]));
+    if (!found || tags.length !== keys.length) {
+      throw new Error(`Request ${number} or one of its tags isn't stored.`);
+    }
+    await db
+      .insert(schema.requestTag)
+      .values(tags.map((tag) => ({ requestId: found.id, tagId: tag.id })));
+  });
+}
+
+/**
  * Removes tags a test stored or added.
  *
  * @param keys - The tags' keys.

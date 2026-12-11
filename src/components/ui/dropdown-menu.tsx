@@ -131,6 +131,85 @@ export function MenuRadioLinkItem({
 }
 
 /**
+ * The box of a checkbox item, on its left: filled with a check while the
+ * item is ticked (Radix shows the indicator only then), empty otherwise.
+ *
+ * @param props - Component props.
+ * @param props.strong - Whether a ticked box is filled with the primary colour; else it's muted.
+ * @param props.className - Classes for where it sits in its item.
+ */
+function CheckboxBox({ strong, className = '' }: { strong: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'inline-flex size-4 shrink-0 items-center justify-center rounded-sm border',
+        strong ? 'border-primary bg-primary' : 'border-border-strong bg-surface',
+        className,
+      )}
+    >
+      <DropdownMenu.ItemIndicator className="inline-flex">
+        <Check
+          className={cn('size-3!', strong ? 'text-primary-foreground!' : 'text-muted-foreground!')}
+        />
+      </DropdownMenu.ItemIndicator>
+    </span>
+  );
+}
+
+/**
+ * Props for {@link MenuCheckboxLinkItem}: a Next.js `Link`'s props (`href`,
+ * `scroll`, `onNavigate`, ...) plus whether it's ticked.
+ */
+type MenuCheckboxLinkItemProps = Omit<ComponentProps<typeof Link>, 'children'> & {
+  /** Whether it's ticked (`aria-checked`). */
+  checked: boolean;
+  /**
+   * Whether it can't be chosen now: it's no link then, and Radix leaves it
+   * out of the arrow keys' way (`aria-disabled`).
+   */
+  disabled?: boolean;
+  /** The label. */
+  children: ReactNode;
+};
+
+/**
+ * A checkbox item that is a link (`menuitemcheckbox`), e.g. one of several
+ * filters chosen at once, whose page shows the rows with that choice added
+ * or taken away. It has the box of {@link MenuCheckboxItem}, ticked or not,
+ * and keeps the menu's keyboard behaviour; choosing it follows the link and
+ * closes the menu, like {@link MenuRadioLinkItem}.
+ */
+export function MenuCheckboxLinkItem({
+  checked,
+  disabled = false,
+  className = '',
+  children,
+  ...linkProps
+}: MenuCheckboxLinkItemProps) {
+  const classes = cn(itemClasses, 'h-auto min-h-9 py-2', className);
+  const content = (
+    <>
+      <CheckboxBox strong={checked} />
+      <span className="min-w-0 wrap-anywhere">{children}</span>
+    </>
+  );
+  if (disabled) {
+    return (
+      <DropdownMenu.CheckboxItem checked={checked} disabled className={classes}>
+        {content}
+      </DropdownMenu.CheckboxItem>
+    );
+  }
+  return (
+    <DropdownMenu.CheckboxItem checked={checked} asChild className={classes}>
+      {/* The box goes inside the link: `asChild` needs a single child. */}
+      <Link {...linkProps}>{content}</Link>
+    </DropdownMenu.CheckboxItem>
+  );
+}
+
+/**
  * Props for {@link MenuCheckboxItem}.
  */
 interface MenuCheckboxItemProps extends Omit<
@@ -191,23 +270,8 @@ export function MenuCheckboxItem({
       }}
       className={cn(itemClasses, 'h-auto min-h-9 items-start py-2', className)}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-sm border',
-          // Ticked along: the same check, in a muted box, since it's ticked by another choice.
-          checked && !included ? 'border-primary bg-primary' : 'border-border-strong bg-surface',
-        )}
-      >
-        <DropdownMenu.ItemIndicator className="inline-flex">
-          <Check
-            className={cn(
-              'size-3!',
-              checked && !included ? 'text-primary-foreground!' : 'text-muted-foreground!',
-            )}
-          />
-        </DropdownMenu.ItemIndicator>
-      </span>
+      {/* Ticked along: the same check, in a muted box, since it's ticked by another choice. */}
+      <CheckboxBox strong={checked && !included} className="mt-0.5" />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span id={labelId}>{label}</span>
         {hint && (

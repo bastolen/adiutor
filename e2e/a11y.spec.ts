@@ -838,6 +838,18 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="menu"]');
         await page.keyboard.press('Escape');
 
+        // The Tags filter's checkboxes, one ticked so its Clear link shows; on no request.
+        const tagKeys = await storeTags('E2E filter look');
+        try {
+          await page.goto(`/requests?tags=${tagKeys[0] ?? ''}`);
+          await page.getByRole('button', { name: /^Tags: / }).click();
+          await expect(page.getByRole('menuitem', { name: 'Clear tags' })).toBeVisible();
+          await expectAccessible(page, '[role="menu"]');
+          await page.keyboard.press('Escape');
+        } finally {
+          await removeTags(tagKeys);
+        }
+
         // The seeded request, which nothing here changes: the menus are only opened.
         await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
         await page.getByRole('combobox', { name: 'Status' }).click();

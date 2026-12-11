@@ -12,10 +12,13 @@ import {
   request,
   requestDeadline,
   requestParticipant,
+  requestTag,
   requestType,
+  tag,
   user,
 } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
+import { MAX_TAG_FILTER } from '@/lib/input-rules';
 import {
   ACTIVE_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
@@ -25,6 +28,7 @@ import {
   isRequestStatusFilter,
   isClosedStatus,
   isRequestTypeKey,
+  isTagKey,
   REQUEST_PRIORITIES,
   type RequestAudience,
   requestNumberStartInSearch,
@@ -151,6 +155,11 @@ export interface ListRequestsOptions extends Partial<TableState<StaffRequestSort
   outcome?: string;
   /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
   month?: string;
+  /**
+   * The keys of tags a request must all have, for the staff (decision 0073);
+   * ignored for everyone else. See {@link RequestListFilters.tags}.
+   */
+  tags?: readonly string[];
 }
 
 /** A request in a list. */
@@ -367,6 +376,24 @@ export interface RequestListFilters {
   outcome?: string;
   /** The month (`YYYY-MM`) of `outcome`; without one, the report's 12 months. */
   month?: string;
+  /**
+   * The keys of tags a request must all have, for the staff; ignored
+   * otherwise. A key no tag has narrows nothing, as a type's does; at most
+   * `MAX_TAG_FILTER` count, the rest (and anything that isn't a key) are
+   * ignored.
+   */
+  tags?: readonly string[];
+}
+
+/**
+ * Whether a request has a tag, or no tag has the key: what a list filtered
+ * by that tag keeps.
+ *
+ * @param key - The tag's key.
+ * @returns The condition.
+ */
+function taggedWith(key: string): SQL {
+  return sql`(exists (select 1 from ${requestTag} inner join ${tag} on ${tag.id} = ${requestTag.tagId} where ${requestTag.requestId} = ${request.id} and ${tag.key} = ${key}) or not exists (select 1 from ${tag} where ${tag.key} = ${key}))`;
 }
 
 /**
@@ -379,8 +406,9 @@ export interface RequestListFilters {
  * Across companies, the requests of a deactivated company are left out when
  * every status asked for is still worked on (they're in the other lists and
  * in the company's own); an internal request has no company to be
- * deactivated, so it stays. Priority, assignee and deadline only narrow the
- * list for readers with `requests:view-internal`; a report's outcome narrows
+ * deactivated, so it stays. Priority, assignee, deadline and tags (a request
+ * must have every tag chosen) only narrow the list for readers with
+ * `requests:view-internal`; a report's outcome narrows
  * it for everyone, to the requests they see.
  *
  * @param ctx - Service context.
@@ -406,6 +434,7 @@ export async function requestListCondition(
     deadline,
     outcome,
     month,
+    tags = [],
   } = filters;
   const conditions: (SQL | undefined)[] = [visibleRequests(scope)];
   if (companyRef === INTERNAL_CHOICE) {
@@ -447,6 +476,12 @@ export async function requestListCondition(
   }
   if (scope.internal && isDeadlineFilter(deadline)) {
     conditions.push(OVERDUE);
+  }
+  if (scope.internal) {
+    // Every tag chosen, each a condition of its own: a request needs all of them.
+    [...new Set(tags.filter(isTagKey))]
+      .slice(0, MAX_TAG_FILTER)
+      .forEach((key) => conditions.push(taggedWith(key)));
   }
   if (reportOutcome) {
     // What a number in an SLA report counts, which everyone who reads the report may list.
@@ -543,8 +578,8 @@ export async function loadRequestListItems(
  * on them. They're in the other lists and in the company's own.
  *
  * Readers who don't see priorities get none, and can't filter or sort by
- * them: asking for it changes nothing. Only the staff filter by assignee and
- * by an overdue deadline, and sort by the next deadline (decision 0061);
+ * them: asking for it changes nothing. Only the staff filter by assignee, by
+ * tags and by an overdue deadline, and sort by the next deadline (decision 0061);
  * everyone sees who each request is assigned to, as on its page.
  *
  * @param ctx - Service context.
@@ -570,6 +605,7 @@ export async function listRequests(
     deadline,
     outcome,
     month,
+    tags,
     ...table
   } = options;
   const state = requestTableState(actor, table);
@@ -586,6 +622,7 @@ export async function listRequests(
     deadline,
     outcome,
     month,
+    tags,
   });
   const order = requestListOrder(state);
 

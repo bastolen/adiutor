@@ -5,6 +5,7 @@
  * be. Free of zod and server code, so the schema, the services and client
  * components can all import it.
  */
+import { MAX_TAG_FILTER } from '../input-rules';
 import { keyFromName } from './values';
 
 /**
@@ -31,12 +32,15 @@ export function isTagTone(value: unknown): value is TagTone {
   return (TAG_TONES as readonly unknown[]).includes(value);
 }
 
+/** The most characters a tag's key has. */
+export const TAG_KEY_MAX_LENGTH = 40;
+
 /**
  * The form of a tag's key: lower-case letters, digits and underscores, at
- * most 40 characters, like a request type's. A key never changes once its
- * tag is added: the list's filter and webhooks hold it.
+ * most {@link TAG_KEY_MAX_LENGTH} characters, like a request type's. A key
+ * never changes once its tag is added: the list's filter and webhooks hold it.
  */
-export const TAG_KEY_PATTERN = /^[a-z0-9_]{1,40}$/;
+export const TAG_KEY_PATTERN = new RegExp(`^[a-z0-9_]{1,${TAG_KEY_MAX_LENGTH}}$`);
 
 /**
  * Whether a value has the form of a tag's key. It says nothing about
@@ -59,6 +63,56 @@ export function isTagKey(value: unknown): value is string {
  */
 export function tagKeyFromName(name: string, taken: (key: string) => boolean): string {
   return keyFromName(name, taken, 'tag');
+}
+
+/** What separates the tags' keys in the `tags` parameter of a list of requests. */
+export const TAG_FILTER_SEPARATOR = ',';
+
+/**
+ * The longest `tags` parameter read: {@link MAX_TAG_FILTER} keys of the
+ * longest kind, each with its separator. Anything after it is ignored, so a
+ * long address costs no more work than a full filter.
+ */
+export const TAG_FILTER_MAX_LENGTH = MAX_TAG_FILTER * (TAG_KEY_MAX_LENGTH + 1);
+
+/**
+ * Reads the `tags` parameter of a list of requests (`?tags=billing,urgent`):
+ * the keys of the tags a request must all have. Keeps the well-formed keys
+ * that `known` accepts (the tags there are, so an unknown key is dropped),
+ * once each, sorted, and at most {@link MAX_TAG_FILTER} of them, so one
+ * choice always has one address. Only the first
+ * {@link TAG_FILTER_MAX_LENGTH} characters are read, without the key they
+ * cut through.
+ *
+ * @param value - The parameter, if any.
+ * @param known - Whether a key is a tag's; every well-formed key by default.
+ * @returns The keys; empty when nothing is filtered by.
+ */
+export function parseTagFilter(
+  value: string | undefined,
+  known: (key: string) => boolean = () => true,
+): string[] {
+  if (!value) {
+    return [];
+  }
+  const pieces = value.slice(0, TAG_FILTER_MAX_LENGTH).split(TAG_FILTER_SEPARATOR);
+  if (value.length > TAG_FILTER_MAX_LENGTH) {
+    // The last piece may be part of a longer key.
+    pieces.pop();
+  }
+  const keys = new Set(pieces.filter((key) => isTagKey(key) && known(key)));
+  return [...keys].sort().slice(0, MAX_TAG_FILTER);
+}
+
+/**
+ * Writes the keys of the tags a list is filtered by as its `tags`
+ * parameter, as {@link parseTagFilter} reads it: sorted, once each.
+ *
+ * @param keys - The keys.
+ * @returns The parameter's value, or `undefined` when there are none (no parameter).
+ */
+export function tagFilterParam(keys: readonly string[]): string | undefined {
+  return keys.length === 0 ? undefined : [...new Set(keys)].sort().join(TAG_FILTER_SEPARATOR);
 }
 
 /**

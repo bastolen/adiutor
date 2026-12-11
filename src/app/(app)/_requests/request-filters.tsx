@@ -9,13 +9,14 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import FilterMenu from '@/components/ui/filter-menu';
+import FilterMenu, { FilterChecksMenu } from '@/components/ui/filter-menu';
 import SearchForm from '@/components/ui/search-form';
 import SegmentedNav from '@/components/ui/segmented-nav';
 import SortMenu from '@/components/ui/sort-menu';
 import TextLink from '@/components/ui/text-link';
 import { companyChoiceLabels } from '@/lib/company-choices';
 import { formatMonth } from '@/lib/format';
+import { MAX_TAG_FILTER } from '@/lib/input-rules';
 import {
   DEFAULT_REQUEST_STATUS_FILTER,
   INTERNAL_CHOICE,
@@ -24,12 +25,14 @@ import {
   isRequestStatusFilter,
   mayBeAssigned,
   ONLY_STATUS_PARAM,
+  parseTagFilter,
   type RequestAudience,
   type RequestPriority,
   REQUEST_PRIORITIES,
   REQUEST_STATUS_FILTERS,
   type RequestStatus,
   type RequestStatusFilter,
+  tagFilterParam,
 } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import {
@@ -45,7 +48,7 @@ import { parseTableState, type TableDefinition, type TableState } from '@/lib/ta
 import { REQUESTS_TABLE, STAFF_REQUESTS_TABLE, type StaffRequestSort } from '@/lib/tables/tables';
 import type { Actor } from '@/server/actor';
 import { getInternalRequestPermissions, getStaffPermissionsInCompanies } from '@/server/authz';
-import type { AssignableStaffMember, RequestCompany } from '@/server/requests';
+import type { AssignableStaffMember, RequestCompany, TagView } from '@/server/requests';
 
 import { StatusBadge } from './request-badges';
 
@@ -73,6 +76,11 @@ interface ParseRequestFiltersInput {
   types: readonly Pick<FilterType, 'key'>[];
   /** The staff who can be assigned, for the staff's `assignee` parameter; none for everyone else. */
   assignable: readonly Pick<AssignableStaffMember, 'id'>[];
+  /**
+   * Every tag, archived ones too, for the staff's `tags` parameter; none for
+   * everyone else (only the staff see tags).
+   */
+  tags: readonly Pick<TagView, 'key'>[];
 }
 
 /** The filters a view of requests is narrowed down by (see {@link parseRequestFilters}). */
@@ -100,6 +108,12 @@ export interface RequestFilters {
   assignee: string | undefined;
   /** `overdue`, to show the requests with an overdue SLA deadline; the staff only. */
   deadline: DeadlineFilter | undefined;
+  /**
+   * The keys of the tags a request must all have, sorted, at most
+   * `MAX_TAG_FILTER`, only of tags there are; the staff only, empty for no
+   * filter.
+   */
+  tags: string[];
   /**
    * What a number in an SLA report counts (`response-missed`, ...), for
    * everyone who follows its link; the list then says so instead of offering
@@ -132,8 +146,8 @@ export interface RequestFilters {
   narrowed: boolean;
   /**
    * The page's own parameters in the order the search form submits them
-   * (status, company, type, priority, assignee, deadline, outcome, month,
-   * then `q`), for
+   * (status, company, type, priority, assignee, deadline, tags, outcome,
+   * month, then `q`), for
    * `createPageUrl`, so links and searches agree. Empty ones are left out.
    */
   pageParams: Record<string, string | undefined>;
@@ -156,8 +170,9 @@ function viewerAudience(internal: boolean, contributes: boolean): RequestAudienc
 
 /**
  * Reads a page's query parameters as the filters of a view of requests, and
- * drops what the viewer may not use: a priority, an assignee, a deadline and
- * the next deadline's sort for anyone but the staff, `me` for those who can't
+ * drops what the viewer may not use: a priority, an assignee, a deadline,
+ * tags and the next deadline's sort for anyone but the staff (and tags no
+ * tag has, past the first `MAX_TAG_FILTER`), `me` for those who can't
  * be assigned, a type no type has, a
  * company they don't see (and the internal requests, for anyone but the
  * staff), and the company parameter on a company's own page.
@@ -171,6 +186,7 @@ function viewerAudience(internal: boolean, contributes: boolean): RequestAudienc
  * @param input.companies - The companies the viewer sees.
  * @param input.types - Every request type.
  * @param input.assignable - The staff who can be assigned.
+ * @param input.tags - Every tag, for the staff.
  */
 export function parseRequestFilters({
   searchParams,
@@ -179,6 +195,7 @@ export function parseRequestFilters({
   companies,
   types,
   assignable,
+  tags: allTags,
 }: ParseRequestFiltersInput): RequestFilters {
   const permissions = getStaffPermissionsInCompanies(actor);
   // The staff see priorities; everyone else gets none from the service either.
@@ -222,6 +239,12 @@ export function parseRequestFilters({
       assignable.some(({ id }) => id === assigneeParam))
       ? assigneeParam
       : undefined;
+  // Tags only for the staff, and only those there are, in one order: one choice, one address.
+  const tags = internal
+    ? parseTagFilter(searchParam(searchParams.tags), (key) =>
+        allTags.some((each) => each.key === key),
+      )
+    : [];
   // The staff read internal requests, which the Company filter offers as a choice of its own.
   const seesInternal = getInternalRequestPermissions(actor).has('requests:view');
   // A company to filter by only counts when it's one the viewer sees.
@@ -241,6 +264,7 @@ export function parseRequestFilters({
     priority,
     assignee,
     deadline,
+    tags,
     outcome,
     month,
     company: chosenCompany,
@@ -249,7 +273,15 @@ export function parseRequestFilters({
     definition,
     requested,
     narrowed: Boolean(
-      search || only || chosenCompany || type || priority || assignee || deadline || outcome,
+      search ||
+      only ||
+      chosenCompany ||
+      type ||
+      priority ||
+      assignee ||
+      deadline ||
+      tags.length > 0 ||
+      outcome,
     ),
     pageParams: {
       status: only || status === DEFAULT_REQUEST_STATUS_FILTER ? undefined : status,
@@ -259,6 +291,7 @@ export function parseRequestFilters({
       priority,
       assignee,
       deadline,
+      tags: tagFilterParam(tags),
       outcome,
       month,
       q: search,
@@ -298,6 +331,8 @@ interface RequestFilterBarProps {
   types: readonly FilterType[];
   /** The staff who can be assigned, for the staff's Assignee filter. */
   assignable: readonly AssignableStaffMember[];
+  /** Every tag, archived ones last, for the staff's Tags filter; none for everyone else. */
+  tags: readonly TagView[];
   /** Whether to show the status links; the board has a lane per status instead. Defaults to yes. */
   showStatusTabs?: boolean;
   /** Whether there are requests to sort, which shows the Sort menu. Defaults to yes. */
@@ -311,8 +346,9 @@ interface RequestFilterBarProps {
  * (unless left out), a search by title or number, and menus for the company
  * (when there's more than one to choose from), the type and, for the staff,
  * the priority, the assignee (Me, for those who can be assigned, Not
- * assigned, or one staff member) and the deadline (Overdue: an SLA deadline
- * that passed while it ran), next to the Sort menu and whatever else
+ * assigned, or one staff member), the deadline (Overdue: an SLA deadline
+ * that passed while it ran) and the tags (several at once: a request must
+ * have every one; the archived ones after the others), next to the Sort menu and whatever else
  * the view adds as children.
  */
 export function RequestFilterBar({
@@ -322,6 +358,7 @@ export function RequestFilterBar({
   companies,
   types,
   assignable,
+  tags,
   showStatusTabs = true,
   sortable = true,
   children = undefined,
@@ -361,6 +398,8 @@ export function RequestFilterBar({
       current: value === chosen,
     })),
   ];
+  // As many tags chosen as a list is filtered by at once.
+  const full = filters.tags.length >= MAX_TAG_FILTER;
   // The filters in the order the search form submits them; the search is its own field.
   const kept = Object.entries(filters.pageParams).filter(
     (entry): entry is [string, string] => entry[0] !== 'q' && entry[1] !== undefined,
@@ -486,6 +525,31 @@ export function RequestFilterBar({
               options={filterOptions('deadline', t('anyDeadline'), deadline, [
                 { value: 'overdue', label: t('overdue') },
               ])}
+            />
+          )}
+          {internal && tags.length > 0 && (
+            <FilterChecksMenu
+              label={t('tagsFilter')}
+              menuLabel={t('tagsMenu')}
+              clearLabel={t('clearTags')}
+              clearHref={table.withParams({ tags: undefined })}
+              // With as many chosen as a list takes, the others wait until one is taken away.
+              limitNote={full ? t('tagsLimit', { maximum: MAX_TAG_FILTER }) : undefined}
+              options={tags.map(({ key, name, archived }) => {
+                const chosen = filters.tags.includes(key);
+                return {
+                  value: key,
+                  label: archived ? t('archivedTag', { name }) : name,
+                  checked: chosen,
+                  disabled: full && !chosen,
+                  // Each choice adds its tag to those chosen, or takes it away.
+                  href: table.withParams({
+                    tags: tagFilterParam(
+                      chosen ? filters.tags.filter((each) => each !== key) : [...filters.tags, key],
+                    ),
+                  }),
+                };
+              })}
             />
           )}
           {sortable && <SortMenu label={t('rows')} options={table.sortOptions()} />}

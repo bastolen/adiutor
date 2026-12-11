@@ -173,6 +173,32 @@ describe('listBoard: tags', () => {
     ]);
     expect(lane(await listBoard(ctx, client), 'open').items.map(({ tags }) => tags)).toEqual([[]]);
   });
+
+  it('narrows every lane to the cards with every tag chosen, for the staff only', async () => {
+    const company = await createCompany(db);
+    const [billing, urgent] = [
+      await storeTag(db),
+      await storeTag(db, { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' }),
+    ];
+    const both = await storeRequest(company.id, { title: 'Both' });
+    const closed = await storeRequest(company.id, { title: 'Both, done', status: 'done' });
+    const onlyBilling = await storeRequest(company.id, { title: 'Billing only' });
+    await storeRequestTags(db, both.id, [billing.id, urgent.id]);
+    await storeRequestTags(db, closed.id, [billing.id, urgent.id]);
+    await storeRequestTags(db, onlyBilling.id, [billing.id]);
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, company.id, 'client'),
+    ];
+
+    const forStaff = await listBoard(ctx, support, { tags: ['billing', 'urgent_fix'] });
+    expect(titlesIn(forStaff, 'open')).toEqual(['Both']);
+    expect(titlesIn(forStaff, 'done')).toEqual(['Both, done']);
+    expect(lane(forStaff, 'open').total).toBe(1);
+
+    const forClient = await listBoard(ctx, client, { tags: ['billing', 'urgent_fix'] });
+    expect(titlesIn(forClient, 'open').sort()).toEqual(['Billing only', 'Both']);
+  });
 });
 
 describe('listBoard: filters and sort', () => {

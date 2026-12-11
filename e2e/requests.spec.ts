@@ -20,6 +20,7 @@ import {
   storeOwnRequest,
   storeRequest,
   storeTags,
+  tagStoredRequest,
   turnOffNewRequestEmails,
 } from './support/db';
 import {
@@ -986,6 +987,85 @@ test('the staff put tags on a request and take one off, which the company never 
   // The history holds only tag changes, so the company has nothing in it to read.
   await expect(main(page)).not.toContainText(/the tag/);
   await expect(page.getByRole('button', { name: 'Change tags' })).toHaveCount(0);
+});
+
+test('the staff find the requests that have every tag chosen, on the list and the board', async ({
+  page,
+}) => {
+  // Tags of the test's own, on requests of its own: left in place, like the requests.
+  const prefix = `E2E find ${randomUUID().slice(0, 8)}`;
+  const keys = await storeTags(prefix);
+  /**
+   * The key of the test's tag in a tone.
+   *
+   * @param tone - The tone.
+   * @returns The key.
+   */
+  const key = (tone: string) =>
+    defined(
+      keys.find((each) => each.endsWith(`_${tone}`)),
+      tone,
+    );
+  const blue = `${prefix} blue`;
+  const green = `${prefix} green`;
+  const both = await storeOwnRequest({ title: `${prefix}: blue and green` });
+  const onlyBlue = await storeOwnRequest({ title: `${prefix}: blue only` });
+  await storeOwnRequest({ title: `${prefix}: untagged` });
+  await tagStoredRequest(both, [key('blue'), key('green')]);
+  await tagStoredRequest(onlyBlue, [key('blue')]);
+  /**
+   * The Tags filter's button.
+   *
+   * @returns It.
+   */
+  const tagsButton = () => main(page).getByRole('button', { name: /^Tags/ });
+
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/requests?q=${encodeURIComponent(prefix)}`);
+  await expect(requestRows(page)).toHaveCount(3);
+  // The staff see each request's tags under its title.
+  await expect(requestRows(page).filter({ hasText: 'blue and green' })).toContainText(green);
+
+  // One tag: the requests that have it.
+  await tagsButton().click();
+  await page.getByRole('menuitemcheckbox', { name: blue }).click();
+  await expect(tagsButton()).toHaveAccessibleName(`Tags: ${blue}`);
+  await expect(requestRows(page)).toHaveCount(2);
+  await expect(requestRows(page).filter({ hasText: 'untagged' })).toHaveCount(0);
+
+  // Two tags: only the request that has both.
+  await tagsButton().click();
+  await expect(page.getByRole('menuitemcheckbox', { name: blue })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('menuitemcheckbox', { name: green }).click();
+  await expect(tagsButton()).toHaveAccessibleName(`Tags: ${blue} +1`);
+  await expect(requestRows(page)).toHaveCount(1);
+  await expect(requestRows(page).first()).toContainText('blue and green');
+
+  // The board keeps the filter: its Open lane holds that request only.
+  await main(page).getByRole('link', { name: 'Board' }).click();
+  await expect(page).toHaveURL(/\/requests\/board\?/);
+  const open = boardLane(page, 'Open');
+  await expect(open.getByRole('listitem')).toHaveCount(1);
+  await expect(open).toContainText('blue and green');
+  await expect(open).toContainText(green);
+  await expect(tagsButton()).toHaveAccessibleName(`Tags: ${blue} +1`);
+
+  // Clear takes every tag away again.
+  await tagsButton().click();
+  await page.getByRole('menuitem', { name: 'Clear tags' }).click();
+  await expect(tagsButton()).toHaveAccessibleName('Tags');
+  await expect(boardLane(page, 'Open').getByRole('listitem')).toHaveCount(3);
+  await signOut(page);
+
+  // Someone at the company has no Tags filter, sees no tags, and the parameter changes nothing.
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/requests?q=${encodeURIComponent(prefix)}&tags=${key('blue')},${key('green')}`);
+  await expect(requestRows(page)).toHaveCount(3);
+  await expect(tagsButton()).toHaveCount(0);
+  await expect(main(page)).not.toContainText(blue);
 });
 
 test('people subscribe to a request, and the staff change who else follows it', async ({

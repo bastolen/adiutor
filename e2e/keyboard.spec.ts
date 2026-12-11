@@ -1488,6 +1488,46 @@ test.describe('requests', () => {
       await expect(page.getByRole('button', { name: 'Type: Hotfix' })).toBeFocused();
     });
 
+    test('the Tags filter ticks a tag with the keyboard and keeps focus on its button', async ({
+      page,
+    }) => {
+      // Stored for this check and removed after it: they're on no request.
+      const keys = await storeTags('E2E tag keys');
+      try {
+        await page.goto('/requests');
+        const trigger = page.getByRole('button', { name: 'Tags', exact: true });
+        expect(await cursorOf(trigger)).toBe('pointer');
+
+        // Opened with the keyboard, the first tag has focus; the arrow keys move through them,
+        // each a checkbox, and Enter ticks one. (No spec before this one leaves a tag behind,
+        // so the test's own come first.)
+        await trigger.focus();
+        await openWithEnter(trigger, 'menu');
+        const blue = page.getByRole('menuitemcheckbox', { name: 'E2E tag keys blue' });
+        const green = page.getByRole('menuitemcheckbox', { name: 'E2E tag keys green' });
+        await expect(blue).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(green).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(blue).toBeFocused();
+        await expect(blue).toHaveAttribute('aria-checked', 'false');
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(/[?&]tags=e2e_tag_keys_blue(&|$)/);
+        // The button says what's chosen, and still has focus.
+        const chosen = page.getByRole('button', { name: 'Tags: E2E tag keys blue' });
+        await expect(chosen).toBeFocused();
+
+        // Ticked now; Escape closes the menu and changes nothing.
+        await chosen.press('Enter');
+        await expect(blue).toHaveAttribute('aria-checked', 'true');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toBeHidden();
+        await expect(chosen).toBeFocused();
+      } finally {
+        await removeTags(keys);
+      }
+    });
+
     test('a file is attached and taken off again with the keyboard, focus going back to Attach', async ({
       page,
     }) => {

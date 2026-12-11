@@ -94,7 +94,7 @@ type EmptyKind = 'noMatch' | 'active' | 'none';
 
 /**
  * Works out why a list without requests is empty. A search, a company, a
- * type, a priority, an assignee or an overdue deadline narrows the list down, and so do the Waiting and Closed
+ * type, a priority, an assignee, tags or an overdue deadline narrows the list down, and so do the Waiting and Closed
  * links: nothing matches them. Active is where the list starts, and All
  * leaves no request out, so a list that's empty under All without a search
  * or a filter has no requests yet.
@@ -118,8 +118,9 @@ function emptyKindOf(status: RequestStatusFilter, narrowed: boolean): EmptyKind 
  * status links (the requests that are still worked on first), a search by
  * title or number, and menus for the company (when there's more than one to
  * choose from), the type and, for the staff, the priority, the assignee
- * (Me, for those who can be assigned, Not assigned, or one staff member) and
- * the deadline (Overdue), next to the Sort menu. The staff also see each
+ * (Me, for those who can be assigned, Not assigned, or one staff member),
+ * the deadline (Overdue) and the tags (a request must have every one chosen),
+ * next to the Sort menu. The staff also see each
  * request's tags under its title, with its deadlines.
  *
  * Each row is one link to its request. From tablet width the status and the
@@ -147,7 +148,7 @@ export default async function RequestList({
   renderHeader = undefined,
 }: RequestListProps) {
   const t = await getTranslations('requests.list');
-  const [{ companies, settings, assignable, types, filters }, locale] = await Promise.all([
+  const [{ companies, settings, assignable, types, tags, filters }, locale] = await Promise.all([
     loadRequestFilters(actor, searchParams, company),
     getLocale(),
   ]);
@@ -161,6 +162,7 @@ export default async function RequestList({
     priority: filters.priority,
     assignee: filters.assignee,
     deadline: filters.deadline,
+    tags: filters.tags,
     outcome: filters.outcome,
     month: filters.month,
     ...requested,
@@ -223,6 +225,7 @@ export default async function RequestList({
         companies={companies}
         types={types}
         assignable={assignable}
+        tags={tags}
         sortable={requests.total > 0}
       />
 

@@ -135,7 +135,7 @@ function movesOf(actor: Actor, row: RequestListRow): RequestStatus[] {
  * Across companies, the open lanes leave out a deactivated company's
  * requests, as the list's Active view does; the closed lanes keep them, as
  * Closed does. Readers who don't see priorities get none, and can't filter
- * or sort by them, nor by an overdue or the next deadline.
+ * or sort by them, nor by an overdue or the next deadline, nor by tags.
  *
  * Each card says which lanes the reader may move it to (`moves`); every move
  * still goes through `changeRequestStatus`, which checks it again.
@@ -164,6 +164,7 @@ export async function listBoard(
     deadline,
     outcome,
     month,
+    tags,
     ...table
   } = options;
   const state = requestTableState(actor, table);
@@ -176,6 +177,7 @@ export async function listBoard(
     deadline,
     outcome,
     month,
+    tags,
   };
   const [whereOpen, whereClosed] = await Promise.all([
     requestListCondition(ctx, actor, { ...filters, statuses: ACTIVE_REQUEST_STATUSES }),

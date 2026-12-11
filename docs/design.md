@@ -42,7 +42,7 @@ keyboard support.
   large view gives it to the text both times). In a menu, `MenuRadioRow` with
   `MenuIconRadioItem`s shows a choice as a segmented row of icons (like the theme in the account
   menu); ArrowLeft and ArrowRight also move within it. `MenuRadioLinkItem` is a radio item that is
-  a link (the sorts in `SortMenu`, the choices in `FilterMenu`; both are built on `LinkRadioMenu`, which holds the open state, the busy button and the navigation). A `Badge`'s tone says what kind of status it is: `success` for
+  a link (the sorts in `SortMenu`, the choices in `FilterMenu`; both are built on `LinkRadioMenu`, which holds the open state, the busy button and the navigation). `MenuCheckboxLinkItem` is a checkbox item that is a link (`menuitemcheckbox` with `aria-checked`), for a filter that takes several choices at once; `LinkCheckboxMenu` holds its menu as `LinkRadioMenu` does, and `FilterChecksMenu` is its filter. A `Badge`'s tone says what kind of status it is: `success` for
   active or verified, `warning` for something that needs attention (expired, not verified),
   `danger` for deactivated or revoked, and `accent` (outlined in the link colour) for what's about
   the viewer, like "You" on their own row. A status keeps one tone on every screen, which
@@ -91,7 +91,10 @@ keyboard support.
     fits in a row of links has a `FilterMenu` per filter next to its Sort menu (the company, type
     and priority of requests): a button that names the filter and, once one is chosen, the choice
     ("Type: Bug"), with the choices as links in a menu, "All" first. It keeps focus like the Sort
-    menu does. It needs JavaScript, unlike the search and the status links.
+    menu does. It needs JavaScript, unlike the search and the status links. A filter that takes
+    several choices at once (the staff's tags) is a `FilterChecksMenu`: each choice a checkbox
+    that links to the list with it added or taken away, a "Clear" link once one is chosen, and a
+    button that names the first choice and how many more ("Tags: Billing +1").
   - **Widths:** no table of records scrolls sideways. (A table of numbers, like an SLA report's,
     may on a phone: `Table`'s `wide` makes its scroll area a focusable region named by its
     caption, so the keyboard can scroll it when it holds no link.) The content area stops growing

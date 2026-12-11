@@ -219,7 +219,7 @@ export default async function RequestBoard({
   company = undefined,
   paths = REQUEST_VIEW_PATHS,
 }: RequestBoardProps) {
-  const [{ companies, settings, assignable, types, filters }, locale, t, tRequests, tTables] =
+  const [{ companies, settings, assignable, types, tags, filters }, locale, t, tRequests, tTables] =
     await Promise.all([
       loadRequestFilters(actor, searchParams, company),
       getLocale(),
@@ -234,6 +234,7 @@ export default async function RequestBoard({
     priority: filters.priority,
     assignee: filters.assignee,
     deadline: filters.deadline,
+    tags: filters.tags,
     outcome: filters.outcome,
     month: filters.month,
     sort: filters.requested.sort,
@@ -307,6 +308,7 @@ export default async function RequestBoard({
         companies={companies}
         types={types}
         assignable={assignable}
+        tags={tags}
         showStatusTabs={false}
       >
         <PageSizeLinks
