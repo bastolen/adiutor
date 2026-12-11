@@ -61,6 +61,13 @@ import { requestField, requestFieldOption } from './request-fields';
 /** The kinds of entry that hold a text, as a list for a check constraint. */
 const WRITTEN_KINDS = WRITTEN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', ');
 
+/**
+ * The kinds of entry that can come another way (`via`): a reply or a note by
+ * email or through the API, and a status change or logged time through the
+ * API or with a reply by email (decision 0082).
+ */
+const VIA_KINDS = [...WRITTEN_ENTRY_KINDS, 'status', 'time'].map((kind) => `'${kind}'`).join(', ');
+
 /** The deadlines a `deadline` entry can name, as a list for a check constraint. */
 const DEADLINES = DEADLINE_KINDS.map((kind) => `'${kind}'`).join(', ');
 
@@ -500,10 +507,10 @@ export const requestEntry = pgTable(
         ASSIGNMENT_CHANGES.map((change) => `'${change}'`).join(', '),
       )}) else ${table.subjectUserId} is null end`,
     ),
-    /** Only a reply or a note comes another way. */
+    /** Only a reply, a note, a status change or logged time comes another way. */
     check(
       'request_entry_via_written',
-      sql`${table.via} is null or ${table.kind} in (${sql.raw(WRITTEN_KINDS)})`,
+      sql`${table.via} is null or ${table.kind} in (${sql.raw(VIA_KINDS)})`,
     ),
     oneOf('request_entry_kind_valid', table.kind, REQUEST_ENTRY_KINDS),
     oneOf('request_entry_via_valid', table.via, ENTRY_VIA),

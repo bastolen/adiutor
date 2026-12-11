@@ -358,6 +358,7 @@ function statusChange(
  * @param to - The status it gets.
  * @param actor - Who changes it (a staff member signed in as them is recorded too).
  * @param side - The side they take part on.
+ * @param via - How the change came, when it wasn't made on the request's page (`ENTRY_VIA`).
  * @returns The ID of the entry in the request's history, for the news about it.
  */
 export async function recordStatusChange(
@@ -366,6 +367,7 @@ export async function recordStatusChange(
   to: RequestStatus,
   actor: Actor,
   side: RequestSide,
+  via: EntryVia | null = null,
 ): Promise<string> {
   const entry = firstRow(
     await tx
@@ -378,6 +380,7 @@ export async function recordStatusChange(
         ...signedInAsWork(actor),
         fromValue: locked.status,
         toValue: to,
+        via,
         createdAt: CHANGE_MOMENT,
       })
       .returning({ id: requestEntry.id }),

@@ -8,6 +8,7 @@ import {
   maySetStatus,
   requestSide,
   type RequestStatus,
+  type EntryVia,
 } from '@/lib/requests';
 import { requestStatusSchema } from '@/lib/validation';
 
@@ -48,6 +49,8 @@ import { tellWebhooks } from './tell-webhooks';
  * @param input.request - The request's number or ID.
  * @param input.status - The new status (`REQUEST_STATUSES`).
  * @param input.from - The status the reader saw (`REQUEST_STATUSES`), when it must still be that.
+ * @param options - Options.
+ * @param options.via - How the change came, when it wasn't made on the request's page (`ENTRY_VIA`).
  * @returns Whether anything changed, whether that reopened the request, and its status.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without
@@ -62,6 +65,7 @@ export default async function changeRequestStatus(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; status: string; from?: string },
+  options: { via?: EntryVia } = {},
 ): Promise<{ changed: boolean; reopened: boolean; status: RequestStatus }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
   const { permissions } = access;
@@ -84,7 +88,14 @@ export default async function changeRequestStatus(
     if (!mayChangeStatus(permissions, locked.status, status, place)) {
       throw new ServiceError('conflict', 'errors.requests.statusChanged');
     }
-    const changed = await recordStatusChange(tx, locked, status, actor, requestSide(permissions));
+    const changed = await recordStatusChange(
+      tx,
+      locked,
+      status,
+      actor,
+      requestSide(permissions),
+      options.via ?? null,
+    );
     await tellPeopleOnRequest(tx, { request: locked, actorId: actor.id }, [
       { event: 'status', entryId: changed },
     ]);

@@ -125,7 +125,7 @@ import SolutionNotice from './solution-notice';
 import StatusSelect from './status-select';
 import Thread from './thread';
 import type { TimeWorkerChoice } from './time-fields';
-import ViaEmailMark from './via-email-mark';
+import ViaMark from './via-mark';
 import WriteTabs from './write-tabs';
 
 /**
@@ -450,7 +450,7 @@ async function RequestContent({
                   <PersonLine person={detail.raisedBy} names={names}>
                     <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
                       <RelativeTime date={detail.createdAt} />
-                      {detail.via === 'email' && <ViaEmailMark />}
+                      <ViaMark via={detail.via} />
                       {detail.raisedOnBehalf && (
                         <RaisedForNote
                           staff={detail.raisedOnBehalf}

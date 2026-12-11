@@ -138,7 +138,7 @@ async function placeToRaise(
  *   the options chosen; a field left out isn't filled in.
  * @param options - How it came, and what to store with it.
  * @param options.via - How it came, when it wasn't raised on the page: by email, a mail its
- *   person confirmed.
+ *   person confirmed, which skips required fields a mail can't fill in, or through the API.
  * @param options.onStored - Runs in the request's transaction once it's stored, after its
  *   files are claimed, e.g. to note the mail it came from as used.
  * @param options.uploadFiles - Uploads its files once every check before the request is stored
@@ -206,7 +206,8 @@ export default async function raiseRequest(
   await assertRateLimit(ctx, `request:user:${actingUserId(actor)}`, RATE_LIMITS.requestsPerUser);
   // Past the limit, as reading the fields and their options costs queries.
   const fieldValues = await checkRaisedFieldValues(ctx.db, input.fields ?? {}, {
-    required: company !== null && options.via === undefined,
+    // A mail can't fill in fields, so only a request raised by email skips the required ones.
+    required: company !== null && options.via !== 'email',
   });
   // The company reads it: a link to one of the staff's pages is kept as its text. Past the limit,
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
