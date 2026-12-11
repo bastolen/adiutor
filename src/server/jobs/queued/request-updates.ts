@@ -13,7 +13,11 @@
  * on in the query),
  * and an email that tells someone at the company of a solution they may
  * answer gets its own Approve and Deny links (`createAnswerLink`, decision
- * 0033), all made as it's sent. Every email about a request belongs to the
+ * 0033), all made as it's sent. An email that tells someone at the company
+ * their request is done, while they may rate it, links one to five stars
+ * (`RequestUpdate.rateable`, decision 0079): the same request link, naming
+ * the stars (`?rate=`) and the rating's anchor, so the request opens its
+ * rating dialog with them chosen. Every email about a request belongs to the
  * request's thread (`requestThreadId`), so mail apps show them together.
  * While incoming mail is set up (`activeReplyAddress`), an email the reader
  * may answer (`RequestUpdate.replyAs`) gets a reply address of its own
@@ -26,7 +30,7 @@
 import { requestUpdateEmail } from '@/emails/request-update';
 import { newMessageId, replyMessageId, requestThreadId } from '@/lib/email-ids';
 import { replyAddressFor } from '@/lib/incoming-mail';
-import { answerLinkPath, entryIdOf } from '@/lib/requests';
+import { answerLinkPath, entryIdOf, RATING_ANCHOR, RATING_STARS } from '@/lib/requests';
 import { requestLinkPath } from '@/lib/sign-in/request-link';
 
 import { createRequestLink } from '../../auth/request-links';
@@ -127,6 +131,13 @@ export const requestUpdatesBatch = defineJobBatch({
           approve: `${ctx.baseUrl}${answerLinkPath(answerToken, 'approve')}`,
           deny: `${ctx.baseUrl}${answerLinkPath(answerToken, 'deny')}`,
         },
+      }),
+      // The same link, naming the stars: the request opens its rating dialog with them chosen.
+      ...(update.rateable && {
+        rateLinks: RATING_STARS.map(
+          (stars) =>
+            `${ctx.baseUrl}${requestLinkPath(linkToken, { rate: String(stars) })}#${RATING_ANCHOR}`,
+        ),
       }),
       ...(reply && { replyAs: reply.as }),
     });

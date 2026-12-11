@@ -29,11 +29,13 @@ import {
   giveCompanySla,
   removeBundles,
   removeSlas,
+  removeFields,
   removeTags,
   removeWebhooks,
   setLoggingTime,
   storeBundle,
   storeSla,
+  storeFields,
   storeTags,
   storeWebhookToLookAt,
   findCompanyId,
@@ -46,6 +48,8 @@ import {
   storeInviteLink,
   storeLateDeadlines,
   storeMerge,
+  setRatings,
+  storeRating,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -958,6 +962,30 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
+      test('a request’s fields, and its Edit fields dialog with an input of every kind', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it: the dialog is never saved.
+        const keys = await storeFields('E2E look fields', { everyKind: true });
+        try {
+          await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+          await expect(page.getByRole('region', { name: 'Fields', exact: true })).toContainText(
+            'E2E look fields notes',
+          );
+          await expectAccessible(page);
+          await page.getByRole('button', { name: 'Edit fields' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
+          await expect(dialog.getByRole('group', { name: 'E2E look fields urgent' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await dialog.getByRole('combobox', { name: 'E2E look fields choice' }).click();
+          await expect(page.getByRole('listbox', { name: 'E2E look fields choice' })).toBeVisible();
+          await expectAccessible(page, '[role="listbox"]');
+          await page.keyboard.press('Escape');
+        } finally {
+          await removeFields(keys);
+        }
+      });
+
       test('a request’s reply, with the list of people at @ open', async ({ page }) => {
         // The seeded request, which nothing here changes: nothing is sent.
         await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
@@ -1163,6 +1191,35 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
+      test('the Fields card, and the dialogs that add and edit a field with its options', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it; the dialogs are only opened and closed.
+        const keys = await storeFields('E2E look');
+        try {
+          await page.goto('/admin/settings/requests');
+          const card = page.getByRole('region', { name: 'Fields' });
+          await expect(card.getByRole('list', { name: 'Fields' })).toContainText('E2E look notes');
+          await expectAccessible(page);
+          await card.getByRole('button', { name: 'Add field' }).click();
+          const add = page.getByRole('dialog', { name: 'Add a field' });
+          await add.getByRole('combobox', { name: 'Kind' }).click();
+          await page.getByRole('option', { name: 'Choice' }).click();
+          await expect(add.getByRole('group', { name: 'Options' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(add).toHaveCount(0);
+          await card.getByRole('button', { name: 'Edit E2E look choice' }).click();
+          const edit = page.getByRole('dialog', { name: 'Edit E2E look choice' });
+          await expect(edit.getByRole('button', { name: 'Restore option 2' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(edit).toHaveCount(0);
+        } finally {
+          await removeFields(keys);
+        }
+      });
+
       test('the dialog that adds a shared reply, with its placeholder menu', async ({ page }) => {
         // Only opened and closed: nothing is added.
         await page.goto('/admin/settings/requests');
@@ -1305,6 +1362,25 @@ test.describe('in forced-colours mode', () => {
           'into this request.',
         );
         await expectAccessible(page);
+      });
+
+      test('a rated request, and the Ratings card of the report', async ({ page }) => {
+        try {
+          await setRatings(true);
+          const number = await storeOwnRequest({ title: 'A rated request', status: 'done' });
+          await storeRating(number, REQUESTS_CLIENT.email, 4, 'Quick and clear.');
+          await page.goto(`/requests/${number}`);
+          const details = page.getByRole('region', { name: 'Details' });
+          await expect(details.getByRole('img', { name: '4 of 5 stars' })).toBeVisible();
+          await expectAccessible(page);
+          await page.goto('/admin/reports/requests');
+          await expect(page.getByRole('region', { name: 'Latest ratings' })).toContainText(
+            'Quick and clear.',
+          );
+          await expectAccessible(page);
+        } finally {
+          await setRatings(false);
+        }
       });
 
       test('a request’s deadlines in its details, and their labels in the list', async ({

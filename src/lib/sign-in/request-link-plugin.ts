@@ -31,13 +31,14 @@ function loadRequestLinks() {
 }
 
 /**
- * The link's fields: its token and the entry it points at (checked as an
- * entry's ID where it's used); the email's link has them in its query, the
+ * The link's fields: its token, the entry it points at and the stars a
+ * rating link stands for (checked where they're used); the email's link has them in its query, the
  * confirmation page's Continue in its form.
  */
 const requestLinkSchema = z.object({
   token: z.string().max(256),
   entry: z.string().max(64).optional(),
+  rate: z.string().max(64).optional(),
 });
 
 /**
@@ -52,6 +53,8 @@ interface FollowedLink {
   token: string;
   /** The entry it points at, if any. */
   entry?: string;
+  /** The stars a rating link stands for, if any. */
+  rate?: string;
   /** Whether the browser posted it: only the confirmation page's Continue does. */
   posted: boolean;
   /** Whether the page sent its Continue by itself. */
@@ -76,6 +79,7 @@ async function followLink(ctx: GenericEndpointContext, link: FollowedLink): Prom
     posted: link.posted,
     auto: link.auto ?? false,
     entry: link.entry ?? null,
+    rate: link.rate ?? null,
   });
   /**
    * Sends the browser to a page of the app.
@@ -151,6 +155,7 @@ export default function requestLinkSignIn() {
           followLink(ctx, {
             token: ctx.body.token,
             entry: ctx.body.entry,
+            rate: ctx.body.rate,
             posted: true,
             auto: ctx.body.auto === '1',
           }),

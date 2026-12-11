@@ -6,7 +6,8 @@
  * aren't valid), the second step from the last 15 minutes that every change
  * which can send more needs, the audit log, which names the webhook and
  * its host only, and logged time, which Settings neither offers nor shows
- * while logging time is off, keeping each webhook's choice. Which roles may
+ * while logging time is off, keeping each webhook's choice, and ratings
+ * likewise while they're off. Which roles may
  * manage webhooks is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
@@ -377,6 +378,27 @@ describe('logged time (decision 0066)', () => {
       code: 'invalid',
       key: 'validation.webhookEvents.empty',
     });
+  });
+});
+
+describe('ratings (decision 0079)', () => {
+  it('are offered only while ratings are on, and each webhook keeps its choice while they’re off', async () => {
+    await saveSettings(db, { 'ratings.enabled': true });
+    const id = await storeWebhook(db, { events: ['raised'] });
+
+    expect(await listWebhookEvents(ctx, admin)).toContain('ratings');
+    await updateWebhook(ctx, admin, {
+      ...FORM,
+      url: '',
+      events: ['raised', 'ratings'],
+      webhook: id,
+    });
+    await saveSettings(db, { 'ratings.enabled': false });
+
+    expect(await listWebhookEvents(ctx, admin)).not.toContain('ratings');
+    expect(await getWebhook(ctx, admin, { webhook: id })).toMatchObject({ events: ['raised'] });
+    await updateWebhook(ctx, admin, { ...FORM, url: '', events: ['reply'], webhook: id });
+    expect(await readWebhook(db, id)).toMatchObject({ events: ['reply', 'ratings'] });
   });
 });
 

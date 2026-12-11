@@ -14,8 +14,11 @@
       "deadline": "{deadline, select, response {This request missed its response deadline.} other {This request missed its resolution deadline.}}",
       "time": "{change, select, logged {{self, select, yes {{name} logged {time} worked on {day}} other {{known, select, yes {{name} logged {time} that {worker} worked on {day}} other {{name} logged {time} that a staff member worked on {day}}}}}} changed {{name} changed time logged for {day} to {time}} other {{name} removed {time} logged for {day}}}{counts, select, no { (not counted)} other {}}: {excerpt}",
       "tags": "{change, select, removed {{name} removed the tag {tag} from this request.} other {{name} added the tag {tag} to this request.}}",
+      "fields": "{change, select, filled {{name} filled in {field}: {to}.} cleared {{name} cleared {field}.} other {{name} changed {field} from {from} to {to}.}}",
+      "fieldText": "{change, select, filled {{name} filled in {field}.} cleared {{name} cleared {field}.} other {{name} changed {field}.}}",
       "link": "{change, select, unlinked {{name} removed the link between this request and {reference}: {title}.} merged_into {{name} merged this request into {reference}: {title}.} merged_from {{name} merged {reference}: {title} into this request.} other {{name} linked this request to {reference}: {title}.}}",
       "linkGone": "{change, select, unlinked {{name} removed the link between this request and a request that’s gone.} merged_into {{name} merged this request into a request that’s gone.} merged_from {{name} merged a request that’s gone into this request.} other {{name} linked this request to a request that’s gone.}}",
+      "rating": "{change, select, changed {{name} changed the rating of this request from {from, number} to {to, plural, one {# star} other {# stars}}.} comment {{name} changed the comment of this request’s rating ({to, plural, one {# star} other {# stars}}).} other {{name} rated this request {to, plural, one {# star} other {# stars}} out of {most, number}.}}",
       "more": "{count, plural, one {And # more change.} other {And # more changes.}}",
       "test": "This is a test message from {staff} for the webhook “{name}”. It works."
     }

@@ -108,6 +108,24 @@
       "unavailable": "Esa etiqueta ya no se puede poner en las solicitudes. Elige otra.",
       "tooMany": "Una solicitud tiene como máximo {maximum, number} etiquetas. Quita una primero."
     },
+    "fields": {
+      "nameTaken": "Otro campo ya tiene ese nombre. Elige otro.",
+      "optionNameTaken": "Dos opciones tienen el mismo nombre. Dale a cada una el suyo.",
+      "noOptions": "Dale a un campo de elección al menos una opción que no esté archivada.",
+      "tooMany": "Puede haber como máximo {maximum, number} campos en uso a la vez. Archiva uno primero.",
+      "tooManyOptions": "Un campo ofrece como máximo {maximum, number} opciones a la vez. Archiva una primero.",
+      "tooManyKept": "Un campo guarda como máximo {maximum, number} opciones, contando las archivadas.",
+      "changed": "Alguien ha cambiado {field} entretanto. Vuelve a mirarlo y haz tu cambio.",
+      "closed": "Esta solicitud está cerrada, así que sus campos ya no se pueden cambiar.",
+      "unavailable": "Elige una de las opciones que ofrece {field}.",
+      "oneChoice": "Elige solo una opción en {field}.",
+      "number": "Escribe en {field} un número con 15 cifras como máximo antes del punto y 4 después.",
+      "day": "Escribe en {field} una fecha que exista entre 1900 y 2100.",
+      "yesNo": "Elige sí o no en {field}.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres en {field}.",
+      "text": "Quita de {field} los saltos de línea, los caracteres de control, los caracteres invisibles y las marcas de dirección del texto.",
+      "required": "Rellena {field}."
+    },
     "links": {
       "unknown": "No hay ninguna solicitud con ese número que puedas vincular. Comprueba el número y vuelve a intentarlo.",
       "self": "Una solicitud no se puede vincular consigo misma. Escribe el número de otra solicitud.",
@@ -241,6 +259,11 @@
       "otherCompany": "Una solicitud solo se puede fusionar con una solicitud de la misma empresa, o una solicitud interna con una interna.",
       "closed": "Esta solicitud ya está resuelta o cancelada, así que no se puede fusionar. Reábrela primero.",
       "target": "Esa solicitud ya se fusionó con otra. Fusiona con la solicitud con la que se fusionó."
+    },
+    "ratings": {
+      "off": "Las valoraciones están desactivadas.",
+      "notDone": "Esta solicitud ya no está terminada, así que ahora no se puede valorar.",
+      "stars": "Elige de una a cinco estrellas."
     }
   }
 }

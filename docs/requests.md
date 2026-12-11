@@ -11,8 +11,9 @@ request in [decision 0025](decisions/0025-people-on-a-request-one-table-with-rol
 the emails about it in [decision 0031](decisions/0031-emails-about-requests.md), for the
 board in [decision 0037](decisions/0037-a-board-of-requests.md), for raising one for someone
 in [decision 0047](decisions/0047-staff-raise-a-request-for-someone.md), for internal requests
-in [decision 0048](decisions/0048-internal-requests-have-no-company.md), and for its attachments
-in [decision 0044](decisions/0044-attachments.md).
+in [decision 0048](decisions/0048-internal-requests-have-no-company.md), for its attachments
+in [decision 0044](decisions/0044-attachments.md), and for its custom fields in
+[decision 0078](decisions/0078-custom-fields.md).
 
 ## Words
 
@@ -38,13 +39,13 @@ in [decision 0044](decisions/0044-attachments.md).
 
 Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 
-| Permission               | What it allows                                                                                                                              | Who has it                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `requests:view`          | See the company's requests and their conversations                                                                                          | Everyone in an active company; every staff role    |
-| `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies | Company Admin and Client; staff who work on them   |
-| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, links       | Staff Admin, Manager and Support                   |
-| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, links, and logged time beyond what the company sees                        | Every staff role (Finance reads, but doesn't work) |
-| `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                          | Staff Admin and Manager                            |
+| Permission               | What it allows                                                                                                                                                                                                                         | Who has it                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `requests:view`          | See the company's requests and their conversations                                                                                                                                                                                     | Everyone in an active company; every staff role    |
+| `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies, change the company's fields while the request is open, rate a done request (company only) | Company Admin and Client; staff who work on them   |
+| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, links, every field                                                                                     | Staff Admin, Manager and Support                   |
+| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, links, the staff's own fields, and logged time beyond what the company sees                                                                                           | Every staff role (Finance reads, but doesn't work) |
+| `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                                                                                                                     | Staff Admin and Manager                            |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.
 - **Finance** reads every company's requests, with the priority, the internal notes and the tags,
@@ -68,13 +69,20 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 - **Tags** are the staff's: staff Admins manage them (`staff:manage`), the staff who work on
   requests put them on requests (`requests:manage`), and only readers with `requests:view-internal`
   see them (see [Tags](#tags)).
+- **Custom fields** are defined by staff Admins (`staff:manage`). The staff who work on requests
+  (`requests:manage`) change every field, open or closed; a company's Admins and Clients change
+  the company's fields while the request is open (`mayEditField`); a Watcher and Finance change
+  none. Only readers with `requests:view-internal` see the staff's own fields (see
+  [Custom fields](#custom-fields)).
 - **Links between requests** are the staff's too: the staff who work on requests link and unlink
   them (`requests:manage`), and only readers with `requests:view-internal` see them. The same staff
   merge a duplicate into the request it repeats, which everyone who reads it sees (see
   [Related and merged requests](#related-and-merged-requests)).
+- **Ratings** are the company's: its Admins and Clients rate a done request (`requests:contribute`
+  without `requests:manage`), and every reader sees the rating (see [Ratings](#ratings)).
 - While a staff member is **signed in as a user**, they can do that user's request work, which
-  records them (see [Signed in as a user](#signed-in-as-a-user)); managing request types and tags
-  stays off.
+  records them (see [Signed in as a user](#signed-in-as-a-user)), changing fields too; managing
+  request types, tags and fields stays off.
 - The services check all of this themselves (`src/server/requests/`), and every operation has a
   row in `src/server/authorization-matrix.int.test.ts`.
 
@@ -251,6 +259,70 @@ The staff can say a request is fixed without closing it, for the company to conf
   (`parseTagFilter`, `tagFilterParam`); a key no tag has is dropped, and only as much of the
   parameter as five of the longest keys take is read (`TAG_FILTER_MAX_LENGTH`). The board keeps it.
 
+## Custom fields
+
+- **Facts the staff ask for and keep** on every request ([decision 0078](decisions/0078-custom-fields.md)):
+  an order number, a version, a due date, an environment. Each field is filled in either by the
+  company (asked when a request is raised) or by the staff only. The same fields hold for every
+  request type; fields per type, a filter by field and reports by field come later.
+- **Defining them** (Settings, Requests tab, Fields; staff Admins, `staff:manage`): add a field,
+  edit it, move it up or down, archive or restore it (`addRequestField`, `updateRequestField`,
+  `moveRequestField`, `archiveRequestField`, `restoreRequestField` in
+  `src/server/requests/fields.ts`), each change but a move an audit event (`request_field_added`,
+  `_changed`, `_archived`, `_restored`), refused while signed in as someone. Adds take turns through
+  an advisory lock, as for tags. A field has a name (unique ignoring case, at most
+  `FIELD_NAME_MAX_LENGTH`, 40), a hint (at most 200, may be empty), a key made from its name that
+  never changes (`fieldKeyFromName`, `^[a-z0-9_]{1,40}$`, for webhooks), a kind (`FIELD_KINDS`:
+  short text, long text, number, date, a choice, yes or no), who fills it in (`company` or `staff`),
+  whether it's required when raising (company fields only), whether a choice takes several, and
+  where it shows (`details`: a row of the Details card; `card`: the Fields card below it). The kind,
+  who fills it in and whether it takes several choices are fixed once the field is added: changing
+  them would change what stored values mean, or who has already seen them in the history. A choice's
+  options have keys of their own, are kept in order, and are archived, never deleted; a choice field
+  needs at least one option that isn't archived; one save may rename options in a chain or swap two
+  names (the names pass through throwaway ones first, as the places do). At most `MAX_ACTIVE_FIELDS`
+  (50) fields are in use at a time, with at most 50 options each (200 kept, archived ones too).
+- **Archived, never deleted:** an archived field is offered nowhere and hides from requests, which
+  keep their values; restoring it brings them back. The history still names it and its options.
+- **Values** (`request_field_value`, one column per kind, and `request_field_choice` for the chosen
+  options): short text up to 200 characters, long text up to 2,000 (plain text, its line breaks
+  kept, `cleanMultilineText`; a text over twice that is refused before it's cleaned), a number with
+  up to 15 digits and 4 decimals (`fieldNumber`, never through a JavaScript number), a day from
+  1900-01-01 to 2100-12-31, options of that field that aren't archived (one the request already has
+  stays), or yes or no. "Not filled in" removes the value; a select of one choice sends it as
+  `NOT_FILLED_CHOICE` (`-`), which only a choice field reads so (for a text it's the text "-"). A
+  value that doesn't fit is refused with a message that names the field (`errors.fields.number`,
+  `day`, `yesNo`, `tooLong`, `text`). The history and webhooks hold a value in one written form
+  (`canonicalFieldValue`, `parseCanonicalFieldValue` in `src/lib/requests/fields.ts`).
+- **Raising:** the raise form asks the company's fields below the description, in order
+  (`listRaiseFields`), the required ones marked; `raiseRequest` checks them past its rate limit and
+  before the transaction (`checkRaisedFieldValues`, "Fill in {field}." for a missing required one,
+  except on an internal request) and stores them in it (`storeRaisedFieldValues`), without lines in
+  the history: the request starts with them. Raising for someone asks the same fields. The staff's
+  own fields aren't on the form.
+- **Changing them** (**Edit fields** with the Details card's controls): one dialog with every field
+  the reader may change, each with its own input (`field-inputs.tsx`). `changeRequestFields`
+  (`src/server/requests/request-fields.ts`) is request work: `requestToChange`, the change limit and
+  `changeRequest`, so it's allowed while signed in as a user (`signedInAsWork`) and records no audit
+  event. Who may change a field comes from `mayEditField`: the staff who work on requests
+  (`requests:manage`) change every field; a company's Admins and Clients (`requests:contribute`)
+  change its fields while the request is open (`errors.fields.closed` once it's closed); a Watcher
+  and Finance change none. The dialog sends each field's value as it opened, and only what its
+  editor changed is saved: a field sent as it opened keeps what a colleague gave it meanwhile, and
+  one the editor changed that someone changed meanwhile is refused (`errors.fields.changed`), so
+  nothing is overwritten unseen.
+- **The staff's own fields** reach only readers with `requests:view-internal`: the services leave
+  them out for everyone else (`requestFieldValues` for the page, the Edit dialog's fields, the
+  raise form's list, `listRequestFields`), and their history entries are `staff_field`, in
+  `STAFF_ONLY_ENTRY_KINDS`.
+- **The history:** every changed field is an entry with what it was and what it became (`field`,
+  `field_id`, the written forms in `from_value` and `to_value`): "Changed Environment from Staging
+  to Production.", "Filled in Version: 2.1.", "Cleared Version.", and for a long text only "Changed
+  Root cause.". A `field` entry is read by everyone who reads the request and moves its last
+  activity, as a change of title does; a `staff_field` entry is the staff's alone and doesn't.
+  Changing fields emails nobody. Webhooks that chose fields hear of each one (see
+  [Webhooks](#webhooks)).
+
 ## Related and merged requests
 
 Why it's built this way is in
@@ -314,6 +386,48 @@ Why it's built this way is in
   follow the original now (`merged`, in place of its status change); nobody on the original is
   emailed. Webhooks hear of the duplicate's status change (`status`) and, on both requests, of the
   merge (`links`, `merged_into` and `merged_from`).
+
+## Ratings
+
+A company rates a done request from one to five stars, with a comment if it likes, so the staff
+learn how their work landed. Why it's built this way is in
+[decision 0079](decisions/0079-ratings-of-done-requests.md).
+
+- **Turned on by a staff Admin:** Settings › Requests › Ratings (`ratings.enabled`, off by
+  default; `setRatingsEnabled` in `src/server/requests/ratings-setting.ts`, with the audit event
+  `ratings_settings_changed`). While it's off, `getRequest` gives no rating (`ratingsOn: false`,
+  `rating: null`), emails and webhooks tell of none, and `rateRequest` refuses
+  (`errors.ratings.off`); stored ratings and their history entries are kept.
+- **Who rates:** an Admin or a Client of the request's company, while it's done (`mayRate` in
+  `src/lib/requests/rules.ts`): not a Watcher, not the staff, never on an internal request or a
+  cancelled one. Reopening keeps the rating; once it's done again it can be changed.
+- **Rating:** `rateRequest` in `src/server/requests/ratings.ts`, as request work
+  (`changeRequest`, the rule checked again on the locked row, `errors.ratings.notDone`). One row
+  per request in `request_rating`: the stars (1 to 5, `RATING_STARS` in
+  `src/lib/requests/ratings.ts`), the comment (plain text, cleaned with `cleanMultilineText`, at
+  most `RATING_COMMENT_MAX_LENGTH`, 1000 characters; empty is none), who rated last and when, and
+  the staff member signed in as them. A rating that changes nothing (same stars and comment)
+  stores nothing. Otherwise it leaves a `rating` entry (`from_value` the stars it replaced, or
+  none, `to_value` the stars, on the company's side), for every reader, and moves the last
+  activity.
+- **On the page:** the Details card's Rating row (`#request-rating`, `RATING_ANCHOR`) shows the
+  stars ("4 of 5 stars"), the comment and "By Casey Client, …" to every reader, and to whoever may
+  rate **Rate this request** or **Change rating**, a dialog with the stars as radio buttons and the
+  comment. The history says "Rated this request 4 stars out of 5.", "Changed the rating from 2 to 4
+  stars." or "Changed the comment of the rating (4 stars)."
+- **Asked for in the email:** the email that says a request is done asks the people at the
+  company who may rate it (`rateable` from `readRequestUpdate`: its news includes the change to
+  Done, the request is still done, ratings are on and `mayRate` holds) with a link for each
+  number of stars. Each is the reader's own sign-in link (decision 0036), naming the stars
+  (`…/request-link/sign-in?token=…&rate=<1 to 5>#request-rating`, `RATE_PARAM`), which it passes
+  on like an entry, also through its confirmation page and the sign-in page
+  (`requestPathWithEntry`; anything but 1 to 5 is left out). The page then opens the rating
+  dialog by itself with those stars chosen, once (`ActionDialog`'s `openOnArrival`), and takes
+  `rate` out of the address (`dropParameter`). Nothing is saved from the email: the reader sends
+  the rating from the dialog.
+- **Who hears of it:** the staff on the request get an email (`rated`, `tellStaffOfRating`, with
+  the stars and the comment as they are when it's sent); nobody at the company is emailed. Webhooks
+  hear of it only by choosing `ratings`.
 
 ## Assigning
 
@@ -433,6 +547,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   raised it at a company themselves (`received`; [decision 0064](decisions/0064-emails-about-new-requests.md)).
   A duplicate merged into another request is told to its people as that (`merged`, in place of its
   status change; see [Related and merged requests](#related-and-merged-requests)).
+  A rating is told to the staff on the request only (`rated`; see [Ratings](#ratings)).
   A changed title, type or priority, an
   edited text (unless the edit adds a mention) and being taken off a request email nobody.
 - **Emails about new requests:** a staff member whose role works on requests (`mayBeAssigned`)
@@ -483,7 +598,9 @@ written and sent is in [Email](email.md), and the jobs that send them in
   email, below). An email that
   tells someone at the company of a solution they may
   answer has Approve and Deny buttons of their own (see [Solutions](#solutions)), made when it's
-  sent (`RequestUpdate.answerable`).
+  sent (`RequestUpdate.answerable`). An email that tells someone at the company their request is
+  done, while they may rate it and ratings are on, asks for a rating (`RequestUpdate.rateable`;
+  see [Ratings](#ratings)).
 - **Replies by email** ([decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)):
   a reply from the account's own address is added as that person, through `replyToRequest` or
   `addNote` like one written on the page, with every check of request work, with the files of the
@@ -537,7 +654,7 @@ Admins set up (see [Webhooks](webhooks.md)). Which webhooks hear of what is deci
 `tellWebhooks` (`src/server/requests/tell-webhooks.ts`), queued in the change's transaction like
 the emails: a request raised, a reply, an internal note, a status change, an assignment or removal,
 a change of title, type or priority, a missed deadline, a change of logged time, a tag put on
-or taken off, a link to another request made or removed and a merge, for the webhooks that chose it and cover the request's type, whoever made the change.
+or taken off, a custom field filled in, changed or cleared, a link to another request made or removed and a merge, a rating given or changed, for the webhooks that chose it and cover the request's type, whoever made the change.
 
 ## Numbers
 
@@ -2034,7 +2151,9 @@ no Move menu.
   `raiseRequest`, `replyToRequest`, `addNote`, `changeRequestStatus`,
   `updateRequestDetails`, `changeAssignees`, `listAssignableStaff`, `countAssignedRequests`,
   `listRaisableFor` (who a request can be raised for), `listMentionable`, `subscribe`,
-  `unsubscribe`, `changeSubscribers`, `listSubscribable`, `linkRequests`, `unlinkRequests`,
+  `unsubscribe`, `changeSubscribers`, `listSubscribable`, `linkRequests`, `unlinkRequests`, the
+  custom fields' definitions (`fields.ts`) and values (`request-fields.ts`: `changeRequestFields`,
+  `requestFieldValues`, `listRaiseFields` and what raising and webhooks read of them),
   `readRequestUpdate` (what one person's email about a request may show), `readWebhookNews` (what
   a webhook is told, see [Webhooks](webhooks.md#whats-sent)), and
   `unassignFrom` and `unsubscribeFrom` for the services that end someone's request work or their

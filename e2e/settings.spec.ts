@@ -1,7 +1,7 @@
 /**
  * @file End-to-end tests for Settings: the staff's name, the brand colours,
  * the logo and the icon made from it, light and dark mode, the request
- * number prefix, request types, tags, where attached files are kept (and the
+ * number prefix, request types, tags, custom fields, where attached files are kept (and the
  * storage chosen kept through confirming it's you), inviting staff, staff
  * roles and the last-Admin guard, confirming it's you before giving a staff
  * role or a company's Admin role, and the addresses of the tabs merged into
@@ -22,6 +22,7 @@ import {
   attachmentSettingRows,
   backdateMfaConfirmation,
   removeBrandImages,
+  removeFields,
   removeTags,
   setForcedTheme,
   restoreAttachmentSettings,
@@ -777,6 +778,91 @@ test('an Admin adds a tag, edits it, archives it and restores it', async ({ page
     await expect(tag).not.toContainText('Archived');
   } finally {
     await removeTags([`billing_${run}`]);
+  }
+});
+
+test('an Admin adds a choice field, edits its options, archives it and restores it', async ({
+  page,
+}) => {
+  // A name of this run's own, and its key; the field is removed after the test.
+  const run = randomUUID().slice(0, 6);
+  const added = `Environment ${run}`;
+  const renamed = `Platform ${run}`;
+  const card = page.getByRole('region', { name: 'Fields' });
+  const row = card.getByRole('list', { name: 'Fields' }).getByRole('listitem').filter({
+    hasText: run,
+  });
+
+  try {
+    await signIn(page, PLATFORM_ADMIN);
+    await page.goto('/admin/settings/requests');
+    await card.getByRole('button', { name: 'Add field' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a field' });
+    await dialog.getByRole('textbox', { name: 'Name' }).fill(added);
+    await dialog.getByRole('combobox', { name: 'Kind' }).click();
+    await page.getByRole('option', { name: 'Choice' }).click();
+    const options = dialog.getByRole('group', { name: 'Options' });
+    await options.getByRole('textbox', { name: 'Option 1' }).fill('Production');
+    await options.getByRole('button', { name: 'Add option' }).click();
+    await options.getByRole('textbox', { name: 'Option 2' }).fill('Staging');
+    await dialog.getByRole('checkbox', { name: /^Required when raising/ }).check();
+    await dialog.getByRole('button', { name: 'Add field' }).click();
+    await expect(toasts(page)).toContainText('Field added.');
+    await expect(row).toContainText(`${added}ChoiceRequired`);
+
+    // Another field can't have the name, in any capitals; the dialog keeps what was typed.
+    await card.getByRole('button', { name: 'Add field' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill(added.toUpperCase());
+    await dialog.getByRole('button', { name: 'Add field' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
+      'Another field already has that name. Choose another one.',
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    // The edit dialog shows what's fixed; options are renamed, moved, added and archived.
+    await card.getByRole('button', { name: `Edit ${added}` }).click();
+    const edit = page.getByRole('dialog', { name: `Edit ${added}` });
+    await expect(edit.getByRole('combobox', { name: 'Kind' })).toHaveCount(0);
+    await edit.getByRole('textbox', { name: 'Name' }).fill(renamed);
+    const editOptions = edit.getByRole('group', { name: 'Options' });
+    await editOptions.getByRole('button', { name: 'Move option 2 up' }).click();
+    await editOptions.getByRole('button', { name: 'Archive option 2' }).click();
+    await editOptions.getByRole('button', { name: 'Add option' }).click();
+    await editOptions.getByRole('textbox', { name: 'Option 3' }).fill('Test');
+    await edit.getByRole('radio', { name: /^In the Fields card/ }).check();
+    await edit.getByRole('button', { name: 'Save field' }).click();
+    await expect(toasts(page)).toContainText('Field saved.');
+    await expect(row).toContainText(renamed);
+
+    // The options come back in their new order, the archived one marked.
+    await card.getByRole('button', { name: `Edit ${renamed}` }).click();
+    const again = page.getByRole('dialog', { name: `Edit ${renamed}` });
+    const optionNames = again.getByRole('group', { name: 'Options' }).getByRole('textbox');
+    await expect(optionNames).toHaveCount(3);
+    expect(
+      await optionNames.evaluateAll((inputs) =>
+        inputs.map((input) => (input as HTMLInputElement).value),
+      ),
+    ).toEqual(['Staging', 'Production', 'Test']);
+    await expect(again.getByRole('textbox', { name: /^Option 2/ })).toHaveAccessibleDescription(
+      'Archived: it can’t be chosen any more.',
+    );
+    await expect(again.getByRole('radio', { name: /^In the Fields card/ })).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(again).toHaveCount(0);
+
+    // Archived after a confirmation, it's marked and can be restored.
+    await card.getByRole('button', { name: `Archive ${renamed}` }).click();
+    const confirm = page.getByRole('alertdialog', { name: `Archive ${renamed}?` });
+    await confirm.getByRole('button', { name: 'Archive field' }).click();
+    await expect(toasts(page)).toContainText(`${renamed} archived.`);
+    await expect(row).toContainText('Archived');
+    await card.getByRole('button', { name: `Restore ${renamed}` }).click();
+    await expect(toasts(page)).toContainText(`${renamed} restored.`);
+    await expect(row).not.toContainText('Archived');
+  } finally {
+    await removeFields([`environment_${run}`]);
   }
 });
 

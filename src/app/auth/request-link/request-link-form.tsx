@@ -30,7 +30,7 @@ import { usePageRestored } from '@/components/ui/use-page-restored';
 import { useTransientState } from '@/components/ui/use-transient-state';
 import useInBrowser, { noSubscription } from '@/lib/in-browser';
 import { sectionFromHash } from '@/lib/redirect';
-import { ENTRY_PARAM, isEntryId } from '@/lib/requests';
+import { ENTRY_PARAM, isEntryId, parseRatingStars, RATE_PARAM } from '@/lib/requests';
 import { REQUEST_LINK_URL_PATH } from '@/lib/sign-in/request-link';
 
 /** Props for {@link RequestLinkForm}. */
@@ -129,6 +129,8 @@ export default function RequestLinkForm({
   const token = searchParams.get('token') ?? '';
   // The entry the link points at: Continue passes it on to the request.
   const entry = searchParams.get(ENTRY_PARAM);
+  // The stars a rating link stands for: Continue passes them on too.
+  const rate = parseRatingStars(searchParams.get(RATE_PARAM));
   const anchor = section ? `#${section}` : '';
 
   const form = useRef<HTMLFormElement>(null);
@@ -211,6 +213,7 @@ export default function RequestLinkForm({
           <>
             <input type="hidden" name="token" value={token} />
             {isEntryId(entry) && <input type="hidden" name={ENTRY_PARAM} value={entry} />}
+            {rate !== null && <input type="hidden" name={RATE_PARAM} value={String(rate)} />}
           </>
         )}
         {goesByItself && (

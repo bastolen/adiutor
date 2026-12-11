@@ -10,7 +10,8 @@
  * secret are stored sealed (`sealed-secrets.ts`), and the secret is shown
  * once, when it's made. While logging time is turned off, Settings neither
  * offers nor shows logged time as an event, and a webhook keeps the choice
- * it had (decision 0066).
+ * it had (decision 0066); the same goes for ratings while they're off
+ * (decision 0079).
  *
  * The rows are locked `FOR NO KEY UPDATE`: a request change that queues a
  * delivery only takes `FOR KEY SHARE` on the webhook (its foreign key), so
@@ -44,6 +45,7 @@ import { notFoundError, parseId, ServiceError } from '../errors';
 import { readHoursSettings } from '../hours';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { openSecret, sealSecret } from '../sealed-secrets';
+import { readSettings } from '../settings';
 import assertManagesWebhooks from './access';
 import { pointsInside, serverAddressRules } from './address-guard';
 import { newWebhookSecret } from './signing';
@@ -141,20 +143,27 @@ async function checkedUrl(value: string): Promise<{ url: string; host: string }>
 
 /**
  * The events Settings offers and shows: every one, but logged time while
- * logging time is turned off, when nothing about it shows (decision 0066).
+ * logging time is turned off (decision 0066) and ratings while they're off
+ * (decision 0079), when nothing about them shows.
  *
  * @param db - Database client.
  * @returns The events, in the order of `WEBHOOK_EVENTS`.
  */
 async function eventsOffered(db: DatabaseOrTransaction): Promise<readonly WebhookEvent[]> {
-  return (await readHoursSettings(db)).enabled
-    ? WEBHOOK_EVENTS
-    : WEBHOOK_EVENTS.filter((event) => event !== 'time');
+  const [hours, settings] = await Promise.all([
+    readHoursSettings(db),
+    readSettings(db, ['ratings.enabled']),
+  ]);
+  return WEBHOOK_EVENTS.filter(
+    (event) =>
+      (event !== 'time' || hours.enabled) && (event !== 'ratings' || settings['ratings.enabled']),
+  );
 }
 
 /**
  * The events a webhook's form offers, and its list and page show: every
- * one, but logged time while logging time is turned off.
+ * one, but logged time while logging time is turned off and ratings while
+ * they're off.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -171,7 +180,8 @@ export async function listWebhookEvents(
 
 /**
  * Checks the fields every webhook has, but its address. An event Settings
- * doesn't offer now (logged time while logging time is off) isn't taken
+ * doesn't offer now (logged time while logging time is off, ratings while
+ * they're off) isn't taken
  * from the form, which doesn't show it: the webhook keeps the choice it had,
  * as a request type keeps whether its time counts.
  *

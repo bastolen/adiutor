@@ -3,7 +3,8 @@
  * (or, without a company, the staff's own internal requests), the people on
  * it (assigned or subscribed), the entries of its history (replies and
  * changes), the earlier versions of its edited texts, the people its texts
- * mention, the files attached to them and the tags the staff put on them.
+ * mention, the files attached to them, the tags the staff put on them and
+ * the values of its custom fields.
  * Requests are numbered from the `requests.last_number` setting
  * (`src/server/settings/`). The values of the status, type, priority, side,
  * kind, format and tone columns live in `src/lib/requests`.
@@ -17,14 +18,18 @@ import {
   type AnyPgColumn,
   boolean,
   check,
+  date,
   index,
   integer,
+  numeric,
   pgTable,
+  smallint,
   text,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { RATING_COMMENT_MAX_LENGTH } from '../../lib/input-rules';
 import {
   ASSIGNMENT_CHANGES,
   ATTACHMENT_CONTENT_TYPES,
@@ -32,6 +37,7 @@ import {
   LINK_CHANGES,
   MERGE_SIDES,
   ENTRY_VIA,
+  RATING_STARS,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
   REQUEST_PRIORITIES,
@@ -49,6 +55,7 @@ import { DEADLINE_KINDS } from '../../lib/slas';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
+import { requestField, requestFieldOption } from './request-fields';
 
 /** The kinds of entry that hold a text, as a list for a check constraint. */
 const WRITTEN_KINDS = WRITTEN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', ');
@@ -59,6 +66,9 @@ const DEADLINES = DEADLINE_KINDS.map((kind) => `'${kind}'`).join(', ');
 /** What a `time` entry can say of its time, as a list for a check constraint. */
 const TIME_CHANGE_LIST = TIME_CHANGES.map((change) => `'${change}'`).join(', ');
 
+/** The kinds of entry about a custom field, as a list for a check constraint. */
+const FIELD_ENTRY_KINDS = "'field', 'staff_field'";
+
 /** What a `tags` entry can say of its tag, as a list for a check constraint. */
 const TAG_CHANGE_LIST = TAG_CHANGES.map((change) => `'${change}'`).join(', ');
 
@@ -67,6 +77,9 @@ const LINK_CHANGE_LIST = LINK_CHANGES.map((change) => `'${change}'`).join(', ');
 
 /** Which side of a merge a `merge` entry's request was, as a list for a check constraint. */
 const MERGE_SIDE_LIST = MERGE_SIDES.map((side) => `'${side}'`).join(', ');
+
+/** A rating's stars, as SQL text values (`RATING_STARS`). */
+const RATING_STAR_LIST = RATING_STARS.map((stars) => `'${stars}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -421,6 +434,12 @@ export const requestEntry = pgTable(
      */
     tagId: uuid('tag_id').references(() => tag.id, { onDelete: 'restrict' }),
     /**
+     * The custom field a `field` or `staff_field` entry is about (decision
+     * 0078); `null` for every other kind. Fields are never deleted, so the
+     * history always names it.
+     */
+    fieldId: uuid('field_id').references(() => requestField.id, { onDelete: 'restrict' }),
+    /**
      * The other request a `link` or `merge` entry is about (decision 0077);
      * `null` for every other kind, and once that request is gone (deleted with its
      * company): the history then names it in general terms.
@@ -442,6 +461,7 @@ export const requestEntry = pgTable(
     index('request_entry_subject_idx').on(table.subjectUserId),
     index('request_entry_signed_in_as_staff_idx').on(table.signedInAsStaffId),
     index('request_entry_tag_idx').on(table.tagId),
+    index('request_entry_field_idx').on(table.fieldId),
     index('request_entry_related_request_idx').on(table.relatedRequestId),
     /**
      * The changes of status made in a period, which the Requests report
@@ -452,11 +472,11 @@ export const requestEntry = pgTable(
       .where(sql`${table.kind} = 'status'`),
     /**
      * A reply or a note has a text and no new value; a change has a new value
-     * and no text.
+     * and no text, except a change of a field, which may clear it.
      */
     check(
       'request_entry_kind_fits_values',
-      sql`(${table.kind} in (${sql.raw(WRITTEN_KINDS)})) = (${table.body} is not null) and (${table.kind} in (${sql.raw(WRITTEN_KINDS)})) = (${table.toValue} is null)`,
+      sql`(${table.kind} in (${sql.raw(WRITTEN_KINDS)})) = (${table.body} is not null) and (${table.kind} in (${sql.raw(FIELD_ENTRY_KINDS)}) or (${table.kind} in (${sql.raw(WRITTEN_KINDS)})) = (${table.toValue} is null))`,
     ),
     /**
      * An assignment entry says whether its subject was assigned or removed;
@@ -509,6 +529,15 @@ export const requestEntry = pgTable(
       sql`case when ${table.kind} = 'tags' then ${table.tagId} is not null and ${table.toValue} in (${sql.raw(TAG_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.tagId} is null end`,
     ),
     /**
+     * A change of a field names its field and changes its value (from or to
+     * something filled in); one only the staff fill in is the staff's. No
+     * other kind names a field.
+     */
+    check(
+      'request_entry_field_fits_values',
+      sql`case when ${table.kind} in (${sql.raw(FIELD_ENTRY_KINDS)}) then ${table.fieldId} is not null and (${table.fromValue} is not null or ${table.toValue} is not null) and (${table.kind} = 'field' or ${table.authorSide} = 'staff') else ${table.fieldId} is null end`,
+    ),
+    /**
      * A change of links is the staff's, says whether the other request was
      * linked or unlinked (`LINK_CHANGES`) and replaces no value; so is a
      * merge, which says which side this request was (`MERGE_SIDES`). No other
@@ -518,6 +547,15 @@ export const requestEntry = pgTable(
     check(
       'request_entry_related_fits_values',
       sql`case when ${table.kind} = 'link' then ${table.toValue} in (${sql.raw(LINK_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' when ${table.kind} = 'merge' then ${table.toValue} in (${sql.raw(MERGE_SIDE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.relatedRequestId} is null end`,
+    ),
+    /**
+     * A rating entry is someone at the company's: its value is the stars,
+     * and its earlier value the stars it replaced (`null` for the first
+     * rating, the same stars for a changed comment).
+     */
+    check(
+      'request_entry_rating_fits_values',
+      sql`${table.kind} <> 'rating' or (${table.toValue} in (${sql.raw(RATING_STAR_LIST)}) and (${table.fromValue} is null or ${table.fromValue} in (${sql.raw(RATING_STAR_LIST)})) and ${table.authorSide} = 'company')`,
     ),
     /** Each deadline of a request passes once in its history, however often it's worked out again. */
     uniqueIndex('request_entry_deadline_idx')
@@ -582,6 +620,57 @@ export const requestLink = pgTable(
     index('request_link_other_idx').on(table.otherRequestId, table.requestId),
     /** A pair is stored lower ID first, so it has one row whichever way it was linked. */
     check('request_link_in_order', sql`${table.requestId} < ${table.otherRequestId}`),
+  ],
+);
+
+/**
+ * A request's rating (decision 0079): the stars someone at the company gave
+ * it while it was done, from one to five, with a comment if they wrote one.
+ * A request has one rating, which they may change while it's done; each
+ * rating and change is also a `rating` entry in its history, so this row
+ * holds only the rating as it is now. Who rated is kept by name only while
+ * their account is; the row goes with the request.
+ */
+export const requestRating = pgTable(
+  'request_rating',
+  {
+    id: id(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** The stars, from one to five. */
+    stars: smallint('stars').notNull(),
+    /** The comment, or `null` when they wrote none. */
+    comment: text('comment'),
+    /** Who rated it last; `null` once their account is deleted. */
+    ratedById: uuid('rated_by_id').references(() => user.id, { onDelete: 'set null' }),
+    /** Whether a staff member signed in as them rated it (decision 0028). */
+    signedInAs: boolean('signed_in_as').default(false).notNull(),
+    /** The staff member signed in as them, while their account exists. */
+    signedInAsStaffId: uuid('signed_in_as_staff_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    /** When it was rated first. */
+    createdAt: createdAt(),
+    /** When it was rated last: the first time, or its latest change. */
+    ratedAt: timestampTz('rated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    /** One rating per request; also serves its foreign key. */
+    uniqueIndex('request_rating_request_idx').on(table.requestId),
+    index('request_rating_rated_by_idx').on(table.ratedById),
+    index('request_rating_signed_in_as_staff_idx').on(table.signedInAsStaffId),
+    /** The ratings of a period, for Reports. */
+    index('request_rating_rated_at_idx').on(table.ratedAt),
+    check('request_rating_stars_range', sql`${table.stars} between 1 and 5`),
+    check(
+      'request_rating_comment_length',
+      sql`${table.comment} is null or char_length(${table.comment}) between 1 and ${sql.raw(String(RATING_COMMENT_MAX_LENGTH))}`,
+    ),
+    check(
+      'request_rating_signed_in_as_fits',
+      sql`${table.signedInAsStaffId} is null or ${table.signedInAs}`,
+    ),
   ],
 );
 
@@ -826,5 +915,70 @@ export const requestAnswerLink = pgTable(
       'request_answer_link_used_fits',
       sql`(${table.usedAt} is null) = (${table.answer} is null)`,
     ),
+  ],
+);
+
+/**
+ * What a request holds for a custom field that isn't a choice: one value,
+ * in the column of its kind. A field not filled in has no row. A request's
+ * values go with it; a field is never deleted, so its values stay while it's
+ * archived.
+ */
+export const requestFieldValue = pgTable(
+  'request_field_value',
+  {
+    id: id(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    fieldId: uuid('field_id')
+      .notNull()
+      .references(() => requestField.id, { onDelete: 'restrict' }),
+    /** A short or long text. */
+    textValue: text('text_value'),
+    /** A number: up to 15 digits before the point and 4 after it. */
+    numberValue: numeric('number_value', { precision: 19, scale: 4 }),
+    /** A calendar day. */
+    dateValue: date('date_value', { mode: 'string' }),
+    /** Yes or no. */
+    booleanValue: boolean('boolean_value'),
+  },
+  (table) => [
+    /** One value per request and field; also serves the request foreign key. */
+    uniqueIndex('request_field_value_request_idx').on(table.requestId, table.fieldId),
+    index('request_field_value_field_idx').on(table.fieldId),
+    /** Exactly one value column is set. */
+    check(
+      'request_field_value_one_value',
+      sql`num_nonnulls(${table.textValue}, ${table.numberValue}, ${table.dateValue}, ${table.booleanValue}) = 1`,
+    ),
+  ],
+);
+
+/**
+ * An option chosen for a request's choice field: one row per option. A
+ * field not filled in has none.
+ */
+export const requestFieldChoice = pgTable(
+  'request_field_choice',
+  {
+    id: id(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** The choice field, so a request's choices for it are found without its options. */
+    fieldId: uuid('field_id')
+      .notNull()
+      .references(() => requestField.id, { onDelete: 'restrict' }),
+    /** The option chosen; an option is never deleted, only archived. */
+    optionId: uuid('option_id')
+      .notNull()
+      .references(() => requestFieldOption.id, { onDelete: 'restrict' }),
+  },
+  (table) => [
+    /** An option is chosen once per request; also serves the request foreign key. */
+    uniqueIndex('request_field_choice_request_idx').on(table.requestId, table.optionId),
+    index('request_field_choice_field_idx').on(table.fieldId),
+    index('request_field_choice_option_idx').on(table.optionId),
   ],
 );

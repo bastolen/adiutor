@@ -36,6 +36,7 @@ import {
 import {
   addNote,
   changeAssignees,
+  changeRequestStatus,
   changeSubscribers,
   listMentionable,
   listRaisableFor,
@@ -147,6 +148,60 @@ describe('the emails about requests', () => {
       .where(eq(requestAnswerLink.requestId, raised.id));
     expect(stored).toEqual([{ userId: client.id, tokenHash: expect.any(String) }]);
     expect(approve).not.toContain(stored[0]?.tokenHash);
+  });
+
+  it('ask the people who may rate a done request for a rating, with links that only choose the stars', async () => {
+    await createStaffSettings(db);
+    await saveSettings(db, { 'ratings.enabled': true });
+    const company = await createCompany(db, { name: 'Adiutor Tests Client' });
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const watcher = await memberActor(db, company.id, 'watcher', 'wim@adiutor.test');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const raised = await storeWaitingRequest(company.id, [client, watcher]);
+
+    await changeRequestStatus(ctx, support, { request: raised.id, status: 'done' });
+    await sendQueuedEmails(ctx);
+
+    /**
+     * The text of the email to someone.
+     *
+     * @param to - Their address.
+     * @returns The text, or nothing when they got none.
+     */
+    const textTo = (to: string) => sent.find((email) => email.to === to)?.text ?? '';
+    const rateLinks = textTo('casey@adiutor.test').match(
+      /https:\/\/adiutor\.test\/api\/auth\/request-link\/sign-in\?token=[\w-]+&rate=\d#request-rating/g,
+    );
+    expect(textTo('casey@adiutor.test')).toContain('How did it go? Rate this request:');
+    expect(rateLinks?.map((link) => /rate=(\d)/.exec(link)?.[1])).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+    ]);
+    // The request stays the first link, and each star link is the same link, naming the stars.
+    const main = textTo('casey@adiutor.test').match(/https?:\/\/\S+/)?.[0] ?? '';
+    expect(main).toMatch(/#entry-/);
+    const token = /token=([\w-]+)/.exec(main)?.[1];
+    expect(rateLinks?.every((link) => link.includes(`token=${token ?? 'none'}&`))).toBe(true);
+    // A Watcher can't rate.
+    expect(textTo('wim@adiutor.test')).not.toContain('Rate this request');
+  });
+
+  it('ask for no rating while ratings are off', async () => {
+    await createStaffSettings(db);
+    const company = await createCompany(db, { name: 'Adiutor Tests Client' });
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const raised = await storeWaitingRequest(company.id, [client]);
+
+    await changeRequestStatus(ctx, support, { request: raised.id, status: 'done' });
+    await sendQueuedEmails(ctx);
+
+    const text = sent.find((email) => email.to === 'casey@adiutor.test')?.text ?? '';
+    expect(text).toContain('marked this request as done');
+    expect(text).not.toContain('rate=');
   });
 
   it('give no answer links in a later email while the solution still waits', async () => {

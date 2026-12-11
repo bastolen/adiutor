@@ -1,5 +1,6 @@
 /**
- * @file Tests for the form that raises a request.
+ * @file Tests for the form that raises a request, with the custom fields the
+ * company fills in.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -45,6 +46,33 @@ const TYPES = [
     description: 'Something new, or a change to how things work.',
   },
 ];
+
+/** The custom fields the company fills in: an order number it must, and an environment. */
+const FIELDS = [
+  {
+    key: 'order_number',
+    name: 'Order number',
+    description: '',
+    kind: 'short_text',
+    multiple: false,
+    filledBy: 'company',
+    required: true,
+    options: [],
+  },
+  {
+    key: 'environment',
+    name: 'Environment',
+    description: 'Where it happened.',
+    kind: 'choice',
+    multiple: false,
+    filledBy: 'company',
+    required: false,
+    options: [
+      { key: 'production', name: 'Production', archived: false },
+      { key: 'staging', name: 'Staging', archived: false },
+    ],
+  },
+] as const;
 
 /** Two companies to choose from. */
 const BOTH = [...ALPHA, { slug: 'adiutor-tests-beta', name: 'Adiutor Tests Beta' }];
@@ -336,6 +364,51 @@ describe('RaiseRequestForm', () => {
     expect(container.querySelector('input[type="hidden"][name="company"]')).toHaveValue(
       'adiutor-tests-alpha',
     );
+  });
+
+  it('asks the company’s fields below the description, in order, the required ones marked', async () => {
+    const user = userEvent.setup();
+    render(
+      <RaiseRequestForm types={TYPES} companies={ALPHA} choosesPriority={false} fields={FIELDS} />,
+    );
+
+    const order = screen.getByRole('textbox', { name: 'Order number (required)' });
+    expect(order).toBeRequired();
+    const description = screen.getByRole('textbox', { name: 'Description' });
+    // eslint-disable-next-line no-bitwise -- the DOM's position flags
+    expect(description.compareDocumentPosition(order) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await user.type(order, 'PO-1001');
+    await pick(user, 'Environment', 'Staging');
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Help');
+    await pick(user, 'Type', 'Bug');
+    await user.type(description, 'It prints blank pages.');
+    await user.click(screen.getByRole('button', { name: 'Raise request' }));
+
+    await waitFor(() => expect(raiseRequestAction).toHaveBeenCalled());
+    expect(sent()).toMatchObject({
+      'field.order_number': 'PO-1001',
+      'field.environment': 'staging',
+    });
+  });
+
+  it('marks no field required on an internal request', async () => {
+    const user = userEvent.setup();
+    render(
+      <RaiseRequestForm
+        types={TYPES}
+        companies={ALPHA}
+        choosesPriority
+        raisesInternal
+        raisesFor
+        fields={FIELDS}
+      />,
+    );
+
+    await pick(user, 'Company', 'Internal');
+
+    expect(screen.getByRole('textbox', { name: 'Order number' })).not.toBeRequired();
   });
 
   it('lets nobody else raise it for someone', () => {

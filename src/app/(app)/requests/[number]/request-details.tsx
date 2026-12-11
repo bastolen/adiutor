@@ -1,10 +1,10 @@
 /**
  * @file The details of a request next to its conversation: its status, who
  * it's assigned to, who is subscribed to it, its type and (for the staff)
- * priority and tags, its company, who raised it (and the staff member who raised it
- * for them) and when, when the staff first replied, its SLA and deadlines,
+ * priority and tags, the custom fields placed in Details, its company, who
+ * raised it (and the staff member who raised it for them) and when, when the staff first replied, its SLA and deadlines,
  * and when it last had activity, with the controls its viewer may use. Its
- * text comes from `requests.detail` and `requests.deadline`.
+ * text comes from `requests.detail`, `requests.deadline` and `requests.fields`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -14,10 +14,12 @@ import Popover from '@/components/ui/popover';
 import RelativeTime from '@/components/ui/relative-time';
 import TextLink from '@/components/ui/text-link';
 import { formatDateTime, formatDuration } from '@/lib/format';
+import { MOST_STARS, RATING_ANCHOR } from '@/lib/requests';
 import type { RequestDetail } from '@/server/requests';
 
 import InternalLabel from '../../_requests/internal-label';
 import RaisedForNote from '../../_requests/raised-for-note';
+import RatingStars from '../../_requests/rating-stars';
 import {
   PriorityBadge,
   ReopenedBadge,
@@ -27,10 +29,12 @@ import {
 import PersonLine, {
   PeopleAvatars,
   PersonAvatar,
+  personName,
   requestSideNames,
 } from '../../_requests/request-person';
 import TagBadge from '../../_requests/tag-badge';
 import DeadlineValue from './deadline-value';
+import { FieldValueText } from './field-values';
 
 // i18n-check doesn't follow `tDeadline`, so these name the keys the deadline rows use:
 // i18n-check t('requests.deadline.sla')
@@ -44,11 +48,20 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  *
  * @param props - Component props.
  * @param props.term - What it is, e.g. "Status".
+ * @param props.id - Its anchor, for a detail a link points at (the rating).
  * @param props.children - Its value.
  */
-function Detail({ term, children }: { term: string; children: ReactNode }) {
+function Detail({
+  term,
+  id = undefined,
+  children,
+}: {
+  term: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div id={id} className="flex min-w-0 scroll-mt-24 flex-col gap-1.5">
       <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
       <dd className="flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere text-foreground">
         {children}
@@ -73,7 +86,9 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * get the priority see no row for it. The staff (`requests:view-internal`)
  * see the request's tags as badges, or that it has none, with the button
  * that changes them below (`tagControls`); for anyone else the request
- * carries no tags, and there's no row for them (decision 0073). The first response is how long the staff took to reply
+ * carries no tags, and there's no row for them (decision 0073). Under them
+ * come the custom fields the reader sees that are placed in Details, each
+ * with its value or "Not filled in" (decision 0078). The first response is how long the staff took to reply
  * for the first time, with the moment itself on hover; a request the staff
  * raised themselves has none to wait for. Under it are the request's SLA and
  * how each of its deadlines stands (`DeadlineValue`), for every reader, while
@@ -88,8 +103,9 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * @param props.assigneeControls - The staff's "Assign to me" and "Change assignees" buttons.
  * @param props.subscriberControls - "Subscribe" or "Unsubscribe", and "Change subscribers".
  * @param props.tagControls - The staff's "Change tags" button.
- * @param props.controls - The buttons under the details: Edit details, or Mark as done, Cancel
- *   request and Reopen.
+ * @param props.ratingControls - The company's "Rate this request" or "Change rating" button.
+ * @param props.controls - The buttons under the details: Edit details and Edit fields, or Mark
+ *   as done, Cancel request and Reopen.
  */
 export default async function RequestDetails({
   detail,
@@ -97,6 +113,7 @@ export default async function RequestDetails({
   assigneeControls = null,
   subscriberControls = null,
   tagControls = null,
+  ratingControls = null,
   controls = null,
 }: {
   detail: RequestDetail;
@@ -104,6 +121,7 @@ export default async function RequestDetails({
   assigneeControls?: ReactNode;
   subscriberControls?: ReactNode;
   tagControls?: ReactNode;
+  ratingControls?: ReactNode;
   controls?: ReactNode;
 }) {
   const [t, tDeadline, locale, timeZone] = await Promise.all([
@@ -125,6 +143,32 @@ export default async function RequestDetails({
           {statusControl || <StatusBadge status={detail.status} audience={detail.audience} />}
           {detail.reopenedAt && <ReopenedBadge />}
         </Detail>
+        {(detail.rating || ratingControls) && (
+          <Detail term={t('rating')} id={RATING_ANCHOR}>
+            <div className="flex w-full min-w-0 flex-col gap-2">
+              {detail.rating ? (
+                <>
+                  <RatingStars
+                    stars={detail.rating.stars}
+                    label={t('ratingStars', { stars: detail.rating.stars, most: MOST_STARS })}
+                  />
+                  {detail.rating.comment && (
+                    <p className="whitespace-pre-wrap">{detail.rating.comment}</p>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {t('ratedBy', {
+                      name: personName(detail.rating.by, names),
+                      when: formatDateTime(detail.rating.ratedAt, locale, timeZone),
+                    })}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted-foreground">{t('notRated')}</span>
+              )}
+              {ratingControls && <div className="flex flex-wrap gap-2">{ratingControls}</div>}
+            </div>
+          </Detail>
+        )}
         <Detail term={t('assignedTo')}>
           <div className="flex w-full min-w-0 flex-col gap-2">
             {detail.assignees.length > 0 ? (
@@ -211,6 +255,14 @@ export default async function RequestDetails({
             </div>
           </Detail>
         )}
+        {/* The custom fields placed in Details (the others have a card of their own). */}
+        {detail.fields
+          .filter(({ placement }) => placement === 'details')
+          .map((field) => (
+            <Detail key={field.key} term={field.name}>
+              <FieldValueText field={field} />
+            </Detail>
+          ))}
         <Detail term={t('company')}>
           {detail.company ? (
             <TextLink standalone href={`/companies/${detail.company.slug}`}>

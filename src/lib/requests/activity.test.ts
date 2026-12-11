@@ -157,7 +157,9 @@ describe('activityKinds', () => {
       'type',
       'assignee',
       'deadline',
+      'field',
       'merge',
+      'rating',
     ]);
     expect(activityKinds(['changes'], support)).toEqual([
       'title',
@@ -167,8 +169,11 @@ describe('activityKinds', () => {
       'deadline',
       'time',
       'tags',
+      'field',
+      'staff_field',
       'link',
       'merge',
+      'rating',
     ]);
     expect(activityKinds(['notes', 'status'], watcher)).toEqual(['status']);
   });

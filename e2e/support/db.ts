@@ -510,6 +510,45 @@ export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 
 }
 
 /**
+ * Turns ratings of done requests on or off directly (decision 0079): on for
+ * a test that rates, and off again after it, as on a fresh install, so later
+ * specs don't show the Rating row.
+ *
+ * @param enabled - Whether companies rate done requests.
+ */
+export async function setRatings(enabled: boolean): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'ratings.enabled': enabled }));
+  });
+}
+
+/**
+ * Stores a rating of a done request directly (decision 0079), for a test
+ * that reads it somewhere else than where it's given. The history isn't
+ * written: the Details card and the report read the rating itself.
+ *
+ * @param number - The request's number.
+ * @param email - Who rated it, at its company.
+ * @param stars - Its stars, 1 to 5.
+ * @param comment - Its comment; none when left out.
+ */
+export async function storeRating(
+  number: number,
+  email: string,
+  stars: number,
+  comment: string | null = null,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.requestRating).values({
+      requestId: await requestIdOf(db, number),
+      stars,
+      comment,
+      ratedById: await userIdOf(db, email),
+    });
+  });
+}
+
+/**
  * Stores logged time directly, to the minute, for a test that reads it
  * somewhere else than where it's logged (decision 0066).
  *
@@ -1612,6 +1651,150 @@ export async function tagStoredRequest(number: number, keys: readonly string[]):
 export async function removeTags(keys: readonly string[]): Promise<void> {
   await withTestDatabase(async (db) => {
     await db.delete(schema.tag).where(inArray(schema.tag.key, [...keys]));
+  });
+}
+
+/**
+ * Stores two custom fields for a test that looks at them: a choice field
+ * the company fills in, `<prefix> choice`, with the options Production and
+ * Staging (archived), and a long text the staff fill in, `<prefix> notes`,
+ * shown in the Fields card. With `everyKind`, also one of every other
+ * kind the company fills in: `<prefix> version` (short text), `<prefix>
+ * seats` (number), `<prefix> due` (date), `<prefix> urgent` (yes or no) and
+ * `<prefix> systems` (several choices: Website and API).
+ * {@link removeFields} takes them away again.
+ *
+ * @param prefix - What their names start with, unique to the test.
+ * @param options - Options.
+ * @param options.everyKind - Whether to store a field of every kind.
+ * @returns Their keys, the choice and the notes first.
+ */
+export async function storeFields(prefix: string, { everyKind = false } = {}): Promise<string[]> {
+  const key = prefix.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  return withTestDatabase(async (db) => {
+    const placed = await db
+      .select({ position: schema.requestField.position })
+      .from(schema.requestField);
+    const position = Math.max(0, ...placed.map((field) => field.position));
+    const stored = await db
+      .insert(schema.requestField)
+      .values([
+        {
+          key: `${key}_choice`,
+          name: `${prefix} choice`,
+          description: 'Where it happened.',
+          kind: 'choice' as const,
+          filledBy: 'company' as const,
+          required: true,
+          position: position + 1,
+        },
+        {
+          key: `${key}_notes`,
+          name: `${prefix} notes`,
+          kind: 'long_text' as const,
+          filledBy: 'staff' as const,
+          placement: 'card' as const,
+          position: position + 2,
+        },
+        ...(everyKind
+          ? (
+              [
+                ['version', 'short_text'],
+                ['seats', 'number'],
+                ['due', 'date'],
+                ['urgent', 'yes_no'],
+                ['systems', 'choice'],
+              ] as const
+            ).map(([name, kind], index) => ({
+              key: `${key}_${name}`,
+              name: `${prefix} ${name}`,
+              kind,
+              filledBy: 'company' as const,
+              multiple: kind === 'choice',
+              position: position + 3 + index,
+            }))
+          : []),
+      ])
+      .returning({ id: schema.requestField.id, key: schema.requestField.key });
+    const choice = stored[0];
+    if (choice) {
+      await db.insert(schema.requestFieldOption).values([
+        { fieldId: choice.id, key: 'production', name: 'Production', position: 1 },
+        {
+          fieldId: choice.id,
+          key: 'staging',
+          name: 'Staging',
+          position: 2,
+          archivedAt: new Date(),
+        },
+      ]);
+    }
+    const systems = stored.find((field) => field.key === `${key}_systems`);
+    if (systems) {
+      await db.insert(schema.requestFieldOption).values([
+        { fieldId: systems.id, key: 'web', name: 'Website', position: 1 },
+        { fieldId: systems.id, key: 'api', name: 'API', position: 2 },
+      ]);
+    }
+    return stored.map((field) => field.key);
+  });
+}
+
+/**
+ * Removes custom fields a test stored or added, with their options, the
+ * values its requests hold for them and the history of those values.
+ *
+ * @param keys - The fields' keys.
+ */
+export async function removeFields(keys: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const fields = await db
+      .select({ id: schema.requestField.id })
+      .from(schema.requestField)
+      .where(inArray(schema.requestField.key, [...keys]));
+    const ids = fields.map((field) => field.id);
+    if (ids.length > 0) {
+      await db.delete(schema.requestEntry).where(inArray(schema.requestEntry.fieldId, ids));
+      await db
+        .delete(schema.requestFieldChoice)
+        .where(inArray(schema.requestFieldChoice.fieldId, ids));
+      await db
+        .delete(schema.requestFieldValue)
+        .where(inArray(schema.requestFieldValue.fieldId, ids));
+      await db
+        .delete(schema.requestFieldOption)
+        .where(inArray(schema.requestFieldOption.fieldId, ids));
+      await db.delete(schema.requestField).where(inArray(schema.requestField.id, ids));
+    }
+  });
+}
+
+/**
+ * Gives a test's own request a text for a field without going through the
+ * app, as a colleague would have meanwhile: for the test of a change that
+ * a colleague's came before. Its history doesn't say so.
+ *
+ * @param number - The request's number.
+ * @param key - The field's key: a short or long text.
+ * @param text - The text.
+ */
+export async function storeFieldText(number: number, key: string, text: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const requestId = await requestIdOf(db, number);
+    const found = firstRow(
+      await db
+        .select({ id: schema.requestField.id })
+        .from(schema.requestField)
+        .where(eq(schema.requestField.key, key)),
+      'the field',
+    );
+    await db
+      .insert(schema.requestFieldValue)
+      .values({ requestId, fieldId: found.id, textValue: text })
+      .onConflictDoUpdate({
+        target: [schema.requestFieldValue.requestId, schema.requestFieldValue.fieldId],
+        set: { textValue: text },
+      });
   });
 }
 

@@ -152,7 +152,11 @@
       "moreSubscribers": "+{count, number}",
       "tags": "Tags",
       "noTags": "Geen tags",
-      "merged": "Dit verzoek is samengevoegd met <link>{reference}</link>: {title}. Het gesprek gaat daar verder."
+      "merged": "Dit verzoek is samengevoegd met <link>{reference}</link>: {title}. Het gesprek gaat daar verder.",
+      "rating": "Beoordeling",
+      "ratingStars": "{stars, number} van de {most, number} sterren",
+      "ratedBy": "Door {name}, {when}",
+      "notRated": "Nog niet beoordeeld"
     },
     "status": "{status, select, open {Open} todo {Te doen} in_progress {In behandeling} waiting {{audience, select, contributor {Wacht op jouw reactie} follower {Wacht op je bedrijf} other {Wacht op het bedrijf}}} proposed {{audience, select, contributor {Wacht op jouw goedkeuring} follower {Wacht op goedkeuring van je bedrijf} other {Wacht op goedkeuring}}} done {Afgerond} cancelled {Geannuleerd} other {Onbekend}}",
     "reopened": "Heropend",
@@ -167,10 +171,14 @@
       "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
       "tags": "{change, select, removed {Tag {name} verwijderd.} other {Tag {name} toegevoegd.}}",
+      "field": "{change, select, filled {Veld {field} ingevuld: {value}.} cleared {Veld {field} leeggemaakt.} other {Veld {field} gewijzigd van {from} naar {to}.}}",
+      "fieldText": "{change, select, filled {Veld {field} ingevuld.} cleared {Veld {field} leeggemaakt.} other {Veld {field} gewijzigd.}}",
+      "fieldYesNo": "{value, select, yes {Ja} other {Nee}}",
       "link": "{change, select, unlinked {Koppeling met <link>{reference}</link> verwijderd: {title}.} other {Dit verzoek gekoppeld aan <link>{reference}</link>: {title}.}}",
       "linkGone": "{change, select, unlinked {Koppeling met een verzoek dat er niet meer is verwijderd.} other {Dit verzoek gekoppeld aan een verzoek dat er niet meer is.}}",
       "merge": "{side, select, from {<link>{reference}</link>: {title} samengevoegd met dit verzoek.} other {Dit verzoek samengevoegd met <link>{reference}</link>: {title}.}}",
       "mergeGone": "{side, select, from {Een verzoek dat er niet meer is samengevoegd met dit verzoek.} other {Dit verzoek samengevoegd met een verzoek dat er niet meer is.}}",
+      "rating": "{change, select, changed {Beoordeling gewijzigd van {from, number} naar {to, plural, one {# ster} other {# sterren}}.} comment {Opmerking bij de beoordeling gewijzigd ({to, plural, one {# ster} other {# sterren}}).} other {Dit verzoek beoordeeld met {to, plural, one {# ster} other {# sterren}} van de {most, number}.}}",
       "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {
@@ -316,6 +324,10 @@
       "priorityLabel": "Prioriteit",
       "priorityHint": "Een nieuw type bepaalt zelf de prioriteit totdat je er een kiest.",
       "saveDetails": "Gegevens opslaan",
+      "editFields": "Velden bewerken",
+      "fieldsTitle": "De velden van dit verzoek bewerken",
+      "fieldsDescription": "{audience, select, staff {Elke wijziging staat in de geschiedenis van het verzoek. Het bedrijf ziet alleen de velden die het zelf invult, nooit die voor alleen medewerkers.} other {Elke wijziging staat in de geschiedenis van het verzoek.}}",
+      "saveFields": "Velden opslaan",
       "assignToMe": "Aan mij toewijzen",
       "changeAssignees": "Toewijzing wijzigen",
       "assigneesTitle": "Wijzigen aan wie dit verzoek is toegewezen",
@@ -349,8 +361,10 @@
       "subscription": "{change, select, subscribed {Je bent geabonneerd op dit verzoek.} other {Je bent niet meer geabonneerd op dit verzoek.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}",
       "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}",
+      "fields": "{changed, plural, =0 {Er is niets gewijzigd.} other {Velden opgeslagen.}}",
       "link": "{change, select, unlinked {{changed, select, no {Deze verzoeken waren niet gekoppeld.} other {Koppeling verwijderd.}}} other {{changed, select, no {Deze verzoeken waren al gekoppeld.} other {Verzoek gekoppeld.}}}}",
-      "merged": "Verzoek samengevoegd."
+      "merged": "Verzoek samengevoegd.",
+      "rating": "{changed, select, no {Er is niets gewijzigd.} other {Bedankt voor je beoordeling.}}"
     },
     "edit": {
       "editDescription": "Beschrijving bewerken",
@@ -561,6 +575,14 @@
       "removeConfirm": "Reactie verwijderen",
       "removed": "{title} verwijderd."
     },
+    "fields": {
+      "card": "Velden",
+      "notFilled": "Niet ingevuld",
+      "yes": "Ja",
+      "no": "Nee",
+      "requiredLabel": "{name} (verplicht)",
+      "staffOnlyLabel": "{name} (alleen medewerkers)"
+    },
     "merge": {
       "open": "Samenvoegen met een ander verzoek…",
       "title": "Samenvoegen met een ander verzoek",
@@ -568,6 +590,17 @@
       "confirm": "Verzoek samenvoegen",
       "numberLabel": "Nummer van het verzoek dat het herhaalt",
       "numberHint": "Bijvoorbeeld {example}."
+    },
+    "rating": {
+      "open": "Dit verzoek beoordelen",
+      "change": "Beoordeling wijzigen",
+      "title": "Dit verzoek beoordelen",
+      "description": "Hoe ging het? Je beoordeling en opmerking staan bij dit verzoek, voor je bedrijf en {staff}. Je kunt ze wijzigen zolang het verzoek afgerond is.",
+      "starsLabel": "Sterren",
+      "stars": "{stars, plural, one {# ster} other {# sterren}}",
+      "commentLabel": "Opmerking",
+      "commentHint": "Niet verplicht. Maximaal {maximum, number} tekens.",
+      "confirm": "Beoordeling versturen"
     }
   }
 }

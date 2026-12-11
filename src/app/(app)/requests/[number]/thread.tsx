@@ -1,9 +1,11 @@
 /**
  * @file A request's conversation: every reply, every internal note (which
  * only the staff get from the service), every change of its status, title,
- * type or priority, everyone assigned or removed, and every tag added or
+ * type or priority, everyone assigned or removed, every tag added or
  * removed and every link to another request made or removed (only the staff
- * get those), every duplicate merged into another request, in the groups and
+ * get those), every custom field filled in, changed or cleared (the staff's
+ * own fields only for the staff), every duplicate merged into another
+ * request, in the groups and
  * order the reader chose (oldest first unless they chose newest first; the
  * service applies the choice). Each entry names who wrote or changed it and
  * when, and, for the readers who may know, that a staff member did it while
@@ -14,11 +16,13 @@ import {
   CircleDot,
   Clock,
   Flag,
+  ListChecks,
   GitMerge,
   Link2,
   Lock,
   type LucideIcon,
   Pencil,
+  Star,
   Tag,
   Tags,
   Timer,
@@ -33,7 +37,7 @@ import { focusRing } from '@/components/ui/styles';
 import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes } from '@/lib/calendar';
 import cn from '@/lib/cn';
-import { formatCalendarDay } from '@/lib/format';
+import { formatCalendarDay, formatFieldNumber, formatList } from '@/lib/format';
 import {
   entryAnchor,
   formatRequestNumber,
@@ -43,12 +47,19 @@ import {
   isRequestStatus,
   isTagChange,
   isTimeChange,
+  MOST_STARS,
+  parseRatingStars,
   type RequestAudience,
   requestPath,
   statusChangeKind,
   type WrittenEntryKind,
 } from '@/lib/requests';
-import type { RequestDetail, RequestEntryView, RequestPerson } from '@/server/requests';
+import type {
+  EntryFieldView,
+  RequestDetail,
+  RequestEntryView,
+  RequestPerson,
+} from '@/server/requests';
 
 import AttachmentList, {
   attachedCount,
@@ -80,8 +91,11 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   deadline: Clock,
   time: Timer,
   tags: Tags,
+  field: ListChecks,
+  staff_field: ListChecks,
   link: Link2,
   merge: GitMerge,
+  rating: Star,
 };
 
 /**
@@ -148,6 +162,51 @@ function Entry({
       </div>
     </li>
   );
+}
+
+/**
+ * A change of a custom field, as a sentence: "Changed Environment from
+ * Staging to Production." A long text is only said to be filled in,
+ * changed or cleared; a number and a day are written as the reader's
+ * language does, yes or no in their words, and options by their names.
+ *
+ * @param props - Component props.
+ * @param props.field - The change, as the service tells it.
+ */
+function FieldChangeText({ field }: { field: EntryFieldView }) {
+  const t = useTranslations('requests');
+  const locale = useLocale();
+  if (field.kind === 'long_text') {
+    return t('entry.fieldText', { change: field.change, field: field.name });
+  }
+  /**
+   * One of the change's values as the reader reads it.
+   *
+   * @param written - The value in its written form.
+   * @param choices - For a choice, the options' names.
+   * @returns The value's text.
+   */
+  const shown = (written: string | null, choices: readonly string[]): string => {
+    if (field.kind === 'choice') {
+      return formatList(choices, locale);
+    }
+    if (written === null) {
+      return '';
+    }
+    switch (field.kind) {
+      case 'number':
+        return formatFieldNumber(written as `${number}`, locale);
+      case 'date':
+        return formatCalendarDay(written, locale);
+      case 'yes_no':
+        return t('entry.fieldYesNo', { value: written === 'true' ? 'yes' : 'no' });
+      default:
+        return written;
+    }
+  };
+  const from = shown(field.from, field.fromChoices);
+  const to = shown(field.to, field.toChoices);
+  return t('entry.field', { change: field.change, field: field.name, from, to, value: to });
 }
 
 /**
@@ -260,6 +319,9 @@ function ChangeText({
       return entry.tag
         ? t('entry.tags', { change: isTagChange(to) ? to : 'added', name: entry.tag.name })
         : null;
+    case 'field':
+    case 'staff_field':
+      return entry.field ? <FieldChangeText field={entry.field} /> : null;
     case 'link': {
       // A change of links this version doesn't know is told as linked.
       const change = isLinkChange(to) ? to : 'linked';
@@ -285,6 +347,16 @@ function ChangeText({
             link: requestLink(related.number),
           })
         : t('entry.mergeGone', { side });
+    }
+    case 'rating': {
+      // Stars this version doesn't know are told as the request rated, with what's stored.
+      const stars = parseRatingStars(to) ?? 0;
+      const earlier = parseRatingStars(from);
+      let change: 'first' | 'changed' | 'comment' = 'first';
+      if (earlier !== null) {
+        change = earlier === stars ? 'comment' : 'changed';
+      }
+      return t('entry.rating', { change, from: earlier ?? 0, to: stars, most: MOST_STARS });
     }
     default:
       return t('entry.title', { from, to });

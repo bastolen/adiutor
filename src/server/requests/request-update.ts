@@ -6,6 +6,7 @@
  */
 import type {
   EmailReplyKind,
+  RatingStars,
   RequestAudience,
   RequestParticipantRole,
   RequestSide,
@@ -131,6 +132,18 @@ export type RequestUpdateItem =
         /** Its title, as it is by now. */
         title: string;
       };
+    }
+  | {
+      /** Someone at the company rated the request or changed its rating (decision 0079). */
+      event: 'rated';
+      /** Who. */
+      by: string;
+      /** The stars it gave. */
+      stars: RatingStars;
+      /** The stars it replaced; `null` for its first rating. */
+      previous: RatingStars | null;
+      /** The rating's comment as it is by now; `null` without one. */
+      comment: string | null;
     };
 
 /** What one person's email about a request may show. */
@@ -177,6 +190,13 @@ export interface RequestUpdate {
    * and the reader may answer it (`mayAnswerSolution`).
    */
   answerable?: { proposalEntryId: string };
+  /**
+   * Whether the email asks the reader for a rating (decision 0079): only when
+   * the news includes the change to Done, the request is still done, ratings
+   * are on and the reader may rate it (`mayRate`). Its star links open the
+   * request's rating dialog; nothing is saved from the email.
+   */
+  rateable?: true;
   /**
    * What the reader's reply to the email becomes (`emailReplyAs`): a reply,
    * an internal note when the email shows one, or `null` when it gets no

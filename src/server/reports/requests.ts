@@ -59,8 +59,10 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
 import { slicePage, textOrder } from '../pagination';
+import { readRatingsEnabled } from '../requests';
 import { reportTimeZone } from '../slas';
 import { CHANGES, type RequestChange } from './changes';
+import { readRequestRatings, type RequestsRatings } from './ratings';
 import { readRequestTimes } from './times';
 
 /** A company as the report names it. */
@@ -107,6 +109,11 @@ export interface RequestsReport {
    * never have a first response: the staff raise them.
    */
   internal: (RequestTotals & RequestTimes) | null;
+  /**
+   * The ratings companies gave done requests in the report's months
+   * (decision 0079), or `null` while ratings are off.
+   */
+  ratings: RequestsRatings | null;
 }
 
 /** The counts of each month, of one row of totals. */
@@ -331,6 +338,15 @@ export async function getRequestsReport(
       .orderBy(asc(requestType.position), asc(requestType.key)),
     readRequestTimes(ctx, { narrowed, start, timeZone, periodMonth: period.month }),
   ]);
+  const ratings = (await readRatingsEnabled(ctx.db))
+    ? await readRequestRatings(ctx, {
+        narrowed,
+        start,
+        timeZone,
+        months: months.toReversed(),
+        types: typeRows,
+      })
+    : null;
 
   // Every count, by month and in total; by type; by company (`null` for the internal requests).
   const all: GroupCounts = { openBefore: 0, months: new Map() };
@@ -425,5 +441,6 @@ export async function getRequestsReport(
     types,
     companies,
     internal,
+    ratings,
   };
 }

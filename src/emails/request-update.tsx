@@ -14,7 +14,13 @@ import EmailButton from '@/components/email/email-button';
 import EmailLayout from '@/components/email/email-layout';
 import EmailMarkdown, { type EmailText } from '@/components/email/email-markdown';
 import { EmailHeading, EmailLink, EmailNote, EmailParagraph } from '@/components/email/email-text';
-import { type EmailColours, emailColours, emailName, small } from '@/components/email/theme';
+import {
+  type EmailColours,
+  emailColours,
+  emailName,
+  paragraph,
+  small,
+} from '@/components/email/theme';
 import type { Email } from '@/lib/email';
 import { formatFileSize } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
@@ -26,6 +32,7 @@ import {
   type RequestParticipantRole,
   type RequestSide,
   type RequestStatus,
+  MOST_STARS,
   statusChangeKind,
 } from '@/lib/requests';
 import { REQUEST_LINK_DAYS } from '@/lib/sign-in/request-link';
@@ -127,6 +134,18 @@ export type RequestUpdateEmailItem =
         /** Its title, as it is by now. */
         title: string;
       };
+    }
+  | {
+      /** Someone at the company rated the request or changed its rating, told only to the staff. */
+      event: 'rated';
+      /** Who. */
+      by: string;
+      /** The stars it gave, from one to five. */
+      stars: number;
+      /** The stars it replaced; `null` for its first rating. */
+      previous: number | null;
+      /** The rating's comment, as plain text; `null` without one. */
+      comment: string | null;
     };
 
 /**
@@ -161,6 +180,13 @@ export interface RequestUpdateEmailProps extends EmailBaseProps {
    * (decision 0033): only for someone at the company who may answer it.
    */
   answerLinks?: { approve: string; deny: string };
+  /**
+   * The reader's links that ask for a rating (decision 0079), one per number
+   * of stars from 1 to 5: only for someone at the company who may rate the
+   * request the email says is done. Each opens the request's rating dialog
+   * with those stars chosen; nothing is saved from the email.
+   */
+  rateLinks?: readonly string[];
   /**
    * What a reply to the email becomes, when it has a reply address (replies
    * by email): a reply, or an internal note for an email that shows one. It
@@ -385,6 +411,46 @@ function UpdateItem({
       </EmailParagraph>
     );
   }
+  if (item.event === 'rated') {
+    let change: 'first' | 'changed' | 'comment' = 'first';
+    if (item.previous !== null) {
+      change = item.previous === item.stars ? 'comment' : 'changed';
+    }
+    return (
+      <Section>
+        <EmailParagraph colours={colours}>
+          {t.rich('rated', {
+            ...who,
+            change,
+            from: item.previous ?? 0,
+            to: item.stars,
+            most: MOST_STARS,
+          })}
+        </EmailParagraph>
+        {item.comment !== null && (
+          <Section
+            style={{
+              borderLeft: `3px solid ${colours.border}`,
+              margin: '0 0 20px',
+              padding: '0 0 0 16px',
+            }}
+          >
+            {/* Plain text, as it was typed: never Markdown or HTML. */}
+            <Text
+              style={{
+                ...paragraph(colours),
+                margin: '0',
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {item.comment}
+            </Text>
+          </Section>
+        )}
+      </Section>
+    );
+  }
   return <EmailParagraph colours={colours}>{t.rich(item.event, who)}</EmailParagraph>;
 }
 
@@ -400,7 +466,10 @@ function UpdateItem({
  * the staff's pages, as a note does, and its company reads "Internal".
  * A button opens the request; for someone at the company who may answer a
  * solution the email tells of, Approve and Deny buttons (`answerLinks`, links
- * that work once and only for them) take its place. A note says replies to
+ * that work once and only for them) take its place. For someone at the
+ * company who may rate a request the email says is done, links for one to
+ * five stars ask for a rating (`rateLinks`), each opening the request's
+ * rating dialog with those stars chosen. A note says replies to
  * the email aren't read, or, for an email with a reply address (`replyAs`),
  * which opens with the marker line, what a reply becomes. The links to the
  * request sign the reader in (`url`,
@@ -416,6 +485,7 @@ export default function RequestUpdateEmail({
   audience,
   items,
   answerLinks = undefined,
+  rateLinks = undefined,
   replyAs = undefined,
   locale,
   logoSrc = undefined,
@@ -463,6 +533,22 @@ export default function RequestUpdateEmail({
           colours={colours}
         />
       ))}
+      {rateLinks && rateLinks.length > 0 && (
+        <Section>
+          <EmailParagraph colours={colours}>{t('rateQuestion')}</EmailParagraph>
+          <Text style={{ ...paragraph(colours), margin: '0 0 16px' }}>
+            {rateLinks.map((href, index) => (
+              <span key={href}>
+                {index > 0 && ' · '}
+                <EmailLink href={href} tone="primary" bold colours={colours}>
+                  {t('rateStars', { stars: index + 1 })}
+                </EmailLink>
+              </span>
+            ))}
+          </Text>
+          <EmailNote colours={colours}>{t('rateNote')}</EmailNote>
+        </Section>
+      )}
       {answerLinks ? (
         <Section>
           <EmailParagraph colours={colours}>{t('answerQuestion')}</EmailParagraph>

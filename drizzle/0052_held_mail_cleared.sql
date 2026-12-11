@@ -1,3 +1,0 @@
-ALTER TABLE "held_mail" DROP CONSTRAINT "held_mail_body_fits";--> statement-breakpoint
-ALTER TABLE "held_mail" ALTER COLUMN "title" DROP NOT NULL;--> statement-breakpoint
-ALTER TABLE "held_mail" ADD CONSTRAINT "held_mail_body_fits" CHECK (("held_mail"."title" is null and "held_mail"."body" is null) or ("held_mail"."title" is not null and ("held_mail"."body" is null) = ("held_mail"."problem" is not null)));

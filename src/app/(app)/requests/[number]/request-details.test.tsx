@@ -35,9 +35,12 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     reopenedAt: null,
     priority: null,
     tags: null,
+    fields: [],
     links: null,
     mergedInto: null,
     via: null,
+    ratingsOn: false,
+    rating: null,
     raisedBy: {
       userId: null,
       name: 'Casey Client',
@@ -342,6 +345,50 @@ describe('RequestDetails', () => {
     expect(within(valueOf('Tags')).queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('shows a done request’s rating to every reader, with its comment and who gave it', async () => {
+    await renderDetails({
+      detail: detailOf({
+        status: 'done',
+        audience: 'staff',
+        ratingsOn: true,
+        rating: {
+          stars: 4,
+          comment: 'Quick and clear.',
+          ratedAt: new Date('2026-11-13T10:00:00Z'),
+          by: {
+            userId: null,
+            name: 'Casey Client',
+            side: 'company',
+            isViewer: false,
+            picture: null,
+          },
+        },
+      }),
+    });
+
+    expect(within(valueOf('Rating')).getByRole('img', { name: '4 of 5 stars' })).toBeVisible();
+    expect(valueOf('Rating')).toHaveTextContent('Quick and clear.');
+    expect(valueOf('Rating')).toHaveTextContent('By Casey Client');
+  });
+
+  it('offers a request without a rating to whoever may rate it, and hides it from the rest', async () => {
+    const { unmount } = render(
+      await RequestDetails({
+        detail: detailOf({ status: 'done', ratingsOn: true }),
+        ratingControls: <button type="button">Rate this request</button>,
+      }),
+    );
+
+    expect(valueOf('Rating')).toHaveTextContent('Not rated yet');
+    expect(
+      within(valueOf('Rating')).getByRole('button', { name: 'Rate this request' }),
+    ).toBeVisible();
+    unmount();
+
+    await renderDetails({ detail: detailOf({ status: 'done', ratingsOn: true }) });
+    expect(screen.queryByText('Rating', { selector: 'dt' })).not.toBeInTheDocument();
+  });
+
   it('says a request was reopened, next to its status', async () => {
     await renderDetails({ detail: detailOf({ reopenedAt: new Date('2026-11-13T10:00:00Z') }) });
 
@@ -540,5 +587,62 @@ describe('the deadlines in RequestDetails', () => {
 
     expect(screen.queryByText('SLA', { selector: 'dt' })).not.toBeInTheDocument();
     expect(screen.queryByText('Response', { selector: 'dt' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the custom fields in RequestDetails', () => {
+  it('shows the fields placed in Details as rows, and leaves the Fields card’s out', async () => {
+    await renderDetails({
+      detail: detailOf({
+        fields: [
+          {
+            key: 'version',
+            name: 'Version',
+            description: '',
+            kind: 'short_text',
+            filledBy: 'company',
+            multiple: false,
+            placement: 'details',
+            value: { kind: 'short_text', value: '2.1' },
+            written: '2.1',
+            chosen: [],
+            options: [],
+            editable: false,
+          },
+          {
+            key: 'environment',
+            name: 'Environment',
+            description: '',
+            kind: 'choice',
+            filledBy: 'company',
+            multiple: false,
+            placement: 'details',
+            value: null,
+            written: null,
+            chosen: [],
+            options: [],
+            editable: false,
+          },
+          {
+            key: 'notes',
+            name: 'Notes',
+            description: '',
+            kind: 'long_text',
+            filledBy: 'company',
+            multiple: false,
+            placement: 'card',
+            value: { kind: 'long_text', value: 'Longer.' },
+            written: 'Longer.',
+            chosen: [],
+            options: [],
+            editable: false,
+          },
+        ],
+      }),
+    });
+
+    expect(valueOf('Version')).toHaveTextContent('2.1');
+    expect(valueOf('Environment')).toHaveTextContent('Not filled in');
+    expect(screen.queryByText('Notes', { selector: 'dt' })).not.toBeInTheDocument();
   });
 });

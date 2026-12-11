@@ -18,8 +18,10 @@ import type { RequestEntryKind } from './requests';
  * its title, type or priority (`details`), one of its SLA deadlines
  * passed (`deadline`, decision 0061), someone logged, changed or removed
  * time on it (`time`, decision 0066), put a tag on it or took one off
- * (`tags`, decision 0073), or linked it to another request or removed the
- * link (`links`, decision 0077). A webhook hears of an event only when
+ * (`tags`, decision 0073), filled in, changed or cleared one of its custom
+ * fields (`fields`, decision 0078), or linked it to another request or
+ * removed the link (`links`, decision 0077), or someone at the company rated
+ * it or changed its rating (`ratings`, decision 0079). A webhook hears of an event only when
  * it chose it, so one added later reaches only the webhooks that choose it.
  */
 export const WEBHOOK_EVENTS = [
@@ -32,7 +34,9 @@ export const WEBHOOK_EVENTS = [
   'deadline',
   'time',
   'tags',
+  'fields',
   'links',
+  'ratings',
 ] as const;
 
 /** One kind of news a webhook can be told. */
@@ -55,8 +59,11 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   deadline: 'deadline',
   time: 'time',
   tags: 'tags',
+  field: 'fields',
+  staff_field: 'fields',
   link: 'links',
   merge: 'links',
+  rating: 'ratings',
 } as const satisfies Record<RequestEntryKind, WebhookEvent | null>;
 
 /** What decides whether a webhook hears of a piece of news. */

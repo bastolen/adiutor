@@ -30,12 +30,14 @@ Each event is a choice of its own in the webhook's **Send** list:
 | `deadline` | Missed deadlines         | One of a request's SLA deadlines is missed: its response or its resolution, each once, whether its time ran out or a late reply or close missed it. Nobody did it, so it has no `by`. A webhook gets it only once it chooses it. |
 | `time`     | Logged time              | A staff member logs, changes or removes time on a request. Offered only while logging time is on, and nothing is sent while it's off. A webhook gets it only once it chooses it.                                                 |
 | `tags`     | Tags                     | A staff member puts a tag on a request or takes one off. Each tag is an event. A webhook gets it only once it chooses it.                                                                                                        |
+| `fields`   | Fields                   | Someone fills in, changes or clears one of a request's fields, from either side, the staff's own fields too. Each field is an event; what's filled in when a request is raised isn't. A webhook gets it only once it chooses it. |
 | `links`    | Related requests         | A staff member links the request to another one, or removes their link, or merges a duplicate into the request it repeats. Both requests get the event. A webhook gets it only once it chooses it.                               |
+| `ratings`  | Ratings                  | Someone at the company rates a done request, or changes its rating. Offered only while ratings are on, and nothing is sent while they're off. A webhook gets it only once it chooses it.                                         |
 
 Edits to a description or a reply, subscribers, and files don't send an event.
 
 :::caution
-Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, one that chooses **Title, type and priority** sends priorities (their changes, and the request's priority in each JSON delivery), one that chooses **Logged time** sends all the time the staff see, also the time the company doesn't, one that chooses **Tags** sends the tags, which only the staff see: their changes, and the request's tags in each JSON delivery, and one that chooses **Related requests** sends which requests the staff linked, also requests of other companies. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
+Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, one that chooses **Title, type and priority** sends priorities (their changes, and the request's priority in each JSON delivery), one that chooses **Logged time** sends all the time the staff see, also the time the company doesn't, one that chooses **Tags** sends the tags, which only the staff see: their changes, and the request's tags in each JSON delivery, one that chooses **Fields** sends the fields only the staff fill in along with the company's: their changes, and the request's fields in each JSON delivery, and one that chooses **Related requests** sends which requests the staff linked, also requests of other companies. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
 :::
 
 ## How news arrives
@@ -95,20 +97,21 @@ Every delivery is an HTTP `POST` of one JSON object with the Standard Webhooks s
 
 The `data.request` object describes the request as it is when the delivery is sent.
 
-| Field            | Value                                                                                                                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | The request's ID.                                                                                                                                                                                                 |
-| `number`         | Its number in the series shared by every company, such as `6`.                                                                                                                                                    |
-| `reference`      | The number as people see it, with the staff's prefix: `AD-6`.                                                                                                                                                     |
-| `title`          | The title.                                                                                                                                                                                                        |
-| `status`         | One of `open`, `todo`, `in_progress`, `waiting`, `proposed`, `done`, `cancelled`. See the table below.                                                                                                            |
-| `type`           | The request type as an object: its `key`, which never changes, and its `name`.                                                                                                                                    |
-| `priority`       | `low`, `normal` or `high`, only for a webhook that chooses **Title, type and priority**. For every other webhook, the field is left out.                                                                          |
-| `tags`           | The request's tags as they are now, sorted by name, each an object with its `key`, which never changes, and its `name`; only for a webhook that chooses **Tags**. For every other webhook, the field is left out. |
-| `company`        | An object with the company's `id` and `name`, or `null` for an internal request.                                                                                                                                  |
-| `url`            | The address of the request's page, opened at the first event that has a place there. It never signs anyone in: whoever opens it signs in as usual.                                                                |
-| `raisedAt`       | When it was raised, as an ISO 8601 time in UTC.                                                                                                                                                                   |
-| `lastActivityAt` | When it last changed for everyone who reads it, in the same form.                                                                                                                                                 |
+| Field            | Value                                                                                                                                                                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | The request's ID.                                                                                                                                                                                                                                                                      |
+| `number`         | Its number in the series shared by every company, such as `6`.                                                                                                                                                                                                                         |
+| `reference`      | The number as people see it, with the staff's prefix: `AD-6`.                                                                                                                                                                                                                          |
+| `title`          | The title.                                                                                                                                                                                                                                                                             |
+| `status`         | One of `open`, `todo`, `in_progress`, `waiting`, `proposed`, `done`, `cancelled`. See the table below.                                                                                                                                                                                 |
+| `type`           | The request type as an object: its `key`, which never changes, and its `name`.                                                                                                                                                                                                         |
+| `priority`       | `low`, `normal` or `high`, only for a webhook that chooses **Title, type and priority**. For every other webhook, the field is left out.                                                                                                                                               |
+| `tags`           | The request's tags as they are now, sorted by name, each an object with its `key`, which never changes, and its `name`; only for a webhook that chooses **Tags**. For every other webhook, the field is left out.                                                                      |
+| `fields`         | The request's active fields as they are now, the staff's own too: an object with each field's value by the field's `key`, typed as in a [`fields` event](#fields), `null` when it isn't filled in; only for a webhook that chooses **Fields**. For every other webhook, it's left out. |
+| `company`        | An object with the company's `id` and `name`, or `null` for an internal request.                                                                                                                                                                                                       |
+| `url`            | The address of the request's page, opened at the first event that has a place there. It never signs anyone in: whoever opens it signs in as usual.                                                                                                                                     |
+| `raisedAt`       | When it was raised, as an ISO 8601 time in UTC.                                                                                                                                                                                                                                        |
+| `lastActivityAt` | When it last changed for everyone who reads it, in the same form.                                                                                                                                                                                                                      |
 
 The status values match the names in [Statuses](/reference/statuses/):
 
@@ -126,12 +129,12 @@ The status values match the names in [Statuses](/reference/statuses/):
 
 `data.events` lists what happened, in the order of the request's history. Every event has these fields:
 
-| Field  | Value                                                                                                                                    |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags` or `links`. |
-| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                         |
-| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                            |
-| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.              |
+| Field  | Value                                                                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags`, `fields`, `links` or `ratings`. |
+| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                                              |
+| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                                                 |
+| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.                                   |
 
 Then, by kind:
 
@@ -144,7 +147,9 @@ Then, by kind:
 | `deadline`                | `deadline`, `response` or `resolution`: which deadline was missed. `at` is when it was noted, at most a few minutes after it passed.                 |
 | `time`                    | `change`, `logged`, `changed` or `removed`, and `time`: the logged time as this change left it. See [Logged time](#logged-time) below.               |
 | `tags`                    | `change`, `added` or `removed`, and `tag`: an object with the tag's `key` and its `name` as it is now. See [Tags](#tags) below.                      |
+| `fields`                  | `field`: the field, and `from` and `to`: its values. See [Fields](#fields) below.                                                                    |
 | `links`                   | `change`, `linked`, `unlinked`, `merged_into` or `merged_from`, and `request`: the other request. See [Related requests](#related-requests) below.   |
+| `ratings`                 | `stars`, from 1 to 5, `previous`, the stars it replaced or `null`, and `comment`, as it is now or `null`. See [Ratings](#ratings) below.             |
 
 A solution is a `reply` followed by a `status` event to `proposed`. The other kinds look like this:
 
@@ -234,6 +239,38 @@ A `tags` event tells one tag put on a request or taken off: who did it in `by`, 
 }
 ```
 
+### Fields
+
+A `fields` event tells one field filled in, changed or cleared: who did it in `by`, from either side, the field in `field`, and what it was and became in `from` and `to`. A change of several fields at once is an event per field. What's filled in when a request is raised is no event of its own: it's in `data.request.fields`, which a webhook that chooses **Fields** gets in every delivery.
+
+| Field             | Value                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `field.key`       | The field's key, which never changes.                                                                                            |
+| `field.name`      | Its name as it is when the delivery is sent.                                                                                     |
+| `field.kind`      | `short_text`, `long_text`, `number`, `date`, `choice` or `yes_no`. It never changes.                                             |
+| `field.staffOnly` | Whether only the staff fill it in and see it.                                                                                    |
+| `from`, `to`      | The values, typed by the kind as in the table below; `from` is `null` when the field wasn't filled in, `to` when it was cleared. |
+
+| Kind                      | Value                                                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `short_text`, `long_text` | The text, whole.                                                                                                                                                        |
+| `number`                  | A JSON number with every digit Adiutor keeps: up to 15 before the point and 4 after it. A receiver that reads it as a 64-bit float may round the longest.               |
+| `date`                    | The day as `YYYY-MM-DD`.                                                                                                                                                |
+| `yes_no`                  | `true` or `false`.                                                                                                                                                      |
+| `choice`                  | A list of the chosen options in the field's order, each an object with its `key`, which never changes, and its `name` as it is now; one item for a field of one choice. |
+
+```json
+{
+  "type": "fields",
+  "id": "019a0000-0000-7000-8000-0000000000e8",
+  "at": "2026-11-30T16:25:00.000Z",
+  "by": { "name": "Morgan Manager", "side": "staff" },
+  "field": { "key": "environment", "name": "Environment", "kind": "choice", "staffOnly": false },
+  "from": [{ "key": "staging", "name": "Staging" }],
+  "to": [{ "key": "production", "name": "Production" }]
+}
+```
+
 ### Related requests
 
 A `links` event tells a link the staff made between two requests, or removed: who did it in `by`, `linked` or `unlinked` in `change`, and the other request in `request`, with its `id`, `number`, `reference` and `title` as they are when the delivery is sent. Both requests get an event, each naming the other. Once the other request is gone, deleted with its company, `request` is `null`.
@@ -253,6 +290,22 @@ A merge is told the same way, on both requests: `merged_into` on the duplicate, 
     "reference": "AD-9",
     "title": "Payment provider times out"
   }
+}
+```
+
+### Ratings
+
+A `ratings` event tells that someone at the company rated a done request, or changed its rating: who in `by`, the stars in `stars`, the stars it had before in `previous` (`null` for a first rating) and the rating's `comment` as it is when the delivery is sent (`null` without one). A change of the comment alone has the same `stars` and `previous`.
+
+```json
+{
+  "type": "ratings",
+  "id": "019a0000-0000-7000-8000-0000000000e9",
+  "at": "2026-11-30T17:00:00.000Z",
+  "by": { "name": "Avery Alpha", "side": "company" },
+  "stars": 4,
+  "previous": null,
+  "comment": "Quick and clear."
 }
 ```
 
@@ -302,6 +355,7 @@ The sentences, by event:
 | Missed deadlines         | "This request missed its response deadline." or "This request missed its resolution deadline."                                                                                                                                                                                                                                                                                                   |
 | Logged time              | "Morgan Manager logged 1 h 15 min that Sam Support worked on Mon, Nov 30, 2026: " and what was done. "... changed time logged for Mon, Nov 30, 2026 to 45 min: ..." or "... removed 45 min logged for Mon, Nov 30, 2026: ...". Time that doesn't count ends in "(not counted)" before what was done, except on an internal request.                                                              |
 | Tags                     | "Morgan Manager added the tag Billing to this request." or "... removed the tag Billing from this request."                                                                                                                                                                                                                                                                                      |
+| Fields                   | "Morgan Manager changed Environment from Staging to Production.", "... filled in Order number: 4500012345." or "... cleared Environment." A long text is only said to have changed: "... changed Root cause."                                                                                                                                                                                    |
 | Related requests         | "Morgan Manager linked this request to AD-9: Payment provider times out." or "... removed the link between this request and AD-9: Payment provider times out." Once the other request is gone: "... linked this request to a request that’s gone." A merge: "... merged this request into AD-9: Payment provider times out." or "... merged AD-9: Payment provider times out into this request." |
 
 ## Headers

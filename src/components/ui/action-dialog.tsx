@@ -103,6 +103,19 @@ interface ActionDialogProps {
    * the next page.
    */
   loadOnSuccess?: string;
+  /**
+   * Opens the dialog once when the page arrives, as if its button had been
+   * pressed, e.g. for a link from an email that asks for a rating
+   * (decision 0079). Focus goes to the button first, so closing the dialog
+   * returns it there. A page kept alive and shown again doesn't open it a
+   * second time, nor does a disabled button.
+   */
+  openOnArrival?: boolean;
+  /**
+   * Runs once the dialog opened on arrival (`openOnArrival`), e.g. to take
+   * the parameter that asked for it out of the address (`dropParameter`).
+   */
+  onArrival?: () => void;
 }
 
 /**
@@ -197,6 +210,8 @@ export default function ActionDialog({
   allowedWhileSignedInAs = false,
   loadOnSuccess = undefined,
   size = 'md',
+  openOnArrival = false,
+  onArrival = undefined,
 }: ActionDialogProps) {
   const { askToConfirm } = useRecentConfirmation();
   const buttonState = useChangeButtonState({
@@ -212,6 +227,20 @@ export default function ActionDialog({
   const succeededRef = useFocusAfterSuccess(containerRef);
   // Set once the action worked with `loadOnSuccess`, so the dialog stays busy until the page goes.
   const [leaving, setLeaving] = useTransientState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Refs survive a kept-alive page being hidden and shown, so it opens on arrival only once.
+  const arrived = useRef(false);
+
+  useEffect(() => {
+    if (!openOnArrival || arrived.current || buttonState.disabled === true) {
+      return;
+    }
+    arrived.current = true;
+    // What has focus when it opens gets it back on close: the button, as if it had been pressed.
+    triggerRef.current?.focus();
+    setOpen(true);
+    onArrival?.();
+  }, [openOnArrival, onArrival, buttonState.disabled, setOpen]);
 
   // Toasts a success as soon as the action returns: the refresh may remove this button.
   // Errors stay in the dialog's `ResultAlert`, inline only (see `InsideDialog`).
@@ -245,6 +274,7 @@ export default function ActionDialog({
         </span>
       )}
       <Button
+        ref={triggerRef}
         variant={triggerVariant}
         size="sm"
         {...buttonState}

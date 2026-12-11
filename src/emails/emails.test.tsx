@@ -572,6 +572,38 @@ describe('staff-made changes', () => {
     expectBasics(email, url);
   });
 
+  it('tells the staff on a request of its rating, with the comment as text', async () => {
+    const url = `${appUrl}/requests/142#entry-019a0000-0000-7000-8000-0000000000e2`;
+    const email = await requestUpdateEmail('sam@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'assignee',
+      audience: 'staff',
+      items: [
+        { event: 'rated', by: 'Casey Client', stars: 2, previous: null, comment: null },
+        {
+          event: 'rated',
+          by: 'Casey Client',
+          stars: 4,
+          previous: 2,
+          comment: 'Fine <b>after</b> all.',
+        },
+      ],
+    });
+
+    expect(email.text).toContain('Casey Client rated this request 2 stars out of 5.');
+    expect(email.text).toContain(
+      'Casey Client changed the rating of this request from 2 to 4 stars.',
+    );
+    expect(email.text).toContain('Fine <b>after</b> all.');
+    // The comment is text, never HTML.
+    expect(email.html).toContain('Fine &lt;b&gt;after&lt;/b&gt; all.');
+    expectBasics(email, url);
+  });
+
   it('tells a staff member who chose it of a new request, with its description and its own reason', async () => {
     const url = `${appUrl}/requests/142#request-description`;
     const email = await requestUpdateEmail('sam@adiutor.test', {
@@ -672,6 +704,32 @@ describe('staff-made changes', () => {
     expect(email.text).toMatch(/Deny\s+https:\/\/\S+\/answer\/t0k3n\/deny/);
     expect(email.text).not.toContain('Open request');
     expect(email.text).toContain('These buttons work only for you, and only once.');
+    expectBasics(email, url);
+  });
+
+  it('asks someone at the company to rate a done request, with a link per number of stars', async () => {
+    const url = `${appUrl}/requests/142`;
+    const email = await requestUpdateEmail('jane@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'subscriber',
+      audience: 'contributor',
+      items: [
+        { event: 'status', by: 'Sam Support', bySide: 'staff', from: 'in_progress', to: 'done' },
+      ],
+      rateLinks: [1, 2, 3, 4, 5].map((stars) => `${appUrl}/rate/${String(stars)}#request-rating`),
+    });
+
+    expect(email.text).toContain('How did it go? Rate this request:');
+    expect(email.text).toMatch(/1 star\s+https:\/\/\S+\/rate\/1#request-rating/);
+    expect(email.text).toMatch(/5 stars\s+https:\/\/\S+\/rate\/5#request-rating/);
+    expect(email.html).toContain(`href="${appUrl}/rate/3#request-rating"`);
+    expect(email.text).toContain('Nothing is saved until you do.');
+    // The request is still opened with its own button too.
+    expect(email.text).toContain('Open request');
     expectBasics(email, url);
   });
 
@@ -1897,6 +1955,13 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
             by: 'Sam Support',
             into: { reference: 'AD-12', title: 'Adiutor Tests' },
           },
+          {
+            event: 'rated',
+            by: 'Casey Client',
+            stars: 4,
+            previous: 2,
+            comment: 'Adiutor Tests',
+          },
         ],
       });
       return { email, url };
@@ -1962,6 +2027,32 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
           approve: `${appUrl}/answer/t0k3n/approve`,
           deny: `${appUrl}/answer/t0k3n/deny`,
         },
+      });
+      return { email, url };
+    },
+    /**
+     * The email that says a request is done, asking for a rating.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a done request to rate': async (locale, brand) => {
+      const url = `${appUrl}/requests/142`;
+      const email = await requestUpdateEmail('jane@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'AD-142',
+        title: 'Adiutor Tests',
+        companyName: 'Adiutor Tests',
+        url,
+        role: 'subscriber',
+        audience: 'contributor',
+        items: [
+          { event: 'status', by: 'Sam Support', bySide: 'staff', from: 'in_progress', to: 'done' },
+        ],
+        rateLinks: [1, 2, 3, 4, 5].map((stars) => `${appUrl}/rate/${String(stars)}`),
       });
       return { email, url };
     },
@@ -2257,6 +2348,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
 const SUBJECTS_WITHOUT_WORDS: readonly string[] = [
   'news about a request',
   'a solution to answer',
+  'a done request to rate',
   'a new request, to the staff who chose it',
 ];
 

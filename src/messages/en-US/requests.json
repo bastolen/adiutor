@@ -152,7 +152,11 @@
       "moreSubscribers": "+{count, number}",
       "tags": "Tags",
       "noTags": "No tags",
-      "merged": "This request was merged into <link>{reference}</link>: {title}. The conversation goes on there."
+      "merged": "This request was merged into <link>{reference}</link>: {title}. The conversation goes on there.",
+      "rating": "Rating",
+      "ratingStars": "{stars, number} of {most, number} stars",
+      "ratedBy": "By {name}, {when}",
+      "notRated": "Not rated yet"
     },
     "status": "{status, select, open {Open} todo {To do} in_progress {In progress} waiting {{audience, select, contributor {Waiting for your reply} follower {Waiting for your company} other {Waiting for the company}}} proposed {{audience, select, contributor {Waiting for your approval} follower {Waiting for your company’s approval} other {Waiting for approval}}} done {Done} cancelled {Cancelled} other {Unknown}}",
     "reopened": "Reopened",
@@ -167,10 +171,14 @@
       "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}",
       "time": "{change, select, logged {{self, select, yes {Logged {time} worked on {day}.} other {{known, select, yes {Logged {time} that {name} worked on {day}.} other {Logged {time} that a staff member worked on {day}.}}}}} changed {Changed time logged for {day} to {time}.} other {Removed {time} logged for {day}.}}",
       "tags": "{change, select, removed {Removed the tag {name}.} other {Added the tag {name}.}}",
+      "field": "{change, select, filled {Filled in {field}: {value}.} cleared {Cleared {field}.} other {Changed {field} from {from} to {to}.}}",
+      "fieldText": "{change, select, filled {Filled in {field}.} cleared {Cleared {field}.} other {Changed {field}.}}",
+      "fieldYesNo": "{value, select, yes {Yes} other {No}}",
       "link": "{change, select, unlinked {Removed the link to <link>{reference}</link>: {title}.} other {Linked this request to <link>{reference}</link>: {title}.}}",
       "linkGone": "{change, select, unlinked {Removed the link to a request that’s gone.} other {Linked this request to a request that’s gone.}}",
       "merge": "{side, select, from {Merged <link>{reference}</link>: {title} into this request.} other {Merged this request into <link>{reference}</link>: {title}.}}",
       "mergeGone": "{side, select, from {Merged a request that’s gone into this request.} other {Merged this request into a request that’s gone.}}",
+      "rating": "{change, select, changed {Changed the rating from {from, number} to {to, plural, one {# star} other {# stars}}.} comment {Changed the comment of the rating ({to, plural, one {# star} other {# stars}}).} other {Rated this request {to, plural, one {# star} other {# stars}} out of {most, number}.}}",
       "timeNotCounted": "Not counted"
     },
     "codeNote": {
@@ -316,6 +324,10 @@
       "priorityLabel": "Priority",
       "priorityHint": "A new type sets its own priority until you choose one.",
       "saveDetails": "Save details",
+      "editFields": "Edit fields",
+      "fieldsTitle": "Edit this request’s fields",
+      "fieldsDescription": "{audience, select, staff {Each change shows in the request’s history. The company sees only the fields it fills in, never those marked staff only.} other {Each change shows in the request’s history.}}",
+      "saveFields": "Save fields",
       "assignToMe": "Assign to me",
       "changeAssignees": "Change assignees",
       "assigneesTitle": "Change who’s assigned",
@@ -349,8 +361,10 @@
       "subscription": "{change, select, subscribed {You’re subscribed to this request.} other {You’re no longer subscribed to this request.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Changes saved.} other {Nothing changed.}}} one {Saved, with # file added.} other {Saved, with # files added.}}",
       "tags": "{changed, plural, =0 {Nothing changed.} other {Tags saved.}}",
+      "fields": "{changed, plural, =0 {Nothing changed.} other {Fields saved.}}",
       "link": "{change, select, unlinked {{changed, select, no {These requests weren’t linked.} other {Link removed.}}} other {{changed, select, no {These requests were linked already.} other {Request linked.}}}}",
-      "merged": "Request merged."
+      "merged": "Request merged.",
+      "rating": "{changed, select, no {Nothing changed.} other {Thanks for your rating.}}"
     },
     "edit": {
       "editDescription": "Edit description",
@@ -561,6 +575,14 @@
       "removeConfirm": "Remove reply",
       "removed": "{title} removed."
     },
+    "fields": {
+      "card": "Fields",
+      "notFilled": "Not filled in",
+      "yes": "Yes",
+      "no": "No",
+      "requiredLabel": "{name} (required)",
+      "staffOnlyLabel": "{name} (staff only)"
+    },
     "merge": {
       "open": "Merge into another request…",
       "title": "Merge into another request",
@@ -568,6 +590,17 @@
       "confirm": "Merge request",
       "numberLabel": "Number of the request it repeats",
       "numberHint": "For example {example}."
+    },
+    "rating": {
+      "open": "Rate this request",
+      "change": "Change rating",
+      "title": "Rate this request",
+      "description": "How did it go? Your rating and comment show on this request, to your company and {staff}. You can change them while the request is done.",
+      "starsLabel": "Stars",
+      "stars": "{stars, plural, one {# star} other {# stars}}",
+      "commentLabel": "Comment",
+      "commentHint": "Optional. At most {maximum, number} characters.",
+      "confirm": "Send rating"
     }
   }
 }
