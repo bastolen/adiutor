@@ -6,8 +6,8 @@
  */
 import { asc, eq, sql } from 'drizzle-orm';
 
-import type { DatabaseTransaction } from '@/db';
-import { tag } from '@/db/schema';
+import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
+import { requestTag, tag } from '@/db/schema';
 import { type TagTone, tagKeyFromName } from '@/lib/requests';
 import { tagNameSchema, tagSchema, tagToneSchema } from '@/lib/validation';
 
@@ -58,6 +58,28 @@ export async function listTags(ctx: ServiceContext, actor: Actor): Promise<TagVi
     .select({ key: tag.key, name: tag.name, tone: tag.tone, archivedAt: tag.archivedAt })
     .from(tag)
     .orderBy(sql`${tag.archivedAt} is not null`, sql`lower(${tag.name})`, asc(tag.id));
+  return rows.map(({ archivedAt, ...found }) => ({ ...found, archived: archivedAt !== null }));
+}
+
+/**
+ * The tags on a request, sorted by name, archived ones too: a request keeps
+ * a tag that's archived. Only for the staff: the caller checks that the
+ * reader has `requests:view-internal`.
+ *
+ * @param db - The database.
+ * @param requestId - The request.
+ * @returns Its tags.
+ */
+export async function tagsOnRequest(
+  db: DatabaseOrTransaction,
+  requestId: string,
+): Promise<TagView[]> {
+  const rows = await db
+    .select({ key: tag.key, name: tag.name, tone: tag.tone, archivedAt: tag.archivedAt })
+    .from(requestTag)
+    .innerJoin(tag, eq(tag.id, requestTag.tagId))
+    .where(eq(requestTag.requestId, requestId))
+    .orderBy(sql`lower(${tag.name})`, asc(tag.id));
   return rows.map(({ archivedAt, ...found }) => ({ ...found, archived: archivedAt !== null }));
 }
 

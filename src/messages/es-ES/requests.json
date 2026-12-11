@@ -157,6 +157,7 @@
       "assignee": "{change, select, assigned {{self, select, yes {Se asignó esta solicitud.} other {{known, select, yes {Asignó esta solicitud a {name}.} other {Asignó esta solicitud a un miembro del personal.}}}}} other {{self, select, yes {Se quitó de esta solicitud.} other {{known, select, yes {Quitó a {name} de esta solicitud.} other {Quitó a un miembro del personal de esta solicitud.}}}}}}",
       "deadline": "{deadline, select, response {Se incumplió el plazo de respuesta.} other {Se incumplió el plazo de resolución.}}",
       "time": "{change, select, logged {{self, select, yes {Registró {time} trabajados el {day}.} other {{known, select, yes {Registró {time} que {name} trabajó el {day}.} other {Registró {time} que un miembro del personal trabajó el {day}.}}}}} changed {Cambió a {time} el tiempo registrado del {day}.} other {Quitó {time} registrados del {day}.}}",
+      "tags": "{change, select, removed {Etiqueta {name} quitada.} other {Etiqueta {name} añadida.}}",
       "timeNotCounted": "No cuenta"
     },
     "codeNote": {

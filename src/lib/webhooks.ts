@@ -50,6 +50,8 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   assignee: 'assignee',
   deadline: 'deadline',
   time: 'time',
+  // Told to webhooks once they have an event for it.
+  tags: null,
 } as const satisfies Record<RequestEntryKind, WebhookEvent | null>;
 
 /** What decides whether a webhook hears of a piece of news. */

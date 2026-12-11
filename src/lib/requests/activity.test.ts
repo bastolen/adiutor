@@ -160,6 +160,7 @@ describe('activityKinds', () => {
       'assignee',
       'deadline',
       'time',
+      'tags',
     ]);
     expect(activityKinds(['notes', 'status'], watcher)).toEqual(['status']);
   });

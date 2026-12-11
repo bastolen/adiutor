@@ -157,6 +157,7 @@
       "assignee": "{change, select, assigned {{self, select, yes {Zichzelf aan dit verzoek toegewezen.} other {{known, select, yes {{name} aan dit verzoek toegewezen.} other {Een medewerker aan dit verzoek toegewezen.}}}}} other {{self, select, yes {Zichzelf van dit verzoek gehaald.} other {{known, select, yes {{name} van dit verzoek gehaald.} other {Een medewerker van dit verzoek gehaald.}}}}}}",
       "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
+      "tags": "{change, select, removed {Tag {name} verwijderd.} other {Tag {name} toegevoegd.}}",
       "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {

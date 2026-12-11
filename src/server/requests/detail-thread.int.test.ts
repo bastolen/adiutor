@@ -2,12 +2,13 @@
  * @file Integration tests for a request's conversation as `getRequest` gives
  * it: who wrote each entry, the latest entries and earlier ones a chunk at a
  * time, down to an entry a link points at, the reader's activity view, and
- * the files on entries the page doesn't show.
+ * the files on entries the page doesn't show, and the tags, which only the
+ * staff get.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { requestEntry, user } from '@/db/schema';
+import { requestEntry, requestTag, tag, user } from '@/db/schema';
 import { defined } from '@/lib/defined';
 
 import {
@@ -18,6 +19,7 @@ import {
   memberActor,
   staffActor,
   storeAttachment,
+  storeTag,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { setActivityView } from './activity-view';
@@ -551,5 +553,67 @@ describe('getRequest: the reader’s activity view', () => {
     const statusOnly = await getRequest(ctx, client, '1');
     expect(statusOnly.entries).toEqual([]);
     expect(statusOnly.files.map(({ id }) => id)).toEqual([fileId]);
+  });
+});
+
+describe('getRequest: tags (decision 0073)', () => {
+  it('gives the staff the request’s tags and each change of them, with the tag’s name as it is now', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    const stored = await storeRequest(company.id, { createdBy: client.id });
+    const billing = await storeTag(db, { key: 'billing', name: 'Billing', tone: 'blue' });
+    const old = await storeTag(db, { key: 'old', name: 'Old', tone: 'red' });
+    await db.insert(requestTag).values([
+      { requestId: stored.id, tagId: billing.id },
+      { requestId: stored.id, tagId: old.id },
+    ]);
+    await storeEntry(stored.id, {
+      kind: 'tags',
+      authorId: support.id,
+      authorSide: 'staff',
+      tagId: billing.id,
+      toValue: 'added',
+    });
+    await storeEntry(stored.id, { authorId: client.id });
+    // Renamed and archived since: the history names it as it is now, and the request keeps it.
+    await db
+      .update(tag)
+      .set({ name: 'Invoices', archivedAt: new Date() })
+      .where(eq(tag.id, billing.id));
+
+    const detail = await getRequest(ctx, support, stored.id);
+
+    expect(detail.tags).toEqual([
+      { key: 'billing', name: 'Invoices', tone: 'blue', archived: true },
+      { key: 'old', name: 'Old', tone: 'red', archived: false },
+    ]);
+    expect(detail.entries.map(({ kind, to, tag: tagged }) => ({ kind, to, tag: tagged }))).toEqual([
+      { kind: 'tags', to: 'added', tag: { name: 'Invoices', tone: 'blue' } },
+      { kind: 'comment', to: null, tag: null },
+    ]);
+  });
+
+  it('never gives someone at the company the tags, or a change of them', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    const stored = await storeRequest(company.id, { createdBy: client.id });
+    const billing = await storeTag(db);
+    await db.insert(requestTag).values({ requestId: stored.id, tagId: billing.id });
+    await storeEntry(stored.id, {
+      kind: 'tags',
+      authorId: support.id,
+      authorSide: 'staff',
+      tagId: billing.id,
+      toValue: 'added',
+    });
+    await storeEntry(stored.id, { authorId: client.id });
+
+    const detail = await getRequest(ctx, client, stored.id);
+
+    expect(detail.tags).toBeNull();
+    expect(detail.entries.map(({ kind }) => kind)).toEqual(['comment']);
+    expect(detail.earlierEntries).toBe(0);
   });
 });

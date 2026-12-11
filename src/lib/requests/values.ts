@@ -170,7 +170,9 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
  * (`assignee`), one of its SLA deadlines passing (`deadline`, by nobody:
  * its value is which deadline, `DEADLINE_KINDS` in `src/lib/slas/`), or time
  * logged on it, changed or removed (`time`, decision 0066: its value is
- * which, `TIME_CHANGES`, and the time itself is a `request_time_version`).
+ * which, `TIME_CHANGES`, and the time itself is a `request_time_version`),
+ * or a tag put on it or taken off (`tags`, decision 0073: its value is which,
+ * `TAG_CHANGES`, and the tag is the entry's `tag_id`).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -182,6 +184,7 @@ export const REQUEST_ENTRY_KINDS = [
   'assignee',
   'deadline',
   'time',
+  'tags',
 ] as const;
 
 /** One kind of history entry. */
@@ -201,8 +204,8 @@ export type WrittenEntryKind = (typeof WRITTEN_ENTRY_KINDS)[number];
 
 /**
  * The kinds of entry only readers with `requests:view-internal` (the staff)
- * see: a change of priority, an internal note and a change of the time
- * logged on the request. The services leave them out of everything a
+ * see: a change of priority, an internal note, a change of the time
+ * logged on the request and a change of its tags (decision 0073). The services leave them out of everything a
  * company user gets (the conversation, the count of earlier entries, the
  * staff a company writer may mention), and they never count as the
  * request's last activity.
@@ -211,6 +214,7 @@ export const STAFF_ONLY_ENTRY_KINDS = [
   'priority',
   'note',
   'time',
+  'tags',
 ] as const satisfies readonly RequestEntryKind[];
 
 /**

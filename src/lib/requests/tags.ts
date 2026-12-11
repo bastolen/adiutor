@@ -60,3 +60,22 @@ export function isTagKey(value: unknown): value is string {
 export function tagKeyFromName(name: string, taken: (key: string) => boolean): string {
   return keyFromName(name, taken, 'tag');
 }
+
+/**
+ * What a `tags` entry records about the tag it's about: that it was put on
+ * the request, or taken off. Stored as the entry's new value.
+ */
+export const TAG_CHANGES = ['added', 'removed'] as const;
+
+/** One change of a request's tags. */
+export type TagChange = (typeof TAG_CHANGES)[number];
+
+/**
+ * Whether a value is a change of a request's tags.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TAG_CHANGES}.
+ */
+export function isTagChange(value: unknown): value is TagChange {
+  return (TAG_CHANGES as readonly unknown[]).includes(value);
+}

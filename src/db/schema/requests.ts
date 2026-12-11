@@ -35,6 +35,7 @@ import {
   REQUEST_STATUSES,
   REQUEST_TEXT_FORMATS,
   SOLUTION_ANSWERS,
+  TAG_CHANGES,
   TAG_TONES,
   TIME_CHANGES,
   WRITTEN_ENTRY_KINDS,
@@ -53,6 +54,9 @@ const DEADLINES = DEADLINE_KINDS.map((kind) => `'${kind}'`).join(', ');
 
 /** What a `time` entry can say of its time, as a list for a check constraint. */
 const TIME_CHANGE_LIST = TIME_CHANGES.map((change) => `'${change}'`).join(', ');
+
+/** What a `tags` entry can say of its tag, as a list for a check constraint. */
+const TAG_CHANGE_LIST = TAG_CHANGES.map((change) => `'${change}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -321,8 +325,8 @@ export const requestParticipant = pgTable(
 /**
  * One entry in a request's history: a reply, an internal note only the staff
  * read, a change of its status, title,
- * type or priority, or a staff member assigned to it or removed from it. A
- * request's entries in ID order are its
+ * type or priority, a staff member assigned to it or removed from it, or a
+ * tag put on it or taken off. A request's entries in ID order are its
  * conversation: IDs are time-ordered, and entries written in one change (a
  * reply and the status it sets) keep their order, which their creation times
  * can't say.
@@ -375,6 +379,11 @@ export const requestEntry = pgTable(
      */
     subjectUserId: uuid('subject_user_id').references(() => user.id, { onDelete: 'set null' }),
     /**
+     * The tag a `tags` entry is about (decision 0073); `null` for every other
+     * kind. Tags are never deleted, so the history always names it.
+     */
+    tagId: uuid('tag_id').references(() => tag.id, { onDelete: 'restrict' }),
+    /**
      * When it was written. The services set the moment of the change (the
      * clock once the request is locked), not this default, which is when the
      * transaction started: an entry that waited for another would seem older.
@@ -387,6 +396,7 @@ export const requestEntry = pgTable(
     index('request_entry_author_idx').on(table.authorId),
     index('request_entry_subject_idx').on(table.subjectUserId),
     index('request_entry_signed_in_as_staff_idx').on(table.signedInAsStaffId),
+    index('request_entry_tag_idx').on(table.tagId),
     /**
      * The changes of status made in a period, which the Requests report
      * counts by month without reading every other entry.
@@ -437,10 +447,46 @@ export const requestEntry = pgTable(
       'request_entry_time_fits_values',
       sql`${table.kind} <> 'time' or (${table.toValue} in (${sql.raw(TIME_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff')`,
     ),
+    /**
+     * A change of tags is the staff's, names its tag, says whether it was
+     * added or removed (`TAG_CHANGES`) and replaces no value; no other kind
+     * names a tag.
+     */
+    check(
+      'request_entry_tag_fits_values',
+      sql`case when ${table.kind} = 'tags' then ${table.tagId} is not null and ${table.toValue} in (${sql.raw(TAG_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.tagId} is null end`,
+    ),
     /** Each deadline of a request passes once in its history, however often it's worked out again. */
     uniqueIndex('request_entry_deadline_idx')
       .on(table.requestId, table.toValue)
       .where(sql`${table.kind} = 'deadline'`),
+  ],
+);
+
+/**
+ * A tag on a request (decision 0073), which the staff put on it and take
+ * off (`changeRequestTags`). Only the staff see it. Every change is also an
+ * entry in the request's history (`tags`).
+ */
+export const requestTag = pgTable(
+  'request_tag',
+  {
+    id: id(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** The tag; a tag is never deleted, only archived. */
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tag.id, { onDelete: 'restrict' }),
+    /** When it was put on the request. Who put it on is in the request's history (a `tags` entry). */
+    addedAt: timestampTz('added_at').defaultNow().notNull(),
+  },
+  (table) => [
+    /** A tag is on a request once; also serves the request foreign key. */
+    uniqueIndex('request_tag_request_tag_idx').on(table.requestId, table.tagId),
+    /** The requests a tag is on, for the list's filter; also serves the tag foreign key. */
+    index('request_tag_tag_idx').on(table.tagId, table.requestId),
   ],
 );
 

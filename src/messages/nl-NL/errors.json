@@ -104,7 +104,9 @@
       "lastActive": "Houd minstens één type dat niet gearchiveerd is, anders kan er geen verzoek worden ingediend."
     },
     "tags": {
-      "nameTaken": "Een andere tag heeft die naam al. Kies een andere."
+      "nameTaken": "Een andere tag heeft die naam al. Kies een andere.",
+      "unavailable": "Die tag kan niet meer op verzoeken worden gezet. Kies een andere.",
+      "tooMany": "Een verzoek heeft hoogstens {maximum, number} tags. Haal er eerst een af."
     },
     "slas": {
       "nameTaken": "Een andere SLA heeft die naam al. Kies een andere.",

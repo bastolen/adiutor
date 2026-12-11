@@ -157,6 +157,7 @@
       "assignee": "{change, select, assigned {{self, select, yes {Assigned themselves to this request.} other {{known, select, yes {Assigned {name} to this request.} other {Assigned a staff member to this request.}}}}} other {{self, select, yes {Removed themselves from this request.} other {{known, select, yes {Removed {name} from this request.} other {Removed a staff member from this request.}}}}}}",
       "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}",
       "time": "{change, select, logged {{self, select, yes {Logged {time} worked on {day}.} other {{known, select, yes {Logged {time} that {name} worked on {day}.} other {Logged {time} that a staff member worked on {day}.}}}}} changed {Changed time logged for {day} to {time}.} other {Removed {time} logged for {day}.}}",
+      "tags": "{change, select, removed {Removed the tag {name}.} other {Added the tag {name}.}}",
       "timeNotCounted": "Not counted"
     },
     "codeNote": {

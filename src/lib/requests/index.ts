@@ -53,13 +53,15 @@ export type {
 } from './values';
 export {
   DEFAULT_TAG_TONE,
+  isTagChange,
   isTagKey,
   isTagTone,
+  TAG_CHANGES,
   TAG_KEY_PATTERN,
   TAG_TONES,
   tagKeyFromName,
 } from './tags';
-export type { TagTone } from './tags';
+export type { TagChange, TagTone } from './tags';
 export {
   isReopening,
   mayAnswerSolution,

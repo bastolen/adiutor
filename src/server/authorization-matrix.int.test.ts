@@ -191,6 +191,7 @@ import {
   archiveRequestType,
   archiveTag,
   changeAssignees,
+  changeRequestTags,
   changeRequestStatus,
   changeSubscribers,
   countAssignedRequests,
@@ -1020,6 +1021,11 @@ function listOperations(): Operation[] {
       (w) => updateRequestDetails(ctx, w.actor, { ...NEW_DETAILS, request: w.requests.internal }),
     ],
     [
+      'change request tags (internal)',
+      (w) =>
+        changeRequestTags(ctx, w.actor, { request: w.requests.internal, add: [w.tag], remove: [] }),
+    ],
+    [
       'assign request (internal)',
       (w) =>
         changeAssignees(ctx, w.actor, {
@@ -1168,6 +1174,16 @@ function listOperations(): Operation[] {
       'assign request (other)',
       (w) =>
         changeAssignees(ctx, w.actor, { request: w.requests.other, add: [w.actor.id], remove: [] }),
+    ],
+    // Tags are the staff's (decision 0073): the staff who work on requests put them on.
+    [
+      'change request tags (own)',
+      (w) => changeRequestTags(ctx, w.actor, { request: w.requests.own, add: [w.tag], remove: [] }),
+    ],
+    [
+      'change request tags (other)',
+      (w) =>
+        changeRequestTags(ctx, w.actor, { request: w.requests.other, add: [w.tag], remove: [] }),
     ],
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
@@ -1533,6 +1549,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'edit request details (other)',
   'assign request (own)',
   'assign request (other)',
+  'change request tags (own)',
+  'change request tags (other)',
   'edit request description (own)',
   'edit request description (other)',
   'edit a reply that is not your own (own)',
@@ -1554,6 +1572,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'set request status (internal)',
   'edit request details (internal)',
   'assign request (internal)',
+  'change request tags (internal)',
   'edit request description (internal)',
   'add internal note (internal)',
   'subscribe to request (internal)',
@@ -1839,6 +1858,8 @@ const EXPECTED: Record<string, string> = {
   // The staff who work on requests assign them; Finance reads who's assigned, like the company.
   'assign request (own)': 'FFFAFAA',
   'assign request (other)': 'NNNAFAA',
+  'change request tags (own)': 'FFFAFAA',
+  'change request tags (other)': 'NNNAFAA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
   'list staff to assign': 'FFFAAAA',
   // A request's description is edited by whoever takes part, and by the staff who work on requests.
@@ -1885,6 +1906,7 @@ const EXPECTED: Record<string, string> = {
   'set request status (internal)': 'NNNAFAA',
   'edit request details (internal)': 'NNNAFAA',
   'assign request (internal)': 'NNNAFAA',
+  'change request tags (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
   'add internal note (internal)': 'NNNAFAA',
   'list who can be mentioned in a request (internal)': 'NNNAFAA',
