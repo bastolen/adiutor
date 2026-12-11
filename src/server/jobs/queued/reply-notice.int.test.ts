@@ -116,4 +116,30 @@ describe('the reply-notice job', () => {
     await sendQueuedEmails(ctx, [replyNoticeJob]);
     expect(sent).toHaveLength(1);
   });
+
+  it('forgets the names of the files left out when it’s skipped', async () => {
+    const { caseyId, found } = await aPersonAndRequest();
+    const noted = firstRow(
+      await db
+        .insert(incomingMail)
+        .values({
+          mailHash: randomUUID(),
+          outcome: 'added',
+          leftOut: { files: [{ name: 'winmail.dat', reason: 'type' }], more: 0 },
+        })
+        .returning({ id: incomingMail.id }),
+      'the noted mail',
+    );
+    await queueJob(db, kind, { recipientId: caseyId, requestId: found.id, mailId: noted.id });
+    await db.update(user).set({ deactivatedAt: new Date() }).where(eq(user.id, caseyId));
+
+    await sendQueuedEmails(ctx, [replyNoticeJob]);
+
+    expect(sent).toHaveLength(0);
+    const [kept] = await db
+      .select({ leftOut: incomingMail.leftOut })
+      .from(incomingMail)
+      .where(eq(incomingMail.id, noted.id));
+    expect(kept?.leftOut).toBeNull();
+  });
 });

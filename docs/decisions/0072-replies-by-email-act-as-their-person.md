@@ -100,6 +100,10 @@ auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresse
 - Formatting someone used in their mail app is lost. A signature's logo from a mail app that
   doesn't mark its signature (Apple Mail) is taken as a file like a pasted screenshot, since
   nothing tells the two apart.
+- The notice of files left out names each file as the mail named it, as emails about requests
+  name the files people attach. Someone who has a person's reply address and fakes their `From`
+  line can choose those names, a line of text in an email the staff's domain sends, at most ten an
+  hour and only to the account's own address (accepted, reviewed 2026-12-11).
 - The `Processed` folder grows; the operator empties it.
 - A mail the job fails to read or take three runs in a row, about 3 minutes, is moved to `Processed`
   unread, so it never holds up the replies behind it for long. A mail server or database that fails
