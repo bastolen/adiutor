@@ -100,6 +100,10 @@ export default defineConfig({
       // them; the outbox takes every email anyway.
       SMTP_URL: '',
       EMAIL_FROM: '',
+      // Replies by email come from the inbox folder while a spec sets incoming mail up
+      // (`setIncomingMail`), even if .env names a mailbox, whose mails the jobs would read and move.
+      IMAP_URL: '',
+      EMAIL_REPLY_ADDRESS: '',
       // OAuth isn't tested end to end; hide the buttons even if .env configures them (every
       // provider in `OAUTH_PROVIDERS` needs its credentials blanked here).
       GITHUB_CLIENT_ID: '',
