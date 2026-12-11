@@ -83,7 +83,12 @@
  * company's, required), "Environment" (the company's, one of Production and
  * Staging) and "Root cause" (the staff's own, in the Fields card), are filled
  * in on a few sample requests (`seedFields`, decision 0078), also without
- * lines in their history.
+ * lines in their history. Two shared saved replies and one of Alex Admin's
+ * own, a related link and a merged duplicate on the checkout request, one
+ * more duplicate still to merge, ratings (turned on) on done requests of the
+ * last few months, a request raised by email and a reply sent by email
+ * (`scripts/seed-request-extras.ts`, decisions 0072, 0074, 0077 and 0079)
+ * are added too.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -140,6 +145,7 @@ import {
   seedAddress,
   TEST_SEED_NAMES,
 } from './seed-names';
+import seedRequestExtras from './seed-request-extras';
 
 /** Characters of RFC 4648 base32, for the authenticator setup key. */
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -1358,6 +1364,7 @@ async function main(): Promise<number> {
     await seedTime(tx, companies, staff);
     await seedTags(tx);
     await seedFields(tx);
+    await seedRequestExtras(tx, people, companies);
     return seedInvites(tx, companies, people, names);
   });
 
