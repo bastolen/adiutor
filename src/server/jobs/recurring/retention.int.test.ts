@@ -6,7 +6,16 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { appError, auditEvent, jobRun, queuedJob, signInError, webhookDelivery } from '@/db/schema';
+import {
+  appError,
+  auditEvent,
+  incomingMail,
+  incomingMailAttempt,
+  jobRun,
+  queuedJob,
+  signInError,
+  webhookDelivery,
+} from '@/db/schema';
 
 import {
   auditEvents,
@@ -150,5 +159,33 @@ describe('retention', () => {
       summary: { webhookDeliveries: 3 },
     });
     expect(await db.select().from(webhookDelivery)).toHaveLength(1);
+  });
+
+  it('removes the notes of read mails after 60 days, while their reply address can’t be read', async () => {
+    await db.insert(incomingMail).values([
+      { mailHash: 'a'.repeat(64), outcome: 'added', createdAt: sql`now() - interval '61 days'` },
+      { mailHash: 'b'.repeat(64), outcome: 'refused', createdAt: sql`now() - interval '59 days'` },
+    ]);
+
+    await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({
+      summary: { incomingMails: 1 },
+    });
+    expect(await db.select({ outcome: incomingMail.outcome }).from(incomingMail)).toEqual([
+      { outcome: 'refused' },
+    ]);
+  });
+
+  it('removes the counts of tries at mails no longer tried after 7 days', async () => {
+    await db.insert(incomingMailAttempt).values([
+      { mailKey: 'a'.repeat(64), attempts: 2, lastAttemptAt: sql`now() - interval '8 days'` },
+      { mailKey: 'b'.repeat(64), attempts: 1, lastAttemptAt: sql`now() - interval '6 days'` },
+    ]);
+
+    await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({
+      summary: { mailAttempts: 1 },
+    });
+    expect(
+      await db.select({ mailKey: incomingMailAttempt.mailKey }).from(incomingMailAttempt),
+    ).toEqual([{ mailKey: 'b'.repeat(64) }]);
   });
 });

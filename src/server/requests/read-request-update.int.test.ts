@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  company as companyTable,
   membership,
   requestAttachment,
   requestEntry,
@@ -538,6 +539,40 @@ describe('what one person’s email may show', () => {
       await newsFor(client.id),
     );
     expect(forClient?.items.map(({ event }) => event)).toEqual(['reply']);
+    // A reply to the staff's email becomes a note; the client's, a reply.
+    expect(update?.replyAs).toBe('note');
+    expect(forClient?.replyAs).toBe('reply');
+  });
+
+  it('gives an email nobody may answer, or about a deactivated company’s request, no way to reply', async () => {
+    await createStaffSettings(db);
+    const company = await createCompany(db);
+    const watcher = await memberActor(db, company.id, 'watcher', 'wim@adiutor.test');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const manager = await staffActor(db, 'manager', 'morgan@adiutor.test');
+    const raised = await storeRequest(company.id);
+    await storeSubscribers(raised.id, [watcher.id, manager.id]);
+    await replyToRequest(ctx, support, { request: raised.id, body: 'We are on it.' });
+    const forWatcher = await readRequestUpdate(
+      ctx,
+      { requestId: raised.id, userId: watcher.id },
+      await newsFor(watcher.id),
+    );
+    const managerNews = await newsFor(manager.id);
+
+    await db
+      .update(companyTable)
+      .set({ deactivatedAt: new Date() })
+      .where(eq(companyTable.id, company.id));
+    const forManager = await readRequestUpdate(
+      ctx,
+      { requestId: raised.id, userId: manager.id },
+      managerNews,
+    );
+
+    expect(forWatcher?.replyAs).toBeNull();
+    expect(forManager?.items.map(({ event }) => event)).toEqual(['reply']);
+    expect(forManager?.replyAs).toBeNull();
   });
 
   it('leaves a note out for anyone at the company, whatever queued it', async () => {

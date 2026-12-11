@@ -95,6 +95,15 @@ describe('parseEnv', () => {
     );
   });
 
+  it('refuses an email inbox in production, except for the end-to-end tests', () => {
+    const production = { ...validEnv, NODE_ENV: 'production', EMAIL_INBOX_DIR: '/tmp/inbox' };
+    expect(() => parseEnv(production)).toThrow(/EMAIL_INBOX_DIR/);
+    expect(parseEnv({ ...production, E2E_TESTS: '1' }).EMAIL_INBOX_DIR).toBe('/tmp/inbox');
+    expect(parseEnv({ ...validEnv, EMAIL_INBOX_DIR: '/tmp/inbox' }).EMAIL_INBOX_DIR).toBe(
+      '/tmp/inbox',
+    );
+  });
+
   describe('attachment storage', () => {
     /** A bucket with everything it needs. */
     const bucket = {
@@ -262,6 +271,30 @@ describe('parseEnv', () => {
       });
     });
 
+    it('accepts incoming mail over TLS, STARTTLS or to this computer', () => {
+      const address = { EMAIL_REPLY_ADDRESS: 'support@adiutor.test' };
+      [
+        'imaps://replies:secret@imap.adiutor.dev:993',
+        'imap://replies:secret@imap.adiutor.dev:143?requireTLS=true',
+        'imap://replies:secret@localhost:143',
+        'imap://replies:secret@127.0.0.1:143',
+      ].forEach((IMAP_URL) => {
+        expect(parseEnv({ ...production, ...address, IMAP_URL }).IMAP_URL, IMAP_URL).toBe(IMAP_URL);
+      });
+    });
+
+    it('refuses plaintext IMAP to another computer, saying what to use', () => {
+      [
+        'imap://replies:secret@imap.adiutor.dev:143',
+        'imap://replies:secret@imap.adiutor.dev:143?requireTLS=false',
+      ].forEach((IMAP_URL) => {
+        expect(
+          () => parseEnv({ ...production, EMAIL_REPLY_ADDRESS: 'support@adiutor.test', IMAP_URL }),
+          IMAP_URL,
+        ).toThrow(/Use TLS in production: imaps:\/\/.*\?requireTLS=true.*\n.*at IMAP_URL/);
+      });
+    });
+
     it("accepts the end-to-end tests' production build on localhost", () => {
       const e2e = parseEnv({
         ...validEnv,
@@ -301,6 +334,58 @@ describe('parseEnv', () => {
         'smtp://smtp.adiutor.dev:587',
       );
     });
+  });
+});
+
+describe('incoming mail variables', () => {
+  /** A mailbox and the address replies go to. */
+  const incoming = {
+    ...validEnv,
+    IMAP_URL: 'imaps://replies%40adiutor.test:secret@imap.adiutor.test',
+    EMAIL_REPLY_ADDRESS: 'support@adiutor.test',
+  };
+
+  it('accepts both together, and neither', () => {
+    const env = parseEnv(incoming);
+    expect(env.IMAP_URL).toBe(incoming.IMAP_URL);
+    expect(env.EMAIL_REPLY_ADDRESS).toBe('support@adiutor.test');
+    const none = parseEnv({ ...validEnv, IMAP_URL: '', EMAIL_REPLY_ADDRESS: '' });
+    expect(none.IMAP_URL).toBeUndefined();
+    expect(none.EMAIL_REPLY_ADDRESS).toBeUndefined();
+  });
+
+  it('asks for the reply address when only the mailbox is set', () => {
+    expect(() => parseEnv({ ...incoming, EMAIL_REPLY_ADDRESS: '' })).toThrow(
+      /Required when IMAP_URL is set.*\n.*at EMAIL_REPLY_ADDRESS/,
+    );
+  });
+
+  it('asks for the mailbox when only the reply address is set', () => {
+    expect(() => parseEnv({ ...incoming, IMAP_URL: '' })).toThrow(
+      /Required when EMAIL_REPLY_ADDRESS is set.*\n.*at IMAP_URL/,
+    );
+  });
+
+  it('refuses a mailbox URL it can’t read, or that names no user', () => {
+    [
+      'imaps://imap.adiutor.test',
+      'imaps://user:p%ZZ@imap.adiutor.test',
+      'smtp://user:secret@imap.adiutor.test',
+    ].forEach((IMAP_URL) => {
+      expect(() => parseEnv({ ...incoming, IMAP_URL }), IMAP_URL).toThrow(/at IMAP_URL/);
+    });
+  });
+
+  it('refuses a reply address that isn’t an address', () => {
+    expect(() => parseEnv({ ...incoming, EMAIL_REPLY_ADDRESS: 'support' })).toThrow(
+      /at EMAIL_REPLY_ADDRESS/,
+    );
+  });
+
+  it('doesn’t ask for TLS outside production', () => {
+    const plain = { ...incoming, IMAP_URL: 'imap://replies:secret@imap.adiutor.test:143' };
+    expect(parseEnv(plain).IMAP_URL).toBe(plain.IMAP_URL);
+    expect(parseEnv({ ...plain, NODE_ENV: 'development' }).IMAP_URL).toBe(plain.IMAP_URL);
   });
 });
 

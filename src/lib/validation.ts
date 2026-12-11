@@ -21,6 +21,7 @@ import { isBundleDay, LOW_MAX_MINUTES, TIME_ROUNDINGS } from './hours';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
 import { isTimeZone } from './i18n/time-zones';
+import { DEFAULT_IMAP_PORTS, IMAP_FIELD_MAX_LENGTH, IMAP_SECURITIES } from './incoming-mail';
 import {
   BUNDLE_NOTE_MAX_LENGTH,
   BUNDLE_REFERENCE_MAX_LENGTH,
@@ -1219,5 +1220,79 @@ export const storedSmtpSchema = z
       name: z.string().min(1).max(SMTP_FIELD_MAX_LENGTH).nullable(),
       address: emailSchema,
     }),
+  })
+  .nullable();
+
+/**
+ * A mailbox's host: a host name or an IP address, trimmed, at most
+ * `IMAP_FIELD_MAX_LENGTH` characters.
+ */
+const imapHostSchema = z
+  .string({ error: 'validation.imap.host' satisfies ValidationMessageKey })
+  .trim()
+  .max(IMAP_FIELD_MAX_LENGTH, { error: 'validation.imap.host' satisfies ValidationMessageKey })
+  .refine(
+    (value) =>
+      z.regexes.hostname.test(value) || z.regexes.ipv4.test(value) || z.regexes.ipv6.test(value),
+    { error: 'validation.imap.host' satisfies ValidationMessageKey },
+  );
+
+/**
+ * The Incoming mail card's form on the Integrations tab of Settings. The port
+ * defaults to the usual one for its security; the password is `undefined`
+ * when it was left empty (to keep the saved one, `secretToSave`). A mailbox
+ * always signs in, so the username is required.
+ */
+export const imapFormSchema = z
+  .object({
+    host: imapHostSchema,
+    port: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce
+        .number({ error: 'validation.imap.port' satisfies ValidationMessageKey })
+        .int({ error: 'validation.imap.port' satisfies ValidationMessageKey })
+        .min(1, { error: 'validation.imap.port' satisfies ValidationMessageKey })
+        .max(65535, { error: 'validation.imap.port' satisfies ValidationMessageKey })
+        .optional(),
+    ),
+    security: z.enum(IMAP_SECURITIES, {
+      error: 'validation.imap.security' satisfies ValidationMessageKey,
+    }),
+    username: z
+      .string({ error: 'validation.imap.username' satisfies ValidationMessageKey })
+      .trim()
+      .min(1, { error: 'validation.imap.username' satisfies ValidationMessageKey })
+      .max(IMAP_FIELD_MAX_LENGTH, {
+        error: 'validation.imap.username' satisfies ValidationMessageKey,
+      }),
+    password: z
+      .string()
+      .max(IMAP_FIELD_MAX_LENGTH, {
+        error: 'validation.imap.password' satisfies ValidationMessageKey,
+      })
+      .transform((value) => (value === '' ? undefined : value)),
+    replyAddress: emailSchema,
+  })
+  .transform(({ port, ...rest }) => ({ ...rest, port: port ?? DEFAULT_IMAP_PORTS[rest.security] }));
+
+/** The Incoming mail card's form as it's sent, before the service fills in the saved password. */
+export type ImapFormInput = z.output<typeof imapFormSchema>;
+
+/**
+ * A mailbox as Settings keeps it (`email.imap`), its password encrypted
+ * (`sealSecret` in `src/server/`), so that field holds the encrypted text and
+ * may be longer.
+ */
+export const storedImapSchema = z
+  .object({
+    host: imapHostSchema,
+    port: z.number().int().min(1).max(65535),
+    security: z.enum(IMAP_SECURITIES),
+    username: z.string().min(1).max(IMAP_FIELD_MAX_LENGTH),
+    password: z
+      .string()
+      .min(1)
+      .max(4 * IMAP_FIELD_MAX_LENGTH),
+    replyAddress: emailSchema,
   })
   .nullable();

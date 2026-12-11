@@ -54,6 +54,8 @@
       "attachment_storage_changed": "Cambió dónde se guardan los archivos adjuntos",
       "attachment_storage_set_up": "Configuró dónde se guardan los archivos adjuntos",
       "smtp_settings_changed": "Cambió el servidor de correo",
+      "incoming_mail_changed": "Cambió el buzón de las respuestas por correo",
+      "incoming_mail_removed": "Desactivó las respuestas por correo",
       "request_type_added": "Añadió un tipo de solicitud",
       "request_type_changed": "Cambió un tipo de solicitud",
       "request_type_archived": "Archivó un tipo de solicitud",

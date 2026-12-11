@@ -163,7 +163,8 @@ also ends early whenever the user's trusted devices are forgotten (`forgetSecond
 sign-out, an MFA reset or deactivation, a password change or reset, two-step verification turned
 off, an authenticator app set up next to email codes, and `pnpm sessions:revoke-all`. An ended link
 still names its request on the confirmation page until the hourly `expired-sign-in-data` job
-deletes it.
+deletes it. The reply addresses of the same emails (decision 0072) end with them, so a reply to
+one is refused as expired.
 
 The session it starts (`session.from_request_link`) isn't sent to the step-up page, whatever the
 role, but it proved no second step: it opens no window for changing sign-in methods and never

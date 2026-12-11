@@ -29,6 +29,10 @@
  * One email can also go through a given mail server rather than the one in
  * use ({@link sendThrough}): to try settings before they're saved, and to
  * tell the staff Admins of a change through the server it replaced.
+ *
+ * An email may name its own `Message-ID`, the thread it belongs to and where
+ * replies go ({@link Email}), as the emails about requests do, and say it
+ * answers a mail it read, as the notice about an emailed reply does.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -52,6 +56,92 @@ export interface Email {
   text: string;
   /** HTML body. */
   html: string;
+  /** The email's own `Message-ID` (`<…@host>`); the mail server's transport makes one when it's left out. */
+  messageId?: string;
+  /**
+   * The thread the email belongs to, as a `Message-ID` (`<…@host>`): sent as
+   * its `In-Reply-To` and `References`, so mail apps show the emails of one
+   * thread (an email about a request: the request, `requestThreadId`) together.
+   */
+  thread?: string;
+  /**
+   * Where replies go (`Reply-To`): an email about a request gets its own
+   * reply address while incoming mail is set up (`replyAddressFor`), so a
+   * reply to it reaches the mailbox Adiutor reads.
+   */
+  replyTo?: string;
+  /**
+   * Set on an email Adiutor sends in answer to a mail it read (the notice
+   * that an emailed reply wasn't added): sent as `Auto-Submitted:
+   * auto-replied` (RFC 3834), so an out-of-office reply doesn't answer it in
+   * turn, and Exchange's `X-Auto-Response-Suppress`, which it follows instead.
+   */
+  autoReplied?: boolean;
+  /**
+   * Set on an email Adiutor sends by itself about something that happened
+   * (an email about a request): sent as `Auto-Submitted: auto-generated`
+   * (RFC 3834) and Exchange's `X-Auto-Response-Suppress`, so an out-of-office
+   * reply or another auto-responder doesn't answer it, which would otherwise
+   * reach the request as the person's reply by email.
+   */
+  automatic?: boolean;
+}
+
+/** The headers of an email sent in answer to a mail (`Email.autoReplied`). */
+const AUTO_REPLIED_HEADERS = {
+  'Auto-Submitted': 'auto-replied',
+  'X-Auto-Response-Suppress': 'All',
+} as const;
+
+/**
+ * The headers of an email Adiutor sends by itself (`Email.automatic`): the
+ * auto-responders are asked not to answer, while delivery reports still come.
+ */
+const AUTOMATIC_HEADERS = {
+  'Auto-Submitted': 'auto-generated',
+  'X-Auto-Response-Suppress': 'OOF, AutoReply',
+} as const;
+
+/**
+ * The headers that say a machine sent an email, if it's one that does.
+ *
+ * @param email - The email.
+ * @param email.autoReplied - Whether it answers a mail Adiutor read.
+ * @param email.automatic - Whether Adiutor sent it by itself.
+ * @returns The headers, or `null` for an email someone's action sent.
+ */
+function automaticHeadersOf({
+  autoReplied,
+  automatic,
+}: Pick<Email, 'autoReplied' | 'automatic'>): Record<string, string> | null {
+  if (autoReplied) {
+    return AUTO_REPLIED_HEADERS;
+  }
+  return automatic ? AUTOMATIC_HEADERS : null;
+}
+
+/**
+ * nodemailer's message for an email: what every email has, the headers of
+ * its thread where it belongs to one, and where replies go when that's set.
+ *
+ * @param from - The sender, as one line.
+ * @param email - The email.
+ * @returns The message to send.
+ */
+function messageOf(from: string, email: Email) {
+  const { to, subject, text, html, messageId, thread, replyTo } = email;
+  const headers = automaticHeadersOf(email);
+  return {
+    from,
+    to,
+    subject,
+    text,
+    html,
+    ...(messageId ? { messageId } : {}),
+    ...(thread ? { inReplyTo: thread, references: thread } : {}),
+    ...(replyTo ? { replyTo } : {}),
+    ...(headers ? { headers } : {}),
+  };
 }
 
 /**
@@ -203,12 +293,23 @@ async function withinSendTimeout(sending: Promise<unknown>): Promise<void> {
  * @param email - The email.
  */
 async function toOutbox(outbox: string, email: Email): Promise<void> {
-  const { to, subject, text, html } = email;
+  const { to, subject, text, html, messageId, thread, replyTo, autoReplied, automatic } = email;
   await mkdir(outbox, { recursive: true });
   const file = join(outbox, `${Date.now()}-${randomUUID()}.json`);
   await writeFile(
     file,
-    JSON.stringify({ to, subject, text, html, sentAt: new Date().toISOString() }),
+    JSON.stringify({
+      to,
+      subject,
+      text,
+      html,
+      ...(messageId ? { messageId } : {}),
+      ...(thread ? { thread } : {}),
+      ...(replyTo ? { replyTo } : {}),
+      ...(autoReplied ? { autoReplied } : {}),
+      ...(automatic ? { automatic } : {}),
+      sentAt: new Date().toISOString(),
+    }),
   );
 }
 
@@ -228,10 +329,7 @@ export async function sendEmail(email: Email): Promise<void> {
 
   const server = environmentServer ?? (await savedServer());
   if (server) {
-    const { to, subject, text, html } = email;
-    await withinSendTimeout(
-      server.transport.sendMail({ from: server.from, to, subject, text, html }),
-    );
+    await withinSendTimeout(server.transport.sendMail(messageOf(server.from, email)));
     return;
   }
 
@@ -264,10 +362,7 @@ export async function sendThrough(config: SmtpConfig, email: Email): Promise<voi
   }
   const transport = createTransport(transportSettings(config));
   try {
-    const { to, subject, text, html } = email;
-    await withinSendTimeout(
-      transport.sendMail({ from: senderFor(config), to, subject, text, html }),
-    );
+    await withinSendTimeout(transport.sendMail(messageOf(senderFor(config), email)));
   } finally {
     transport.close();
   }

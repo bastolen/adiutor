@@ -51,6 +51,7 @@ next-env.d.ts
 
 # end-to-end test emails
 /e2e/.outbox/
+/e2e/.inbox/
 
 # end-to-end test attachments
 /e2e/.attachments/

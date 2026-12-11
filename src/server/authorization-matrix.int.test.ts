@@ -116,6 +116,11 @@ import {
   setHoursSettings,
 } from './hours';
 import {
+  getIncomingMailSettings,
+  removeIncomingMailSettings,
+  saveIncomingMailSettings,
+} from './incoming-mail';
+import {
   discardFailedJobs,
   listFailedJobs,
   listJobRuns,
@@ -824,6 +829,27 @@ function listOperations(): Operation[] {
           async () => {},
         ),
     ],
+    // Settings decide (`{}`), and the test login goes nowhere: what's checked is who may.
+    ['view incoming mail settings', (w) => getIncomingMailSettings(ctx, w.actor, {})],
+    [
+      'choose the mailbox for replies',
+      (w) =>
+        saveIncomingMailSettings(
+          ctx,
+          w.actor,
+          {
+            host: 'localhost',
+            port: '143',
+            security: 'none',
+            username: 'replies@adiutor.test',
+            password: 'secret',
+            replyAddress: 'support@adiutor.test',
+          },
+          {},
+          async () => {},
+        ),
+    ],
+    ['turn off replies by email', (w) => removeIncomingMailSettings(ctx, w.actor, {})],
     ['list request types', (w) => listRequestTypes(ctx, w.actor)],
     [
       'add request type',
@@ -1581,6 +1607,7 @@ const READS: ReadonlySet<string> = new Set([
   'view the logo and icon settings',
   'view the light or dark mode',
   'view email settings',
+  'view incoming mail settings',
   'list request types',
   'list tags',
   'list users',
@@ -1852,6 +1879,9 @@ const EXPECTED: Record<string, string> = {
   // Where every email goes, and who sends it: staff Admins only, like the other settings.
   'view email settings': 'FFFFFFA',
   'choose the mail server': 'FFFFFFA',
+  'view incoming mail settings': 'FFFFFFA',
+  'choose the mailbox for replies': 'FFFFFFA',
+  'turn off replies by email': 'FFFFFFA',
   // Everyone who reads requests sees the types; only staff Admins change them.
   'list request types': 'AAAAAAA',
   'add request type': 'FFFFFFA',

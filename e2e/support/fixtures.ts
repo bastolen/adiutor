@@ -58,6 +58,13 @@ export const E2E_TIME_ZONE = 'UTC';
 export const OUTBOX_DIR = resolve('e2e/.outbox');
 
 /**
+ * Folder the test server reads replies by email from instead of a mailbox
+ * (`EMAIL_INBOX_DIR`), while a spec has incoming mail set up
+ * (`setIncomingMail`); the global setup empties it before a run.
+ */
+export const INBOX_DIR = resolve('e2e/.inbox');
+
+/**
  * Folder the test server keeps attached files in: the seed saves it as the
  * storage on the Integrations tab of Settings (a local folder), and the
  * global setup empties it before a run.

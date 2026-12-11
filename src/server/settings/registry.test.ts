@@ -42,6 +42,7 @@ const FALLBACKS: SettingValues = {
   'attachments.max_file_mb': 10,
   'attachments.enabled': false,
   'email.smtp': null,
+  'email.imap': null,
 };
 
 describe('the settings', () => {

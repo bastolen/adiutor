@@ -14,6 +14,7 @@ export {
   ASSIGNMENT_CHANGES,
   CLOSED_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
+  ENTRY_VIA,
   INTERNAL_CHOICE,
   isAssignmentChange,
   isClosedStatus,
@@ -41,6 +42,7 @@ export {
 } from './values';
 export type {
   AssignmentChange,
+  EntryVia,
   RequestEntryKind,
   RequestParticipantRole,
   RequestPriority,
@@ -76,6 +78,8 @@ export {
 } from './links';
 export type { LinkChange, MergeRefusal, MergeSide } from './links';
 export {
+  EMAIL_REPLY_KINDS,
+  emailReplyAs,
   isReopening,
   mayAnswerSolution,
   mayBeAssigned,
@@ -104,7 +108,13 @@ export {
   subscriberScope,
   timeCountsByDefault,
 } from './rules';
-export type { RequestAudience, RequestPlace, SolutionAnswer, SubscriberScope } from './rules';
+export type {
+  EmailReplyKind,
+  RequestAudience,
+  RequestPlace,
+  SolutionAnswer,
+  SubscriberScope,
+} from './rules';
 export {
   ACTIVITY_GROUPS,
   ACTIVITY_ORDERS,

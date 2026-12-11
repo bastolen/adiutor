@@ -202,6 +202,13 @@
       "password": "Esa contraseña es demasiado larga.",
       "fromName": "Ese nombre es demasiado largo."
     },
+    "imap": {
+      "host": "Indica el nombre de host o la dirección del buzón.",
+      "port": "Indica un puerto del 1 al 65535.",
+      "security": "Elige cómo se protege la conexión.",
+      "username": "Indica el nombre de usuario con el que se inicia sesión en el buzón, de 320 caracteres como máximo.",
+      "password": "Esa contraseña es demasiado larga."
+    },
     "savedReplyTitle": {
       "empty": "Escribe un título para la respuesta guardada.",
       "tooLong": "Usa como máximo {maximum, number} caracteres para el título de la respuesta guardada.",

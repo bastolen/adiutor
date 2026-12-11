@@ -18,6 +18,7 @@ import {
   Link2,
   Lock,
   type LucideIcon,
+  Mail,
   Pencil,
   Tag,
   Tags,
@@ -390,6 +391,15 @@ export default function Thread({
                       <Lock aria-hidden="true" className="mr-1 size-3" />
                       {tNote('badge')}
                     </Badge>
+                  )}
+                  {entry.via === 'email' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <Mail aria-hidden="true" className="size-3.5 shrink-0" />
+                        {t('viaEmail')}
+                      </span>
+                    </>
                   )}
                   <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
                   {entry.body && (

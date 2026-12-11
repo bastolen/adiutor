@@ -201,6 +201,21 @@
         "refused": "De mailserver weigerde de test-e-mail. Controleer de instellingen bij je provider."
       }
     },
+    "incomingMail": {
+      "fromEnvironment": "De omgeving van de server kiest de mailbox, dus die kun je hier niet wijzigen.",
+      "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je inkomende mail wijzigt.",
+      "passwordNeeded": "Geef het wachtwoord opnieuw: een opgeslagen wachtwoord geldt alleen voor dezelfde server, poort en gebruikersnaam.",
+      "problem": {
+        "tlsRequired": "Gebruik TLS of STARTTLS: zonder gaan het wachtwoord van de mailbox en de reacties onversleuteld over het netwerk."
+      },
+      "check": {
+        "unreachable": "De mailbox kon niet worden bereikt. Controleer de naam en de poort.",
+        "timedOut": "De mailbox deed er te lang over om te antwoorden. Probeer het opnieuw, of controleer de naam en de poort.",
+        "tls": "De verbinding kon niet worden beveiligd. Controleer de beveiliging en de poort.",
+        "loginRefused": "De mailbox weigerde de gebruikersnaam of het wachtwoord. Controleer ze.",
+        "folder": "De mailbox weigerde de map Processed aan te maken, waar gelezen mails naartoe gaan. Maak hem zelf aan, of controleer wat het account mag."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Kies een PNG- of JPEG-afbeelding.",
       "empty": "Dat bestand is leeg.",

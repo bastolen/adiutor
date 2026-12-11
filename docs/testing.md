@@ -112,7 +112,12 @@ configurations in VS Code, which turn the time limit off (see
   emails from `e2e/.outbox`; your dev server and database aren't touched. That server is a
   production build that writes its emails to the outbox (`EMAIL_OUTBOX_DIR`) instead of sending
   them, which production refuses unless `E2E_TESTS=1`; `playwright.config.ts` sets both, so leave
-  them unset in development and production. Before reading, the email
+  them unset in development and production. In the same way, `EMAIL_INBOX_DIR` names a folder of
+  `.eml` files the incoming mail job reads emailed replies from instead of a mailbox, while incoming
+  mail is set up (`openActiveMailbox` in `src/server/incoming-mail/mailbox.ts`). A mail server or mailbox
+  your `.env` names (`SMTP_URL`, `IMAP_URL`, `EMAIL_REPLY_ADDRESS`) is blanked for that server, and the
+  mailbox for the integration tests too (`vitest.config.mts`), so no test sends through them or reads and
+  moves a real mailbox's mails. Before reading, the email
   helpers (`e2e/support/outbox.ts`) start the [background jobs](jobs.md)' tick on that server
   (`/api/jobs`, with the test `CRON_SECRET`), so emails waiting in the queue go out first. They include the
   accessibility and keyboard checks described under

@@ -57,6 +57,7 @@ import {
   staffRoleSchema,
   timeDaySchema,
   timeDescriptionSchema,
+  imapFormSchema,
   maxFileMbSchema,
   smtpFormSchema,
   storageFormSchema,
@@ -954,6 +955,64 @@ describe('smtpFormSchema', () => {
 
   it('leaves the sender’s address out when the form didn’t send it', () => {
     expect(smtpFormSchema.parse({ ...FORM, fromAddress: null }).fromAddress).toBeUndefined();
+  });
+});
+
+describe('imapFormSchema', () => {
+  /** The Incoming mail form, as a browser sends it. */
+  const FORM = {
+    host: ' imap.adiutor.test ',
+    port: '',
+    security: 'tls',
+    username: ' replies@adiutor.test ',
+    password: '',
+    replyAddress: 'Support@Adiutor.test',
+  };
+
+  it('fills in the usual port, and reads an empty password as none typed', () => {
+    expect(imapFormSchema.parse(FORM)).toEqual({
+      host: 'imap.adiutor.test',
+      port: 993,
+      security: 'tls',
+      username: 'replies@adiutor.test',
+      password: undefined,
+      replyAddress: 'support@adiutor.test',
+    });
+    expect(imapFormSchema.parse({ ...FORM, security: 'starttls' }).port).toBe(143);
+    expect(imapFormSchema.parse({ ...FORM, security: 'none' }).port).toBe(143);
+    expect(imapFormSchema.parse({ ...FORM, port: '1993' }).port).toBe(1993);
+  });
+
+  it('keeps a password as it was typed, spaces included', () => {
+    expect(imapFormSchema.parse({ ...FORM, password: ' pass word ' }).password).toBe(' pass word ');
+  });
+
+  it('takes an IP address as the host, and refuses what isn’t a host', () => {
+    expect(imapFormSchema.parse({ ...FORM, host: '192.0.2.10' }).host).toBe('192.0.2.10');
+    expect(
+      imapFormSchema.safeParse({ ...FORM, host: 'imap adiutor' }).error?.issues[0]?.message,
+    ).toBe('validation.imap.host');
+  });
+
+  it('requires a username, because a mailbox always signs in', () => {
+    expect(imapFormSchema.safeParse({ ...FORM, username: '  ' }).error?.issues[0]?.message).toBe(
+      'validation.imap.username',
+    );
+  });
+
+  it('refuses a port out of range, an unknown security and a reply address that isn’t an address', () => {
+    /**
+     * The messages of the form's issues, with some fields changed.
+     *
+     * @param input - The fields to change.
+     * @returns The messages.
+     */
+    const issues = (input: Record<string, unknown>) =>
+      imapFormSchema.safeParse({ ...FORM, ...input }).error?.issues.map((issue) => issue.message);
+
+    expect(issues({ port: '70000' })).toEqual(['validation.imap.port']);
+    expect(issues({ security: 'ssl' })).toEqual(['validation.imap.security']);
+    expect(issues({ replyAddress: 'support' })).toEqual(['validation.email']);
   });
 });
 

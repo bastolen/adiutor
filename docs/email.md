@@ -285,9 +285,144 @@ connection of its own that it closes afterwards, with the same time limits: the 
 mail server with it before saving, and tells every staff Admin of a change through the server
 it replaced (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). With an outbox, it writes there too.
 
+An email can name its own `Message-ID` (`Email.messageId`) and the thread it belongs to
+(`Email.thread`), which goes out as its `In-Reply-To` and `References`, so mail apps show the emails
+of one thread together. Every email about a request does both (`newMessageId` and
+`requestThreadId` in `src/lib/email-ids.ts`): a new ID for each email, and one thread per request,
+`<request.<id>@host>` on the app's host, made from IDs only. An email with a reply address (below)
+names its token as its ID instead (`replyMessageId`), so a reply to the plain reply address is still
+found by the message it answers. An email about a request is also marked as sent by a machine
+(`Email.automatic`: `Auto-Submitted: auto-generated` and Exchange's `X-Auto-Response-Suppress: OOF,
+AutoReply`), so an out-of-office reply doesn't answer it, which would reach the request as the
+person's reply; delivery reports still come. The outbox's JSON carries all of these, and the reply
+address (`replyTo`).
+
 A failed send is logged with `sendFailureOf` (also in `src/lib/email.ts`): only nodemailer's error code
 and the SMTP reply code, never the error itself, because a mail server's refusal can quote the
 address.
+
+## Incoming mail
+
+People can answer the emails about requests by replying to them. The replies are read from one
+mailbox over IMAP, which a staff Admin sets on the Incoming mail card of Settings › Integrations
+(`email.imap`, `src/server/incoming-mail/settings.ts`), unless the server's environment names it:
+`IMAP_URL` (`imaps://user:password@host:993`, or `imap://…?requireTLS=true` for STARTTLS) together
+with `EMAIL_REPLY_ADDRESS`, the address the replies go to. Either one alone is refused when the
+server starts, and so is an `IMAP_URL` without a user and password; in production it must use TLS,
+except to a server on this computer (`isProductionImapUrl` in `src/lib/env-schema.ts`).
+
+The card works like the Mail server card: staff Admins only, with their second step from the last
+15 minutes, the password sealed (`sealSecret`) and kept only for the server, port, security and
+username it was saved for (`secretToSave`), and a test before saving (`tryImapMailbox` in
+`src/server/incoming-mail/imap-mailbox.ts`, through `checkBeforeSaving`): a login that also creates
+the `Processed` folder read mails move to, within 20 seconds, its failure named by its kind only
+(`imapFailureOf` in `src/lib/incoming-mail/`). The tries are limited per staff Admin
+(`imapTestsPerUser`). **Turn off** removes the saved mailbox. Saving and turning off are in the audit
+log (`incoming_mail_changed`, with the host and port, the reply address and whether it changed;
+`incoming_mail_removed`) and queue the email `incoming-mail-changed` to every active staff Admin, the
+one who made the change too, in the change's transaction: it goes through the mail server in use,
+which the change doesn't touch. It names the address replies go to and says so when it changed, so a
+change of only the reply address, which keeps the saved password, can't pass for none. Whether it
+changed is decided against the mailbox as it was under the setting's lock (what `writeSettings`
+returns), and the email reads both from the change's audit event when it's sent (the job holds only
+the event's ID, `auditEventId`), so two quick changes each name their own address.
+
+While incoming mail is set up (`activeReplyAddress`), each email about a request that its reader
+may answer gets a reply address of its own: the reply address with a token after a plus
+(`support+<token>@adiutor.dev`, `replyAddressFor` in `src/lib/incoming-mail/`), as its `Reply-To`
+(`Email.replyTo`). The token is 128 random bits as 32 lowercase hex characters, since some mail
+servers lower-case an address; only its SHA-256 hash is stored, in `request_reply_address`, with
+the person, the request and whether a reply becomes an internal note, for 30 days
+(`createReplyAddress` in `src/server/requests/reply-addresses.ts`; the hourly
+`expired-sign-in-data` job deletes it 30 days after). It ends sooner, refused as expired from then,
+whenever the person's request links do (`forgetSecondStepSkips`: signing out everywhere or one
+device, a password change or reset, an MFA change, a staff Admin's sign-out, MFA reset or
+deactivation), and every reply address ends when incoming mail is turned off
+(`endAllReplyAddresses`), so turning it on again brings none back. That's turning it off on the Incoming
+mail card: removing `IMAP_URL` from the environment ends none, and the addresses younger than 30 days
+work again once it's back. What a reply becomes is `emailReplyAs` in
+`src/lib/requests/rules.ts`: a reply for whoever may contribute, or, for an email that shows an
+internal note (or a mention in one), a note for the staff who write notes, and nothing (no reply
+address) for anyone else. Such an email opens with the marker line
+(`##- Reply above this line to answer -##`, `replyMarkerLine`), above the logo so it's the first line
+of the plain text, its ends the same in every language, and says what a reply becomes instead of
+that replies aren't read.
+
+The mailbox is opened with `openActiveMailbox` (`src/server/incoming-mail/mailbox.ts`), only while
+incoming mail is set up: the folder of `.eml` files `EMAIL_INBOX_DIR` names in the automated tests
+(refused in production unless `E2E_TESTS=1`, as the outbox is), else the environment's or the saved
+mailbox over IMAP (`openImapMailbox`: it signs in, makes sure `Processed` exists, also on a server
+that refuses to create an existing folder without saying so, and opens the inbox; each step has 15
+seconds, `IMAP_STEP_TIMEOUT_MS`, never past the end the job gives it, and signing out 2). The 20
+oldest mails are listed (`MAILS_PER_RUN`). Of each, its first 64 KB is read first (`MAIL_HEAD_BYTES`),
+and only a mail whose headers there name a reply address that exists, and that no machine sent
+(`needsWholeMail`), or whose headers run past those 64 KB (`headerEndsWithin`: long trace headers
+can push the address further), is read whole, up to 25 MB (`MAIL_MAX_BYTES`; of a larger one only
+those 64 KB): a mail to the plain address, spam included, never costs more than its start. Every mail is then
+moved to `Processed`. Each try at a mail is counted before it's read (`incoming_mail_attempt`, by a
+hash of the server, user, UIDVALIDITY and UID, `mail-attempts.ts`) and forgotten once it's moved; a
+mail tried 3 times without being moved (`MAX_MAIL_ATTEMPTS`: its download runs out of time, or taking
+it fails every time) is moved to `Processed` unread at the next try, counted as `unreadable` in the
+run's summary, so it never holds up the mails behind it. Three tries take about 3 minutes, so a mail
+server or database that fails for longer sets aside a real reply unread, without a notice to its
+person: accepted, so one mail never stops the rest for long (decision 0072). The daily `retention`
+job deletes counts left for a mail someone took out of the mailbox after 7 days. `readMail` parses a mail with mailparser, which skips images, attached
+mails and checksums and turns no HTML of over 2,000,000 characters into text: the email it answers
+directly (its `In-Reply-To`, else the newest of its `References`, never older ones, which a forwarded
+or copied mail carries along), its sender when it has one `From` line naming one address, the
+addresses it went to, the headers that say a machine sent it (`isAutomaticMail` in
+`src/lib/incoming-mail/`: an auto-reply, a bounce, a list's mail or a report) and its text, the
+plain-text part or the HTML as text. The reply address it answers is the token in an address it went
+to, or in the `Message-ID` it answers (`replyTokenOf`). `cutReply` keeps what stands above the marker,
+without the line the mail app wrote above its quote ("On … wrote:" in English, Dutch, Spanish, German
+and French; Outlook's block of headers, known by its own field names, with the line it draws above it; or,
+right above a quote, a short paragraph that ends in a colon and names its author's address in angle
+brackets and a date or time) and a signature, or, when nothing stands
+above a quoted marker, the lines outside the quote. A mail without a marker or a quote is kept whole.
+It looks at the last lines above each quote only, once each, and never matches a line of over 1,000
+characters (`HEADER_LINE_MAX`) against its patterns, so cutting stays linear in the mail's length;
+a text of over 1,000,000 characters isn't cut at all (`MAIL_TEXT_MAX_LENGTH` in `take-mail.ts`). `literalMarkdown` writes it as Markdown that shows it as written: a backslash
+before each ASCII punctuation mark, its line breaks kept, the spaces a line starts with left out,
+and whole `http` and `https` addresses linked as `<https://…>`, so nothing in a mail becomes
+formatting, HTML or a mention.
+
+The `incoming-mail` job (`readIncomingMail` in `src/server/incoming-mail/read-incoming-mail.ts`)
+does this at every tick, at most once a minute, last of the scheduled jobs, starting no mail past its
+deadline and done with the mailbox one step's limit after it at most (a mail taken with less than a
+second of that left is moved by the next run, which finds it taken before); a mail it couldn't take for a
+fault of Adiutor's stays in the inbox for the next run, and a failure of the mailbox is named by its
+kind only. Each mail goes through `takeMail` (`take-mail.ts`; why in
+[decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)). It's **set aside** without
+a word, and moved, when a machine sent it, it has no working token, it was taken before (a row in
+`incoming_mail` for the hash of its reply address and its `Message-ID`, or the whole mail), or the
+account is deactivated or gone. It's **refused** when its one `From` address isn't the account's
+(compared without case), the reply address expired (expired ones are kept 30 days more for this,
+`EXPIRED_REPLY_ADDRESS_DAYS`), it's over 25 MB (only its first 64 KB is read then,
+`MAIL_HEAD_BYTES`, for its headers), nothing stands above the marker, the text is longer than a
+reply may be (or too long to look through), the reply holds the email's links that sign its reader
+in or answer a solution (`holdsEmailLinks`: a mail app that doesn't quote can leave the email in the
+reply, which everyone on the request would see; it finds them written out, percent-encoded or as
+Proofpoint's older link checker rewrites them, never a link a mail gateway turned into an ID of its
+own), the person's role needs MFA they haven't set up,
+they may no longer reply or the request's company is deactivated, or they replied too often (the
+reply rate limit). Else it's
+**added** as the person, without a session, with `replyToRequest`, or `addNote` for a note address,
+marked `via: 'email'`; the services' `onStored` writes the `incoming_mail` row in the same
+transaction, so a mail read twice is added once. A refusal writes its row and queues the
+`reply-notice` email (`queueReplyNotice` in `reply-notices.ts`) in one transaction: to the account's
+own address only, never the address the mail came from, at most ten an hour per person
+(`replyNoticesPerUser`, past which it's left out), naming the request by its number and why, with a
+link to the request unless they may no longer reply or its company is deactivated
+(`refusalLinksToRequest`), never quoting the mail, and marked `Auto-Submitted: auto-replied` (with
+Exchange's `X-Auto-Response-Suppress`, `Email.autoReplied`), so an out-of-office reply doesn't
+answer it. It's read again when it's sent
+(`readReplyNotice`): nothing for a deactivated or deleted account or a deleted request. The
+`retention` job deletes `incoming_mail` rows after 60 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
+as a mail to its reply address is read at all, so one sent again is still known).
+
+imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
+without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the
+greeting, 20 of silence).
 
 Services render and send an email only once their transaction has committed, never while it holds
 its locks: a refused or rolled-back change sends nothing, and nothing waits on those locks while

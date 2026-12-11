@@ -121,6 +121,42 @@
       "advice": "Whoever controls the mail server can read the sign-in links and codes {staff} sends. If you don't recognise this, check the mail server settings and the audit log.",
       "button": "Open the mail server settings"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} reads replies from another mailbox",
+      "subjectOff": "{staff} no longer reads replies by email",
+      "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever the mailbox for replies changes.",
+      "heading": "The mailbox for replies changed",
+      "headingOff": "Replies by email are off",
+      "changedBy": "{by} changed the mailbox {staff} reads replies by email from to {mailbox}.",
+      "changed": "The mailbox {staff} reads replies by email from was changed to {mailbox}.",
+      "turnedOffBy": "{by} turned off replies by email on {staff}.",
+      "turnedOff": "Replies by email were turned off on {staff}.",
+      "repliesGoTo": "Replies by email go to {replyAddress}.",
+      "replyAddressChanged": "The reply address changed too: replies by email now go to {replyAddress}.",
+      "advice": "Whoever controls this mailbox reads every reply to the emails {staff} sends about requests. If you don’t recognise this, check the incoming mail settings and the audit log.",
+      "adviceOff": "Emails about requests no longer get a reply address. If you don’t recognise this, check the incoming mail settings and the audit log.",
+      "button": "Open the incoming mail settings"
+    },
+    "replyNotice": {
+      "subject": "Your reply about {reference} wasn’t added",
+      "reason": "You’re receiving this because a mail answered an email {staff} sent you about a request.",
+      "heading": "Your reply wasn’t added",
+      "notAdded": "{staff} didn’t add the reply you emailed about {reference} to the request.",
+      "reasons": {
+        "otherSender": "It came from another address than your account’s, and replies are only taken from the address you sign in with. If you didn’t send it, you can ignore this email: nothing was added.",
+        "expired": "The email you answered is more than 30 days old, or its reply address no longer works, for example since you signed out or changed how you sign in, so replies to it are no longer read.",
+        "tooBig": "The mail is larger than 25 MB.",
+        "empty": "No reply was found above the email you answered. Write your reply above the line that says where to reply.",
+        "tooLong": "Your reply is longer than a reply may be.",
+        "holdsEmail": "Your reply holds the email you answered, with the links in it that sign you in, so it wasn’t added. Write your reply above the line that says where to reply.",
+        "mfaRequired": "Your account needs a second sign-in step (MFA) before you can reply. Add one on the Security page of your account, then send your reply again.",
+        "cannotReply": "You may no longer reply to this request.",
+        "companyDeactivated": "The request’s company is deactivated, so its requests can’t be changed.",
+        "tooMany": "You replied too often in the last hour. Try again later."
+      },
+      "replyThere": "You can reply on the request’s page instead.",
+      "button": "Open the request"
+    },
     "smtpTest": {
       "subject": "{staff} can send email through this mail server",
       "reason": "You're receiving this because you're saving a mail server on the Integrations tab of Settings.",
@@ -291,6 +327,8 @@
       "deny": "Deny",
       "answerNote": "Approving closes the request. Denying sends it back to the staff, and you can then tell them what’s still wrong. These buttons work only for you, and only once.",
       "noReply": "Replies to this email aren’t read. To answer, open the request.",
+      "replyNote": "{kind, select, note {Your reply to this email is added to the request as an internal note: only the staff see it.} other {To answer, reply to this email or open the request.}}",
+      "replyMarker": "{kind, select, note {Reply above this line to add an internal note} other {Reply above this line to answer}}",
       "signInNote": "{days, plural, one {The links in this email sign you in to {staff} for # day, so don’t forward it.} other {The links in this email sign you in to {staff} for # days, so don’t forward it.}}"
     },
     "webhookTurnedOff": {
