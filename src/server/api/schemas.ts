@@ -295,3 +295,22 @@ export const companyHoursSchema = z.object({
     ),
   }),
 });
+
+/** A refusal: RFC 9457 problem details, in English. */
+export const problemJson = z
+  .object({
+    type: z.literal('about:blank'),
+    title: z.string(),
+    status: z.int(),
+    code: z.enum([
+      'invalid',
+      'unauthorized',
+      'forbidden',
+      'insufficient_scope',
+      'not_found',
+      'conflict',
+      'rate_limited',
+    ]),
+    detail: z.string(),
+  })
+  .meta({ id: 'Problem' });
