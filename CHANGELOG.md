@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.7.0](https://github.com/bastolen/adiutor/compare/v0.6.0...v0.7.0) (2026-12-11)
+
+
+### Features
+
+* **api:** access tokens and a read-only API ([#277](https://github.com/bastolen/adiutor/issues/277)) ([f196d8b](https://github.com/bastolen/adiutor/commit/f196d8bf3c61b74566fcd35c5f49351f7848f9be))
+* **companies:** graph a company's hours per month ([#260](https://github.com/bastolen/adiutor/issues/260)) ([15ffdff](https://github.com/bastolen/adiutor/commit/15ffdff490c1933d0cf6dee7db3058369187a96f))
+* **companies:** prepaid hours with a balance ([#252](https://github.com/bastolen/adiutor/issues/252)) ([5986500](https://github.com/bastolen/adiutor/commit/59865004171e5c8bfd512358db28ae2c8101845a))
+* **companies:** show companies their hours ([#253](https://github.com/bastolen/adiutor/issues/253)) ([fc75260](https://github.com/bastolen/adiutor/commit/fc752602892d3dbb4873e609a5c9f36c4ba77593))
+* **hours:** call prepaid hours reserved hours ([#257](https://github.com/bastolen/adiutor/issues/257)) ([9fd45a3](https://github.com/bastolen/adiutor/commit/9fd45a3d47084a1b2bfa59877069f85371b7ab51))
+* **hours:** email about reserved hours ([#264](https://github.com/bastolen/adiutor/issues/264)) ([60e0803](https://github.com/bastolen/adiutor/commit/60e08031aefec3ef93be24e0df91a6edcc613d76))
+* **reports:** report hours and export them ([#254](https://github.com/bastolen/adiutor/issues/254)) ([05b2038](https://github.com/bastolen/adiutor/commit/05b2038d9dae9436cc4c8b92d8caa3790b943e37))
+* **reports:** report requests raised and closed ([#263](https://github.com/bastolen/adiutor/issues/263)) ([0e77968](https://github.com/bastolen/adiutor/commit/0e779681c8add240480c26139a9072faa544fbfe))
+* **reports:** report response and solution times ([#265](https://github.com/bastolen/adiutor/issues/265)) ([c6caa98](https://github.com/bastolen/adiutor/commit/c6caa987147c69c1d655349b240e524c86f9ee1d))
+* **reports:** show the reports as graphs ([#256](https://github.com/bastolen/adiutor/issues/256)) ([5693620](https://github.com/bastolen/adiutor/commit/5693620f6b3c98de5c673f383e7259c1d1abeb57))
+* **requests:** add the files of emailed replies ([#270](https://github.com/bastolen/adiutor/issues/270)) ([58628f7](https://github.com/bastolen/adiutor/commit/58628f7e59c192d55f87c6e744369fe4d6a47b65))
+* **requests:** correct and remove logged time ([#251](https://github.com/bastolen/adiutor/issues/251)) ([43dfd3f](https://github.com/bastolen/adiutor/commit/43dfd3f96a65c570c69e4ec4931cf25081dc79af))
+* **requests:** custom fields on requests ([#273](https://github.com/bastolen/adiutor/issues/273)) ([9d65dab](https://github.com/bastolen/adiutor/commit/9d65dab428a119f6824438b7a9ed631653a90f91))
+* **requests:** link related requests and merge duplicates ([#271](https://github.com/bastolen/adiutor/issues/271)) ([dd359b7](https://github.com/bastolen/adiutor/commit/dd359b758ac7411dd88998304b4082395095a61a))
+* **requests:** log time on requests ([#249](https://github.com/bastolen/adiutor/issues/249)) ([f9247b5](https://github.com/bastolen/adiutor/commit/f9247b5401e1a58694abcbb9c44493faa08810e5))
+* **requests:** raise a request by email, confirmed by a link ([#274](https://github.com/bastolen/adiutor/issues/274)) ([bf32b28](https://github.com/bastolen/adiutor/commit/bf32b28988f65e70edbc0991ec6fbfd0abf162a8))
+* **requests:** ratings of done requests ([#272](https://github.com/bastolen/adiutor/issues/272)) ([6fb197a](https://github.com/bastolen/adiutor/commit/6fb197af3f3986bdf7d974ea510b746fc6491d0b))
+* **requests:** reply to requests by email ([#269](https://github.com/bastolen/adiutor/issues/269)) ([c21dbc6](https://github.com/bastolen/adiutor/commit/c21dbc632b2e3d56e6b79734fc8f284ae6ab9f84))
+* **requests:** saved replies ([#267](https://github.com/bastolen/adiutor/issues/267)) ([3b4dbc3](https://github.com/bastolen/adiutor/commit/3b4dbc377efefd20973c6b5e71106df369ec0ebe))
+* **requests:** search what's written on requests ([#275](https://github.com/bastolen/adiutor/issues/275)) ([8fab17b](https://github.com/bastolen/adiutor/commit/8fab17ba56cc96ca3331d8b79f2dbee67648ba08))
+* **requests:** tags on requests for the staff ([#268](https://github.com/bastolen/adiutor/issues/268)) ([5e48614](https://github.com/bastolen/adiutor/commit/5e48614a251e2d237932217e55101c0f8640b91a))
+* show staff Admins which version runs ([#250](https://github.com/bastolen/adiutor/issues/250)) ([cba7a48](https://github.com/bastolen/adiutor/commit/cba7a4813fb44301f1d055733ae51e4e88222e57))
+* **webhooks:** tell webhooks about logged time ([#255](https://github.com/bastolen/adiutor/issues/255)) ([b528a55](https://github.com/bastolen/adiutor/commit/b528a551757644a42996c81e268b842cbfe537f0))
+
+
+### Bug Fixes
+
+* **api:** find a request by its number with the prefix ([#278](https://github.com/bastolen/adiutor/issues/278)) ([414551d](https://github.com/bastolen/adiutor/commit/414551de6e36fdbb2251ac6583350bdeb694d9e0))
+* **markdown:** never show a link inside a link ([#261](https://github.com/bastolen/adiutor/issues/261)) ([07d538d](https://github.com/bastolen/adiutor/commit/07d538d8710ae5c1a88ee1a7131444bcd8c82ded))
+* **settings:** mention SLAs in the page's description ([#247](https://github.com/bastolen/adiutor/issues/247)) ([d1af0a4](https://github.com/bastolen/adiutor/commit/d1af0a440f2de96aa49f1ce1dd8d6d8a7d0b499a))
+
 ## [0.6.0](https://github.com/bastolen/adiutor/compare/v0.5.0...v0.6.0) (2026-12-08)
 
 
