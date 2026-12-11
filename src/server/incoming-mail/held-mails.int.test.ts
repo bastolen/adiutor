@@ -1,8 +1,9 @@
 /**
  * @file Integration tests for the link to a held mail (decision 0075): its
  * page reads it without using it, and its button raises the request as its
- * person, once, with every rule of raising and of an upload; a link that
- * can't raise says why and changes nothing.
+ * person, or adds the reply to the request its subject named, once, with
+ * every rule of raising or replying and of an upload; a link that can't says
+ * why and changes nothing.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -17,6 +18,7 @@ import {
   rateLimitBucket,
   request,
   requestAttachment,
+  requestEntry,
   requestType,
   user,
 } from '@/db/schema';
@@ -30,6 +32,7 @@ import {
   saveSettings,
   setUpIncomingMail,
   setupTestContext,
+  storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
 import { forgetSecondStepSkips } from '../auth/second-step-skips';
@@ -59,11 +62,13 @@ beforeEach(async () => {
  * @param options - What the mail holds.
  * @param options.text - Its text.
  * @param options.files - Whether it holds a PNG.
+ * @param options.subject - Its subject, e.g. one naming a request.
  * @returns The held mail's ID and its link's token.
  */
-async function hold(options: { text?: string; files?: boolean } = {}) {
+async function hold(options: { text?: string; files?: boolean; subject?: string } = {}) {
   const source = plainMail({
     from: casey.email,
+    subject: options.subject,
     text: options.text,
     files: options.files ? [{ name: 'jam.png', type: 'image/png', content: PNG }] : undefined,
   });
@@ -200,9 +205,11 @@ describe('a held mail’s link', () => {
     await addMember(db, other, casey.id, 'client');
     const { token } = await hold();
     const view = await readHeldMail(ctx, token);
-    expect(view.state === 'usable' && view.companies.map(({ id }) => id).sort()).toEqual(
-      [companyId, other].sort(),
-    );
+    expect(
+      view.state === 'usable' &&
+        view.kind === 'request' &&
+        view.companies.map(({ id }) => id).sort(),
+    ).toEqual([companyId, other].sort());
 
     await expect(confirmHeldMail(ctx, token, {})).rejects.toMatchObject({
       code: 'invalid',
@@ -219,6 +226,7 @@ describe('a held mail’s link', () => {
 
     await expect(confirmHeldMail(ctx, token, { company: other })).resolves.toEqual({
       state: 'unavailable',
+      kind: 'request',
     });
     expect(await raised()).toEqual([]);
   });
@@ -316,9 +324,11 @@ describe('a held mail’s link', () => {
   ])('raises nothing when it’s %s, and says so', async (_case, change, state) => {
     const { token } = await hold();
     await change();
+    const view =
+      state === 'expired' ? { state, kind: 'request', target: null } : { state, kind: 'request' };
 
-    await expect(readHeldMail(ctx, token)).resolves.toEqual({ state });
-    await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual({ state });
+    await expect(readHeldMail(ctx, token)).resolves.toEqual(view);
+    await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual(view);
     expect(await raised()).toEqual([]);
   });
 
@@ -327,7 +337,9 @@ describe('a held mail’s link', () => {
 
     await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual({
       state: 'problem',
+      kind: 'request',
       problem: 'empty',
+      target: null,
     });
     expect(await raised()).toEqual([]);
   });
@@ -355,5 +367,174 @@ describe('a held mail’s link', () => {
 
     await expect(heldMailEmailFor(ctx, id)).resolves.toBeNull();
     await expect(heldMailEmailFor(ctx, second.id)).resolves.toBeNull();
+  });
+});
+
+describe('a held reply’s link', () => {
+  let named: { id: string; number: number; title: string };
+
+  beforeEach(async () => {
+    named = await storeRequest(db, companyId, { title: 'The printer is broken' });
+  });
+
+  /**
+   * The replies on the named request.
+   *
+   * @returns Who wrote each, its text and how it came.
+   */
+  function replies() {
+    return db
+      .select({
+        id: requestEntry.id,
+        kind: requestEntry.kind,
+        authorId: requestEntry.authorId,
+        body: requestEntry.body,
+        via: requestEntry.via,
+      })
+      .from(requestEntry)
+      .where(and(eq(requestEntry.requestId, named.id), eq(requestEntry.kind, 'comment')));
+  }
+
+  /**
+   * Holds a mail from Casey naming the request.
+   *
+   * @param files - Whether it holds a PNG.
+   * @returns The held mail's ID and its link's token.
+   */
+  function holdReply(files = false) {
+    return hold({ subject: `Re: AD-${named.number} printer`, text: 'It jams again.', files });
+  }
+
+  it('shows the reply and the request it goes to, without adding it', async () => {
+    const { id, token } = await holdReply(true);
+
+    await expect(readHeldMail(ctx, token)).resolves.toEqual({
+      state: 'usable',
+      kind: 'reply',
+      request: {
+        number: named.number,
+        reference: `AD-${named.number}`,
+        title: 'The printer is broken',
+      },
+      body: 'It jams again\\.',
+      files: [{ name: 'jam.png', size: PNG.byteLength }],
+      leftOut: null,
+      receivedAt: expect.any(Date),
+    });
+    await expect(heldMailEmailFor(ctx, id)).resolves.toMatchObject({
+      kind: 'reply',
+      reference: `AD-${named.number}`,
+    });
+    expect(await replies()).toEqual([]);
+  });
+
+  it('adds the reply as its person, by email, with its files, once', async () => {
+    const { id, token } = await holdReply(true);
+
+    const view = await confirmHeldMail(ctx, token, {});
+
+    const [added, ...more] = await replies();
+    expect(more).toEqual([]);
+    expect(added).toMatchObject({ authorId: casey.id, body: 'It jams again\\.', via: 'email' });
+    expect(
+      await db
+        .select({ name: requestAttachment.name, requestId: requestAttachment.requestId })
+        .from(requestAttachment)
+        .where(eq(requestAttachment.entryId, added?.id ?? '')),
+    ).toEqual([{ name: 'jam.png', requestId: named.id }]);
+    expect(view).toEqual({
+      state: 'used',
+      kind: 'reply',
+      target: { number: named.number, reference: `AD-${named.number}` },
+      leftOut: null,
+    });
+    // It raised nothing: the request it went to is its target, not a request it raised.
+    expect(await raised()).toEqual([]);
+    const [used] = await db.select().from(heldMail).where(eq(heldMail.id, id));
+    expect(used?.raisedRequestId).toBeNull();
+    expect(await db.select().from(heldMailFile)).toEqual([]);
+    // Pressed again, it only says what it did.
+    await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual(view);
+    expect(await replies()).toHaveLength(1);
+  });
+
+  it('adds it once when it’s pressed twice at the same moment', async () => {
+    const { token } = await holdReply(true);
+
+    const views = await Promise.all([
+      confirmHeldMail(ctx, token, {}),
+      confirmHeldMail(ctx, token, {}),
+    ]);
+
+    expect(views.map(({ state }) => state)).toEqual(['used', 'used']);
+    expect(await replies()).toHaveLength(1);
+    expect(await db.select().from(requestAttachment)).toHaveLength(1);
+  });
+
+  it('uploads nothing, and stays usable, when the reply is refused', async () => {
+    const { token } = await holdReply(true);
+    await fillRateLimitBucket(
+      db,
+      `request-reply:user:${casey.id}`,
+      RATE_LIMITS.requestRepliesPerUser.limit,
+    );
+
+    await expect(confirmHeldMail(ctx, token, {})).rejects.toMatchObject({ code: 'rate_limited' });
+
+    expect(await db.select().from(requestAttachment)).toEqual([]);
+    expect(await replies()).toEqual([]);
+    expect((await readHeldMail(ctx, token)).state).toBe('usable');
+  });
+
+  it('adds nothing, and names no request, once its person may no longer reply to it', async () => {
+    const { id, token } = await holdReply();
+    const other = (await createCompany(db)).id;
+    await addMember(db, other, casey.id, 'client');
+    await db
+      .delete(membership)
+      .where(and(eq(membership.userId, casey.id), eq(membership.companyId, companyId)));
+
+    await expect(readHeldMail(ctx, token)).resolves.toEqual({
+      state: 'unavailable',
+      kind: 'reply',
+    });
+    await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual({
+      state: 'unavailable',
+      kind: 'reply',
+    });
+    await expect(heldMailEmailFor(ctx, id)).resolves.toBeNull();
+    expect(await replies()).toEqual([]);
+  });
+
+  it('names the request when it expired only while its person may still reply there', async () => {
+    const { token } = await holdReply();
+    await db.update(heldMail).set({ expiresAt: new Date(Date.now() - 1000) });
+
+    await expect(readHeldMail(ctx, token)).resolves.toEqual({
+      state: 'expired',
+      kind: 'reply',
+      target: { number: named.number, reference: `AD-${named.number}` },
+    });
+    await db
+      .update(membership)
+      .set({ role: 'watcher' })
+      .where(and(eq(membership.userId, casey.id), eq(membership.companyId, companyId)));
+    await expect(readHeldMail(ctx, token)).resolves.toEqual({
+      state: 'expired',
+      kind: 'reply',
+      target: null,
+    });
+  });
+
+  it('says why a reply that can’t be added as it is can’t, pointing at its request', async () => {
+    const { token } = await hold({ subject: `AD-${named.number}`, text: '' });
+
+    await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual({
+      state: 'problem',
+      kind: 'reply',
+      problem: 'empty',
+      target: { number: named.number, reference: `AD-${named.number}` },
+    });
+    expect(await replies()).toEqual([]);
   });
 });

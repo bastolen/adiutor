@@ -2,10 +2,11 @@
  * @file Holding a mail to the plain support address until its person
  * confirms it (decision 0075). A mail that answers no reply address, from
  * the address of an account that may raise requests in a company, is kept
- * with what the request would be raised from, and an email with a link goes
- * to that account's own address; nothing is raised until its person presses
- * the button on the link's page (`confirmHeldMail`), since anyone can write
- * any `From` line. Its files are kept apart in the storage (`heldFileKey`),
+ * with what the request would be raised from, or, when its subject names a
+ * request they may reply to (`AD-1234`), what the reply would say. An email
+ * with a link goes to that account's own address; nothing is raised or added
+ * until its person presses the button on the link's page
+ * (`confirmHeldMail`), since anyone can write any `From` line. Its files are kept apart in the storage (`heldFileKey`),
  * never uploaded until then, so a faked mail costs its person none of their
  * uploads. Only people at a company raise requests by email: a staff
  * member's mail, and anyone else's, is set aside without a word, and so is a
@@ -23,6 +24,7 @@ import {
   heldTitle,
   type LeftOutFile,
   leftOutFiles,
+  subjectRequestNumber,
 } from '@/lib/incoming-mail';
 import { attachmentTypeOf, cleanAttachmentName, MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 import { maxFileBytes } from '@/lib/storage';
@@ -30,12 +32,14 @@ import { maxFileBytes } from '@/lib/storage';
 import { type Actor, loadActor } from '../actor';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation } from '../errors';
+import getRequestPrefix from '../people/request-prefix';
 import { heldMailJob, queueJob } from '../queue';
 import { hitRateLimit, RATE_LIMITS } from '../rate-limit';
 import {
   attachmentsOn,
   DAILY_UPLOAD_BYTES,
   listRequestCompanies,
+  replyableRequest,
   type RequestCompany,
 } from '../requests';
 import { type FileStorage, heldFileKey } from '../storage';
@@ -83,6 +87,30 @@ export async function mailHolder(
   }
   const companies = (await listRequestCompanies(ctx, actor)).filter(({ canRaise }) => canRaise);
   return companies.length > 0 ? { actor, companies } : null;
+}
+
+/**
+ * The request a mail's subject names (`subjectRequestNumber`), when its
+ * person may reply to it now: the mail is then held as a reply to it. A
+ * number they may not reply to (another company's request, one they can't
+ * see, a deactivated company's) names nothing, so the mail is held as a new
+ * request, with its subject as the title, and nothing tells whether that
+ * request exists.
+ *
+ * @param ctx - Service context.
+ * @param actor - The mail's person.
+ * @param subject - The mail's subject, as it came.
+ * @returns The request's ID, or `null` when the mail is held as a new request.
+ */
+async function namedRequest(
+  ctx: ServiceContext,
+  actor: Actor,
+  subject: string | null,
+): Promise<string | null> {
+  const number = subjectRequestNumber(subject, await getRequestPrefix(ctx.db));
+  return number === null
+    ? null
+    : ((await replyableRequest(ctx, actor, String(number)))?.id ?? null);
 }
 
 /** A file kept with a held mail, and the type it was kept as. */
@@ -180,9 +208,10 @@ async function withinDailyTotal(
 
 /**
  * Holds a mail to the plain address until its person confirms it: notes it
- * taken (`held`), keeps what the request would be raised from and its files,
- * and queues the email that asks its person (`held-mail`), all in one
- * transaction. A mail that can't be raised as it is (too big, no text, too
+ * taken (`held`), keeps what the request would be raised from (or, when its
+ * subject names a request they may reply to, what the reply would say) and
+ * its files, and queues the email that asks its person (`held-mail`), all in
+ * one transaction. A mail that can't be raised as it is (too big, no text, too
  * long, holding an email's links) is held too, without its files, for its
  * page to say why. The files go to the storage inside the transaction: one
  * that fails stops it, its files so far are deleted, and the mail is tried
@@ -214,6 +243,7 @@ export default async function holdMail(
   if (!hit.allowed) {
     return 'ignored';
   }
+  const requestId = await namedRequest(ctx, actor, mail.subject);
   const written = read.complete
     ? mailTextOf(mail, new URL(ctx.baseUrl).host)
     : { problem: 'tooBig' as const };
@@ -235,7 +265,8 @@ export default async function holdMail(
           .insert(heldMail)
           .values({
             userId: actor.id,
-            kind: 'request',
+            kind: requestId === null ? 'request' : 'reply',
+            requestId,
             title,
             body: 'body' in written ? written.body : null,
             problem,

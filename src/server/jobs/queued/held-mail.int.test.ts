@@ -9,7 +9,7 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { heldMail, user } from '@/db/schema';
+import { heldMail, membership, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 
 import {
@@ -20,6 +20,7 @@ import {
   sendQueuedEmails,
   setUpIncomingMail,
   setupTestContext,
+  storeRequest,
 } from '../../../../tests/integration/helpers';
 import { readHeldMail } from '../../incoming-mail';
 import { heldMailJob as kind, queueJob } from '../../queue';
@@ -40,7 +41,8 @@ const BODY = 'Please send someone with an extinguisher.';
 async function aHeldMail(overrides: Partial<typeof heldMail.$inferInsert> = {}) {
   await setUpIncomingMail(db);
   const caseyId = await createUser(db, 'casey@adiutor.test');
-  await addMember(db, (await createCompany(db)).id, caseyId, 'client');
+  const companyId = (await createCompany(db)).id;
+  await addMember(db, companyId, caseyId, 'client');
   const held = firstRow(
     await db
       .insert(heldMail)
@@ -55,7 +57,22 @@ async function aHeldMail(overrides: Partial<typeof heldMail.$inferInsert> = {}) 
       .returning({ id: heldMail.id }),
     'the held mail',
   );
-  return { caseyId, heldMailId: held.id };
+  return { caseyId, companyId, heldMailId: held.id };
+}
+
+/**
+ * Holds a mail as a reply to a request of the person's company.
+ *
+ * @returns The person's ID, the held mail's ID and the request's number.
+ */
+async function aHeldReply() {
+  const held = await aHeldMail();
+  const named = await storeRequest(db, held.companyId);
+  await db
+    .update(heldMail)
+    .set({ kind: 'reply', requestId: named.id })
+    .where(eq(heldMail.id, held.heldMailId));
+  return { ...held, number: named.number };
 }
 
 /**
@@ -101,6 +118,30 @@ describe('the held-mail job', () => {
     await sendQueuedEmails(ctx, [heldMailJob]);
 
     expect(sent[0]?.subject).toBe('Wil je je mail als verzoek indienen?');
+  });
+
+  it('asks to add a held reply to the request it named, by its number', async () => {
+    const { heldMailId, number } = await aHeldReply();
+    await queueJob(db, kind, { heldMailId });
+
+    await sendQueuedEmails(ctx, [heldMailJob]);
+
+    expect(sent[0]?.subject).toBe(`Add your mail to AD-${number}?`);
+    expect(sent[0]?.text).not.toContain(BODY);
+    const view = await readHeldMail(ctx, tokenIn(sent[0]?.text ?? ''));
+    expect(view).toMatchObject({ state: 'usable', kind: 'reply' });
+  });
+
+  it('is skipped for a held reply once its person may no longer reply to its request', async () => {
+    const { caseyId, companyId, heldMailId } = await aHeldReply();
+    const other = (await createCompany(db)).id;
+    await addMember(db, other, caseyId, 'client');
+    await db.delete(membership).where(eq(membership.companyId, companyId));
+    await queueJob(db, kind, { heldMailId });
+
+    await sendQueuedEmails(ctx, [heldMailJob]);
+
+    expect(sent).toEqual([]);
   });
 
   it('makes a new token each time, so only the last link works', async () => {

@@ -491,6 +491,21 @@ files are deleted once it's used. The hourly `attachment-files` job deletes the 
 that are used, expired or deleted, and the `expired-sign-in-data` job deletes held mails 30 days
 after they're used or expire (`KEPT_HELD_MAIL_DAYS`).
 
+A held mail whose subject names a request becomes a reply to it instead. `holdMail` reads the first
+number written with the staff's prefix in any case and standing on its own (`subjectRequestNumber`
+in `src/lib/incoming-mail/held-mail.ts`: `Re: AD-1234 printer`), and holds the mail as `kind:
+'reply'` with that `request_id` when its person may reply to the request now (`replyableRequest` in
+`src/server/requests/reply.ts`: `requestToChange` with `requests:contribute`, so another company's
+request, an internal one, a deactivated company's or a missing one counts as none). Otherwise it's
+held as a new request, with the subject as its title, and nothing tells whether that number exists.
+The email names the request by its number (`reference`, "Add your mail to AD-1234?"), and is
+skipped once its person can no longer reply there. The page shows the request and the reply, and
+the button adds it with `replyToRequest` as the person, `via: 'email'`, with the same `uploadFiles`
+and `onStored` steps, marking the held mail used without a `raised_request_id`. The page names the
+request (`target`) only while its person may reply there: once it was added, and for an expired
+link or a mail with a `problem` while they still may, linking to the request's page to reply there
+instead.
+
 imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
 without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the
 greeting, 20 of silence).

@@ -4,9 +4,10 @@
  * of someone at a company raises nothing by itself. It's held, and an email
  * to the account's own address links to a page that shows the mail as the
  * request it would be, without changing anything; only its button raises
- * it, as that person, with its files, and "by email" on it. A mail from an
- * address without an account is set aside without a word: nothing is held,
- * raised or sent.
+ * it, as that person, with its files, and "by email" on it. A mail whose
+ * subject names a request its person may reply to is held as a reply to it,
+ * and its button adds it there. A mail from an address without an account
+ * is set aside without a word: nothing is held, raised or sent.
  */
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, writeFile } from 'node:fs/promises';
@@ -21,6 +22,7 @@ import {
   forgetLimitsOf,
   makeJobDue,
   setIncomingMail,
+  storeOwnRequest,
   withTestDatabase,
 } from './support/db';
 import { INBOX_DIR, REQUESTS_CLIENT } from './support/fixtures';
@@ -191,6 +193,61 @@ test('a mail to the support address is raised as a request once its person press
   await expect(description).toContainText(text);
   await expect(description).toContainText('by email');
   await expect(description.getByRole('button', { name: /^Open printer-jam\.png/ })).toBeVisible();
+});
+
+test('a mail whose subject names a request is added to it as a reply once its person presses the button', async ({
+  page,
+}) => {
+  // A request of the test's own, raised by the requests Client, whose number the subject names.
+  const title = `Toner ${randomUUID().slice(0, 8)}`;
+  const number = await storeOwnRequest({ title });
+  const reference = `AD-${number}`;
+  const text = 'The new toner is in, and the printer works again.';
+  const before = (await heldMailEmails(REQUESTS_CLIENT.email)).length;
+
+  await mailSupport({
+    from: REQUESTS_CLIENT.email,
+    subject: `Re: ${reference} ${title}`,
+    text,
+    png: 'test-page.png',
+  });
+
+  let email: OutboxEmail | undefined;
+  await expect
+    .poll(async () => {
+      email = (await heldMailEmails(REQUESTS_CLIENT.email)).at(before);
+      return email;
+    })
+    .toBeDefined();
+  const link = heldMailLinkIn(email as OutboxEmail) ?? '';
+
+  // The page shows the reply and the request it goes to, without a choice of company.
+  await page.goto(link);
+  await expect(
+    page.getByRole('heading', { level: 1, name: `Add your mail to ${reference}?` }),
+  ).toBeVisible();
+  await expect(page.getByText(`${reference}: ${title}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(page.getByText('test-page.png', { exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Company' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add the reply' }).click();
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: `Added to ${reference}` }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add the reply' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
+    'href',
+    `/requests/${number}`,
+  );
+
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/requests/${number}`);
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  await expect(conversation).toContainText(text);
+  await expect(conversation).toContainText('by email');
+  await expect(conversation.getByRole('button', { name: /^Open test-page\.png/ })).toBeVisible();
 });
 
 test('a mail from an address without an account is set aside: nothing is held, raised or sent', async () => {

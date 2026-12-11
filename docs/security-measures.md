@@ -712,7 +712,8 @@ A mail in that mailbox is taken only within these limits
   each email's `Message-ID`, which mail servers and message-trace tools log; that's accepted, within
   those bounds (decision 0072).
 
-A mail to the plain support address, without a token, can only ask its person to raise it
+A mail to the plain support address, without a token, can only ask its person to raise it, or to
+add it to the request its subject names
 ([decision 0075](decisions/0075-requests-raised-by-email-wait-for-a-click.md)):
 
 - **Held, never raised at once:** only a mail whose one `From` line is the address of an active
@@ -721,6 +722,11 @@ A mail to the plain support address, without a token, can only ask its person to
   person presses the button on the page that the email to their account's own address links to.
   Opening the page changes nothing, and the request is raised as them through `raiseRequest`, with
   every check of raising then, MFA included.
+- **A named request reveals nothing:** a subject's request number counts only when its person may
+  reply to that request now (`replyableRequest`), checked again when the page reads the link and
+  when the reply is added through `replyToRequest`, with every check of a reply then. Any other
+  number holds the mail as a new request, so a faked mail learns nothing of which requests exist,
+  and the email and page name a request only to a person who can read it.
 - **Nothing of the mail reaches its sender:** the email goes to the account's address, never the
   one the mail came from, and never quotes the mail: it names the support address and when the
   mail came. It's marked `Auto-Submitted: auto-replied`.

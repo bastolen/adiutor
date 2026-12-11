@@ -1,8 +1,9 @@
 /**
  * @file The content of a held mail's page (decision 0075): it reads the mail
- * without raising it (`readHeldMail`) and shows what fits. That's the mail
- * as the request it would be raised as, with the button that raises it;
- * what it was raised as; or why it can't be raised, with a way on.
+ * without using it (`readHeldMail`) and shows what fits. That's the mail as
+ * the request it would be raised as, or as the reply it would add to the
+ * request its subject names, with the button that does it; what it became;
+ * or why it can't be raised or added, with a way on.
  */
 import {
   CircleCheck,
@@ -11,6 +12,7 @@ import {
   type LucideIcon,
   Mail,
   MailX,
+  MessageSquareReply,
   Paperclip,
   ShieldAlert,
   UserX,
@@ -38,11 +40,11 @@ import { MAX_ATTACHMENTS_PER_TEXT, requestPath } from '@/lib/requests';
 import appContext from '@/server/app-context';
 import { requestStaffName } from '@/server/branding';
 import { ServiceError, serviceErrorMessage } from '@/server/errors';
-import { type HeldMailView, readHeldMail } from '@/server/incoming-mail';
+import { type HeldMailTarget, type HeldMailView, readHeldMail } from '@/server/incoming-mail';
 
 import HeldMailForm from './held-mail-form';
 
-/** Where people go on from a page whose mail they can no longer raise. */
+/** Where people go on from a page whose mail they can no longer raise or add. */
 const HOME_PATH = '/dashboard';
 
 /** Where a request is raised on its page instead, after signing in. */
@@ -51,11 +53,19 @@ const NEW_REQUEST_PATH = '/requests/new';
 /** The largest mail that's read, in MB, as the page says it. */
 const MAIL_MAX_MB = MAIL_MAX_BYTES / (1024 * 1024);
 
-/** A held mail that can be raised now. */
+/** A held mail that can be raised or added now. */
 type UsableView = Extract<HeldMailView, { state: 'usable' }>;
 
+/** Where the one button of a page that can't confirm the mail goes, and what it says. */
+interface WayOn {
+  /** Where it goes. */
+  href: string;
+  /** What it says. */
+  label: string;
+}
+
 /**
- * What became of the mail or why it can't be raised, with one way on.
+ * What became of the mail or why it can't be raised or added, with one way on.
  *
  * @param props - Component props.
  * @param props.icon - The tile's icon.
@@ -74,13 +84,11 @@ function Outcome({
   href,
   label,
   children = null,
-}: {
+}: WayOn & {
   icon: LucideIcon;
   success?: boolean;
   title: string;
   description: string;
-  href: string;
-  label: string;
   children?: ReactNode;
 }) {
   return (
@@ -117,20 +125,21 @@ function LinkProblem({ message, staff }: { message: string; staff: string }) {
 
 /**
  * The files of the mail that were left out, each by name with why, and how
- * many more: when it came, or, once it's raised, when it was raised too.
+ * many more: when it came, or, once it's confirmed, when it was confirmed too.
  *
  * @param props - Component props.
  * @param props.leftOut - The files.
- * @param props.raised - Whether the mail was raised (they weren't added) or not yet (they won't be).
+ * @param props.confirmed - Whether the mail was raised or added (they weren't added) or not yet
+ *   (they won't be).
  * @param props.attachThere - Whether to say they can be attached on the request's page.
  */
 function LeftOutList({
   leftOut,
-  raised,
+  confirmed,
   attachThere = false,
 }: {
   leftOut: LeftOutFiles;
-  raised: boolean;
+  confirmed: boolean;
   attachThere?: boolean;
 }) {
   const t = useTranslations('requests.heldMail');
@@ -156,7 +165,7 @@ function LeftOutList({
   return (
     <Alert tone="warning">
       <div className="flex flex-col gap-1">
-        <p>{raised ? t('leftOutUsed', { count }) : t('leftOut', { count })}</p>
+        <p>{confirmed ? t('leftOutUsed', { count }) : t('leftOut', { count })}</p>
         <ul className="flex flex-col gap-0.5">
           {leftOut.files.map((file, index) => (
             // eslint-disable-next-line react/no-array-index-key -- a fixed list, rendered once; names can repeat
@@ -173,7 +182,7 @@ function LeftOutList({
 }
 
 /**
- * One part of the mail as the request shows it: its label, and its value.
+ * One part of the mail as the request or the reply shows it: its label, and its value.
  *
  * @param props - Component props.
  * @param props.term - The label.
@@ -189,10 +198,11 @@ function MailPart({ term, children }: { term: string; children: ReactNode }) {
 }
 
 /**
- * The mail as the request it would be raised as: the company, when there's
- * no choice; its title; its text, as it was written (read only, formatted on
- * the server like a request's text, so nothing in it runs or loads); and the
- * files that are added with it, by name and size.
+ * The mail as what it would become. A new request shows the company, when
+ * there's no choice, and its title; a reply shows the request it's added to,
+ * by its number and title. Then its text, as it was written (read only,
+ * formatted on the server like a request's text, so nothing in it runs or
+ * loads), and the files that are added with it, by name and size.
  *
  * @param props - Component props.
  * @param props.view - The held mail.
@@ -200,15 +210,25 @@ function MailPart({ term, children }: { term: string; children: ReactNode }) {
 function MailPreview({ view }: { view: UsableView }) {
   const t = useTranslations('requests.heldMail');
   const locale = useLocale();
-  const [only] = view.companies.length === 1 ? view.companies : [];
+  const [only] = view.kind === 'request' && view.companies.length === 1 ? view.companies : [];
   return (
     <dl className="flex flex-col gap-4 rounded-lg border border-border p-4">
-      {only && <MailPart term={t('company')}>{only.name}</MailPart>}
-      <MailPart term={t('titleLabel')}>
-        <span dir="auto" className="font-medium wrap-anywhere">
-          {view.title}
-        </span>
-      </MailPart>
+      {view.kind === 'reply' ? (
+        <MailPart term={t('requestLabel')}>
+          <span dir="auto" className="font-medium wrap-anywhere">
+            {t('requestValue', { reference: view.request.reference, title: view.request.title })}
+          </span>
+        </MailPart>
+      ) : (
+        <>
+          {only && <MailPart term={t('company')}>{only.name}</MailPart>}
+          <MailPart term={t('titleLabel')}>
+            <span dir="auto" className="font-medium wrap-anywhere">
+              {view.title}
+            </span>
+          </MailPart>
+        </>
+      )}
       <MailPart term={t('textLabel')}>
         <MarkdownText
           text={view.body}
@@ -247,10 +267,12 @@ function MailPreview({ view }: { view: UsableView }) {
 
 /**
  * Looks the held mail up and shows the step that fits. A mail that can be
- * raised shows what the request would be (`MailPreview`), the files left out
- * of it, and the button that raises it; nothing is raised until it's
- * pressed. Anything else says what became of the mail or why it can't be
- * raised, with one way on.
+ * confirmed shows what it would become (`MailPreview`): a new request, or a
+ * reply to the request its subject names; the files left out of it; and the
+ * button that raises or adds it; nothing happens until it's pressed.
+ * Anything else says what became of the mail or why it can't be raised or
+ * added, with one way on: for a reply, the request's page while it names
+ * one (`target`), where its person can reply instead.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the link's token.
@@ -274,8 +296,8 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
   }
 
   /**
-   * Says why the mail can't be raised as it is, and that it can be raised on
-   * the page instead.
+   * Says why the mail can't be raised as a request as it is, and that it can
+   * be raised on the page instead.
    *
    * @param problem - Why.
    * @returns The sentences.
@@ -290,8 +312,37 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
         return t(`problems.${problem}`);
     }
   };
-  const onPage = { href: NEW_REQUEST_PATH, label: t('raiseOnPage') };
-  const home = { href: HOME_PATH, label: t('goHome', { staff }) };
+
+  /**
+   * Says why the mail can't be added as a reply as it is, and that its
+   * person can reply on the request's page instead.
+   *
+   * @param problem - Why.
+   * @returns The sentences.
+   */
+  const replyProblemText = (problem: HeldMailProblem) => {
+    switch (problem) {
+      case 'tooBig':
+        return t('replyProblems.tooBig', { maximum: MAIL_MAX_MB });
+      case 'holdsEmail':
+        return t('replyProblems.holdsEmail', { staff });
+      default:
+        return t(`replyProblems.${problem}`);
+    }
+  };
+  const onPage: WayOn = { href: NEW_REQUEST_PATH, label: t('raiseOnPage') };
+  const home: WayOn = { href: HOME_PATH, label: t('goHome', { staff }) };
+
+  /**
+   * The way on from a reply that can't be added: the request's page while
+   * the page names it, else home.
+   *
+   * @param target - The request it would have been added to, if the page names it.
+   * @returns Where the button goes, and what it says.
+   */
+  const toRequest = (target: HeldMailTarget | null): WayOn =>
+    target ? { href: requestPath(target.number), label: t('openRequest') } : home;
+
   switch (view.state) {
     case 'unknown':
       return (
@@ -303,7 +354,14 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
         />
       );
     case 'expired':
-      return (
+      return view.kind === 'reply' ? (
+        <Outcome
+          icon={Clock}
+          title={t('expiredHeading')}
+          description={t('expiredReplyDescription', { days: HELD_MAIL_DAYS })}
+          {...toRequest(view.target)}
+        />
+      ) : (
         <Outcome
           icon={Clock}
           title={t('expiredHeading')}
@@ -312,7 +370,14 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
         />
       );
     case 'unavailable':
-      return (
+      return view.kind === 'reply' ? (
+        <Outcome
+          icon={UserX}
+          title={t('unavailableReplyHeading')}
+          description={t('unavailableReplyDescription')}
+          {...home}
+        />
+      ) : (
         <Outcome
           icon={UserX}
           title={t('unavailableHeading')}
@@ -325,13 +390,22 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
         <Outcome
           icon={ShieldAlert}
           title={t('needsMfaHeading')}
-          description={t('needsMfaDescription')}
+          description={
+            view.kind === 'reply' ? t('needsMfaReplyDescription') : t('needsMfaDescription')
+          }
           href={SECURITY_PAGE}
           label={t('setUpMfa')}
         />
       );
     case 'problem':
-      return (
+      return view.kind === 'reply' ? (
+        <Outcome
+          icon={MailX}
+          title={t('problemReplyHeading')}
+          description={replyProblemText(view.problem)}
+          {...toRequest(view.target)}
+        />
+      ) : (
         <Outcome
           icon={MailX}
           title={t('problemHeading')}
@@ -340,48 +414,72 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
         />
       );
     case 'used': {
-      const { number, reference, leftOut } = view;
-      const raised = number !== null && reference !== null;
-      const files = leftOut && <LeftOutList leftOut={leftOut} raised attachThere={raised} />;
-      return raised ? (
+      const { kind, target, leftOut } = view;
+      const files = leftOut && (
+        <LeftOutList leftOut={leftOut} confirmed attachThere={target !== null} />
+      );
+      if (target) {
+        return (
+          <Outcome
+            icon={CircleCheck}
+            success
+            title={
+              kind === 'reply'
+                ? t('usedReplyHeading', { reference: target.reference })
+                : t('usedHeading', { reference: target.reference })
+            }
+            description={
+              kind === 'reply'
+                ? t('usedReplyDescription', { staff })
+                : t('usedDescription', { staff })
+            }
+            href={requestPath(target.number)}
+            label={t('openRequest')}
+          >
+            {files}
+          </Outcome>
+        );
+      }
+      return (
         <Outcome
           icon={CircleCheck}
           success
-          title={t('usedHeading', { reference })}
-          description={t('usedDescription', { staff })}
-          href={requestPath(number)}
-          label={t('openRequest')}
-        >
-          {files}
-        </Outcome>
-      ) : (
-        <Outcome
-          icon={CircleCheck}
-          success
-          title={t('usedGoneHeading')}
-          description={t('usedGoneDescription')}
+          title={kind === 'reply' ? t('usedReplyGoneHeading') : t('usedGoneHeading')}
+          description={kind === 'reply' ? t('usedReplyGoneDescription') : t('usedGoneDescription')}
           {...home}
         >
           {files}
         </Outcome>
       );
     }
-    default:
+    default: {
+      const when = formatDateTime(view.receivedAt, locale, timeZone);
       return (
         <div className="flex flex-col gap-6">
-          <IconTile icon={Mail} size="lg" />
-          <AuthHeading
-            title={t('askHeading')}
-            description={t('askDescription', {
-              staff,
-              when: formatDateTime(view.receivedAt, locale, timeZone),
-            })}
-          />
+          <IconTile icon={view.kind === 'reply' ? MessageSquareReply : Mail} size="lg" />
+          {view.kind === 'reply' ? (
+            <AuthHeading
+              title={t('askReplyHeading', { reference: view.request.reference })}
+              description={t('askReplyDescription', { staff, when })}
+            />
+          ) : (
+            <AuthHeading
+              title={t('askHeading')}
+              description={t('askDescription', { staff, when })}
+            />
+          )}
           <MailPreview view={view} />
-          {view.leftOut && <LeftOutList leftOut={view.leftOut} raised={false} />}
-          <HeldMailForm token={token} companies={view.companies} />
-          <p className="text-sm text-muted-foreground">{t('nothingYet')}</p>
+          {view.leftOut && <LeftOutList leftOut={view.leftOut} confirmed={false} />}
+          {view.kind === 'reply' ? (
+            <HeldMailForm token={token} kind="reply" />
+          ) : (
+            <HeldMailForm token={token} kind="request" companies={view.companies} />
+          )}
+          <p className="text-sm text-muted-foreground">
+            {view.kind === 'reply' ? t('nothingYetReply') : t('nothingYet')}
+          </p>
         </div>
       );
+    }
   }
 }

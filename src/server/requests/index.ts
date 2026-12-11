@@ -60,7 +60,7 @@ export { default as raiseRequest } from './raise';
 export { emailRequestType, setEmailRequestType } from './email-type';
 export { listRaisableFor } from './raise-for';
 export type { RaisableForPerson } from './raise-for';
-export { default as replyToRequest } from './reply';
+export { default as replyToRequest, type ReplyableRequest, replyableRequest } from './reply';
 export { default as changeRequestStatus } from './status';
 export { default as answerSolution } from './solutions';
 export { answerByLink, createAnswerLink, readAnswerLink } from './answer-links';

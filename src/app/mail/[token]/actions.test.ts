@@ -34,8 +34,7 @@ describe('confirmHeldMailAction', () => {
     vi.mocked(confirmHeldMail).mockResolvedValue({
       state: 'used',
       kind: 'request',
-      number: 142,
-      reference: 'AD-142',
+      target: { number: 142, reference: 'AD-142' },
       leftOut: null,
     });
 
@@ -51,7 +50,11 @@ describe('confirmHeldMailAction', () => {
   });
 
   it('sends no company when the page offered no choice', async () => {
-    vi.mocked(confirmHeldMail).mockResolvedValue({ state: 'expired' });
+    vi.mocked(confirmHeldMail).mockResolvedValue({
+      state: 'expired',
+      kind: 'request',
+      target: null,
+    });
 
     await expect(confirmHeldMailAction(null, form({ token: 'link-token' }))).rejects.toThrow(
       'NEXT_REDIRECT',

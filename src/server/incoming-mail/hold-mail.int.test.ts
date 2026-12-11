@@ -1,8 +1,8 @@
 /**
  * @file Integration tests for holding a mail to the plain support address
  * until its person confirms it (decision 0075): who may raise by email,
- * what's kept of the mail and its files, and what's set aside without a
- * word.
+ * what's kept of the mail and its files, a mail held as a reply to the
+ * request its subject names, and what's set aside without a word.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -17,6 +17,7 @@ import {
   queuedJob,
   request,
   requestAttachment,
+  requestEntry,
   user,
 } from '@/db/schema';
 import { literalMarkdown } from '@/lib/incoming-mail';
@@ -31,6 +32,7 @@ import {
   setUpIncomingMail,
   setupTestContext,
   staffActor,
+  storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
 import { RATE_LIMITS } from '../rate-limit';
@@ -137,6 +139,71 @@ describe('holdMail', () => {
       { outcome: 'held' },
     ]);
     expect(await requestsOfCompany()).toEqual([]);
+  });
+
+  it('holds a mail whose subject names a request its person may reply to as a reply to it, adding nothing yet', async () => {
+    const named = await storeRequest(db, companyId);
+
+    await expect(
+      take(
+        plainMail({
+          from: casey.email,
+          subject: `Re: ad-${named.number} still jams`,
+          text: 'It jams again.',
+        }),
+      ),
+    ).resolves.toBe('held');
+
+    const [held] = await heldMails();
+    expect(held).toMatchObject({
+      userId: casey.id,
+      kind: 'reply',
+      requestId: named.id,
+      body: literalMarkdown('It jams again.'),
+      problem: null,
+    });
+    expect(await heldMailJobs()).toEqual([{ heldMailId: held?.id }]);
+    expect(
+      await db
+        .select({ id: requestEntry.id })
+        .from(requestEntry)
+        .where(eq(requestEntry.requestId, named.id)),
+    ).toEqual([]);
+  });
+
+  it('holds a mail naming a request its person can’t reply to as a new request, with its subject as the title', async () => {
+    const elsewhere = await storeRequest(db, (await createCompany(db)).id);
+    const internal = await storeRequest(db, null);
+    const watched = (await createCompany(db)).id;
+    await addMember(db, watched, casey.id, 'watcher');
+    const onlyWatched = await storeRequest(db, watched);
+    const closed = (await createCompany(db)).id;
+    await addMember(db, closed, casey.id, 'client');
+    await db.update(company).set({ deactivatedAt: new Date() }).where(eq(company.id, closed));
+    const inClosed = await storeRequest(db, closed);
+    const ours = await storeRequest(db, companyId);
+    const subjects = [
+      `Re: AD-${elsewhere.number} printer`,
+      `Re: AD-${internal.number} printer`,
+      `Re: AD-${onlyWatched.number} printer`,
+      `Re: AD-${inClosed.number} printer`,
+      'Re: AD-987654321 printer',
+      `Re: OLD-${ours.number} printer`,
+    ];
+
+    for (const subject of subjects) {
+      // One after another, each its own mail.
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      await expect(take(plainMail({ from: casey.email, subject }))).resolves.toBe('held');
+    }
+
+    const held = await heldMails();
+    expect(held.map(({ kind, requestId, title }) => ({ kind, requestId, title }))).toEqual(
+      expect.arrayContaining(
+        subjects.map((title) => ({ kind: 'request', requestId: null, title })),
+      ),
+    );
+    expect(held).toHaveLength(subjects.length);
   });
 
   it('takes the title from the text’s first line without a subject, cut to a title’s length', async () => {

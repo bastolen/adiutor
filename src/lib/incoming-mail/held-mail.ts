@@ -90,6 +90,29 @@ function cutTitle(value: string): string {
 }
 
 /**
+ * Finds the request a held mail's subject names: the first request number
+ * in it written with the staff's current prefix, in any case (`AD-1234`,
+ * `ad-1234`), standing on its own: not inside a longer word or number
+ * (`XAD-12`, `AD-123x` name none). A number with another prefix names no
+ * request, as in an address (`parseRequestReference`).
+ *
+ * @param subject - The mail's subject, as it came; `null` without one.
+ * @param prefix - The staff's current prefix, e.g. "AD" (`REQUEST_PREFIX_PATTERN`).
+ * @returns The request's number, or `null` when the subject names none.
+ */
+export function subjectRequestNumber(subject: string | null, prefix: string): number | null {
+  if (!subject || !/^[A-Za-z0-9]+$/.test(prefix)) {
+    return null;
+  }
+  // The prefix holds only letters and digits, so it needs no escaping.
+  const found = new RegExp(
+    `(?<![\\p{L}\\p{N}])${prefix}-([1-9]\\d{0,8})(?![\\p{L}\\p{N}])`,
+    'iu',
+  ).exec(subject);
+  return found?.[1] ? Number(found[1]) : null;
+}
+
+/**
  * The title a held mail's request gets: its subject, cleaned, or, without
  * one, the first line of its text; cut to the longest a title may be.
  *

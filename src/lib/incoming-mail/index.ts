@@ -21,6 +21,7 @@ export {
   type HeldMailProblem,
   heldTitle,
   KEPT_HELD_MAIL_DAYS,
+  subjectRequestNumber,
 } from './held-mail';
 export {
   FILE_LEFT_OUT_REASONS,

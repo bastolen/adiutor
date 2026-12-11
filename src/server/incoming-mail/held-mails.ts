@@ -4,14 +4,19 @@
  * using it (`readHeldMail`), and the page's button raises it as that person
  * (`confirmHeldMail`), through the service every request is raised with, so
  * every rule of raising holds then: their access, the company, the type, the
- * lengths and their limits. The link works once, for 7 days, and acts for
+ * lengths and their limits. A mail held as a reply to the request its
+ * subject names is added through the service every reply is sent with, by
+ * the same rules. The link works once, for 7 days, and acts for
  * its person alone, without a session, like the Approve and Deny links.
  * Opening the page changes nothing.
  */
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
+import type { DatabaseTransaction } from '@/db';
 import { heldMail, heldMailFile, request, user } from '@/db/schema';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
+import { defined } from '@/lib/defined';
 import {
   type HeldMailKind,
   type HeldMailProblem,
@@ -27,7 +32,13 @@ import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import getRequestPrefix from '../people/request-prefix';
 import { assertRateLimit, ipRateLimitKey, RATE_LIMITS } from '../rate-limit';
-import { discardUploads, emailRequestType, raiseRequest } from '../requests';
+import {
+  discardUploads,
+  emailRequestType,
+  raiseRequest,
+  replyableRequest,
+  replyToRequest,
+} from '../requests';
 import { heldFileKey, type StoredFile } from '../storage';
 import { mailHolder } from './hold-mail';
 import uploadFilesAs, { type FileToUpload } from './mail-uploads';
@@ -42,52 +53,91 @@ export interface HeldMailCompany {
   slug: string;
 }
 
+/** The request a held mail is added to as a reply. */
+export interface HeldMailTarget {
+  /** Its number, for the link to its page. */
+  number: number;
+  /** The number as people read it, e.g. `AD-12`. */
+  reference: string;
+}
+
+/** What every held mail that can be confirmed now shows, a new request or a reply. */
+interface UsableBase {
+  state: 'usable';
+  /** Its text, as Markdown that shows it as it was written. */
+  body: string;
+  /** Its files that are added with it, unless an upload's rules refuse them then. */
+  files: { name: string; size: number }[];
+  /** Its files that were left out when it came. */
+  leftOut: LeftOutFiles | null;
+  /** When it came. */
+  receivedAt: Date;
+}
+
 /**
  * What a held mail's link is now, for its page:
  * - `unknown`: there's no such link (it was never made, or deleted since);
  * - `expired`: it stopped working (after 7 days, or it was ended);
- * - `used`: it was confirmed, as the request it was raised as, when that's still there;
- * - `unavailable`: its person can't raise it any more (their account is gone or
- *   deactivated, or they may no longer raise requests in a company);
+ * - `used`: it was confirmed, as the request it raised or was added to, when that's still there;
+ * - `unavailable`: its person can't confirm it any more (their account is gone or
+ *   deactivated, or they may no longer raise requests in a company, or reply to the request);
  * - `needsMfa`: their role needs MFA they haven't set up;
- * - `problem`: the mail can't be raised as it is ({@link HeldMailProblem});
- * - `usable`: it can be raised now, with what it holds.
+ * - `problem`: the mail can't be raised or added as it is ({@link HeldMailProblem});
+ * - `usable`: it can be confirmed now, with what it holds: as a new request
+ *   (`request`) or as a reply to the request its subject names (`reply`).
+ *
+ * A mail held as a reply names its request (`target`) only where the page
+ * links to it: while it waits, once it was added, and, while its person may
+ * still reply there, when it expired or can't be added as it is, so they
+ * reply on the request's page instead.
  */
 export type HeldMailView =
-  | { state: 'unknown' | 'expired' | 'unavailable' | 'needsMfa' }
+  | { state: 'unknown' }
+  | {
+      state: 'unavailable' | 'needsMfa';
+      /** What it would have become. */
+      kind: HeldMailKind;
+    }
+  | {
+      state: 'expired';
+      /** What it would have become. */
+      kind: HeldMailKind;
+      /** For a reply, the request it would have been added to. */
+      target: HeldMailTarget | null;
+    }
   | {
       state: 'problem';
-      /** Why it can't be raised. */
+      /** What it would have become. */
+      kind: HeldMailKind;
+      /** Why it can't be raised or added. */
       problem: HeldMailProblem;
+      /** For a reply, the request it would have been added to. */
+      target: HeldMailTarget | null;
     }
   | {
       state: 'used';
       /** What it became. */
       kind: HeldMailKind;
-      /** The request's number, when it's still there. */
-      number: number | null;
-      /** The number as people read it, e.g. `AD-12`. */
-      reference: string | null;
+      /** The request it raised or was added to, when that's still there. */
+      target: HeldMailTarget | null;
       /** Its files that were left out, when it came and when it was confirmed. */
       leftOut: LeftOutFiles | null;
     }
-  | {
-      state: 'usable';
-      /** What it becomes. */
-      kind: HeldMailKind;
+  | (UsableBase & {
+      kind: 'request';
       /** The title it's raised with. */
       title: string;
-      /** Its text, as Markdown that shows it as it was written. */
-      body: string;
-      /** Its files that are added with it, unless an upload's rules refuse them then. */
-      files: { name: string; size: number }[];
-      /** Its files that were left out when it came. */
-      leftOut: LeftOutFiles | null;
       /** Where it can be raised; a choice only with more than one. */
       companies: HeldMailCompany[];
-      /** When it came. */
-      receivedAt: Date;
-    };
+    })
+  | (UsableBase & {
+      kind: 'reply';
+      /** The request it's added to, with its title as it is now. */
+      request: HeldMailTarget & { title: string };
+    });
+
+/** The request a held reply is added to, joined apart from the request a held mail raised. */
+const targetRequest = alias(request, 'held_mail_target');
 
 /**
  * Finds a held mail by its link's token.
@@ -102,6 +152,7 @@ async function findHeld(ctx: ServiceContext, token: string) {
       id: heldMail.id,
       userId: heldMail.userId,
       kind: heldMail.kind,
+      requestId: heldMail.requestId,
       title: heldMail.title,
       body: heldMail.body,
       problem: heldMail.problem,
@@ -109,10 +160,12 @@ async function findHeld(ctx: ServiceContext, token: string) {
       createdAt: heldMail.createdAt,
       usedAt: heldMail.usedAt,
       expired: sql<boolean>`${heldMail.expiresAt} <= now()`,
-      number: request.number,
+      raisedNumber: request.number,
+      targetNumber: targetRequest.number,
     })
     .from(heldMail)
     .leftJoin(request, eq(request.id, heldMail.raisedRequestId))
+    .leftJoin(targetRequest, eq(targetRequest.id, heldMail.requestId))
     .where(eq(heldMail.tokenHash, hashToken(token)));
   return found ?? null;
 }
@@ -135,7 +188,45 @@ async function noteMiss(ctx: ServiceContext): Promise<void> {
   );
 }
 
-/** What a held mail's link is now, with what raising it needs while it can. */
+/**
+ * A request as a held mail's page names it.
+ *
+ * @param prefix - The staff's prefix.
+ * @param number - The request's number; `null` when there's none.
+ * @returns The request's number with its reference, or `null`.
+ */
+function targetOf(prefix: string, number: number | null): HeldMailTarget | null {
+  return number === null ? null : { number, reference: formatRequestNumber(prefix, number) };
+}
+
+/**
+ * The request a mail held as a reply would have been added to, for a page
+ * that can't add it (expired, or a mail that can't be added as it is): only
+ * while its person may still reply there, so the page doesn't point them at
+ * a request that's no longer theirs.
+ *
+ * @param ctx - Service context.
+ * @param found - The held mail.
+ * @param prefix - The staff's prefix.
+ * @returns The request, or `null` for a new request or when they may not reply to it.
+ */
+async function shownTarget(
+  ctx: ServiceContext,
+  found: FoundHeld,
+  prefix: string,
+): Promise<HeldMailTarget | null> {
+  if (found.kind !== 'reply' || found.requestId === null) {
+    return null;
+  }
+  const person = await loadActor(ctx.db, found.userId);
+  const replyable =
+    person && person.deactivatedAt === null
+      ? await replyableRequest(ctx, person, found.requestId)
+      : null;
+  return replyable ? targetOf(prefix, replyable.number) : null;
+}
+
+/** What a held mail's link is now, with what confirming it needs while it can. */
 type Inspected =
   | { view: Exclude<HeldMailView, { state: 'usable' }> }
   | {
@@ -145,8 +236,9 @@ type Inspected =
     };
 
 /**
- * Looks at a held mail's link: what it is now, and while it can be raised,
- * the mail and its person.
+ * Looks at a held mail's link: what it is now, and while it can be
+ * confirmed, the mail and its person. A reply also needs its person to be
+ * able to reply to its request now (`replyableRequest`).
  *
  * @param ctx - Service context.
  * @param token - The token from the link.
@@ -159,53 +251,79 @@ async function inspect(ctx: ServiceContext, token: string): Promise<Inspected> {
     await noteMiss(ctx);
     return { view: { state: 'unknown' } };
   }
+  const { kind } = found;
+  const prefix = await getRequestPrefix(ctx.db);
   if (found.usedAt !== null) {
-    const prefix = found.number === null ? null : await getRequestPrefix(ctx.db);
     return {
       view: {
         state: 'used',
-        kind: found.kind,
-        number: found.number,
-        reference:
-          found.number === null || prefix === null
-            ? null
-            : formatRequestNumber(prefix, found.number),
+        kind,
+        target: targetOf(prefix, kind === 'reply' ? found.targetNumber : found.raisedNumber),
         leftOut: found.leftOut,
       },
     };
   }
   if (found.expired) {
-    return { view: { state: 'expired' } };
+    return { view: { state: 'expired', kind, target: await shownTarget(ctx, found, prefix) } };
   }
   if (found.problem !== null || found.body === null) {
-    return { view: { state: 'problem', problem: found.problem ?? 'empty' } };
+    return {
+      view: {
+        state: 'problem',
+        kind,
+        problem: found.problem ?? 'empty',
+        target: await shownTarget(ctx, found, prefix),
+      },
+    };
   }
   const person = await loadActor(ctx.db, found.userId);
   const holder = person ? await mailHolder(ctx, { from: person.email }) : null;
   if (!person || !holder) {
-    return { view: { state: 'unavailable' } };
+    return { view: { state: 'unavailable', kind } };
   }
   if (mustSetUpMfa(person)) {
-    return { view: { state: 'needsMfa' } };
+    return { view: { state: 'needsMfa', kind } };
   }
   const files = await ctx.db
     .select({ name: heldMailFile.name, size: heldMailFile.size })
     .from(heldMailFile)
     .where(eq(heldMailFile.heldMailId, found.id))
     .orderBy(asc(heldMailFile.position));
+  const base = {
+    state: 'usable',
+    body: found.body,
+    files,
+    leftOut: found.leftOut,
+    receivedAt: found.createdAt,
+  } as const;
+  const inspected = { found: { ...found, body: found.body }, person };
+  if (kind === 'request') {
+    return {
+      view: {
+        ...base,
+        kind,
+        title: found.title,
+        companies: holder.companies.map(({ id, name, slug }) => ({ id, name, slug })),
+      },
+      ...inspected,
+    };
+  }
+  const replyable =
+    found.requestId === null ? null : await replyableRequest(ctx, person, found.requestId);
+  if (!replyable) {
+    return { view: { state: 'unavailable', kind } };
+  }
   return {
     view: {
-      state: 'usable',
-      kind: found.kind,
-      title: found.title,
-      body: found.body,
-      files,
-      leftOut: found.leftOut,
-      companies: holder.companies.map(({ id, name, slug }) => ({ id, name, slug })),
-      receivedAt: found.createdAt,
+      ...base,
+      kind,
+      request: {
+        number: replyable.number,
+        reference: formatRequestNumber(prefix, replyable.number),
+        title: replyable.title,
+      },
     },
-    found: { ...found, body: found.body },
-    person,
+    ...inspected,
   };
 }
 
@@ -320,23 +438,26 @@ async function deleteHeldFiles(ctx: ServiceContext, heldMailId: string): Promise
 class UsedMeanwhile extends Error {}
 
 /**
- * Raises a held mail as its person, once they pressed the page's button: as
- * a new request in the company they chose (or their only one), with the type
- * chosen for requests raised by email (`emailRequestType`) and "by email" on
- * it. Its files are uploaded as them once every check of raising passed, with
+ * Confirms a held mail as its person, once they pressed the page's button.
+ * A new request is raised in the company they chose (or their only one),
+ * with the type chosen for requests raised by email (`emailRequestType`) and
+ * "by email" on it; a reply is added to the request its subject named, "by
+ * email" too, through the service every reply is sent with. Its files are
+ * uploaded as them once every check of raising or replying passed, with
  * every rule of an upload; a file refused then is left out, and named on the
- * page afterwards. The link is used in the request's transaction, while it's
- * unused and unexpired, so a second press raises nothing. A link that can't
- * raise changes nothing and says why.
+ * page afterwards. The link is used in the request's or the reply's
+ * transaction, while it's unused and unexpired, so a second press adds
+ * nothing. A link that can't confirm changes nothing and says why.
  *
  * @param ctx - Service context.
  * @param token - The token from the link.
  * @param input - What the page's form sent.
- * @param input.company - The company it's raised in, when the person may raise in more than one.
- * @returns What the link is now: `used` once it raised the request.
+ * @param input.company - The company a new request is raised in, when the person may raise in
+ *   more than one.
+ * @returns What the link is now: `used` once it raised the request or added the reply.
  * @throws {ServiceError} `rate_limited` when the visitor has tried too many unknown links, or
- *   the person has raised too many requests; `invalid` without a company when there's a choice
- *   (`errors.heldMail.companyRequired`).
+ *   the person has raised too many requests or sent too many replies; `invalid` without a
+ *   company when a new request has a choice (`errors.heldMail.companyRequired`).
  */
 export async function confirmHeldMail(
   ctx: ServiceContext,
@@ -348,64 +469,88 @@ export async function confirmHeldMail(
     return inspected.view;
   }
   const { view, found, person } = inspected;
-  const only = view.companies.length === 1 ? view.companies[0]?.id : undefined;
-  const companyId = input.company || only;
-  if (!companyId) {
-    throw new ServiceError('invalid', 'errors.heldMail.companyRequired');
+  let companyId: string | null = null;
+  if (view.kind === 'request') {
+    const only = view.companies.length === 1 ? view.companies[0]?.id : undefined;
+    companyId = input.company || only || null;
+    if (!companyId) {
+      throw new ServiceError('invalid', 'errors.heldMail.companyRequired');
+    }
   }
-  const type = await emailRequestType(ctx.db);
   const files = await heldFiles(ctx, found.id);
-  // The uploads so far: discarded whenever the request isn't stored, whatever stopped it.
+  // The uploads so far: discarded whenever the mail isn't stored, whatever stopped it.
   const uploads: string[] = [];
   let leftOut: LeftOutFile[] = [];
-  let outcome: 'raised' | 'usedMeanwhile' | null = null;
+  let outcome: 'stored' | 'usedMeanwhile' | null = null;
+
+  /**
+   * Uploads the mail's files as its person, once every check of raising or replying passed.
+   *
+   * @returns The uploads, for the request or the reply to claim.
+   */
+  const uploadFiles = async () => {
+    leftOut = await uploadFilesAs(ctx, person, files, uploads);
+    return [...uploads];
+  };
+
+  /**
+   * Notes the link used, with the request it raised and the files left out, in the request's
+   * or the reply's transaction, while it's still unused and unexpired.
+   *
+   * @param tx - That transaction.
+   * @param raisedRequestId - The request it raised; `null` for a reply.
+   * @throws {UsedMeanwhile} When it was used or ended meanwhile.
+   */
+  const markUsed = async (tx: DatabaseTransaction, raisedRequestId: string | null = null) => {
+    const used = await tx
+      .update(heldMail)
+      .set({
+        usedAt: sql`now()`,
+        raisedRequestId,
+        leftOut: withLeftOut(found.leftOut, leftOut),
+      })
+      .where(
+        and(eq(heldMail.id, found.id), isNull(heldMail.usedAt), gt(heldMail.expiresAt, sql`now()`)),
+      )
+      .returning({ id: heldMail.id });
+    if (used.length === 0) {
+      throw new UsedMeanwhile();
+    }
+  };
+
   try {
-    await raiseRequest(
-      ctx,
-      person,
-      { companyId, title: found.title, description: found.body, type: type ?? '' },
-      {
-        via: 'email',
-        /**
-         * Uploads the mail's files as its person, once every check of raising passed.
-         *
-         * @returns The uploads, for the request to claim.
-         */
-        uploadFiles: async () => {
-          leftOut = await uploadFilesAs(ctx, person, files, uploads);
-          return [...uploads];
+    if (view.kind === 'reply') {
+      await replyToRequest(
+        ctx,
+        person,
+        { request: defined(found.requestId, 'the request of a held reply'), body: found.body },
+        { via: 'email', uploadFiles, onStored: markUsed },
+      );
+    } else {
+      const type = await emailRequestType(ctx.db);
+      /**
+       * Notes the link used with the request it raised.
+       *
+       * @param tx - The request's transaction.
+       * @param raised - The request.
+       * @param raised.id - Its ID.
+       * @returns Once it's noted.
+       */
+      const markRaised = (tx: DatabaseTransaction, raised: { id: string }) =>
+        markUsed(tx, raised.id);
+      await raiseRequest(
+        ctx,
+        person,
+        {
+          companyId: defined(companyId, 'the company of a held mail'),
+          title: found.title,
+          description: found.body,
+          type: type ?? '',
         },
-        /**
-         * Notes the link used, with the request and the files left out, in the request's
-         * transaction, while it's still unused and unexpired.
-         *
-         * @param tx - The request's transaction.
-         * @param raised - The new request.
-         * @throws {UsedMeanwhile} When it was used or ended meanwhile.
-         */
-        onStored: async (tx, raised) => {
-          const used = await tx
-            .update(heldMail)
-            .set({
-              usedAt: sql`now()`,
-              raisedRequestId: raised.id,
-              leftOut: withLeftOut(found.leftOut, leftOut),
-            })
-            .where(
-              and(
-                eq(heldMail.id, found.id),
-                isNull(heldMail.usedAt),
-                gt(heldMail.expiresAt, sql`now()`),
-              ),
-            )
-            .returning({ id: heldMail.id });
-          if (used.length === 0) {
-            throw new UsedMeanwhile();
-          }
-        },
-      },
-    );
-    outcome = 'raised';
+        { via: 'email', uploadFiles, onStored: markRaised },
+      );
+    }
+    outcome = 'stored';
   } catch (error) {
     if (error instanceof UsedMeanwhile) {
       outcome = 'usedMeanwhile';
@@ -418,14 +563,14 @@ export async function confirmHeldMail(
         error.key === 'errors.companyDeactivated' ||
         error.key === 'errors.requestTypes.unavailable')
     ) {
-      // They may no longer raise it there, or there's no type to give.
-      return { state: 'unavailable' };
+      // They may no longer raise it there, or reply to the request, or there's no type to give.
+      return { state: 'unavailable', kind: view.kind };
     }
     throw error;
   } finally {
-    // Not raised, or raised by a press at the same moment, whose own uploads it claimed. Only
+    // Not stored, or stored by a press at the same moment, whose own uploads it claimed. Only
     // that one gives back the hits they counted, as it counted its own.
-    if (outcome !== 'raised') {
+    if (outcome !== 'stored') {
       await discardUploads(ctx, person, uploads, { giveBackHits: outcome === 'usedMeanwhile' });
     }
   }
@@ -445,6 +590,8 @@ export interface HeldMailEmail {
   userId: string;
   /** What the mail becomes. */
   kind: HeldMailKind;
+  /** For a reply, the request it's added to, as people read its number (`AD-12`). */
+  reference: string | null;
   /** When the mail came. */
   receivedAt: Date;
   /** The new token of the link to its page: only its hash is stored. */
@@ -455,7 +602,8 @@ export interface HeldMailEmail {
  * Makes the link for the email that asks a held mail's person, when it's
  * sent: a new token each time, whose hash replaces any earlier one's, so only
  * the email sent last works. Nothing for a mail that was confirmed, expired
- * or is gone, or a person who can no longer raise requests by email.
+ * or is gone, or a person who can no longer raise requests by email (or, for
+ * a reply, reply to its request).
  *
  * @param ctx - Service context.
  * @param heldMailId - The held mail.
@@ -469,6 +617,7 @@ export async function heldMailEmailFor(
     .select({
       userId: heldMail.userId,
       kind: heldMail.kind,
+      requestId: heldMail.requestId,
       receivedAt: heldMail.createdAt,
       locale: user.locale,
       timeZone: user.timeZone,
@@ -481,6 +630,15 @@ export async function heldMailEmailFor(
   const person = found ? await loadActor(ctx.db, found.userId) : null;
   if (!found || !person || !(await mailHolder(ctx, { from: person.email }))) {
     return null;
+  }
+  let reference: string | null = null;
+  if (found.kind === 'reply') {
+    const replyable =
+      found.requestId === null ? null : await replyableRequest(ctx, person, found.requestId);
+    if (!replyable) {
+      return null;
+    }
+    reference = formatRequestNumber(await getRequestPrefix(ctx.db), replyable.number);
   }
   const token = generateToken();
   const made = await ctx.db
@@ -497,6 +655,7 @@ export async function heldMailEmailFor(
     timeZone: found.timeZone,
     userId: person.id,
     kind: found.kind,
+    reference,
     receivedAt: found.receivedAt,
     token,
   };

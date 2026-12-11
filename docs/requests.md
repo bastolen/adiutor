@@ -498,8 +498,9 @@ written and sent is in [Email](email.md), and the jobs that send them in
   becomes a request only once they press **Raise the request** on the page that the email sent to
   their account's own address links to (`confirmHeldMail`), raised with `raiseRequest` as them, in
   the type a staff Admin chose on the Requests raised by email card of Settings › Requests
-  (`emailRequestType`). How it's held and confirmed is in
-  [Raising by email](email.md#raising-by-email).
+  (`emailRequestType`). A mail whose subject names a request they may reply to (`AD-1234`) is
+  held as a reply to it instead, added with `replyToRequest` as them once they press **Add the
+  reply**. How it's held and confirmed is in [Raising by email](email.md#raising-by-email).
 - **A request that came by email** shows "by email" after its raised time too (`request.via`,
   `RequestDetail.via`, `ViaEmailMark`): `raiseRequest` takes the same options as a reply (`via`,
   and `onStored`, which runs in the request's transaction once it and its files are stored), and
@@ -1595,8 +1596,8 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   transaction, uploaded only once the reply's own checks pass (`uploadFiles`, so a refused reply
   uploads nothing); a file it refuses is left out, and the reply added without it, and the uploads
   of a reply that isn't added after all are discarded (`discardUploads`).
-  A mail held to raise a request keeps its files apart until it's confirmed, and uploads them then,
-  the same way ([Raising by email](email.md#raising-by-email)).
+  A mail held to raise a request, or to add to one as a reply, keeps its files apart until it's
+  confirmed, and uploads them then, the same way ([Raising by email](email.md#raising-by-email)).
   Which parts of a mail are its files is in [Incoming mail](email.md#incoming-mail).
 - **Sending** (`claimAttachments`, in the transaction that stores or edits the text, after the
   text's row):

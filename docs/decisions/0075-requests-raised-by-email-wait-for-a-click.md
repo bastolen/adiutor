@@ -45,6 +45,17 @@ choices behind it:
   requests raised by email (Settings › Requests; while that type is archived, the first in the
   list). The held mail is marked used in the request's own transaction, so pressing twice raises
   once.
+- **A mail that names a request becomes a reply to it:** people copy a request's number (`AD-1234`)
+  into a new mail's subject rather than answer an email about it. A mail whose subject holds the
+  number of a request its person may reply to now (the staff's prefix in any case, standing on its
+  own; the first such number) is held as a reply to that request instead, and confirmed the same
+  way: the email names the request by its number, the page shows the request and the reply, and
+  the button adds it with `replyToRequest` as the person, marked "by email", so every rule of a
+  reply holds then (their access, a deactivated company, the length, the hourly limit), as for a
+  reply by email (decision 0072). A number they can't reply to (another company's request, one
+  they can't see, one that doesn't exist, or one with an old prefix) names nothing: the mail is
+  held as a new request with its subject as the title, and nothing tells whether that request
+  exists. The page names the request only while they may reply there.
 - **The text as it was written:** the mail's text is read as a reply's is (decision 0072): cut
   above a quoted email, without a signature, stored as Markdown in which every character stays
   literal. A mail that can't become a request as it is (too big, without text, too long, or holding
@@ -80,6 +91,11 @@ choices behind it:
 - A mail is raised only once its person is back at their mailbox: the request waits for them, not
   for the staff.
 - Formatting someone used in their mail app is lost, as in replies by email.
+- A mail meant as a new request whose subject happens to name a request its person may reply to
+  becomes a reply to that request; the email and the page say which request before anything is
+  added, so its person can raise it on the page instead.
+- Someone who fakes the `From` line and knows a request's number can have the email name it, only
+  to a person who can already read that request.
 
 ## Alternatives considered
 
@@ -90,3 +106,8 @@ choices behind it:
   to whoever's address was faked, quoting someone else.
 - **Uploading the files when the mail arrives:** a faked mail would use its person's upload limits,
   and the uploads would be deleted before most links were used.
+- **Holding every mail as a new request, whatever its subject names:** the staff would merge the
+  requests people raise about something they already asked, by hand.
+- **A choice on the page between a new request and a reply:** a page that offered both would need
+  the person to understand the difference before they press anything, for a mail whose subject
+  already says which request it's about.

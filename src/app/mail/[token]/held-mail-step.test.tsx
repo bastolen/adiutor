@@ -1,8 +1,8 @@
 /**
  * @file Tests for the content of a held mail's page: the mail as the request
- * it would be raised as, with its files, those left out and the button; what
- * it was raised as; why it can't be raised, with a way on; and too many
- * unknown links.
+ * it would be raised as, or as the reply it would add to a request, with its
+ * files, those left out and the button; what it became; why it can't be
+ * raised or added, with a way on; and too many unknown links.
  */
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,6 +38,20 @@ const USABLE: HeldMailView = {
   files: [{ name: 'jam.png', size: 2048 }],
   leftOut: null,
   companies: [{ id: 'company-id', name: 'Adiutor Tests', slug: 'adiutor-tests' }],
+  receivedAt: new Date('2026-12-11T09:04:00Z'),
+};
+
+/** The request a mail held as a reply is added to. */
+const TARGET = { number: 12, reference: 'AD-12' };
+
+/** A mail that can be added as a reply to AD-12. */
+const USABLE_REPLY: HeldMailView = {
+  state: 'usable',
+  kind: 'reply',
+  request: { ...TARGET, title: 'The printer jams' },
+  body: 'It still jams\\. \\*Again\\*',
+  files: [{ name: 'test-page.png', size: 2048 }],
+  leftOut: null,
   receivedAt: new Date('2026-12-11T09:04:00Z'),
 };
 
@@ -128,8 +142,7 @@ describe('HeldMailStep', () => {
     await renderStep({
       state: 'used',
       kind: 'request',
-      number: 12,
-      reference: 'AD-12',
+      target: TARGET,
       leftOut: { files: [{ name: 'gone.pdf', reason: 'lost' }], more: 0 },
     });
 
@@ -146,13 +159,7 @@ describe('HeldMailStep', () => {
   });
 
   it('says the mail was raised when its request is gone', async () => {
-    await renderStep({
-      state: 'used',
-      kind: 'request',
-      number: null,
-      reference: null,
-      leftOut: null,
-    });
+    await renderStep({ state: 'used', kind: 'request', target: null, leftOut: null });
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your mail was raised as a request' }),
@@ -164,25 +171,41 @@ describe('HeldMailStep', () => {
   });
 
   it.each([
-    ['unknown', 'This link doesn’t work', 'Raise a request', '/requests/new'],
-    ['expired', 'This link has expired', 'Raise a request', '/requests/new'],
-    ['unavailable', 'You can no longer raise this mail', 'Go to Adiutor Tests', '/dashboard'],
+    ['unknown', { state: 'unknown' }, 'This link doesn’t work', 'Raise a request', '/requests/new'],
+    [
+      'expired',
+      { state: 'expired', kind: 'request', target: null },
+      'This link has expired',
+      'Raise a request',
+      '/requests/new',
+    ],
+    [
+      'unavailable',
+      { state: 'unavailable', kind: 'request' },
+      'You can no longer raise this mail',
+      'Go to Adiutor Tests',
+      '/dashboard',
+    ],
     [
       'needsMfa',
+      { state: 'needsMfa', kind: 'request' },
       'Set up two-step verification first',
       'Set up two-step verification',
       '/account/security',
     ],
-  ] as const)('says why a %s link can’t raise the mail', async (state, heading, label, href) => {
-    await renderStep({ state });
+  ] satisfies [string, HeldMailView, string, string, string][])(
+    'says why a %s link can’t raise the mail',
+    async (_state, view, heading, label, href) => {
+      await renderStep(view);
 
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
-    expect(screen.queryByRole('button', { name: 'Raise the request' })).not.toBeInTheDocument();
-  });
+      expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+      expect(screen.queryByRole('button', { name: 'Raise the request' })).not.toBeInTheDocument();
+    },
+  );
 
   it('says how long a link works once it has expired', async () => {
-    await renderStep({ state: 'expired' });
+    await renderStep({ state: 'expired', kind: 'request', target: null });
 
     expect(screen.getByText(/A link to raise a mail works for 7 days\./)).toBeInTheDocument();
   });
@@ -193,7 +216,7 @@ describe('HeldMailStep', () => {
     ['tooLong', 'The mail’s text is longer than a request’s may be.'],
     ['holdsEmail', 'The mail holds an email from Adiutor Tests with the links in it'],
   ] as const)('says why a mail that is %s can’t be raised', async (problem, reason) => {
-    await renderStep({ state: 'problem', problem });
+    await renderStep({ state: 'problem', kind: 'request', problem, target: null });
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'This mail can’t be raised' }),
@@ -202,6 +225,155 @@ describe('HeldMailStep', () => {
     expect(screen.getByRole('link', { name: 'Raise a request' })).toHaveAttribute(
       'href',
       '/requests/new',
+    );
+  });
+
+  it('shows the mail as the reply it would add to the request, with the button', async () => {
+    await renderStep(USABLE_REPLY);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Add your mail to AD-12?' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Adiutor Tests got a mail from your address on Dec 11, 2026, 9:04 AM. Check what the reply will say, then add it to the request.',
+      ),
+    ).toBeInTheDocument();
+    // The request instead of a company and a title.
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Request',
+      'Text',
+      'File',
+    ]);
+    expect(screen.getByText('AD-12: The printer jams')).toBeInTheDocument();
+    expect(screen.getByText('It still jams. *Again*')).toBeInTheDocument();
+    expect(screen.getByText('test-page.png')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Company' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add the reply' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Raise the request' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Nothing is added until you press the button/)).toBeInTheDocument();
+  });
+
+  it('names the files left out of a reply', async () => {
+    await renderStep({
+      ...USABLE_REPLY,
+      files: [],
+      leftOut: { files: [{ name: 'tool.exe', reason: 'type' }], more: 0 },
+    });
+
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('This file of the mail won’t be added:');
+    expect(notice).toHaveTextContent('tool.exe: that kind of file can’t be attached.');
+    expect(notice).not.toHaveTextContent('request’s page');
+  });
+
+  it('says which request the reply was added to, with the files left out', async () => {
+    await renderStep({
+      state: 'used',
+      kind: 'reply',
+      target: TARGET,
+      leftOut: { files: [{ name: 'gone.pdf', reason: 'lost' }], more: 0 },
+    });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Added to AD-12' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Your reply is on the request’s page, where Adiutor Tests will see it.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
+      'href',
+      '/requests/12',
+    );
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('This file of the mail wasn’t added:');
+    expect(notice).toHaveTextContent('You can attach it on the request’s page.');
+    expect(screen.queryByRole('button', { name: 'Add the reply' })).not.toBeInTheDocument();
+  });
+
+  it('says the reply was added when its request is gone', async () => {
+    await renderStep({ state: 'used', kind: 'reply', target: null, leftOut: null });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your mail was added to a request' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Adiutor Tests' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+  });
+
+  it.each([
+    ['names its request', TARGET, 'Open the request', '/requests/12'],
+    ['names no request', null, 'Go to Adiutor Tests', '/dashboard'],
+  ] as const)(
+    'says how long a link to add a reply works once it has expired, when it %s',
+    async (_case, target, label, href) => {
+      await renderStep({ state: 'expired', kind: 'reply', target });
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'This link has expired' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'A link to add a mail works for 7 days. You can still reply on the request’s page.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+    },
+  );
+
+  it('says a reply can no longer be added when its person’s access changed', async () => {
+    await renderStep({ state: 'unavailable', kind: 'reply' });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'You can no longer add this mail' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/the mail can’t be added to the request\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Adiutor Tests' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+    expect(screen.queryByRole('button', { name: 'Add the reply' })).not.toBeInTheDocument();
+  });
+
+  it('asks for two-step verification before a reply is added', async () => {
+    await renderStep({ state: 'needsMfa', kind: 'reply' });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Set up two-step verification first' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/before you can reply to requests\. Set it up after signing in/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Set up two-step verification' })).toHaveAttribute(
+      'href',
+      '/account/security',
+    );
+  });
+
+  it.each([
+    ['tooBig', 'The mail is larger than 25 MB, so it wasn’t read. Reply on the request’s page'],
+    ['empty', 'The mail has no text, and a reply needs a few words.'],
+    ['tooLong', 'The mail’s text is longer than a reply’s may be.'],
+    ['holdsEmail', 'The mail holds an email from Adiutor Tests with the links in it'],
+  ] as const)('says why a reply that is %s can’t be added', async (problem, reason) => {
+    await renderStep({ state: 'problem', kind: 'reply', problem, target: TARGET });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'This mail can’t be added' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(reason, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
+      'href',
+      '/requests/12',
+    );
+  });
+
+  it('sends a reply that can’t be added home when it names no request', async () => {
+    await renderStep({ state: 'problem', kind: 'reply', problem: 'empty', target: null });
+
+    expect(screen.getByRole('link', { name: 'Go to Adiutor Tests' })).toHaveAttribute(
+      'href',
+      '/dashboard',
     );
   });
 

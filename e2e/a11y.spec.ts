@@ -763,6 +763,23 @@ test.describe('in forced-colours mode', () => {
       await expectAccessible(page);
     });
 
+    test('a held mail’s page that asks to add it as a reply, signed out', async ({ page }) => {
+      // A request of the test's own, and a mail held for the requests Client as a reply to it,
+      // with a file kept and one left out; the link isn't used.
+      const number = await storeOwnRequest({ title: 'A request to reply to by email' });
+      const path = await storeHeldMail({
+        email: REQUESTS_CLIENT.email,
+        title: `Re: AD-${number} A request to reply to by email`,
+        body: 'The new toner fixed it\\.',
+        files: [{ name: 'test-page.png', size: 2048 }],
+        leftOut: { files: [{ name: 'driver.exe', reason: 'type' }], more: 0 },
+        requestNumber: number,
+      });
+      await page.goto(path);
+      await expect(page.getByRole('button', { name: 'Add the reply' })).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test('the theme menu, signed out', async ({ page }) => {
       await page.goto('/auth');
       await page.getByRole('button', { name: /^Theme and language:/ }).click();

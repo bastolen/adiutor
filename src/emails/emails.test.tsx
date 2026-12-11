@@ -889,6 +889,27 @@ describe('requests raised by email', () => {
 
     expect(email.text).toContain('4:05 PM');
   });
+
+  it('asks to add a mail naming a request to it, by its number, without quoting the mail', async () => {
+    const url = `${appUrl}/mail/abc`;
+    const email = await heldMailEmail('casey@adiutor.test', {
+      ...english,
+      supportAddress: 'support@adiutor.test',
+      receivedAt: new Date('2026-10-23T14:05:00Z'),
+      timeZone: 'UTC',
+      url,
+      reference: 'AD-142',
+    });
+
+    expect(email.subject).toBe('Add your mail to AD-142?');
+    expect(email.text).toContain(
+      'Adiutor received a mail from your email address at support@adiutor.test on Oct 23, 2026, 2:05 PM UTC, about AD-142.',
+    );
+    expect(email.text).toContain('Nothing is added to the request until you review it');
+    expect(email.text).toContain('If you didn’t send it, ignore this email: nothing is added.');
+    expect(email.text).not.toContain('raised');
+    expectBasics(email, url);
+  });
 });
 
 describe('replies by email', () => {
@@ -2202,6 +2223,27 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         receivedAt: new Date('2026-10-23T14:05:00Z'),
         timeZone: 'UTC',
         url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "add your mail to AD-142?" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a held mail to add as a reply': async (locale, brand) => {
+      const url = `${appUrl}/mail/abc`;
+      const email = await heldMailEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        supportAddress: 'support@adiutor.test',
+        receivedAt: new Date('2026-10-23T14:05:00Z'),
+        timeZone: 'UTC',
+        url,
+        reference: 'AD-142',
       });
       return { email, url };
     },

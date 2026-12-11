@@ -37,6 +37,7 @@ export {
   type HeldMailCompany,
   type HeldMailEmail,
   heldMailEmailFor,
+  type HeldMailTarget,
   type HeldMailView,
   readHeldMail,
 } from './held-mails';
