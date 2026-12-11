@@ -52,6 +52,7 @@ import {
   WRITTEN_TEXT_FORMAT,
 } from '../../lib/requests';
 import { DEADLINE_KINDS } from '../../lib/slas';
+import { searchVector } from '../search';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
@@ -282,6 +283,9 @@ export const request = pgTable(
     index('request_created_idx').on(table.createdAt),
     /** The duplicates merged into a request; also serves the foreign key. */
     index('request_merged_into_idx').on(table.mergedIntoId),
+    /** The words of a request's title and of its description, for the search (`searchVector`). */
+    index('request_title_search_idx').using('gin', searchVector(table.title)),
+    index('request_description_search_idx').using('gin', searchVector(table.description)),
     oneOf('request_priority_valid', table.priority, REQUEST_PRIORITIES),
     oneOf('request_status_valid', table.status, REQUEST_STATUSES),
     oneOf('request_created_by_side_valid', table.createdBySide, REQUEST_SIDES),
@@ -464,6 +468,14 @@ export const requestEntry = pgTable(
     index('request_entry_status_created_idx')
       .on(table.createdAt)
       .where(sql`${table.kind} = 'status'`),
+    /**
+     * The words of replies and internal notes (`WRITTEN_ENTRY_KINDS`), for
+     * the search (`searchVector`); a query names the kinds as literals, so
+     * Postgres sees that it covers them.
+     */
+    index('request_entry_body_search_idx')
+      .using('gin', searchVector(table.body))
+      .where(sql`${table.kind} in (${sql.raw(WRITTEN_KINDS)})`),
     /**
      * A reply or a note has a text and no new value; a change has a new value
      * and no text, except a change of a field, which may clear it.
