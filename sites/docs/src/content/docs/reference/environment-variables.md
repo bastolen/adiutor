@@ -16,7 +16,7 @@ This page is for the people who run an Adiutor server. It lists every variable t
 - Generate secrets with `openssl rand -base64 32`, and keep them out of version control.
 
 :::note
-The variables `DATABASE_URL_TEST`, `E2E_PORT`, `E2E_TESTS` and `EMAIL_OUTBOX_DIR` are for developing and testing Adiutor. Never set them on a server. They are described in the [developer documentation](https://github.com/bastolen/adiutor/blob/main/docs/testing.md).
+The variables `DATABASE_URL_TEST`, `E2E_PORT`, `E2E_TESTS`, `EMAIL_INBOX_DIR` and `EMAIL_OUTBOX_DIR` are for developing and testing Adiutor. Never set them on a server. They are described in the [developer documentation](https://github.com/bastolen/adiutor/blob/main/docs/testing.md).
 :::
 
 ## Required

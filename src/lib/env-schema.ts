@@ -213,7 +213,18 @@ const envSchema = z
      * stop real email and leave links on disk.
      */
     EMAIL_OUTBOX_DIR: optionalString,
-    /** Set to `1` by the end-to-end tests, which run a production build with an email outbox. */
+    /**
+     * Folder of `.eml` files to read emailed replies from instead of the
+     * mailbox, as the email outbox stands in for the mail server. For
+     * automated tests only; takes precedence over the mailbox in use, and is
+     * read only while incoming mail is set up. Refused in production unless
+     * `E2E_TESTS` is `1`.
+     */
+    EMAIL_INBOX_DIR: optionalString,
+    /**
+     * Set to `1` by the end-to-end tests, which run a production build with an
+     * email outbox and inbox.
+     */
     E2E_TESTS: z.preprocess(emptyToUndefined, z.literal('1').optional()),
     /** PostgreSQL connection string for the integration and end-to-end test database. */
     DATABASE_URL_TEST: z.preprocess(emptyToUndefined, z.url().optional()),
@@ -437,12 +448,14 @@ const envSchema = z
     if (value.NODE_ENV !== 'production') {
       return;
     }
-    if (value.EMAIL_OUTBOX_DIR && value.E2E_TESTS !== '1') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['EMAIL_OUTBOX_DIR'],
-        message: 'Only for automated tests; leave it empty in production.',
-      });
+    for (const testOnly of ['EMAIL_OUTBOX_DIR', 'EMAIL_INBOX_DIR'] as const) {
+      if (value[testOnly] && value.E2E_TESTS !== '1') {
+        ctx.addIssue({
+          code: 'custom',
+          path: [testOnly],
+          message: 'Only for automated tests; leave it empty in production.',
+        });
+      }
     }
     const appUrl = parsedUrl(value.BETTER_AUTH_URL);
     if (appUrl && !isProductionAppUrl(appUrl)) {

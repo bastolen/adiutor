@@ -95,6 +95,15 @@ describe('parseEnv', () => {
     );
   });
 
+  it('refuses an email inbox in production, except for the end-to-end tests', () => {
+    const production = { ...validEnv, NODE_ENV: 'production', EMAIL_INBOX_DIR: '/tmp/inbox' };
+    expect(() => parseEnv(production)).toThrow(/EMAIL_INBOX_DIR/);
+    expect(parseEnv({ ...production, E2E_TESTS: '1' }).EMAIL_INBOX_DIR).toBe('/tmp/inbox');
+    expect(parseEnv({ ...validEnv, EMAIL_INBOX_DIR: '/tmp/inbox' }).EMAIL_INBOX_DIR).toBe(
+      '/tmp/inbox',
+    );
+  });
+
   describe('attachment storage', () => {
     /** A bucket with everything it needs. */
     const bucket = {

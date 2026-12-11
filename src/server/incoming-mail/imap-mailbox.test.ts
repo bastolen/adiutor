@@ -1,13 +1,15 @@
 /**
  * @file Tests for the mailbox's helpers: the time limit that closes the
- * connection, and the folder mails move to, created when it's missing.
+ * connection, the folder mails move to, created when it's missing, and the
+ * mailbox as the job reads it (listing the oldest mails, reading one up to
+ * the limit, moving it, closing), against a fake imapflow client.
  */
-import type { ImapFlow } from 'imapflow';
+import { ImapFlow } from 'imapflow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FOLDER_REFUSED_CODE, PROCESSED_FOLDER } from '@/lib/incoming-mail';
 
-import { ensureProcessedFolder, withinTimeLimit } from './imap-mailbox';
+import { ensureProcessedFolder, openImapMailbox, withinTimeLimit } from './imap-mailbox';
 
 vi.mock('imapflow', () => ({ ImapFlow: vi.fn() }));
 
@@ -25,10 +27,12 @@ function fakeClient(mailboxCreate: () => Promise<unknown> = () => Promise.resolv
 }
 
 describe('ensureProcessedFolder', () => {
-  it('creates the folder, and passes when it already exists', async () => {
-    const { client, create } = fakeClient();
+  it('creates the folder, and passes when it already exists, with its path as the server names it', async () => {
+    const { client, create } = fakeClient(() =>
+      Promise.resolve({ path: 'INBOX.Processed', created: false }),
+    );
 
-    await expect(ensureProcessedFolder(client)).resolves.toBeUndefined();
+    await expect(ensureProcessedFolder(client)).resolves.toBe('INBOX.Processed');
     expect(create).toHaveBeenCalledWith(PROCESSED_FOLDER);
   });
 
@@ -100,5 +104,132 @@ describe('withinTimeLimit', () => {
 
     expect(await outcome).toMatchObject({ code: 'ETIMEOUT' });
     expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('openImapMailbox', () => {
+  /** The mailbox the tests open. */
+  const config = {
+    host: 'imap.adiutor.test',
+    port: 993,
+    security: 'tls',
+    username: 'replies@adiutor.test',
+    password: 'secret-password',
+    replyAddress: 'support@adiutor.test',
+  } as const;
+
+  /**
+   * A fake client for the job's reading, which `new ImapFlow()` gives.
+   *
+   * @param overrides - What some of its calls do instead.
+   * @returns The client's calls, to look at.
+   */
+  function fakeServer(overrides: Record<string, unknown> = {}) {
+    const calls = {
+      connect: vi.fn(() => Promise.resolve()),
+      mailboxCreate: vi.fn(() => Promise.resolve({ path: 'INBOX.Processed', created: false })),
+      mailboxOpen: vi.fn(() => Promise.resolve({})),
+      search: vi.fn(() => Promise.resolve([9, 3, 5, 1])),
+      fetchAll: vi.fn((range: string) =>
+        Promise.resolve(range.split(',').map((uid) => ({ uid: Number(uid), size: 100 }))),
+      ),
+      fetchOne: vi.fn(() => Promise.resolve({ uid: 3, source: Buffer.from('mail') })),
+      messageMove: vi.fn(() => Promise.resolve({ path: 'INBOX', destination: 'INBOX.Processed' })),
+      logout: vi.fn(() => Promise.resolve()),
+      close: vi.fn(),
+      on: vi.fn(),
+      ...overrides,
+    };
+    // eslint-disable-next-line prefer-arrow-callback -- `new ImapFlow()` needs a function it can construct, which an arrow function isn't.
+    vi.mocked(ImapFlow).mockImplementation(function fakeImapFlow() {
+      return calls as unknown as ImapFlow;
+    });
+    return calls;
+  }
+
+  it('signs in, makes sure the folder exists and opens the inbox, logging nothing', async () => {
+    const server = fakeServer();
+
+    await openImapMailbox(config);
+
+    expect(ImapFlow).toHaveBeenCalledWith(expect.objectContaining({ logger: false }));
+    expect(server.connect).toHaveBeenCalled();
+    expect(server.mailboxCreate).toHaveBeenCalledWith(PROCESSED_FOLDER);
+    expect(server.mailboxOpen).toHaveBeenCalledWith('INBOX');
+  });
+
+  it('closes the connection and fails when it can’t open the mailbox', async () => {
+    const failure = Object.assign(new Error('refused'), { authenticationFailed: true });
+    const server = fakeServer({ connect: vi.fn(() => Promise.reject(failure)) });
+
+    await expect(openImapMailbox(config)).rejects.toBe(failure);
+    expect(server.close).toHaveBeenCalled();
+  });
+
+  it('lists the oldest mails first, up to the limit, with their sizes', async () => {
+    const server = fakeServer();
+    const mailbox = await openImapMailbox(config);
+
+    await expect(mailbox.list(3)).resolves.toEqual([
+      { id: '1', size: 100 },
+      { id: '3', size: 100 },
+      { id: '5', size: 100 },
+    ]);
+    expect(server.fetchAll).toHaveBeenCalledWith('1,3,5', { uid: true, size: true }, { uid: true });
+  });
+
+  it('lists nothing in an empty inbox, without fetching', async () => {
+    const server = fakeServer({ search: vi.fn(() => Promise.resolve([])) });
+    const mailbox = await openImapMailbox(config);
+
+    await expect(mailbox.list(20)).resolves.toEqual([]);
+    expect(server.fetchAll).not.toHaveBeenCalled();
+  });
+
+  it('reads a mail up to one byte past the limit, and no mail it knows is too big', async () => {
+    const server = fakeServer();
+    const mailbox = await openImapMailbox(config);
+
+    await expect(mailbox.read({ id: '3', size: 4 }, 10)).resolves.toEqual(Buffer.from('mail'));
+    expect(server.fetchOne).toHaveBeenCalledWith(
+      '3',
+      { uid: true, source: { maxLength: 11 } },
+      { uid: true },
+    );
+    server.fetchOne.mockClear();
+    await expect(mailbox.read({ id: '3', size: 11 }, 10)).resolves.toBe('tooBig');
+    expect(server.fetchOne).not.toHaveBeenCalled();
+  });
+
+  it('calls a mail too big when more than the limit came, and gone when nothing did', async () => {
+    const server = fakeServer();
+    const mailbox = await openImapMailbox(config);
+
+    server.fetchOne.mockResolvedValueOnce({ uid: 3, source: Buffer.alloc(11) });
+    await expect(mailbox.read({ id: '3', size: null }, 10)).resolves.toBe('tooBig');
+    server.fetchOne.mockResolvedValueOnce(false as never);
+    await expect(mailbox.read({ id: '3', size: null }, 10)).resolves.toBeNull();
+  });
+
+  it('moves a mail to the folder as the server named it, and fails when it didn’t move', async () => {
+    const server = fakeServer();
+    const mailbox = await openImapMailbox(config);
+
+    await mailbox.moveToProcessed({ id: '3', size: 100 });
+    expect(server.messageMove).toHaveBeenCalledWith('3', 'INBOX.Processed', { uid: true });
+
+    server.messageMove.mockResolvedValueOnce(false as never);
+    await expect(mailbox.moveToProcessed({ id: '3', size: 100 })).rejects.toMatchObject({
+      code: FOLDER_REFUSED_CODE,
+    });
+  });
+
+  it('logs out and closes, and never throws while closing', async () => {
+    const server = fakeServer({ logout: vi.fn(() => Promise.reject(new Error('gone'))) });
+    const mailbox = await openImapMailbox(config);
+
+    await expect(mailbox.close()).resolves.toBeUndefined();
+    expect(server.logout).toHaveBeenCalled();
+    expect(server.close).toHaveBeenCalled();
   });
 });

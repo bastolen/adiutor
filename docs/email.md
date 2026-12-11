@@ -331,6 +331,25 @@ address) for anyone else. Such an email opens with the marker line
 of the plain text, its ends the same in every language, and says what a reply becomes instead of
 that replies aren't read.
 
+The mailbox is opened with `openActiveMailbox` (`src/server/incoming-mail/mailbox.ts`), only while
+incoming mail is set up: the folder of `.eml` files `EMAIL_INBOX_DIR` names in the automated tests
+(refused in production unless `E2E_TESTS=1`, as the outbox is), else the environment's or the saved
+mailbox over IMAP (`openImapMailbox`: it signs in, makes sure `Processed` exists and opens the inbox,
+and each step after has 30 seconds, `IMAP_STEP_TIMEOUT_MS`). The 20 oldest mails are listed
+(`MAILS_PER_RUN`), each of up to 25 MB is read (`MAIL_MAX_BYTES`; a larger one isn't downloaded) and
+then moved to `Processed`. `readMail` parses a mail with mailparser, which skips images, attached
+mails and checksums and turns no HTML of over 2,000,000 characters into text: what it answers, its one
+sender, the addresses it went to, the headers that say a machine sent it (`isAutomaticMail` in
+`src/lib/incoming-mail/`: an auto-reply, a bounce, a list's mail or a report) and its text, the
+plain-text part or the HTML as text. The reply address it answers is the token in an address it went
+to, or in the `Message-ID` it answers (`replyTokenOf`). `cutReply` keeps what stands above the marker,
+without the line the mail app wrote above its quote ("On … wrote:" in English, Dutch and Spanish, or
+Outlook's block of headers) and a signature, or, when nothing stands above a quoted marker, the lines
+outside the quote. `literalMarkdown` writes it as Markdown that shows it as written: a backslash
+before each ASCII punctuation mark, its line breaks kept, the spaces a line starts with left out,
+and whole `http` and `https` addresses linked as `<https://…>`, so nothing in a mail becomes
+formatting, HTML or a mention.
+
 imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
 without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the
 greeting, 20 of silence).

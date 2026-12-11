@@ -41,6 +41,8 @@ export interface IncomingMailEnvironment {
   EMAIL_REPLY_ADDRESS?: string;
   /** `production` on a production server. */
   NODE_ENV?: string;
+  /** A folder of `.eml` files the automated tests read replies from, instead of a mailbox. */
+  EMAIL_INBOX_DIR?: string;
 }
 
 /** Tries a mailbox before it's saved (`tryImapMailbox`); the tests give their own. */

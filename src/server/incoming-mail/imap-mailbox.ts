@@ -3,11 +3,13 @@
  * (imapflow), with a time limit on every step and nothing logged: imapflow's
  * own logger is off, since its lines would hold addresses and the server's
  * replies. The Incoming mail card tries a mailbox with {@link tryImapMailbox}
- * before it's saved.
+ * before it's saved; the job reads it through {@link openImapMailbox}.
  */
 import { ImapFlow } from 'imapflow';
 
 import { FOLDER_REFUSED_CODE, type ImapConfig, PROCESSED_FOLDER } from '@/lib/incoming-mail';
+
+import type { Mailbox, MailSource, WaitingMail } from './mailbox';
 
 /**
  * Time limits of a connection, instead of imapflow's minutes: 10 seconds to
@@ -22,6 +24,13 @@ export const IMAP_TIMEOUTS = {
 
 /** The longest a test login may take as a whole, however slowly the server answers. */
 export const IMAP_TEST_TIMEOUT_MS = 20_000;
+
+/**
+ * The longest one step of reading the mailbox may take as a whole (opening
+ * it, listing, reading a mail of up to 25 MB, moving one), so a server that
+ * answers slowly can't hold the job past its deadline.
+ */
+export const IMAP_STEP_TIMEOUT_MS = 30_000;
 
 /**
  * A client for a mailbox, not yet connected: TLS from the start, STARTTLS
@@ -79,12 +88,14 @@ export async function withinTimeLimit<T>(
  * Makes sure the folder mails move to exists, creating it when it's missing.
  *
  * @param client - A connected client.
+ * @returns The folder's full path, as the server names it (some put it under `INBOX.`).
  * @throws {Error} With code {@link FOLDER_REFUSED_CODE} when the server refused to create it.
  */
-export async function ensureProcessedFolder(client: ImapFlow): Promise<void> {
+export async function ensureProcessedFolder(client: ImapFlow): Promise<string> {
   try {
     // An existing folder isn't an error: imapflow answers `created: false`.
-    await client.mailboxCreate(PROCESSED_FOLDER);
+    const { path } = await client.mailboxCreate(PROCESSED_FOLDER);
+    return path;
   } catch (error) {
     const refusal = (error ?? {}) as { responseStatus?: unknown };
     if (refusal.responseStatus === 'NO' || refusal.responseStatus === 'BAD') {
@@ -122,4 +133,116 @@ export async function tryImapMailbox(config: ImapConfig): Promise<void> {
   } finally {
     client.close();
   }
+}
+
+/**
+ * Opens the mailbox for the job: signs in, makes sure the `Processed` folder
+ * exists and selects the inbox. Each step that follows has its own time
+ * limit ({@link IMAP_STEP_TIMEOUT_MS}); a step that runs out closes the
+ * connection, so the steps after it fail too.
+ *
+ * @param config - The mailbox, its password decrypted.
+ * @returns The mailbox.
+ * @throws {Error} What imapflow or the network threw, which `imapFailureOf` names.
+ */
+export async function openImapMailbox(config: ImapConfig): Promise<Mailbox> {
+  const client = imapClient(config);
+  // A connection error between steps must not crash the process: the next step fails instead.
+  client.on('error', () => {});
+  /**
+   * Runs one step against the mailbox within its time limit.
+   *
+   * @param work - The step.
+   * @returns What the step returned.
+   */
+  const step = <T>(work: () => Promise<T>) => withinTimeLimit(client, work, IMAP_STEP_TIMEOUT_MS);
+  let processed: string;
+  try {
+    processed = await step(async () => {
+      await client.connect();
+      const path = await ensureProcessedFolder(client);
+      await client.mailboxOpen('INBOX');
+      return path;
+    });
+  } catch (error) {
+    client.close();
+    throw error;
+  }
+  return {
+    /**
+     * Lists the oldest mails in the inbox, by their UID.
+     *
+     * @param limit - How many at most.
+     * @returns The mails, oldest first.
+     */
+    list: (limit: number) =>
+      step(async (): Promise<WaitingMail[]> => {
+        const uids = (await client.search({ all: true }, { uid: true })) || [];
+        const oldest = [...uids].sort((a, b) => a - b).slice(0, limit);
+        if (oldest.length === 0) {
+          return [];
+        }
+        const fetched = await client.fetchAll(
+          oldest.join(','),
+          { uid: true, size: true },
+          { uid: true },
+        );
+        return fetched
+          .map(({ uid, size }) => ({ id: String(uid), size: size ?? null }))
+          .sort((a, b) => Number(a.id) - Number(b.id));
+      }),
+    /**
+     * Downloads a mail, never more than one byte past the limit.
+     *
+     * @param mail - The mail, as listed.
+     * @param maxBytes - The most a mail may hold.
+     * @returns Its source, `'tooBig'`, or `null` when it's gone.
+     */
+    read: (mail: WaitingMail, maxBytes: number) =>
+      step(async (): Promise<MailSource> => {
+        if (mail.size !== null && mail.size > maxBytes) {
+          return 'tooBig';
+        }
+        // One byte more than the limit tells a mail that's too big from one that just fits.
+        const found = await client.fetchOne(
+          mail.id,
+          { uid: true, source: { maxLength: maxBytes + 1 } },
+          { uid: true },
+        );
+        if (!found || !found.source) {
+          return null;
+        }
+        return found.source.length > maxBytes ? 'tooBig' : found.source;
+      }),
+    /**
+     * Moves a mail to the `Processed` folder, as the server named it.
+     *
+     * @param mail - The mail, as listed.
+     * @returns Once it's moved.
+     * @throws {Error} With `FOLDER_REFUSED_CODE` when the server didn't move it.
+     */
+    moveToProcessed: (mail: WaitingMail) =>
+      step(async () => {
+        const moved = await client.messageMove(mail.id, processed, { uid: true });
+        if (!moved) {
+          throw Object.assign(new Error('The mailbox didn’t move the mail'), {
+            code: FOLDER_REFUSED_CODE,
+          });
+        }
+      }),
+    /**
+     * Logs out and closes the connection, never throwing.
+     *
+     * @returns Once it's closed.
+     */
+    close: async () => {
+      try {
+        await step(() => client.logout());
+      } catch {
+        // Closing below is all that's left to do.
+      } finally {
+        client.close();
+      }
+    },
+  };
 }

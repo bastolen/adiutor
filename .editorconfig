@@ -16,3 +16,9 @@ max_line_length = 100
 # Two trailing spaces are a line break in Markdown.
 [*.md]
 trim_trailing_whitespace = false
+
+# Test mails end their lines in CRLF, and format=flowed needs a line's trailing space.
+[tests/fixtures/mail/*.eml]
+end_of_line = crlf
+trim_trailing_whitespace = false
+max_line_length = off
