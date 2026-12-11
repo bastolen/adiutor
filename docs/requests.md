@@ -493,6 +493,9 @@ written and sent is in [Email](email.md), and the jobs that send them in
   progress, as any reply from them does). A reply that can't be added is told to the person at
   their account's address, with why (the `reply-notice` email). How a mail is read and cut is in
   [Incoming mail](email.md#incoming-mail).
+- **A request that came by email** shows "by email" after its raised time too (`request.via`,
+  `RequestDetail.via`, `ViaEmailMark`): `raiseRequest` takes the same options as a reply (`via`,
+  and `onStored`, which runs in the request's transaction once it and its files are stored).
 - **Its links sign the reader in:** the request's number and the button are the reader's own link,
   made as the email is sent (`createRequestLink`), which signs them in and opens the request for
   14 days, without the step-up page ([decision 0036](decisions/0036-sign-in-links-in-request-emails.md);

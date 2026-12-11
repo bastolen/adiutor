@@ -97,6 +97,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     tags: null,
     links: null,
     mergedInto: null,
+    via: null,
     raisedBy: CASEY,
     assignees: [],
     subscribers: [],

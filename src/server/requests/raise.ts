@@ -9,7 +9,7 @@ import { request } from '@/db/schema';
 import { getInternalRequestPermissions } from '@/lib/authz/permissions';
 import { firstRow } from '@/lib/defined';
 import { appUrl } from '@/lib/env';
-import { INTERNAL_CHOICE, requestSide, WRITTEN_TEXT_FORMAT } from '@/lib/requests';
+import { type EntryVia, INTERNAL_CHOICE, requestSide, WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import {
   requestCompanySchema,
   requestDescriptionSchema,
@@ -124,6 +124,11 @@ async function placeToRaise(
  * @param input.attachments - Files the actor uploaded for the description (`claimAttachments`).
  * @param input.raisedFor - The key of the person at the company it's raised for
  *   (`listRaisableFor`), from the staff; empty when the actor raises it.
+ * @param options - How it came, and what to store with it.
+ * @param options.via - How it came, when it wasn't raised on the page: by email, a mail its
+ *   person confirmed.
+ * @param options.onStored - Runs in the request's transaction once it's stored, after its
+ *   files are claimed, e.g. to note the mail it came from as used.
  * @returns The new request's ID and number.
  * @throws {ServiceError} `not_found` when the actor may not see the company (or isn't on the
  *   staff and asks for an internal request), `forbidden` without `requests:contribute`, or
@@ -148,6 +153,10 @@ export default async function raiseRequest(
     raisedFor?: string;
     attachments?: readonly string[];
   },
+  options: {
+    via?: EntryVia;
+    onStored?: (tx: DatabaseTransaction, raised: { id: string; number: number }) => Promise<void>;
+  } = {},
 ): Promise<{ id: string; number: number }> {
   // A company that wasn't chosen is a field to fill in, not a page that doesn't exist.
   const companyRef = requestCompanySchema.parse(input.companyId);
@@ -212,6 +221,7 @@ export default async function raiseRequest(
           createdOnBehalfBy: raisedFor ? actor.id : null,
           createdSignedInAs: work.signedInAs,
           createdSignedInAsStaffId: work.signedInAsStaffId,
+          via: options.via ?? null,
           // Raised and last active at one moment: when its number was taken.
           createdAt: takenAt,
           lastActivityAt: takenAt,
@@ -226,6 +236,7 @@ export default async function raiseRequest(
       { requestId: raised.id, entryId: null },
       input.attachments ?? [],
     );
+    await options.onStored?.(tx, raised);
     // Whoever raises a request follows it, and so do whoever it's raised for and the people its
     // description mentions.
     await subscribeAutomatically(tx, raised.id, raisedFor ? [actor.id, raisedFor] : [actor.id]);

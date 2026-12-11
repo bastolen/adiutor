@@ -18,7 +18,6 @@ import {
   Link2,
   Lock,
   type LucideIcon,
-  Mail,
   Pencil,
   Tag,
   Tags,
@@ -69,6 +68,7 @@ import EditableText from './editable-text';
 import EditedNote from './edited-note';
 import EntryOnArrival from './entry-on-arrival';
 import ShowEarlierLink from './show-earlier-link';
+import ViaEmailMark from './via-email-mark';
 
 /** The icon of each kind of change. */
 const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, LucideIcon> = {
@@ -392,15 +392,7 @@ export default function Thread({
                       {tNote('badge')}
                     </Badge>
                   )}
-                  {entry.via === 'email' && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 text-muted-foreground">
-                        <Mail aria-hidden="true" className="size-3.5 shrink-0" />
-                        {t('viaEmail')}
-                      </span>
-                    </>
-                  )}
+                  {entry.via === 'email' && <ViaEmailMark />}
                   <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
                   {entry.body && (
                     <EditedNote
