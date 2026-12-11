@@ -108,6 +108,11 @@
       "unavailable": "Esa etiqueta ya no se puede poner en las solicitudes. Elige otra.",
       "tooMany": "Una solicitud tiene como máximo {maximum, number} etiquetas. Quita una primero."
     },
+    "links": {
+      "unknown": "No hay ninguna solicitud con ese número que puedas vincular. Comprueba el número y vuelve a intentarlo.",
+      "self": "Una solicitud no se puede vincular consigo misma. Escribe el número de otra solicitud.",
+      "tooMany": "Una solicitud está vinculada como mucho a {maximum, number} solicitudes. Quita primero un vínculo."
+    },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",
       "archived": "Este SLA está archivado, así que sus tiempos se quedan como están. Restáuralo para cambiarlos.",
@@ -225,6 +230,13 @@
     "savedReplies": {
       "tooManyOwn": "Puedes guardar como máximo {max, number} respuestas. Quita primero una que ya no uses.",
       "tooManyShared": "Puede haber como máximo {max, number} respuestas compartidas. Quita primero una que ya no se use."
+    },
+    "merge": {
+      "unknown": "No hay ninguna solicitud con ese número con la que puedas fusionar. Revisa el número y vuelve a intentarlo.",
+      "self": "Una solicitud no se puede fusionar consigo misma. Escribe el número de la solicitud que repite.",
+      "otherCompany": "Una solicitud solo se puede fusionar con una solicitud de la misma empresa, o una solicitud interna con una interna.",
+      "closed": "Esta solicitud ya está resuelta o cancelada, así que no se puede fusionar. Reábrela primero.",
+      "target": "Esa solicitud ya se fusionó con otra. Fusiona con la solicitud con la que se fusionó."
     }
   }
 }

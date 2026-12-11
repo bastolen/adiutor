@@ -14,6 +14,8 @@
       "deadline": "{deadline, select, response {Esta solicitud incumplió su plazo de respuesta.} other {Esta solicitud incumplió su plazo de resolución.}}",
       "time": "{change, select, logged {{self, select, yes {{name} registró {time} trabajados el {day}} other {{known, select, yes {{name} registró {time} que {worker} trabajó el {day}} other {{name} registró {time} que un miembro del personal trabajó el {day}}}}}} changed {{name} cambió a {time} el tiempo registrado del {day}} other {{name} quitó {time} registrados del {day}}}{counts, select, no { (no cuenta)} other {}}: {excerpt}",
       "tags": "{change, select, removed {{name} quitó la etiqueta {tag} de esta solicitud.} other {{name} añadió la etiqueta {tag} a esta solicitud.}}",
+      "link": "{change, select, unlinked {{name} quitó el vínculo entre esta solicitud y {reference}: {title}.} merged_into {{name} fusionó esta solicitud con {reference}: {title}.} merged_from {{name} fusionó {reference}: {title} con esta solicitud.} other {{name} vinculó esta solicitud con {reference}: {title}.}}",
+      "linkGone": "{change, select, unlinked {{name} quitó el vínculo entre esta solicitud y una solicitud que ya no existe.} merged_into {{name} fusionó esta solicitud con una solicitud que ya no existe.} merged_from {{name} fusionó una solicitud que ya no existe con esta solicitud.} other {{name} vinculó esta solicitud con una solicitud que ya no existe.}}",
       "more": "{count, plural, one {Y # cambio más.} other {Y # cambios más.}}",
       "test": "Este es un mensaje de prueba de {staff} para el webhook «{name}». Funciona."
     }

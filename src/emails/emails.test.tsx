@@ -543,6 +543,34 @@ describe('staff-made changes', () => {
     expectBasics(email, url);
   });
 
+  it('tells the people on a duplicate that it was merged into another request, which they follow now', async () => {
+    const url = `${appUrl}/requests/142#entry-019a0000-0000-7000-8000-0000000000e1`;
+    const email = await requestUpdateEmail('jane@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'subscriber',
+      audience: 'contributor',
+      items: [
+        {
+          event: 'merged',
+          by: 'Sam Support',
+          into: { reference: 'AD-12', title: 'Printers print <b>blank</b> pages' },
+        },
+      ],
+    });
+
+    expect(email.text).toContain(
+      'Sam Support merged this request into AD-12: Printers print <b>blank</b> pages. The conversation goes on there, and you follow that request now.',
+    );
+    // The title is text, never HTML.
+    expect(email.html).toContain('&lt;b&gt;blank&lt;/b&gt;');
+    expect(email.html).toContain('Sam Support merged this request into another one.');
+    expectBasics(email, url);
+  });
+
   it('tells a staff member who chose it of a new request, with its description and its own reason', async () => {
     const url = `${appUrl}/requests/142#request-description`;
     const email = await requestUpdateEmail('sam@adiutor.test', {
@@ -1807,6 +1835,11 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
             event: 'received',
             by: 'Adiutor Tests',
             text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
+          },
+          {
+            event: 'merged',
+            by: 'Sam Support',
+            into: { reference: 'AD-12', title: 'Adiutor Tests' },
           },
         ],
       });

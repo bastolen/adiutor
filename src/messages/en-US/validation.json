@@ -95,6 +95,7 @@
       "webAddress": "Remove web addresses from the tag’s name."
     },
     "tagTone": "Choose a colour for the tag.",
+    "requestReference": "Enter the number of a request.",
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",
     "slaName": {

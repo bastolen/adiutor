@@ -172,7 +172,12 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
  * logged on it, changed or removed (`time`, decision 0066: its value is
  * which, `TIME_CHANGES`, and the time itself is a `request_time_version`),
  * or a tag put on it or taken off (`tags`, decision 0073: its value is which,
- * `TAG_CHANGES`, and the tag is the entry's `tag_id`).
+ * `TAG_CHANGES`, and the tag is the entry's `tag_id`), or a link to another
+ * request made or removed (`link`, decision 0077: its value is which,
+ * `LINK_CHANGES`, and the other request is the entry's `related_request_id`),
+ * or a duplicate merged into another request (`merge`, decision 0077: its
+ * value is which side this request was, `MERGE_SIDES`, and the other request
+ * is the entry's `related_request_id`).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -185,6 +190,8 @@ export const REQUEST_ENTRY_KINDS = [
   'deadline',
   'time',
   'tags',
+  'link',
+  'merge',
 ] as const;
 
 /** One kind of history entry. */
@@ -215,7 +222,8 @@ export type EntryVia = (typeof ENTRY_VIA)[number];
 /**
  * The kinds of entry only readers with `requests:view-internal` (the staff)
  * see: a change of priority, an internal note, a change of the time
- * logged on the request and a change of its tags (decision 0073). The services leave them out of everything a
+ * logged on the request, a change of its tags (decision 0073) and a link to
+ * another request (decision 0077). The services leave them out of everything a
  * company user gets (the conversation, the count of earlier entries, the
  * staff a company writer may mention), and they never count as the
  * request's last activity.
@@ -225,6 +233,7 @@ export const STAFF_ONLY_ENTRY_KINDS = [
   'note',
   'time',
   'tags',
+  'link',
 ] as const satisfies readonly RequestEntryKind[];
 
 /**

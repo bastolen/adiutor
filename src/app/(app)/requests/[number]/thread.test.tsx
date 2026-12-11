@@ -70,6 +70,7 @@ function entryOf(id: string, entry: Partial<RequestEntryView>): RequestEntryView
     subjectIsAuthor: false,
     time: null,
     tag: null,
+    related: null,
     ...entry,
   };
 }
@@ -94,6 +95,8 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     reopenedAt: null,
     priority: null,
     tags: null,
+    links: null,
+    mergedInto: null,
     raisedBy: CASEY,
     assignees: [],
     subscribers: [],
@@ -217,6 +220,36 @@ describe('Thread', () => {
       'Removed the tag Billing.',
     ],
     [
+      'linking a request',
+      { kind: 'link', to: 'linked', related: { number: 12, title: 'The printer is broken' } },
+      'Linked this request to AD-12: The printer is broken.',
+    ],
+    [
+      'removing a link',
+      { kind: 'link', to: 'unlinked', related: { number: 12, title: 'The printer is broken' } },
+      'Removed the link to AD-12: The printer is broken.',
+    ],
+    [
+      'linking a request that’s gone since',
+      { kind: 'link', to: 'linked', related: null },
+      'Linked this request to a request that’s gone.',
+    ],
+    [
+      'merging this request into another',
+      { kind: 'merge', to: 'into', related: { number: 12, title: 'The printer is broken' } },
+      'Merged this request into AD-12: The printer is broken.',
+    ],
+    [
+      'merging another request into this one',
+      { kind: 'merge', to: 'from', related: { number: 13, title: 'Printer broken' } },
+      'Merged AD-13: Printer broken into this request.',
+    ],
+    [
+      'merging into a request that’s gone since',
+      { kind: 'merge', to: 'into', related: null },
+      'Merged this request into a request that’s gone.',
+    ],
+    [
       'a value it does not know',
       { kind: 'status', from: 'open', to: 'on_hold' },
       'Changed the status from Open to on_hold.',
@@ -263,6 +296,26 @@ describe('Thread', () => {
     const [changed] = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(changed).toHaveTextContent('Sam Support');
     expect(changed).toHaveTextContent(sentence);
+  });
+
+  it('links a linked request’s number to its page', () => {
+    render(
+      <Thread
+        address={ADDRESS}
+        detail={detailOf({
+          entries: [
+            entryOf('1', {
+              kind: 'link',
+              to: 'linked',
+              related: { number: 12, title: 'The printer is broken' },
+            }),
+          ],
+        })}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'AD-12' })).toHaveAttribute('href', '/requests/12');
   });
 
   it.each<[string, Partial<RequestEntryView>, string]>([

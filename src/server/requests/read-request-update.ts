@@ -211,6 +211,22 @@ function itemOf(
       text: updateText(context, found.description, found.descriptionFormat, null),
     };
   }
+  if (
+    event === 'merged' &&
+    entry?.kind === 'merge' &&
+    entry.to === 'into' &&
+    entry.relatedNumber !== null &&
+    entry.relatedTitle !== null
+  ) {
+    return {
+      event,
+      by,
+      into: {
+        reference: formatRequestNumber(context.prefix, entry.relatedNumber),
+        title: entry.relatedTitle,
+      },
+    };
+  }
   if (event === 'new' && told.newRequest) {
     return {
       event,
@@ -364,6 +380,7 @@ export async function readRequestUpdate(
       attachments,
       // An internal request has nobody on the company's side to name.
       sideNames: { company: found.companyName ?? staffName, staff: staffName },
+      prefix,
     },
     news,
   );

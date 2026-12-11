@@ -151,7 +151,8 @@
       "showSubscribers": "{count, plural, one {Show the # subscriber} other {Show the # subscribers}}",
       "moreSubscribers": "+{count, number}",
       "tags": "Tags",
-      "noTags": "No tags"
+      "noTags": "No tags",
+      "merged": "This request was merged into <link>{reference}</link>: {title}. The conversation goes on there."
     },
     "status": "{status, select, open {Open} todo {To do} in_progress {In progress} waiting {{audience, select, contributor {Waiting for your reply} follower {Waiting for your company} other {Waiting for the company}}} proposed {{audience, select, contributor {Waiting for your approval} follower {Waiting for your company’s approval} other {Waiting for approval}}} done {Done} cancelled {Cancelled} other {Unknown}}",
     "reopened": "Reopened",
@@ -166,6 +167,10 @@
       "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}",
       "time": "{change, select, logged {{self, select, yes {Logged {time} worked on {day}.} other {{known, select, yes {Logged {time} that {name} worked on {day}.} other {Logged {time} that a staff member worked on {day}.}}}}} changed {Changed time logged for {day} to {time}.} other {Removed {time} logged for {day}.}}",
       "tags": "{change, select, removed {Removed the tag {name}.} other {Added the tag {name}.}}",
+      "link": "{change, select, unlinked {Removed the link to <link>{reference}</link>: {title}.} other {Linked this request to <link>{reference}</link>: {title}.}}",
+      "linkGone": "{change, select, unlinked {Removed the link to a request that’s gone.} other {Linked this request to a request that’s gone.}}",
+      "merge": "{side, select, from {Merged <link>{reference}</link>: {title} into this request.} other {Merged this request into <link>{reference}</link>: {title}.}}",
+      "mergeGone": "{side, select, from {Merged a request that’s gone into this request.} other {Merged this request into a request that’s gone.}}",
       "timeNotCounted": "Not counted"
     },
     "codeNote": {
@@ -272,7 +277,9 @@
       "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}",
       "subscription": "{change, select, subscribed {You’re subscribed to this request.} other {You’re no longer subscribed to this request.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Changes saved.} other {Nothing changed.}}} one {Saved, with # file added.} other {Saved, with # files added.}}",
-      "tags": "{changed, plural, =0 {Nothing changed.} other {Tags saved.}}"
+      "tags": "{changed, plural, =0 {Nothing changed.} other {Tags saved.}}",
+      "link": "{change, select, unlinked {{changed, select, no {These requests weren’t linked.} other {Link removed.}}} other {{changed, select, no {These requests were linked already.} other {Request linked.}}}}",
+      "merged": "Request merged."
     },
     "edit": {
       "editDescription": "Edit description",
@@ -435,6 +442,21 @@
       "companyBalance": "{kind, select, over {{company} has used {time} more than its <link>reserved hours</link>.} usedUp {{company} has no <link>reserved hours</link> left.} low {{company} has {time} of <link>reserved hours</link> left, which is low.} none {{company}'s <link>reserved hours</link> haven't started yet.} other {{company} has {time} of <link>reserved hours</link> left.}}",
       "usedUp": "{company} has no reserved hours left. The time is logged all the same."
     },
+    "links": {
+      "title": "Related requests",
+      "none": "No related requests yet.",
+      "listLabel": "Related requests",
+      "internal": "Internal",
+      "remove": "Remove",
+      "removeLabel": "Remove the link to {reference}",
+      "removed": "Link to {reference} removed.",
+      "add": "Link a request",
+      "addTitle": "Link a related request",
+      "addDescription": "Both requests show the link, and their history says who made it. Only the staff see links. A request can be linked to at most {maximum, number} others.",
+      "addConfirm": "Link request",
+      "numberLabel": "Request number",
+      "numberHint": "For example {example}."
+    },
     "savedReplies": {
       "cardTitle": "{kind, select, shared {Shared replies} other {Saved replies}}",
       "cardDescription": "{kind, select, shared {Replies every staff member who works on requests can put into a reply or an internal note, from the Saved replies button above the text.} other {Your own replies, to put into a reply or an internal note from the Saved replies button above the text. Nobody else sees them.}}",
@@ -467,6 +489,14 @@
       "removeDescription": "{kind, select, shared {Nobody can put it in any more. Texts it was put into already stay as they are.} other {You can’t put it in any more. Texts you put it into already stay as they are.}}",
       "removeConfirm": "Remove reply",
       "removed": "{title} removed."
+    },
+    "merge": {
+      "open": "Merge into another request…",
+      "title": "Merge into another request",
+      "description": "For a request that repeats another one. This request is cancelled and points to that one; its replies and files stay here, and the people on it are subscribed to that one. Reopening it ends the merge.",
+      "confirm": "Merge request",
+      "numberLabel": "Number of the request it repeats",
+      "numberHint": "For example {example}."
     }
   }
 }

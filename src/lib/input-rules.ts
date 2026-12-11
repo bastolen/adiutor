@@ -53,6 +53,16 @@ export const TAG_NAME_MAX_LENGTH = 40;
 /** The most tags one request holds (`changeRequestTags`, decision 0073). */
 export const MAX_TAGS_PER_REQUEST = 10;
 
+/** The most requests one request is linked to (`linkRequests`, decision 0077). */
+export const MAX_LINKS_PER_REQUEST = 20;
+
+/**
+ * The longest request number the staff may type to link or merge a request
+ * (`requestReferenceSchema`, and its field's `maxLength`): a prefix, a dash
+ * and a number, with room to spare.
+ */
+export const REQUEST_REFERENCE_MAX_LENGTH = 30;
+
 /** The most tags a list of requests is filtered by at once (`parseTagFilter`, decision 0073). */
 export const MAX_TAG_FILTER = 5;
 

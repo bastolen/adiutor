@@ -38,12 +38,14 @@ A webhook has:
 - **The request types it covers:** all of them, new ones too, or the ones chosen.
 - **Its events**, at least one: a request raised, a reply (a solution included), a status change,
   a staff member assigned or removed, a change of title, type or priority, an internal note, a
-  missed deadline, a tag put on or taken off, and, while logging time is on, logged time (see
+  missed deadline, a tag put on or taken off, a link to another request made or removed or a
+  duplicate merged (related requests), and, while logging time is on, logged time (see
   [Logged time](hours.md#webhooks)). Internal notes go only to the webhooks that choose them,
   logged time likewise, priorities only to the webhooks that choose changes of title, type and
   priority (those changes, and the request's priority in every JSON delivery, see [JSON](#json)),
   and tags only to the webhooks that choose them (their changes, and the request's tags in every
-  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)). They go wherever the
+  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)), and related requests
+  likewise ([decision 0077](decisions/0077-related-and-merged-requests.md)). They go wherever the
   webhook sends, so choose them only for a place that the staff alone read.
   Every webhook also gets the internal requests, the staff's own
   ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook is for a
@@ -235,6 +237,14 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
   - `tags`: someone put a tag on the request or took one off (decision 0073), with `change`
     (`added` or `removed`) and `tag`, its `key` and its `name` as it is when it's sent. A change of
     several tags is an event per tag. A webhook gets it only once it chooses it.
+  - `links`: someone linked the request to another one or removed their link, or merged one of
+    the two into the other as a duplicate (decision 0077), with `change` (`linked`, `unlinked`,
+    `merged_into` on the duplicate or `merged_from` on the original) and `request`, the other
+    request's `id`, `number`, `reference` and `title` as it is when it's sent (`null` once it's
+    gone, deleted with its company). Both requests get the event; a merge also sends the
+    duplicate's `status` event, to `cancelled`. A webhook gets it only once it chooses it, and
+    hears of it by the type of the request the news is about: it names the other request whatever
+    that one's type.
 - **A test** is `{ "type": "webhook.test", "timestamp": "…", "data": { "webhook": { "name": "…" } } }`.
 
 ### Chat
@@ -245,7 +255,9 @@ title, a sentence per event (the `webhooks` catalogue), up to 300 characters of 
 link on a line of its own. Logged time is said as the request's history says it, with who made the
 change, the time it counts as, the day, "(not counted)" when it doesn't count (never on an internal
 request), and what was done; a tag by its name ("Ann Admin added the tag Billing to this
-request."). A text is shortened to its words: its formatting, links' addresses and
+request."); a link or a merge by the other request's number and title ("Ann Admin linked this request to
+AD-12: The printer is broken.", "Ann Admin merged this request into AD-12: The printer is
+broken."). A text is shortened to its words: its formatting, links' addresses and
 images are left out. What someone wrote can never form a chat app's markup: `<` and `>` become `‹`
 and `›` (so no `<!here>`, `<@id>` or `<users/all>`), every `@` is followed by a word joiner (so
 no `@here`, `@channel`, `@everyone` or a mention of anyone), `![` is broken up (so no image

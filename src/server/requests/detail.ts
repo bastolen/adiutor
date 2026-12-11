@@ -56,6 +56,7 @@ import {
   type RequestTimeView,
   timeView,
 } from './detail-time';
+import { type LinkedRequestView, linkedRequests, mergedInto, type MergedIntoView } from './links';
 import { ASSIGNED, loadSubscribers } from './participants';
 import { type TagView, tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
@@ -94,6 +95,16 @@ export interface RequestDetail {
    * `requests:view-internal`: only the staff see tags (decision 0073).
    */
   tags: TagView[] | null;
+  /**
+   * The requests linked to it as related (decision 0077), lowest number first, or `null` for
+   * readers without `requests:view-internal`: only the staff see links.
+   */
+  links: LinkedRequestView[] | null;
+  /**
+   * The request it was merged into as a duplicate (decision 0077), while it's merged; `null`
+   * otherwise. Every reader sees it: the two belong to the same company.
+   */
+  mergedInto: MergedIntoView | null;
   /** Who raised it: for a request raised for someone, that person. */
   raisedBy: RequestPerson;
   /**
@@ -331,6 +342,8 @@ export async function getRequest(
     balance,
     companyTimeRows,
     tags,
+    links,
+    original,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -345,6 +358,8 @@ export async function getRequest(
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
     showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
     reader.internal ? tagsOnRequest(ctx.db, found.id) : null,
+    reader.internal ? linkedRequests(ctx.db, found.id) : null,
+    mergedInto(ctx.db, found.mergedIntoId),
   ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -430,6 +445,8 @@ export async function getRequest(
     reopenedAt: found.reopenedAt,
     priority: reader.internal ? found.priority : null,
     tags,
+    links,
+    mergedInto: original,
     raisedBy: requestPerson(
       people.raisedBy ?? { id: null, name: null },
       found.createdBySide,

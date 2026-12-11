@@ -68,6 +68,16 @@ export {
 } from './tags';
 export type { TagChange, TagTone } from './tags';
 export {
+  isLinkChange,
+  isMergeSide,
+  LINK_CHANGES,
+  linkPair,
+  MERGE_SIDES,
+  mayBeMerged,
+  mergeRefusal,
+} from './links';
+export type { LinkChange, MergeRefusal, MergeSide } from './links';
+export {
   EMAIL_REPLY_KINDS,
   emailReplyAs,
   isReopening,

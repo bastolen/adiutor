@@ -43,7 +43,9 @@ describe('AddWebhookDialog', () => {
     expect(dialog).toHaveTextContent('Every webhook gets the internal requests');
     expect(dialog).toHaveTextContent('send them only to a place that the staff alone read');
     // Logged time and tags are staff-only data too, chosen like the rest and never ticked to begin with.
-    expect(dialog).toHaveTextContent('get internal notes, priorities, logged time and tags');
+    expect(dialog).toHaveTextContent(
+      'get internal notes, priorities, logged time, tags and related requests',
+    );
     expect(screen.getByRole('checkbox', { name: 'Logged time' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Tags' })).not.toBeChecked();
 
@@ -95,7 +97,9 @@ describe('AddWebhookDialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Add a webhook' });
     expect(screen.getByRole('checkbox', { name: 'Missed deadlines' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Logged time' })).not.toBeInTheDocument();
-    expect(dialog).toHaveTextContent('get internal notes, priorities and tags. All four');
+    expect(dialog).toHaveTextContent(
+      'get internal notes, priorities, tags and related requests. All five',
+    );
     expect(dialog).not.toHaveTextContent('logged time');
   });
 

@@ -152,7 +152,13 @@ describe('activityKinds', () => {
 
   it('never gives someone at the company a kind only the staff see', () => {
     expect(activityKinds(['replies'], client)).toEqual(['comment']);
-    expect(activityKinds(['changes'], client)).toEqual(['title', 'type', 'assignee', 'deadline']);
+    expect(activityKinds(['changes'], client)).toEqual([
+      'title',
+      'type',
+      'assignee',
+      'deadline',
+      'merge',
+    ]);
     expect(activityKinds(['changes'], support)).toEqual([
       'title',
       'type',
@@ -161,6 +167,8 @@ describe('activityKinds', () => {
       'deadline',
       'time',
       'tags',
+      'link',
+      'merge',
     ]);
     expect(activityKinds(['notes', 'status'], watcher)).toEqual(['status']);
   });

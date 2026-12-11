@@ -22,7 +22,9 @@ import { defineQueuedKind } from './define';
  * a request a staff member raised for someone at the company), someone else
  * raised it (`new`, for a staff member who chose emails about new requests),
  * or the staff received the request they raised themselves (`received`, the
- * confirmation for someone at a company; decision 0064).
+ * confirmation for someone at a company; decision 0064), or the staff merged
+ * the request into another one as a duplicate (`merged`, decision 0077: told
+ * in place of its status change, since its people now follow the other).
  */
 const REQUEST_UPDATE_EVENTS = [
   'reply',
@@ -34,6 +36,7 @@ const REQUEST_UPDATE_EVENTS = [
   'raised',
   'new',
   'received',
+  'merged',
 ] as const;
 
 /** One kind of news about a request. */

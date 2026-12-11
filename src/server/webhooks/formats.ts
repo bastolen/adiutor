@@ -12,7 +12,8 @@
  *   language: the reference and title, a sentence per event with up to 300
  *   characters of each text as plain text (read from its Markdown, so no
  *   formatting or image comes along), logged time as the history names it,
- *   tags by their names, and the link on a line of its own.
+ *   tags by their names, links to other requests by their number and title,
+ *   and the link on a line of its own.
  *   What someone wrote never forms a chat app's markup: `<` and `>` become
  *   `‹` and `›` (no `<!here>`, `<@id>` or `<users/all>`), every `@` is
  *   followed by a word joiner (no `@here`, `@channel`, `@everyone` or
@@ -243,6 +244,15 @@ function chatLine(event: WebhookNewsEvent, locale: Locale, internal: boolean): s
       });
     case 'tags':
       return t('tags', { name, change: event.change, tag: chatSafe(event.tag.name) });
+    case 'links':
+      return event.request
+        ? t('link', {
+            name,
+            change: event.change,
+            reference: event.request.reference,
+            title: chatSafe(event.request.title),
+          })
+        : t('linkGone', { name, change: event.change });
     default:
       if (event.field === 'title') {
         return t('title', { name, from: chatSafe(event.from), to: chatSafe(event.to) });

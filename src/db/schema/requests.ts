@@ -14,6 +14,7 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -28,6 +29,8 @@ import {
   ASSIGNMENT_CHANGES,
   ATTACHMENT_CONTENT_TYPES,
   ATTACHMENT_PREVIEW_STATES,
+  LINK_CHANGES,
+  MERGE_SIDES,
   ENTRY_VIA,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
@@ -58,6 +61,12 @@ const TIME_CHANGE_LIST = TIME_CHANGES.map((change) => `'${change}'`).join(', ');
 
 /** What a `tags` entry can say of its tag, as a list for a check constraint. */
 const TAG_CHANGE_LIST = TAG_CHANGES.map((change) => `'${change}'`).join(', ');
+
+/** What a `link` entry can say of the other request, as a list for a check constraint. */
+const LINK_CHANGE_LIST = LINK_CHANGES.map((change) => `'${change}'`).join(', ');
+
+/** Which side of a merge a `merge` entry's request was, as a list for a check constraint. */
+const MERGE_SIDE_LIST = MERGE_SIDES.map((side) => `'${side}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -199,6 +208,14 @@ export const request = pgTable(
      * done or cancelled again.
      */
     reopenedAt: timestampTz('reopened_at'),
+    /**
+     * The request this one was merged into as a duplicate (decision 0077),
+     * while it's merged: merging cancels it, and any later change of its
+     * status (reopening it) ends the merge. Its history keeps the merge.
+     */
+    mergedIntoId: uuid('merged_into_id').references((): AnyPgColumn => request.id, {
+      onDelete: 'set null',
+    }),
     /** Who raised it, while their account exists. */
     createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
     /**
@@ -250,6 +267,8 @@ export const request = pgTable(
     index('request_type_idx').on(table.type),
     /** The requests raised in a period, which the Requests report counts by month. */
     index('request_created_idx').on(table.createdAt),
+    /** The duplicates merged into a request; also serves the foreign key. */
+    index('request_merged_into_idx').on(table.mergedIntoId),
     oneOf('request_priority_valid', table.priority, REQUEST_PRIORITIES),
     oneOf('request_status_valid', table.status, REQUEST_STATUSES),
     oneOf('request_created_by_side_valid', table.createdBySide, REQUEST_SIDES),
@@ -271,6 +290,11 @@ export const request = pgTable(
      * An internal request (without a company) is raised by the staff, so
      * it's never raised for someone at a company either.
      */
+    /** A merged request is a cancelled one, merged into another request. */
+    check(
+      'request_merged_fits',
+      sql`${table.mergedIntoId} is null or (${table.mergedIntoId} <> ${table.id} and ${table.status} = 'cancelled')`,
+    ),
     check(
       'request_internal_by_staff',
       sql`${table.companyId} is not null or ${table.createdBySide} = 'staff'`,
@@ -391,6 +415,14 @@ export const requestEntry = pgTable(
      */
     tagId: uuid('tag_id').references(() => tag.id, { onDelete: 'restrict' }),
     /**
+     * The other request a `link` or `merge` entry is about (decision 0077);
+     * `null` for every other kind, and once that request is gone (deleted with its
+     * company): the history then names it in general terms.
+     */
+    relatedRequestId: uuid('related_request_id').references(() => request.id, {
+      onDelete: 'set null',
+    }),
+    /**
      * When it was written. The services set the moment of the change (the
      * clock once the request is locked), not this default, which is when the
      * transaction started: an entry that waited for another would seem older.
@@ -404,6 +436,7 @@ export const requestEntry = pgTable(
     index('request_entry_subject_idx').on(table.subjectUserId),
     index('request_entry_signed_in_as_staff_idx').on(table.signedInAsStaffId),
     index('request_entry_tag_idx').on(table.tagId),
+    index('request_entry_related_request_idx').on(table.relatedRequestId),
     /**
      * The changes of status made in a period, which the Requests report
      * counts by month without reading every other entry.
@@ -469,6 +502,17 @@ export const requestEntry = pgTable(
       'request_entry_tag_fits_values',
       sql`case when ${table.kind} = 'tags' then ${table.tagId} is not null and ${table.toValue} in (${sql.raw(TAG_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.tagId} is null end`,
     ),
+    /**
+     * A change of links is the staff's, says whether the other request was
+     * linked or unlinked (`LINK_CHANGES`) and replaces no value; so is a
+     * merge, which says which side this request was (`MERGE_SIDES`). No other
+     * kind names a request. The other request may be gone, so it isn't
+     * required.
+     */
+    check(
+      'request_entry_related_fits_values',
+      sql`case when ${table.kind} = 'link' then ${table.toValue} in (${sql.raw(LINK_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' when ${table.kind} = 'merge' then ${table.toValue} in (${sql.raw(MERGE_SIDE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.relatedRequestId} is null end`,
+    ),
     /** Each deadline of a request passes once in its history, however often it's worked out again. */
     uniqueIndex('request_entry_deadline_idx')
       .on(table.requestId, table.toValue)
@@ -500,6 +544,38 @@ export const requestTag = pgTable(
     uniqueIndex('request_tag_request_tag_idx').on(table.requestId, table.tagId),
     /** The requests a tag is on, for the list's filter; also serves the tag foreign key. */
     index('request_tag_tag_idx').on(table.tagId, table.requestId),
+  ],
+);
+
+/**
+ * Two requests the staff linked as related (decision 0077), which only the
+ * staff see. A link has no direction: each pair has one row, the request
+ * with the lower ID first (`linkPair`). Who linked them, and when it was
+ * removed, is in both requests' history (`link` entries). The row goes with
+ * either request.
+ */
+export const requestLink = pgTable(
+  'request_link',
+  {
+    id: id(),
+    /** The request of the pair with the lower ID. */
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** The request of the pair with the higher ID. */
+    otherRequestId: uuid('other_request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** When they were linked. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** A pair is linked once; also serves the first request's foreign key. */
+    uniqueIndex('request_link_pair_idx').on(table.requestId, table.otherRequestId),
+    /** The links of the request with the higher ID; also serves its foreign key. */
+    index('request_link_other_idx').on(table.otherRequestId, table.requestId),
+    /** A pair is stored lower ID first, so it has one row whichever way it was linked. */
+    check('request_link_in_order', sql`${table.requestId} < ${table.otherRequestId}`),
   ],
 );
 

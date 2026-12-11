@@ -18,7 +18,9 @@
  * nothing about it is told. Tags (decision 0073) are only for the staff too:
  * a webhook that chose them hears of each one put on or taken off, by the
  * tag's name as it is now, and gets the request's tags with it; every other
- * webhook learns nothing of them.
+ * webhook learns nothing of them. Links between requests (decision 0077) are
+ * the staff's too: only a webhook that chose them hears of each link made or
+ * removed, with the other request's number and title as they are now.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -40,6 +42,8 @@ import {
   formatRequestNumber,
   isRequestPriority,
   isRequestStatus,
+  isLinkChange,
+  isMergeSide,
   isTagChange,
   isTimeChange,
   nameStoredMentions,
@@ -47,6 +51,7 @@ import {
   type RequestPriority,
   type RequestSide,
   type RequestStatus,
+  type LinkChange,
   type RequestTextFormat,
   type TagChange,
   type TimeChange,
@@ -90,6 +95,18 @@ export interface WebhookRequestType {
   key: string;
   /** Its name. */
   name: string;
+}
+
+/** Another request a link is about, as it is now. */
+export interface WebhookLinkedRequest {
+  /** Its ID. */
+  id: string;
+  /** Its number. */
+  number: number;
+  /** Its number as people see it, e.g. "AD-12". */
+  reference: string;
+  /** Its title. */
+  title: string;
 }
 
 /** A tag, by its key and its name as it is now. */
@@ -266,6 +283,26 @@ export type WebhookNewsEvent =
       change: TagChange;
       /** The tag, by its name as it is now. */
       tag: WebhookTag;
+    }
+  | {
+      /**
+       * Someone linked the request to another one, or removed their link, or merged one of the
+       * two into the other as a duplicate (decision 0077).
+       */
+      type: 'links';
+      /** The entry's ID. */
+      id: string;
+      /** When. */
+      at: Date;
+      /** Who: always someone on the staff's side. */
+      by: WebhookPerson;
+      /**
+       * Whether the two were linked or unlinked, or this request was merged into the other
+       * (`merged_into`) or the other into it (`merged_from`).
+       */
+      change: LinkChange | 'merged_into' | 'merged_from';
+      /** The other request, as it is now; `null` once it's gone (deleted with its company). */
+      request: WebhookLinkedRequest | null;
     };
 
 /** What a webhook is told about a request. */
@@ -349,9 +386,13 @@ async function loadRequest(db: DatabaseOrTransaction, requestId: string) {
 /** The staff member an assignment is about, apart from its author. */
 const subject = alias(user, 'subject');
 
+/** The other request a `link` entry is about, apart from the request itself. */
+const related = alias(request, 'related_request');
+
 /**
  * Loads the entries news is about, with the names of their authors, of
- * whom an assignment is about and of the tag a change of tags is about.
+ * whom an assignment is about and of the tag a change of tags is about, and
+ * the other request a change of links is about.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -374,12 +415,14 @@ function loadEntries(db: DatabaseOrTransaction, requestId: string, entryIds: rea
           subjectName: subject.name,
           tagKey: tag.key,
           tagName: tag.name,
+          related: { id: related.id, number: related.number, title: related.title },
           createdAt: requestEntry.createdAt,
         })
         .from(requestEntry)
         .leftJoin(user, eq(requestEntry.authorId, user.id))
         .leftJoin(subject, eq(requestEntry.subjectUserId, subject.id))
         .leftJoin(tag, eq(requestEntry.tagId, tag.id))
+        .leftJoin(related, eq(requestEntry.relatedRequestId, related.id))
         .where(and(eq(requestEntry.requestId, requestId), inArray(requestEntry.id, [...entryIds])));
 }
 
@@ -607,6 +650,34 @@ export async function readWebhookNews(
                   type: 'tags',
                   change: to,
                   tag: { key: entry.tagKey, name: entry.tagName },
+                },
+              ]
+            : [];
+        case 'link':
+          return isLinkChange(to)
+            ? [
+                {
+                  ...base,
+                  type: 'links',
+                  change: to,
+                  request: entry.related && {
+                    ...entry.related,
+                    reference: formatRequestNumber(prefix, entry.related.number),
+                  },
+                },
+              ]
+            : [];
+        case 'merge':
+          return isMergeSide(to)
+            ? [
+                {
+                  ...base,
+                  type: 'links',
+                  change: to === 'into' ? 'merged_into' : 'merged_from',
+                  request: entry.related && {
+                    ...entry.related,
+                    reference: formatRequestNumber(prefix, entry.related.number),
+                  },
                 },
               ]
             : [];

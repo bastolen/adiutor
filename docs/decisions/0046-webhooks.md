@@ -50,6 +50,9 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
   are staff-only data: a webhook that chose them hears of each tag put on or taken off, by its name
   as it is when it's sent, and gets the request's tags in every JSON delivery; every other webhook
   learns nothing of them.
+- **2026-12-11:** links between requests are an event of their own (`links`,
+  [decision 0077](0077-related-and-merged-requests.md)), which a webhook gets only once it chooses
+  it, with the other request's number and title; every other webhook learns nothing of them.
 - New news for webhooks is queued in `tellWebhooks`; a new kind of entry decides its event in
   `src/lib/webhooks.ts`.
 - Delivery is at least once: receivers drop duplicates by `webhook-id` or an event's ID.

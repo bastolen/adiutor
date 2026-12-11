@@ -37,6 +37,7 @@ import {
   SAVED_REPLY_TITLE_MAX_LENGTH,
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
+  REQUEST_REFERENCE_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   TAG_NAME_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
@@ -529,6 +530,20 @@ export const requestTitleSchema = withCharacterSafety(
   }),
   'requestTitle',
 );
+
+/**
+ * Another request, as the staff type it to link or merge it (decision 0077):
+ * its number, with or without the staff's prefix ("AD-12", "12"). Only its
+ * length is checked here; the services read the number (`parseRequestReference`)
+ * and look the request up.
+ */
+export const requestReferenceSchema = z
+  .string()
+  .trim()
+  .min(1, { error: 'validation.requestReference' satisfies ValidationMessageKey })
+  .max(REQUEST_REFERENCE_MAX_LENGTH, {
+    error: 'validation.requestReference' satisfies ValidationMessageKey,
+  });
 
 /**
  * A text of several lines, cleaned before its length is checked

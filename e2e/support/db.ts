@@ -1245,7 +1245,11 @@ export async function storeOwnRequest(
  */
 export async function setStoredRequestStatus(number: number, status: RequestStatus): Promise<void> {
   await withTestDatabase(async (db) => {
-    await db.update(schema.request).set({ status }).where(eq(schema.request.number, number));
+    // A request that's no longer cancelled is no longer merged either.
+    await db
+      .update(schema.request)
+      .set({ status, ...(status === 'cancelled' ? {} : { mergedIntoId: null }) })
+      .where(eq(schema.request.number, number));
   });
 }
 
@@ -1297,6 +1301,55 @@ export async function storeEntries(number: number, entries: readonly StoredEntry
           : { body: entry.text }),
       });
     });
+  });
+}
+
+/**
+ * Merges a test's own request into another without going through the app,
+ * as a staff member would have (decision 0077): the duplicate is cancelled
+ * and points to the original, and each gets its line in the history and the
+ * status change. Nobody is subscribed or told.
+ *
+ * @param duplicate - The duplicate's number.
+ * @param original - The original's number.
+ * @param by - The email address of the staff member who merged them.
+ */
+export async function storeMerge(duplicate: number, original: number, by: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const duplicateId = await requestIdOf(db, duplicate);
+    const originalId = await requestIdOf(db, original);
+    const authorId = await userIdOf(db, by);
+    const [found] = await db
+      .select({ status: schema.request.status })
+      .from(schema.request)
+      .where(eq(schema.request.id, duplicateId));
+    const entry = { authorId, authorSide: 'staff' as const };
+    // One after another: a request's entries are read in ID order.
+    await db.insert(schema.requestEntry).values({
+      ...entry,
+      requestId: duplicateId,
+      kind: 'status',
+      fromValue: found?.status ?? 'open',
+      toValue: 'cancelled',
+    });
+    await db.insert(schema.requestEntry).values({
+      ...entry,
+      requestId: duplicateId,
+      kind: 'merge',
+      relatedRequestId: originalId,
+      toValue: 'into',
+    });
+    await db.insert(schema.requestEntry).values({
+      ...entry,
+      requestId: originalId,
+      kind: 'merge',
+      relatedRequestId: duplicateId,
+      toValue: 'from',
+    });
+    await db
+      .update(schema.request)
+      .set({ status: 'cancelled', mergedIntoId: originalId })
+      .where(eq(schema.request.id, duplicateId));
   });
 }
 

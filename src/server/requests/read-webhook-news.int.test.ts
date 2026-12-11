@@ -6,7 +6,8 @@
  * The request's priority only for a webhook that chose changes of it.
  * Logged time as each change left it, and nothing of it while logging time
  * is off. Tags by their names as they are now, and the request's tags only
- * for a webhook that chose them. Never an email address, a user ID or who did something while
+ * for a webhook that chose them. Links by the other request's number and
+ * title as they are now. Never an email address, a user ID or who did something while
  * signed in as someone else.
  */
 import { eq } from 'drizzle-orm';
@@ -25,6 +26,8 @@ import {
   storeTag,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { linkRequests, unlinkRequests } from './links';
+import mergeRequest from './merge';
 import { readWebhookNews } from './read-webhook-news';
 import changeRequestTags from './request-tags';
 import {
@@ -553,6 +556,68 @@ describe('readWebhookNews', () => {
     expect(withoutTags?.request).not.toHaveProperty('tags');
     expect(JSON.stringify(withoutTags)).not.toContain('billing');
     expect(withTags?.request.tags).toEqual([{ key: 'billing', name: 'Billing' }]);
+  });
+
+  it('tells of links made and removed by the other request’s number and title (decision 0077)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    const { id } = await storeRequest(company.id, { createdBy: pat });
+    const other = await storeRequest(null, { title: 'Replace the office printers' });
+    await linkRequests(ctx, ann, { request: id, other: String(other.number) });
+    await unlinkRequests(ctx, ann, { request: id, other: String(other.number) });
+    const queued = (await entriesOf(id)).flatMap(({ id: entryId, kind }) =>
+      kind === 'link' ? [{ event: 'links' as const, entryId }] : [],
+    );
+
+    const news = await readWebhookNews(db, id, queued, ['links']);
+
+    const by = { name: 'Ann Support', side: 'staff' };
+    const linked = {
+      id: other.id,
+      number: other.number,
+      reference: `AD-${String(other.number)}`,
+      title: 'Replace the office printers',
+    };
+    expect(news?.events).toEqual([
+      expect.objectContaining({ type: 'links', by, change: 'linked', request: linked }),
+      expect.objectContaining({ type: 'links', by, change: 'unlinked', request: linked }),
+    ]);
+  });
+
+  it('tells of a merge on both requests, by which side each was (decision 0077)', async () => {
+    const ann = await namedStaff('support', 'Ann Support');
+    const original = await storeRequest(company.id, { title: 'Printers print blank pages' });
+    const duplicate = await storeRequest(company.id, { title: 'The printer is broken' });
+    await mergeRequest(ctx, ann, { request: duplicate.id, into: String(original.number) });
+    /**
+     * The merge as a webhook hears of it on one of the two requests.
+     *
+     * @param requestId - The request.
+     * @returns Its events.
+     */
+    const mergeNews = async (requestId: string) => {
+      const queued = (await entriesOf(requestId)).flatMap(({ id: entryId, kind }) =>
+        kind === 'merge' ? [{ event: 'links' as const, entryId }] : [],
+      );
+      return (await readWebhookNews(db, requestId, queued, ['links']))?.events;
+    };
+
+    const by = { name: 'Ann Support', side: 'staff' };
+    expect(await mergeNews(duplicate.id)).toEqual([
+      expect.objectContaining({
+        type: 'links',
+        by,
+        change: 'merged_into',
+        request: expect.objectContaining({ number: original.number }),
+      }),
+    ]);
+    expect(await mergeNews(original.id)).toEqual([
+      expect.objectContaining({
+        type: 'links',
+        by,
+        change: 'merged_from',
+        request: expect.objectContaining({ title: 'The printer is broken' }),
+      }),
+    ]);
   });
 
   it('leaves out news that’s no longer there, and tells nothing when none is left', async () => {
