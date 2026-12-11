@@ -132,8 +132,10 @@ export const requestUpdatesBatch = defineJobBatch({
     });
     // Every email about the request is in its thread, so mail apps show them together. One with
     // a reply address names its token in its ID too, so a reply to the plain address is found.
+    // It's marked as sent by a machine, so no out-of-office reply answers it as the person.
     await ctx.sendEmail({
       ...email,
+      automatic: true,
       messageId: reply ? replyMessageId(reply.token, ctx.baseUrl) : newMessageId(ctx.baseUrl),
       thread: requestThreadId(first.requestId, ctx.baseUrl),
       ...(reply && { replyTo: replyAddressFor(reply.address, reply.token) }),

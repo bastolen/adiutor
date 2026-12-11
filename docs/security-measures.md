@@ -675,7 +675,9 @@ A mail in that mailbox is taken only within these limits
   never the address it came from, so a faked sender learns nothing and nothing answers a machine;
   auto-replies and bounces are set aside without a word. The notice never quotes the mail, is
   marked `Auto-Submitted: auto-replied` so an out-of-office reply leaves it alone, and at most ten
-  go to a person an hour (`replyNoticesPerUser`).
+  go to a person an hour (`replyNoticesPerUser`). The emails about requests are marked
+  `Auto-Submitted: auto-generated` (`Email.automatic`), so an auto-responder that follows the mark
+  never answers one as the person.
 - **Bounded before it's parsed:** 20 mails a run, each read first only up to 64 KB, for its headers,
   and read whole (up to 25 MB) only when they name a reply address that exists or run past those
   64 KB, so a flood of mail to

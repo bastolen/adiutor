@@ -29,6 +29,8 @@ export interface OutboxEmail {
   replyTo?: string;
   /** Whether it answers a mail it read (`Auto-Submitted: auto-replied`). */
   autoReplied?: boolean;
+  /** Whether Adiutor sent it by itself (`Auto-Submitted: auto-generated`). */
+  automatic?: boolean;
 }
 
 /**

@@ -77,6 +77,7 @@ async function replyTo(email: OutboxEmail, from: string, answer: string): Promis
 test('a reply to an email about a request shows on the request, by email', async ({ page }) => {
   const { number, email } = await emailAboutAReply(page);
   expect(email.replyTo).toMatch(/^support\+[0-9a-f]{32}@adiutor\.test$/);
+  expect(email.automatic).toBe(true);
   expect(email.text.split('\n')[0]).toBe('##- Reply above this line to answer -##');
 
   await replyTo(email, REQUESTS_CLIENT.email, 'The toner is in. *Thanks!*');

@@ -239,7 +239,7 @@ describe('the emails about requests', () => {
     expect(await db.select().from(queuedJob).where(eq(queuedJob.status, 'queued'))).toEqual([]);
   });
 
-  it('belong to the request’s thread, each with an ID of its own', async () => {
+  it('belong to the request’s thread, each with an ID of its own, marked as sent by a machine', async () => {
     await createStaffSettings(db);
     const company = await createCompany(db);
     const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
@@ -254,6 +254,8 @@ describe('the emails about requests', () => {
     const thread = `<request.${raised.id}@${new URL(ctx.baseUrl).hostname}>`;
     expect(sent.map((email) => email.thread)).toEqual([thread, thread]);
     expect(new Set(sent.map((email) => email.messageId)).size).toBe(2);
+    // So no out-of-office reply answers it, which would reach the request as the person's reply.
+    expect(sent.map((email) => email.automatic)).toEqual([true, true]);
   });
 
   it('get a reply address of their own while incoming mail is set up, for whoever may answer', async () => {

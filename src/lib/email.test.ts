@@ -102,6 +102,26 @@ describe('sendEmail', () => {
     );
   });
 
+  it('asks auto-responders not to answer an email Adiutor sends by itself', async () => {
+    await sendEmail({ ...email, automatic: true });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: {
+          'Auto-Submitted': 'auto-generated',
+          'X-Auto-Response-Suppress': 'OOF, AutoReply',
+        },
+      }),
+    );
+    // An answer to a mail is marked as one, whatever else it is.
+    await sendEmail({ ...email, automatic: true, autoReplied: true });
+    expect(sendMail).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        headers: { 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' },
+      }),
+    );
+  });
+
   it('fails a send the mail server never finishes, 15 seconds after it started', async () => {
     vi.useFakeTimers();
     // A mail server that accepted the connection and then went silent.

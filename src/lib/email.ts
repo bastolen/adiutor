@@ -77,6 +77,14 @@ export interface Email {
    * turn, and Exchange's `X-Auto-Response-Suppress`, which it follows instead.
    */
   autoReplied?: boolean;
+  /**
+   * Set on an email Adiutor sends by itself about something that happened
+   * (an email about a request): sent as `Auto-Submitted: auto-generated`
+   * (RFC 3834) and Exchange's `X-Auto-Response-Suppress`, so an out-of-office
+   * reply or another auto-responder doesn't answer it, which would otherwise
+   * reach the request as the person's reply by email.
+   */
+  automatic?: boolean;
 }
 
 /** The headers of an email sent in answer to a mail (`Email.autoReplied`). */
@@ -84,6 +92,33 @@ const AUTO_REPLIED_HEADERS = {
   'Auto-Submitted': 'auto-replied',
   'X-Auto-Response-Suppress': 'All',
 } as const;
+
+/**
+ * The headers of an email Adiutor sends by itself (`Email.automatic`): the
+ * auto-responders are asked not to answer, while delivery reports still come.
+ */
+const AUTOMATIC_HEADERS = {
+  'Auto-Submitted': 'auto-generated',
+  'X-Auto-Response-Suppress': 'OOF, AutoReply',
+} as const;
+
+/**
+ * The headers that say a machine sent an email, if it's one that does.
+ *
+ * @param email - The email.
+ * @param email.autoReplied - Whether it answers a mail Adiutor read.
+ * @param email.automatic - Whether Adiutor sent it by itself.
+ * @returns The headers, or `null` for an email someone's action sent.
+ */
+function automaticHeadersOf({
+  autoReplied,
+  automatic,
+}: Pick<Email, 'autoReplied' | 'automatic'>): Record<string, string> | null {
+  if (autoReplied) {
+    return AUTO_REPLIED_HEADERS;
+  }
+  return automatic ? AUTOMATIC_HEADERS : null;
+}
 
 /**
  * nodemailer's message for an email: what every email has, the headers of
@@ -94,7 +129,8 @@ const AUTO_REPLIED_HEADERS = {
  * @returns The message to send.
  */
 function messageOf(from: string, email: Email) {
-  const { to, subject, text, html, messageId, thread, replyTo, autoReplied } = email;
+  const { to, subject, text, html, messageId, thread, replyTo } = email;
+  const headers = automaticHeadersOf(email);
   return {
     from,
     to,
@@ -104,7 +140,7 @@ function messageOf(from: string, email: Email) {
     ...(messageId ? { messageId } : {}),
     ...(thread ? { inReplyTo: thread, references: thread } : {}),
     ...(replyTo ? { replyTo } : {}),
-    ...(autoReplied ? { headers: AUTO_REPLIED_HEADERS } : {}),
+    ...(headers ? { headers } : {}),
   };
 }
 
@@ -257,7 +293,7 @@ async function withinSendTimeout(sending: Promise<unknown>): Promise<void> {
  * @param email - The email.
  */
 async function toOutbox(outbox: string, email: Email): Promise<void> {
-  const { to, subject, text, html, messageId, thread, replyTo, autoReplied } = email;
+  const { to, subject, text, html, messageId, thread, replyTo, autoReplied, automatic } = email;
   await mkdir(outbox, { recursive: true });
   const file = join(outbox, `${Date.now()}-${randomUUID()}.json`);
   await writeFile(
@@ -271,6 +307,7 @@ async function toOutbox(outbox: string, email: Email): Promise<void> {
       ...(thread ? { thread } : {}),
       ...(replyTo ? { replyTo } : {}),
       ...(autoReplied ? { autoReplied } : {}),
+      ...(automatic ? { automatic } : {}),
       sentAt: new Date().toISOString(),
     }),
   );

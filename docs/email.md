@@ -289,7 +289,11 @@ of one thread together. Every email about a request does both (`newMessageId` an
 `requestThreadId` in `src/lib/email-ids.ts`): a new ID for each email, and one thread per request,
 `<request.<id>@host>` on the app's host, made from IDs only. An email with a reply address (below)
 names its token as its ID instead (`replyMessageId`), so a reply to the plain reply address is still
-found by the message it answers. The outbox's JSON carries both, and the reply address (`replyTo`).
+found by the message it answers. An email about a request is also marked as sent by a machine
+(`Email.automatic`: `Auto-Submitted: auto-generated` and Exchange's `X-Auto-Response-Suppress: OOF,
+AutoReply`), so an out-of-office reply doesn't answer it, which would reach the request as the
+person's reply; delivery reports still come. The outbox's JSON carries all of these, and the reply
+address (`replyTo`).
 
 A failed send is logged with `sendFailureOf` (also in `src/lib/email.ts`): only nodemailer's error code
 and the SMTP reply code, never the error itself, because a mail server's refusal can quote the

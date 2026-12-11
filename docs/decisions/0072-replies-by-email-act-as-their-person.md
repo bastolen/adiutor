@@ -58,7 +58,9 @@ choices behind it:
   ten times an hour, without quoting the mail, marked as an automatic answer (`Auto-Submitted:
 auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresses are kept 30
   days more for that. Auto-replies, bounces, mails without a token and mails for a deactivated
-  account are moved without a word, so nothing answers a machine.
+  account are moved without a word, so nothing answers a machine. The emails about requests are
+  marked as sent by a machine (`Auto-Submitted: auto-generated`), so an out-of-office reply leaves
+  them alone instead of reaching the request as the person's reply.
 - **The text as it was written:** the reply is cut above the marker line, without the quote's
   header or a signature, and stored as Markdown in which every character stays literal: nothing in
   a mail becomes formatting, HTML, a link Markdown wouldn't make or a mention. A mail without a
