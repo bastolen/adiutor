@@ -202,7 +202,8 @@
       }
     },
     "heldMail": {
-      "companyRequired": "Kies het bedrijf waarin je het verzoek indient."
+      "companyRequired": "Kies het bedrijf waarin je het verzoek indient.",
+      "changed": "Er is iets veranderd sinds deze pagina werd geopend, dus er is niets gedaan. Bekijk de mail en druk nog een keer op de knop."
     },
     "incomingMail": {
       "fromEnvironment": "De omgeving van de server kiest de mailbox, dus die kun je hier niet wijzigen.",

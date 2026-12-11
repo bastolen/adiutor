@@ -23,8 +23,9 @@ import { confirmHeldMail } from '@/server/incoming-mail';
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `token`, and `company` when the person chose one.
- * @returns Why it failed (no company chosen, too many tries or requests);
- *   otherwise redirects instead.
+ * @returns Why it failed (no company chosen, too many tries or requests, or
+ *   a refusal although the link could still be confirmed, such as a company
+ *   deactivated meanwhile); otherwise redirects instead.
  */
 export async function confirmHeldMailAction(
   _previous: ActionResult | null,

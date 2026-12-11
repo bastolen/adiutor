@@ -491,7 +491,7 @@ held files are uploaded then, as the person with `uploadAttachment` (the service
 step, once its own checks pass), so every rule of an upload holds; a file refused then, or missing
 from the storage (`lost`), is left out and named on the page. The service's `onStored` marks the
 held mail used, with the request it became, and clears its title and text, in the request's
-transaction, so a second press raises nothing, and the uploads of a press that didn't raise are discarded (`discardUploads`). Its held
+transaction, so a second press raises nothing, and the uploads of a press that didn't raise are discarded (`discardUploads`). A press refused although the link could still be confirmed (the company chosen was deactivated meanwhile, or the type archived as it was raised) raises nothing and says so on the page (`errors.heldMail.changed`), instead of offering the mail again without a word. Its held
 files are deleted once it's used. The hourly `attachment-files` job deletes the held files of mails
 that are used, expired or deleted, or left unfinished for an hour, and the `expired-sign-in-data`
 job clears the title and text of mails whose link expired or ended, and deletes held mails 30 days

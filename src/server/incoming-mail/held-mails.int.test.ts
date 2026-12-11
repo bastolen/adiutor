@@ -222,15 +222,34 @@ describe('a held mail’s link', () => {
     expect((await raised()).map((row) => row.companyId)).toEqual([other]);
   });
 
-  it('raises nothing in a company its person isn’t in', async () => {
+  it('raises nothing in a company its person isn’t in, and says so', async () => {
     const other = (await createCompany(db)).id;
     const { token } = await hold();
 
-    await expect(confirmHeldMail(ctx, token, { company: other })).resolves.toEqual({
-      state: 'unavailable',
-      kind: 'request',
+    await expect(confirmHeldMail(ctx, token, { company: other })).rejects.toMatchObject({
+      code: 'conflict',
+      key: 'errors.heldMail.changed',
     });
     expect(await raised()).toEqual([]);
+    expect((await readHeldMail(ctx, token)).state).toBe('usable');
+  });
+
+  it('says so when the company its person picked was deactivated meanwhile, and offers the others', async () => {
+    const other = (await createCompany(db)).id;
+    await addMember(db, other, casey.id, 'client');
+    const { token } = await hold();
+    await db.update(company).set({ deactivatedAt: new Date() }).where(eq(company.id, other));
+
+    await expect(confirmHeldMail(ctx, token, { company: other })).rejects.toMatchObject({
+      code: 'conflict',
+      key: 'errors.heldMail.changed',
+    });
+
+    expect(await raised()).toEqual([]);
+    const view = await readHeldMail(ctx, token);
+    expect(
+      view.state === 'usable' && view.kind === 'request' && view.companies.map(({ id }) => id),
+    ).toEqual([companyId]);
   });
 
   it('leaves out a file the rules of an upload refuse then, and names it afterwards', async () => {

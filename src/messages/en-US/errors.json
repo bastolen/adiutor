@@ -202,7 +202,8 @@
       }
     },
     "heldMail": {
-      "companyRequired": "Choose the company to raise the request in."
+      "companyRequired": "Choose the company to raise the request in.",
+      "changed": "Something changed since this page was opened, so nothing was done. Check the mail and press the button again."
     },
     "incomingMail": {
       "fromEnvironment": "The server’s environment chooses the mailbox, so it can’t be changed here.",

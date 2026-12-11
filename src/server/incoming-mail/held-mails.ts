@@ -448,7 +448,9 @@ class UsedMeanwhile extends Error {}
  * every rule of an upload; a file refused then is left out, and named on the
  * page afterwards. The link is used in the request's or the reply's
  * transaction, while it's unused and unexpired, so a second press adds
- * nothing. A link that can't confirm changes nothing and says why.
+ * nothing. A link that can't confirm changes nothing and says why, and so
+ * does a press refused although the link still could (a company chosen that
+ * was deactivated meanwhile, a type archived as it was raised).
  *
  * @param ctx - Service context.
  * @param token - The token from the link.
@@ -458,7 +460,9 @@ class UsedMeanwhile extends Error {}
  * @returns What the link is now: `used` once it raised the request or added the reply.
  * @throws {ServiceError} `rate_limited` when the visitor has tried too many unknown links, or
  *   the person has raised too many requests or sent too many replies; `invalid` without a
- *   company when a new request has a choice (`errors.heldMail.companyRequired`).
+ *   company when a new request has a choice (`errors.heldMail.companyRequired`); `conflict`
+ *   when raising or replying was refused but the link could still be confirmed: something
+ *   changed since the page was read (`errors.heldMail.changed`).
  */
 export async function confirmHeldMail(
   ctx: ServiceContext,
@@ -531,7 +535,8 @@ export async function confirmHeldMail(
         { via: 'email', uploadFiles, onStored: markUsed },
       );
     } else {
-      const type = await emailRequestType(ctx.db);
+      // The last type that isn't archived can't be archived, so there's always one.
+      const type = defined(await emailRequestType(ctx.db), 'the type of a request raised by email');
       /**
        * Notes the link used with the request it raised.
        *
@@ -549,7 +554,7 @@ export async function confirmHeldMail(
           companyId: defined(companyId, 'the company of a held mail'),
           title: found.title,
           description: found.body,
-          type: type ?? '',
+          type,
         },
         { via: 'email', uploadFiles, onStored: markRaised },
       );
@@ -567,8 +572,14 @@ export async function confirmHeldMail(
         error.key === 'errors.companyDeactivated' ||
         error.key === 'errors.requestTypes.unavailable')
     ) {
-      // They may no longer raise it there, or reply to the request, or there's no type to give.
-      return { state: 'unavailable', kind: view.kind };
+      // They may no longer raise it there, or reply to the request, or the type was archived.
+      // When the link itself can't be confirmed now, its page says why; otherwise the page
+      // would offer the mail again as if nothing happened, so the press says what stopped it.
+      const now = await inspect(ctx, token);
+      if (!('found' in now)) {
+        return now.view;
+      }
+      throw new ServiceError('conflict', 'errors.heldMail.changed');
     }
     throw error;
   } finally {

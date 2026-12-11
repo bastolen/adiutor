@@ -202,7 +202,8 @@
       }
     },
     "heldMail": {
-      "companyRequired": "Elige la empresa en la que crear la solicitud."
+      "companyRequired": "Elige la empresa en la que crear la solicitud.",
+      "changed": "Algo ha cambiado desde que se abrió esta página, así que no se ha hecho nada. Revisa el correo y pulsa el botón otra vez."
     },
     "incomingMail": {
       "fromEnvironment": "El entorno del servidor elige el buzón, así que no se puede cambiar aquí.",

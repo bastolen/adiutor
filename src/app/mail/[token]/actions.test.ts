@@ -78,6 +78,20 @@ describe('confirmHeldMailAction', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it('stays on the page with the reason when something changed since it was read', async () => {
+    vi.mocked(confirmHeldMail).mockRejectedValue(
+      new ServiceError('conflict', 'errors.heldMail.changed'),
+    );
+
+    expect(await confirmHeldMailAction(null, form({ token: 'link-token', company: 'c' }))).toEqual({
+      ok: false,
+      message:
+        'Something changed since this page was opened, so nothing was done. Check the mail and press the button again.',
+    });
+
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it('stays on the page with the reason when there were too many tries', async () => {
     vi.mocked(confirmHeldMail).mockRejectedValue(
       new ServiceError('rate_limited', 'errors.tooManyAttempts', { minutes: 3 }),
