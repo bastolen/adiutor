@@ -20,6 +20,7 @@ import { REQUEST_TEXT_MAX_LENGTH, REQUEST_TITLE_MAX_LENGTH } from '@/lib/input-r
 import { INTERNAL_CHOICE, REQUEST_PRIORITIES } from '@/lib/requests';
 
 import AttachmentPicker, { type Attaching } from '../../_requests/attachment-picker';
+import FieldInput, { type FieldInputField } from '../../_requests/field-inputs';
 import { mentionChoicesAction } from '../../_requests/mention-actions';
 import raiseRequestAction, { raiseForChoicesAction } from './actions';
 
@@ -55,6 +56,12 @@ interface RaiseForChoice {
   name: string;
 }
 
+/** A custom field the form asks (decision 0078): one the company fills in. */
+interface RaiseField extends FieldInputField {
+  /** Whether it must be filled in, on a company's request. */
+  required: boolean;
+}
+
 /**
  * Props for {@link RaiseRequestForm}.
  */
@@ -81,6 +88,8 @@ interface RaiseRequestFormProps {
   raisesFor?: boolean;
   /** Who it can be raised for in the company chosen already, if one is; by name. */
   raiseForChoices?: readonly RaiseForChoice[];
+  /** The custom fields the company fills in, in order, each choice with its active options. */
+  fields?: readonly RaiseField[];
 }
 
 /**
@@ -97,8 +106,10 @@ interface RaiseRequestFormProps {
  * there), and get a priority, which the type sets unless they choose one;
  * nobody else sees either. While people can attach files, files go with the
  * description (`AttachmentPicker`), and the request waits for them to
- * upload. A refused request keeps what was typed and attached; a raised one
- * opens its page.
+ * upload. Below the description come the custom fields the company fills
+ * in, in their order (decision 0078), the required ones marked so, except
+ * on an internal request, which no company fills in. A refused request
+ * keeps what was typed and attached; a raised one opens its page.
  */
 export default function RaiseRequestForm({
   types,
@@ -109,6 +120,7 @@ export default function RaiseRequestForm({
   attaching = null,
   raisesFor = false,
   raiseForChoices = [],
+  fields = [],
 }: RaiseRequestFormProps) {
   const t = useTranslations('requests');
   const tCommon = useTranslations('common');
@@ -235,6 +247,9 @@ export default function RaiseRequestForm({
         // Only the staff read an internal request: its links to their pages stay links.
         staffOnly={internal}
       />
+      {fields.map((field) => (
+        <FieldInput key={field.key} field={field} required={field.required && !internal} />
+      ))}
       {attaching && (
         <AttachmentPicker maxFileMb={attaching.maxFileMb} onUploadingChange={setUploading} />
       )}

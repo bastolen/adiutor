@@ -342,6 +342,26 @@ export function formatList(items: readonly string[], locale: Locale): string {
   return format.format(items);
 }
 
+/** Formats of a custom field's numbers by locale, made once each. */
+const fieldNumberFormats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * Formats a custom field's number the way the reader's language writes it
+ * ("1,234.5", "1.234,5"), from its written form (`fieldNumber`) and without
+ * losing a digit: the text goes to the formatter as it is, never through a
+ * JavaScript number, which keeps only about 16 digits.
+ *
+ * @param written - The number in its written form, e.g. `1234.5`.
+ * @param locale - The reader's language.
+ * @returns The number as the reader writes it.
+ */
+export function formatFieldNumber(written: `${number}`, locale: Locale): string {
+  const format =
+    fieldNumberFormats.get(locale) ?? new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
+  fieldNumberFormats.set(locale, format);
+  return format.format(written);
+}
+
 /** The units a file's size is shown in, with how many bytes each holds (decimal, as file managers show sizes). */
 const SIZE_UNITS = [
   { unit: 'byte', bytes: 1 },

@@ -63,6 +63,8 @@ const ENTRY_KIND_GROUP: Record<RequestEntryKind, ActivityGroup> = {
   deadline: 'changes',
   time: 'changes',
   tags: 'changes',
+  field: 'changes',
+  staff_field: 'changes',
   link: 'changes',
   merge: 'changes',
 };

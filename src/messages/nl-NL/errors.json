@@ -108,6 +108,24 @@
       "unavailable": "Die tag kan niet meer op verzoeken worden gezet. Kies een andere.",
       "tooMany": "Een verzoek heeft hoogstens {maximum, number} tags. Haal er eerst een af."
     },
+    "fields": {
+      "nameTaken": "Een ander veld heeft die naam al. Kies een andere.",
+      "optionNameTaken": "Twee keuzes hebben dezelfde naam. Geef elke keuze een eigen naam.",
+      "noOptions": "Geef een keuzeveld minstens één keuze die niet gearchiveerd is.",
+      "tooMany": "Er kunnen maximaal {maximum, number} velden tegelijk in gebruik zijn. Archiveer er eerst een.",
+      "tooManyOptions": "Een veld biedt maximaal {maximum, number} keuzes tegelijk. Archiveer er eerst een.",
+      "tooManyKept": "Een veld bewaart maximaal {maximum, number} keuzes, gearchiveerde meegeteld.",
+      "changed": "Iemand heeft {field} intussen gewijzigd. Bekijk het opnieuw en breng dan je wijziging aan.",
+      "closed": "Dit verzoek is gesloten, dus de velden ervan kunnen niet meer worden gewijzigd.",
+      "unavailable": "Kies een van de opties die {field} biedt.",
+      "oneChoice": "Kies maar één optie bij {field}.",
+      "number": "Vul bij {field} een getal in met maximaal 15 cijfers voor de punt en 4 erna.",
+      "day": "Vul bij {field} een bestaande datum tussen 1900 en 2100 in.",
+      "yesNo": "Kies ja of nee bij {field}.",
+      "tooLong": "Gebruik bij {field} maximaal {maximum, number} tekens.",
+      "text": "Haal regeleinden, stuurtekens, onzichtbare tekens en tekens voor de schrijfrichting uit {field}.",
+      "required": "Vul {field} in."
+    },
     "links": {
       "unknown": "Er is geen verzoek met dat nummer dat je kunt koppelen. Controleer het nummer en probeer het opnieuw.",
       "self": "Een verzoek kan niet aan zichzelf gekoppeld worden. Vul het nummer van een ander verzoek in.",

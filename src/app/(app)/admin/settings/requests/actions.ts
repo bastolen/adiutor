@@ -1,8 +1,8 @@
 /**
  * @file Server actions for the Requests tab of Settings: the prefix request
  * numbers are shown with; adding, editing, reordering, archiving and
- * restoring request types; adding, editing, archiving and restoring tags
- * and SLAs;
+ * restoring request types and custom fields; adding, editing, archiving
+ * and restoring tags and SLAs;
  * the business hours and closed days SLA times are counted with; and the
  * settings of logged time.
  */
@@ -21,13 +21,18 @@ import { getActor } from '@/server/authz';
 import { setHoursSettings } from '@/server/hours';
 import { setRequestPrefix } from '@/server/people/staff';
 import {
+  addRequestField,
   addRequestType,
   addTag,
+  archiveRequestField,
   archiveRequestType,
   archiveTag,
+  moveRequestField,
   moveRequestType,
+  restoreRequestField,
   restoreRequestType,
   restoreTag,
+  updateRequestField,
   updateRequestType,
   updateTag,
 } from '@/server/requests';
@@ -490,5 +495,147 @@ export async function removeClosedDayAction(
     refresh();
     const t = await getTranslations('admin.settings.requests.closedDays');
     return { ok: true, message: t('removed', { name }) };
+  });
+}
+
+/**
+ * The fields of a custom field's form, whenever it's saved.
+ *
+ * @param formData - Fields `name`, `description`, `placement`, the `required` checkbox (`yes`
+ *   when ticked) and, for a choice field, its options in order: `optionKey` (empty for a new
+ *   one), `optionName` and `optionArchived` (`yes` or `no`) for each.
+ * @returns The fields.
+ */
+function fieldFormFields(formData: FormData) {
+  const keys = fieldValues(formData, 'optionKey');
+  const archived = fieldValues(formData, 'optionArchived');
+  return {
+    name: field(formData, 'name'),
+    description: field(formData, 'description'),
+    required: field(formData, 'required') === 'yes',
+    placement: field(formData, 'placement'),
+    options: fieldValues(formData, 'optionName').map((name, index) => ({
+      ...(keys[index] && { key: keys[index] }),
+      name,
+      archived: archived[index] === 'yes',
+    })),
+  };
+}
+
+/**
+ * Adds a custom field.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `kind`, `filledBy`, the `multiple` checkbox (`yes` when ticked), and
+ *   those of `fieldFormFields`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function addFieldAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await addRequestField(appContext, actor, {
+      ...fieldFormFields(formData),
+      kind: field(formData, 'kind'),
+      filledBy: field(formData, 'filledBy'),
+      multiple: field(formData, 'multiple') === 'yes',
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.fields');
+    return { ok: true, message: t('added') };
+  });
+}
+
+/**
+ * Changes a custom field's name, hint, whether it's required, where it shows
+ * and a choice field's options.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `field` (its key), and those of `fieldFormFields`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function updateFieldAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await updateRequestField(appContext, actor, {
+      field: field(formData, 'field'),
+      ...fieldFormFields(formData),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.fields');
+    return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * Moves a custom field one place up or down.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `field` (its key) and `direction` (`up` or `down`).
+ * @returns A confirmation, or why it failed.
+ */
+export async function moveFieldAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await moveRequestField(appContext, actor, {
+      field: field(formData, 'field'),
+      direction: field(formData, 'direction'),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.fields');
+    return { ok: true, message: t('moved') };
+  });
+}
+
+/**
+ * Archives a custom field. The confirmation names it as the service found it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `field` (its key).
+ * @returns A confirmation, or why it failed.
+ */
+export async function archiveFieldAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { name } = await archiveRequestField(appContext, actor, {
+      field: field(formData, 'field'),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.fields');
+    return { ok: true, message: t('archivedDone', { name }) };
+  });
+}
+
+/**
+ * Restores an archived custom field. The confirmation names it as the
+ * service found it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `field` (its key).
+ * @returns A confirmation, or why it failed.
+ */
+export async function restoreFieldAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { name } = await restoreRequestField(appContext, actor, {
+      field: field(formData, 'field'),
+    });
+    refresh();
+    const t = await getTranslations('admin.settings.requests.fields');
+    return { ok: true, message: t('restored', { name }) };
   });
 }

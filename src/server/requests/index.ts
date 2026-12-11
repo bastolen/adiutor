@@ -38,7 +38,7 @@ export type {
   TextVersion,
 } from './detail-texts';
 export { MAX_EARLIER_CHUNKS } from './detail-thread';
-export type { EntryTimeView, RequestEntryView } from './detail-thread';
+export type { EntryFieldView, EntryTimeView, RequestEntryView } from './detail-thread';
 export type {
   CompanyTimeEntryView,
   CompanyTimeView,
@@ -90,6 +90,10 @@ export type { SubscribablePerson } from './subscribers';
 export {
   type QueuedWebhookNews,
   readWebhookNews,
+  type WebhookField,
+  type WebhookFieldChoice,
+  type WebhookFieldNow,
+  type WebhookFieldValue,
   type WebhookNews,
   type WebhookNewsEvent,
   type WebhookPerson,
@@ -107,12 +111,29 @@ export {
   updateRequestType,
 } from './types';
 export type { RequestTypeView } from './types';
+export {
+  default as changeRequestFields,
+  type FieldChoiceView,
+  type FieldValueChange,
+  listRaiseFields,
+  type RaiseFieldView,
+  type RequestFieldValueView,
+} from './request-fields';
 export { default as changeRequestTags } from './request-tags';
 export { linkRequests, unlinkRequests } from './links';
 export { default as mergeRequest } from './merge';
 export type { LinkedRequestView, MergedIntoView } from './links';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';
+export {
+  addRequestField,
+  archiveRequestField,
+  listRequestFields,
+  moveRequestField,
+  restoreRequestField,
+  updateRequestField,
+} from './fields';
+export type { FieldOptionInput, FieldOptionView, RequestFieldView } from './fields';
 export {
   addSavedReply,
   listOwnSavedReplies,

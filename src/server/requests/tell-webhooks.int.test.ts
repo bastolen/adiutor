@@ -3,8 +3,8 @@
  * request (`tellWebhooks`): every change that's news for them queues a
  * `request-update` job per webhook that's on, chose the event and covers
  * the request's type, whoever made the change; a change of type reaches the
- * webhooks of the old and the new type; logged time and tags reach only the
- * webhooks that chose them; and the jobs of one webhook and request share a
+ * webhooks of the old and the new type; logged time, tags and custom fields
+ * reach only the webhooks that chose them; and the jobs of one webhook and request share a
  * batch key. What's sent is tested with the delivery
  * (`src/server/webhooks/deliver.int.test.ts`).
  */
@@ -18,6 +18,7 @@ import {
   createStaffSettings,
   memberActor,
   staffActor,
+  storeField,
   storeTag,
   storeWebhook,
 } from '../../../tests/integration/helpers';
@@ -27,6 +28,7 @@ import updateRequestDetails from './details';
 import addNote from './notes';
 import raiseRequest from './raise';
 import replyToRequest from './reply';
+import changeRequestFields from './request-fields';
 import changeRequestTags from './request-tags';
 import answerSolution from './solutions';
 import changeRequestStatus from './status';
@@ -214,6 +216,43 @@ describe('tellWebhooks', () => {
     await changeRequestTags(ctx, support, { request: id, add: ['urgent'], remove: [] });
 
     expect(await queuedForWebhooks()).toEqual(['tags:tags', 'tags:tags', 'tags:tags']);
+  });
+
+  it('tells only the webhooks that chose fields of every field changed, the staff’s own too', async () => {
+    webhooks.fields = await storeWebhook(db, { name: 'Fields', events: ['fields'] });
+    webhooks.hotfixFields = await storeWebhook(db, {
+      name: 'Hotfix fields',
+      events: ['fields'],
+      types: ['hotfix'],
+    });
+    await storeField(db);
+    await storeField(db, {
+      key: 'root_cause',
+      name: 'Root cause',
+      kind: 'long_text',
+      filledBy: 'staff',
+    });
+    const { id } = await storeRequest(company.id, { type: 'bug' });
+    await emptyQueue();
+
+    await changeRequestFields(ctx, client, {
+      request: id,
+      values: { order_number: { was: null, to: 'PO-1001' } },
+    });
+    await changeRequestFields(ctx, support, {
+      request: id,
+      values: {
+        order_number: { was: 'PO-1001', to: 'PO-1002' },
+        root_cause: { was: null, to: 'The certificate ran out.' },
+      },
+    });
+    // A change that changes nothing leaves no entry, so it's no news.
+    await changeRequestFields(ctx, support, {
+      request: id,
+      values: { order_number: { was: 'PO-1002', to: 'PO-1002' } },
+    });
+
+    expect(await queuedForWebhooks()).toEqual(['fields:fields', 'fields:fields', 'fields:fields']);
   });
 
   it('tells of someone taken off every request they were assigned to, by type', async () => {

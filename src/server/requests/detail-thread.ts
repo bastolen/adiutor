@@ -9,18 +9,20 @@
 import { and, count, desc, eq, gt, gte, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { request, requestEntry, requestTimeVersion, tag, user } from '@/db/schema';
+import { request, requestEntry, requestField, requestTimeVersion, tag, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import {
   type ActivityView,
   activityKinds,
   effectiveActivityGroups,
+  type FieldKind,
   mayEditNote,
   mayEditReply,
   type EntryVia,
   type RequestEntryKind,
   STAFF_ONLY_ENTRY_KINDS,
   type TagTone,
+  FIELD_CHOICE_SEPARATOR,
 } from '@/lib/requests';
 import { idSchema } from '@/lib/validation';
 
@@ -56,9 +58,9 @@ export interface RequestEntryView {
   /**
    * What it is: a reply, an internal note (only ever for the staff), a change
    * of the status, title, type or priority, someone assigned or removed
-   * (`assignee`), a tag added or removed (`tags`, only ever for the staff),
-   * or a link to another request made or removed (`link`, only ever for the
-   * staff).
+   * (`assignee`), a tag added or removed (`tags`, only ever for the staff), a custom field's
+   * value changed (`field`, and `staff_field` only ever for the staff), or a link to another
+   * request made or removed (`link`, only ever for the staff).
    */
   kind: RequestEntryKind;
   /** Who wrote or changed it. */
@@ -71,7 +73,10 @@ export interface RequestEntryView {
   body: RequestText | null;
   /** How a reply or note came when it wasn't written on the page (by email); `null` otherwise. */
   via: EntryVia | null;
-  /** What a change replaced, or `null`. For a `type` entry, the type's name. */
+  /**
+   * What a change replaced, or `null`. For a `type` entry, the type's name; for a change of a
+   * field, always `null`: its values are in `field`.
+   */
   from: string | null;
   /**
    * What a change set; `null` for a reply. For a `type` entry, the type's
@@ -101,11 +106,40 @@ export interface RequestEntryView {
    */
   tag: EntryTagView | null;
   /**
+   * The custom field a `field` or `staff_field` entry is about, as it's called now, with what
+   * it was and what it became (decision 0078); `null` for every other kind.
+   */
+  field: EntryFieldView | null;
+  /**
    * The other request a `link` or `merge` entry is about (decision 0077), as it is now; `null`
    * for every other kind, and once that request is gone (deleted with its company). Its `to`
    * says whether it was linked or unlinked, or which side of the merge this request was.
    */
   related: EntryRelatedView | null;
+}
+
+/**
+ * A change of a custom field's value, as the history tells it. The field
+ * and its options are named as they are now: neither is ever deleted.
+ */
+export interface EntryFieldView {
+  /** The field's name now. */
+  name: string;
+  /** Its kind. */
+  kind: FieldKind;
+  /** Whether it was filled in where it wasn't, changed, or cleared. */
+  change: 'filled' | 'changed' | 'cleared';
+  /**
+   * What it was, or `null` when it wasn't filled in: a text, a number or a day in its written
+   * form, `true` or `false`. Always `null` for a long text, which the history only says changed.
+   */
+  from: string | null;
+  /** What it became, like {@link from}; `null` when it was cleared. */
+  to: string | null;
+  /** For a choice, the names of the options it was, in their order; empty otherwise. */
+  fromChoices: string[];
+  /** For a choice, the names of the options it became, in their order; empty otherwise. */
+  toChoices: string[];
 }
 
 /** The other request an entry is about, as it is now. */
@@ -170,9 +204,28 @@ async function chunksDownTo(
 }
 
 /**
+ * The names of the options a change of a choice field names, in their
+ * order, from the keys it holds (`canonicalFieldValue`: joined with commas);
+ * nothing for any other entry. Options are never deleted.
+ *
+ * @param keys - The entry's column of keys.
+ * @returns The expression.
+ */
+function choiceNames(keys: typeof requestEntry.fromValue | typeof requestEntry.toValue) {
+  return sql<string[] | null>`case when ${requestField.kind} = 'choice' then array(
+    select o.name from request_field_option o
+    where o.field_id = ${requestEntry.fieldId}
+      and o.key = any(string_to_array(${keys}, ${FIELD_CHOICE_SEPARATOR}))
+    order by o.position
+  ) end`;
+}
+
+/**
  * Loads entries of a request's history, newest first, with who wrote or
  * changed each, who an `assignee` entry is about, the tag a `tags` entry
- * is about, the other request a `link` entry is about, and the staff member signed in as the author, if one was.
+ * is about, the field a change of a field is about with the names of the
+ * options it names, the other request a `link` entry is about, and the
+ * staff member signed in as the author, if one was.
  *
  * @param ctx - Service context.
  * @param shown - The condition for the entries the reader is shown.
@@ -203,6 +256,9 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
       },
       timeWorker: { id: timeWorker.id, name: timeWorker.name },
       tag: { name: tag.name, tone: tag.tone },
+      field: { name: requestField.name, kind: requestField.kind },
+      fromChoices: choiceNames(requestEntry.fromValue),
+      toChoices: choiceNames(requestEntry.toValue),
       related: { number: relatedRequest.number, title: relatedRequest.title },
     })
     .from(requestEntry)
@@ -212,6 +268,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
     .leftJoin(timeWorker, eq(timeWorker.id, requestTimeVersion.userId))
     .leftJoin(signedInAsStaff, eq(requestEntry.signedInAsStaffId, signedInAsStaff.id))
     .leftJoin(tag, eq(tag.id, requestEntry.tagId))
+    .leftJoin(requestField, eq(requestField.id, requestEntry.fieldId))
     .leftJoin(relatedRequest, eq(relatedRequest.id, requestEntry.relatedRequestId))
     .where(shown)
     .orderBy(desc(requestEntry.id))
@@ -301,6 +358,45 @@ export async function loadThread(
 }
 
 /**
+ * A change of a field as the history tells it: whether it was filled in,
+ * changed or cleared, and its values, a long text's left out.
+ *
+ * @param field - The field, as it is now.
+ * @param field.name - Its name.
+ * @param field.kind - Its kind.
+ * @param values - What the entry holds.
+ * @param values.from - What it was, in its written form, or `null`.
+ * @param values.to - What it became, in its written form, or `null`.
+ * @param fromChoices - For a choice, the names of the options it was.
+ * @param toChoices - For a choice, the names of the options it became.
+ * @returns The change.
+ */
+function fieldChange(
+  field: { name: string; kind: FieldKind },
+  values: { from: string | null; to: string | null },
+  fromChoices: string[] | null,
+  toChoices: string[] | null,
+): EntryFieldView {
+  const { from, to } = values;
+  const shown = field.kind !== 'long_text' && field.kind !== 'choice';
+  let change: EntryFieldView['change'] = 'changed';
+  if (from === null) {
+    change = 'filled';
+  } else if (to === null) {
+    change = 'cleared';
+  }
+  return {
+    name: field.name,
+    kind: field.kind,
+    change,
+    from: shown ? from : null,
+    to: shown ? to : null,
+    fromChoices: from === null ? [] : (fromChoices ?? []),
+    toChoices: to === null ? [] : (toChoices ?? []),
+  };
+}
+
+/**
  * An entry of a request's history as its reader sees it: who did it (and,
  * for the readers who may know, whether they did it while signed in as its
  * author), its text, the types a type change names as they're called now,
@@ -325,9 +421,13 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     timeVersion,
     timeWorker: worked,
     tag: tagged,
+    field,
+    fromChoices,
+    toChoices,
     related,
     ...entry
   } = row;
+  const aboutField = entry.kind === 'field' || entry.kind === 'staff_field';
   const mark = signedInAsMark(reader, { signedInAs, staff }, author?.id);
   const staffOnly = entry.kind === 'note';
   return {
@@ -338,6 +438,8 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
       from: entry.from && (typeNames.get(entry.from) ?? entry.from),
       to: entry.to && (typeNames.get(entry.to) ?? entry.to),
     }),
+    // A change of a field tells its values in `field`: a long text isn't sent at all.
+    ...(aboutField && { from: null, to: null }),
     author: requestPerson(author ?? { id: null, name: null }, authorSide, reader.actor, pictures),
     body:
       body === null
@@ -377,6 +479,8 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
         : null,
     // A `tags` entry always has its tag (a check of the database's); it's named as it is now.
     tag: entry.kind === 'tags' && tagged ? tagged : null,
+    // A change of a field always has its field (a check of the database's).
+    field: aboutField && field ? fieldChange(field, entry, fromChoices, toChoices) : null,
     // A `link` entry's other request may be gone, with its company: the page then says so.
     related: (entry.kind === 'link' || entry.kind === 'merge') && related ? related : null,
   };

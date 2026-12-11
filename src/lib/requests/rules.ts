@@ -12,6 +12,7 @@
  * it never waits for the company or for an approval (decision 0063).
  */
 import type { Permission } from '../authz/permissions';
+import type { FieldFiller } from './fields';
 import { isClosedStatus, REQUEST_STATUSES, type RequestSide, type RequestStatus } from './values';
 
 /**
@@ -360,6 +361,31 @@ export function mayEditDescription(
   return (
     !isClosedStatus(status) &&
     (permissions.has('requests:manage') || permissions.has('requests:contribute'))
+  );
+}
+
+/**
+ * Whether someone may change a request's value for a custom field
+ * (decision 0078): the staff who work on requests change every field, at
+ * any time; someone at the company who takes part (not a Watcher) changes
+ * the fields the company fills in while the request is open, like its
+ * description. Finance reads requests but doesn't work on them, so never.
+ *
+ * @param permissions - Their permissions in the request's company.
+ * @param status - The request's status.
+ * @param filledBy - Who fills the field in.
+ * @returns Whether they may.
+ */
+export function mayEditField(
+  permissions: ReadonlySet<Permission>,
+  status: RequestStatus,
+  filledBy: FieldFiller,
+): boolean {
+  if (permissions.has('requests:manage')) {
+    return true;
+  }
+  return (
+    filledBy === 'company' && !isClosedStatus(status) && permissions.has('requests:contribute')
   );
 }
 

@@ -167,6 +167,9 @@
       "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
       "tags": "{change, select, removed {Tag {name} verwijderd.} other {Tag {name} toegevoegd.}}",
+      "field": "{change, select, filled {Veld {field} ingevuld: {value}.} cleared {Veld {field} leeggemaakt.} other {Veld {field} gewijzigd van {from} naar {to}.}}",
+      "fieldText": "{change, select, filled {Veld {field} ingevuld.} cleared {Veld {field} leeggemaakt.} other {Veld {field} gewijzigd.}}",
+      "fieldYesNo": "{value, select, yes {Ja} other {Nee}}",
       "link": "{change, select, unlinked {Koppeling met <link>{reference}</link> verwijderd: {title}.} other {Dit verzoek gekoppeld aan <link>{reference}</link>: {title}.}}",
       "linkGone": "{change, select, unlinked {Koppeling met een verzoek dat er niet meer is verwijderd.} other {Dit verzoek gekoppeld aan een verzoek dat er niet meer is.}}",
       "merge": "{side, select, from {<link>{reference}</link>: {title} samengevoegd met dit verzoek.} other {Dit verzoek samengevoegd met <link>{reference}</link>: {title}.}}",
@@ -245,6 +248,10 @@
       "priorityLabel": "Prioriteit",
       "priorityHint": "Een nieuw type bepaalt zelf de prioriteit totdat je er een kiest.",
       "saveDetails": "Gegevens opslaan",
+      "editFields": "Velden bewerken",
+      "fieldsTitle": "De velden van dit verzoek bewerken",
+      "fieldsDescription": "{audience, select, staff {Elke wijziging staat in de geschiedenis van het verzoek. Het bedrijf ziet alleen de velden die het zelf invult, nooit die voor alleen medewerkers.} other {Elke wijziging staat in de geschiedenis van het verzoek.}}",
+      "saveFields": "Velden opslaan",
       "assignToMe": "Aan mij toewijzen",
       "changeAssignees": "Toewijzing wijzigen",
       "assigneesTitle": "Wijzigen aan wie dit verzoek is toegewezen",
@@ -278,6 +285,7 @@
       "subscription": "{change, select, subscribed {Je bent geabonneerd op dit verzoek.} other {Je bent niet meer geabonneerd op dit verzoek.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}",
       "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}",
+      "fields": "{changed, plural, =0 {Er is niets gewijzigd.} other {Velden opgeslagen.}}",
       "link": "{change, select, unlinked {{changed, select, no {Deze verzoeken waren niet gekoppeld.} other {Koppeling verwijderd.}}} other {{changed, select, no {Deze verzoeken waren al gekoppeld.} other {Verzoek gekoppeld.}}}}",
       "merged": "Verzoek samengevoegd."
     },
@@ -489,6 +497,14 @@
       "removeDescription": "{kind, select, shared {Niemand kan hem dan nog invoegen. Teksten waarin hij al staat, blijven zoals ze zijn.} other {Je kunt hem dan niet meer invoegen. Teksten waarin je hem al hebt gezet, blijven zoals ze zijn.}}",
       "removeConfirm": "Reactie verwijderen",
       "removed": "{title} verwijderd."
+    },
+    "fields": {
+      "card": "Velden",
+      "notFilled": "Niet ingevuld",
+      "yes": "Ja",
+      "no": "Nee",
+      "requiredLabel": "{name} (verplicht)",
+      "staffOnlyLabel": "{name} (alleen medewerkers)"
     },
     "merge": {
       "open": "Samenvoegen met een ander verzoek…",

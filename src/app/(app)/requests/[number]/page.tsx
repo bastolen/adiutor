@@ -17,9 +17,14 @@
  * other changes) and its order; that's saved with their account, and with
  * the newest first the reply form comes before the activity.
  *
+ * Its custom fields (decision 0078) show as rows of the details or in a
+ * Fields card under them, as each is placed; the staff's own only for the
+ * staff.
+ *
  * Those who take part can reply. The staff who work on requests also pick
  * its status, assign it and edit its title, type and priority; people at the company
- * mark it done, cancel it or reopen it. Everyone who reads it can subscribe
+ * mark it done, cancel it or reopen it. The fields the reader may change
+ * (`mayEditField`) are edited in one dialog. Everyone who reads it can subscribe
  * to it, and the staff who work on requests and the company's Admins change
  * who else is subscribed. A deactivated company's requests show no controls:
  * they can only be read. Who may do what comes from the rules in
@@ -102,8 +107,10 @@ import ChangeAssignees, { type AssigneeChoice } from './change-assignees';
 import ChangeSubscribers from './change-subscribers';
 import ChangeTags, { type TagChoice } from './change-tags';
 import EditDetails, { type EditableType } from './edit-details';
+import EditFields, { type EditableField } from './edit-fields';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
+import FieldsCard from './field-values';
 import MergeRequestDialog from './merge-request-dialog';
 import RelatedRequests, { EXAMPLE_NUMBER } from './related-requests';
 import ReplyForm from './reply-form';
@@ -159,8 +166,8 @@ function originalLink(number: number) {
  * Loads and shows a request, with the controls its viewer may use. An
  * address with the number as people see it (`AD-142`, the current prefix)
  * redirects to the digits first. The client components below (`ReplyForm`,
- * `StatusSelect`, `EditDetails`, `ChangeAssignees`, `ChangeSubscribers`,
- * `ChangeTags`) get
+ * `StatusSelect`, `EditDetails`, `EditFields`, `ChangeAssignees`,
+ * `ChangeSubscribers`, `ChangeTags`) get
  * `requests` through `ClientMessages`.
  *
  * @param props - Component props.
@@ -264,6 +271,30 @@ async function RequestContent({
         assigneeChoices.push({ id: userId, name, isViewer });
       }
     });
+  }
+  // The custom fields the reader may change, as the service decided (`mayEditField`).
+  const editableFields: EditableField[] = detail.fields.flatMap((field) =>
+    field.editable
+      ? [
+          {
+            key: field.key,
+            name: field.name,
+            description: field.description,
+            kind: field.kind,
+            multiple: field.multiple,
+            filledBy: field.filledBy,
+            options: field.options,
+            written: field.written,
+            chosen: field.chosen.map(({ key }) => key),
+          },
+        ]
+      : [],
+  );
+  let fieldsAudience: 'staff' | 'internal' | 'company' = 'company';
+  if (internal) {
+    fieldsAudience = 'internal';
+  } else if (detail.permissions.has('requests:view-internal')) {
+    fieldsAudience = 'staff';
   }
   // Whose subscriptions the viewer changes besides their own, and who they can subscribe then.
   const scope = detail.company?.deactivated ? 'self' : subscriberScope(detail.permissions);
@@ -540,7 +571,7 @@ async function RequestContent({
                 )
               }
               controls={
-                (manages || choices.length > 0) && (
+                (manages || choices.length > 0 || editableFields.length > 0) && (
                   <>
                     {manages && detail.priority && (
                       <EditDetails
@@ -552,6 +583,13 @@ async function RequestContent({
                           priority: detail.priority,
                         }}
                         types={typeChoices}
+                      />
+                    )}
+                    {editableFields.length > 0 && (
+                      <EditFields
+                        request={detail.number}
+                        fields={editableFields}
+                        audience={fieldsAudience}
                       />
                     )}
                     {choices.includes('done') && (
@@ -595,6 +633,7 @@ async function RequestContent({
                 )
               }
             />
+            <FieldsCard fields={detail.fields} />
             {detail.links && (
               <RelatedRequests detail={detail} links={detail.links} manages={manages} />
             )}

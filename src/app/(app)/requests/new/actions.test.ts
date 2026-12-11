@@ -52,6 +52,10 @@ describe('raiseRequestAction', () => {
     // The files uploaded for the description, by their IDs.
     sent.append('attachment', 'attachment-1');
     sent.append('attachment', 'attachment-2');
+    // The custom fields: a text, and a choice of several.
+    sent.append('field.order_number', 'PO-1001');
+    sent.append('field.systems', 'web');
+    sent.append('field.systems', 'api');
 
     await expect(raiseRequestAction(null, sent)).rejects.toThrow('NEXT_REDIRECT');
 
@@ -63,6 +67,7 @@ describe('raiseRequestAction', () => {
       priority: '',
       attachments: ['attachment-1', 'attachment-2'],
       raisedFor: 'casey-key',
+      fields: { order_number: 'PO-1001', systems: ['web', 'api'] },
     });
     expect(redirect).toHaveBeenCalledExactlyOnceWith('/requests/142?raised=1');
     // A redirect alone would leave the form, still filled in, and the list as they were.

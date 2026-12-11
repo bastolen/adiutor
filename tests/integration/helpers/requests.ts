@@ -1,5 +1,5 @@
 /**
- * @file Storing requests, the people on them and tags directly, for tests
+ * @file Storing requests, the people on them, tags and custom fields directly, for tests
  * that are about something else, and reading back who a request is assigned to.
  */
 import { and, eq } from 'drizzle-orm';
@@ -9,6 +9,8 @@ import {
   request,
   requestAttachment,
   requestEntry,
+  requestField,
+  requestFieldOption,
   requestParticipant,
   requestTag,
   tag,
@@ -71,6 +73,50 @@ export async function storeTag(db: Database, values: Partial<typeof tag.$inferIn
       .returning(),
     'the stored tag',
   );
+}
+
+/**
+ * Stores a custom field without going through the service, at the end of
+ * the list, with options for a choice field.
+ *
+ * @param db - Test database.
+ * @param values - What to store instead of the defaults (`order_number`, "Order number", a short
+ *   text the company fills in).
+ * @param options - A choice field's options' names, each with a key made from it in lower case.
+ * @returns The stored field.
+ */
+export async function storeField(
+  db: Database,
+  values: Partial<typeof requestField.$inferInsert> = {},
+  options: readonly string[] = [],
+) {
+  const placed = await db.select({ position: requestField.position }).from(requestField);
+  const position = Math.max(0, ...placed.map((field) => field.position)) + 1;
+  const stored = firstRow(
+    await db
+      .insert(requestField)
+      .values({
+        key: 'order_number',
+        name: 'Order number',
+        kind: 'short_text',
+        filledBy: 'company',
+        position,
+        ...values,
+      })
+      .returning(),
+    'the stored field',
+  );
+  if (options.length > 0) {
+    await db.insert(requestFieldOption).values(
+      options.map((name, index) => ({
+        fieldId: stored.id,
+        key: name.toLowerCase().replaceAll(' ', '_'),
+        name,
+        position: index + 1,
+      })),
+    );
+  }
+  return stored;
 }
 
 /**

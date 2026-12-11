@@ -6,7 +6,9 @@
  * are in the files next to it: who reads the page (`detail-reader.ts`), its
  * texts (`detail-texts.ts`), its files (`detail-files.ts`), its
  * conversation (`detail-thread.ts`) and the time logged on it
- * (`detail-time.ts`). Its tags are only for the staff (decision 0073).
+ * (`detail-time.ts`). Its tags are only for the staff (decision 0073); its
+ * custom fields (decision 0078) come from `request-fields.ts`, a field the
+ * staff fill in only for the staff.
  */
 import { and, eq, min } from 'drizzle-orm';
 
@@ -58,6 +60,7 @@ import {
 } from './detail-time';
 import { type LinkedRequestView, linkedRequests, mergedInto, type MergedIntoView } from './links';
 import { ASSIGNED, loadSubscribers } from './participants';
+import { requestFieldValues, type RequestFieldValueView } from './request-fields';
 import { type TagView, tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
@@ -95,6 +98,11 @@ export interface RequestDetail {
    * `requests:view-internal`: only the staff see tags (decision 0073).
    */
   tags: TagView[] | null;
+  /**
+   * Its custom fields that are in use, in order, with its values (decision 0078): every one for
+   * readers with `requests:view-internal`, the ones the company fills in for everyone else.
+   */
+  fields: RequestFieldValueView[];
   /**
    * The requests linked to it as related (decision 0077), lowest number first, or `null` for
    * readers without `requests:view-internal`: only the staff see links.
@@ -342,6 +350,7 @@ export async function getRequest(
     balance,
     companyTimeRows,
     tags,
+    fields,
     links,
     original,
   ] = await Promise.all([
@@ -358,6 +367,12 @@ export async function getRequest(
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
     showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
     reader.internal ? tagsOnRequest(ctx.db, found.id) : null,
+    requestFieldValues(
+      ctx.db,
+      found.id,
+      { ...reader, readOnly: company?.deactivatedAt != null },
+      found.status,
+    ),
     reader.internal ? linkedRequests(ctx.db, found.id) : null,
     mergedInto(ctx.db, found.mergedIntoId),
   ]);
@@ -445,6 +460,7 @@ export async function getRequest(
     reopenedAt: found.reopenedAt,
     priority: reader.internal ? found.priority : null,
     tags,
+    fields,
     links,
     mergedInto: original,
     raisedBy: requestPerson(

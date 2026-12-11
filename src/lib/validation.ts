@@ -25,6 +25,11 @@ import { DEFAULT_IMAP_PORTS, IMAP_FIELD_MAX_LENGTH, IMAP_SECURITIES } from './in
 import {
   BUNDLE_NOTE_MAX_LENGTH,
   BUNDLE_REFERENCE_MAX_LENGTH,
+  FIELD_DESCRIPTION_MAX_LENGTH,
+  FIELD_LONG_TEXT_MAX_LENGTH,
+  FIELD_NAME_MAX_LENGTH,
+  FIELD_OPTION_NAME_MAX_LENGTH,
+  FIELD_SHORT_TEXT_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -48,6 +53,13 @@ import {
   ACTIVITY_GROUPS,
   ACTIVITY_ORDERS,
   cleanMultilineText,
+  FIELD_FILLERS,
+  FIELD_KEY_PATTERN,
+  FIELD_KINDS,
+  FIELD_PLACEMENTS,
+  fieldNumber,
+  type FieldKind,
+  isFieldDay,
   REQUEST_PREFIX_PATTERN,
   REQUEST_PRIORITIES,
   REQUEST_STATUSES,
@@ -320,6 +332,10 @@ type NameField =
   | 'requestTypeName'
   | 'requestTypeDescription'
   | 'tagName'
+  | 'fieldName'
+  | 'fieldDescription'
+  | 'fieldOptionName'
+  | 'fieldText'
   | 'slaName'
   | 'slaClosedDayName'
   | 'timeDescription'
@@ -372,6 +388,8 @@ function withNameSafety<T extends z.ZodType<string>>(
     | 'timeDescription'
     | 'bundleReference'
     | 'bundleNote'
+    | 'fieldDescription'
+    | 'fieldText'
   >,
 ) {
   return withCharacterSafety(schema, field)
@@ -666,6 +684,153 @@ export const tagNameSchema = withNameSafety(
 export const tagToneSchema = z.enum(TAG_TONES, {
   error: 'validation.tagTone' satisfies ValidationMessageKey,
 });
+
+/**
+ * A custom field's key, or one of its options' (decision 0078), e.g. from
+ * the form that edits it. Only its form is checked here: whether there's
+ * such a field or option is for the services.
+ */
+export const fieldSchema = z
+  .string()
+  .trim()
+  .regex(FIELD_KEY_PATTERN, { error: 'validation.field' satisfies ValidationMessageKey });
+
+/** A custom field's name, which the staff choose: one text for every language, unique ignoring case. */
+export const fieldNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: FIELD_NAME_MAX_LENGTH,
+    tooShort: 'validation.fieldName.empty',
+    tooLong: 'validation.fieldName.tooLong',
+  }),
+  'fieldName',
+);
+
+/** What a custom field is for, shown as its hint: one line, which may be empty. */
+export const fieldDescriptionSchema = withCharacterSafety(
+  z
+    .string()
+    .trim()
+    .max(FIELD_DESCRIPTION_MAX_LENGTH, {
+      error: 'validation.fieldDescription.tooLong' satisfies ValidationMessageKey,
+      abort: true,
+    }),
+  'fieldDescription',
+);
+
+/** An option of a choice field: its name, unique within its field ignoring case. */
+export const fieldOptionNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: FIELD_OPTION_NAME_MAX_LENGTH,
+    tooShort: 'validation.fieldOptionName.empty',
+    tooLong: 'validation.fieldOptionName.tooLong',
+  }),
+  'fieldOptionName',
+);
+
+/** A custom field's kind, one of `FIELD_KINDS`. */
+export const fieldKindSchema = z.enum(FIELD_KINDS, {
+  error: 'validation.fieldKind' satisfies ValidationMessageKey,
+});
+
+/** Who fills a custom field in, one of `FIELD_FILLERS`. */
+export const fieldFillerSchema = z.enum(FIELD_FILLERS, {
+  error: 'validation.fieldFiller' satisfies ValidationMessageKey,
+});
+
+/** Where a custom field shows on a request's page, one of `FIELD_PLACEMENTS`. */
+export const fieldPlacementSchema = z.enum(FIELD_PLACEMENTS, {
+  error: 'validation.fieldPlacement' satisfies ValidationMessageKey,
+});
+
+/**
+ * What's filled in for a short text field: one line, trimmed, at most
+ * `FIELD_SHORT_TEXT_MAX_LENGTH` characters; empty clears the field.
+ */
+export const fieldShortTextSchema = withCharacterSafety(
+  z
+    .string()
+    .trim()
+    .max(FIELD_SHORT_TEXT_MAX_LENGTH, {
+      error: 'validation.fieldText.tooLong' satisfies ValidationMessageKey,
+      abort: true,
+    }),
+  'fieldText',
+);
+
+/**
+ * What's filled in for a long text field: several lines, cleaned before its
+ * length is checked (`cleanMultilineText`), at most
+ * `FIELD_LONG_TEXT_MAX_LENGTH` characters; empty clears the field. A text
+ * more than twice that long is refused before it's cleaned, so a crafted
+ * form can't make the cleaning work through more than that.
+ */
+export const fieldLongTextSchema = z
+  .string()
+  .refine((text) => text.length <= FIELD_LONG_TEXT_MAX_LENGTH * 2, {
+    error: 'validation.fieldText.tooLong' satisfies ValidationMessageKey,
+    params: { maximum: FIELD_LONG_TEXT_MAX_LENGTH },
+    abort: true,
+  })
+  .transform(cleanMultilineText)
+  .pipe(
+    z.string().max(FIELD_LONG_TEXT_MAX_LENGTH, {
+      error: 'validation.fieldText.tooLong' satisfies ValidationMessageKey,
+    }),
+  );
+
+/**
+ * What's filled in for a number field, in its written form (`fieldNumber`):
+ * a point for decimals, at most 15 digits before it and 4 after it; empty
+ * clears the field.
+ */
+export const fieldNumberSchema = z
+  .string()
+  .trim()
+  .refine((text) => text === '' || fieldNumber(text) !== null, {
+    error: 'validation.fieldNumber' satisfies ValidationMessageKey,
+  })
+  .transform((text) => (text === '' ? '' : (fieldNumber(text) ?? '')));
+
+/**
+ * What's filled in for a date field: a calendar day (`2026-12-25`) that
+ * exists, from 1900 to 2100 (`isFieldDay`); empty clears the field.
+ */
+export const fieldDaySchema = z
+  .string()
+  .trim()
+  .refine((text) => text === '' || isFieldDay(text), {
+    error: 'validation.fieldDay' satisfies ValidationMessageKey,
+  });
+
+/** What's filled in for a yes-or-no field: `true`, `false`, or empty to clear it. */
+export const fieldYesNoSchema = z.enum(['', 'true', 'false'], {
+  error: 'validation.fieldYesNo' satisfies ValidationMessageKey,
+});
+
+/**
+ * The rules for what's filled in for a field of a kind that holds one
+ * value (every kind but a choice, whose options the service checks): the
+ * value in its written form, or empty to clear the field.
+ *
+ * @param kind - The field's kind.
+ * @returns The schema.
+ */
+export function fieldValueSchema(kind: Exclude<FieldKind, 'choice'>): z.ZodType<string, string> {
+  switch (kind) {
+    case 'short_text':
+      return fieldShortTextSchema;
+    case 'long_text':
+      return fieldLongTextSchema;
+    case 'number':
+      return fieldNumberSchema;
+    case 'date':
+      return fieldDaySchema;
+    default:
+      return fieldYesNoSchema;
+  }
+}
 
 /** An SLA's name, which the staff choose: one text for every language, shown to companies. */
 export const slaNameSchema = withNameSafety(
