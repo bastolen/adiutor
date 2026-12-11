@@ -202,6 +202,7 @@ export const SLA_CLOSED_DAYS_TABLE: TableDefinition<SlaClosedDaySort> = {
  */
 export const SHARED_REPLIES_TABLE: TableDefinition<SavedReplySort> = {
   prefix: 'replies-',
+  section: 'shared-replies',
   defaultSort: 'title',
   sorts: { title: textSort('title'), added: dateSort('added') },
 };

@@ -48,6 +48,11 @@ interface MarkdownFieldProps {
    * editor keeps such a link as its text, as the server does.
    */
   staffOnly?: boolean;
+  /**
+   * Whether the toolbar offers the placeholders of a saved reply
+   * (`{{requester}}`, ...), for the field that writes one (decision 0074).
+   */
+  placeholders?: boolean;
 }
 
 /**
@@ -82,6 +87,7 @@ export default function MarkdownField({
   defaultValue = '',
   autoFocus = false,
   staffOnly = false,
+  placeholders = false,
 }: MarkdownFieldProps) {
   const t = useTranslations('common.markdown');
   const id = useId();
@@ -148,7 +154,7 @@ export default function MarkdownField({
           {label}
         </label>
         <div className={markdownStyles.editorFrame}>
-          <FormattingToolbar state={null} onCommand={ignoreCommand} />
+          <FormattingToolbar state={null} onCommand={ignoreCommand} placeholders={placeholders} />
           <textarea
             ref={plainField}
             id={id}
@@ -199,6 +205,7 @@ export default function MarkdownField({
           below={tooLong}
           mentions={mentions}
           staffOnly={staffOnly}
+          placeholders={placeholders}
         />
       </div>
       <input ref={sentField} type="hidden" name={name} value={markdown} disabled={disabled} />

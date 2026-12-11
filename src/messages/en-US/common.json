@@ -187,7 +187,9 @@
         "codeBlock": "Block of code",
         "codeLanguage": "Language: {language}",
         "noLanguage": "No language",
-        "large": "Large view"
+        "large": "Large view",
+        "placeholder": "Insert placeholder",
+        "placeholderOption": "{placeholder, select, requester {Name of who raised the request} me {Your own name} other {Request number}}"
       },
       "mentions": {
         "label": "People to mention",

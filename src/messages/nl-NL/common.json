@@ -187,7 +187,9 @@
         "codeBlock": "Codeblok",
         "codeLanguage": "Taal: {language}",
         "noLanguage": "Geen taal",
-        "large": "Grote weergave"
+        "large": "Grote weergave",
+        "placeholder": "Invulveld invoegen",
+        "placeholderOption": "{placeholder, select, requester {Naam van wie het verzoek indiende} me {Je eigen naam} other {Nummer van het verzoek}}"
       },
       "mentions": {
         "label": "Mensen om te noemen",

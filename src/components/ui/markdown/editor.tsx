@@ -112,6 +112,11 @@ export interface MarkdownEditorProps {
    * rule follows it from then on, and what's written already stays as it is.
    */
   staffOnly?: boolean;
+  /**
+   * Whether the toolbar offers the placeholders of a saved reply, for the
+   * field that writes one (decision 0074).
+   */
+  placeholders?: boolean;
 }
 
 /**
@@ -148,6 +153,7 @@ export default function MarkdownEditor({
   below = null,
   mentions = undefined,
   staffOnly = false,
+  placeholders = false,
 }: MarkdownEditorProps) {
   const t = useTranslations('common.markdown');
   // Adiutor's own address, whose staff pages a text the company reads never links to: the page's,
@@ -315,6 +321,7 @@ export default function MarkdownEditor({
       languageName={languages?.nameOf}
       state={disabled ? null : formatting}
       appUrl={appUrl}
+      placeholders={placeholders}
       onCommand={(command) => {
         if (editor) {
           format(editor, command);
@@ -336,7 +343,7 @@ export default function MarkdownEditor({
       {large ? (
         <>
           {/* The editor's place in the field: as it looks before the editor is there. */}
-          <FormattingToolbar state={null} onCommand={ignoreCommand} />
+          <FormattingToolbar state={null} onCommand={ignoreCommand} placeholders={placeholders} />
           <div aria-hidden="true" style={{ height: heldHeight }} />
         </>
       ) : (

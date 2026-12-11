@@ -187,7 +187,9 @@
         "codeBlock": "Bloque de código",
         "codeLanguage": "Lenguaje: {language}",
         "noLanguage": "Sin lenguaje",
-        "large": "Vista grande"
+        "large": "Vista grande",
+        "placeholder": "Insertar marcador",
+        "placeholderOption": "{placeholder, select, requester {Nombre de quien abrió la solicitud} me {Tu propio nombre} other {Número de la solicitud}}"
       },
       "mentions": {
         "label": "Personas para mencionar",

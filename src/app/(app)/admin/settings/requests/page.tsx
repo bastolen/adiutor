@@ -1,7 +1,8 @@
 /**
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
  * the prefix request numbers are shown with, the request types companies
- * pick from, SLAs (decision 0061) with the business hours and closed days
+ * pick from, the shared replies the staff put into their texts (decision
+ * 0074), SLAs (decision 0061) with the business hours and closed days
  * their times are counted with, and the settings of logged time (decision
  * 0066). Platform Admins only (`staff:manage`).
  * The heading and tabs come from the Settings layout.
@@ -15,15 +16,16 @@ import ClientMessages from '@/lib/i18n/client-messages';
 import type { SearchParams } from '@/lib/search-params';
 import { createPageUrl } from '@/lib/tables/page-url';
 import { parseTableState } from '@/lib/tables/table-state';
-import { SLA_CLOSED_DAYS_TABLE } from '@/lib/tables/tables';
+import { SHARED_REPLIES_TABLE, SLA_CLOSED_DAYS_TABLE } from '@/lib/tables/tables';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { getHoursSettings } from '@/server/hours';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
-import { listRequestTypes } from '@/server/requests';
+import { listRequestTypes, listSharedSavedReplies } from '@/server/requests';
 import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
+import SavedRepliesCard from '../../../_requests/saved-replies-card';
 import BusinessHoursForm from './business-hours-form';
 import ClosedDaysCard from './closed-days-card';
 import HoursSettingsForm from './hours-settings-form';
@@ -47,15 +49,19 @@ export const generateMetadata = globalPermissionMetadata(
  * `ClientMessages`.
  *
  * @param props - Component props.
- * @param props.searchParams - Query parameters: the closed days table's state.
+ * @param props.searchParams - Query parameters: the state of the shared replies' and the closed
+ *   days' tables.
  */
 async function RequestSettings({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const t = await getTranslations('admin.settings.requests');
   const actor = await requireGlobalPermission('staff:manage');
-  const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, await searchParams);
-  const [settings, types, slas, hours, days, time] = await Promise.all([
+  const query = await searchParams;
+  const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, query);
+  const repliesRequested = parseTableState(SHARED_REPLIES_TABLE, query);
+  const [settings, types, replies, slas, hours, days, time] = await Promise.all([
     getStaffSettings(appContext, actor),
     listRequestTypes(appContext, actor),
+    listSharedSavedReplies(appContext, actor, repliesRequested),
     listSlas(appContext, actor),
     getBusinessHours(appContext, actor),
     listClosedDays(appContext, actor, requested),
@@ -63,12 +69,18 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
   ]);
   const url = createPageUrl('/admin/settings/requests', {}, await getTranslations('tables'));
   return (
-    <ClientMessages namespaces={['admin.settings.requests', 'slas']}>
+    <ClientMessages namespaces={['admin.settings.requests', 'slas', 'requests.savedReplies']}>
       <Card title={t('requestNumbers.title')} description={t('requestNumbers.description')}>
         <RequestPrefixForm prefix={settings.requestPrefix} />
       </Card>
 
       <RequestTypesCard types={types} timeOn={time.enabled} />
+
+      <SavedRepliesCard
+        shared
+        replies={replies}
+        table={url.table(SHARED_REPLIES_TABLE, { ...repliesRequested, page: replies.page })}
+      />
 
       <SlasCard
         slas={slas}
