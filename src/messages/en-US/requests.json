@@ -6,7 +6,7 @@
       "new": "New request",
       "rows": "requests",
       "searchLabel": "Search requests",
-      "searchPlaceholder": "Title or number",
+      "searchPlaceholder": "Text or number",
       "statusLabel": "Filter requests by status",
       "statusOption": "{status, select, active {Active} waiting {Waiting} closed {Closed} other {All}}",
       "onlyStatus": "Only requests with this status:",
@@ -601,6 +601,12 @@
       "commentLabel": "Comment",
       "commentHint": "Optional. At most {maximum, number} characters.",
       "confirm": "Send rating"
+    },
+    "found": {
+      "description": "In the description: <excerpt></excerpt>",
+      "by": "{place, select, note {In an internal note by {name}} other {In a reply by {name}}}: <excerpt></excerpt>",
+      "own": "{place, select, note {In your internal note} other {In your reply}}: <excerpt></excerpt>",
+      "unnamed": "{place, select, note {In an internal note} other {In a reply}}: <excerpt></excerpt>"
     }
   }
 }

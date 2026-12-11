@@ -47,6 +47,7 @@ import RequestViewToggle, {
   type RequestViewPaths,
 } from './request-view-toggle';
 import RequestsHeader from './requests-header';
+import SearchFound from './search-found';
 import TagBadge from './tag-badge';
 
 /** The statuses whose words depend on who reads them. */
@@ -62,23 +63,28 @@ const WORDED_STATUSES: readonly RequestStatus[] = ['waiting', 'proposed'];
  * and its status in its own words when they differ from its lane's (someone
  * who is a Client of one company and a Watcher of another reads "Waiting
  * for your company" on the second's cards in "Waiting for your reply").
+ * With a search, it says where the search found the request when that's
+ * outside its title and number.
  *
  * @param props - Component props.
  * @param props.card - The card's request.
  * @param props.reference - Its number as people see it.
  * @param props.showsCompany - Whether to name its company.
  * @param props.audience - The words its lane is in.
+ * @param props.names - The names that stand in for someone without one.
  */
 function CardBody({
   card,
   reference,
   showsCompany,
   audience,
+  names,
 }: {
   card: BoardCard;
   reference: string;
   showsCompany: boolean;
   audience: RequestAudience;
+  names: SideNames;
 }) {
   const ownWords = WORDED_STATUSES.includes(card.status) && card.audience !== audience;
   return (
@@ -105,6 +111,10 @@ function CardBody({
         <span className="text-xs wrap-anywhere text-muted-foreground">
           {card.company ? card.company.name : <InternalLabel />}
         </span>
+      )}
+      {/* Where a search found it, when that's outside its title and number. */}
+      {card.found && (
+        <SearchFound found={card.found} names={{ ...names, company: card.company?.name ?? '' }} />
       )}
       {(card.priority ||
         card.reopened ||
@@ -277,6 +287,7 @@ export default async function RequestBoard({
             reference={reference}
             showsCompany={filters.showsCompany}
             audience={audience}
+            names={sideNames}
           />
         ),
         meta: <CardMeta card={card} names={sideNames} locale={locale} />,

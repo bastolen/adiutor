@@ -220,6 +220,16 @@ export const WRITTEN_ENTRY_KINDS = [
 export type WrittenEntryKind = (typeof WRITTEN_ENTRY_KINDS)[number];
 
 /**
+ * Whether a value is a kind of entry that holds a text.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link WRITTEN_ENTRY_KINDS}.
+ */
+export function isWrittenEntryKind(value: unknown): value is WrittenEntryKind {
+  return isOneOf(WRITTEN_ENTRY_KINDS, value);
+}
+
+/**
  * How a request, a reply or a note came, when it wasn't written on Adiutor's
  * pages: by email, a reply to an email about the request (decision 0072) or
  * a mail that raised the request. Its page shows "by email" after its time,

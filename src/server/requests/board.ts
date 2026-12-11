@@ -13,6 +13,7 @@ import { company, request, requestType } from '@/db/schema';
 import {
   ACTIVE_REQUEST_STATUSES,
   BOARD_LANES,
+  CARD_EXCERPT_LENGTH,
   CLOSED_LANE_LIMIT,
   CLOSED_REQUEST_STATUSES,
   type RequestStatus,
@@ -209,7 +210,9 @@ export async function listBoard(
           );
   const moves = new Map(rows.map((row) => [row.id, movesOf(actor, row)]));
   const items = new Map(
-    (await loadRequestListItems(ctx, actor, rows)).map((item) => [item.id, item]),
+    (
+      await loadRequestListItems(ctx, actor, rows, { search, excerptLength: CARD_EXCERPT_LENGTH })
+    ).map((item) => [item.id, item]),
   );
 
   const lanes = BOARD_LANES.map((status): BoardLane => {
