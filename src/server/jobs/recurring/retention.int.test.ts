@@ -10,6 +10,7 @@ import {
   appError,
   auditEvent,
   incomingMail,
+  incomingMailAttempt,
   jobRun,
   queuedJob,
   signInError,
@@ -172,5 +173,19 @@ describe('retention', () => {
     expect(await db.select({ outcome: incomingMail.outcome }).from(incomingMail)).toEqual([
       { outcome: 'refused' },
     ]);
+  });
+
+  it('removes the counts of tries at mails no longer tried after 7 days', async () => {
+    await db.insert(incomingMailAttempt).values([
+      { mailKey: 'a'.repeat(64), attempts: 2, lastAttemptAt: sql`now() - interval '8 days'` },
+      { mailKey: 'b'.repeat(64), attempts: 1, lastAttemptAt: sql`now() - interval '6 days'` },
+    ]);
+
+    await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({
+      summary: { mailAttempts: 1 },
+    });
+    expect(
+      await db.select({ mailKey: incomingMailAttempt.mailKey }).from(incomingMailAttempt),
+    ).toEqual([{ mailKey: 'b'.repeat(64) }]);
   });
 });

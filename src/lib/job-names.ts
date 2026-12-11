@@ -107,16 +107,20 @@ const JOB_SUMMARY_KEYS = [
   'webhookDeliveries',
   /** Notes of mails taken from the mailbox for replies, deleted after 30 days. */
   'incomingMails',
+  /** Counts of tries at mails no longer in the mailbox, deleted after 7 days. */
+  'mailAttempts',
   /** Companies whose reserved hours were checked, and the emails about them queued. */
   'companies',
   'notices',
   /**
    * Mails read from the mailbox for replies: added to their request, refused
-   * (their person told why) or set aside without a word.
+   * (their person told why) or set aside without a word, and those moved
+   * unread after failing too often (`MAX_MAIL_ATTEMPTS`).
    */
   'added',
   'refused',
   'ignored',
+  'unreadable',
 ] as const;
 
 /** One count a run can report. */

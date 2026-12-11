@@ -146,7 +146,7 @@ describe('openImapMailbox', () => {
     const calls = {
       connect: vi.fn(() => Promise.resolve()),
       mailboxCreate: vi.fn(() => Promise.resolve({ path: 'INBOX.Processed', created: false })),
-      mailboxOpen: vi.fn(() => Promise.resolve({})),
+      mailboxOpen: vi.fn(() => Promise.resolve({ uidValidity: BigInt(7) })),
       search: vi.fn(() => Promise.resolve([9, 3, 5, 1])),
       fetchAll: vi.fn((range: string) =>
         Promise.resolve(range.split(',').map((uid) => ({ uid: Number(uid), size: 100 }))),
@@ -184,14 +184,16 @@ describe('openImapMailbox', () => {
     expect(server.close).toHaveBeenCalled();
   });
 
-  it('lists the oldest mails first, up to the limit, with their sizes', async () => {
+  it('lists the oldest mails first, up to the limit, with their sizes and keys', async () => {
     const server = fakeServer();
     const mailbox = await openImapMailbox(config);
 
+    // A key names the server, the user and the inbox's UIDVALIDITY with the UID.
+    const place = 'imap:imap.adiutor.test:993:replies@adiutor.test:7';
     await expect(mailbox.list(3)).resolves.toEqual([
-      { id: '1', size: 100 },
-      { id: '3', size: 100 },
-      { id: '5', size: 100 },
+      { id: '1', key: `${place}:1`, size: 100 },
+      { id: '3', key: `${place}:3`, size: 100 },
+      { id: '5', key: `${place}:5`, size: 100 },
     ]);
     expect(server.fetchAll).toHaveBeenCalledWith('1,3,5', { uid: true, size: true }, { uid: true });
   });
@@ -208,7 +210,7 @@ describe('openImapMailbox', () => {
     const server = fakeServer();
     const mailbox = await openImapMailbox(config);
 
-    await expect(mailbox.read({ id: '3', size: 4 }, 10)).resolves.toEqual({
+    await expect(mailbox.read({ id: '3', key: 'k', size: 4 }, 10)).resolves.toEqual({
       source: Buffer.from('mail'),
       complete: true,
     });
@@ -217,7 +219,7 @@ describe('openImapMailbox', () => {
       { uid: true, source: { maxLength: 11 } },
       { uid: true },
     );
-    await expect(mailbox.read({ id: '3', size: 11 }, 10)).resolves.toEqual({
+    await expect(mailbox.read({ id: '3', key: 'k', size: 11 }, 10)).resolves.toEqual({
       source: Buffer.from('mail'),
       complete: false,
     });
@@ -233,22 +235,22 @@ describe('openImapMailbox', () => {
     const mailbox = await openImapMailbox(config);
 
     server.fetchOne.mockResolvedValueOnce({ uid: 3, source: Buffer.alloc(MAIL_HEAD_BYTES + 2) });
-    const read = await mailbox.read({ id: '3', size: null }, MAIL_HEAD_BYTES + 1);
+    const read = await mailbox.read({ id: '3', key: 'k', size: null }, MAIL_HEAD_BYTES + 1);
     expect(read?.complete).toBe(false);
     expect(read?.source).toHaveLength(MAIL_HEAD_BYTES);
     server.fetchOne.mockResolvedValueOnce(false as never);
-    await expect(mailbox.read({ id: '3', size: null }, 10)).resolves.toBeNull();
+    await expect(mailbox.read({ id: '3', key: 'k', size: null }, 10)).resolves.toBeNull();
   });
 
   it('moves a mail to the folder as the server named it, and fails when it didn’t move', async () => {
     const server = fakeServer();
     const mailbox = await openImapMailbox(config);
 
-    await mailbox.moveToProcessed({ id: '3', size: 100 });
+    await mailbox.moveToProcessed({ id: '3', key: 'k', size: 100 });
     expect(server.messageMove).toHaveBeenCalledWith('3', 'INBOX.Processed', { uid: true });
 
     server.messageMove.mockResolvedValueOnce(false as never);
-    await expect(mailbox.moveToProcessed({ id: '3', size: 100 })).rejects.toMatchObject({
+    await expect(mailbox.moveToProcessed({ id: '3', key: 'k', size: 100 })).rejects.toMatchObject({
       code: FOLDER_REFUSED_CODE,
     });
   });

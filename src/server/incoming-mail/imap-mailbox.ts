@@ -196,12 +196,17 @@ export async function openImapMailbox(config: ImapConfig, until?: Date): Promise
         : IMAP_STEP_TIMEOUT_MS,
     );
   let processed: string;
+  let place: string;
   try {
-    processed = await step(async () => {
+    [processed, place] = await step(async () => {
       await client.connect();
       const path = await ensureProcessedFolder(client);
-      await client.mailboxOpen('INBOX');
-      return path;
+      const inbox = await client.mailboxOpen('INBOX');
+      // A UID names one mail only while the inbox keeps its UIDVALIDITY, and only on this server.
+      return [
+        path,
+        `imap:${config.host}:${config.port}:${config.username}:${inbox.uidValidity}`,
+      ] as const;
     });
   } catch (error) {
     client.close();
@@ -227,7 +232,7 @@ export async function openImapMailbox(config: ImapConfig, until?: Date): Promise
           { uid: true },
         );
         return fetched
-          .map(({ uid, size }) => ({ id: String(uid), size: size ?? null }))
+          .map(({ uid, size }) => ({ id: String(uid), key: `${place}:${uid}`, size: size ?? null }))
           .sort((a, b) => Number(a.id) - Number(b.id));
       }),
     /**

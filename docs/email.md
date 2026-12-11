@@ -337,8 +337,19 @@ incoming mail is set up: the folder of `.eml` files `EMAIL_INBOX_DIR` names in t
 mailbox over IMAP (`openImapMailbox`: it signs in, makes sure `Processed` exists, also on a server
 that refuses to create an existing folder without saying so, and opens the inbox; each step has 15
 seconds, `IMAP_STEP_TIMEOUT_MS`, never past the end the job gives it, and signing out 2). The 20
-oldest mails are listed (`MAILS_PER_RUN`), each of up to 25 MB is read (`MAIL_MAX_BYTES`; of a larger
-one only its first 64 KB, `MAIL_HEAD_BYTES`) and then moved to `Processed`. `readMail` parses a mail with mailparser, which skips images, attached
+oldest mails are listed (`MAILS_PER_RUN`). Of each, its first 64 KB is read first (`MAIL_HEAD_BYTES`),
+and only a mail whose headers there name a reply address that exists, and that no machine sent
+(`needsWholeMail`), or whose headers run past those 64 KB (`headerEndsWithin`: long trace headers
+can push the address further), is read whole, up to 25 MB (`MAIL_MAX_BYTES`; of a larger one only
+those 64 KB): a mail to the plain address, spam included, never costs more than its start. Every mail is then
+moved to `Processed`. Each try at a mail is counted before it's read (`incoming_mail_attempt`, by a
+hash of the server, user, UIDVALIDITY and UID, `mail-attempts.ts`) and forgotten once it's moved; a
+mail tried 3 times without being moved (`MAX_MAIL_ATTEMPTS`: its download runs out of time, or taking
+it fails every time) is moved to `Processed` unread at the next try, counted as `unreadable` in the
+run's summary, so it never holds up the mails behind it. Three tries take about 3 minutes, so a mail
+server or database that fails for longer sets aside a real reply unread, without a notice to its
+person: accepted, so one mail never stops the rest for long (decision 0072). The daily `retention`
+job deletes counts left for a mail someone took out of the mailbox after 7 days. `readMail` parses a mail with mailparser, which skips images, attached
 mails and checksums and turns no HTML of over 2,000,000 characters into text: the email it answers
 directly (its `In-Reply-To`, else the newest of its `References`, never older ones, which a forwarded
 or copied mail carries along), its sender when it has one `From` line naming one address, the

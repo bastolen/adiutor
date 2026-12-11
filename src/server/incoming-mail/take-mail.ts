@@ -196,6 +196,31 @@ async function refuse(
 }
 
 /**
+ * Whether a mail is worth downloading whole, from its start as read first
+ * (`MAIL_HEAD_BYTES`): only when its headers name a reply address that
+ * exists, and no machine sent it. Every other mail would be set aside by
+ * `takeMail` anyway, so a mail to the plain address, spam included, is never
+ * downloaded past its start.
+ *
+ * @param ctx - Service context.
+ * @param head - The mail's start, as read first.
+ * @param replyAddress - The reply address in use.
+ * @returns Whether to download it whole and take it.
+ */
+export async function needsWholeMail(
+  ctx: ServiceContext,
+  head: MailSource,
+  replyAddress: string,
+): Promise<boolean> {
+  const mail = await readMail(head.source).catch(() => null);
+  if (!mail || isAutomaticMail(mail.headers)) {
+    return false;
+  }
+  const token = replyTokenOf(mail, replyAddress, new URL(ctx.baseUrl).hostname);
+  return token !== null && (await findReplyAddress(ctx.db, token)) !== null;
+}
+
+/**
  * Takes one mail from the mailbox for replies: adds it to its request as a
  * reply or note by its person, refuses it with a notice to them, or sets it
  * aside. The mail's text is cut above the marker (`cutReply`), cleaned, and

@@ -12,11 +12,13 @@ export {
 } from './addresses';
 export { holdsEmailLinks } from './email-links';
 export {
+  headerEndsWithin,
   isAutomaticMail,
   MAIL_HEAD_BYTES,
   MAIL_MAX_BYTES,
   type MailHeaders,
   MAILS_PER_RUN,
+  MAX_MAIL_ATTEMPTS,
   replyTokenOf,
 } from './mail-rules';
 export { REPLY_MARKER_CLOSE, REPLY_MARKER_OPEN, replyMarkerLine } from './marker';

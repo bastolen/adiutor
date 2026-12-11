@@ -53,7 +53,9 @@ describe('openActiveMailbox', () => {
     const opened = await openActiveMailbox(db, { EMAIL_INBOX_DIR: inbox });
 
     expect(opened?.replyAddress).toBe('support@adiutor.test');
-    await expect(opened?.mailbox.list(20)).resolves.toEqual([{ id: 'reply.eml', size: 8 }]);
+    await expect(opened?.mailbox.list(20)).resolves.toEqual([
+      { id: 'reply.eml', key: 'folder:reply.eml', size: 8 },
+    ]);
     expect(openImapMailbox).not.toHaveBeenCalled();
   });
 

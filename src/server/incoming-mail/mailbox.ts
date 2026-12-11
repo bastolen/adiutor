@@ -24,6 +24,12 @@ import {
 export interface WaitingMail {
   /** How the mailbox knows it: an IMAP UID, or a file's name. */
   id: string;
+  /**
+   * What tells it from every other mail in every mailbox: for IMAP, the
+   * server, user, UIDVALIDITY and UID; for a folder, its file's name. Only its
+   * hash is stored (`incoming_mail_attempt`).
+   */
+  key: string;
   /** Its size in bytes, when the mailbox says. */
   size: number | null;
 }

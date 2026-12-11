@@ -10,7 +10,7 @@
       "attachment-previews": "Maakt de voorbeelden van bijgevoegde bestanden die er nog geen hebben, zoals bestanden die zijn bijgevoegd voordat er voorbeelden waren.",
       "missed-deadlines": "Legt de SLA-deadlines vast die verstreken zijn: een regel in het gesprek van het verzoek, en nieuws voor de webhooks die erom vroegen.",
       "reserved-hours": "Bekijkt elk uur de gereserveerde uren van elk bedrijf, en mailt als geregistreerde tijd ze bijna op of op maakt, een bundel binnenkort verloopt of er uren zijn toegevoegd.",
-      "retention": "Verwijdert auditgebeurtenissen na een jaar, fouten na 7 dagen, de geschiedenis van taken en de leveringen aan webhooks na 30 dagen, en de notities van mails die voor reacties zijn gelezen na 120 dagen.",
+      "retention": "Verwijdert auditgebeurtenissen na een jaar, fouten na 7 dagen, de geschiedenis van taken en de leveringen aan webhooks na 30 dagen, de notities van mails die voor reacties zijn gelezen na 120 dagen en de tellingen van pogingen bij mails die niet meer in de mailbox staan na 7 dagen.",
       "security-notice": "Laat mensen weten wanneer er iets aan de beveiliging van hun account verandert.",
       "added-to-company": "Laat mensen weten dat medewerkers ze aan een bedrijf hebben toegevoegd.",
       "staff-admin-added": "Laat de beheerders van de medewerkers weten dat iemand beheerder is geworden.",
@@ -43,6 +43,7 @@
       "queuedJobs": "{count, plural, one {# taak uit de wachtrij verwijderd} other {# taken uit de wachtrij verwijderd}}",
       "webhookDeliveries": "{count, plural, one {# levering aan een webhook verwijderd} other {# leveringen aan webhooks verwijderd}}",
       "incomingMails": "{count, plural, one {# notitie van een gelezen mail verwijderd} other {# notities van gelezen mails verwijderd}}",
+      "mailAttempts": "{count, plural, one {# telling van pogingen bij een mail verwijderd} other {# tellingen van pogingen bij mails verwijderd}}",
       "unsentFiles": "{count, plural, one {# niet-verstuurd bestand verwijderd} other {# niet-verstuurde bestanden verwijderd}}",
       "removedFiles": "{count, plural, one {# verwijderd bestand gewist} other {# verwijderde bestanden gewist}}",
       "previews": "{count, plural, one {# voorbeeld gemaakt} other {# voorbeelden gemaakt}}",
@@ -52,7 +53,8 @@
       "notices": "{count, plural, one {# e-mail in de wachtrij gezet} other {# e-mails in de wachtrij gezet}}",
       "added": "{count, plural, one {# reactie toegevoegd} other {# reacties toegevoegd}}",
       "refused": "{count, plural, one {# reactie geweigerd} other {# reacties geweigerd}}",
-      "ignored": "{count, plural, one {# mail opzijgelegd} other {# mails opzijgelegd}}"
+      "ignored": "{count, plural, one {# mail opzijgelegd} other {# mails opzijgelegd}}",
+      "unreadable": "{count, plural, one {# mail die niet gelezen kon worden opzijgelegd} other {# mails die niet gelezen konden worden opzijgelegd}}"
     }
   }
 }

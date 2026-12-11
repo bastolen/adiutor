@@ -1,10 +1,13 @@
 /**
  * @file Drizzle schema for replies by email (decision 0072): the reply
  * addresses emails about requests are given
- * (`src/server/requests/reply-addresses.ts`), and the mails that answered one
- * (`src/server/incoming-mail/take-mail.ts`), so none is taken twice.
+ * (`src/server/requests/reply-addresses.ts`), the mails that answered one
+ * (`src/server/incoming-mail/take-mail.ts`), so none is taken twice, and the
+ * tries at mails still in the mailbox
+ * (`src/server/incoming-mail/read-incoming-mail.ts`), so one that can't be
+ * read is set aside rather than holding up the rest.
  */
-import { boolean, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { INCOMING_MAIL_OUTCOMES } from '../../lib/incoming-mail';
 import { user } from './auth';
@@ -78,5 +81,34 @@ export const incomingMail = pgTable(
     uniqueIndex('incoming_mail_mail_hash_idx').on(table.mailHash),
     index('incoming_mail_created_at_idx').on(table.createdAt),
     oneOf('incoming_mail_outcome_valid', table.outcome, INCOMING_MAIL_OUTCOMES),
+  ],
+);
+
+/**
+ * How often the job has started on a mail still in the mailbox: counted
+ * before each try, and deleted once the mail is moved to the Processed
+ * folder. A mail tried `MAX_MAIL_ATTEMPTS` times without being moved (its
+ * download runs out of time, or taking it fails every time) is moved there
+ * unread, so the mails behind it are read. Rows left behind, for a mail
+ * someone took out of the mailbox, are deleted by the daily `retention` job
+ * after 7 days.
+ */
+export const incomingMailAttempt = pgTable(
+  'incoming_mail_attempt',
+  {
+    id: id(),
+    /**
+     * The SHA-256 hash, in hex, of how the mailbox knows the mail
+     * (`WaitingMail.key`: the server, user, UIDVALIDITY and UID).
+     */
+    mailKey: text('mail_key').notNull(),
+    /** How many times the job has started on it. */
+    attempts: integer('attempts').notNull().default(0),
+    /** When it last started on it. */
+    lastAttemptAt: timestampTz('last_attempt_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('incoming_mail_attempt_mail_key_idx').on(table.mailKey),
+    index('incoming_mail_attempt_last_attempt_at_idx').on(table.lastAttemptAt),
   ],
 );

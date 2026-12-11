@@ -77,6 +77,10 @@ auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresse
 - Formatting someone used in their mail app is lost, and files in a mail are left out until they
   are taken as attachments.
 - The `Processed` folder grows; the operator empties it.
+- A mail the job fails to read or take three runs in a row, about 3 minutes, is moved to `Processed`
+  unread, so it never holds up the replies behind it for long. A mail server or database that fails
+  for longer can set aside a real reply that way, and its person isn't told; the staff Admins are,
+  by the alert for a job that fails three runs in a row (accepted, reviewed 2026-12-11).
 
 ## Alternatives considered
 

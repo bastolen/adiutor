@@ -47,7 +47,11 @@ export default async function openFolderMailbox(folder: string): Promise<Mailbox
         .sort()
         .slice(0, limit);
       return Promise.all(
-        names.map(async (name) => ({ id: name, size: (await stat(join(folder, name))).size })),
+        names.map(async (name) => ({
+          id: name,
+          key: `folder:${name}`,
+          size: (await stat(join(folder, name))).size,
+        })),
       );
     },
     /**

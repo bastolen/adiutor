@@ -34,8 +34,8 @@ describe('openFolderMailbox', () => {
     const mailbox = await openFolderMailbox(folder);
 
     await expect(mailbox.list(2)).resolves.toEqual([
-      { id: '1-first.eml', size: 5 },
-      { id: '2-second.eml', size: 11 },
+      { id: '1-first.eml', key: 'folder:1-first.eml', size: 5 },
+      { id: '2-second.eml', key: 'folder:2-second.eml', size: 11 },
     ]);
   });
 
@@ -44,25 +44,34 @@ describe('openFolderMailbox', () => {
     await writeFile(join(folder, 'big.eml'), Buffer.alloc(MAIL_HEAD_BYTES + 10));
     const mailbox = await openFolderMailbox(folder);
 
-    await expect(mailbox.read({ id: 'reply.eml', size: 8 }, 8)).resolves.toEqual({
+    await expect(
+      mailbox.read({ id: 'reply.eml', key: 'folder:reply.eml', size: 8 }, 8),
+    ).resolves.toEqual({
       source: Buffer.from('the mail'),
       complete: true,
     });
-    await expect(mailbox.read({ id: 'reply.eml', size: 8 }, 7)).resolves.toEqual({
+    await expect(
+      mailbox.read({ id: 'reply.eml', key: 'folder:reply.eml', size: 8 }, 7),
+    ).resolves.toEqual({
       source: Buffer.from('the mail'),
       complete: false,
     });
-    const big = await mailbox.read({ id: 'big.eml', size: null }, MAIL_HEAD_BYTES);
+    const big = await mailbox.read(
+      { id: 'big.eml', key: 'folder:big.eml', size: null },
+      MAIL_HEAD_BYTES,
+    );
     expect(big?.complete).toBe(false);
     expect(big?.source).toHaveLength(MAIL_HEAD_BYTES);
-    await expect(mailbox.read({ id: 'gone.eml', size: null }, 8)).resolves.toBeNull();
+    await expect(
+      mailbox.read({ id: 'gone.eml', key: 'folder:gone.eml', size: null }, 8),
+    ).resolves.toBeNull();
   });
 
   it('moves a mail to its Processed folder, so it isn’t listed again', async () => {
     await writeFile(join(folder, 'reply.eml'), 'the mail');
     const mailbox = await openFolderMailbox(folder);
 
-    await mailbox.moveToProcessed({ id: 'reply.eml', size: 8 });
+    await mailbox.moveToProcessed({ id: 'reply.eml', key: 'folder:reply.eml', size: 8 });
 
     await expect(mailbox.list(20)).resolves.toEqual([]);
     await expect(readdir(join(folder, 'Processed'))).resolves.toEqual(['reply.eml']);
@@ -73,6 +82,8 @@ describe('openFolderMailbox', () => {
     await writeFile(join(folder, 'outside.eml'), 'not in the inbox');
     const mailbox = await openFolderMailbox(inbox);
 
-    await expect(mailbox.read({ id: '../outside.eml', size: null }, 100)).resolves.toBeNull();
+    await expect(
+      mailbox.read({ id: '../outside.eml', key: 'folder:../outside.eml', size: null }, 100),
+    ).resolves.toBeNull();
   });
 });

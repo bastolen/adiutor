@@ -10,7 +10,7 @@
       "attachment-previews": "Draws the previews of attached files that don't have one yet, such as files attached before previews existed.",
       "missed-deadlines": "Notes the SLA deadlines that passed: a line in the request's conversation, and news for the webhooks that chose it.",
       "reserved-hours": "Checks every company's reserved hours each hour, and emails when logged time leaves them low or used up, a bundle is about to expire, or hours were added.",
-      "retention": "Deletes audit events after a year, errors after 7 days, the history of jobs and the deliveries to webhooks after 30 days, and the notes of mails read for replies after 120 days.",
+      "retention": "Deletes audit events after a year, errors after 7 days, the history of jobs and the deliveries to webhooks after 30 days, the notes of mails read for replies after 120 days, and the counts of tries at mails no longer in the mailbox after 7 days.",
       "security-notice": "Tells people about changes to the security of their account.",
       "added-to-company": "Tells people that staff added them to a company.",
       "staff-admin-added": "Tells the staff Admins that someone became a staff Admin.",
@@ -43,6 +43,7 @@
       "queuedJobs": "{count, plural, one {# queued job deleted} other {# queued jobs deleted}}",
       "webhookDeliveries": "{count, plural, one {# delivery to a webhook deleted} other {# deliveries to webhooks deleted}}",
       "incomingMails": "{count, plural, one {# note of a read mail deleted} other {# notes of read mails deleted}}",
+      "mailAttempts": "{count, plural, one {# count of tries at a mail deleted} other {# counts of tries at mails deleted}}",
       "unsentFiles": "{count, plural, one {# unsent file purged} other {# unsent files purged}}",
       "removedFiles": "{count, plural, one {# removed file deleted} other {# removed files deleted}}",
       "previews": "{count, plural, one {# preview drawn} other {# previews drawn}}",
@@ -52,7 +53,8 @@
       "notices": "{count, plural, one {# email queued} other {# emails queued}}",
       "added": "{count, plural, one {# reply added} other {# replies added}}",
       "refused": "{count, plural, one {# reply refused} other {# replies refused}}",
-      "ignored": "{count, plural, one {# mail set aside} other {# mails set aside}}"
+      "ignored": "{count, plural, one {# mail set aside} other {# mails set aside}}",
+      "unreadable": "{count, plural, one {# mail that couldn’t be read set aside} other {# mails that couldn’t be read set aside}}"
     }
   }
 }

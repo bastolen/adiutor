@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { isAutomaticMail, replyTokenOf } from './mail-rules';
+import { headerEndsWithin, isAutomaticMail, replyTokenOf } from './mail-rules';
 
 /** A token, as a reply address holds it. */
 const TOKEN = '0123456789abcdef0123456789abcdef';
@@ -101,5 +101,19 @@ describe('replyTokenOf', () => {
     expect(none([`support+${TOKEN}x@adiutor.test`])).toBeNull();
     expect(none([], [`<reply.${TOKEN}@other.test>`])).toBeNull();
     expect(none([], [`<request.${TOKEN}@adiutor.test>`])).toBeNull();
+  });
+});
+
+describe('headerEndsWithin', () => {
+  it('finds the empty line that ends the headers, with either kind of line ending', () => {
+    expect(headerEndsWithin(Buffer.from('From: a\r\nTo: b\r\n\r\nHello'))).toBe(true);
+    expect(headerEndsWithin(Buffer.from('From: a\nTo: b\n\nHello'))).toBe(true);
+  });
+
+  it('finds none in a start cut inside the headers, folded lines included', () => {
+    expect(headerEndsWithin(Buffer.from('From: a\r\nReceived: by x\r\n  via y\r\nTo: su'))).toBe(
+      false,
+    );
+    expect(headerEndsWithin(Buffer.from(''))).toBe(false);
   });
 });

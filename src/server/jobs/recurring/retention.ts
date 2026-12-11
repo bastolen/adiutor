@@ -3,7 +3,8 @@
  * audit events after a year, sign-in errors and other recorded errors after
  * 7 days, and the history of job runs, the queued jobs that are done
  * (or given up, or discarded) and the deliveries to webhooks after 30 days,
- * and the notes of mails taken from the mailbox for replies after 120. It
+ * the notes of mails taken from the mailbox for replies after 120, and the
+ * counts of tries at mails no longer in the mailbox after 7. It
  * deletes in chunks until its deadline, so a large backlog is cleared over
  * several runs.
  */
@@ -15,6 +16,7 @@ import {
   appError,
   auditEvent,
   incomingMail,
+  incomingMailAttempt,
   jobRun,
   queuedJob,
   signInError,
@@ -39,6 +41,13 @@ const JOB_HISTORY_RETENTION_DAYS = 30;
  * inbox, or sent again, is never added twice.
  */
 const INCOMING_MAIL_RETENTION_DAYS = REPLY_ADDRESS_DAYS + EXPIRED_REPLY_ADDRESS_DAYS;
+
+/**
+ * How long a count of tries at a mail is kept after the last try, in days: a
+ * mail still in the inbox is tried every tick, so one untried this long was
+ * taken out of the mailbox without the job.
+ */
+const MAIL_ATTEMPT_RETENTION_DAYS = 7;
 
 /**
  * How many rows one statement deletes at most, so a large backlog never
@@ -153,6 +162,11 @@ export default defineRecurringJob({
       incomingMail.id,
       lt(incomingMail.createdAt, daysAgo(INCOMING_MAIL_RETENTION_DAYS)),
     );
+    const mailAttempts = await clean(
+      incomingMailAttempt,
+      incomingMailAttempt.id,
+      lt(incomingMailAttempt.lastAttemptAt, daysAgo(MAIL_ATTEMPT_RETENTION_DAYS)),
+    );
     return {
       summary: {
         auditEvents,
@@ -162,6 +176,7 @@ export default defineRecurringJob({
         queuedJobs,
         webhookDeliveries,
         incomingMails,
+        mailAttempts,
       },
     };
   },
