@@ -1,15 +1,33 @@
 /**
  * @file Reads a mail from the mailbox replies by email are read from
  * (mailparser): what it answers, who sent it, where it went, the headers that
- * tell a machine sent it, and its text: the plain-text part, or its HTML as
- * text when it has none. The source is at most `MAIL_MAX_BYTES` (the mailbox
- * drivers read no more), and the parser is told to skip what isn't needed
- * (images, HTML of the text, checksums, mails attached to it). Nothing of it
- * is logged.
+ * tell a machine sent it, its text (the plain-text part, or its HTML as text
+ * when it has none) and its files (`isReplyFile`: what the person attached,
+ * and the images shown in what they wrote). The source is at most
+ * `MAIL_MAX_BYTES` (the mailbox drivers read no more), and the parser is told
+ * to skip what isn't needed (image links in the HTML, HTML of the text,
+ * checksums, the mails attached to it, which stay files). Nothing of it is
+ * logged.
  */
 import { type AddressObject, type EmailAddress, simpleParser } from 'mailparser';
 
-import type { MailHeaders } from '@/lib/incoming-mail';
+import {
+  isReplyFile,
+  MAX_MAIL_FILES,
+  type MailHeaders,
+  mailFileName,
+  markerIndexInHtml,
+} from '@/lib/incoming-mail';
+
+/** A file of a mail: one the person attached, or an image shown in what they wrote. */
+export interface MailFile {
+  /** Its name, as `mailFileName` cleans it. */
+  name: string;
+  /** Its `Content-ID`, which a mail app's placeholder in the text names, when it has one. */
+  cid: string | null;
+  /** Its bytes. */
+  content: Buffer;
+}
 
 /** A mail, as the rules for replies by email need it. */
 export interface ReadMail {
@@ -30,6 +48,10 @@ export interface ReadMail {
   headers: MailHeaders;
   /** Its text, its lines ending in `\n`; empty when it has none. */
   text: string;
+  /** Its files, the first `MAX_MAIL_FILES`, in the order the mail holds them. */
+  files: MailFile[];
+  /** How many files it holds past those. */
+  moreFiles: number;
 }
 
 /**
@@ -122,6 +144,9 @@ export default async function readMail(source: Buffer): Promise<ReadMail> {
   const from = addressesOf(parsed.from);
   // The parser reads the first `From` line only, while a mail host may judge another one.
   const fromLines = parsed.headerLines.filter(({ key }) => key === 'from').length;
+  const html = typeof parsed.html === 'string' ? parsed.html.toLowerCase() : null;
+  const marker = html === null ? -1 : markerIndexInHtml(html);
+  const files = parsed.attachments.filter((part) => isReplyFile(part, html, marker));
   const answered =
     parsed.inReplyTo?.split(/\s+/).find((id) => id !== '') ??
     [parsed.references ?? []].flat().at(-1);
@@ -136,5 +161,11 @@ export default async function readMail(source: Buffer): Promise<ReadMail> {
     ],
     headers,
     text: (parsed.text ?? '').replace(/\r\n?/g, '\n'),
+    files: files.slice(0, MAX_MAIL_FILES).map((part) => ({
+      name: mailFileName(part.filename ?? ''),
+      cid: part.cid ?? null,
+      content: part.content,
+    })),
+    moreFiles: Math.max(0, files.length - MAX_MAIL_FILES),
   };
 }

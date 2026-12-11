@@ -147,6 +147,7 @@
         "expired": "El correo que respondiste tiene más de 30 días, o su dirección de respuesta ya no funciona, por ejemplo porque cerraste sesión o cambiaste cómo inicias sesión, así que ya no se leen las respuestas a él.",
         "tooBig": "El correo ocupa más de 25 MB.",
         "empty": "No se ha encontrado ninguna respuesta encima del correo que respondiste. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "onlyFiles": "Tu respuesta tenía archivos pero ningún texto, y una respuesta necesita unas palabras. Escríbelas encima de la línea que indica dónde responder, o añade los archivos en la página de la solicitud.",
         "tooLong": "Tu respuesta es más larga de lo que puede ser una respuesta.",
         "holdsEmail": "Tu respuesta contiene el correo que respondiste, con los enlaces que te inician sesión, así que no se ha añadido. Escribe tu respuesta encima de la línea que indica dónde responder.",
         "mfaRequired": "Tu cuenta necesita un segundo paso para iniciar sesión (MFA) antes de que puedas responder. Añade uno en la página Seguridad de tu cuenta y vuelve a enviar tu respuesta.",

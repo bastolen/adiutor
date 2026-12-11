@@ -147,6 +147,7 @@
         "expired": "The email you answered is more than 30 days old, or its reply address no longer works, for example since you signed out or changed how you sign in, so replies to it are no longer read.",
         "tooBig": "The mail is larger than 25 MB.",
         "empty": "No reply was found above the email you answered. Write your reply above the line that says where to reply.",
+        "onlyFiles": "Your reply had files but no text, and a reply needs a few words. Write them above the line that says where to reply, or add the files on the request’s page.",
         "tooLong": "Your reply is longer than a reply may be.",
         "holdsEmail": "Your reply holds the email you answered, with the links in it that sign you in, so it wasn’t added. Write your reply above the line that says where to reply.",
         "mfaRequired": "Your account needs a second sign-in step (MFA) before you can reply. Add one on the Security page of your account, then send your reply again.",

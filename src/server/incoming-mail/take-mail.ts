@@ -7,7 +7,9 @@
  * person's own account address. One that can't be added is refused, and its
  * person told why at that address (`queueReplyNotice`); one a machine sent,
  * one that answers no reply address and one taken already are set aside
- * without a word. Nothing about a mail is logged.
+ * without a word. Its files are uploaded as the person (`uploadAttachment`,
+ * with every check of an upload on the page) and claimed with the reply; a
+ * file that can't be added is left out. Nothing about a mail is logged.
  */
 import { createHash } from 'node:crypto';
 
@@ -19,15 +21,17 @@ import { company, incomingMail, request } from '@/db/schema';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
 import {
   cutReply,
+  type FileLeftOutReason,
   holdsEmailLinks,
   type IncomingMailOutcome,
   isAutomaticMail,
   literalMarkdown,
   type ReplyRefusal,
   replyTokenOf,
+  withoutImagePlaceholders,
 } from '@/lib/incoming-mail';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
-import { cleanMultilineText } from '@/lib/requests';
+import { cleanMultilineText, MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 
 import { type Actor, loadActor } from '../actor';
 import type { ServiceContext } from '../context';
@@ -38,9 +42,10 @@ import {
   type FoundReplyAddress,
   noteReplyAddressUsed,
   replyToRequest,
+  uploadAttachment,
 } from '../requests';
 import type { MailSource } from './mailbox';
-import readMail, { type ReadMail } from './read-mail';
+import readMail, { type MailFile, type ReadMail } from './read-mail';
 import { queueReplyNotice } from './reply-notices';
 
 /**
@@ -52,6 +57,24 @@ const MAIL_TEXT_MAX_LENGTH = 1_000_000;
 
 /** What became of a mail: added, refused (its person told), or set aside without a word. */
 export type TakenMail = IncomingMailOutcome | 'ignored';
+
+/** A file of a mail that wasn't added with its reply, and why. */
+export interface LeftOutFile {
+  /** Its name, as the mail gave it (`mailFileName`). */
+  name: string;
+  /** Why it was left out. */
+  reason: FileLeftOutReason;
+  /** The largest a file may be, in MB, when it was too large. */
+  maximum?: number;
+}
+
+/** The files of a mail, uploaded as its person: the uploads to claim, and the files left out. */
+interface UploadedMailFiles {
+  /** The uploads, for the reply to claim. */
+  ids: string[];
+  /** The files that weren't uploaded, and why. */
+  leftOut: LeftOutFile[];
+}
 
 /**
  * The hash a mail is known by: the reply address's ID with the mail's
@@ -162,6 +185,97 @@ function refusalOf(error: unknown): ReplyRefusal | null {
 }
 
 /**
+ * Why an upload of a mail's file was refused, when it leaves only that file
+ * out: everything an upload on the page can be refused for but who may
+ * upload at all (`forbidden`, which refuses the mail) and a fault.
+ *
+ * @param error - What `uploadAttachment` threw.
+ * @returns Why the file is left out, or `null` when the error isn't about the file.
+ */
+function leftOutOf(error: unknown): Omit<LeftOutFile, 'name'> | null {
+  if (!(error instanceof ServiceError)) {
+    return null;
+  }
+  switch (error.key) {
+    case 'errors.attachments.off':
+      return { reason: 'off' };
+    case 'errors.attachments.typeNotAllowed':
+      return { reason: 'type' };
+    case 'errors.attachments.notItsType':
+    case 'errors.attachments.incomplete':
+      return { reason: 'notItsType' };
+    case 'errors.attachments.tooLarge': {
+      const maximum = Number(error.values?.maximum);
+      return Number.isFinite(maximum) ? { reason: 'tooLarge', maximum } : { reason: 'tooLarge' };
+    }
+    case 'errors.attachments.empty':
+      return { reason: 'empty' };
+    default:
+      // The hourly and daily limits, and uploads under way on the page at the same time.
+      return error.code === 'rate_limited' ? { reason: 'limit' } : null;
+  }
+}
+
+/**
+ * Uploads a mail's files as its person, one after another, through the
+ * service every upload goes through, until a reply holds as many files as a
+ * text may have; the rest, and every file it refuses, are left out.
+ *
+ * @param ctx - Service context.
+ * @param actor - The mail's person.
+ * @param mail - What was read of the mail.
+ * @returns The uploads, and the files left out.
+ * @throws {ServiceError} `forbidden` when they may write on no request at all.
+ * @throws {Error} A fault: the storage or the database.
+ */
+async function uploadMailFiles(
+  ctx: ServiceContext,
+  actor: Actor,
+  mail: Pick<ReadMail, 'files'>,
+): Promise<UploadedMailFiles> {
+  const ids: string[] = [];
+  const leftOut: LeftOutFile[] = [];
+  /**
+   * Uploads one file, or notes why it's left out.
+   *
+   * @param file - The file.
+   */
+  const upload = async (file: MailFile) => {
+    if (ids.length >= MAX_ATTACHMENTS_PER_TEXT) {
+      leftOut.push({ name: file.name, reason: 'tooMany' });
+      return;
+    }
+    const bytes = new Uint8Array(file.content);
+    /**
+     * Gives the upload the file's bytes, all of which were read with the mail.
+     *
+     * @returns The bytes.
+     */
+    const read = () => Promise.resolve(bytes);
+    try {
+      const uploaded = await uploadAttachment(ctx, actor, {
+        name: file.name,
+        size: bytes.byteLength,
+        read,
+      });
+      ids.push(uploaded.id);
+    } catch (error) {
+      const left = leftOutOf(error);
+      if (!left) {
+        throw error;
+      }
+      leftOut.push({ name: file.name, ...left });
+    }
+  };
+  for (const file of mail.files) {
+    // One after another: each is held in memory while it's checked, as on the page.
+    // eslint-disable-next-line no-await-in-loop -- See above.
+    await upload(file);
+  }
+  return { ids, leftOut };
+}
+
+/**
  * Refuses a mail: notes it, and tells its person why, in one transaction,
  * so a mail read again is never answered twice.
  *
@@ -265,9 +379,9 @@ export default async function takeMail(
   if (mail.text.length > MAIL_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
   }
-  const text = cleanMultilineText(cutReply(mail.text));
+  const text = cleanMultilineText(withoutImagePlaceholders(cutReply(mail.text), mail.files));
   if (text === '') {
-    return refuse(ctx, mailHash, address, 'empty');
+    return refuse(ctx, mailHash, address, mail.files.length > 0 ? 'onlyFiles' : 'empty');
   }
   if (text.length > REQUEST_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
@@ -291,8 +405,9 @@ export default async function takeMail(
       await noteReplyAddressUsed(tx, address.id);
     },
   };
-  const input = { request: address.requestId, body };
   try {
+    const files = await uploadMailFiles(ctx, actor, mail);
+    const input = { request: address.requestId, body, attachments: files.ids };
     await (address.asNote
       ? addNote(ctx, actor, input, options)
       : replyToRequest(ctx, actor, input, options));

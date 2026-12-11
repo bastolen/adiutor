@@ -80,8 +80,8 @@ solution the company approves. Your staff see every company's requests; each com
   company's balance, with the time and the bundles to download as CSV files, and logged time can
   reach a webhook. See [Logged time and reserved hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
-  its status, with links that open it in one click, and can answer by replying to the email once
-  a mailbox for replies is set up. The staff can send a reply as the solution, which the company
+  its status, with links that open it in one click, and can answer by replying to the email, files
+  included, once a mailbox for replies is set up. The staff can send a reply as the solution, which the company
   approves or denies. See [Emails](docs/requests.md#emails) and
   [Solutions](docs/requests.md#solutions).
 - **Webhooks.** Send what happens to requests to your own systems as signed JSON, or to a chat

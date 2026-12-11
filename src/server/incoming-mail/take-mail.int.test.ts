@@ -1,12 +1,13 @@
 /**
  * @file Integration tests for taking a mail from the mailbox for replies: a
  * reply from its person's own address added as theirs, by email, as a reply
- * or a note; the refusals, each with a notice to the person's own address;
- * and the mails set aside without a word. Nothing is added twice.
+ * or a note, with its files as their uploads; the refusals, each with a
+ * notice to the person's own address; and the mails set aside without a
+ * word. Nothing is added twice.
  */
 import { randomUUID } from 'node:crypto';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -14,18 +15,22 @@ import {
   incomingMail,
   membership,
   queuedJob,
+  requestAttachment,
   requestEntry,
   requestReplyAddress,
   user,
 } from '@/db/schema';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
+import { MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 import { hashToken } from '@/lib/sign-in/tokens';
 
+import { simplePdf } from '../../../tests/files/pdfs';
 import {
   addMember,
   createCompany,
   createUser,
   fillRateLimitBucket,
+  saveSettings,
   setUpIncomingMail,
   setupTestContext,
   staffActor,
@@ -42,6 +47,22 @@ const { ctx, db } = setupTestContext();
 
 /** The marker line, as a mail app quotes it. */
 const QUOTED_MARKER = '> ##- Reply above this line to answer -##';
+
+/** A PNG of one pixel. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** A file attached to a mail. */
+interface MailFile {
+  /** Its name. */
+  name: string;
+  /** Its type. */
+  type: string;
+  /** Its bytes. */
+  content: Uint8Array;
+}
 
 /** Someone at the company, their request, and a reply address for them. */
 let casey: { id: string; email: string };
@@ -68,6 +89,7 @@ beforeEach(async () => {
  * @param options.text - What was written above the quote.
  * @param options.headers - More headers.
  * @param options.messageId - Its `Message-ID`; a new one by default.
+ * @param options.files - The files attached to it, if any.
  * @returns Its source.
  */
 function mail(
@@ -77,10 +99,37 @@ function mail(
     text?: string;
     headers?: string[];
     messageId?: string | null;
+    files?: MailFile[];
   } = {},
 ): Buffer {
   const messageId =
     options.messageId === undefined ? `<${randomUUID()}@mail.adiutor.test>` : options.messageId;
+  const text = [
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    options.text ?? 'The *toner* is in.\n<b>Thanks</b>',
+    '',
+    'On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests <no-reply@adiutor.test> wrote:',
+    QUOTED_MARKER,
+    '> Could you check the toner?',
+  ];
+  const body = options.files
+    ? [
+        'Content-Type: multipart/mixed; boundary="mixed"',
+        '',
+        '--mixed',
+        ...text,
+        ...options.files.flatMap((file) => [
+          '--mixed',
+          `Content-Type: ${file.type}`,
+          `Content-Disposition: attachment; filename="${file.name}"`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          Buffer.from(file.content).toString('base64'),
+        ]),
+        '--mixed--',
+      ]
+    : text;
   return Buffer.from(
     [
       `From: Casey Client <${options.from ?? casey.email}>`,
@@ -88,13 +137,8 @@ function mail(
       'Subject: Re: AD-1: The printer prints blank pages',
       ...(messageId === null ? [] : [`Message-ID: ${messageId}`]),
       ...(options.headers ?? []),
-      'Content-Type: text/plain; charset=utf-8',
-      '',
-      options.text ?? 'The *toner* is in.\n<b>Thanks</b>',
-      '',
-      'On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests <no-reply@adiutor.test> wrote:',
-      QUOTED_MARKER,
-      '> Could you check the toner?',
+      'MIME-Version: 1.0',
+      ...body,
     ].join('\r\n'),
   );
 }
@@ -125,6 +169,24 @@ function writtenEntries() {
     })
     .from(requestEntry)
     .where(eq(requestEntry.requestId, requestId));
+}
+
+/**
+ * The files uploaded for the request's texts, or not sent with one.
+ *
+ * @returns Their name, uploader, the text they're on and whether they were sent.
+ */
+function uploads() {
+  return db
+    .select({
+      name: requestAttachment.name,
+      uploadedBy: requestAttachment.uploadedBy,
+      entryId: requestAttachment.entryId,
+      requestId: requestAttachment.requestId,
+    })
+    .from(requestAttachment)
+    .where(isNull(requestAttachment.removedAt))
+    .orderBy(requestAttachment.id);
 }
 
 /**
@@ -357,5 +419,148 @@ describe('takeMail', () => {
     expect(await writtenEntries()).toEqual([]);
     expect(await notices()).toEqual([]);
     expect(await db.select().from(incomingMail)).toEqual([]);
+  });
+});
+
+describe('takeMail with files', () => {
+  beforeEach(async () => {
+    await saveSettings(db, { 'attachments.enabled': true });
+  });
+
+  it('adds a reply’s files to it, as its person’s uploads', async () => {
+    await expect(
+      take(
+        mail({
+          files: [
+            { name: 'test-page.pdf', type: 'application/pdf', content: simplePdf() },
+            { name: 'photo.png', type: 'image/png', content: PNG },
+          ],
+        }),
+      ),
+    ).resolves.toBe('added');
+
+    const [reply] = await db
+      .select({ id: requestEntry.id })
+      .from(requestEntry)
+      .where(eq(requestEntry.requestId, requestId));
+    expect(await uploads()).toEqual([
+      { name: 'test-page.pdf', uploadedBy: casey.id, entryId: reply?.id, requestId },
+      { name: 'photo.png', uploadedBy: casey.id, entryId: reply?.id, requestId },
+    ]);
+  });
+
+  it('adds the files of a reply to an email that showed a note to the note', async () => {
+    const support = await staffActor(db, 'support');
+    token = await createReplyAddress(db, { userId: support.id, requestId, asNote: true });
+
+    await expect(
+      take(
+        mail({
+          from: support.email,
+          files: [{ name: 'photo.png', type: 'image/png', content: PNG }],
+        }),
+      ),
+    ).resolves.toBe('added');
+
+    const [note] = await db
+      .select({ id: requestEntry.id, kind: requestEntry.kind })
+      .from(requestEntry)
+      .where(eq(requestEntry.requestId, requestId));
+    expect(note?.kind).toBe('note');
+    expect(await uploads()).toEqual([
+      { name: 'photo.png', uploadedBy: support.id, entryId: note?.id, requestId },
+    ]);
+  });
+
+  it('leaves out the files an upload on the page would refuse, and adds the reply', async () => {
+    await saveSettings(db, { 'attachments.max_file_mb': 1 });
+
+    await expect(
+      take(
+        mail({
+          files: [
+            { name: 'setup.exe', type: 'application/octet-stream', content: PNG },
+            { name: 'fake.png', type: 'image/png', content: Buffer.from('not a picture') },
+            { name: 'empty.txt', type: 'text/plain', content: new Uint8Array() },
+            {
+              name: 'large.txt',
+              type: 'text/plain',
+              content: Buffer.alloc(1024 * 1024 + 1, 'a'),
+            },
+            { name: 'photo.png', type: 'image/png', content: PNG },
+          ],
+        }),
+      ),
+    ).resolves.toBe('added');
+
+    expect((await uploads()).map((upload) => upload.name)).toEqual(['photo.png']);
+    expect(await writtenEntries()).toHaveLength(1);
+  });
+
+  it(`adds no more than ${MAX_ATTACHMENTS_PER_TEXT} files to a reply`, async () => {
+    const files = Array.from({ length: MAX_ATTACHMENTS_PER_TEXT + 2 }, (_, index) => ({
+      name: `log-${index}.txt`,
+      type: 'text/plain',
+      content: Buffer.from(`line ${index}`),
+    }));
+
+    await expect(take(mail({ files }))).resolves.toBe('added');
+
+    expect((await uploads()).map((upload) => upload.name)).toEqual(
+      files.slice(0, MAX_ATTACHMENTS_PER_TEXT).map((file) => file.name),
+    );
+  });
+
+  it('adds the reply without its files while files can’t be added', async () => {
+    await saveSettings(db, { 'attachments.enabled': false });
+
+    await expect(
+      take(mail({ files: [{ name: 'photo.png', type: 'image/png', content: PNG }] })),
+    ).resolves.toBe('added');
+
+    expect(await uploads()).toEqual([]);
+    expect(await writtenEntries()).toHaveLength(1);
+  });
+
+  it('refuses a mail with files but no text, as the page does', async () => {
+    await expect(
+      take(mail({ text: '', files: [{ name: 'photo.png', type: 'image/png', content: PNG }] })),
+    ).resolves.toBe('refused');
+
+    expect(await writtenEntries()).toEqual([]);
+    expect(await uploads()).toEqual([]);
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'onlyFiles' }]);
+  });
+
+  it('leaves the files of a reply refused after they were uploaded unsent', async () => {
+    await fillRateLimitBucket(
+      db,
+      `request-reply:user:${casey.id}`,
+      RATE_LIMITS.requestRepliesPerUser.limit,
+    );
+
+    await expect(
+      take(mail({ files: [{ name: 'photo.png', type: 'image/png', content: PNG }] })),
+    ).resolves.toBe('refused');
+
+    // The attachment-files job deletes them after a day, as an upload the page never sent.
+    expect(await uploads()).toEqual([
+      { name: 'photo.png', uploadedBy: casey.id, entryId: null, requestId: null },
+    ]);
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'tooMany' }]);
+  });
+
+  it('refuses a mail with files from someone who may no longer write on requests', async () => {
+    await db
+      .update(membership)
+      .set({ role: 'watcher' })
+      .where(and(eq(membership.userId, casey.id), eq(membership.companyId, companyId)));
+
+    await expect(
+      take(mail({ files: [{ name: 'photo.png', type: 'image/png', content: PNG }] })),
+    ).resolves.toBe('refused');
+
+    expect(await uploads()).toEqual([]);
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'cannotReply' }]);
   });
 });

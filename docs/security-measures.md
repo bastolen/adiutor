@@ -682,13 +682,18 @@ A mail in that mailbox is taken only within these limits
   and read whole (up to 25 MB) only when they name a reply address that exists or run past those
   64 KB, so a flood of mail to
   the plain address costs only their starts; a mail that fails 3 times is moved aside unread, so none
-  holds up the rest; mailparser without images, attached mails or more than 2,000,000
-  characters of HTML turned into text, no reply looked for in a text of over 1,000,000 characters
+  holds up the rest; mailparser without image links, parsing attached mails or more than 2,000,000
+  characters of HTML turned into text, at most 50 files looked at, no reply looked for in a text of over 1,000,000 characters
   (and looking takes time in proportion to the text: lines of over 1,000 characters are never matched
   against the quote header's patterns, and each line is looked at once), and a time limit on every mailbox step that
   never runs past one limit after the job's deadline.
 - **Text as written:** the reply is stored as literal Markdown, so nothing in a mail becomes
   formatting, HTML, a link or a mention (see [Text people write](#text-people-write)).
+- **Files as the person's uploads:** a mail's files go through `uploadAttachment` as its person,
+  with every check of an upload on the page (attaching on, the name and type, the size, the bytes
+  matching their type, the hourly and daily limits), at most 10, and reach the request only with
+  the reply, in its transaction; images the mail shows only in the quoted email, parts that sign or
+  encrypt it and parts without a name are never taken.
 - **Taken once:** a hash of the reply address and the mail's `Message-ID` is recorded in the
   transaction that adds the reply or the refusal, and kept for 60 days, as long as a mail to the
   reply address is read, so a mail read twice is added or answered once.

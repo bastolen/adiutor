@@ -1,0 +1,43 @@
+Content-Type: multipart/alternative; boundary=Apple-Mail-ALT01
+Content-Transfer-Encoding: 7bit
+From: Casey Client <casey@adiutor.test>
+Mime-Version: 1.0 (1.0)
+Date: Thu, 11 Dec 2026 10:30:12 +0100
+Subject: Re: AD-142: The printer on the second floor prints blank pages
+Message-Id: <A1B2C3D4-0002@adiutor.test>
+References: <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+In-Reply-To: <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+To: Adiutor Tests <support+0123456789abcdef0123456789abcdef@adiutor.test>
+
+--Apple-Mail-ALT01
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Here it is.
+=EF=BF=BC
+
+Sent from my iPhone
+
+> On 11 Dec 2026, at 10:04, Adiutor Tests <no-reply@adiutor.test> wrote:
+>
+> ##- Reply above this line to answer -##
+
+--Apple-Mail-ALT01
+Content-Type: multipart/related; type="text/html"; boundary=Apple-Mail-REL01
+Content-Transfer-Encoding: 7bit
+
+--Apple-Mail-REL01
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<html><body dir="auto"><div>Here it is.</div><div><img src="cid:6C1A2B3C-0002@adiutor.test"></div><div><br>Sent from my iPhone</div><blockquote type="cite"><div>On 11 Dec 2026, at 10:04, Adiutor Tests wrote:</div><p>##- Reply above this line to answer -##</p></blockquote></body></html>
+--Apple-Mail-REL01
+Content-Type: image/jpeg; name=IMG_0002.jpeg; x-apple-part-url=6C1A2B3C-0002@adiutor.test
+Content-Disposition: inline; filename=IMG_0002.jpeg
+Content-Transfer-Encoding: base64
+Content-Id: <6C1A2B3C-0002@adiutor.test>
+
+/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==
+--Apple-Mail-REL01--
+
+--Apple-Mail-ALT01--

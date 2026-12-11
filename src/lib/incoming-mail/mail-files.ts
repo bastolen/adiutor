@@ -1,0 +1,168 @@
+/**
+ * @file Which parts of an emailed reply are its files, and why one can be
+ * left out (decision 0072): the files the person attached, and the images
+ * shown in what they wrote above the email's marker line (a photo, a pasted
+ * screenshot, a signature's logo), never an image shown only in the quoted
+ * email, a part that signs or encrypts the mail, or a part without a name.
+ * Pure, so it's tested without a mailbox.
+ */
+import { ATTACHMENT_NAME_MAX_LENGTH } from '../requests';
+import { REPLY_MARKER_CLOSE, REPLY_MARKER_OPEN } from './marker';
+
+/**
+ * The most files of one mail that are looked at: a reply holds far fewer,
+ * and one past these counts as past the files a reply may have.
+ */
+export const MAX_MAIL_FILES = 50;
+
+/**
+ * Why a file of an emailed reply was left out while the reply was added,
+ * which its person is told:
+ *
+ * - `off`: files can't be added to requests (attaching is off, or there's no storage);
+ * - `type`: its type can't be added;
+ * - `notItsType`: it isn't the kind of file its name says;
+ * - `tooLarge`: it's over the size a file may be;
+ * - `empty`: it's empty;
+ * - `tooMany`: the reply had more files than a text may have;
+ * - `limit`: they uploaded too many files this hour or today.
+ */
+export const FILE_LEFT_OUT_REASONS = [
+  'off',
+  'type',
+  'notItsType',
+  'tooLarge',
+  'empty',
+  'tooMany',
+  'limit',
+] as const;
+
+/** Why a file of an emailed reply was left out. */
+export type FileLeftOutReason = (typeof FILE_LEFT_OUT_REASONS)[number];
+
+/** The types of the parts that sign or encrypt a mail (S/MIME, PGP): nothing anyone attached. */
+const SIGNATURE_TYPES: ReadonlySet<string> = new Set([
+  'application/pkcs7-signature',
+  'application/x-pkcs7-signature',
+  'application/pkcs7-mime',
+  'application/x-pkcs7-mime',
+  'application/pgp-signature',
+  'application/pgp-encrypted',
+  'application/pgp-keys',
+]);
+
+/**
+ * How far after the start of the marker line its end may stand in a mail's
+ * HTML, in characters: its sentence, and the markup a mail app may put in it.
+ */
+const MARKER_HTML_SPAN = 1000;
+
+/** A part of a mail as the parser gives it, as far as choosing its files needs. */
+export interface MailPart {
+  /** The file's name, when the part names one. */
+  filename?: string;
+  /** Its type, e.g. `image/png`. */
+  contentType: string;
+  /** Whether it's shown in the mail's HTML: it has a `Content-ID` inside `multipart/related`. */
+  related?: boolean;
+  /** Its `Content-ID`, without angle brackets, which the HTML shows it by (`cid:…`). */
+  cid?: string;
+}
+
+/** The longest extension a long name keeps when it's cut, its dot included. */
+const KEPT_EXTENSION_LENGTH = 16;
+
+/**
+ * A file's name as the mail gave it, safe to show and to store: without
+ * control or format characters and line breaks, its spaces collapsed, at
+ * most `ATTACHMENT_NAME_MAX_LENGTH` characters, a longer one cut before its
+ * extension so its type stays known.
+ *
+ * @param name - The name the mail gave.
+ * @returns The name; empty when nothing of it is left.
+ */
+export function mailFileName(name: string): string {
+  const cleaned = name
+    .normalize('NFC')
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const characters = Array.from(cleaned);
+  if (characters.length <= ATTACHMENT_NAME_MAX_LENGTH) {
+    return cleaned;
+  }
+  const dot = cleaned.lastIndexOf('.');
+  const extension =
+    dot > 0 && cleaned.length - dot <= KEPT_EXTENSION_LENGTH ? Array.from(cleaned.slice(dot)) : [];
+  return [...characters.slice(0, ATTACHMENT_NAME_MAX_LENGTH - extension.length), ...extension].join(
+    '',
+  );
+}
+
+/**
+ * Where the email's marker line starts in a mail's HTML.
+ *
+ * @param html - The mail's HTML, lowercase.
+ * @returns Its index, or `-1` when the HTML doesn't hold it (nothing of it is the quoted email).
+ */
+export function markerIndexInHtml(html: string): number {
+  const open = html.indexOf(REPLY_MARKER_OPEN);
+  if (open === -1) {
+    return -1;
+  }
+  const close = html.indexOf(REPLY_MARKER_CLOSE, open + REPLY_MARKER_OPEN.length);
+  return close !== -1 && close - open <= MARKER_HTML_SPAN ? open : -1;
+}
+
+/**
+ * Whether a part of a mail is a file of the reply: it has a name, doesn't
+ * sign or encrypt the mail, and isn't an image the HTML shows only below the
+ * marker line, in the quoted email (Outlook copies the email's images into a
+ * reply). An image shown above it, one the HTML doesn't show and one in a
+ * mail whose HTML has no marker are the person's own.
+ *
+ * @param part - The part.
+ * @param html - The mail's HTML, lowercase, or `null` when it has none.
+ * @param marker - Where the marker line starts in it (`markerIndexInHtml`).
+ * @returns Whether it's a file of the reply.
+ */
+export function isReplyFile(part: MailPart, html: string | null, marker: number): boolean {
+  if (
+    mailFileName(part.filename ?? '') === '' ||
+    SIGNATURE_TYPES.has(part.contentType.toLowerCase())
+  ) {
+    return false;
+  }
+  if (!part.related || !part.cid || html === null || marker === -1) {
+    return true;
+  }
+  const shown = html.indexOf(`cid:${part.cid.toLowerCase()}`);
+  return shown === -1 || shown < marker;
+}
+
+/** The character a mail app writes in a text where a file stood in its HTML. */
+const OBJECT_REPLACEMENT = '￼';
+
+/**
+ * A reply's text without the placeholders mail apps write in the plain text
+ * where an image stood in the HTML: Gmail's `[image: photo.jpg]`, Outlook's
+ * `[cid:image001.png@…]` and Apple Mail's object replacement character. The
+ * images themselves are the reply's files.
+ *
+ * @param text - The reply's text.
+ * @param files - The reply's files: their names and `Content-ID`s.
+ * @returns The text without them.
+ */
+export function withoutImagePlaceholders(
+  text: string,
+  files: readonly { name: string; cid: string | null }[],
+): string {
+  let kept = text.replaceAll(OBJECT_REPLACEMENT, '');
+  for (const file of files) {
+    kept = kept.replaceAll(`[image: ${file.name}]`, '');
+    if (file.cid) {
+      kept = kept.replaceAll(`[cid:${file.cid}]`, '');
+    }
+  }
+  return kept;
+}
