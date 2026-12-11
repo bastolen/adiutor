@@ -7,43 +7,28 @@
  * the panel, and the search field in it is an editable combobox that keeps
  * the focus while the arrow keys move through the list
  * (`aria-activedescendant`). Only `SelectField` renders it. What the keys
- * do is in `searchable-select-keys.ts`.
+ * do is in `searchable-select-keys.ts`; the open panel, which
+ * `MultiSelectField` shares, is in `select-search-panel.tsx`.
  */
 'use client';
 
-import { Check, ChevronDown, Search } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { ChevronDown } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import {
-  type KeyboardEvent,
-  type RefCallback,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 
 import cn from '@/lib/cn';
 
-import { keepFocus } from './focus-fallback';
-import { onSearchKey, onTriggerKey, showOption } from './searchable-select-keys';
+import { onSearchKey, onTriggerKey } from './searchable-select-keys';
 import { groupOptions, matchingOptions } from './select-option-list';
+import { OptionLabel, type SelectOption, selectTrigger } from './select-options';
 import {
-  groupHeading,
-  MatchedText,
-  optionCheck,
-  optionItem,
-  OptionLabel,
-  searchedGroupHeading,
-  type SelectOption,
-  selectTrigger,
-} from './select-options';
-import { fieldControl, SCREEN_GUTTER } from './styles';
+  ListOption,
+  SearchPanel,
+  useActiveOptionInView,
+  useMatchAnnouncement,
+  useResetWithForm,
+} from './select-search-panel';
 import { useTransientState } from './use-transient-state';
-
-/** How long typing pauses before the number of matches is read out, in milliseconds. */
-const ANNOUNCE_DELAY = 400;
 
 /** Props for {@link SearchableSelect}. */
 interface SearchableSelectProps {
@@ -118,7 +103,6 @@ export default function SearchableSelect({
   busy,
   className,
 }: SearchableSelectProps) {
-  const t = useTranslations('common.select');
   const listId = `${id}-list`;
   const panelId = `${id}-panel`;
   const [uncontrolled, setUncontrolled] = useState(defaultValue ?? '');
@@ -128,19 +112,14 @@ export default function SearchableSelect({
   // The option the keys or the pointer moved to, and the search it was in; any other search
   // makes its first match the active option again.
   const [pointer, setPointer] = useState<{ query: string; value: string } | null>(null);
-  // What the status says, a moment after typing pauses.
-  const [announcement, setAnnouncement] = useState('');
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement | null>(null);
 
   const places = useMemo(
     () => new Map(options.map((option, place) => [option.value, place])),
     [options],
   );
   const shown = useMemo(() => matchingOptions(options, query), [options, query]);
-  // While a search is on, the headings drop to normal weight, so what matches in them stands out.
-  const searching = query.trim() !== '';
   const groups = useMemo(() => groupOptions(shown), [shown]);
   const chosen = options.find((option) => option.value === current);
 
@@ -166,43 +145,12 @@ export default function SearchableSelect({
 
   // A form reset brings an uncontrolled field back to the value it started with, as the short
   // select does, so forms that edit a saved setting aren't cleared after a save.
-  useEffect(() => {
-    const form = triggerRef.current?.closest('form');
-    if (!form || value !== undefined) {
-      return undefined;
-    }
-    /** Puts the value back on the one the field started with. */
-    const reset = () => {
-      setUncontrolled(defaultValue ?? '');
-    };
-    form.addEventListener('reset', reset);
-    return () => form.removeEventListener('reset', reset);
-  }, [defaultValue, value]);
-
-  // The number of matches is read out once typing pauses, not at each key.
-  useEffect(() => {
-    if (!open || query.trim() === '') {
-      return undefined;
-    }
-    const timer = setTimeout(
-      () => setAnnouncement(t('results', { count: shown.length })),
-      ANNOUNCE_DELAY,
-    );
-    return () => clearTimeout(timer);
-  }, [open, query, shown.length, t]);
-
-  // The active option stays in view as the keys move it.
-  useEffect(() => {
-    if (open) {
-      showOption(listRef, activeId, false);
-    }
-  }, [activeId, open]);
-
-  /** When the list appears, the active option (the chosen one) is put in its middle. */
-  const listMounted: RefCallback<HTMLDivElement> = useCallback((list: HTMLDivElement | null) => {
-    listRef.current = list;
-    showOption(listRef, list?.querySelector('[aria-selected="true"]')?.id, true);
-  }, []);
+  useResetWithForm(triggerRef, value !== undefined, () => setUncontrolled(defaultValue ?? ''));
+  // What the status says: how many options match, a moment after typing pauses.
+  const [announcement, setAnnouncement] = useMatchAnnouncement(open, query, shown.length);
+  // The active option stays in view as the keys move it; when the list appears, the chosen one is
+  // put in its middle.
+  const listMounted = useActiveOptionInView(open, activeId);
 
   /**
    * Opens the panel, if the field may open now.
@@ -301,53 +249,19 @@ export default function SearchableSelect({
    * @param option - The option.
    * @returns Its element.
    */
-  const renderOption = (option: SelectOption) => {
-    const optionElementId = optionId(option);
-    const isActive = option.value === activeValue;
-    return (
-      // Picked from the search field with the keyboard, which keeps the focus; a click is the
-      // pointer's way.
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The keys go through the search field (aria-activedescendant).
-      <div
-        key={option.value}
-        id={optionElementId}
-        role="option"
-        // Never focused (the search field keeps the focus), but focusable, as an option must be.
-        tabIndex={-1}
-        aria-selected={isActive}
-        // With a description, the option's name is the label followed by the description, so it
-        // contains all of its visible text (WCAG 2.5.3).
-        aria-labelledby={
-          option.description ? `${optionElementId}-label ${optionElementId}-description` : undefined
-        }
-        data-highlighted={isActive ? '' : undefined}
-        onMouseDown={keepFocus}
-        onPointerMove={() => {
-          if (!isActive) {
-            setPointer({ query, value: option.value });
-          }
-        }}
-        onClick={() => pick(option.value)}
-        className={optionItem}
-      >
-        {option.value === current && (
-          <span className={optionCheck}>
-            <Check aria-hidden="true" className="size-4 text-highlight" />
-          </span>
-        )}
-        <span id={`${optionElementId}-label`}>
-          <OptionLabel option={option} query={query} />
-        </span>
-        {/* A space between label and description in the text (not visible in the column layout). */}
-        {option.description && ' '}
-        {option.description && (
-          <span id={`${optionElementId}-description`} className="text-xs text-muted-foreground">
-            {option.description}
-          </span>
-        )}
-      </div>
-    );
-  };
+  const renderOption = (option: SelectOption) => (
+    <ListOption
+      key={option.value}
+      id={optionId(option)}
+      option={option}
+      query={query}
+      active={option.value === activeValue}
+      selected={option.value === activeValue}
+      checked={option.value === current}
+      onPoint={() => setPointer({ query, value: option.value })}
+      onPick={() => pick(option.value)}
+    />
+  );
 
   return (
     <>
@@ -384,91 +298,25 @@ export default function SearchableSelect({
             <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           </button>
         </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            id={panelId}
-            aria-labelledby={labelId}
-            align="start"
-            sideOffset={4}
-            collisionPadding={SCREEN_GUTTER}
-            onOpenAutoFocus={(event) => {
-              // The search field takes the focus, with its text cursor after what's typed.
-              event.preventDefault();
-              const search = searchRef.current;
-              search?.focus();
-              search?.setSelectionRange(search.value.length, search.value.length);
-            }}
-            className="z-50 flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] min-w-64 flex-col overflow-hidden rounded-lg border border-border bg-raised text-foreground shadow-lg"
-          >
-            <div className="relative border-b border-border p-2">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                ref={searchRef}
-                type="text"
-                role="combobox"
-                aria-labelledby={labelId}
-                aria-expanded="true"
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={activeId}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder={t('searchPlaceholder')}
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  if (event.target.value.trim() === '') {
-                    setAnnouncement('');
-                  }
-                }}
-                onKeyDown={onSearchKeyDown}
-                className={cn(fieldControl, 'pl-9')}
-              />
-            </div>
-            <div
-              ref={listMounted}
-              id={listId}
-              role="listbox"
-              aria-labelledby={labelId}
-              className="max-h-80 min-h-0 flex-1 overflow-y-auto p-1"
-            >
-              {groups.map((group, place) =>
-                group.heading === undefined ? (
-                  group.options.map(renderOption)
-                ) : (
-                  <div
-                    key={`${group.heading}-${group.options[0]?.value ?? ''}`}
-                    role="group"
-                    aria-labelledby={`${listId}-group-${place}`}
-                  >
-                    <div
-                      id={`${listId}-group-${place}`}
-                      role="presentation"
-                      data-group-heading=""
-                      className={cn(
-                        searching ? searchedGroupHeading : groupHeading,
-                        'sticky top-0 z-10 bg-raised',
-                      )}
-                    >
-                      <MatchedText text={group.heading} query={query} />
-                    </div>
-                    {group.options.map(renderOption)}
-                  </div>
-                ),
-              )}
-            </div>
-            {shown.length === 0 && (
-              <p className="px-3 pt-1 pb-3 text-sm text-muted-foreground">{t('noMatches')}</p>
-            )}
-            <p role="status" className="sr-only">
-              {announcement}
-            </p>
-          </Popover.Content>
-        </Popover.Portal>
+        <SearchPanel
+          panelId={panelId}
+          listId={listId}
+          labelId={labelId}
+          searchRef={searchRef}
+          listRef={listMounted}
+          query={query}
+          onQueryChange={(typed) => {
+            setQuery(typed);
+            if (typed.trim() === '') {
+              setAnnouncement('');
+            }
+          }}
+          onSearchKeyDown={onSearchKeyDown}
+          activeId={activeId}
+          groups={groups}
+          renderOption={renderOption}
+          announcement={announcement}
+        />
       </Popover.Root>
       {name !== undefined && (
         <input type="hidden" name={name} value={current} disabled={disabled} />

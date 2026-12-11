@@ -312,6 +312,28 @@ keyboard support.
   - **On a phone,** it's the same panel: as wide as the field (at least 16rem, within the 16px
     gutter), above the field when there's no room below, with the list scrolling in the room left.
 
+- **Several choices from a long list** go in a `MultiSelectField`
+  (`src/components/ui/multi-select-field.tsx`), such as a request's tags. It opens the searchable
+  select's panel (`SearchPanel` in `select-search-panel.tsx`, which both share with the option,
+  the scrolling and the read-out count), with the same keys, but its list is
+  `aria-multiselectable`: the chosen options are selected and checked, and Enter or a click adds
+  the active option, or removes it when it's chosen. The list stays open for the next one, the
+  search emptied and the option still active, and a screen reader hears "Billing added."; Escape,
+  Tab or a click outside close it with the focus back on the closed field.
+  - **The chosen options** show as chips above the closed field, in the options' order, each with
+    an icon button that removes it ("Remove Billing"). The focus then goes to the next chip's
+    button, the one before when it was the last, or the closed field once none is left; when a
+    controlled field's parent keeps the option, the focus stays on its chip. With nothing chosen,
+    a muted line says so.
+  - **Limits:** an option that's `disabled` (an archived tag) can't be added, but one already
+    chosen shows as a chip and can be removed. With `max` chosen, the other options are disabled
+    and the list says how many is the most. Enter on an option that can't be added tells a screen
+    reader why: the most is chosen, or "Old can't be chosen.".
+  - **Forms:** each chosen value goes in a hidden input under the field's name; a form reset brings
+    back the first ones, and `busy` keeps everything focusable while nothing opens or changes. An
+    option can draw its label its own way (`render`, e.g. in a tag's badge), with what matched
+    still marked.
+
 - **The current item** of a navigation (`aria-current`: the page in the sidebar, a tab, a filter
   such as Active, a page number, the rows per page) stands out by a fill, a shadow or a coloured
   line, which forced-colours mode (Windows High Contrast) replaces with system colours. In that
