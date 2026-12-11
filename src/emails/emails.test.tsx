@@ -21,6 +21,7 @@ import { addedToCompanyEmail } from './added-to-company';
 import { alreadyInvitedEmail } from './already-invited';
 import { alreadyMemberEmail } from './already-member';
 import type { EmailBrand } from './base-props';
+import { heldMailEmail } from './held-mail';
 import { HOURS_EMAILS_PATH, type HoursNoticeEmailProps, hoursNoticeEmail } from './hours-notice';
 import { incomingMailChangedEmail } from './incoming-mail-changed';
 import { invitationEmail } from './invitation';
@@ -853,6 +854,40 @@ describe('staff-made changes', () => {
       url,
     });
     expect(offByNobody.text).toContain('Replies by email were turned off on Adiutor.');
+  });
+});
+
+describe('requests raised by email', () => {
+  it('asks the person to review the mail, without quoting it', async () => {
+    const url = `${appUrl}/mail/abc`;
+    const email = await heldMailEmail('casey@adiutor.test', {
+      ...english,
+      supportAddress: 'support@adiutor.test',
+      receivedAt: new Date('2026-10-23T14:05:00Z'),
+      timeZone: 'UTC',
+      url,
+    });
+
+    expect(email.subject).toBe('Raise your mail as a request?');
+    expect(email.text).toContain(
+      'Adiutor received a mail from your email address at support@adiutor.test on Oct 23, 2026, 2:05 PM UTC.',
+    );
+    expect(email.text).toContain('Nothing is raised until you review it');
+    expect(email.text).toContain('The link works for 7 days.');
+    expect(email.text).toContain('If you didn’t send it, ignore this email: nothing is raised.');
+    expectBasics(email, url);
+  });
+
+  it('writes the time in the recipient’s zone', async () => {
+    const email = await heldMailEmail('casey@adiutor.test', {
+      ...english,
+      supportAddress: 'support@adiutor.test',
+      receivedAt: new Date('2026-10-23T14:05:00Z'),
+      timeZone: 'Europe/Amsterdam',
+      url: `${appUrl}/mail/abc`,
+    });
+
+    expect(email.text).toContain('4:05 PM');
   });
 });
 
@@ -2146,6 +2181,26 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
           kind: 'filesLeftOut',
           leftOut: { files: [{ name: 'winmail.dat', reason: 'type' }], more: 0 },
         },
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "raise your mail as a request?" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a held mail to raise': async (locale, brand) => {
+      const url = `${appUrl}/mail/abc`;
+      const email = await heldMailEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        supportAddress: 'support@adiutor.test',
+        receivedAt: new Date('2026-10-23T14:05:00Z'),
+        timeZone: 'UTC',
         url,
       });
       return { email, url };

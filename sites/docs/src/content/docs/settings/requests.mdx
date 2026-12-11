@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the SLAs with their business hours and closed days, and time and reserved hours.'
+description: 'The prefix of request numbers, the type of requests raised by email, the request types companies choose from, the tags the staff put on requests, the SLAs with their business hours and closed days, and time and reserved hours.'
 sidebar:
   order: 4
 ---
@@ -20,12 +20,12 @@ import businessHoursLight from '../../../assets/screens/settings/business-hours-
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, and whether the staff log their time on requests.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the type of requests raised by email, the types people choose from when they raise a request, the tags the staff sort requests by, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, and whether the staff log their time on requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
   dark={requestSettingsDark}
-  alt="The Requests tab of Settings: the Request numbers card with the prefix AD and the line 'Requests are shown as AD-142.', and the Request types card with Hotfix, Bug, Support and New feature, each with its priority and its Edit, Up, Down and Archive buttons."
+  alt="The Requests tab of Settings: the Request numbers card with the prefix AD and the line 'Requests are shown as AD-142.', the Requests raised by email card with the type Hotfix, and the Request types card with Hotfix, Bug, Support and New feature, each with its priority and its Edit, Up, Down and Archive buttons."
 />
 
 ## Request numbers
@@ -44,6 +44,20 @@ Every request has a number people can quote. It's shown after a prefix you choos
 If the prefix isn't allowed, you read "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD."
 
 The prefix changes only how numbers are shown. Requests keep their numbers, and the numbers run on as one series across Adiutor, internal requests included. A search ignores the prefix, so people still find a request by an older prefix. The links Adiutor sends hold the number alone (/requests/142), so links in earlier emails keep working. Only an address someone typed with the prefix, such as /requests/AD-142, needs the current one: with an older prefix it leads to the "This page doesn't exist or you don't have access to it." page. A request's browser tab shows its number with the prefix, never its title.
+
+## Requests raised by email
+
+Once [incoming mail](/settings/incoming-mail/) is set up, people at a company can raise a request by writing to the support address and confirming it with a link (see [Raising a request by email](/using/raising-by-email/)). The **Requests raised by email** card chooses the type those requests get.
+
+<Steps>
+
+1. Open **Settings** › **Requests**.
+2. In the **Requests raised by email** card, choose the **Type**.
+3. Press **Save type**. You see "Type saved."
+
+</Steps>
+
+Until you choose one, they get the first type in the list. If you archive the type you chose, they get the first type in the list again, until you choose another.
 
 ## Request types
 

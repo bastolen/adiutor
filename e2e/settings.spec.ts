@@ -16,6 +16,7 @@ import { type Page } from '@playwright/test';
 
 import { ADIUTOR_COLOURS, derivePalette, type HexColour, THEME_PALETTE } from '../src/lib/branding';
 import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
+import { readSettings, writeSettings } from '../src/server/settings';
 import expectAccessible from './support/axe';
 import {
   attachmentSettingRows,
@@ -31,6 +32,7 @@ import {
   setRequestPrefix,
   setStaffName,
   smtpSettingRow,
+  withTestDatabase,
 } from './support/db';
 import {
   COMPANY_SLUG,
@@ -439,6 +441,28 @@ test('an Admin chooses the prefix request numbers are shown with', async ({ page
     await expect(prefix).toHaveValue('AD');
   } finally {
     await setRequestPrefix('AD');
+  }
+});
+
+test('an Admin chooses the type requests raised by email get', async ({ page }) => {
+  const chosenBefore = await withTestDatabase((db) => readSettings(db, ['requests.email_type']));
+  try {
+    await signIn(page, PLATFORM_ADMIN);
+    await page.goto('/admin/settings/requests');
+
+    const card = page.getByRole('region', { name: 'Requests raised by email' });
+    const type = card.getByRole('combobox', { name: 'Type' });
+    await type.click();
+    await page.getByRole('option', { name: 'Bug', exact: true }).click();
+    await card.getByRole('button', { name: 'Save type' }).click();
+    await expect(toasts(page)).toContainText('Type saved.');
+    await expect(type).toContainText('Bug');
+
+    // It's kept.
+    await page.reload();
+    await expect(type).toContainText('Bug');
+  } finally {
+    await withTestDatabase((db) => db.transaction((tx) => writeSettings(tx, chosenBefore)));
   }
 });
 

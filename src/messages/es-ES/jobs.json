@@ -17,6 +17,7 @@
       "smtp-changed": "Avisa a los administradores del personal de que ha cambiado el servidor de correo.",
       "incoming-mail-changed": "Avisa a los administradores del personal de que ha cambiado el buzón de las respuestas por correo.",
       "reply-notice": "Avisa a alguien de que su respuesta por correo no se ha añadido a la solicitud, y de por qué.",
+      "held-mail": "Pregunta a alguien, en la dirección de su cuenta, si quiere crear una solicitud con el correo que envió a la dirección de soporte.",
       "request-update": "Avisa a las personas de una solicitud, y a los webhooks que lo quieren, de lo que ha pasado con ella.",
       "webhook-delivery": "Vuelve a intentar un envío a un webhook cuando un intento anterior falló.",
       "webhook-turned-off": "Avisa a los administradores del personal de que se desactivó un webhook porque seguía fallando.",

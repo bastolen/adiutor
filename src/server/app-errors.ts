@@ -16,6 +16,7 @@ import { type AppErrorRouteType, type AppErrorSource, appError } from '@/db/sche
 import { withoutControlCharacters } from '@/lib/character-rules';
 import { firstRow } from '@/lib/defined';
 import { referenceFromDigest } from '@/lib/error-reference';
+import { HELD_MAIL_PATH } from '@/lib/incoming-mail';
 import {
   ERROR_MESSAGE_MAX_LENGTH,
   ERROR_NAME_MAX_LENGTH,
@@ -33,13 +34,15 @@ export const APP_ERROR_RETENTION_DAYS = 7;
 
 /**
  * Paths whose next segment is a secret token: invitations, invite links,
- * the answer links of an email about a solution (decision 0033) and Better
- * Auth's password reset links. The token is never stored or logged.
+ * the answer links of an email about a solution (decision 0033), the links
+ * that raise a held mail (decision 0075) and Better Auth's password reset
+ * links. The token is never stored or logged.
  */
 const SECRET_PATH_PREFIXES = [
   '/invite/',
   '/join/',
   `${ANSWER_LINK_PATH}/`,
+  `${HELD_MAIL_PATH}/`,
   '/api/auth/reset-password/',
 ] as const;
 

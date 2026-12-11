@@ -41,6 +41,7 @@ import {
   storeAnswerLink,
   storeAttachment,
   storeAuditEvent,
+  storeHeldMail,
   storeInvitation,
   storeInviteLink,
   storeLateDeadlines,
@@ -83,6 +84,7 @@ const PUBLIC_PATHS = [
   '/invite/not-a-real-token',
   '/join/not-a-real-token',
   '/answer/not-a-real-token',
+  '/mail/not-a-real-token',
   '/auth/does-not-exist',
   '/auth/two-factor?methods=totp,otp',
   '/auth/email-link?token=not-a-real-token',
@@ -472,6 +474,23 @@ test.describe('on a 320px wide screen', () => {
     await expectNoSidewaysScroll(page);
   });
 
+  test('a held mail’s page fits without sideways scrolling or zooming into its fields', async ({
+    page,
+  }) => {
+    // Long names and a long line, which must wrap in the narrow column; the link isn't used.
+    const path = await storeHeldMail({
+      email: REQUESTS_CLIENT.email,
+      title: 'A mail whose title runs on and on to see that it wraps on a narrow screen',
+      body: 'See https://adiutor.test/a-very-long-address-without-any-spaces-in-it-at-all',
+      files: [{ name: 'a-screenshot-with-a-very-long-name-from-the-phone.png', size: 2048 }],
+      leftOut: { files: [{ name: 'an-installer-with-a-long-name.exe', reason: 'type' }], more: 0 },
+    });
+    await page.goto(path);
+    await expect(page.getByRole('button', { name: 'Raise the request' })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await expectFieldsDontZoom(page);
+  });
+
   ['/auth', '/sign-in-error?error=state_mismatch'].forEach((path) => {
     test(`${path}: the theme and language button covers no other control`, async ({ page }) => {
       await page.goto(path);
@@ -726,6 +745,21 @@ test.describe('in forced-colours mode', () => {
       const path = await storeAnswerLink({ requestNumber: number, email: REQUESTS_CLIENT.email });
       await page.goto(`${path}?answer=approve`);
       await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();
+      await expectAccessible(page);
+    });
+
+    test('a held mail’s page that asks to raise it, signed out', async ({ page }) => {
+      // A mail of the test's own, held for the requests Client, with a file kept and one left
+      // out; the link isn't used.
+      const path = await storeHeldMail({
+        email: REQUESTS_CLIENT.email,
+        title: 'A mail to raise as a request',
+        body: 'The printer on the second floor jams on every page\\.',
+        files: [{ name: 'printer-jam.png', size: 2048 }],
+        leftOut: { files: [{ name: 'driver.exe', reason: 'type' }], more: 0 },
+      });
+      await page.goto(path);
+      await expect(page.getByRole('button', { name: 'Raise the request' })).toBeVisible();
       await expectAccessible(page);
     });
 

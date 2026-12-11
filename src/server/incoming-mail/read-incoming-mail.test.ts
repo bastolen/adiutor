@@ -137,6 +137,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, later)).resolves.toEqual({
       added: 1,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 1,
     });
@@ -162,6 +163,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, later)).resolves.toEqual({
       added: 0,
       refused: 0,
+      held: 0,
       ignored: 1,
       unreadable: 0,
     });
@@ -231,6 +233,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, past)).resolves.toEqual({
       added: 0,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 0,
     });
@@ -264,6 +267,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, deadline)).resolves.toEqual({
       added: 1,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 0,
     });
@@ -292,6 +296,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, deadline)).resolves.toEqual({
       added: 1,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 0,
     });
@@ -309,6 +314,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, later)).resolves.toEqual({
       added: 0,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 0,
     });

@@ -13,6 +13,8 @@ export type { JobPayload, QueuedJobKind } from './define';
 export { queueJob, queueJobs } from './queue-job';
 export { type HoursNoticePayload, hoursNoticeJob } from './hours-notices';
 export {
+  type HeldMailPayload,
+  heldMailJob,
   incomingMailChangedJob,
   type ReplyNoticePayload,
   replyNoticeJob,

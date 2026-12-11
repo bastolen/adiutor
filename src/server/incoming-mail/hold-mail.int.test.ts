@@ -1,0 +1,387 @@
+/**
+ * @file Integration tests for holding a mail to the plain support address
+ * until its person confirms it (decision 0075): who may raise by email,
+ * what's kept of the mail and its files, and what's set aside without a
+ * word.
+ */
+import { randomUUID } from 'node:crypto';
+
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  company,
+  heldMail,
+  heldMailFile,
+  incomingMail,
+  queuedJob,
+  request,
+  requestAttachment,
+  user,
+} from '@/db/schema';
+import { literalMarkdown } from '@/lib/incoming-mail';
+import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
+
+import {
+  addMember,
+  createCompany,
+  createUser,
+  rateLimitHits,
+  saveSettings,
+  setUpIncomingMail,
+  setupTestContext,
+  staffActor,
+  TEST_REPLY_ADDRESS,
+} from '../../../tests/integration/helpers';
+import { RATE_LIMITS } from '../rate-limit';
+import { DAILY_UPLOAD_BYTES } from '../requests';
+import { heldFileKey } from '../storage';
+import takeMail, { needsWholeMail } from './take-mail';
+import { plainMail, PNG } from './test-helpers';
+
+const { ctx, db, storage } = setupTestContext();
+
+let casey: { id: string; email: string };
+let companyId: string;
+
+beforeEach(async () => {
+  await setUpIncomingMail(db);
+  await saveSettings(db, { 'attachments.enabled': true });
+  companyId = (await createCompany(db)).id;
+  const email = `casey-${randomUUID().slice(0, 8)}@adiutor.test`;
+  casey = { id: await createUser(db, email), email };
+  await addMember(db, companyId, casey.id, 'client');
+});
+
+/**
+ * Takes a mail.
+ *
+ * @param source - The mail.
+ * @param complete - Whether all of it was read.
+ * @returns What became of it.
+ */
+function take(source: Buffer, complete = true) {
+  return takeMail(ctx, { source, complete }, TEST_REPLY_ADDRESS);
+}
+
+/**
+ * The held mails.
+ *
+ * @returns What each holds.
+ */
+function heldMails() {
+  return db
+    .select({
+      id: heldMail.id,
+      userId: heldMail.userId,
+      kind: heldMail.kind,
+      requestId: heldMail.requestId,
+      title: heldMail.title,
+      body: heldMail.body,
+      problem: heldMail.problem,
+      leftOut: heldMail.leftOut,
+      tokenHash: heldMail.tokenHash,
+      usedAt: heldMail.usedAt,
+      days: heldMail.expiresAt,
+    })
+    .from(heldMail);
+}
+
+/**
+ * The `held-mail` jobs queued.
+ *
+ * @returns Their payloads.
+ */
+async function heldMailJobs() {
+  const rows = await db
+    .select({ payload: queuedJob.payload })
+    .from(queuedJob)
+    .where(eq(queuedJob.kind, 'held-mail'));
+  return rows.map(({ payload }) => payload);
+}
+
+/**
+ * The requests of the company.
+ *
+ * @returns Their IDs.
+ */
+function requestsOfCompany() {
+  return db.select({ id: request.id }).from(request).where(eq(request.companyId, companyId));
+}
+
+describe('holdMail', () => {
+  it('holds a mail from someone at a company, raises nothing, and asks them by email', async () => {
+    await expect(
+      take(plainMail({ from: casey.email.toUpperCase(), text: 'It *jams*.\n<b>Help</b>' })),
+    ).resolves.toBe('held');
+
+    const [held] = await heldMails();
+    expect(held).toMatchObject({
+      userId: casey.id,
+      kind: 'request',
+      requestId: null,
+      title: 'The printer jams',
+      // As it was written: nothing in it becomes formatting or HTML.
+      body: literalMarkdown('It *jams*.\n<b>Help</b>'),
+      problem: null,
+      leftOut: null,
+      // Made when its email is sent.
+      tokenHash: null,
+      usedAt: null,
+    });
+    const days = ((held?.days.getTime() ?? 0) - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
+    expect(await heldMailJobs()).toEqual([{ heldMailId: held?.id }]);
+    expect(await db.select({ outcome: incomingMail.outcome }).from(incomingMail)).toEqual([
+      { outcome: 'held' },
+    ]);
+    expect(await requestsOfCompany()).toEqual([]);
+  });
+
+  it('takes the title from the text’s first line without a subject, cut to a title’s length', async () => {
+    await take(
+      plainMail({ from: casey.email, subject: null, text: '\n  Toner low \n\nOrder more.' }),
+    );
+    await take(plainMail({ from: casey.email, subject: `${'x'.repeat(149)}😀` }));
+
+    expect((await heldMails()).map(({ title }) => title).sort()).toEqual(
+      ['Toner low', 'x'.repeat(149)].sort(),
+    );
+  });
+
+  it('keeps its files apart until it’s confirmed, never as uploads, and leaves out what can’t be one', async () => {
+    const put = vi.spyOn(storage, 'put');
+    await take(
+      plainMail({
+        from: casey.email,
+        files: [
+          { name: 'jam.png', type: 'image/png', content: PNG },
+          { name: 'setup.exe', type: 'application/octet-stream', content: PNG },
+          { name: 'empty.txt', type: 'text/plain', content: new Uint8Array() },
+        ],
+      }),
+    );
+
+    const [held] = await heldMails();
+    expect(held?.leftOut).toEqual({
+      files: [
+        { name: 'setup.exe', reason: 'type' },
+        { name: 'empty.txt', reason: 'empty' },
+      ],
+      more: 0,
+    });
+    const files = await db
+      .select({ id: heldMailFile.id, name: heldMailFile.name, size: heldMailFile.size })
+      .from(heldMailFile)
+      .where(eq(heldMailFile.heldMailId, held?.id ?? ''));
+    expect(files).toEqual([{ id: expect.any(String), name: 'jam.png', size: PNG.byteLength }]);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledWith(
+      heldFileKey(files[0]?.id ?? ''),
+      expect.any(Uint8Array),
+      'image/png',
+    );
+    // A faked mail costs its person none of their uploads.
+    expect(await db.select().from(requestAttachment)).toEqual([]);
+    expect(await rateLimitHits(db, `attachment-upload:user:${casey.id}`)).toBeNull();
+  });
+
+  it('keeps no more bytes of files for one person a day than they may upload', async () => {
+    const [earlier] = await db
+      .insert(heldMail)
+      .values({
+        userId: casey.id,
+        kind: 'request',
+        title: 'Earlier',
+        body: 'Earlier',
+        expiresAt: new Date(Date.now() + 60_000),
+      })
+      .returning({ id: heldMail.id });
+    await db.insert(heldMailFile).values({
+      heldMailId: earlier?.id ?? '',
+      name: 'big.zip',
+      size: DAILY_UPLOAD_BYTES - PNG.byteLength - 1,
+      position: 0,
+    });
+
+    await take(
+      plainMail({
+        from: casey.email,
+        subject: 'Later',
+        files: [
+          { name: 'first.png', type: 'image/png', content: PNG },
+          { name: 'second.png', type: 'image/png', content: PNG },
+        ],
+      }),
+    );
+
+    const [later] = await db
+      .select({ id: heldMail.id, leftOut: heldMail.leftOut })
+      .from(heldMail)
+      .where(eq(heldMail.title, 'Later'));
+    expect(later?.leftOut).toEqual({ files: [{ name: 'second.png', reason: 'limit' }], more: 0 });
+    expect(
+      await db
+        .select({ name: heldMailFile.name })
+        .from(heldMailFile)
+        .where(eq(heldMailFile.heldMailId, later?.id ?? '')),
+    ).toEqual([{ name: 'first.png' }]);
+  });
+
+  it('keeps no files while attaching is off, and says so', async () => {
+    await saveSettings(db, { 'attachments.enabled': false });
+    await take(
+      plainMail({
+        from: casey.email,
+        files: [{ name: 'jam.png', type: 'image/png', content: PNG }],
+      }),
+    );
+
+    const [held] = await heldMails();
+    expect(held?.leftOut).toEqual({ files: [{ name: 'jam.png', reason: 'off' }], more: 0 });
+    expect(await db.select().from(heldMailFile)).toEqual([]);
+  });
+
+  it.each<[string, () => Buffer, boolean, string]>([
+    ['without text', () => plainMail({ from: casey.email, text: '' }), true, 'empty'],
+    ['over 25 MB', () => plainMail({ from: casey.email }), false, 'tooBig'],
+    [
+      'with text longer than a request’s',
+      () => plainMail({ from: casey.email, text: 'a'.repeat(REQUEST_TEXT_MAX_LENGTH + 1) }),
+      true,
+      'tooLong',
+    ],
+    [
+      'holding the sign-in link of an email',
+      () =>
+        plainMail({
+          from: casey.email,
+          text: `See ${ctx.baseUrl}/api/auth/request-link/sign-in?token=0123 · Adiutor Tests`,
+        }),
+      true,
+      'holdsEmail',
+    ],
+  ])(
+    'holds a mail %s with why it can’t be raised, and none of its files',
+    async (_case, mail, complete, problem) => {
+      await expect(take(mail(), complete)).resolves.toBe('held');
+
+      const [held] = await heldMails();
+      expect(held).toMatchObject({ problem, body: null, leftOut: null });
+      expect(await db.select().from(heldMailFile)).toEqual([]);
+    },
+  );
+
+  it('holds a mail once, however often it’s read', async () => {
+    const mail = plainMail({ from: casey.email, messageId: '<once@mail.adiutor.test>' });
+
+    await expect(take(mail)).resolves.toBe('held');
+    await expect(take(mail)).resolves.toBe('ignored');
+
+    expect(await heldMails()).toHaveLength(1);
+    expect(await heldMailJobs()).toHaveLength(1);
+  });
+
+  it('holds no more than ten mails for one person an hour, and sets the rest aside without a word', async () => {
+    for (let index = 0; index < 12; index += 1) {
+      // One after another, as the job takes them.
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      await take(plainMail({ from: casey.email }));
+    }
+
+    expect(await heldMails()).toHaveLength(RATE_LIMITS.heldMailsPerUser.limit);
+    expect(await heldMailJobs()).toHaveLength(RATE_LIMITS.heldMailsPerUser.limit);
+  });
+
+  it.each<[string, () => Promise<string>]>([
+    ['someone without an account', () => Promise.resolve('someone@adiutor.test')],
+    [
+      'a deactivated account',
+      async () => {
+        await db.update(user).set({ deactivatedAt: new Date() }).where(eq(user.id, casey.id));
+        return casey.email;
+      },
+    ],
+    ['a staff member', async () => (await staffActor(db, 'support')).email],
+    [
+      'a Watcher',
+      async () => {
+        const email = `watcher-${randomUUID().slice(0, 8)}@adiutor.test`;
+        await addMember(db, companyId, await createUser(db, email), 'watcher');
+        return email;
+      },
+    ],
+    [
+      'someone whose company is deactivated',
+      async () => {
+        await db
+          .update(company)
+          .set({ deactivatedAt: new Date() })
+          .where(eq(company.id, companyId));
+        return casey.email;
+      },
+    ],
+  ])('sets aside a mail from %s without a word', async (_case, sender) => {
+    const from = await sender();
+
+    await expect(take(plainMail({ from }))).resolves.toBe('ignored');
+
+    expect(await heldMails()).toEqual([]);
+    expect(await heldMailJobs()).toEqual([]);
+    expect(await db.select().from(incomingMail)).toEqual([]);
+  });
+
+  it('sets aside an automatic mail, and one from two senders, without a word', async () => {
+    await expect(
+      take(plainMail({ from: casey.email, headers: ['Auto-Submitted: auto-replied'] })),
+    ).resolves.toBe('ignored');
+    await expect(take(plainMail({ from: `${casey.email}, someone@adiutor.test` }))).resolves.toBe(
+      'ignored',
+    );
+
+    expect(await heldMails()).toEqual([]);
+  });
+
+  it('downloads whole only the mails to the plain address that someone may raise', async () => {
+    /**
+     * The start of a mail, as the job reads it first.
+     *
+     * @param from - Its sender's address.
+     * @returns The mail's start.
+     */
+    const head = (from: string) => ({ source: plainMail({ from }), complete: false });
+
+    await expect(needsWholeMail(ctx, head(casey.email), TEST_REPLY_ADDRESS)).resolves.toBe(true);
+    await expect(needsWholeMail(ctx, head('spam@adiutor.test'), TEST_REPLY_ADDRESS)).resolves.toBe(
+      false,
+    );
+  });
+
+  it('holds nothing when a file can’t be kept, deletes those kept so far, and holds it when tried again', async () => {
+    const files = [
+      { name: 'one.png', type: 'image/png', content: PNG },
+      { name: 'two.png', type: 'image/png', content: PNG },
+    ];
+    const mail = plainMail({ from: casey.email, files });
+    const put = storage.put.bind(storage);
+    const keys: string[] = [];
+    const failing = vi.spyOn(storage, 'put').mockImplementation(async (key, bytes, type) => {
+      if (keys.length === 1) {
+        throw new Error('The storage is down.');
+      }
+      keys.push(key);
+      return put(key, bytes, type);
+    });
+
+    await expect(take(mail)).rejects.toThrow('The storage is down.');
+
+    expect(await heldMails()).toEqual([]);
+    expect(await db.select().from(incomingMail)).toEqual([]);
+    expect(await storage.get(keys[0] ?? '')).toBeNull();
+    failing.mockRestore();
+
+    await expect(take(mail)).resolves.toBe('held');
+    expect(await db.select().from(heldMailFile)).toHaveLength(2);
+  });
+});

@@ -1,15 +1,20 @@
 /**
  * @file What becomes of a mail that reaches the mailbox for replies: added
  * to its request, refused (its person is told why, at their account's own
- * address) or set aside without a word (a machine sent it, it answers no
- * reply address, or it was taken already). Pure, so client components and
- * emails may import it.
+ * address), held until its person confirms it (a mail to the plain address,
+ * decision 0075) or set aside without a word (a machine sent it, it answers
+ * no reply address and nobody may raise it, or it was taken already). Pure,
+ * so client components and emails may import it.
  */
 
-/** What a mail that answers a reply address became: a reply or note, or refused. */
-export const INCOMING_MAIL_OUTCOMES = ['added', 'refused'] as const;
+/**
+ * What a mail that was taken became: a reply or note, refused (both for a mail
+ * that answers a reply address), or held until its person confirms it (a mail
+ * to the plain address, decision 0075).
+ */
+export const INCOMING_MAIL_OUTCOMES = ['added', 'refused', 'held'] as const;
 
-/** What a mail that answers a reply address became. */
+/** What a mail that was taken became. */
 export type IncomingMailOutcome = (typeof INCOMING_MAIL_OUTCOMES)[number];
 
 /**

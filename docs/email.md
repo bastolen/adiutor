@@ -303,8 +303,9 @@ address.
 
 ## Incoming mail
 
-People can answer the emails about requests by replying to them. The replies are read from one
-mailbox over IMAP, which a staff Admin sets on the Incoming mail card of Settings › Integrations
+People can answer the emails about requests by replying to them, and raise a request by writing to
+the support address, once they confirm it ([raising by email](#raising-by-email)). The mails are
+read from one mailbox over IMAP, which a staff Admin sets on the Incoming mail card of Settings › Integrations
 (`email.imap`, `src/server/incoming-mail/settings.ts`), unless the server's environment names it:
 `IMAP_URL` (`imaps://user:password@host:993`, or `imap://…?requireTLS=true` for STARTTLS) together
 with `EMAIL_REPLY_ADDRESS`, the address the replies go to. Either one alone is refused when the
@@ -355,10 +356,10 @@ mailbox over IMAP (`openImapMailbox`: it signs in, makes sure `Processed` exists
 that refuses to create an existing folder without saying so, and opens the inbox; each step has 15
 seconds, `IMAP_STEP_TIMEOUT_MS`, never past the end the job gives it, and signing out 2). The 20
 oldest mails are listed (`MAILS_PER_RUN`). Of each, its first 64 KB is read first (`MAIL_HEAD_BYTES`),
-and only a mail whose headers there name a reply address that exists, and that no machine sent
-(`needsWholeMail`), or whose headers run past those 64 KB (`headerEndsWithin`: long trace headers
+and only a mail that no machine sent whose headers there name a reply address that exists, or,
+naming none, whose one sender is an account that may raise by email (`needsWholeMail`), or whose headers run past those 64 KB (`headerEndsWithin`: long trace headers
 can push the address further), is read whole, up to 25 MB (`MAIL_MAX_BYTES`; of a larger one only
-those 64 KB): a mail to the plain address, spam included, never costs more than its start. Every mail is then
+those 64 KB): any other mail to the plain address, spam included, never costs more than its start. Every mail is then
 moved to `Processed`. Each try at a mail is counted before it's read (`incoming_mail_attempt`, by a
 hash of the server, user, UIDVALIDITY and UID, `mail-attempts.ts`) and forgotten once it's moved; a
 mail tried 3 times without being moved (`MAX_MAIL_ATTEMPTS`: its download runs out of time, or taking
@@ -388,7 +389,7 @@ brackets and a date or time) and a signature, or, when nothing stands
 above a quoted marker, the lines outside the quote. A mail without a marker or a quote is kept whole.
 It looks at the last lines above each quote only, once each, and never matches a line of over 1,000
 characters (`HEADER_LINE_MAX`) against its patterns, so cutting stays linear in the mail's length;
-a text of over 1,000,000 characters isn't cut at all (`MAIL_TEXT_MAX_LENGTH` in `take-mail.ts`). `literalMarkdown` writes it as Markdown that shows it as written: a backslash
+a text of over 1,000,000 characters isn't cut at all (`MAIL_TEXT_MAX_LENGTH` in `mail-text.ts`). `literalMarkdown` writes it as Markdown that shows it as written: a backslash
 before each ASCII punctuation mark, its line breaks kept, the spaces a line starts with left out,
 and whole `http` and `https` addresses linked as `<https://…>`, so nothing in a mail becomes
 formatting, HTML or a mention.
@@ -400,7 +401,8 @@ second of that left is moved by the next run, which finds it taken before); a ma
 fault of Adiutor's stays in the inbox for the next run, and a failure of the mailbox is named by its
 kind only. Each mail goes through `takeMail` (`take-mail.ts`; why in
 [decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)). It's **set aside** without
-a word, and moved, when a machine sent it, it has no working token, it was taken before (a row in
+a word, and moved, when a machine sent it, it has no working token and isn't held to raise a
+request (below), it was taken before (a row in
 `incoming_mail` for the hash of its reply address and its `Message-ID`, or the whole mail), or the
 account is deactivated or gone. It's **refused** when its one `From` address isn't the account's
 (compared without case), the reply address expired (expired ones are kept 30 days more for this,
@@ -445,6 +447,49 @@ answer it. It's read again when it's sent
 files that were cleared (the email went already). The
 `retention` job deletes `incoming_mail` rows after 60 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
 as a mail to its reply address is read at all, so one sent again is still known).
+
+### Raising by email
+
+A mail without a working token is **held** instead of set aside when no machine sent it and its one
+`From` address is an active account's own (compared without case) that may raise requests in an
+active company: an Admin or Client, never the staff (`mailHolder` in `hold-mail.ts`; why in
+[decision 0075](decisions/0075-requests-raised-by-email-wait-for-a-click.md)). Nothing is raised
+yet. At most ten are held an hour per person (`heldMailsPerUser`; past that a mail is set aside).
+`holdMail` writes, in one transaction, its `incoming_mail` row (outcome `held`, by a hash of the
+person and its `Message-ID`, so a mail read again is held once) and its `held_mail` row: the
+person, the title (`heldTitle`: its subject cleaned, else its text's first line, at most 150
+characters), its text read as a reply's (`mailTextOf` in `mail-text.ts`) or, when it can't be a
+request as it is, why (`problem`: `tooBig`, `empty`, `tooLong` or `holdsEmail`, and then no files),
+the files left out, and 7 days to confirm it (`HELD_MAIL_DAYS`). Its files aren't uploads yet: each
+that passes the checks that need no reading (attaching on, its type, not empty, its size, at most 10) is written to the storage under `heldFileKey(<row ID>)` (`mails/…`) with a `held_mail_file` row
+(its name, size and place), no more bytes of a person's held files in 24 hours than they may upload
+(`DAILY_UPLOAD_BYTES`; the rest are left out as `limit`). A failure deletes the files written so
+far, and the mail is tried again. The same transaction queues the `held-mail` job, which emails the
+account's own address (`heldMailEmail`): it makes the link's token only then (`heldMailEmailFor`:
+128 bits, only its hash stored, a later email replacing the link), names the support address and
+when the mail came, never the mail, links to `/mail/<token>` (`heldMailPath`), and is marked
+`Auto-Submitted: auto-replied`; it's skipped while incoming mail is off, or once the mail was
+confirmed or expired or its person can no longer raise by email. Like a reply address, the link
+ends with the person's sign-in links (`forgetSecondStepSkips`) and when incoming mail is turned off
+(`endAllReplyAddresses`).
+
+The page `/mail/<token>` (`src/app/mail/[token]/`, in `PUBLIC_PATHS`) reads the held mail with
+`readHeldMail` (`held-mails.ts`) and changes nothing. It shows the mail as it will be raised, which
+company to raise it in for someone at more than one, and the button; or why it can't be raised: an
+unknown, expired or used link, the person's account or company deactivated or their role no longer
+raising there (`unavailable`), a role that must set up MFA first (`needsMfa`), or the mail's
+`problem`. An unknown token counts against the visitor's IP address (`heldMailLinkMissesPerIp`). The
+button calls `confirmHeldMail`, which raises the request with `raiseRequest` as the person
+(`loadActor`, no session), `via: 'email'`, in the type `emailRequestType` gives (Settings ›
+Requests, `requests.email_type`; the first active type while none is chosen or it's archived). The
+held files are uploaded then, as the person with `uploadAttachment` (the service's `uploadFiles`
+step, once its own checks pass), so every rule of an upload holds; a file refused then, or missing
+from the storage (`lost`), is left out and named on the page. The service's `onStored` marks the
+held mail used, with the request it became, in the request's transaction, so a second press raises
+nothing, and the uploads of a press that didn't raise are discarded (`discardUploads`). Its held
+files are deleted once it's used. The hourly `attachment-files` job deletes the held files of mails
+that are used, expired or deleted, and the `expired-sign-in-data` job deletes held mails 30 days
+after they're used or expire (`KEPT_HELD_MAIL_DAYS`).
 
 imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
 without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the

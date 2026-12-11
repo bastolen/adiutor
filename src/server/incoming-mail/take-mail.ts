@@ -5,17 +5,16 @@
  * services every reply goes through, so every rule of request work holds.
  * A mail is added only when it answers a reply address and comes from that
  * person's own account address. One that can't be added is refused, and its
- * person told why at that address (`queueReplyNotice`); one a machine sent,
- * one that answers no reply address and one taken already are set aside
- * without a word. Its files are uploaded as the person (`uploadAttachment`,
+ * person told why at that address (`queueReplyNotice`). One that answers no
+ * reply address is held until its person confirms it, when they may raise
+ * requests by email (`holdMail`, decision 0075); one a machine sent, any
+ * other and one taken already are set aside without a word. Its files are uploaded as the person (`uploadAttachment`,
  * with every check of an upload on the page) once the reply's own checks
  * pass, so a refused reply uploads nothing, and claimed with the reply; a
  * file that can't be added is left out, and the uploads of a reply that
  * isn't added after all are discarded (`discardUploads`). Nothing about a
  * mail is logged.
  */
-import { createHash } from 'node:crypto';
-
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { ZodError } from 'zod';
 
@@ -24,21 +23,13 @@ import { company, incomingMail, request } from '@/db/schema';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
 import { firstRow } from '@/lib/defined';
 import {
-  cutReply,
-  holdsEmailLinks,
   type IncomingMailOutcome,
   isAutomaticMail,
-  type LeftOutFile,
   type LeftOutFiles,
   leftOutFiles,
-  type LeftOutWhy,
-  literalMarkdown,
   type ReplyRefusal,
   replyTokenOf,
-  withoutImagePlaceholders,
 } from '@/lib/incoming-mail';
-import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
-import { cleanMultilineText, MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 
 import { type Actor, loadActor } from '../actor';
 import type { ServiceContext } from '../context';
@@ -50,52 +41,16 @@ import {
   type FoundReplyAddress,
   noteReplyAddressUsed,
   replyToRequest,
-  uploadAttachment,
 } from '../requests';
+import holdMail, { mailHolder } from './hold-mail';
+import { mailHashOf, mailTextOf, wasTaken } from './mail-text';
+import uploadFilesAs from './mail-uploads';
 import type { MailSource } from './mailbox';
-import readMail, { type MailFile, type ReadMail } from './read-mail';
+import readMail, { type ReadMail } from './read-mail';
 import { queueReplyNotice } from './reply-notices';
-
-/**
- * The longest text of a mail that's looked through for a reply, in
- * characters: a reply and the email it quotes are far shorter, and a longer
- * text would only cost the job time. One that's longer is refused as too long.
- */
-const MAIL_TEXT_MAX_LENGTH = 1_000_000;
 
 /** What became of a mail: added, refused (its person told), or set aside without a word. */
 export type TakenMail = IncomingMailOutcome | 'ignored';
-
-/**
- * The hash a mail is known by: the reply address's ID with the mail's
- * `Message-ID`, or with the whole mail when it has none.
- *
- * @param addressId - The reply address it answers.
- * @param mail - What was read of it.
- * @param source - Its source.
- * @returns The SHA-256 hash, in hex.
- */
-function mailHashOf(addressId: string, mail: ReadMail, source: Buffer): string {
-  const hash = createHash('sha256').update(addressId).update('\n');
-  return (
-    mail.messageId === null ? hash.update(source) : hash.update(mail.messageId.toLowerCase())
-  ).digest('hex');
-}
-
-/**
- * Whether a mail was taken already: added or refused.
- *
- * @param db - Database client.
- * @param mailHash - The mail's hash.
- * @returns Whether it was.
- */
-async function wasTaken(db: DatabaseOrTransaction, mailHash: string): Promise<boolean> {
-  const [found] = await db
-    .select({ id: incomingMail.id })
-    .from(incomingMail)
-    .where(eq(incomingMail.mailHash, mailHash));
-  return found !== undefined;
-}
 
 /**
  * Whether a request's company is deactivated: the services refuse a change
@@ -175,100 +130,6 @@ function refusalOf(error: unknown): ReplyRefusal | null {
 }
 
 /**
- * Why an upload of a mail's file was refused, when it leaves only that file
- * out: everything an upload on the page can be refused for but who may
- * upload at all (`forbidden`, which refuses the mail) and a fault.
- *
- * @param error - What `uploadAttachment` threw.
- * @returns Why the file is left out, or `null` when the error isn't about the file.
- */
-function leftOutOf(error: unknown): LeftOutWhy | null {
-  if (!(error instanceof ServiceError)) {
-    return null;
-  }
-  switch (error.key) {
-    case 'errors.attachments.off':
-      return { reason: 'off' };
-    case 'errors.attachments.typeNotAllowed':
-      return { reason: 'type' };
-    case 'errors.attachments.notItsType':
-    case 'errors.attachments.incomplete':
-      return { reason: 'notItsType' };
-    case 'errors.attachments.tooLarge': {
-      // The service always names the largest a file may be; without it, it's a fault of ours.
-      const maximum = Number(error.values?.maximum);
-      return Number.isFinite(maximum) ? { reason: 'tooLarge', maximum } : null;
-    }
-    case 'errors.attachments.empty':
-      return { reason: 'empty' };
-    default:
-      // The hourly and daily limits, and uploads under way on the page at the same time.
-      return error.code === 'rate_limited' ? { reason: 'limit' } : null;
-  }
-}
-
-/**
- * Uploads a mail's files as its person, one after another, through the
- * service every upload goes through, until a reply holds as many files as a
- * text may have; the rest, and every file it refuses, are left out.
- *
- * @param ctx - Service context.
- * @param actor - The mail's person.
- * @param mail - What was read of the mail.
- * @param ids - Where each upload is noted as it's made, for the reply to claim: the caller's
- *   own list, so the uploads made before a fault can be discarded too.
- * @returns The files left out, and why.
- * @throws {ServiceError} `forbidden` when they may write on no request at all.
- * @throws {Error} A fault: the storage or the database.
- */
-async function uploadMailFiles(
-  ctx: ServiceContext,
-  actor: Actor,
-  mail: Pick<ReadMail, 'files'>,
-  ids: string[],
-): Promise<LeftOutFile[]> {
-  const leftOut: LeftOutFile[] = [];
-  /**
-   * Uploads one file, or notes why it's left out.
-   *
-   * @param file - The file.
-   */
-  const upload = async (file: MailFile) => {
-    if (ids.length >= MAX_ATTACHMENTS_PER_TEXT) {
-      leftOut.push({ name: file.name, reason: 'tooMany' });
-      return;
-    }
-    const bytes = new Uint8Array(file.content);
-    /**
-     * Gives the upload the file's bytes, all of which were read with the mail.
-     *
-     * @returns The bytes.
-     */
-    const read = () => Promise.resolve(bytes);
-    try {
-      const uploaded = await uploadAttachment(ctx, actor, {
-        name: file.name,
-        size: bytes.byteLength,
-        read,
-      });
-      ids.push(uploaded.id);
-    } catch (error) {
-      const left = leftOutOf(error);
-      if (!left) {
-        throw error;
-      }
-      leftOut.push({ name: file.name, ...left });
-    }
-  };
-  for (const file of mail.files) {
-    // One after another: each is held in memory while it's checked, as on the page.
-    // eslint-disable-next-line no-await-in-loop -- See above.
-    await upload(file);
-  }
-  return leftOut;
-}
-
-/**
  * Refuses a mail: notes it, and tells its person why, in one transaction,
  * so a mail read again is never answered twice.
  *
@@ -304,10 +165,11 @@ async function refuse(
 
 /**
  * Whether a mail is worth downloading whole, from its start as read first
- * (`MAIL_HEAD_BYTES`): only when its headers name a reply address that
- * exists, and no machine sent it. Every other mail would be set aside by
- * `takeMail` anyway, so a mail to the plain address, spam included, is never
- * downloaded past its start.
+ * (`MAIL_HEAD_BYTES`): only when no machine sent it, and its headers name a
+ * reply address that exists or its `From` line names an account that may
+ * raise requests by email (`mailHolder`). Every other mail would be set aside
+ * by `takeMail` anyway, so spam to the plain address is never downloaded past
+ * its start.
  *
  * @param ctx - Service context.
  * @param head - The mail's start, as read first.
@@ -324,13 +186,17 @@ export async function needsWholeMail(
     return false;
   }
   const token = replyTokenOf(mail, replyAddress, new URL(ctx.baseUrl).hostname);
-  return token !== null && (await findReplyAddress(ctx.db, token)) !== null;
+  if (token !== null && (await findReplyAddress(ctx.db, token)) !== null) {
+    return true;
+  }
+  return (await mailHolder(ctx, mail)) !== null;
 }
 
 /**
  * Takes one mail from the mailbox for replies: adds it to its request as a
- * reply or note by its person, refuses it with a notice to them, or sets it
- * aside. The mail's text is cut above the marker (`cutReply`), cleaned, and
+ * reply or note by its person, refuses it with a notice to them, holds a
+ * mail that answers no reply address until its person confirms it
+ * (`holdMail`), or sets it aside. The mail's text is cut above the marker (`cutReply`), cleaned, and
  * written as Markdown that shows it as it was (`literalMarkdown`), so nothing
  * in it becomes formatting, HTML, a link a reply wouldn't make, or a mention.
  *
@@ -352,7 +218,8 @@ export default async function takeMail(
   const token = replyTokenOf(mail, replyAddress, new URL(ctx.baseUrl).hostname);
   const address = token === null ? null : await findReplyAddress(ctx.db, token);
   if (!address) {
-    return 'ignored';
+    // No reply address: a mail to the plain address, held when its person may raise it.
+    return holdMail(ctx, read, mail);
   }
   const mailHash = mailHashOf(address.id, mail, read.source);
   if (await wasTaken(ctx.db, mailHash)) {
@@ -369,23 +236,14 @@ export default async function takeMail(
   if (early) {
     return refuse(ctx, mailHash, address, early);
   }
-  if (mail.text.length > MAIL_TEXT_MAX_LENGTH) {
-    return refuse(ctx, mailHash, address, 'tooLong');
+  const written = mailTextOf(mail, new URL(ctx.baseUrl).host);
+  if ('problem' in written) {
+    // A reply of only files still needs a few words, as on the page.
+    const reason =
+      written.problem === 'empty' && mail.files.length > 0 ? 'onlyFiles' : written.problem;
+    return refuse(ctx, mailHash, address, reason);
   }
-  const text = cleanMultilineText(withoutImagePlaceholders(cutReply(mail.text), mail.files));
-  if (text === '') {
-    return refuse(ctx, mailHash, address, mail.files.length > 0 ? 'onlyFiles' : 'empty');
-  }
-  if (text.length > REQUEST_TEXT_MAX_LENGTH) {
-    return refuse(ctx, mailHash, address, 'tooLong');
-  }
-  if (holdsEmailLinks(text, new URL(ctx.baseUrl).host)) {
-    return refuse(ctx, mailHash, address, 'holdsEmail');
-  }
-  const body = literalMarkdown(text);
-  if (body.length > REQUEST_TEXT_MAX_LENGTH) {
-    return refuse(ctx, mailHash, address, 'tooLong');
-  }
+  const { body } = written;
   // The uploads so far: discarded whenever the reply isn't stored, whatever stopped it.
   const uploads: string[] = [];
   let leftOut: LeftOutFiles | null = null;
@@ -400,7 +258,17 @@ export default async function takeMail(
        * @returns The uploads, for the reply to claim.
        */
       uploadFiles: async () => {
-        leftOut = leftOutFiles(await uploadMailFiles(ctx, actor, mail, uploads), mail.moreFiles);
+        const files = mail.files.map((file) => ({
+          name: file.name,
+          size: file.content.byteLength,
+          /**
+           * Gives the upload the file's bytes, all of which were read with the mail.
+           *
+           * @returns The bytes.
+           */
+          read: () => Promise.resolve(new Uint8Array(file.content)),
+        }));
+        leftOut = leftOutFiles(await uploadFilesAs(ctx, actor, files, uploads), mail.moreFiles);
         return [...uploads];
       },
       /**

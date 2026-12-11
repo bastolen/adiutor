@@ -201,6 +201,9 @@
         "refused": "El servidor de correo ha rechazado el correo de prueba. Revisa su configuración con tu proveedor."
       }
     },
+    "heldMail": {
+      "companyRequired": "Elige la empresa en la que crear la solicitud."
+    },
     "incomingMail": {
       "fromEnvironment": "El entorno del servidor elige el buzón, así que no se puede cambiar aquí.",
       "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de cambiar el correo entrante.",

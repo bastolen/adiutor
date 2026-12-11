@@ -23,6 +23,7 @@ const FALLBACKS: SettingValues = {
   'staff.offered_locales': LOCALES,
   'staff.default_time_zone': 'UTC',
   'requests.prefix': 'AD',
+  'requests.email_type': null,
   'slas.business_hours': { opensAt: 540, closesAt: 1020, workingDays: [1, 2, 3, 4, 5] },
   'hours.enabled': false,
   'hours.rounding': 1,

@@ -1,0 +1,284 @@
+/**
+ * @file Holding a mail to the plain support address until its person
+ * confirms it (decision 0075). A mail that answers no reply address, from
+ * the address of an account that may raise requests in a company, is kept
+ * with what the request would be raised from, and an email with a link goes
+ * to that account's own address; nothing is raised until its person presses
+ * the button on the link's page (`confirmHeldMail`), since anyone can write
+ * any `From` line. Its files are kept apart in the storage (`heldFileKey`),
+ * never uploaded until then, so a faked mail costs its person none of their
+ * uploads. Only people at a company raise requests by email: a staff
+ * member's mail, and anyone else's, is set aside without a word, and so is a
+ * mail past the ones held for one person an hour. Nothing about a mail is
+ * logged.
+ */
+import { and, eq, gt, sql } from 'drizzle-orm';
+
+import type { DatabaseOrTransaction } from '@/db';
+import { heldMail, heldMailFile, incomingMail, user } from '@/db/schema';
+import { firstRow } from '@/lib/defined';
+import {
+  HELD_MAIL_DAYS,
+  type HeldMailProblem,
+  heldTitle,
+  type LeftOutFile,
+  leftOutFiles,
+} from '@/lib/incoming-mail';
+import { attachmentTypeOf, cleanAttachmentName, MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
+import { maxFileBytes } from '@/lib/storage';
+
+import { type Actor, loadActor } from '../actor';
+import type { ServiceContext } from '../context';
+import { isUniqueViolation } from '../errors';
+import { heldMailJob, queueJob } from '../queue';
+import { hitRateLimit, RATE_LIMITS } from '../rate-limit';
+import {
+  attachmentsOn,
+  DAILY_UPLOAD_BYTES,
+  listRequestCompanies,
+  type RequestCompany,
+} from '../requests';
+import { type FileStorage, heldFileKey } from '../storage';
+import { mailHashOf, mailTextOf, wasTaken } from './mail-text';
+import type { MailSource } from './mailbox';
+import type { MailFile, ReadMail } from './read-mail';
+
+/** What a mail becomes here: held, or set aside without a word. */
+export type HeldOutcome = 'held' | 'ignored';
+
+/** Someone who may raise requests by email, and where. */
+export interface MailHolder {
+  /** The account the mail's `From` line names. */
+  actor: Actor;
+  /** The active companies they may raise requests in, by name. */
+  companies: RequestCompany[];
+}
+
+/**
+ * Whose a mail to the plain address is, when they may raise requests by
+ * email: its one `From` line names an active account, not on the staff, that
+ * may raise requests in at least one active company (an Admin or Client).
+ * That an account's address is on a mail proves nothing; it only decides
+ * whom the email that asks goes to.
+ *
+ * @param ctx - Service context.
+ * @param mail - The mail, as read.
+ * @returns The account and its companies, or `null` for anyone else.
+ */
+export async function mailHolder(
+  ctx: ServiceContext,
+  mail: Pick<ReadMail, 'from'>,
+): Promise<MailHolder | null> {
+  if (mail.from === null) {
+    return null;
+  }
+  // Addresses are stored in lowercase.
+  const [found] = await ctx.db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, mail.from.toLowerCase()));
+  const actor = found ? await loadActor(ctx.db, found.id) : null;
+  if (!actor || actor.deactivatedAt !== null || actor.platformRole !== null) {
+    return null;
+  }
+  const companies = (await listRequestCompanies(ctx, actor)).filter(({ canRaise }) => canRaise);
+  return companies.length > 0 ? { actor, companies } : null;
+}
+
+/** A file kept with a held mail, and the type it was kept as. */
+interface KeptFile {
+  /** The file. */
+  file: MailFile;
+  /** Its type's content type, as the storage is told. */
+  contentType: string;
+}
+
+/**
+ * Splits a mail's files into those kept until it's confirmed and those left
+ * out, by the checks of an upload that need no reading: attaching is on, a
+ * type by its name, not empty, not too large, and no more than a text may
+ * have. The rest of an upload's checks (its bytes, its person's limits) run
+ * when it's confirmed.
+ *
+ * @param ctx - Service context.
+ * @param files - The mail's files, in order.
+ * @returns The files kept, the storage they go to, and those left out.
+ */
+async function sortFiles(
+  ctx: ServiceContext,
+  files: readonly MailFile[],
+): Promise<{ kept: KeptFile[]; storage: FileStorage | null; leftOut: LeftOutFile[] }> {
+  const on = files.length > 0 ? await attachmentsOn(ctx) : null;
+  const kept: KeptFile[] = [];
+  const leftOut: LeftOutFile[] = [];
+  for (const file of files) {
+    const name = cleanAttachmentName(file.name);
+    const type = name ? attachmentTypeOf(name) : null;
+    const size = file.content.byteLength;
+    if (!on) {
+      leftOut.push({ name: file.name, reason: 'off' });
+    } else if (!type) {
+      leftOut.push({ name: file.name, reason: 'type' });
+    } else if (size === 0) {
+      leftOut.push({ name: file.name, reason: 'empty' });
+    } else if (size > maxFileBytes(on.maxFileMb)) {
+      leftOut.push({ name: file.name, reason: 'tooLarge', maximum: on.maxFileMb });
+    } else if (kept.length >= MAX_ATTACHMENTS_PER_TEXT) {
+      leftOut.push({ name: file.name, reason: 'tooMany' });
+    } else {
+      kept.push({ file, contentType: type.contentType });
+    }
+  }
+  return { kept, storage: on?.storage ?? null, leftOut };
+}
+
+/**
+ * Leaves out the kept files past the bytes a person's held mails may keep in
+ * 24 hours, the same total as their uploads (`DAILY_UPLOAD_BYTES`), so a
+ * faked `From` line fills the storage no faster than its person could. Held
+ * files count until their mail is confirmed: then they're uploads, counted
+ * as those. Runs in the transaction that keeps them, one mail of the person's
+ * at a time.
+ *
+ * @param tx - The transaction that keeps them.
+ * @param userId - The held mail's person.
+ * @param kept - The files that passed every other check.
+ * @returns The files that fit, and those left out.
+ */
+async function withinDailyTotal(
+  tx: DatabaseOrTransaction,
+  userId: string,
+  kept: readonly KeptFile[],
+): Promise<{ fits: KeptFile[]; over: LeftOutFile[] }> {
+  if (kept.length === 0) {
+    return { fits: [], over: [] };
+  }
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`held-mail:${userId}`}, 0))`,
+  );
+  const [row] = await tx
+    .select({ bytes: sql<string>`coalesce(sum(${heldMailFile.size}), 0)` })
+    .from(heldMailFile)
+    .innerJoin(heldMail, eq(heldMail.id, heldMailFile.heldMailId))
+    .where(
+      and(eq(heldMail.userId, userId), gt(heldMail.createdAt, sql`now() - interval '24 hours'`)),
+    );
+  let total = Number(row?.bytes ?? 0);
+  const fits: KeptFile[] = [];
+  const over: LeftOutFile[] = [];
+  for (const file of kept) {
+    const size = file.file.content.byteLength;
+    if (total + size > DAILY_UPLOAD_BYTES) {
+      over.push({ name: file.file.name, reason: 'limit' });
+    } else {
+      total += size;
+      fits.push(file);
+    }
+  }
+  return { fits, over };
+}
+
+/**
+ * Holds a mail to the plain address until its person confirms it: notes it
+ * taken (`held`), keeps what the request would be raised from and its files,
+ * and queues the email that asks its person (`held-mail`), all in one
+ * transaction. A mail that can't be raised as it is (too big, no text, too
+ * long, holding an email's links) is held too, without its files, for its
+ * page to say why. The files go to the storage inside the transaction: one
+ * that fails stops it, its files so far are deleted, and the mail is tried
+ * again.
+ *
+ * @param ctx - Service context.
+ * @param read - The mail, as the mailbox read it.
+ * @param mail - The mail, as read.
+ * @returns `held`, or `ignored` when nobody may raise it, it was held already, or past the
+ *   mails held for its person an hour.
+ * @throws {Error} A fault (the database, the storage): the mail stays in the mailbox for the
+ *   next run.
+ */
+export default async function holdMail(
+  ctx: ServiceContext,
+  read: MailSource,
+  mail: ReadMail,
+): Promise<HeldOutcome> {
+  const holder = await mailHolder(ctx, mail);
+  if (!holder) {
+    return 'ignored';
+  }
+  const { actor } = holder;
+  const mailHash = mailHashOf(`held:${actor.id}`, mail, read.source);
+  if (await wasTaken(ctx.db, mailHash)) {
+    return 'ignored';
+  }
+  const hit = await hitRateLimit(ctx, `held-mail:user:${actor.id}`, RATE_LIMITS.heldMailsPerUser);
+  if (!hit.allowed) {
+    return 'ignored';
+  }
+  const written = read.complete
+    ? mailTextOf(mail, new URL(ctx.baseUrl).host)
+    : { problem: 'tooBig' as const };
+  const problem: HeldMailProblem | null = 'problem' in written ? written.problem : null;
+  const title = heldTitle(
+    mail.subject,
+    'text' in written ? written.text : mail.text.slice(0, 1000),
+  );
+  // A mail that can't be raised keeps no files: its page only says why.
+  const { kept, storage, leftOut } =
+    problem === null ? await sortFiles(ctx, mail.files) : { kept: [], storage: null, leftOut: [] };
+  const stored: string[] = [];
+  try {
+    await ctx.db.transaction(async (tx) => {
+      await tx.insert(incomingMail).values({ mailHash, outcome: 'held' });
+      const { fits, over } = await withinDailyTotal(tx, actor.id, kept);
+      const held = firstRow(
+        await tx
+          .insert(heldMail)
+          .values({
+            userId: actor.id,
+            kind: 'request',
+            title,
+            body: 'body' in written ? written.body : null,
+            problem,
+            leftOut: problem === null ? leftOutFiles([...leftOut, ...over], mail.moreFiles) : null,
+            expiresAt: sql`now() + make_interval(days => ${HELD_MAIL_DAYS})`,
+          })
+          .returning({ id: heldMail.id }),
+        'the held mail',
+      );
+      if (storage && fits.length > 0) {
+        const rows = await tx
+          .insert(heldMailFile)
+          .values(
+            fits.map(({ file }, position) => ({
+              heldMailId: held.id,
+              name: file.name,
+              size: file.content.byteLength,
+              position,
+            })),
+          )
+          .returning({ id: heldMailFile.id, position: heldMailFile.position });
+        for (const row of rows) {
+          const { file, contentType } = fits[row.position] ?? {};
+          if (!file || !contentType) {
+            throw new Error('A held file has no place in its mail.');
+          }
+          const key = heldFileKey(row.id);
+          // One after another: each is written before the next.
+          // eslint-disable-next-line no-await-in-loop -- See above.
+          await storage.put(key, new Uint8Array(file.content), contentType);
+          stored.push(key);
+        }
+      }
+      await queueJob(tx, heldMailJob, { heldMailId: held.id });
+    });
+  } catch (error) {
+    // Nothing was held: the files written so far would belong to nobody.
+    await Promise.all(stored.map((key) => storage?.delete(key).catch(() => undefined)));
+    // Held meanwhile, by a run that read it too.
+    if (isUniqueViolation(error)) {
+      return 'ignored';
+    }
+    throw error;
+  }
+  return 'held';
+}

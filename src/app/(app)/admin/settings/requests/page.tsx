@@ -1,6 +1,7 @@
 /**
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
- * the prefix request numbers are shown with, the request types companies
+ * the prefix request numbers are shown with, the type of requests raised by
+ * email (decision 0075), the request types companies
  * pick from, the tags the staff put on requests (decision 0073), the shared
  * replies the staff put into their texts (decision 0074), SLAs (decision
  * 0061) with the business hours and closed days
@@ -23,12 +24,18 @@ import { requireGlobalPermission } from '@/server/authz';
 import { getHoursSettings } from '@/server/hours';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
-import { listRequestTypes, listSharedSavedReplies, listTags } from '@/server/requests';
+import {
+  emailRequestType,
+  listRequestTypes,
+  listSharedSavedReplies,
+  listTags,
+} from '@/server/requests';
 import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
 import SavedRepliesCard from '../../../_requests/saved-replies-card';
 import BusinessHoursForm from './business-hours-form';
 import ClosedDaysCard from './closed-days-card';
+import EmailRequestTypeForm from './email-request-type-form';
 import HoursSettingsForm from './hours-settings-form';
 import RequestPrefixForm from './request-prefix-form';
 import RequestTypesCard from './request-types-card';
@@ -60,9 +67,10 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
   const query = await searchParams;
   const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, query);
   const repliesRequested = parseTableState(SHARED_REPLIES_TABLE, query);
-  const [settings, types, tags, replies, slas, hours, days, time] = await Promise.all([
+  const [settings, types, emailType, tags, replies, slas, hours, days, time] = await Promise.all([
     getStaffSettings(appContext, actor),
     listRequestTypes(appContext, actor),
+    emailRequestType(appContext.db),
     listTags(appContext, actor),
     listSharedSavedReplies(appContext, actor, repliesRequested),
     listSlas(appContext, actor),
@@ -75,6 +83,19 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
     <ClientMessages namespaces={['admin.settings.requests', 'slas', 'requests.savedReplies']}>
       <Card title={t('requestNumbers.title')} description={t('requestNumbers.description')}>
         <RequestPrefixForm prefix={settings.requestPrefix} />
+      </Card>
+
+      <Card
+        id="email-requests"
+        title={t('emailRequests.title')}
+        description={t('emailRequests.description')}
+      >
+        <EmailRequestTypeForm
+          type={emailType}
+          types={types
+            .filter(({ archived }) => !archived)
+            .map(({ key, name }) => ({ value: key, label: name }))}
+        />
       </Card>
 
       <RequestTypesCard types={types} timeOn={time.enabled} />

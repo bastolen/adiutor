@@ -1,7 +1,8 @@
 /**
  * @file Whether an emailed reply holds the links of the email it answers that
- * sign its reader in or answer for them: the link in an email about a request
- * (decision 0036) and its Approve and Deny links (decision 0033). A mail app
+ * sign its reader in or act for them: the link in an email about a request
+ * (decision 0036), its Approve and Deny links (decision 0033) and the link
+ * that raises a held mail (decision 0075). A mail app
  * that doesn't quote with `>`, or a marker line it broke, can leave the whole
  * email in the reply, and a reply is shown to everyone who reads the request,
  * so such a reply is refused rather than added. Pure, so it's tested without
@@ -9,6 +10,7 @@
  */
 import { ANSWER_LINK_PATH } from '../requests';
 import { REQUEST_LINK_URL_PATH } from '../sign-in/request-link';
+import { HELD_MAIL_PATH } from './held-mail';
 
 /**
  * The text as a link checker may have rewritten its links: lowercase, with
@@ -36,7 +38,7 @@ function proofpointText(text: string): string {
 }
 
 /**
- * Whether a reply holds a link to the app's own sign-in or answer links:
+ * Whether a reply holds one of the app's own sign-in, answer or held-mail links:
  * written out, percent-encoded, or rewritten by Proofpoint's older link
  * checker. A link a mail gateway turned into one of its own that doesn't
  * name it (an ID of the gateway's) can't be told apart; the marker line and
@@ -50,7 +52,7 @@ export function holdsEmailLinks(text: string, appHost: string): boolean {
   const searched = linkText(text);
   const host = appHost.toLowerCase();
   return [searched, proofpointText(searched)].some((form) =>
-    [REQUEST_LINK_URL_PATH, `${ANSWER_LINK_PATH}/`].some((path) =>
+    [REQUEST_LINK_URL_PATH, `${ANSWER_LINK_PATH}/`, `${HELD_MAIL_PATH}/`].some((path) =>
       form.includes(`${host}${path.toLowerCase()}`),
     ),
   );

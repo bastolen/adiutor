@@ -63,6 +63,8 @@ describe('database rules', () => {
     'app_error_route_type_valid',
     'app_error_source_valid',
     'brand_image_kind_valid',
+    'held_mail_kind_valid',
+    'held_mail_problem_valid',
     'incoming_mail_outcome_valid',
     'invitation_locale_valid',
     'job_run_status_valid',

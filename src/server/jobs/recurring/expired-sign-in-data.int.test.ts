@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  heldMail,
   rateLimitBucket,
   requestReplyAddress,
   requestSignInLink,
@@ -63,9 +64,36 @@ describe('expired-sign-in-data', () => {
       .set({ expiresAt: past })
       .where(eq(requestReplyAddress.tokenHash, hashToken(late)));
 
-    await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
-      summary: { verifications: 1, requestLinks: 1, replyAddresses: 1, sessions: 1, rateLimits: 1 },
+    // Held mails: one used and one expired over 30 days ago, one that expired just now (kept, so
+    // its page still says so), and one still waiting.
+    /**
+     * A held mail of Jane's that expires at a time.
+     *
+     * @param date - When it expires.
+     * @returns Its row.
+     */
+    const ago = (date: Date) => ({
+      userId: jane,
+      kind: 'request' as const,
+      title: 'The printer jams',
+      body: 'Every second page.',
+      expiresAt: date,
     });
+    await db
+      .insert(heldMail)
+      .values([{ ...ago(future), usedAt: longAgo }, ago(longAgo), ago(past), ago(future)]);
+
+    await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
+      summary: {
+        verifications: 1,
+        requestLinks: 1,
+        replyAddresses: 1,
+        heldMails: 2,
+        sessions: 1,
+        rateLimits: 1,
+      },
+    });
+    expect(await db.select().from(heldMail)).toHaveLength(2);
     expect(await db.select().from(requestSignInLink)).toHaveLength(1);
     expect(await db.select().from(requestReplyAddress)).toHaveLength(2);
     expect((await db.select().from(session)).map(({ id }) => id)).toEqual([kept]);

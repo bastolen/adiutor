@@ -85,6 +85,10 @@ export function screenshotsEnvironment(): Record<string, string> {
     // chooses; every email still goes to the outbox, which comes first.
     SMTP_URL: '',
     EMAIL_FROM: '',
+    // The Incoming mail card shows the form a staff Admin fills in, whatever mailbox .env
+    // names, and no mailbox of the development data is ever read.
+    IMAP_URL: '',
+    EMAIL_REPLY_ADDRESS: '',
     // The pictures show no sign-in buttons for providers, whatever .env configures.
     GITHUB_CLIENT_ID: '',
     GITHUB_CLIENT_SECRET: '',

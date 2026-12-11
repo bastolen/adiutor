@@ -57,6 +57,7 @@ export {
 export { editReply, editRequestDescription } from './edits';
 export { default as addNote } from './notes';
 export { default as raiseRequest } from './raise';
+export { emailRequestType, setEmailRequestType } from './email-type';
 export { listRaisableFor } from './raise-for';
 export type { RaisableForPerson } from './raise-for';
 export { default as replyToRequest } from './reply';

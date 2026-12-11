@@ -1,6 +1,6 @@
 /**
  * @file Server actions for the Requests tab of Settings: the prefix request
- * numbers are shown with; adding, editing, reordering, archiving and
+ * numbers are shown with and the type of requests raised by email; adding, editing, reordering, archiving and
  * restoring request types; adding, editing, archiving and restoring tags
  * and SLAs;
  * the business hours and closed days SLA times are counted with; and the
@@ -27,6 +27,7 @@ import {
   archiveTag,
   moveRequestType,
   restoreRequestType,
+  setEmailRequestType,
   restoreTag,
   updateRequestType,
   updateTag,
@@ -58,6 +59,26 @@ export async function saveRequestPrefixAction(
     await setRequestPrefix(appContext, actor, field(formData, 'prefix'));
     refresh();
     const t = await getTranslations('admin.settings.requests.requestNumbers');
+    return { ok: true, message: t('saved') };
+  });
+}
+
+/**
+ * Chooses the type requests raised by email get.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `type`, a request type's key.
+ * @returns A confirmation, or why it failed.
+ */
+export async function saveEmailRequestTypeAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await setEmailRequestType(appContext, actor, field(formData, 'type'));
+    refresh();
+    const t = await getTranslations('admin.settings.requests.emailRequests');
     return { ok: true, message: t('saved') };
   });
 }

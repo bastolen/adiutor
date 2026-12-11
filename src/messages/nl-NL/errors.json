@@ -201,6 +201,9 @@
         "refused": "De mailserver weigerde de test-e-mail. Controleer de instellingen bij je provider."
       }
     },
+    "heldMail": {
+      "companyRequired": "Kies het bedrijf waarin je het verzoek indient."
+    },
     "incomingMail": {
       "fromEnvironment": "De omgeving van de server kiest de mailbox, dus die kun je hier niet wijzigen.",
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je inkomende mail wijzigt.",

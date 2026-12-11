@@ -129,6 +129,9 @@ async function placeToRaise(
  *   person confirmed.
  * @param options.onStored - Runs in the request's transaction once it's stored, after its
  *   files are claimed, e.g. to note the mail it came from as used.
+ * @param options.uploadFiles - Uploads its files once every check before the request is stored
+ *   has passed, its rate limit included, and gives their uploads in place of
+ *   `input.attachments`: a mail that's refused never costs its person their uploads.
  * @returns The new request's ID and number.
  * @throws {ServiceError} `not_found` when the actor may not see the company (or isn't on the
  *   staff and asks for an internal request), `forbidden` without `requests:contribute`, or
@@ -156,6 +159,7 @@ export default async function raiseRequest(
   options: {
     via?: EntryVia;
     onStored?: (tx: DatabaseTransaction, raised: { id: string; number: number }) => Promise<void>;
+    uploadFiles?: () => Promise<readonly string[]>;
   } = {},
 ): Promise<{ id: string; number: number }> {
   // A company that wasn't chosen is a field to fill in, not a page that doesn't exist.
@@ -187,6 +191,7 @@ export default async function raiseRequest(
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
   const description = company === null ? written : withoutStaffPageLinks(written, appUrl);
   const companyId = company?.id ?? null;
+  const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
 
   const work = signedInAsWork(actor);
 
@@ -230,12 +235,7 @@ export default async function raiseRequest(
       'the new request',
     );
     // The files the actor uploaded for the description: theirs, when they raise it for someone.
-    await claimAttachments(
-      tx,
-      actor,
-      { requestId: raised.id, entryId: null },
-      input.attachments ?? [],
-    );
+    await claimAttachments(tx, actor, { requestId: raised.id, entryId: null }, attachments);
     await options.onStored?.(tx, raised);
     // Whoever raises a request follows it, and so do whoever it's raised for and the people its
     // description mentions.

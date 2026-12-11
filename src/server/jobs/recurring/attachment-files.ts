@@ -4,7 +4,9 @@
  * (after 25 hours, an hour past the day a text may still claim them, or as
  * soon as the uploader's account is gone) and uploads that never finished
  * (after an hour), and deletes the files of removed attachments that
- * couldn't be deleted when they were removed. Each file is deleted before
+ * couldn't be deleted when they were removed, and the files of held mails
+ * (decision 0075) once the mail was confirmed, expired or deleted. Each file
+ * is deleted before
  * its row is (or is marked deleted), so a run that stops halfway leaves
  * nothing a later run can't find. It does nothing while no storage is
  * chosen, or while it isn't set up (a folder without its marker: a server
@@ -13,9 +15,9 @@
  */
 import { and, asc, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 
-import { requestAttachment } from '@/db/schema';
+import { heldMail, heldMailFile, requestAttachment } from '@/db/schema';
 
-import { attachmentKey, type FileStorage, pageKey, previewKey } from '../../storage';
+import { attachmentKey, type FileStorage, heldFileKey, pageKey, previewKey } from '../../storage';
 import { defineRecurringJob } from '../define';
 
 /** How many rows are read at a time. */
@@ -35,6 +37,13 @@ const PURGEABLE = and(
     isNull(requestAttachment.uploadedBy),
     and(isNull(requestAttachment.uploadedAt), lt(requestAttachment.createdAt, UNFINISHED)),
   ),
+);
+
+/** The held files whose mail was confirmed, expired or deleted: never uploaded from here now. */
+const HELD_DONE = or(
+  isNull(heldMail.id),
+  isNotNull(heldMail.usedAt),
+  lt(heldMail.expiresAt, sql`now()`),
 );
 
 /** The rows of removed files whose bytes are still in storage. */
@@ -60,23 +69,23 @@ export default defineRecurringJob({
   schedule: '25 * * * *',
   /**
    * Purges the unsent and unfinished uploads, then deletes removed files
-   * still in storage, until there are none left or the deadline comes, on
-   * one storage connection.
+   * still in storage, then the files of held mails that are done, until
+   * there are none left or the deadline comes, on one storage connection.
    *
    * @param ctx - Service context: the database and the storage.
    * @param options - The run's options.
    * @param options.deadline - When to stop starting new work.
-   * @returns How many uploads were purged, and how many removed files deleted.
+   * @returns How many uploads were purged, and how many removed and held files deleted.
    */
   run: async (ctx, { deadline }) => {
     const storage = ctx.storage ? await ctx.storage() : null;
     if (!storage) {
-      return { summary: { unsentFiles: 0, removedFiles: 0 } };
+      return { summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 } };
     }
-    const { purged, removedFiles } = await storage.session(async (shared) => {
+    const { purged, removedFiles, heldFiles } = await storage.session(async (shared) => {
       // A folder that isn't Adiutor's: not a place to delete files from, or to mark them deleted.
       if (!(await shared.isSetUp())) {
-        return { purged: 0, removedFiles: 0 };
+        return { purged: 0, removedFiles: 0, heldFiles: 0 };
       }
       let count = 0;
       let full = true;
@@ -130,8 +139,31 @@ export default defineRecurringJob({
           removedCount += 1;
         }
       }
-      return { purged: count, removedFiles: removedCount };
+      let heldCount = 0;
+      full = true;
+      while (full && Date.now() < deadline.getTime()) {
+        // eslint-disable-next-line no-await-in-loop -- a chunk at a time, until the deadline
+        const rows = await ctx.db
+          .select({ id: heldMailFile.id })
+          .from(heldMailFile)
+          .leftJoin(heldMail, eq(heldMail.id, heldMailFile.heldMailId))
+          .where(HELD_DONE)
+          .orderBy(asc(heldMailFile.createdAt))
+          .limit(CHUNK_ROWS);
+        full = rows.length === CHUNK_ROWS;
+        for (const row of rows) {
+          if (Date.now() >= deadline.getTime()) {
+            break;
+          }
+          // eslint-disable-next-line no-await-in-loop -- one connection, one file at a time
+          await shared.delete(heldFileKey(row.id));
+          // eslint-disable-next-line no-await-in-loop -- one row at a time, after its file
+          await ctx.db.delete(heldMailFile).where(eq(heldMailFile.id, row.id));
+          heldCount += 1;
+        }
+      }
+      return { purged: count, removedFiles: removedCount, heldFiles: heldCount };
     });
-    return { summary: { unsentFiles: purged, removedFiles } };
+    return { summary: { unsentFiles: purged, removedFiles, heldFiles } };
   },
 });

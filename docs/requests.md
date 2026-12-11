@@ -493,9 +493,17 @@ written and sent is in [Email](email.md), and the jobs that send them in
   progress, as any reply from them does). A reply that can't be added is told to the person at
   their account's address, with why (the `reply-notice` email). How a mail is read and cut is in
   [Incoming mail](email.md#incoming-mail).
+- **Raised by email** ([decision 0075](decisions/0075-requests-raised-by-email-wait-for-a-click.md)):
+  a mail to the support address from the address of someone who may raise requests is held, and
+  becomes a request only once they press **Raise the request** on the page that the email sent to
+  their account's own address links to (`confirmHeldMail`), raised with `raiseRequest` as them, in
+  the type a staff Admin chose on the Requests raised by email card of Settings › Requests
+  (`emailRequestType`). How it's held and confirmed is in
+  [Raising by email](email.md#raising-by-email).
 - **A request that came by email** shows "by email" after its raised time too (`request.via`,
   `RequestDetail.via`, `ViaEmailMark`): `raiseRequest` takes the same options as a reply (`via`,
-  and `onStored`, which runs in the request's transaction once it and its files are stored).
+  and `onStored`, which runs in the request's transaction once it and its files are stored), and
+  `uploadFiles`, which uploads a held mail's files once its own checks pass.
 - **Its links sign the reader in:** the request's number and the button are the reader's own link,
   made as the email is sent (`createRequestLink`), which signs them in and opens the request for
   14 days, without the step-up page ([decision 0036](decisions/0036-sign-in-links-in-request-emails.md);
@@ -1587,6 +1595,8 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   transaction, uploaded only once the reply's own checks pass (`uploadFiles`, so a refused reply
   uploads nothing); a file it refuses is left out, and the reply added without it, and the uploads
   of a reply that isn't added after all are discarded (`discardUploads`).
+  A mail held to raise a request keeps its files apart until it's confirmed, and uploads them then,
+  the same way ([Raising by email](email.md#raising-by-email)).
   Which parts of a mail are its files is in [Incoming mail](email.md#incoming-mail).
 - **Sending** (`claimAttachments`, in the transaction that stores or edits the text, after the
   text's row):
