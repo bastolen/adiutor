@@ -95,6 +95,7 @@
       "webAddress": "Quita las direcciones web del nombre de la etiqueta."
     },
     "tagTone": "Elige un color para la etiqueta.",
+    "requestReference": "Escribe el número de una solicitud.",
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
     "slaName": {

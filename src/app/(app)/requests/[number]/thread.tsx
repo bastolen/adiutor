@@ -2,7 +2,8 @@
  * @file A request's conversation: every reply, every internal note (which
  * only the staff get from the service), every change of its status, title,
  * type or priority, everyone assigned or removed, and every tag added or
- * removed (only the staff get those), in the groups and
+ * removed and every link to another request made or removed (only the staff
+ * get those), in the groups and
  * order the reader chose (oldest first unless they chose newest first; the
  * service applies the choice). Each entry names who wrote or changed it and
  * when, and, for the readers who may know, that a staff member did it while
@@ -13,6 +14,7 @@ import {
   CircleDot,
   Clock,
   Flag,
+  Link2,
   Lock,
   type LucideIcon,
   Pencil,
@@ -27,16 +29,20 @@ import type { ReactNode } from 'react';
 import Badge from '@/components/ui/badge';
 import RelativeTime from '@/components/ui/relative-time';
 import { focusRing } from '@/components/ui/styles';
+import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes } from '@/lib/calendar';
 import cn from '@/lib/cn';
 import { formatCalendarDay } from '@/lib/format';
 import {
   entryAnchor,
+  formatRequestNumber,
+  isLinkChange,
   isRequestPriority,
   isRequestStatus,
   isTagChange,
   isTimeChange,
   type RequestAudience,
+  requestPath,
   statusChangeKind,
   type WrittenEntryKind,
 } from '@/lib/requests';
@@ -71,6 +77,7 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   deadline: Clock,
   time: Timer,
   tags: Tags,
+  link: Link2,
 };
 
 /**
@@ -140,6 +147,20 @@ function Entry({
 }
 
 /**
+ * Makes the renderer of the `<link>` tag in a change of links: the other
+ * request's number, as a link to its page. Defined outside the component, so
+ * React never sees a new component type on a render.
+ *
+ * @param number - The other request's number.
+ * @returns The renderer `t.rich` takes for the tag.
+ */
+function requestLink(number: number) {
+  return function RequestLink(chunks: ReactNode) {
+    return <TextLink href={requestPath(number)}>{chunks}</TextLink>;
+  };
+}
+
+/**
  * What a change did, as a sentence without its subject (the entry's first
  * line names who made it): "Changed the status from Open to In progress."
  * Closing and reopening a request have sentences of their own, and so does
@@ -147,23 +168,27 @@ function Entry({
  * whose account is gone is "a staff member". A deadline that passed is said
  * without anyone ("The response deadline was missed."). A change of logged
  * time names the time it left, the day it was worked and, when it's a
- * colleague's, who worked it. A value this version doesn't know is shown as
- * it was stored.
+ * colleague's, who worked it. A link to another request names it by its
+ * number, as a link to its page, and its title. A value this version doesn't
+ * know is shown as it was stored.
  *
  * @param props - Component props.
  * @param props.entry - The change.
  * @param props.audience - Who reads it, for the wording of a status.
  * @param props.internal - Whether it's an internal request, whose time never counts: its time
  *   then isn't marked as not counted.
+ * @param props.prefix - The prefix request numbers are shown with, e.g. "AD".
  */
 function ChangeText({
   entry,
   audience,
   internal,
+  prefix,
 }: {
   entry: RequestEntryView;
   audience: RequestAudience;
   internal: boolean;
+  prefix: string;
 }) {
   const t = useTranslations('requests');
   const tDuration = useTranslations('common.duration');
@@ -231,6 +256,19 @@ function ChangeText({
       return entry.tag
         ? t('entry.tags', { change: isTagChange(to) ? to : 'added', name: entry.tag.name })
         : null;
+    case 'link': {
+      // A change of links this version doesn't know is told as linked.
+      const change = isLinkChange(to) ? to : 'linked';
+      const { related } = entry;
+      return related
+        ? t.rich('entry.link', {
+            change,
+            reference: formatRequestNumber(prefix, related.number),
+            title: related.title,
+            link: requestLink(related.number),
+          })
+        : t('entry.linkGone', { change });
+    }
     default:
       return t('entry.title', { from, to });
   }
@@ -396,6 +434,7 @@ export default function Thread({
                 entry={entry}
                 audience={detail.audience}
                 internal={detail.company === null}
+                prefix={detail.prefix}
               />
             </p>
           </Entry>

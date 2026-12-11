@@ -165,6 +165,8 @@
       "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
       "tags": "{change, select, removed {Tag {name} verwijderd.} other {Tag {name} toegevoegd.}}",
+      "link": "{change, select, unlinked {Koppeling met <link>{reference}</link> verwijderd: {title}.} other {Dit verzoek gekoppeld aan <link>{reference}</link>: {title}.}}",
+      "linkGone": "{change, select, unlinked {Koppeling met een verzoek dat er niet meer is verwijderd.} other {Dit verzoek gekoppeld aan een verzoek dat er niet meer is.}}",
       "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {
@@ -271,7 +273,8 @@
       "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}",
       "subscription": "{change, select, subscribed {Je bent geabonneerd op dit verzoek.} other {Je bent niet meer geabonneerd op dit verzoek.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}",
-      "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}"
+      "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}",
+      "link": "{change, select, unlinked {{changed, select, no {Deze verzoeken waren niet gekoppeld.} other {Koppeling verwijderd.}}} other {{changed, select, no {Deze verzoeken waren al gekoppeld.} other {Verzoek gekoppeld.}}}}"
     },
     "edit": {
       "editDescription": "Beschrijving bewerken",
@@ -433,6 +436,21 @@
       "versionCurrent": "Huidig",
       "companyBalance": "{kind, select, over {{company} heeft {time} meer gebruikt dan de <link>gereserveerde uren</link>.} usedUp {{company} heeft geen <link>gereserveerde uren</link> meer over.} low {{company} heeft nog {time} <link>gereserveerde uren</link> over, en dat is bijna op.} none {De <link>gereserveerde uren</link> van {company} zijn nog niet begonnen.} other {{company} heeft nog {time} <link>gereserveerde uren</link> over.}}",
       "usedUp": "{company} heeft geen gereserveerde uren meer over. De tijd wordt toch geregistreerd."
+    },
+    "links": {
+      "title": "Gerelateerde verzoeken",
+      "none": "Nog geen gerelateerde verzoeken.",
+      "listLabel": "Gerelateerde verzoeken",
+      "internal": "Intern",
+      "remove": "Verwijderen",
+      "removeLabel": "Koppeling met {reference} verwijderen",
+      "removed": "Koppeling met {reference} verwijderd.",
+      "add": "Verzoek koppelen",
+      "addTitle": "Gerelateerd verzoek koppelen",
+      "addDescription": "Beide verzoeken tonen de koppeling, en hun geschiedenis zegt wie hem maakte. Alleen medewerkers zien koppelingen. Een verzoek kan aan hooguit {maximum, number} andere gekoppeld worden.",
+      "addConfirm": "Verzoek koppelen",
+      "numberLabel": "Verzoeknummer",
+      "numberHint": "Bijvoorbeeld {example}."
     },
     "savedReplies": {
       "cardTitle": "{kind, select, shared {Gedeelde reacties} other {Opgeslagen reacties}}",

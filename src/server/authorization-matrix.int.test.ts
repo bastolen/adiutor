@@ -194,6 +194,8 @@ import {
   changeAssignees,
   changeRequestTags,
   changeRequestStatus,
+  linkRequests,
+  unlinkRequests,
   changeSubscribers,
   countAssignedRequests,
   countOverdueRequests,
@@ -1090,6 +1092,10 @@ function listOperations(): Operation[] {
         changeRequestTags(ctx, w.actor, { request: w.requests.internal, add: [w.tag], remove: [] }),
     ],
     [
+      'link requests (internal)',
+      (w) => linkRequests(ctx, w.actor, { request: w.requests.internal, other: w.requests.own }),
+    ],
+    [
       'assign request (internal)',
       (w) =>
         changeAssignees(ctx, w.actor, {
@@ -1248,6 +1254,24 @@ function listOperations(): Operation[] {
       'change request tags (other)',
       (w) =>
         changeRequestTags(ctx, w.actor, { request: w.requests.other, add: [w.tag], remove: [] }),
+    ],
+    // Links are the staff's (decision 0077): the staff who work on requests make and remove them.
+    [
+      'link requests (own)',
+      (w) => linkRequests(ctx, w.actor, { request: w.requests.own, other: w.requests.internal }),
+    ],
+    [
+      'link requests (other)',
+      (w) => linkRequests(ctx, w.actor, { request: w.requests.other, other: w.requests.internal }),
+    ],
+    [
+      'unlink requests (own)',
+      (w) => unlinkRequests(ctx, w.actor, { request: w.requests.own, other: w.requests.internal }),
+    ],
+    [
+      'unlink requests (other)',
+      (w) =>
+        unlinkRequests(ctx, w.actor, { request: w.requests.other, other: w.requests.internal }),
     ],
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
@@ -1615,6 +1639,10 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'assign request (other)',
   'change request tags (own)',
   'change request tags (other)',
+  'link requests (own)',
+  'link requests (other)',
+  'unlink requests (own)',
+  'unlink requests (other)',
   'edit request description (own)',
   'edit request description (other)',
   'edit a reply that is not your own (own)',
@@ -1637,6 +1665,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'edit request details (internal)',
   'assign request (internal)',
   'change request tags (internal)',
+  'link requests (internal)',
   'edit request description (internal)',
   'add internal note (internal)',
   'subscribe to request (internal)',
@@ -1935,6 +1964,11 @@ const EXPECTED: Record<string, string> = {
   'assign request (other)': 'NNNAFAA',
   'change request tags (own)': 'FFFAFAA',
   'change request tags (other)': 'NNNAFAA',
+  // Links are the staff's (decision 0077), like tags.
+  'link requests (own)': 'FFFAFAA',
+  'link requests (other)': 'NNNAFAA',
+  'unlink requests (own)': 'FFFAFAA',
+  'unlink requests (other)': 'NNNAFAA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
   'list staff to assign': 'FFFAAAA',
   // A request's description is edited by whoever takes part, and by the staff who work on requests.
@@ -1982,6 +2016,7 @@ const EXPECTED: Record<string, string> = {
   'edit request details (internal)': 'NNNAFAA',
   'assign request (internal)': 'NNNAFAA',
   'change request tags (internal)': 'NNNAFAA',
+  'link requests (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
   'add internal note (internal)': 'NNNAFAA',
   'list who can be mentioned in a request (internal)': 'NNNAFAA',

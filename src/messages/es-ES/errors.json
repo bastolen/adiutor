@@ -108,6 +108,11 @@
       "unavailable": "Esa etiqueta ya no se puede poner en las solicitudes. Elige otra.",
       "tooMany": "Una solicitud tiene como máximo {maximum, number} etiquetas. Quita una primero."
     },
+    "links": {
+      "unknown": "No hay ninguna solicitud con ese número que puedas vincular. Comprueba el número y vuelve a intentarlo.",
+      "self": "Una solicitud no se puede vincular consigo misma. Escribe el número de otra solicitud.",
+      "tooMany": "Una solicitud está vinculada como mucho a {maximum, number} solicitudes. Quita primero un vínculo."
+    },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",
       "archived": "Este SLA está archivado, así que sus tiempos se quedan como están. Restáuralo para cambiarlos.",

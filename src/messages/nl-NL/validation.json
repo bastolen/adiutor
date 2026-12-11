@@ -95,6 +95,7 @@
       "webAddress": "Haal webadressen uit de naam van de tag."
     },
     "tagTone": "Kies een kleur voor de tag.",
+    "requestReference": "Vul het nummer van een verzoek in.",
     "requestPriority": "Kies een prioriteit.",
     "requestStatus": "Kies een status.",
     "slaName": {

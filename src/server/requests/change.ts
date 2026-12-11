@@ -4,7 +4,7 @@
  * they are by then, locks the request, and only then reads what it changes,
  * so two changes to one request take turns and each sees the other's result.
  */
-import { and, eq, gt, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, type SQL, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { impersonation, request, requestEntry } from '@/db/schema';
@@ -244,6 +244,55 @@ export function changeRequest<T>(
       throw notFoundError();
     }
     return apply(tx, locked, users);
+  });
+}
+
+/**
+ * Makes a change to two requests in one transaction (a link between them, or
+ * a merge of one into the other, decision 0077). Like {@link changeRequest}:
+ * first the actor's rights and each request's company are checked again
+ * ({@link assertStillMayChange}, once per company), then both requests' rows
+ * are locked, in ID order, so two changes to the same pair take turns
+ * instead of deadlocking, and `apply` gets them as they are by then.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user.
+ * @param first - One request, as {@link requestToChange} loaded it.
+ * @param second - The other, as {@link requestToChange} loaded it; never the same request.
+ * @param permission - The permission to check again, in both requests' companies.
+ * @param apply - Makes the change, given the transaction and the two locked requests, in the
+ *   order they were given.
+ * @returns What `apply` returned.
+ * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
+ *   when a company was deactivated meanwhile, `not_found` when a request is gone.
+ */
+export function changeTwoRequests<T>(
+  ctx: ServiceContext,
+  actor: Actor,
+  first: RequestAccess,
+  second: RequestAccess,
+  permission: Permission,
+  apply: (tx: DatabaseTransaction, first: RequestRow, second: RequestRow) => Promise<T>,
+): Promise<T> {
+  return ctx.db.transaction(async (tx) => {
+    const firstCompany = first.company?.id ?? null;
+    const secondCompany = second.company?.id ?? null;
+    await assertStillMayChange(tx, actor, firstCompany, permission);
+    if (secondCompany !== firstCompany) {
+      await assertStillMayChange(tx, actor, secondCompany, permission);
+    }
+    const locked = await tx
+      .select()
+      .from(request)
+      .where(inArray(request.id, [first.request.id, second.request.id]))
+      .orderBy(asc(request.id))
+      .for('no key update');
+    const lockedFirst = locked.find(({ id }) => id === first.request.id);
+    const lockedSecond = locked.find(({ id }) => id === second.request.id);
+    if (!lockedFirst || !lockedSecond) {
+      throw notFoundError();
+    }
+    return apply(tx, lockedFirst, lockedSecond);
   });
 }
 

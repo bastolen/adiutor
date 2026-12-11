@@ -9,7 +9,7 @@
 import { and, count, desc, eq, gt, gte, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { requestEntry, requestTimeVersion, tag, user } from '@/db/schema';
+import { request, requestEntry, requestTimeVersion, tag, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import {
   type ActivityView,
@@ -39,6 +39,9 @@ const subjectUser = alias(user, 'subject_user');
 /** The staff member who worked the time a `time` entry is about, joined next to its author's. */
 const timeWorker = alias(user, 'entry_time_worker');
 
+/** The other request a `link` entry is about, joined next to the entry. */
+const relatedRequest = alias(request, 'entry_related_request');
+
 /** How many entries of a request's history are loaded at a time: the latest ones first. */
 export const THREAD_CHUNK = 50;
 
@@ -52,7 +55,9 @@ export interface RequestEntryView {
   /**
    * What it is: a reply, an internal note (only ever for the staff), a change
    * of the status, title, type or priority, someone assigned or removed
-   * (`assignee`), or a tag added or removed (`tags`, only ever for the staff).
+   * (`assignee`), a tag added or removed (`tags`, only ever for the staff),
+   * or a link to another request made or removed (`link`, only ever for the
+   * staff).
    */
   kind: RequestEntryKind;
   /** Who wrote or changed it. */
@@ -92,6 +97,20 @@ export interface RequestEntryView {
    * it; `null` for every other kind. Its `to` says whether it was added or removed.
    */
   tag: EntryTagView | null;
+  /**
+   * The other request a `link` entry is about (decision 0077), as it is now; `null` for every
+   * other kind, and once that request is gone (deleted with its company). Its `to` says whether
+   * it was linked or unlinked.
+   */
+  related: EntryRelatedView | null;
+}
+
+/** The other request an entry is about, as it is now. */
+export interface EntryRelatedView {
+  /** Its number. */
+  number: number;
+  /** Its title now. */
+  title: string;
 }
 
 /** The tag a `tags` entry is about, as it is now: tags are never deleted. */
@@ -150,7 +169,7 @@ async function chunksDownTo(
 /**
  * Loads entries of a request's history, newest first, with who wrote or
  * changed each, who an `assignee` entry is about, the tag a `tags` entry
- * is about, and the staff member signed in as the author, if one was.
+ * is about, the other request a `link` entry is about, and the staff member signed in as the author, if one was.
  *
  * @param ctx - Service context.
  * @param shown - The condition for the entries the reader is shown.
@@ -180,6 +199,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
       },
       timeWorker: { id: timeWorker.id, name: timeWorker.name },
       tag: { name: tag.name, tone: tag.tone },
+      related: { number: relatedRequest.number, title: relatedRequest.title },
     })
     .from(requestEntry)
     .leftJoin(user, eq(requestEntry.authorId, user.id))
@@ -188,6 +208,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
     .leftJoin(timeWorker, eq(timeWorker.id, requestTimeVersion.userId))
     .leftJoin(signedInAsStaff, eq(requestEntry.signedInAsStaffId, signedInAsStaff.id))
     .leftJoin(tag, eq(tag.id, requestEntry.tagId))
+    .leftJoin(relatedRequest, eq(relatedRequest.id, requestEntry.relatedRequestId))
     .where(shown)
     .orderBy(desc(requestEntry.id))
     .limit(limit);
@@ -279,7 +300,8 @@ export async function loadThread(
  * An entry of a request's history as its reader sees it: who did it (and,
  * for the readers who may know, whether they did it while signed in as its
  * author), its text, the types a type change names as they're called now,
- * who an assignment is about, and the tag a change of tags is about.
+ * who an assignment is about, the tag a change of tags is about and the
+ * other request a change of links is about.
  *
  * @param page - What the page is built from.
  * @param row - The entry, as {@link loadEntries} loaded it.
@@ -299,6 +321,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     timeVersion,
     timeWorker: worked,
     tag: tagged,
+    related,
     ...entry
   } = row;
   const mark = signedInAsMark(reader, { signedInAs, staff }, author?.id);
@@ -350,5 +373,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
         : null,
     // A `tags` entry always has its tag (a check of the database's); it's named as it is now.
     tag: entry.kind === 'tags' && tagged ? tagged : null,
+    // A `link` entry's other request may be gone, with its company: the page then says so.
+    related: entry.kind === 'link' && related ? related : null,
   };
 }

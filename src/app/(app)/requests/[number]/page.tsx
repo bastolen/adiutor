@@ -102,6 +102,7 @@ import ChangeTags, { type TagChoice } from './change-tags';
 import EditDetails, { type EditableType } from './edit-details';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
+import RelatedRequests from './related-requests';
 import ReplyForm from './reply-form';
 import RequestDetails from './request-details';
 import RequestFiles from './request-files';
@@ -560,6 +561,9 @@ async function RequestContent({
                 )
               }
             />
+            {detail.links && (
+              <RelatedRequests detail={detail} links={detail.links} manages={manages} />
+            )}
             {detail.time && (
               <RequestTime detail={detail} time={detail.time} workers={timeWorkers} />
             )}

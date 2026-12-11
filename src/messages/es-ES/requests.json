@@ -165,6 +165,8 @@
       "deadline": "{deadline, select, response {Se incumplió el plazo de respuesta.} other {Se incumplió el plazo de resolución.}}",
       "time": "{change, select, logged {{self, select, yes {Registró {time} trabajados el {day}.} other {{known, select, yes {Registró {time} que {name} trabajó el {day}.} other {Registró {time} que un miembro del personal trabajó el {day}.}}}}} changed {Cambió a {time} el tiempo registrado del {day}.} other {Quitó {time} registrados del {day}.}}",
       "tags": "{change, select, removed {Etiqueta {name} quitada.} other {Etiqueta {name} añadida.}}",
+      "link": "{change, select, unlinked {Quitó el vínculo con <link>{reference}</link>: {title}.} other {Vinculó esta solicitud con <link>{reference}</link>: {title}.}}",
+      "linkGone": "{change, select, unlinked {Quitó el vínculo con una solicitud que ya no existe.} other {Vinculó esta solicitud con una solicitud que ya no existe.}}",
       "timeNotCounted": "No cuenta"
     },
     "codeNote": {
@@ -271,7 +273,8 @@
       "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}",
       "subscription": "{change, select, subscribed {Te has suscrito a esta solicitud.} other {Has cancelado tu suscripción a esta solicitud.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Cambios guardados.} other {No ha cambiado nada.}}} one {Guardado, con # archivo más.} other {Guardado, con # archivos más.}}",
-      "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}"
+      "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}",
+      "link": "{change, select, unlinked {{changed, select, no {Estas solicitudes no estaban vinculadas.} other {Vínculo quitado.}}} other {{changed, select, no {Estas solicitudes ya estaban vinculadas.} other {Solicitud vinculada.}}}}"
     },
     "edit": {
       "editDescription": "Editar descripción",
@@ -433,6 +436,21 @@
       "versionCurrent": "Actual",
       "companyBalance": "{kind, select, over {{company} ha usado {time} más que sus <link>horas reservadas</link>.} usedUp {A {company} no le quedan <link>horas reservadas</link>.} low {A {company} le quedan {time} de <link>horas reservadas</link>, y son pocas.} none {Las <link>horas reservadas</link> de {company} aún no han empezado.} other {A {company} le quedan {time} de <link>horas reservadas</link>.}}",
       "usedUp": "A {company} no le quedan horas reservadas. El tiempo se registra igualmente."
+    },
+    "links": {
+      "title": "Solicitudes relacionadas",
+      "none": "Todavía no hay solicitudes relacionadas.",
+      "listLabel": "Solicitudes relacionadas",
+      "internal": "Interna",
+      "remove": "Quitar",
+      "removeLabel": "Quitar el vínculo con {reference}",
+      "removed": "Vínculo con {reference} quitado.",
+      "add": "Vincular una solicitud",
+      "addTitle": "Vincular una solicitud relacionada",
+      "addDescription": "Las dos solicitudes muestran el vínculo, y su historial dice quién lo creó. Solo el personal ve los vínculos. Una solicitud puede estar vinculada como mucho a {maximum, number} más.",
+      "addConfirm": "Vincular solicitud",
+      "numberLabel": "Número de solicitud",
+      "numberHint": "Por ejemplo, {example}."
     },
     "savedReplies": {
       "cardTitle": "{kind, select, shared {Respuestas compartidas} other {Respuestas guardadas}}",

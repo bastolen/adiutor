@@ -27,12 +27,14 @@ import {
   changeTime,
   editReply,
   editRequestDescription,
+  linkRequests,
   logTime,
   removeAttachment,
   removeTime,
   replyToRequest,
   setActivityView,
   subscribe,
+  unlinkRequests,
   unsubscribe,
   updateRequestDetails,
 } from '@/server/requests';
@@ -246,6 +248,36 @@ export async function changeTagsAction(
     refresh();
     const t = await getTranslations('requests.saved');
     return { ok: true, message: t('tags', { changed: added + removed }) };
+  });
+}
+
+/**
+ * Links a request to another as related (decision 0077), or removes their
+ * link. Only the staff who work on requests do it, and only the staff see it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `other` (the other request's number, as
+ *   typed, with or without the prefix) and `link` (`no` to remove the link; anything else links).
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeLinkAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const unlink = field(formData, 'link') === 'no';
+    const input = { request: field(formData, 'request'), other: field(formData, 'other') };
+    const { changed } = await (unlink ? unlinkRequests : linkRequests)(appContext, actor, input);
+    refresh();
+    const t = await getTranslations('requests.saved');
+    return {
+      ok: true,
+      message: t('link', {
+        change: unlink ? 'unlinked' : 'linked',
+        changed: changed ? 'yes' : 'no',
+      }),
+    };
   });
 }
 

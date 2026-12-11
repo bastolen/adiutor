@@ -22,9 +22,11 @@ import {
   changeSubscribers,
   editReply,
   editRequestDescription,
+  linkRequests,
   replyToRequest,
   setActivityView,
   subscribe,
+  unlinkRequests,
   unsubscribe,
   updateRequestDetails,
 } from '@/server/requests';
@@ -32,6 +34,7 @@ import {
 import form from '../../../../../tests/ui/form';
 import {
   changeAssigneesAction,
+  changeLinkAction,
   changeSubscribersAction,
   changeStatusAction,
   changeSubscriptionAction,
@@ -54,9 +57,11 @@ vi.mock('@/server/requests', () => ({
   changeSubscribers: vi.fn(),
   editReply: vi.fn(),
   editRequestDescription: vi.fn(),
+  linkRequests: vi.fn(),
   replyToRequest: vi.fn(),
   setActivityView: vi.fn(),
   subscribe: vi.fn(),
+  unlinkRequests: vi.fn(),
   unsubscribe: vi.fn(),
   updateRequestDetails: vi.fn(),
 }));
@@ -281,6 +286,56 @@ function formOf(fields: Record<string, string[]>): FormData {
   );
   return data;
 }
+
+describe('changeLinkAction', () => {
+  beforeEach(() => {
+    vi.mocked(linkRequests).mockReset();
+    vi.mocked(unlinkRequests).mockReset();
+  });
+
+  it('links the request to the one typed, and says when they were linked already', async () => {
+    vi.mocked(linkRequests).mockResolvedValueOnce({ changed: true, number: 12 });
+    vi.mocked(linkRequests).mockResolvedValueOnce({ changed: false, number: 12 });
+
+    expect(await changeLinkAction(null, formOf({ other: ['AD-12'], link: ['yes'] }))).toEqual({
+      ok: true,
+      message: 'Request linked.',
+    });
+    expect(await changeLinkAction(null, formOf({ other: ['12'] }))).toEqual({
+      ok: true,
+      message: 'These requests were linked already.',
+    });
+    expect(linkRequests).toHaveBeenCalledWith({ name: 'app context' }, support, {
+      request: '142',
+      other: 'AD-12',
+    });
+    expect(unlinkRequests).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('removes the link when asked to', async () => {
+    vi.mocked(unlinkRequests).mockResolvedValue({ changed: true, number: 12 });
+
+    expect(await changeLinkAction(null, formOf({ other: ['12'], link: ['no'] }))).toEqual({
+      ok: true,
+      message: 'Link removed.',
+    });
+    expect(unlinkRequests).toHaveBeenCalledWith({ name: 'app context' }, support, {
+      request: '142',
+      other: '12',
+    });
+    expect(linkRequests).not.toHaveBeenCalled();
+  });
+
+  it('shows why the service refused', async () => {
+    vi.mocked(linkRequests).mockRejectedValue(new ServiceError('invalid', 'errors.links.self'));
+
+    expect(await changeLinkAction(null, formOf({ other: ['142'] }))).toEqual({
+      ok: false,
+      message: 'A request can’t be linked to itself. Enter the number of another request.',
+    });
+  });
+});
 
 describe('changeTagsAction', () => {
   beforeEach(() => {

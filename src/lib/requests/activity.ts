@@ -63,6 +63,7 @@ const ENTRY_KIND_GROUP: Record<RequestEntryKind, ActivityGroup> = {
   deadline: 'changes',
   time: 'changes',
   tags: 'changes',
+  link: 'changes',
 };
 
 /** The groups that, chosen together, show everything (for the staff, Replies holds the notes). */
