@@ -46,7 +46,7 @@ A webhook has:
   and tags only to the webhooks that choose them (their changes, and the request's tags in every
   JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)), and custom fields only to
   the webhooks that choose them (their changes, the staff's own fields too, and the request's fields
-  in every JSON delivery; decision 0075). They go wherever the webhook sends, so choose them only
+  in every JSON delivery; [decision 0075](decisions/0075-custom-fields.md)). They go wherever the webhook sends, so choose them only
   for a place that the staff alone read.
   Every webhook also gets the internal requests, the staff's own
   ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook is for a

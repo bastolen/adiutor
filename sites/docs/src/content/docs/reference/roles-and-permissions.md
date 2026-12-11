@@ -37,6 +37,7 @@ The role labels and the short descriptions the app shows when you choose a role:
 | See the staff, invite people to the staff, make staff invite links, change staff roles, remove from staff  | Yes   | No      | No      | No      |
 | Add, change, move, archive and restore request types                                                       | Yes   | No      | No      | No      |
 | Add, change, archive and restore tags                                                                      | Yes   | No      | No      | No      |
+| Add, change, move, archive and restore fields                                                              | Yes   | No      | No      | No      |
 | Turn logging time and reserved hours on or off, choose how time is rounded and when reserved hours are low | Yes   | No      | No      | No      |
 | Add, change, test and remove webhooks                                                                      | Yes   | No      | No      | No      |
 | See which version runs, at the bottom of the sidebar and in the health check                               | Yes   | No      | No      | No      |
@@ -83,6 +84,8 @@ These apply to every company's requests, and to internal requests except where [
 | Change a request's title, type and priority                                                                          | Yes   | Yes     | No      | Yes     |
 | See a request's tags, and filter by them                                                                             | Yes   | Yes     | Yes     | Yes     |
 | Put tags on a request and take them off                                                                              | Yes   | Yes     | No      | Yes     |
+| See a request's fields, the staff's own too                                                                          | Yes   | Yes     | Yes     | Yes     |
+| Change a request's fields, open or closed                                                                            | Yes   | Yes     | No      | Yes     |
 | Be assigned to a request, and assign others                                                                          | Yes   | Yes     | No      | Yes     |
 | Write internal notes                                                                                                 | Yes   | Yes     | No      | Yes     |
 | Change who is subscribed to a request                                                                                | Yes   | Yes     | No      | Yes     |
@@ -129,6 +132,7 @@ These apply in the company where the person has the role, while it's active. Not
 | Edit a request's description, and your own replies, until the request is closed               | Yes   | Yes    | No      |
 | Mark a request as done, cancel it and reopen it                                               | Yes   | Yes    | No      |
 | Approve or deny a solution                                                                    | Yes   | Yes    | No      |
+| Change the company's fields on a request, until the request is closed                         | Yes   | Yes    | No      |
 | Change who of your company is subscribed to a request                                         | Yes   | No     | No      |
 | See the time on a request, once hours are reserved for the company                            | Yes   | Yes    | Yes     |
 | See the company's **Hours** tab, with what's left of its reserved hours                       | Yes   | No     | No      |
@@ -198,8 +202,8 @@ Nobody signs in as themselves, as a deactivated account, or as a user who turned
 The limits while it lasts:
 
 - It lasts 30 minutes from the start and isn't extended. It ends sooner when the staff member goes back to their own account or their own session ends, or when either person's rights change so that it's no longer allowed: a demotion, a deactivation, or the user turning it off.
-- The staff member can do the user's request work with the user's rights: raise, reply, change status, edit the user's texts, subscribe and unsubscribe. When the user they signed in as is on the staff, they can also write notes, change details and tags, and assign.
-- Everything else is refused: sign-in methods, account details, roles, members, invitations, companies and settings. Request types and tags are settings, so managing them is refused too. The user's account pages are read-only, and show only the personal details the staff member sees on the user's page.
+- The staff member can do the user's request work with the user's rights: raise, reply, change status, edit the user's texts, subscribe and unsubscribe. When the user they signed in as is on the staff, they can also write notes, change details, tags and fields, and assign.
+- Everything else is refused: sign-in methods, account details, roles, members, invitations, companies and settings. Request types, tags and fields are settings, so managing them is refused too. The user's account pages are read-only, and show only the personal details the staff member sees on the user's page.
 - A banner shows on every page. The user gets a security email and sees when it started and when it ended in their **Recent activity**.
 - Request work done this way records the staff member. Only the user and the staff who see the audit log (Admins and Managers) are told: the user reads "Sam Support did this while signed in as you", and those staff "Sam Support did this while signed in as Casey Client". Everyone else reads it as the user's own work.
 

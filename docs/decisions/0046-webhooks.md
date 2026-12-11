@@ -50,7 +50,8 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
   are staff-only data: a webhook that chose them hears of each tag put on or taken off, by its name
   as it is when it's sent, and gets the request's tags in every JSON delivery; every other webhook
   learns nothing of them.
-- **2026-12-11:** custom fields are an event of their own (`fields`, decision 0075), which a
+- **2026-12-11:** custom fields are an event of their own (`fields`,
+  [decision 0075](0075-custom-fields.md)), which a
   webhook gets only once it chooses it: each field filled in, changed or cleared, the staff's own
   fields too, with typed values and the field and its options by their names as they are when it's
   sent, and the request's active fields in every JSON delivery; every other webhook learns nothing

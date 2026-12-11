@@ -79,7 +79,11 @@
  * that expired, a current one that was corrected and one to come, Beta an
  * hour that's nearly used up. Three tags, "Billing", "Onboarding" and
  * "Urgent fix", sit on a few sample requests (`seedTags`, decision 0073),
- * without lines in their history.
+ * without lines in their history. Three custom fields, "Order number" (the
+ * company's, required), "Environment" (the company's, one of Production and
+ * Staging) and "Root cause" (the staff's own, in the Fields card), are filled
+ * in on a few sample requests (`seedFields`, decision 0075), also without
+ * lines in their history.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -959,6 +963,112 @@ async function seedTags(tx: DatabaseTransaction): Promise<void> {
   }
 }
 
+/** The sample custom fields (decision 0075), the same in every flavour of the seed. */
+const SEED_FIELDS = [
+  {
+    key: 'order_number',
+    name: 'Order number',
+    description: 'The order this is about, if any.',
+    kind: 'short_text',
+    filledBy: 'company',
+    required: true,
+    position: 1,
+  },
+  {
+    key: 'environment',
+    name: 'Environment',
+    description: 'Where it happens.',
+    kind: 'choice',
+    filledBy: 'company',
+    position: 2,
+  },
+  {
+    key: 'root_cause',
+    name: 'Root cause',
+    description: 'What the staff found was behind it.',
+    kind: 'long_text',
+    filledBy: 'staff',
+    placement: 'card',
+    position: 3,
+  },
+] as const satisfies readonly (typeof schema.requestField.$inferInsert)[];
+
+/** The options of the sample choice field "Environment". */
+const SEED_ENVIRONMENTS = [
+  { key: 'production', name: 'Production', position: 1 },
+  { key: 'staging', name: 'Staging', position: 2 },
+] as const;
+
+/**
+ * What a few sample requests (by title, the same in every flavour) hold for
+ * the sample fields: a text for a text field, an option's key for
+ * "Environment".
+ */
+const SEED_FIELD_VALUES: Readonly<
+  Record<string, Partial<Record<(typeof SEED_FIELDS)[number]['key'], string>>>
+> = {
+  'Checkout shows an error after paying': {
+    order_number: '4500012345',
+    environment: 'production',
+    root_cause:
+      'The payment provider renewed its certificate, and the shop still trusted the old one.\nThe shop now trusts the new one.',
+  },
+  'Wrong address on invoices': { order_number: '4500012288', environment: 'production' },
+  'Set up a test site': { environment: 'staging' },
+  'The newsletter sign-up form is broken': { environment: 'production' },
+};
+
+/**
+ * Adds the sample custom fields, as a staff Admin would in Settings, and
+ * fills them in on a few sample requests, without lines in their history:
+ * as if they were filled in when the requests were raised.
+ *
+ * @param tx - The seed's transaction.
+ */
+async function seedFields(tx: DatabaseTransaction): Promise<void> {
+  const fields = await tx
+    .insert(schema.requestField)
+    .values([...SEED_FIELDS])
+    .returning({ id: schema.requestField.id, key: schema.requestField.key });
+  const fieldIds = new Map(fields.map(({ id, key }) => [key, id]));
+  const environment = defined(fieldIds.get('environment'), 'the environment field');
+  const options = await tx
+    .insert(schema.requestFieldOption)
+    .values(SEED_ENVIRONMENTS.map((option) => ({ ...option, fieldId: environment })))
+    .returning({ id: schema.requestFieldOption.id, key: schema.requestFieldOption.key });
+  const optionIds = new Map(options.map(({ id, key }) => [key, id]));
+  const requests = await tx
+    .select({ id: schema.request.id, title: schema.request.title })
+    .from(schema.request)
+    .where(inArray(schema.request.title, Object.keys(SEED_FIELD_VALUES)));
+  const filled = requests.flatMap(({ id, title }) =>
+    Object.entries(SEED_FIELD_VALUES[title] ?? {}).map(([key, value]) => ({
+      requestId: id,
+      fieldId: defined(fieldIds.get(key), `the ${key} field`),
+      key,
+      value,
+    })),
+  );
+  const texts = filled.filter(({ key }) => key !== 'environment');
+  if (texts.length > 0) {
+    await tx
+      .insert(schema.requestFieldValue)
+      .values(
+        texts.map(({ requestId, fieldId, value }) => ({ requestId, fieldId, textValue: value })),
+      );
+  }
+  const choices = filled.filter(({ key }) => key === 'environment');
+  if (choices.length > 0) {
+    await tx.insert(schema.requestFieldChoice).values(
+      choices.map(({ requestId, fieldId, value }) => ({
+        requestId,
+        fieldId,
+        optionId: defined(optionIds.get(value), `the ${value} option`),
+      })),
+    );
+  }
+}
+
 /**
  * Attaches the sample files once the data is saved, in the storage
  * attachments go to now. A failing storage doesn't undo the seeding: the
@@ -1247,6 +1357,7 @@ async function main(): Promise<number> {
     await seedSlas(tx, companies);
     await seedTime(tx, companies, staff);
     await seedTags(tx);
+    await seedFields(tx);
     return seedInvites(tx, companies, people, names);
   });
 
