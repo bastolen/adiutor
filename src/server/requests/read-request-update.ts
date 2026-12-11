@@ -19,6 +19,7 @@ import {
   formatRequestNumber,
   isRequestStatus,
   mayAnswerSolution,
+  mayRate,
   parseRatingStars,
   requestAudience,
   requestSide,
@@ -30,6 +31,7 @@ import type { ServiceContext } from '../context';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
 import currentProposalEntryId from './proposals';
+import { readRatingsEnabled } from './ratings-setting';
 import type {
   QueuedRequestNews,
   RequestUpdate,
@@ -411,6 +413,13 @@ export async function readRequestUpdate(
   const tellsProposal = news.some(
     ({ event, entryId }) => event === 'status' && entryId !== null && entryId === proposalEntryId,
   );
+  // The email that says a request is done asks someone who may rate it for a rating, while it's
+  // still done and ratings are on (decision 0078).
+  const rateable =
+    found.companyId !== null &&
+    mayRate(told.permissions, found.status, 'company') &&
+    items.some((item) => item.event === 'status' && item.to === 'done') &&
+    (await readRatingsEnabled(db));
   return {
     recipient: { email: told.reader.email, locale: told.reader.locale },
     role: roleOf(told),
@@ -424,6 +433,7 @@ export async function readRequestUpdate(
     items,
     anchor,
     ...(proposalEntryId && tellsProposal && { answerable: { proposalEntryId } }),
+    ...(rateable && { rateable: true as const }),
     replyAs: emailReplyAs(
       told.permissions,
       found.companyId === null ? null : { deactivated: found.companyDeactivatedAt !== null },

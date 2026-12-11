@@ -181,6 +181,13 @@ export interface RequestUpdateEmailProps extends EmailBaseProps {
    */
   answerLinks?: { approve: string; deny: string };
   /**
+   * The reader's links that ask for a rating (decision 0078), one per number
+   * of stars from 1 to 5: only for someone at the company who may rate the
+   * request the email says is done. Each opens the request's rating dialog
+   * with those stars chosen; nothing is saved from the email.
+   */
+  rateLinks?: readonly string[];
+  /**
    * What a reply to the email becomes, when it has a reply address (replies
    * by email): a reply, or an internal note for an email that shows one. It
    * then opens with the marker line and says so instead of "replies aren't
@@ -459,7 +466,10 @@ function UpdateItem({
  * the staff's pages, as a note does, and its company reads "Internal".
  * A button opens the request; for someone at the company who may answer a
  * solution the email tells of, Approve and Deny buttons (`answerLinks`, links
- * that work once and only for them) take its place. A note says replies to
+ * that work once and only for them) take its place. For someone at the
+ * company who may rate a request the email says is done, links for one to
+ * five stars ask for a rating (`rateLinks`), each opening the request's
+ * rating dialog with those stars chosen. A note says replies to
  * the email aren't read, or, for an email with a reply address (`replyAs`),
  * which opens with the marker line, what a reply becomes. The links to the
  * request sign the reader in (`url`,
@@ -475,6 +485,7 @@ export default function RequestUpdateEmail({
   audience,
   items,
   answerLinks = undefined,
+  rateLinks = undefined,
   replyAs = undefined,
   locale,
   logoSrc = undefined,
@@ -522,6 +533,22 @@ export default function RequestUpdateEmail({
           colours={colours}
         />
       ))}
+      {rateLinks && rateLinks.length > 0 && (
+        <Section>
+          <EmailParagraph colours={colours}>{t('rateQuestion')}</EmailParagraph>
+          <Text style={{ ...paragraph(colours), margin: '0 0 16px' }}>
+            {rateLinks.map((href, index) => (
+              <span key={href}>
+                {index > 0 && ' · '}
+                <EmailLink href={href} tone="primary" bold colours={colours}>
+                  {t('rateStars', { stars: index + 1 })}
+                </EmailLink>
+              </span>
+            ))}
+          </Text>
+          <EmailNote colours={colours}>{t('rateNote')}</EmailNote>
+        </Section>
+      )}
       {answerLinks ? (
         <Section>
           <EmailParagraph colours={colours}>{t('answerQuestion')}</EmailParagraph>

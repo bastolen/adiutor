@@ -345,6 +345,16 @@ learn how their work landed. Why it's built this way is in
   rate **Rate this request** or **Change rating**, a dialog with the stars as radio buttons and the
   comment. The history says "Rated this request 4 stars out of 5.", "Changed the rating from 2 to 4
   stars." or "Changed the comment of the rating (4 stars)."
+- **Asked for in the email:** the email that says a request is done asks the people at the
+  company who may rate it (`rateable` from `readRequestUpdate`: its news includes the change to
+  Done, the request is still done, ratings are on and `mayRate` holds) with a link for each
+  number of stars. Each is the reader's own sign-in link (decision 0036), naming the stars
+  (`…/request-link/sign-in?token=…&rate=<1 to 5>#request-rating`, `RATE_PARAM`), which it passes
+  on like an entry, also through its confirmation page and the sign-in page
+  (`requestPathWithEntry`; anything but 1 to 5 is left out). The page then opens the rating
+  dialog by itself with those stars chosen, once (`ActionDialog`'s `openOnArrival`), and takes
+  `rate` out of the address (`dropParameter`). Nothing is saved from the email: the reader sends
+  the rating from the dialog.
 - **Who hears of it:** the staff on the request get an email (`rated`, `tellStaffOfRating`, with
   the stars and the comment as they are when it's sent); nobody at the company is emailed. Webhooks
   hear of it only by choosing `ratings`.
@@ -518,7 +528,9 @@ written and sent is in [Email](email.md), and the jobs that send them in
   email, below). An email that
   tells someone at the company of a solution they may
   answer has Approve and Deny buttons of their own (see [Solutions](#solutions)), made when it's
-  sent (`RequestUpdate.answerable`).
+  sent (`RequestUpdate.answerable`). An email that tells someone at the company their request is
+  done, while they may rate it and ratings are on, asks for a rating (`RequestUpdate.rateable`;
+  see [Ratings](#ratings)).
 - **Replies by email** ([decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)):
   a reply from the account's own address is added as that person, through `replyToRequest` or
   `addNote` like one written on the page, with every check of request work, with the files of the

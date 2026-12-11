@@ -94,6 +94,45 @@ describe('ActionDialog', () => {
     );
   });
 
+  it('opens on arrival once, from its focused button, which gets focus back on close', async () => {
+    const user = userEvent.setup();
+    const onArrival = vi.fn();
+    /**
+     * The dialog that opens on arrival, as a page that may be hidden and shown again.
+     *
+     * @param props - Harness props.
+     * @param props.shown - Whether the page is shown.
+     * @returns The action dialog, while shown.
+     */
+    function Arriving({ shown }: { shown: boolean }) {
+      return (
+        <div hidden={!shown}>
+          <ActionDialog
+            action={vi.fn()}
+            triggerLabel="Rate this request"
+            title="Rate this request"
+            description="How did it go?"
+            confirmLabel="Send rating"
+            tone="primary"
+            openOnArrival
+            onArrival={onArrival}
+          />
+        </div>
+      );
+    }
+    const { rerender } = render(<Arriving shown />);
+
+    expect(await screen.findByRole('dialog', { name: 'Rate this request' })).toBeInTheDocument();
+    expect(onArrival).toHaveBeenCalledOnce();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rate this request' })).toHaveFocus();
+    rerender(<Arriving shown={false} />);
+    rerender(<Arriving shown />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onArrival).toHaveBeenCalledOnce();
+  });
+
   it('is disabled all the same while signed in as a user', () => {
     render(
       <>

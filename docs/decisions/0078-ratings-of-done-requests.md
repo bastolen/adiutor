@@ -25,6 +25,11 @@ How it works is in [Requests](../requests.md#ratings). The choices behind it:
   text (at most 1000 characters), never Markdown: no mentions, files or links to look after.
 - **Each rating and each change is a `rating` entry** in the history, for every reader, and moves
   the request's last activity. Giving the same rating again changes nothing.
+- **The company is asked in the email that says a request is done,** with a link for each number
+  of stars. A link only chooses: it's the reader's own sign-in link (decision 0036) naming the
+  stars, which opens the rating dialog with them chosen, and nothing is saved until the reader
+  sends it. A link that saved on a click would rate whatever a mail scanner opened, and would
+  leave no room for a comment.
 - **The staff on the request are told** by email (`rated`, with the stars and the comment as they
   are when it's sent); nobody at the company is, as the rating is their own news. Webhooks hear
   of it only by choosing it (`ratings`, [decision 0046](0046-webhooks.md)).

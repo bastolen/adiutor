@@ -128,6 +128,8 @@ The request's number and the **Open request** button are your own link. They sig
 
 When the email tells someone at the company of a solution they may answer, **Approve** and **Deny** take the place of **Open request**. Each works once, only for the person it was made for, without signing in, and answers the solution: approving closes the request, denying sends it back to the staff. See [Approving solutions](/using/solutions/).
 
+When ratings are on and the email tells an Admin or Client at the company that their request is done, it asks how it went, with a link for each number of stars, from **1 star** to **5 stars**. Each is your own link too: it opens the request with those stars chosen in **Rate this request**, for you to add a comment and **Send rating**. Nothing is saved until you do.
+
 ## Emails about reserved hours
 
 While logging time is on, Adiutor checks every company with a bundle once an hour and emails its Admins, and the staff who keep reserved hours (Admins, Managers and Finance) once they turn these emails on, about the company's reserved hours. A staff Admin switches each of the four on or off for every company in Settings, all on to begin with. The examples use Adiutor Alpha.

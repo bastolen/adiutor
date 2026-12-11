@@ -57,7 +57,9 @@ import {
   mayWaitWithReply,
   mayWriteNote,
   offeredActivityGroups,
+  parseRatingStars,
   parseRequestNumber,
+  RATE_PARAM,
   REQUEST_STATUSES,
   requestPath,
   statusChoices,
@@ -170,7 +172,8 @@ function originalLink(number: number) {
  * @param props.searchParams - Query parameters: `earlier`, how many earlier chunks of the
  *   conversation to show besides the latest, and `entry`, the entry a link (from an email)
  *   points at, which the conversation shows whatever groups the reader chose, with everything
- *   down to it.
+ *   down to it, and `rate`, the stars clicked in the email that asks for a rating, which open
+ *   the rating dialog with them chosen.
  */
 async function RequestContent({
   params,
@@ -538,6 +541,7 @@ async function RequestContent({
                 rates && (
                   <RateRequestDialog
                     request={detail.number}
+                    arrivedWith={parseRatingStars(searchParam(query[RATE_PARAM]))}
                     current={
                       detail.rating && {
                         stars: detail.rating.stars,

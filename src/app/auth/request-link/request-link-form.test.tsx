@@ -87,6 +87,30 @@ describe('RequestLinkForm', () => {
     ).toEqual({ token: 'abc' });
   });
 
+  it('passes the stars of a rating link on with Continue, and drops anything else', () => {
+    searchParams = new URLSearchParams({ token: 'abc', rate: '4' });
+    const { unmount } = render(<RequestLinkForm account={JANE} {...REQUEST} signedIn={null} />);
+
+    /**
+     * The form's hidden fields.
+     *
+     * @returns Them, by name.
+     */
+    const fields = () =>
+      hiddenFields(
+        defined(
+          screen.getByRole('button', { name: 'Continue to AD-142' }).closest('form'),
+          'the form',
+        ),
+      );
+    expect(fields()).toEqual({ token: 'abc', rate: '4' });
+    unmount();
+
+    searchParams = new URLSearchParams({ token: 'abc', rate: '7' });
+    render(<RequestLinkForm account={JANE} {...REQUEST} signedIn={null} />);
+    expect(fields()).toEqual({ token: 'abc' });
+  });
+
   it("keeps the email's anchor when it names a part of the request, and drops others", () => {
     searchParams = new URLSearchParams({ token: 'abc' });
     window.location.hash = '#entry-1';

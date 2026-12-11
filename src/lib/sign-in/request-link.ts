@@ -10,9 +10,10 @@
  * by itself (decision 0038). The link may be used again and again while it
  * lasts. It may name the entry the email points at (`entry`), which it
  * passes on to the request's page (`?entry=<ID>`), so the reader's activity
- * filter never hides it.
+ * filter never hides it, and the stars an email's rating link was clicked
+ * at (`rate`), which open the request's rating dialog with them chosen.
  */
-import { ENTRY_PARAM, isEntryId } from '@/lib/requests';
+import { ENTRY_PARAM, isEntryId, parseRatingStars, RATE_PARAM } from '@/lib/requests';
 
 /**
  * How long a request link works, in days: what the email says, and when the
@@ -39,17 +40,27 @@ export const REQUEST_LINK_PAGE = '/auth/request-link';
 export const REQUEST_LINK_RETRY_PARAM = 'retry';
 
 /**
- * The query of a request link's addresses: its token, and the entry it
- * points at when that's an entry's ID (anything else is left out).
+ * The query of a request link's addresses: its token, the entry it points
+ * at when that's an entry's ID, and the stars clicked when they're 1 to 5
+ * (anything else is left out).
  *
  * @param token - The link's token.
  * @param entry - The entry's ID, if any.
+ * @param rate - The stars clicked, if any.
  * @returns The query.
  */
-function linkQuery(token: string, entry: string | null | undefined): URLSearchParams {
+function linkQuery(
+  token: string,
+  entry: string | null | undefined,
+  rate: string | null | undefined,
+): URLSearchParams {
   const query = new URLSearchParams({ token });
   if (isEntryId(entry)) {
     query.set(ENTRY_PARAM, entry);
+  }
+  const stars = parseRatingStars(rate);
+  if (stars !== null) {
+    query.set(RATE_PARAM, String(stars));
   }
   return query;
 }
@@ -60,13 +71,14 @@ function linkQuery(token: string, entry: string | null | undefined): URLSearchPa
  * @param token - The link's token.
  * @param options - Options.
  * @param options.entry - The ID of the entry the link points at, passed on to the request.
+ * @param options.rate - The stars a rating link stands for, passed on to the request.
  * @returns The path and query, e.g. `/api/auth/request-link/sign-in?token=…&entry=…`.
  */
 export function requestLinkPath(
   token: string,
-  { entry = null }: { entry?: string | null } = {},
+  { entry = null, rate = null }: { entry?: string | null; rate?: string | null } = {},
 ): string {
-  return `${REQUEST_LINK_URL_PATH}?${linkQuery(token, entry)}`;
+  return `${REQUEST_LINK_URL_PATH}?${linkQuery(token, entry, rate)}`;
 }
 
 /**
@@ -75,15 +87,20 @@ export function requestLinkPath(
  * @param token - The link's token.
  * @param options - Options.
  * @param options.entry - The ID of the entry the link points at, passed on to the request.
+ * @param options.rate - The stars a rating link stands for, passed on to the request.
  * @param options.retry - Whether the page's own Continue came back to it
  *   ({@link REQUEST_LINK_RETRY_PARAM}), so it waits for a click.
  * @returns The path and query, e.g. `/auth/request-link?token=…&entry=…`.
  */
 export function requestLinkPagePath(
   token: string,
-  { entry = null, retry = false }: { entry?: string | null; retry?: boolean } = {},
+  {
+    entry = null,
+    rate = null,
+    retry = false,
+  }: { entry?: string | null; rate?: string | null; retry?: boolean } = {},
 ): string {
-  const query = linkQuery(token, entry);
+  const query = linkQuery(token, entry, rate);
   if (retry) {
     query.set(REQUEST_LINK_RETRY_PARAM, '1');
   }

@@ -6,9 +6,12 @@
  * in on the way keeps them. A link to an entry also names it in its query
  * (`?entry=<entry ID>`): the anchor never reaches the server and the query
  * does, so the page can show that entry whatever the reader's activity filter.
+ * A link from the email that asks for a rating names the stars clicked
+ * (`?rate=<stars>`), so the page opens the rating dialog with them chosen.
  */
 import { UUID_SOURCE } from '../uuid';
 import { requestPath } from './number';
+import { parseRatingStars } from './ratings';
 
 /** The anchor of a request's description, the card at the top of its page. */
 export const DESCRIPTION_ANCHOR = 'request-description';
@@ -18,6 +21,13 @@ export const RATING_ANCHOR = 'request-rating';
 
 /** The query parameter that names the entry an address points at: `?entry=<entry ID>`. */
 export const ENTRY_PARAM = 'entry';
+
+/**
+ * The query parameter that names the stars clicked in the email that asks
+ * for a rating (decision 0078): `?rate=<1 to 5>`. The page opens its rating
+ * dialog with them chosen; nothing is saved until the reader sends it.
+ */
+export const RATE_PARAM = 'rate';
 
 /** What every entry's anchor starts with. */
 const ENTRY_ANCHOR_PREFIX = 'entry-';
@@ -73,16 +83,29 @@ export function entryIdOf(anchor: string | null): string | null {
 /**
  * The address of a request's page, naming the entry a link points at in its
  * query (`?entry=<ID>`), so the page shows it whatever the reader's activity
- * filter. Anything that isn't an entry's ID is left out.
+ * filter, and the stars an email's rating link was clicked at (`?rate=<1 to
+ * 5>`). Anything that isn't an entry's ID or stars is left out.
  *
  * @param number - The request's number.
  * @param entryId - The entry's ID, or `null` for none.
+ * @param rate - The stars clicked, or `null` for none.
  * @returns The path, e.g. `/requests/142?entry=<ID>`.
  */
-export function requestPathWithEntry(number: number, entryId: string | null | undefined): string {
-  return isEntryId(entryId)
-    ? `${requestPath(number)}?${ENTRY_PARAM}=${entryId}`
-    : requestPath(number);
+export function requestPathWithEntry(
+  number: number,
+  entryId: string | null | undefined,
+  rate: string | null | undefined = null,
+): string {
+  const query = new URLSearchParams();
+  if (isEntryId(entryId)) {
+    query.set(ENTRY_PARAM, entryId);
+  }
+  const stars = parseRatingStars(rate);
+  if (stars !== null) {
+    query.set(RATE_PARAM, String(stars));
+  }
+  const search = query.toString();
+  return search ? `${requestPath(number)}?${search}` : requestPath(number);
 }
 
 /**

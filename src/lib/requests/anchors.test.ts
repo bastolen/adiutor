@@ -50,4 +50,11 @@ describe('anchors', () => {
     expect(requestPathWithEntry(142, 'junk')).toBe('/requests/142');
     expect(requestPathWithEntry(142, null)).toBe('/requests/142');
   });
+
+  it('names the stars of a rating link beside the entry, and leaves out anything else', () => {
+    expect(requestPathWithEntry(142, null, '3')).toBe('/requests/142?rate=3');
+    expect(requestPathWithEntry(142, ENTRY_ID, '5')).toBe(`/requests/142?entry=${ENTRY_ID}&rate=5`);
+    expect(requestPathWithEntry(142, null, '0')).toBe('/requests/142');
+    expect(requestPathWithEntry(142, null, '//adiutor.dev')).toBe('/requests/142');
+  });
 });

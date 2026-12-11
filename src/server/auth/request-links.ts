@@ -232,6 +232,9 @@ interface RequestLinkContext extends SessionCookieContext {
  * @param link.entry - The entry the link points at, passed on wherever it goes (`?entry=`), so
  *   the request's page shows it whatever the reader's activity filter; anything that isn't an
  *   entry's ID is left out.
+ * @param link.rate - The stars a rating link stands for (decision 0078), passed on the same way
+ *   (`?rate=`), so the request's page opens its rating dialog with them chosen; anything but 1
+ *   to 5 is left out.
  * @returns Where to go, and whom to sign in first.
  */
 export async function followRequestLink(
@@ -241,10 +244,17 @@ export async function followRequestLink(
     posted,
     auto = false,
     entry = null,
-  }: { token: string; posted: boolean; auto?: boolean; entry?: string | null },
+    rate = null,
+  }: {
+    token: string;
+    posted: boolean;
+    auto?: boolean;
+    entry?: string | null;
+    rate?: string | null;
+  },
 ): Promise<RequestLinkOutcome> {
   const headers = ctx.headers ?? new Headers();
-  const page = requestLinkPagePath(token, { entry, retry: posted });
+  const page = requestLinkPagePath(token, { entry, rate, retry: posted });
   const toPage = { location: page, fallback: page };
   const fromPage = isOwnPagePost(headers, posted);
   if (posted ? !fromPage : !isPersonsClick(headers)) {
@@ -272,7 +282,7 @@ export async function followRequestLink(
   if (view.state !== 'usable') {
     return toPage;
   }
-  const location = requestPathWithEntry(view.number, entry);
+  const location = requestPathWithEntry(view.number, entry, rate);
   const browser = await signedSession(ctx);
   if (browser?.userId === view.account.userId) {
     return { location, fallback: page };

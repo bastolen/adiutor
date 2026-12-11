@@ -36,7 +36,9 @@ One file per email in `src/emails/`:
   whoever raised one at a company themselves, as a confirmation (`received`), and for the people
   on a duplicate the staff merged into another request, where the conversation goes on (`merged`,
   decision 0077), and for the staff on a request that the company rated (`rated`, with the stars
-  and the comment as text, decision 0078): one
+  and the comment as text, decision 0078; the email that says a request is done asks the people
+  at the company who may rate it for a rating, with a link per number of stars that opens the
+  rating dialog with them chosen, `rateLinks`): one
   email per person and request with everything that happened, each reply in full
   (`EmailMarkdown`) with the names and sizes of its files (never attached or linked), the statuses
   in the reader's words, the request's number as its first link

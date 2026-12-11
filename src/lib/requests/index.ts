@@ -148,6 +148,7 @@ export {
   DESCRIPTION_ANCHOR,
   RATING_ANCHOR,
   ENTRY_PARAM,
+  RATE_PARAM,
   entryAnchor,
   entryIdOf,
   isEntryAnchor,

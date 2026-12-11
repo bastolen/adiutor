@@ -63,6 +63,28 @@ describe('RateRequestDialog', () => {
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue('Took a while.');
   });
 
+  it('opens by itself with the stars clicked in the email, and takes them out of the address', async () => {
+    window.history.replaceState(null, '', '/requests/142?rate=3#request-rating');
+    render(<RateRequestDialog request={142} arrivedWith={3} />);
+
+    expect(await screen.findByRole('dialog', { name: 'Rate this request' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '3 stars' })).toBeChecked();
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
+      '/requests/142#request-rating',
+    );
+    expect(vi.mocked(rateRequestAction)).not.toHaveBeenCalled();
+  });
+
+  it('starts from a rating already given, whatever stars a link chose', async () => {
+    window.history.replaceState(null, '', '/requests/142?rate=1#request-rating');
+    render(
+      <RateRequestDialog request={142} current={{ stars: 5, comment: null }} arrivedWith={1} />,
+    );
+
+    expect(await screen.findByRole('dialog', { name: 'Rate this request' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '5 stars' })).toBeChecked();
+  });
+
   it('shows a refusal inside the dialog', async () => {
     const user = userEvent.setup();
     vi.mocked(rateRequestAction).mockResolvedValue({

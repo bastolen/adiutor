@@ -624,6 +624,26 @@ describe('the link in an email about a request', () => {
     );
   });
 
+  it('passes the stars of a rating link on, and leaves out anything but one to five', async () => {
+    const { client, requestId } = await clientWithRequest();
+    const token = await createRequestLink(db, { userId: client, requestId });
+
+    // A scanner's visit keeps them on the way to the confirmation page, whose Continue sends them.
+    expect(await newBrowser().open(token, SCANNER, { query: '&rate=4' })).toBe(
+      `/auth/request-link?token=${token}&rate=4`,
+    );
+    // A click opens the request with them, for its rating dialog.
+    expect(await newBrowser().open(token, CLICK_IN_EMAIL, { query: '&rate=4' })).toBe(
+      `${REQUEST_PAGE}?rate=4`,
+    );
+    for (const junk of ['9', '4.0', '%2F%2Fadiutor.dev']) {
+      // eslint-disable-next-line no-await-in-loop -- Each value on its own, one after the other.
+      expect(await newBrowser().open(token, CLICK_IN_EMAIL, { query: `&rate=${junk}` })).toBe(
+        REQUEST_PAGE,
+      );
+    }
+  });
+
   it('leaves out an entry that isn’t an entry’s ID', async () => {
     const { client, requestId } = await clientWithRequest();
     const token = await createRequestLink(db, { userId: client, requestId });

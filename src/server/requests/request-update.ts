@@ -191,6 +191,13 @@ export interface RequestUpdate {
    */
   answerable?: { proposalEntryId: string };
   /**
+   * Whether the email asks the reader for a rating (decision 0078): only when
+   * the news includes the change to Done, the request is still done, ratings
+   * are on and the reader may rate it (`mayRate`). Its star links open the
+   * request's rating dialog; nothing is saved from the email.
+   */
+  rateable?: true;
+  /**
    * What the reader's reply to the email becomes (`emailReplyAs`): a reply,
    * an internal note when the email shows one, or `null` when it gets no
    * reply address. Only used while incoming mail is set up.
