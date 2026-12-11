@@ -5,8 +5,10 @@
  * is tried before it's saved (a login that also creates the folder mails move
  * to), its password is encrypted (`sealSecret`) and never shown again, a
  * saved password only goes back to the server it was saved for, and every
- * staff Admin is told of every change (`./notice.ts`).
+ * staff Admin is told of every change (`./notice.ts`). The reply address in
+ * use ({@link activeReplyAddress}) gives emails about requests theirs.
  */
+import type { DatabaseOrTransaction } from '@/db';
 import { needsRecentConfirmation } from '@/lib/authz/mfa';
 import { env } from '@/lib/env';
 import {
@@ -80,6 +82,27 @@ export function environmentMailbox(environment: IncomingMailEnvironment): ImapCo
     return null;
   }
   return { ...parsed, replyAddress: environment.EMAIL_REPLY_ADDRESS };
+}
+
+/**
+ * The reply address in use: the environment's while it chooses the mailbox,
+ * else the saved mailbox's. Emails about requests get their reply addresses
+ * from it, and none while it's `null` (no incoming mail set up). The saved
+ * password isn't decrypted.
+ *
+ * @param db - Database client or transaction.
+ * @param environment - The server's environment.
+ * @returns The reply address, or `null` when incoming mail isn't set up.
+ */
+export async function activeReplyAddress(
+  db: DatabaseOrTransaction,
+  environment: IncomingMailEnvironment = env,
+): Promise<string | null> {
+  if (environment.IMAP_URL) {
+    return environmentMailbox(environment)?.replyAddress ?? null;
+  }
+  const { 'email.imap': stored } = await readSettings(db, ['email.imap']);
+  return stored?.replyAddress ?? null;
 }
 
 /**

@@ -287,7 +287,9 @@ An email can name its own `Message-ID` (`Email.messageId`) and the thread it bel
 (`Email.thread`), which goes out as its `In-Reply-To` and `References`, so mail apps show the emails
 of one thread together. Every email about a request does both (`newMessageId` and
 `requestThreadId` in `src/lib/email-ids.ts`): a new ID for each email, and one thread per request,
-`<request.<id>@host>` on the app's host, made from IDs only. The outbox's JSON carries both.
+`<request.<id>@host>` on the app's host, made from IDs only. An email with a reply address (below)
+names its token as its ID instead (`replyMessageId`), so a reply to the plain reply address is still
+found by the message it answers. The outbox's JSON carries both, and the reply address (`replyTo`).
 
 A failed send is logged with `sendFailureOf` (also in `src/lib/email.ts`): only nodemailer's error code
 and the SMTP reply code, never the error itself, because a mail server's refusal can quote the
@@ -313,6 +315,21 @@ the `Processed` folder read mails move to, within 20 seconds, its failure named 
 log (`incoming_mail_changed`, with the host and port; `incoming_mail_removed`) and queue the email
 `incoming-mail-changed` to every active staff Admin, the one who made the change too, in the
 change's transaction: it goes through the mail server in use, which the change doesn't touch.
+
+While incoming mail is set up (`activeReplyAddress`), each email about a request that its reader
+may answer gets a reply address of its own: the reply address with a token after a plus
+(`support+<token>@adiutor.dev`, `replyAddressFor` in `src/lib/incoming-mail/`), as its `Reply-To`
+(`Email.replyTo`). The token is 128 random bits as 32 lowercase hex characters, since some mail
+servers lower-case an address; only its SHA-256 hash is stored, in `request_reply_address`, with
+the person, the request and whether a reply becomes an internal note, for 90 days
+(`createReplyAddress` in `src/server/requests/reply-addresses.ts`; the hourly
+`expired-sign-in-data` job deletes it after). What a reply becomes is `emailReplyAs` in
+`src/lib/requests/rules.ts`: a reply for whoever may contribute, or, for an email that shows an
+internal note (or a mention in one), a note for the staff who write notes, and nothing (no reply
+address) for anyone else. Such an email opens with the marker line
+(`##- Reply above this line to answer -##`, `replyMarkerLine`), above the logo so it's the first line
+of the plain text, its ends the same in every language, and says what a reply becomes instead of
+that replies aren't read.
 
 imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
 without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the

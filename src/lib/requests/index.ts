@@ -52,6 +52,8 @@ export type {
   WrittenEntryKind,
 } from './values';
 export {
+  EMAIL_REPLY_KINDS,
+  emailReplyAs,
   isReopening,
   mayAnswerSolution,
   mayBeAssigned,
@@ -79,7 +81,13 @@ export {
   subscriberScope,
   timeCountsByDefault,
 } from './rules';
-export type { RequestAudience, RequestPlace, SolutionAnswer, SubscriberScope } from './rules';
+export type {
+  EmailReplyKind,
+  RequestAudience,
+  RequestPlace,
+  SolutionAnswer,
+  SubscriberScope,
+} from './rules';
 export {
   ACTIVITY_GROUPS,
   ACTIVITY_ORDERS,

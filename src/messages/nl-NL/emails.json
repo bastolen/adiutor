@@ -304,6 +304,8 @@
       "deny": "Afwijzen",
       "answerNote": "Goedkeuren rondt het verzoek af. Afwijzen stuurt het terug naar de medewerkers, en daarna kun je laten weten wat er nog niet goed is. Deze knoppen werken alleen voor jou, en maar één keer.",
       "noReply": "Antwoorden op deze e-mail worden niet gelezen. Open het verzoek om te reageren.",
+      "replyNote": "{kind, select, note {Je antwoord op deze e-mail wordt als interne notitie aan het verzoek toegevoegd: alleen medewerkers zien die.} other {Beantwoord deze e-mail of open het verzoek om te reageren.}}",
+      "replyMarker": "{kind, select, note {Antwoord boven deze regel om een interne notitie toe te voegen} other {Antwoord boven deze regel om te reageren}}",
       "signInNote": "{days, plural, one {Met de links in deze e-mail log je # dag lang in bij {staff}, dus stuur hem niet door.} other {Met de links in deze e-mail log je # dagen lang in bij {staff}, dus stuur hem niet door.}}"
     },
     "webhookTurnedOff": {

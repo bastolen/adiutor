@@ -1,11 +1,12 @@
 /**
  * @file Tests for the IDs that tie emails together: a fresh `Message-ID`
- * per email, and one thread per request, both on the app's host.
+ * per email, one thread per request, and the ID of an email with a reply
+ * address, all on the app's host.
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
 
-import { newMessageId, requestThreadId } from './email-ids';
+import { newMessageId, replyMessageId, requestThreadId } from './email-ids';
 
 describe('newMessageId', () => {
   it('makes a different ID on the app’s host for every email', () => {
@@ -26,6 +27,14 @@ describe('requestThreadId', () => {
     );
     expect(requestThreadId(requestId, 'https://adiutor.test/')).toBe(
       requestThreadId(requestId, 'https://adiutor.test'),
+    );
+  });
+});
+
+describe('replyMessageId', () => {
+  it('names the reply address’s token on the app’s host', () => {
+    expect(replyMessageId('0123456789abcdef0123456789abcdef', 'https://adiutor.test')).toBe(
+      '<reply.0123456789abcdef0123456789abcdef@adiutor.test>',
     );
   });
 });

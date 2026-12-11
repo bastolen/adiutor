@@ -3,7 +3,10 @@
  * `Message-ID`, and the thread of the emails about one request, which they
  * name as the message they answer (`In-Reply-To` and `References`, set by
  * `sendEmail` from `Email.thread`). Both are `<local@host>` with the app's
- * host, made from IDs only, never from a name or an address.
+ * host, made from IDs only, never from a name or an address. An email with a
+ * reply address carries its token in its `Message-ID` too
+ * ({@link replyMessageId}), so a reply that reaches the mailbox through the
+ * plain reply address is still found by the message it answers.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -37,4 +40,17 @@ export function newMessageId(appUrl: string): string {
  */
 export function requestThreadId(requestId: string, appUrl: string): string {
   return `<request.${requestId}@${hostOf(appUrl)}>`;
+}
+
+/**
+ * The `Message-ID` of an email with a reply address: its token, which is
+ * unique to the email, so mail apps name it in a reply's `In-Reply-To` and
+ * `References`.
+ *
+ * @param token - The reply address's token.
+ * @param appUrl - The app's public URL.
+ * @returns The ID, `<reply.<token>@host>`.
+ */
+export function replyMessageId(token: string, appUrl: string): string {
+  return `<reply.${token}@${hostOf(appUrl)}>`;
 }

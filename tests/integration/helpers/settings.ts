@@ -39,3 +39,30 @@ export async function createStaffSettings(
 export async function saveSettings(db: Database, change: SettingChange): Promise<void> {
   await db.transaction((tx) => writeSettings(tx, change));
 }
+
+/** The reply address {@link setUpIncomingMail} saves. */
+export const TEST_REPLY_ADDRESS = 'support@adiutor.test';
+
+/**
+ * Sets incoming mail up as a staff Admin would in Settings, so emails about
+ * requests get reply addresses. Its password isn't encrypted: nothing that
+ * reads the reply address opens it.
+ *
+ * @param db - Test database.
+ * @param replyAddress - The reply address; {@link TEST_REPLY_ADDRESS} by default.
+ */
+export async function setUpIncomingMail(
+  db: Database,
+  replyAddress = TEST_REPLY_ADDRESS,
+): Promise<void> {
+  await saveSettings(db, {
+    'email.imap': {
+      host: 'imap.adiutor.test',
+      port: 993,
+      security: 'tls',
+      username: 'replies@adiutor.test',
+      password: 'not-encrypted',
+      replyAddress,
+    },
+  });
+}

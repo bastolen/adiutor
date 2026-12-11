@@ -3,6 +3,8 @@
  * emailed replies are read from and its rules. Pure: free of zod and server
  * code, so client components may import it.
  */
+export { REPLY_ADDRESS_DAYS, REPLY_TOKEN_PATTERN, replyAddressFor } from './addresses';
+export { REPLY_MARKER_CLOSE, REPLY_MARKER_OPEN, replyMarkerLine } from './marker';
 export {
   DEFAULT_IMAP_PORTS,
   FOLDER_REFUSED_CODE,

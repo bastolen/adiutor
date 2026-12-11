@@ -5,6 +5,7 @@
  */
 export { type IncomingMailChange, incomingMailChangedEmailFor, mailboxName } from './notice';
 export {
+  activeReplyAddress,
   environmentMailbox,
   getIncomingMailSettings,
   type IncomingMailEnvironment,

@@ -78,6 +78,16 @@ describe('sendEmail', () => {
     );
   });
 
+  it('sends replies to the email’s reply address when it has one', async () => {
+    await sendEmail({ ...email, replyTo: 'support+0123456789abcdef0123456789abcdef@adiutor.test' });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        replyTo: 'support+0123456789abcdef0123456789abcdef@adiutor.test',
+      }),
+    );
+  });
+
   it('fails a send the mail server never finishes, 15 seconds after it started', async () => {
     vi.useFakeTimers();
     // A mail server that accepted the connection and then went silent.

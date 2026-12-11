@@ -12,6 +12,7 @@ import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
 import { HOURS_NOTICE_AUDIENCES, HOURS_NOTICE_KINDS, type HoursNoticeKind } from '@/lib/hours';
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
+import { EMAIL_REPLY_KINDS } from '@/lib/requests';
 import { SECURITY_NOTICE_KINDS, type SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
 import { accountCreatedEmail } from './account-created';
@@ -1953,6 +1954,39 @@ describe('every template in every language', () => {
       expect(email.text).not.toBe(inEnglish.text);
     }
   });
+
+  it.each(LOCALES.flatMap((locale) => EMAIL_REPLY_KINDS.map((kind) => [locale, kind] as const)))(
+    '%s: an email to answer by replying, as a %s, opens with the marker line',
+    async (locale, kind) => {
+      const props = {
+        appUrl,
+        reference: 'AD-142',
+        title: 'Adiutor Tests',
+        companyName: 'Adiutor Tests',
+        url: `${appUrl}/requests/142`,
+        role: 'assignee',
+        audience: 'staff',
+        items: [{ event: 'assigned', by: 'Sam Support' }],
+        replyAs: kind,
+      } as const;
+      const [email, inEnglish, unanswerable] = await Promise.all([
+        requestUpdateEmail('jane@adiutor.test', { ...props, locale }),
+        requestUpdateEmail('jane@adiutor.test', { ...props, locale: 'en-US' }),
+        requestUpdateEmail('jane@adiutor.test', { ...props, replyAs: undefined, locale }),
+      ]);
+
+      const [marker] = email.text.split('\n');
+      // The same ends in every language, so a reply is cut without knowing its language.
+      expect(marker).toMatch(/^##- \S.* -##$/);
+      expect(email.html).toContain(marker);
+      expect(email.text.match(/https?:\/\/\S+/)?.[0]).toBe(props.url);
+      expect(unanswerable.text).not.toContain('##-');
+      expect(email.text).not.toBe(unanswerable.text);
+      if (locale !== 'en-US') {
+        expect(marker).not.toBe(inEnglish.text.split('\n')[0]);
+      }
+    },
+  );
 
   it.each(
     LOCALES.flatMap((locale) =>

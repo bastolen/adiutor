@@ -3,7 +3,7 @@
  * shows, saving a mailbox (tried with a login first, the password encrypted
  * and kept only for its server, refused while the environment chooses, with
  * a confirmation, a limit and an audit event), turning replies by email off,
- * and telling every staff Admin of both.
+ * telling every staff Admin of both, and the reply address in use.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -25,6 +25,7 @@ import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { openSecret } from '../sealed-secrets';
 import {
+  activeReplyAddress,
   getIncomingMailSettings,
   removeIncomingMailSettings,
   saveIncomingMailSettings,
@@ -399,5 +400,34 @@ describe('getIncomingMailSettings', () => {
     });
 
     expect(settings.mailbox).toEqual({ source: 'environment', view: null });
+  });
+});
+
+describe('activeReplyAddress', () => {
+  it('is the saved mailbox’s reply address, and none once replies by email are off', async () => {
+    await expect(activeReplyAddress(db, SETTINGS_DECIDE)).resolves.toBeNull();
+
+    await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
+    await expect(activeReplyAddress(db, SETTINGS_DECIDE)).resolves.toBe('support@adiutor.test');
+
+    await removeIncomingMailSettings(ctx, admin, SETTINGS_DECIDE);
+    await expect(activeReplyAddress(db, SETTINGS_DECIDE)).resolves.toBeNull();
+  });
+
+  it('is the environment’s while it chooses the mailbox, and none when its address can’t be read', async () => {
+    await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
+
+    await expect(
+      activeReplyAddress(db, {
+        IMAP_URL: 'imaps://replies%40adiutor.test:env-secret@imap.adiutor.test',
+        EMAIL_REPLY_ADDRESS: 'help@adiutor.test',
+      }),
+    ).resolves.toBe('help@adiutor.test');
+    await expect(
+      activeReplyAddress(db, {
+        IMAP_URL: 'imaps://imap.adiutor.test',
+        EMAIL_REPLY_ADDRESS: 'help@adiutor.test',
+      }),
+    ).resolves.toBeNull();
   });
 });

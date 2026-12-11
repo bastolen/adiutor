@@ -304,6 +304,8 @@
       "deny": "Deny",
       "answerNote": "Approving closes the request. Denying sends it back to the staff, and you can then tell them what’s still wrong. These buttons work only for you, and only once.",
       "noReply": "Replies to this email aren’t read. To answer, open the request.",
+      "replyNote": "{kind, select, note {Your reply to this email is added to the request as an internal note: only the staff see it.} other {To answer, reply to this email or open the request.}}",
+      "replyMarker": "{kind, select, note {Reply above this line to add an internal note} other {Reply above this line to answer}}",
       "signInNote": "{days, plural, one {The links in this email sign you in to {staff} for # day, so don’t forward it.} other {The links in this email sign you in to {staff} for # days, so don’t forward it.}}"
     },
     "webhookTurnedOff": {

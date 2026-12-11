@@ -29,6 +29,9 @@
  * One email can also go through a given mail server rather than the one in
  * use ({@link sendThrough}): to try settings before they're saved, and to
  * tell the staff Admins of a change through the server it replaced.
+ *
+ * An email may name its own `Message-ID`, the thread it belongs to and where
+ * replies go ({@link Email}), as the emails about requests do.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -60,18 +63,24 @@ export interface Email {
    * thread (an email about a request: the request, `requestThreadId`) together.
    */
   thread?: string;
+  /**
+   * Where replies go (`Reply-To`): an email about a request gets its own
+   * reply address while incoming mail is set up (`replyAddressFor`), so a
+   * reply to it reaches the mailbox Adiutor reads.
+   */
+  replyTo?: string;
 }
 
 /**
- * nodemailer's message for an email: what every email has, and the headers
- * of its thread where it belongs to one.
+ * nodemailer's message for an email: what every email has, the headers of
+ * its thread where it belongs to one, and where replies go when that's set.
  *
  * @param from - The sender, as one line.
  * @param email - The email.
  * @returns The message to send.
  */
 function messageOf(from: string, email: Email) {
-  const { to, subject, text, html, messageId, thread } = email;
+  const { to, subject, text, html, messageId, thread, replyTo } = email;
   return {
     from,
     to,
@@ -80,6 +89,7 @@ function messageOf(from: string, email: Email) {
     html,
     ...(messageId ? { messageId } : {}),
     ...(thread ? { inReplyTo: thread, references: thread } : {}),
+    ...(replyTo ? { replyTo } : {}),
   };
 }
 
@@ -232,7 +242,7 @@ async function withinSendTimeout(sending: Promise<unknown>): Promise<void> {
  * @param email - The email.
  */
 async function toOutbox(outbox: string, email: Email): Promise<void> {
-  const { to, subject, text, html, messageId, thread } = email;
+  const { to, subject, text, html, messageId, thread, replyTo } = email;
   await mkdir(outbox, { recursive: true });
   const file = join(outbox, `${Date.now()}-${randomUUID()}.json`);
   await writeFile(
@@ -244,6 +254,7 @@ async function toOutbox(outbox: string, email: Email): Promise<void> {
       html,
       ...(messageId ? { messageId } : {}),
       ...(thread ? { thread } : {}),
+      ...(replyTo ? { replyTo } : {}),
       sentAt: new Date().toISOString(),
     }),
   );

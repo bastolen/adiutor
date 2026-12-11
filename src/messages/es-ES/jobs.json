@@ -31,6 +31,7 @@
       "ended": "{count, plural, one {# inicio de sesión como usuario terminado} other {# inicios de sesión como usuario terminados}}",
       "verifications": "{count, plural, one {# enlace o código eliminado} other {# enlaces y códigos eliminados}}",
       "requestLinks": "{count, plural, one {# enlace de un correo sobre una solicitud eliminado} other {# enlaces de correos sobre solicitudes eliminados}}",
+      "replyAddresses": "{count, plural, one {# dirección de respuesta eliminada} other {# direcciones de respuesta eliminadas}}",
       "sessions": "{count, plural, one {# sesión eliminada} other {# sesiones eliminadas}}",
       "rateLimits": "{count, plural, one {# límite eliminado} other {# límites eliminados}}",
       "auditEvents": "{count, plural, one {# evento de auditoría eliminado} other {# eventos de auditoría eliminados}}",

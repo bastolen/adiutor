@@ -14,6 +14,7 @@
 import { visibleName } from '@/lib/display-name';
 import {
   DESCRIPTION_ANCHOR,
+  emailReplyAs,
   entryAnchor,
   formatRequestNumber,
   isRequestStatus,
@@ -389,6 +390,13 @@ export async function readRequestUpdate(
     items,
     anchor,
     ...(proposalEntryId && tellsProposal && { answerable: { proposalEntryId } }),
+    replyAs: emailReplyAs(
+      told.permissions,
+      found.companyId === null ? null : { deactivated: found.companyDeactivatedAt !== null },
+      items.some(
+        (item) => item.event === 'note' || (item.event === 'mentioned' && item.where === 'note'),
+      ),
+    ),
     skipped,
   };
 }

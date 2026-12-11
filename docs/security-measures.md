@@ -232,7 +232,8 @@ pages only send relative paths that pass: the redirect targets they read from th
 
 Invitation and invite-link tokens, the answer links of an email about a solution, the links in
 emails about requests (`request_sign_in_link`, see
-[Links in emails about requests](authentication.md#links-in-emails-about-requests)), and Better
+[Links in emails about requests](authentication.md#links-in-emails-about-requests)), their reply
+addresses (`request_reply_address`, 128 random bits, see [Email](email.md#incoming-mail)), and Better
 Auth's reset, welcome and magic links and emailed codes, are stored as SHA-256 hashes (sign-in
 links with the app's own hasher, `hashEmailLinkToken` in `src/lib/sign-in/tokens.ts`, so the page
 they open can look them up).

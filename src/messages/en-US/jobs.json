@@ -31,6 +31,7 @@
       "ended": "{count, plural, one {# sign-in as a user ended} other {# sign-ins as a user ended}}",
       "verifications": "{count, plural, one {# link or code deleted} other {# links and codes deleted}}",
       "requestLinks": "{count, plural, one {# link from a request email deleted} other {# links from request emails deleted}}",
+      "replyAddresses": "{count, plural, one {# reply address deleted} other {# reply addresses deleted}}",
       "sessions": "{count, plural, one {# session deleted} other {# sessions deleted}}",
       "rateLimits": "{count, plural, one {# rate limit deleted} other {# rate limits deleted}}",
       "auditEvents": "{count, plural, one {# audit event deleted} other {# audit events deleted}}",

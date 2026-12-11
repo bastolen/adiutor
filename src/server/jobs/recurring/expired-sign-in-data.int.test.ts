@@ -4,7 +4,13 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { rateLimitBucket, requestSignInLink, session, verification } from '@/db/schema';
+import {
+  rateLimitBucket,
+  requestReplyAddress,
+  requestSignInLink,
+  session,
+  verification,
+} from '@/db/schema';
 
 import {
   createCompany,
@@ -15,12 +21,13 @@ import {
   storeRequest,
 } from '../../../../tests/integration/helpers';
 import { createRequestLink } from '../../auth/request-links';
+import { createReplyAddress } from '../../requests';
 import expiredSignInData from './expired-sign-in-data';
 
 const { ctx, db } = setupTestContext();
 
 describe('expired-sign-in-data', () => {
-  it('removes expired values, ended request links, sessions and rate-limit windows only', async () => {
+  it('removes expired values, ended request links, expired reply addresses, sessions and rate-limit windows only', async () => {
     const jane = await createUser(db, 'jane@adiutor.test');
     const past = new Date(Date.now() - 60_000);
     const future = new Date(Date.now() + 60_000);
@@ -39,11 +46,16 @@ describe('expired-sign-in-data', () => {
     await createRequestLink(db, { userId: jane, requestId });
     await db.update(requestSignInLink).set({ expiresAt: past });
     await createRequestLink(db, { userId: jane, requestId });
+    // A reply address that expired, and one that still works.
+    await createReplyAddress(db, { userId: jane, requestId, asNote: false });
+    await db.update(requestReplyAddress).set({ expiresAt: past });
+    await createReplyAddress(db, { userId: jane, requestId, asNote: false });
 
     await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
-      summary: { verifications: 1, requestLinks: 1, sessions: 1, rateLimits: 1 },
+      summary: { verifications: 1, requestLinks: 1, replyAddresses: 1, sessions: 1, rateLimits: 1 },
     });
     expect(await db.select().from(requestSignInLink)).toHaveLength(1);
+    expect(await db.select().from(requestReplyAddress)).toHaveLength(1);
     expect((await db.select().from(session)).map(({ id }) => id)).toEqual([kept]);
     expect(await db.select().from(verification)).toHaveLength(1);
     expect(await db.select().from(rateLimitBucket)).toHaveLength(1);

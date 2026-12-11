@@ -79,10 +79,11 @@ const JOB_SUMMARY_KEYS = [
   'ended',
   /**
    * Expired sign-in links and codes, ended links in emails about requests,
-   * sessions and finished rate limits deleted.
+   * expired reply addresses, sessions and finished rate limits deleted.
    */
   'verifications',
   'requestLinks',
+  'replyAddresses',
   'sessions',
   'rateLimits',
   /** Old audit events, errors, runs and finished queued jobs deleted. */

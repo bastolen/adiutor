@@ -13,6 +13,7 @@ import {
   request,
   requestAnswerLink,
   requestEntry,
+  requestReplyAddress,
   requestSignInLink,
   user,
 } from '@/db/schema';
@@ -26,6 +27,7 @@ import {
   memberActor,
   saveSettings,
   sendQueuedEmails,
+  setUpIncomingMail,
   setupTestContext,
   staffActor,
   storeParticipants,
@@ -252,6 +254,91 @@ describe('the emails about requests', () => {
     const thread = `<request.${raised.id}@${new URL(ctx.baseUrl).hostname}>`;
     expect(sent.map((email) => email.thread)).toEqual([thread, thread]);
     expect(new Set(sent.map((email) => email.messageId)).size).toBe(2);
+  });
+
+  it('get a reply address of their own while incoming mail is set up, for whoever may answer', async () => {
+    await createStaffSettings(db);
+    await setUpIncomingMail(db);
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const watcher = await memberActor(db, company.id, 'watcher', 'wim@adiutor.test');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const manager = await staffActor(db, 'manager', 'morgan@adiutor.test');
+    const raised = await storeWaitingRequest(company.id, [client, watcher, manager]);
+
+    await replyToRequest(ctx, support, { request: raised.id, body: 'We are on it.' });
+    await sendQueuedEmails(ctx);
+
+    const host = new URL(ctx.baseUrl).hostname;
+    const toClient = sent.find(({ to }) => to === 'casey@adiutor.test');
+    const token = /^support\+([0-9a-f]{32})@adiutor\.test$/.exec(toClient?.replyTo ?? '')?.[1];
+    expect(token).toBeDefined();
+    // Its ID names the token, so a reply to the plain address is found by the message it answers.
+    expect(toClient?.messageId).toBe(`<reply.${token}@${host}>`);
+    expect(toClient?.text.split('\n')[0]).toBe('##- Reply above this line to answer -##');
+    expect(toClient?.text).toContain('To answer, reply to this email or open the request.');
+    // Only its hash is kept, bound to the reader and the request, as a reply.
+    expect(
+      await db
+        .select({
+          userId: requestReplyAddress.userId,
+          requestId: requestReplyAddress.requestId,
+          asNote: requestReplyAddress.asNote,
+        })
+        .from(requestReplyAddress)
+        .where(eq(requestReplyAddress.tokenHash, hashToken(token ?? ''))),
+    ).toEqual([{ userId: client.id, requestId: raised.id, asNote: false }]);
+    // A watcher can't reply, so their email can't be answered.
+    const toWatcher = sent.find(({ to }) => to === 'wim@adiutor.test');
+    expect(toWatcher?.replyTo).toBeUndefined();
+    expect(toWatcher?.text).toContain('Replies to this email aren’t read.');
+    expect(toWatcher?.text).not.toContain('##-');
+    expect(sent.find(({ to }) => to === 'morgan@adiutor.test')?.replyTo).toMatch(/^support\+/);
+    expect(await db.select().from(requestReplyAddress)).toHaveLength(2);
+  });
+
+  it('make a reply to an email that shows an internal note a note, for the staff who write notes', async () => {
+    await createStaffSettings(db);
+    await setUpIncomingMail(db);
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const manager = await staffActor(db, 'manager', 'morgan@adiutor.test');
+    const finance = await staffActor(db, 'finance', 'fran@adiutor.test');
+    const raised = await storeWaitingRequest(company.id, [manager, finance]);
+
+    await addNote(ctx, support, { request: raised.id, body: 'The toner is empty.' });
+    await sendQueuedEmails(ctx);
+
+    const toManager = sent.find(({ to }) => to === 'morgan@adiutor.test');
+    expect(toManager?.text.split('\n')[0]).toBe(
+      '##- Reply above this line to add an internal note -##',
+    );
+    expect(toManager?.text).toContain(
+      'Your reply to this email is added to the request as an internal note',
+    );
+    expect(
+      await db
+        .select({ userId: requestReplyAddress.userId, asNote: requestReplyAddress.asNote })
+        .from(requestReplyAddress),
+    ).toEqual([{ userId: manager.id, asNote: true }]);
+    // Finance reads notes but writes none: their email can't be answered.
+    expect(sent.find(({ to }) => to === 'fran@adiutor.test')?.replyTo).toBeUndefined();
+  });
+
+  it('get no reply address while incoming mail isn’t set up', async () => {
+    await createStaffSettings(db);
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const raised = await storeWaitingRequest(company.id, [client]);
+
+    await replyToRequest(ctx, support, { request: raised.id, body: 'We are on it.' });
+    await sendQueuedEmails(ctx);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.replyTo).toBeUndefined();
+    expect(sent[0]?.text).toContain('Replies to this email aren’t read.');
+    expect(await db.select().from(requestReplyAddress)).toEqual([]);
   });
 
   it('are written in the recipient’s language', async () => {

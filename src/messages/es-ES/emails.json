@@ -304,6 +304,8 @@
       "deny": "Rechazar",
       "answerNote": "Si la apruebas, la solicitud se cierra. Si la rechazas, vuelve al personal y después puedes decirles qué sigue sin funcionar. Estos botones solo funcionan para ti, y solo una vez.",
       "noReply": "Nadie lee las respuestas a este correo. Para responder, abre la solicitud.",
+      "replyNote": "{kind, select, note {Tu respuesta a este correo se añade a la solicitud como nota interna: solo la ve el personal.} other {Para responder, contesta a este correo o abre la solicitud.}}",
+      "replyMarker": "{kind, select, note {Responde encima de esta línea para añadir una nota interna} other {Responde encima de esta línea para contestar}}",
       "signInNote": "{days, plural, one {Los enlaces de este correo inician tu sesión en {staff} durante # día, así que no lo reenvíes.} other {Los enlaces de este correo inician tu sesión en {staff} durante # días, así que no lo reenvíes.}}"
     },
     "webhookTurnedOff": {

@@ -63,6 +63,7 @@ export { default as replyToRequest } from './reply';
 export { default as changeRequestStatus } from './status';
 export { default as answerSolution } from './solutions';
 export { answerByLink, createAnswerLink, readAnswerLink } from './answer-links';
+export { createReplyAddress, findReplyAddress, type FoundReplyAddress } from './reply-addresses';
 export type { AnswerLinkView } from './answer-links';
 export { default as updateRequestDetails } from './details';
 export {

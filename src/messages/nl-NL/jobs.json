@@ -31,6 +31,7 @@
       "ended": "{count, plural, one {# keer inloggen als gebruiker beëindigd} other {# keer inloggen als gebruiker beëindigd}}",
       "verifications": "{count, plural, one {# link of code verwijderd} other {# links en codes verwijderd}}",
       "requestLinks": "{count, plural, one {# link uit een e-mail over een verzoek verwijderd} other {# links uit e-mails over verzoeken verwijderd}}",
+      "replyAddresses": "{count, plural, one {# antwoordadres verwijderd} other {# antwoordadressen verwijderd}}",
       "sessions": "{count, plural, one {# sessie verwijderd} other {# sessies verwijderd}}",
       "rateLimits": "{count, plural, one {# limiet verwijderd} other {# limieten verwijderd}}",
       "auditEvents": "{count, plural, one {# auditgebeurtenis verwijderd} other {# auditgebeurtenissen verwijderd}}",

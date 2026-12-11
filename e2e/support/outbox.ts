@@ -25,6 +25,8 @@ export interface OutboxEmail {
   messageId?: string;
   /** The thread it belongs to (`In-Reply-To` and `References`), when it's in one. */
   thread?: string;
+  /** Where replies go (`Reply-To`), when it has a reply address. */
+  replyTo?: string;
 }
 
 /**
