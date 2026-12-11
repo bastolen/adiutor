@@ -167,9 +167,15 @@ export const heldMail = pgTable(
     kind: text('kind', { enum: HELD_MAIL_KINDS }).notNull(),
     /** The request a reply is added to; `null` for a new request. */
     requestId: uuid('request_id').references(() => request.id, { onDelete: 'cascade' }),
-    /** The title it's raised with (`heldTitle`). */
-    title: text('title').notNull(),
-    /** Its text, as Markdown that shows it as it was (`literalMarkdown`); `null` with a problem. */
+    /**
+     * The title it's raised with (`heldTitle`); `null` once it's used or
+     * expired, when nothing reads it any more.
+     */
+    title: text('title'),
+    /**
+     * Its text, as Markdown that shows it as it was (`literalMarkdown`);
+     * `null` with a problem, and once it's used or expired, like its title.
+     */
     body: text('body'),
     /** Why it can't be raised (`HELD_MAIL_PROBLEMS`); `null` when it can. */
     problem: text('problem', { enum: HELD_MAIL_PROBLEMS }),
@@ -208,8 +214,11 @@ export const heldMail = pgTable(
       'held_mail_request_fits',
       sql`(${table.kind} = 'reply') = (${table.requestId} is not null)`,
     ),
-    /** Text to raise exactly when nothing stops it. */
-    check('held_mail_body_fits', sql`(${table.body} is null) = (${table.problem} is not null)`),
+    /** Text to raise exactly when nothing stops it, unless its title and text were cleared. */
+    check(
+      'held_mail_body_fits',
+      sql`(${table.title} is null and ${table.body} is null) or (${table.title} is not null and (${table.body} is null) = (${table.problem} is not null))`,
+    ),
   ],
 );
 

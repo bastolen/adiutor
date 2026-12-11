@@ -736,9 +736,13 @@ add it to the request its subject names
   IP address (`heldMailLinkMissesPerIp`).
 - **Bounded for a faked sender:** at most ten held mails per person an hour, the held files no more
   bytes a day than the person may upload, kept apart from uploads (so they use none of the
-  person's upload limits) under keys made from IDs, and deleted once used or expired. On the
-  click, each is uploaded through `uploadAttachment` as the person, with every check of an upload
-  then.
+  person's upload limits) under keys made from IDs, each stored only once its row is, and deleted
+  once used or expired. On the click, each is uploaded through `uploadAttachment` as the person,
+  with every check of an upload then.
+- **The mail kept no longer than needed:** a held mail's title and text are cleared once it's used
+  (the request or the reply holds them) and by the hourly `expired-sign-in-data` job once its link
+  expires or ends; what's left (which files were left out, and what became of it) is deleted 30
+  days later.
 
 ## Where attached files are kept
 

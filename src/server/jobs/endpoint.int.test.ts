@@ -179,6 +179,7 @@ describe('answerTickRequest', () => {
         requestLinks: 0,
         replyAddresses: 0,
         heldMails: 0,
+        clearedHeldMails: 0,
         sessions: 0,
         rateLimits: 0,
       },

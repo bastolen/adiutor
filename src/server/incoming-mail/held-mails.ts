@@ -231,7 +231,7 @@ type Inspected =
   | { view: Exclude<HeldMailView, { state: 'usable' }> }
   | {
       view: Extract<HeldMailView, { state: 'usable' }>;
-      found: FoundHeld & { body: string };
+      found: FoundHeld & { title: string; body: string };
       person: Actor;
     };
 
@@ -296,13 +296,14 @@ async function inspect(ctx: ServiceContext, token: string): Promise<Inspected> {
     leftOut: found.leftOut,
     receivedAt: found.createdAt,
   } as const;
-  const inspected = { found: { ...found, body: found.body }, person };
+  const title = defined(found.title, 'the title of a held mail');
+  const inspected = { found: { ...found, title, body: found.body }, person };
   if (kind === 'request') {
     return {
       view: {
         ...base,
         kind,
-        title: found.title,
+        title,
         companies: holder.companies.map(({ id, name, slug }) => ({ id, name, slug })),
       },
       ...inspected,
@@ -495,7 +496,8 @@ export async function confirmHeldMail(
 
   /**
    * Notes the link used, with the request it raised and the files left out, in the request's
-   * or the reply's transaction, while it's still unused and unexpired.
+   * or the reply's transaction, while it's still unused and unexpired, and clears the mail's
+   * title and text: the request or the reply holds them now.
    *
    * @param tx - That transaction.
    * @param raisedRequestId - The request it raised; `null` for a reply.
@@ -507,6 +509,8 @@ export async function confirmHeldMail(
       .set({
         usedAt: sql`now()`,
         raisedRequestId,
+        title: null,
+        body: null,
         leftOut: withLeftOut(found.leftOut, leftOut),
       })
       .where(

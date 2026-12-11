@@ -74,8 +74,10 @@ choices behind it:
   and by the hourly files job once it has expired or was left unfinished.
 - **Bounds:** at most ten held mails per person an hour, and no more bytes of held files per person
   a day than they may upload; past that a mail is set aside, or a file left out, without a word.
-  Each mail is held once (its `incoming_mail` row), whoever reads it again. Held mails are kept 30
-  days after they're used or expire, then deleted.
+  Each mail is held once (its `incoming_mail` row), whoever reads it again. A held mail's title and
+  text are cleared once it's used (the request or the reply holds them then) and within the hour
+  once its link expires or ends; the rest is kept 30 days, for its page to say what became of it,
+  then deleted.
 
 ## Consequences
 

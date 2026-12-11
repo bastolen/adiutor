@@ -164,6 +164,8 @@ describe('a held mail’s link', () => {
     expect(await storage.get(heldFileKey(file?.id ?? ''))).toBeNull();
     const [used] = await db.select().from(heldMail).where(eq(heldMail.id, id));
     expect(used?.raisedRequestId).toBe(created?.id);
+    // The request holds its title and text now; the held mail keeps neither.
+    expect(used).toMatchObject({ title: null, body: null });
     // Pressed again, it only says what it did.
     await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual(view);
     expect(await raised()).toHaveLength(1);
@@ -451,7 +453,7 @@ describe('a held reply’s link', () => {
     // It raised nothing: the request it went to is its target, not a request it raised.
     expect(await raised()).toEqual([]);
     const [used] = await db.select().from(heldMail).where(eq(heldMail.id, id));
-    expect(used?.raisedRequestId).toBeNull();
+    expect(used).toMatchObject({ raisedRequestId: null, title: null, body: null });
     expect(await db.select().from(heldMailFile)).toEqual([]);
     // Pressed again, it only says what it did.
     await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual(view);

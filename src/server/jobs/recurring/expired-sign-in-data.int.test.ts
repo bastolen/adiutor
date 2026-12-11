@@ -98,11 +98,23 @@ describe('expired-sign-in-data', () => {
         requestLinks: 1,
         replyAddresses: 1,
         heldMails: 3,
+        clearedHeldMails: 1,
         sessions: 1,
         rateLimits: 1,
       },
     });
-    expect(await db.select().from(heldMail)).toHaveLength(3);
+    // The one that expired just now is kept without its title and text; those still waiting keep
+    // theirs.
+    const heldKept = await db
+      .select({ title: heldMail.title, body: heldMail.body, expiresAt: heldMail.expiresAt })
+      .from(heldMail);
+    expect(heldKept).toHaveLength(3);
+    for (const row of heldKept) {
+      const cleared = row.expiresAt.getTime() < Date.now();
+      expect(row.title === null && row.body === null).toBe(cleared);
+      expect(row.title !== null && row.body !== null).toBe(!cleared);
+    }
+    expect(heldKept.filter((row) => row.title === null)).toHaveLength(1);
     expect(await db.select().from(requestSignInLink)).toHaveLength(1);
     expect(await db.select().from(requestReplyAddress)).toHaveLength(2);
     expect((await db.select().from(session)).map(({ id }) => id)).toEqual([kept]);

@@ -4,12 +4,12 @@
  * requests that expired or were ended, reply addresses (replies by email)
  * 30 days after they stopped working, held mails (requests raised by email)
  * 30 days after their link expired or was used, and an hour after a run left
- * one unfinished (`heldAt`), expired sessions, and
- * finished rate-limit windows (the app's and Better Auth's). Invitations and
- * invite links are kept as history; their tokens are stored hashed and stop
- * working when they expire.
+ * one unfinished (`heldAt`), expired sessions, and finished rate-limit
+ * windows (the app's and Better Auth's). It also clears the title and text of
+ * held mails whose link expired. Invitations and invite links are kept as
+ * history; their tokens are stored hashed and stop working when they expire.
  */
-import { and, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 
 import {
   heldMail,
@@ -31,10 +31,12 @@ export default defineRecurringJob({
   name: 'expired-sign-in-data',
   schedule: '0 * * * *',
   /**
-   * Deletes the expired rows.
+   * Deletes the expired rows, and clears the title and text of held mails
+   * whose link expired or ended: nothing reads them any more, and the page
+   * only says what became of the mail.
    *
    * @param ctx - Service context (only the database is used).
-   * @returns How many rows were deleted per kind.
+   * @returns How many rows were deleted per kind, and how many held mails were cleared.
    */
   run: async (ctx) => {
     const [
@@ -93,12 +95,25 @@ export default defineRecurringJob({
         .where(lt(rateLimit.lastRequest, Date.now() - BETTER_AUTH_LIMIT_HOURS * 60 * 60 * 1000))
         .returning({ id: rateLimit.id }),
     ]);
+    // After the deletions, so only the mails still kept are cleared.
+    const cleared = await ctx.db
+      .update(heldMail)
+      .set({ title: null, body: null })
+      .where(
+        and(
+          isNotNull(heldMail.heldAt),
+          isNotNull(heldMail.title),
+          or(isNotNull(heldMail.usedAt), lt(heldMail.expiresAt, sql`now()`)),
+        ),
+      )
+      .returning({ id: heldMail.id });
     return {
       summary: {
         verifications: verifications.length,
         requestLinks: requestLinks.length,
         replyAddresses: replyAddresses.length,
         heldMails: heldMails.length,
+        clearedHeldMails: cleared.length,
         sessions: sessions.length,
         rateLimits: buckets.length + betterAuthLimits.length,
       },
