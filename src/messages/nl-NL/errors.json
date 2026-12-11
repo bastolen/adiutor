@@ -264,6 +264,15 @@
       "off": "Beoordelingen staan uit.",
       "notDone": "Dit verzoek is niet meer afgerond, dus je kunt het nu niet beoordelen.",
       "stars": "Kies van één tot vijf sterren."
+    },
+    "api": {
+      "off": "Toegangstokens staan uit.",
+      "name": "Geef het token een naam van hoogstens 100 tekens.",
+      "scopes": "Kies wat het token mag doen.",
+      "lifetime": "Kies hoe lang het token geldig is.",
+      "tooMany": "Je hebt {count, number} tokens in gebruik, het meeste dat kan. Trek eerst een token in dat je niet meer nodig hebt.",
+      "confirmationRequired": "Bevestig eerst met je tweede stap dat jij het bent: een toegangstoken is een nieuwe toegang tot je account.",
+      "mfaRequired": "Je rol vereist verificatie in twee stappen. Stel die eerst in op deze pagina en maak dan een token."
     }
   }
 }

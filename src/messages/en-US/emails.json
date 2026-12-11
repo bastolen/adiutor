@@ -330,6 +330,16 @@
         "subject": "{name} from {staff} signed in as you",
         "heading": "{name} signed in as you",
         "body": "{minutes, plural, one {{name} from {staff} signed in as you, to see what you see and check what isn't working. It ends after at most # minute. Meanwhile, nobody can change your sign-in methods, your account or anyone's access. If you'd rather staff didn't sign in as you, you can turn it off on your Security page.} other {{name} from {staff} signed in as you, to see what you see and check what isn't working. It ends after at most # minutes. Meanwhile, nobody can change your sign-in methods, your account or anyone's access. If you'd rather staff didn't sign in as you, you can turn it off on your Security page.}}"
+      },
+      "api_token_created": {
+        "subject": "An access token was made for your account on {staff}",
+        "heading": "An access token was made",
+        "body": "A new access token can now read {staff} as you, from your own tools, until it expires or you revoke it. You can see and revoke your tokens on your Security page."
+      },
+      "api_token_revoked": {
+        "subject": "One of your access tokens on {staff} was revoked",
+        "heading": "An access token was revoked",
+        "body": "{name} from {staff} revoked one of your access tokens. Tools that used it can no longer reach {staff} as you. You can make a new one on your Security page."
       }
     },
     "requestUpdate": {

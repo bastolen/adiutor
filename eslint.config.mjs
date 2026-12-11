@@ -362,6 +362,7 @@ const FOLDER_MODULES = [
   'lib/slas',
   'server/auth/auth-events',
   'server/auth/auth-guards',
+  'server/api',
   'server/branding',
   'server/hours',
   'server/incoming-mail',

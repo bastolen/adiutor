@@ -330,6 +330,16 @@
         "subject": "{name} van {staff} heeft als jou ingelogd",
         "heading": "{name} heeft als jou ingelogd",
         "body": "{minutes, plural, one {{name} van {staff} heeft als jou ingelogd, om te zien wat jij ziet en te controleren wat er niet werkt. Het stopt na hooguit # minuut. Ondertussen kan niemand je inlogmethoden, je account of iemands toegang wijzigen. Wil je liever niet dat medewerkers als jou inloggen, dan kun je dit uitzetten op je pagina Beveiliging.} other {{name} van {staff} heeft als jou ingelogd, om te zien wat jij ziet en te controleren wat er niet werkt. Het stopt na hooguit # minuten. Ondertussen kan niemand je inlogmethoden, je account of iemands toegang wijzigen. Wil je liever niet dat medewerkers als jou inloggen, dan kun je dit uitzetten op je pagina Beveiliging.}}"
+      },
+      "api_token_created": {
+        "subject": "Er is een toegangstoken gemaakt voor je account bij {staff}",
+        "heading": "Er is een toegangstoken gemaakt",
+        "body": "Met een nieuw toegangstoken kunnen je eigen tools {staff} als jou lezen, tot het verloopt of je het intrekt. Je ziet je tokens en trekt ze in op je pagina Beveiliging."
+      },
+      "api_token_revoked": {
+        "subject": "Een van je toegangstokens bij {staff} is ingetrokken",
+        "heading": "Er is een toegangstoken ingetrokken",
+        "body": "{name} van {staff} heeft een van je toegangstokens ingetrokken. Tools die het gebruikten, kunnen {staff} niet meer als jou bereiken. Je kunt een nieuw token maken op je pagina Beveiliging."
       }
     },
     "requestUpdate": {

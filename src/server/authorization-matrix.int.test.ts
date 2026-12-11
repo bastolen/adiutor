@@ -43,6 +43,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  apiToken,
   impersonation,
   invitation,
   inviteLink,
@@ -86,6 +87,15 @@ import {
   addPassword,
 } from '../../tests/integration/helpers';
 import type { Actor } from './actor';
+import {
+  createApiToken,
+  getApiEnabled,
+  hashApiToken,
+  listOwnApiTokens,
+  listUserApiTokens,
+  revokeApiToken,
+  setApiEnabled,
+} from './api';
 import { listAuditEvents, listAuditLog } from './audit';
 import { confirmConnectedProvider } from './auth/accounts';
 import {
@@ -411,6 +421,8 @@ interface World {
   };
   /** A bundle of reserved hours of company A to change, and another to remove (decision 0068). */
   bundles: { kept: string; removable: string };
+  /** An access token of the acting user's and one of the outsider's (decision 0081). */
+  apiTokens: { own: string; others: string };
 }
 
 /**
@@ -1643,6 +1655,22 @@ function listOperations(): Operation[] {
           emails: HOURS_NOTICES_ON,
         }),
     ],
+    ['view API setting', (w) => getApiEnabled(ctx, w.actor)],
+    ['set API setting', (w) => setApiEnabled(ctx, w.actor, true)],
+    ['list own API tokens', (w) => listOwnApiTokens(ctx, w.actor)],
+    [
+      'make an API token',
+      // Signed in a moment ago, as making a token needs without a second step.
+      (w) =>
+        createApiToken(
+          ctx,
+          { ...w.actor, signedInAt: new Date() },
+          { name: 'Reporting script', scopes: ['read'], lifetimeDays: 30 },
+        ),
+    ],
+    ['revoke own API token', (w) => revokeApiToken(ctx, w.actor, w.apiTokens.own)],
+    ["list a user's API tokens", (w) => listUserApiTokens(ctx, w.actor, w.outsider)],
+    ["revoke a user's API token", (w) => revokeApiToken(ctx, w.actor, w.apiTokens.others)],
     [
       'deactivate own account',
       async (w) => {
@@ -1665,6 +1693,9 @@ const OPERATIONS = new Map(listOperations());
  */
 const READS: ReadonlySet<string> = new Set([
   'view time settings',
+  'view API setting',
+  'list own API tokens',
+  "list a user's API tokens",
   'view company hours (own)',
   'view company hours (other)',
   'list company time (own)',
@@ -2210,6 +2241,16 @@ const EXPECTED: Record<string, string> = {
   // Logging time and how it's rounded are staff settings, like the request types.
   'view time settings': 'FFFFFFA',
   'set time settings': 'FFFFFFA',
+  // Whether access tokens work is a staff setting too (decision 0081).
+  'view API setting': 'FFFFFFA',
+  'set API setting': 'FFFFFFA',
+  // Everyone makes, lists and revokes their own tokens while the API is on; staff Admins see and
+  // revoke anyone's, and to everyone else another person's token doesn't exist.
+  'list own API tokens': 'AAAAAAA',
+  'make an API token': 'AAAAAAA',
+  'revoke own API token': 'AAAAAAA',
+  "list a user's API tokens": 'FFFFFFA',
+  "revoke a user's API token": 'NNNNNNA',
   // Every staff role reads a company's reserved hours (decision 0068), and its own Admins once it
   // has a bundle, as company A does (decision 0069).
   'view company hours (own)': 'FFAAAAA',
@@ -2334,6 +2375,30 @@ async function storeMatrixSlas(companyId: string): Promise<World['slas']> {
 }
 
 /**
+ * Stores an access token in use, as making one would.
+ *
+ * @param userId - Whose.
+ * @returns Its ID.
+ */
+async function storeApiToken(userId: string): Promise<string> {
+  const token = `ad_matrix-${userId}`;
+  return firstRow(
+    await db
+      .insert(apiToken)
+      .values({
+        userId,
+        name: 'Matrix',
+        tokenHash: hashApiToken(token),
+        tokenStart: token.slice(0, 8),
+        scopes: ['read'],
+        expiresAt: new Date(Date.now() + 86_400_000),
+      })
+      .returning({ id: apiToken.id }),
+    'the access token',
+  ).id;
+}
+
+/**
  * Creates the world for one role.
  *
  * @param role - The role to act as.
@@ -2347,6 +2412,8 @@ async function createWorld(role: MatrixRole): Promise<World> {
   await saveSettings(db, { 'hours.enabled': true });
   // Ratings are on (decision 0079).
   await saveSettings(db, { 'ratings.enabled': true });
+  // Access tokens are on (decision 0081).
+  await saveSettings(db, { 'api.enabled': true });
   const own = await createCompany(db, { name: 'Adiutor Tests A' });
   const other = await createCompany(db, { name: 'Adiutor Tests B' });
   // Each company keeps an admin, so changes never hit the last-admin rule.
@@ -2516,6 +2583,10 @@ async function createWorld(role: MatrixRole): Promise<World> {
     bundles: {
       kept: await storeBundle(db, own.id),
       removable: await storeBundle(db, own.id),
+    },
+    apiTokens: {
+      own: await storeApiToken(actor.id),
+      others: await storeApiToken(outsider),
     },
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),

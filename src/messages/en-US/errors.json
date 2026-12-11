@@ -264,6 +264,15 @@
       "off": "Ratings are turned off.",
       "notDone": "This request isn’t done any more, so it can’t be rated now.",
       "stars": "Choose from one to five stars."
+    },
+    "api": {
+      "off": "Access tokens are turned off.",
+      "name": "Give the token a name of up to 100 characters.",
+      "scopes": "Choose what the token may do.",
+      "lifetime": "Choose how long the token lasts.",
+      "tooMany": "You have {count, number} tokens in use, the most you can have. Revoke one you no longer need first.",
+      "confirmationRequired": "Confirm it’s you with your second step first: making an access token gives a new way in to your account.",
+      "mfaRequired": "Your role requires two-step verification. Set it up on this page first, then make a token."
     }
   }
 }
