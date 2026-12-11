@@ -43,8 +43,8 @@ A webhook has:
   logged time likewise, priorities only to the webhooks that choose changes of title, type and
   priority (those changes, and the request's priority in every JSON delivery, see [JSON](#json)),
   and tags only to the webhooks that choose them (their changes, and the request's tags in every
-  JSON delivery; decision 0073). They go wherever the webhook sends, so choose them only for a
-  place that the staff alone read.
+  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)). They go wherever the
+  webhook sends, so choose them only for a place that the staff alone read.
   Every webhook also gets the internal requests, the staff's own
   ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook is for a
   place that the staff alone read in any case; Settings says so beside the events. While logging

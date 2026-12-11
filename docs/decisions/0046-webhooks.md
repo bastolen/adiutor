@@ -45,10 +45,11 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
   Like internal notes, it's staff-only data, told whole only in its own events: each change as it
   left the entry, with the typed and the counted time, whether it counts and whether the company
   sees it. While logging time is off, it's neither told nor offered, and a webhook keeps its choice.
-- **2026-12-11:** tags are an event of their own (`tags`, decision 0073), which a webhook gets only
-  once it chooses it. Tags are staff-only data: a webhook that chose them hears of each tag put on
-  or taken off, by its name as it is when it's sent, and gets the request's tags in every JSON
-  delivery; every other webhook learns nothing of them.
+- **2026-12-11:** tags are an event of their own (`tags`,
+  [decision 0073](0073-tags-are-the-staffs.md)), which a webhook gets only once it chooses it. Tags
+  are staff-only data: a webhook that chose them hears of each tag put on or taken off, by its name
+  as it is when it's sent, and gets the request's tags in every JSON delivery; every other webhook
+  learns nothing of them.
 - New news for webhooks is queued in `tellWebhooks`; a new kind of entry decides its event in
   `src/lib/webhooks.ts`.
 - Delivery is at least once: receivers drop duplicates by `webhook-id` or an event's ID.

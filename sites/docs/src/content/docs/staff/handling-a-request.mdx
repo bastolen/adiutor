@@ -16,7 +16,7 @@ This page is for the staff who work on requests: Admins, Managers and Support. F
 
 ## The request's page
 
-A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**. The **SLA**, **Response** and **Resolution** rows show the request's [deadlines](/using/following-a-request/#deadlines) as the company sees them; a request you raised yourself has no response deadline. While logging time is on, a **Time** card under the details shows the time logged on the request ([Logging time](/staff/logging-time/)).
+A request's page has the same cards as the company sees (see [Following a request](/using/following-a-request/)), with more for the staff. The **Details** card also shows the **Priority**, the request's **Tags** (or "No tags"), and every subscriber, the staff included, or "Nobody yet". **First response** shows only for a request raised on the company's side, also one the staff [raised for someone](/staff/raising-for-someone/). People's names link to their page under **Users**. The **SLA**, **Response** and **Resolution** rows show the request's [deadlines](/using/following-a-request/#deadlines) as the company sees them; a request you raised yourself has no response deadline. While logging time is on, a **Time** card under the details shows the time logged on the request ([Logging time](/staff/logging-time/)).
 
 ## Change the status
 
@@ -50,6 +50,22 @@ Moving a card on the board does the same: see [Moving cards](/staff/lists-and-bo
 />
 
 The dialog says each change shows in the request's history, and that the company doesn't see the priority. "A new type sets its own priority until you choose one." You see "Details saved." or "Nothing changed." You can edit a closed request too. These changes email nobody, and the line about a priority change shows only to the staff.
+
+## Tags
+
+Tags are the staff's own labels, which staff Admins add in [Settings](/settings/requests/#tags). Only the staff see them: the company never sees a request's tags, the lines about them in its history, or the Tags filter.
+
+<Steps>
+
+1. In **Details**, press **Change tags** in the **Tags** row.
+2. In **Tags**, type part of a tag's name and pick it from the list, with the mouse or with the arrow keys and Enter. The list stays open, so you can pick several. Each chosen tag shows below the field; its **×** button (such as "Remove Billing") takes it off.
+3. Press **Save tags**.
+
+</Steps>
+
+The dialog says "Only the staff see tags. Each tag added or taken off shows in the request’s history, for the staff only. A request holds at most 10 tags." You see "Tags saved." or "Nothing changed." The history gets a line per tag, such as "Added the tag Billing." or "Removed the tag Billing.", which only the staff read. Tags email nobody.
+
+Only what you changed is saved: a tag a colleague put on or took off meanwhile stays as they left it. An archived tag isn't offered any more, but a request that has it keeps it until someone takes it off.
 
 ## Reply
 
@@ -96,7 +112,7 @@ Admins, Managers and Support can remove any file from a request, whoever attache
 
 ## Example
 
-Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, sees **Reopened** and chooses **In progress**. They press **Edit details** and set the **Priority** to **High**, which Avery doesn't see. Then Sam asks Avery for an invoice that still shows the old address and presses **Send and wait for the company**. Avery sees **Waiting for your reply**.
+Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, sees **Reopened** and chooses **In progress**. They press **Edit details** and set the **Priority** to **High**, and with **Change tags** put the **Billing** tag on it, neither of which Avery sees. Then Sam asks Avery for an invoice that still shows the old address and presses **Send and wait for the company**. Avery sees **Waiting for your reply**.
 
 ## Who can do this
 
@@ -105,6 +121,8 @@ Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, s
 | Read a request, its priority and internal notes | Yes   | Yes     | Yes     | Yes     |
 | Change the status                               | Yes   | Yes     | No      | Yes     |
 | **Edit details**                                | Yes   | Yes     | No      | Yes     |
+| See a request's tags                            | Yes   | Yes     | Yes     | Yes     |
+| **Change tags**                                 | Yes   | Yes     | No      | Yes     |
 | Reply, and wait for the company                 | Yes   | Yes     | No      | Yes     |
 | Edit the description, or your own reply         | Yes   | Yes     | No      | Yes     |
 | Read **Earlier versions**                       | Yes   | Yes     | Yes     | Yes     |
@@ -113,7 +131,7 @@ Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, s
 ## Good to know
 
 - A deactivated company's requests can only be read, by the staff too: "This company is deactivated, so its requests can only be read."
-- A status change and a reply email everyone on the request but you. Changes to the details and edits of texts don't.
+- A status change and a reply email everyone on the request but you. Changes to the details or the tags, and edits of texts, don't.
 - Staff Admins and Managers, who read the audit log, see when someone did something while signed in as a user: see [Signing in as a user](/staff/signing-in-as-a-user/).
 
 ## Related
