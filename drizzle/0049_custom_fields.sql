@@ -51,6 +51,7 @@ CREATE TABLE "request_field_value" (
 --> statement-breakpoint
 ALTER TABLE "request_entry" DROP CONSTRAINT "request_entry_kind_fits_values";--> statement-breakpoint
 ALTER TABLE "request_entry" DROP CONSTRAINT "request_entry_kind_valid";--> statement-breakpoint
+ALTER TABLE "webhook" DROP CONSTRAINT "webhook_events_valid";--> statement-breakpoint
 ALTER TABLE "request_entry" ADD COLUMN "field_id" uuid;--> statement-breakpoint
 ALTER TABLE "request_field_option" ADD CONSTRAINT "request_field_option_field_id_request_field_id_fk" FOREIGN KEY ("field_id") REFERENCES "public"."request_field"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "request_field_choice" ADD CONSTRAINT "request_field_choice_request_id_request_id_fk" FOREIGN KEY ("request_id") REFERENCES "public"."request"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -73,4 +74,5 @@ ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_field_id_request_field
 CREATE INDEX "request_entry_field_idx" ON "request_entry" USING btree ("field_id");--> statement-breakpoint
 ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_field_fits_values" CHECK (case when "request_entry"."kind" in ('field', 'staff_field') then "request_entry"."field_id" is not null and ("request_entry"."from_value" is not null or "request_entry"."to_value" is not null) and ("request_entry"."kind" = 'field' or "request_entry"."author_side" = 'staff') else "request_entry"."field_id" is null end);--> statement-breakpoint
 ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_kind_fits_values" CHECK (("request_entry"."kind" in ('comment', 'note')) = ("request_entry"."body" is not null) and ("request_entry"."kind" in ('field', 'staff_field') or ("request_entry"."kind" in ('comment', 'note')) = ("request_entry"."to_value" is null)));--> statement-breakpoint
-ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_kind_valid" CHECK ("request_entry"."kind" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags', 'field', 'staff_field'));
+ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_kind_valid" CHECK ("request_entry"."kind" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags', 'field', 'staff_field', 'link', 'merge'));--> statement-breakpoint
+ALTER TABLE "webhook" ADD CONSTRAINT "webhook_events_valid" CHECK ("webhook"."events" <@ array['raised', 'reply', 'note', 'status', 'assignee', 'details', 'deadline', 'time', 'tags', 'fields', 'links']::text[] and cardinality("webhook"."events") > 0);

@@ -1,6 +1,6 @@
 /**
  * @file The options of a choice field, inside the dialog that adds or edits
- * a custom field on the Requests tab of Settings (decision 0075): a row per
+ * a custom field on the Requests tab of Settings (decision 0078): a row per
  * option with its name, Up and Down, and Archive or Restore (Remove for an
  * option that isn't saved yet), and a button that adds one. Its text comes
  * from `admin.settings.requests.fields.options`, which the page passes

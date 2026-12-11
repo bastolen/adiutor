@@ -173,10 +173,15 @@ export type RequestSide = (typeof REQUEST_SIDES)[number];
  * which, `TIME_CHANGES`, and the time itself is a `request_time_version`),
  * or a tag put on it or taken off (`tags`, decision 0073: its value is which,
  * `TAG_CHANGES`, and the tag is the entry's `tag_id`), or a custom field's
- * value changed (decision 0075: `field` for a field the company fills in,
+ * value changed (decision 0078: `field` for a field the company fills in,
  * `staff_field` for one only the staff see; the field is the entry's
  * `field_id`, and its values are what it was and what it became in their
- * written forms, `canonicalFieldValue`, or `null` when not filled in).
+ * written forms, `canonicalFieldValue`, or `null` when not filled in), or a
+ * link to another request made or removed (`link`, decision 0077: its value
+ * is which, `LINK_CHANGES`, and the other request is the entry's
+ * `related_request_id`), or a duplicate merged into another request
+ * (`merge`, decision 0077: its value is which side this request was,
+ * `MERGE_SIDES`, and the other request is the entry's `related_request_id`).
  */
 export const REQUEST_ENTRY_KINDS = [
   'comment',
@@ -191,6 +196,8 @@ export const REQUEST_ENTRY_KINDS = [
   'tags',
   'field',
   'staff_field',
+  'link',
+  'merge',
 ] as const;
 
 /** One kind of history entry. */
@@ -209,10 +216,21 @@ export const WRITTEN_ENTRY_KINDS = [
 export type WrittenEntryKind = (typeof WRITTEN_ENTRY_KINDS)[number];
 
 /**
+ * How a reply or a note came, when it wasn't written on the request's page:
+ * by email, a reply to an email about the request (decision 0072). Its
+ * history shows "by email" after its time, to every reader.
+ */
+export const ENTRY_VIA = ['email'] as const;
+
+/** How a reply or a note came, other than written on the request's page. */
+export type EntryVia = (typeof ENTRY_VIA)[number];
+
+/**
  * The kinds of entry only readers with `requests:view-internal` (the staff)
  * see: a change of priority, an internal note, a change of the time
- * logged on the request, a change of its tags (decision 0073) and a change
- * of a field only the staff fill in (`staff_field`, decision 0075). The services leave them out of everything a
+ * logged on the request, a change of its tags (decision 0073), a change of
+ * a field only the staff fill in (`staff_field`, decision 0078) and a link
+ * to another request (decision 0077). The services leave them out of everything a
  * company user gets (the conversation, the count of earlier entries, the
  * staff a company writer may mention), and they never count as the
  * request's last activity.
@@ -223,6 +241,7 @@ export const STAFF_ONLY_ENTRY_KINDS = [
   'time',
   'tags',
   'staff_field',
+  'link',
 ] as const satisfies readonly RequestEntryKind[];
 
 /**

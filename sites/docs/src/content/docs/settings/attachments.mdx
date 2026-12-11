@@ -2,7 +2,7 @@
 title: 'Attachments'
 description: 'Where attached files are kept, turning attachments on, and the largest file allowed.'
 sidebar:
-  order: 6
+  order: 7
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -119,6 +119,7 @@ Only staff Admins open **Settings**. Everyone else gets the "This page doesn't e
 - Choosing or setting up the storage is recorded in the audit log ("Changed where attached files are kept", "Set up where attached files are kept"), without secrets. Attaching and the largest file aren't. You can test and save 20 times an hour.
 - No email goes to the other staff Admins when the storage changes.
 - Only some kinds of file can be attached: images, PDFs, text, Office or OpenDocument files, archives and screen recordings. [Files](/using/files/) has the details.
+- The files of a reply by email follow the same settings: while attaching is off, a reply by email is added without its files. See [Replying by email](/using/replying-by-email/).
 
 ## Related
 

@@ -72,6 +72,12 @@ interface EmailLayoutProps {
    * the logo's alt text and the footer; the theme's own and Adiutor's without.
    */
   brand?: EmailBrand;
+  /**
+   * The marker line of an email that can be answered by replying
+   * (`replyMarkerLine`): shown first, above the logo, so it's the first
+   * line of the plain text and of a quoted reply.
+   */
+  replyMarker?: string;
   /** The email's content. */
   children: ReactNode;
 }
@@ -86,7 +92,8 @@ interface EmailLayoutProps {
  * The logo is linked, not attached: the one a staff Admin uploaded (a PNG
  * Adiutor drew, at its versioned address) or Adiutor's. Clients that block
  * remote images show its alt text, the staff's name, instead, styled as the
- * wordmark, and its given size keeps the layout in place.
+ * wordmark, and its given size keeps the layout in place. An email that can
+ * be answered by replying opens with its marker line (`replyMarker`).
  */
 export default function EmailLayout({
   preview,
@@ -95,6 +102,7 @@ export default function EmailLayout({
   reason,
   logoSrc = undefined,
   brand = undefined,
+  replyMarker = undefined,
   children,
 }: EmailLayoutProps) {
   const colors = emailColours(brand);
@@ -107,6 +115,9 @@ export default function EmailLayout({
       <Preview>{preview}</Preview>
       <Body style={{ margin: 0, backgroundColor: colors.background, fontFamily }}>
         <Container style={{ maxWidth: '560px', margin: '0 auto', padding: '40px 16px' }}>
+          {replyMarker && (
+            <Text style={{ ...small(colors), padding: '0 8px 16px' }}>{replyMarker}</Text>
+          )}
           <Section style={{ padding: '0 8px 24px' }}>
             <Img
               src={logoSrc ?? `${appUrl}${logo.src}`}

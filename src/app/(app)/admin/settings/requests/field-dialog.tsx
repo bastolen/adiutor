@@ -1,6 +1,6 @@
 /**
  * @file The dialog that adds a custom field, or edits one, on the Requests
- * tab of Settings (decision 0075). Its text comes from
+ * tab of Settings (decision 0078). Its text comes from
  * `admin.settings.requests.fields`, which the page passes through `ClientMessages`.
  */
 'use client';

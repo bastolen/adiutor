@@ -13,7 +13,7 @@ board in [decision 0037](decisions/0037-a-board-of-requests.md), for raising one
 in [decision 0047](decisions/0047-staff-raise-a-request-for-someone.md), for internal requests
 in [decision 0048](decisions/0048-internal-requests-have-no-company.md), for its attachments
 in [decision 0044](decisions/0044-attachments.md), and for its custom fields in
-[decision 0075](decisions/0075-custom-fields.md).
+[decision 0078](decisions/0078-custom-fields.md).
 
 ## Words
 
@@ -43,8 +43,8 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `requests:view`          | See the company's requests and their conversations                                                                                                                                                 | Everyone in an active company; every staff role    |
 | `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies, change the company's fields while the request is open | Company Admin and Client; staff who work on them   |
-| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, every field                                                        | Staff Admin, Manager and Support                   |
-| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, the staff's own fields, and logged time beyond what the company sees                                                              | Every staff role (Finance reads, but doesn't work) |
+| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, links, every field                                                 | Staff Admin, Manager and Support                   |
+| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, links, the staff's own fields, and logged time beyond what the company sees                                                       | Every staff role (Finance reads, but doesn't work) |
 | `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                                                                                 | Staff Admin and Manager                            |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.
@@ -74,6 +74,10 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
   the company's fields while the request is open (`mayEditField`); a Watcher and Finance change
   none. Only readers with `requests:view-internal` see the staff's own fields (see
   [Custom fields](#custom-fields)).
+- **Links between requests** are the staff's too: the staff who work on requests link and unlink
+  them (`requests:manage`), and only readers with `requests:view-internal` see them. The same staff
+  merge a duplicate into the request it repeats, which everyone who reads it sees (see
+  [Related and merged requests](#related-and-merged-requests)).
 - While a staff member is **signed in as a user**, they can do that user's request work, which
   records them (see [Signed in as a user](#signed-in-as-a-user)), changing fields too; managing
   request types, tags and fields stays off.
@@ -107,7 +111,9 @@ and Cancelled are the closed statuses.
   (`mayContribute`).
 - **Reopening** from the company's side returns the request to Open. A reopened request shows a
   **Reopened** label, on the list and on its page, until it's done or cancelled again
-  (`request.reopened_at`), and the conversation says who reopened it and when.
+  (`request.reopened_at`), and the conversation says who reopened it and when. Reopening a merged
+  duplicate, or any other change of its status, ends the merge (see
+  [Related and merged requests](#related-and-merged-requests)).
 - The waiting status is worded for its reader, as one message: "Waiting for the company" (the
   staff), "Waiting for your reply" (those at the company who can reply), "Waiting for your
   company" (a Watcher). `requestAudience` decides which, from the reader's permissions in the
@@ -253,7 +259,7 @@ The staff can say a request is fixed without closing it, for the company to conf
 
 ## Custom fields
 
-- **Facts the staff ask for and keep** on every request ([decision 0075](decisions/0075-custom-fields.md)):
+- **Facts the staff ask for and keep** on every request ([decision 0078](decisions/0078-custom-fields.md)):
   an order number, a version, a due date, an environment. Each field is filled in either by the
   company (asked when a request is raised) or by the staff only. The same fields hold for every
   request type; fields per type, a filter by field and reports by field come later.
@@ -314,6 +320,70 @@ The staff can say a request is fixed without closing it, for the company to conf
   activity, as a change of title does; a `staff_field` entry is the staff's alone and doesn't.
   Changing fields emails nobody. Webhooks that chose fields hear of each one (see
   [Webhooks](#webhooks)).
+
+## Related and merged requests
+
+Why it's built this way is in
+[decision 0077](decisions/0077-related-and-merged-requests.md).
+
+- **The staff link requests that belong together,** such as a company's request and the internal
+  request that fixes it, or two companies' requests about the same outage. Only readers with
+  `requests:view-internal` see links, so a link may join requests of different companies, or an
+  internal one: `getRequest` gives `links` only to them, and the history's `link` entries are in
+  `STAFF_ONLY_ENTRY_KINDS`.
+- **One row per pair** (`request_link`): a link has no direction, and its two requests are stored
+  lower ID first (`linkPair`, the check `request_link_in_order`), so a pair is linked once however
+  it was linked. Who linked them, and when the link was removed, is in both histories.
+- **Linking and unlinking** (the **Related requests** card under Details, **Link a request** and
+  **Remove**; the staff who work on requests, `requests:manage`): `linkRequests` and
+  `unlinkRequests` in `src/server/requests/links.ts`. The other request is typed by its number, with
+  or without the prefix ("AD-12", "12"; `requestReferenceSchema`, `parseRequestReference`). A
+  number that names no request the actor works on is `errors.links.unknown`, the request itself
+  `errors.links.self`, so it never says whether a request they can't see exists. Both requests need
+  `requests:manage` and an active company (`requestToChange` on each). It's request work, through
+  `changeTwoRequests` (`src/server/requests/change.ts`), which checks the actor's rights in both
+  companies again and locks both requests in ID order, so two changes to one pair take turns
+  instead of deadlocking. Linking two that are linked already, or unlinking two that aren't, changes
+  nothing. A request is linked to at most `MAX_LINKS_PER_REQUEST` (20) others
+  (`errors.links.tooMany`).
+- **The card** lists the linked requests by number (a link to the request), title, company (or
+  "Internal") and status, lowest number first. Finance sees it without the buttons; a request
+  without links shows no card to whoever can't link.
+- **The history:** every link made or removed is an entry on both requests (`request_entry.kind`
+  `link`, the other request in `related_request_id`, `linked` or `unlinked` as the new value):
+  "Linked this request to AD-12: The printer is broken." It names the other request as it is now,
+  shows only to the staff, emails nobody and doesn't move either request's last activity. When the
+  other request is gone (deleted with its company), `related_request_id` becomes `null` and the
+  entry says "a request that's gone". Webhooks that chose related requests hear of each change
+  (`links`; see [Webhooks](#webhooks)).
+- **Merging a duplicate** (**Merge into another request…** under Details, for the staff who work
+  on requests): `mergeRequest` in `src/server/requests/merge.ts`, with the number of the request it
+  repeats, typed as for a link (`errors.merge.unknown`). It's refused for the request itself, a
+  request of another company (an internal request merges only into an internal one), a duplicate
+  that's done or cancelled (so the merge counts as a cancel in Reports; reopen it first) and an
+  original that was merged itself (`mergeRefusal` in `src/lib/requests/links.ts`, messages
+  `errors.merge.*`); the original may have any status. Through `changeTwoRequests`, in one
+  transaction, the duplicate is cancelled (`recordStatusChange`, so SLAs, Reports and webhooks see
+  an ordinary cancel) and points to the original (`request.merged_into_id`, the check
+  `request_merged_fits`: only while cancelled, never itself), both requests get a `merge` entry
+  (`into` on the duplicate, `from` on the original, the other request in `related_request_id`),
+  the original's last activity moves, and the duplicate's people who can read the original
+  (`loadPeopleOn`, `subscribable`) are subscribed to it, without an entry, also someone who had
+  unsubscribed from it (as a reply or a mention subscribes them again). Requests merged into the
+  duplicate before point to the original from then on. The duplicate keeps its texts, files and
+  history.
+- **Everyone sees a merge:** the two belong to the same company, so `merge` entries aren't
+  staff-only, and `getRequest` gives every reader `mergedInto` (the original's number and title).
+  The duplicate's page shows "This request was merged into AD-12: …" with a link, above the
+  description, and its reply form stays. The history says "Merged this request into AD-12: …" and,
+  on the original, "Merged AD-13: … into this request."
+- **Any change of the duplicate's status ends the merge** (`statusChange` in `change.ts` clears
+  `merged_into_id` for every status but Cancelled), in practice reopening it; its history keeps the
+  merge, and it can be merged again.
+- **Who hears of it:** the duplicate's people get one email, that it was merged and that they
+  follow the original now (`merged`, in place of its status change); nobody on the original is
+  emailed. Webhooks hear of the duplicate's status change (`status`) and, on both requests, of the
+  merge (`links`, `merged_into` and `merged_from`).
 
 ## Assigning
 
@@ -431,6 +501,8 @@ written and sent is in [Email](email.md), and the jobs that send them in
   request is told to whoever it was raised for, the people its description mentions, the staff who
   chose emails about new requests (`new`, with its description) and, as a confirmation, whoever
   raised it at a company themselves (`received`; [decision 0064](decisions/0064-emails-about-new-requests.md)).
+  A duplicate merged into another request is told to its people as that (`merged`, in place of its
+  status change; see [Related and merged requests](#related-and-merged-requests)).
   A changed title, type or priority, an
   edited text (unless the edit adds a mention) and being taken off a request email nobody.
 - **Emails about new requests:** a staff member whose role works on requests (`mayBeAssigned`)
@@ -474,9 +546,23 @@ written and sent is in [Email](email.md), and the jobs that send them in
   and passes it on to the request (`?entry=<ID>`, `requestPathWithEntry`), also through its
   confirmation page, so the page shows that entry whatever the reader's activity filter; the
   browser keeps the anchor through the link's redirect. Replies to the email
-  aren't read, and it says so. An email that tells someone at the company of a solution they may
+  aren't read, and it says so, unless incoming mail is set up: then an email its reader may answer
+  gets a reply address of its own (`RequestUpdate.replyAs`, `emailReplyAs`; see
+  [Incoming mail](email.md#incoming-mail)), opens with the marker line and says what a reply
+  becomes: a reply, or an internal note for an email to the staff that shows one (see Replies by
+  email, below). An email that
+  tells someone at the company of a solution they may
   answer has Approve and Deny buttons of their own (see [Solutions](#solutions)), made when it's
   sent (`RequestUpdate.answerable`).
+- **Replies by email** ([decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)):
+  a reply from the account's own address is added as that person, through `replyToRequest` or
+  `addNote` like one written on the page, with every check of request work, with the files of the
+  mail as the person's uploads (see [Attachments](#attachments)), and shows "by email"
+  after its time to every reader (`request_entry.via`, `RequestEntryView.via`). It never sets a
+  status, sends a solution or answers one (it moves a request that waited for the company back to in
+  progress, as any reply from them does). A reply that can't be added is told to the person at
+  their account's address, with why (the `reply-notice` email). How a mail is read and cut is in
+  [Incoming mail](email.md#incoming-mail).
 - **Its links sign the reader in:** the request's number and the button are the reader's own link,
   made as the email is sent (`createRequestLink`), which signs them in and opens the request for
   14 days, without the step-up page ([decision 0036](decisions/0036-sign-in-links-in-request-emails.md);
@@ -509,7 +595,7 @@ Admins set up (see [Webhooks](webhooks.md)). Which webhooks hear of what is deci
 `tellWebhooks` (`src/server/requests/tell-webhooks.ts`), queued in the change's transaction like
 the emails: a request raised, a reply, an internal note, a status change, an assignment or removal,
 a change of title, type or priority, a missed deadline, a change of logged time, a tag put on
-or taken off and a custom field filled in, changed or cleared, for the webhooks that chose it and cover the request's type, whoever made the change.
+or taken off, a custom field filled in, changed or cleared, a link to another request made or removed and a merge, for the webhooks that chose it and cover the request's type, whoever made the change.
 
 ## Numbers
 
@@ -1563,6 +1649,12 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   `attachment` field; the file never rides along with the form. While a file uploads, the send
   buttons wait, still focusable, and say why. A text still needs its words: files don't replace
   them.
+- **By email:** a reply by email brings the files of its mail, each uploaded as its person through
+  `uploadAttachment`, with every check of an upload on the page, and claimed in the reply's
+  transaction, uploaded only once the reply's own checks pass (`uploadFiles`, so a refused reply
+  uploads nothing); a file it refuses is left out, and the reply added without it, and the uploads
+  of a reply that isn't added after all are discarded (`discardUploads`).
+  Which parts of a mail are its files is in [Incoming mail](email.md#incoming-mail).
 - **Sending** (`claimAttachments`, in the transaction that stores or edits the text, after the
   text's row):
   only the writer's own finished uploads that no text has claimed yet, from the last 24 hours, and
@@ -1841,7 +1933,8 @@ says so with a "Show everything" button.
   company (or "Internal"), who raised it (and who raised it for them) and when, the staff's first
   response, its SLA and how each of its deadlines stands (see [SLAs](slas.md#a-requests-deadlines)),
   and the last activity, with the
-  controls, and under it the Files card (every file on the request, see
+  controls, and under it, for the staff, the Related requests card (see
+  [Related and merged requests](#related-and-merged-requests)) and the Files card (every file on the request, see
   [Attachments](#attachments)). The bar is on
   the right on wide screens, and between the description and the conversation on narrower ones.
   On a screen wider than 1280px the page grows past the width other pages have, up to 1200px of
@@ -1985,10 +2078,10 @@ no Move menu.
   activity is read, the number and the text. Not to be confused with `src/lib/request/`, which is about HTTP requests.
 - `src/db/schema/requests.ts`: `request` (its `company_id` null for an internal request),
   `request_participant` (who's assigned and who's subscribed), `request_entry`
-  (the conversation, its internal notes and the history in one table, ordered by ID) and
-  `request_mention` (who a text mentions). The counter is the `requests.last_number` setting.
+  (the conversation, its internal notes and the history in one table, ordered by ID),
+  `request_mention` (who a text mentions) and `request_link` (related requests). The counter is the `requests.last_number` setting.
 - `src/server/requests/` (a folder module): `attachmentsOn`, `uploadAttachment`,
-  `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
+  `discardUploads`, `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
   `claimAttachments`), `listRequestCompanies`, `listRequests` (built from
   `requestListCondition`, the WHERE every view of the requests shares, `requestListOrder`, its
   sort, and `loadRequestListItems`, which turns selected `requestListColumns` rows into
@@ -1997,9 +2090,9 @@ no Move menu.
   `raiseRequest`, `replyToRequest`, `addNote`, `changeRequestStatus`,
   `updateRequestDetails`, `changeAssignees`, `listAssignableStaff`, `countAssignedRequests`,
   `listRaisableFor` (who a request can be raised for), `listMentionable`, `subscribe`,
-  `unsubscribe`, `changeSubscribers`, `listSubscribable`, the custom fields' definitions
-  (`fields.ts`) and values (`request-fields.ts`: `changeRequestFields`, `requestFieldValues`,
-  `listRaiseFields` and what raising and webhooks read of them),
+  `unsubscribe`, `changeSubscribers`, `listSubscribable`, `linkRequests`, `unlinkRequests`, the
+  custom fields' definitions (`fields.ts`) and values (`request-fields.ts`: `changeRequestFields`,
+  `requestFieldValues`, `listRaiseFields` and what raising and webhooks read of them),
   `readRequestUpdate` (what one person's email about a request may show), `readWebhookNews` (what
   a webhook is told, see [Webhooks](webhooks.md#whats-sent)), and
   `unassignFrom` and `unsubscribeFrom` for the services that end someone's request work or their

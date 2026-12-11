@@ -4,13 +4,19 @@
  * they are by then, locks the request, and only then reads what it changes,
  * so two changes to one request take turns and each sees the other's result.
  */
-import { and, eq, gt, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, type SQL, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { impersonation, request, requestEntry } from '@/db/schema';
 import type { Permission } from '@/lib/authz/permissions';
 import { firstRow } from '@/lib/defined';
-import { isClosedStatus, isReopening, type RequestSide, type RequestStatus } from '@/lib/requests';
+import {
+  type EntryVia,
+  isClosedStatus,
+  isReopening,
+  type RequestSide,
+  type RequestStatus,
+} from '@/lib/requests';
 
 import { assertPermission, assertStillManages, type LockedUser } from '../access';
 import type { Actor } from '../actor';
@@ -104,6 +110,21 @@ export async function assertReplyLimit(
     `request-reply:user:${actingUserId(actor)}`,
     RATE_LIMITS.requestRepliesPerUser,
   );
+}
+
+/** How a reply or a note came, for the services that store one (`replyToRequest`, `addNote`). */
+export interface WrittenTextOptions {
+  /** How it came, when it wasn't written on the request's page. */
+  via?: EntryVia;
+  /** Runs in the text's transaction, once it's stored. */
+  onStored?: (tx: DatabaseTransaction) => Promise<void>;
+  /**
+   * Uploads the files to send with it, only once the service's own checks have passed (who
+   * may write it, its limit), and gives their IDs, claimed in place of `input.attachments`:
+   * for a reply by email (decision 0072), whose files would otherwise cost their person's
+   * uploads, and the app the work, for a text refused anyway.
+   */
+  uploadFiles?: () => Promise<readonly string[]>;
 }
 
 /**
@@ -248,9 +269,59 @@ export function changeRequest<T>(
 }
 
 /**
+ * Makes a change to two requests in one transaction (a link between them, or
+ * a merge of one into the other, decision 0077). Like {@link changeRequest}:
+ * first the actor's rights and each request's company are checked again
+ * ({@link assertStillMayChange}, once per company), then both requests' rows
+ * are locked, in ID order, so two changes to the same pair take turns
+ * instead of deadlocking, and `apply` gets them as they are by then.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user.
+ * @param first - One request, as {@link requestToChange} loaded it.
+ * @param second - The other, as {@link requestToChange} loaded it; never the same request.
+ * @param permission - The permission to check again, in both requests' companies.
+ * @param apply - Makes the change, given the transaction and the two locked requests, in the
+ *   order they were given.
+ * @returns What `apply` returned.
+ * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
+ *   when a company was deactivated meanwhile, `not_found` when a request is gone.
+ */
+export function changeTwoRequests<T>(
+  ctx: ServiceContext,
+  actor: Actor,
+  first: RequestAccess,
+  second: RequestAccess,
+  permission: Permission,
+  apply: (tx: DatabaseTransaction, first: RequestRow, second: RequestRow) => Promise<T>,
+): Promise<T> {
+  return ctx.db.transaction(async (tx) => {
+    const firstCompany = first.company?.id ?? null;
+    const secondCompany = second.company?.id ?? null;
+    await assertStillMayChange(tx, actor, firstCompany, permission);
+    if (secondCompany !== firstCompany) {
+      await assertStillMayChange(tx, actor, secondCompany, permission);
+    }
+    const locked = await tx
+      .select()
+      .from(request)
+      .where(inArray(request.id, [first.request.id, second.request.id]))
+      .orderBy(asc(request.id))
+      .for('no key update');
+    const lockedFirst = locked.find(({ id }) => id === first.request.id);
+    const lockedSecond = locked.find(({ id }) => id === second.request.id);
+    if (!lockedFirst || !lockedSecond) {
+      throw notFoundError();
+    }
+    return apply(tx, lockedFirst, lockedSecond);
+  });
+}
+
+/**
  * What a new status does to a request's row: the status itself, the moment
  * it was reopened (set when it's worked on again after being closed, cleared
- * when it's closed) and its last activity.
+ * when it's closed), the end of a merge (any status but cancelled) and its
+ * last activity.
  *
  * @param from - The status it has.
  * @param to - The status it gets.
@@ -259,8 +330,18 @@ export function changeRequest<T>(
 function statusChange(
   from: RequestStatus,
   to: RequestStatus,
-): { status: RequestStatus; reopenedAt?: SQL | null; lastActivityAt: SQL } {
-  const change = { status: to, lastActivityAt: CHANGE_MOMENT };
+): {
+  status: RequestStatus;
+  reopenedAt?: SQL | null;
+  mergedIntoId?: null;
+  lastActivityAt: SQL;
+} {
+  // A merged duplicate is cancelled; any other status ends the merge (decision 0077).
+  const change = {
+    status: to,
+    lastActivityAt: CHANGE_MOMENT,
+    ...(to === 'cancelled' ? {} : { mergedIntoId: null }),
+  };
   if (isReopening(from, to)) {
     return { ...change, reopenedAt: CHANGE_MOMENT };
   }

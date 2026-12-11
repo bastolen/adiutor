@@ -67,7 +67,7 @@ export const generateMetadata = checkedPageMetadata('requests.new.title', async 
  * staff who may raise one. For the staff, the people a request in a company
  * that's chosen already can be raised for come with it; the form asks for
  * them when another company is chosen. The custom fields the company fills
- * in (decision 0075) come below the description.
+ * in (decision 0078) come below the description.
  *
  * @param props - Component props.
  * @param props.searchParams - Query parameters: `company`, a company's URL name or

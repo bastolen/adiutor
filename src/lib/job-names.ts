@@ -24,6 +24,7 @@ export const RECURRING_JOB_NAMES = [
   'missed-deadlines',
   'reserved-hours',
   'retention',
+  'incoming-mail',
 ] as const;
 
 /** The kinds of queued job, in the order the registry lists them. */
@@ -32,6 +33,8 @@ export const QUEUED_JOB_NAMES = [
   'added-to-company',
   'staff-admin-added',
   'smtp-changed',
+  'incoming-mail-changed',
+  'reply-notice',
   'request-update',
   'request-deadlines',
   'webhook-delivery',
@@ -78,10 +81,11 @@ const JOB_SUMMARY_KEYS = [
   'ended',
   /**
    * Expired sign-in links and codes, ended links in emails about requests,
-   * sessions and finished rate limits deleted.
+   * expired reply addresses, sessions and finished rate limits deleted.
    */
   'verifications',
   'requestLinks',
+  'replyAddresses',
   'sessions',
   'rateLimits',
   /** Old audit events, errors, runs and finished queued jobs deleted. */
@@ -101,9 +105,22 @@ const JOB_SUMMARY_KEYS = [
   'noted',
   /** Deliveries to webhooks deleted after 30 days. */
   'webhookDeliveries',
+  /** Notes of mails taken from the mailbox for replies, deleted after 60 days. */
+  'incomingMails',
+  /** Counts of tries at mails no longer in the mailbox, deleted after 7 days. */
+  'mailAttempts',
   /** Companies whose reserved hours were checked, and the emails about them queued. */
   'companies',
   'notices',
+  /**
+   * Mails read from the mailbox for replies: added to their request, refused
+   * (their person told why) or set aside without a word, and those moved
+   * unread after failing too often (`MAX_MAIL_ATTEMPTS`).
+   */
+  'added',
+  'refused',
+  'ignored',
+  'unreadable',
 ] as const;
 
 /** One count a run can report. */

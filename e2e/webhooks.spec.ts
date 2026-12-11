@@ -235,7 +235,7 @@ test('a webhook that chose logged time hears of time logged on a request, by nam
     await dialog.getByRole('checkbox', { name: 'Replies' }).uncheck();
     await dialog.getByRole('checkbox', { name: 'Status changes' }).uncheck();
     await expect(dialog).toContainText(
-      'get internal notes, priorities, logged time, tags and the fields only the staff fill in',
+      'get internal notes, priorities, logged time, tags, related requests and the fields only the staff fill in',
     );
     await dialog.getByRole('checkbox', { name: 'Logged time' }).check();
     await dialog.getByRole('button', { name: 'Add webhook' }).click();

@@ -117,6 +117,11 @@ import {
   setHoursSettings,
 } from './hours';
 import {
+  getIncomingMailSettings,
+  removeIncomingMailSettings,
+  saveIncomingMailSettings,
+} from './incoming-mail';
+import {
   discardFailedJobs,
   listFailedJobs,
   listJobRuns,
@@ -198,6 +203,9 @@ import {
   changeRequestFields,
   changeRequestTags,
   changeRequestStatus,
+  linkRequests,
+  mergeRequest,
+  unlinkRequests,
   changeSubscribers,
   countAssignedRequests,
   countOverdueRequests,
@@ -361,6 +369,11 @@ interface World {
    */
   requests: { own: string; other: string; internal: string };
   /**
+   * A request in each company and an internal one, each to merge as a duplicate into the
+   * request of its place above (decision 0077).
+   */
+  duplicates: { own: string; other: string; internal: string };
+  /**
    * A file attached to each request's description, one to an internal note on the own one, and
    * one on the own one to remove.
    */
@@ -376,7 +389,7 @@ interface World {
   slas: { kept: string; closedDay: string };
   /** The key of a tag to edit, archive and restore (decision 0073). */
   tag: string;
-  /** The key of a custom field to edit, move, archive and restore (decision 0075). */
+  /** The key of a custom field to edit, move, archive and restore (decision 0078). */
   field: string;
   /** A Support staff member nothing else changes, to log time for (decision 0066). */
   timeWorker: string;
@@ -830,6 +843,27 @@ function listOperations(): Operation[] {
           async () => {},
         ),
     ],
+    // Settings decide (`{}`), and the test login goes nowhere: what's checked is who may.
+    ['view incoming mail settings', (w) => getIncomingMailSettings(ctx, w.actor, {})],
+    [
+      'choose the mailbox for replies',
+      (w) =>
+        saveIncomingMailSettings(
+          ctx,
+          w.actor,
+          {
+            host: 'localhost',
+            port: '143',
+            security: 'none',
+            username: 'replies@adiutor.test',
+            password: 'secret',
+            replyAddress: 'support@adiutor.test',
+          },
+          {},
+          async () => {},
+        ),
+    ],
+    ['turn off replies by email', (w) => removeIncomingMailSettings(ctx, w.actor, {})],
     ['list request types', (w) => listRequestTypes(ctx, w.actor)],
     [
       'add request type',
@@ -1137,6 +1171,15 @@ function listOperations(): Operation[] {
         changeRequestTags(ctx, w.actor, { request: w.requests.internal, add: [w.tag], remove: [] }),
     ],
     [
+      'link requests (internal)',
+      (w) => linkRequests(ctx, w.actor, { request: w.requests.internal, other: w.requests.own }),
+    ],
+    [
+      'merge a duplicate (internal)',
+      (w) =>
+        mergeRequest(ctx, w.actor, { request: w.duplicates.internal, into: w.requests.internal }),
+    ],
+    [
       'assign request (internal)',
       (w) =>
         changeAssignees(ctx, w.actor, {
@@ -1304,7 +1347,7 @@ function listOperations(): Operation[] {
       (w) =>
         changeRequestTags(ctx, w.actor, { request: w.requests.other, add: [w.tag], remove: [] }),
     ],
-    // A company field (decision 0075): the company's people who take part fill it in too.
+    // A company field (decision 0078): the company's people who take part fill it in too.
     [
       'change request fields (own)',
       (w) =>
@@ -1320,6 +1363,32 @@ function listOperations(): Operation[] {
           request: w.requests.other,
           values: { [w.field]: { was: null, to: 'PO-1001' } },
         }),
+    ],
+    // Links are the staff's (decision 0077): the staff who work on requests make and remove them.
+    [
+      'link requests (own)',
+      (w) => linkRequests(ctx, w.actor, { request: w.requests.own, other: w.requests.internal }),
+    ],
+    [
+      'link requests (other)',
+      (w) => linkRequests(ctx, w.actor, { request: w.requests.other, other: w.requests.internal }),
+    ],
+    [
+      'unlink requests (own)',
+      (w) => unlinkRequests(ctx, w.actor, { request: w.requests.own, other: w.requests.internal }),
+    ],
+    [
+      'unlink requests (other)',
+      (w) =>
+        unlinkRequests(ctx, w.actor, { request: w.requests.other, other: w.requests.internal }),
+    ],
+    [
+      'merge a duplicate (own)',
+      (w) => mergeRequest(ctx, w.actor, { request: w.duplicates.own, into: w.requests.own }),
+    ],
+    [
+      'merge a duplicate (other)',
+      (w) => mergeRequest(ctx, w.actor, { request: w.duplicates.other, into: w.requests.other }),
     ],
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
@@ -1610,6 +1679,7 @@ const READS: ReadonlySet<string> = new Set([
   'view the logo and icon settings',
   'view the light or dark mode',
   'view email settings',
+  'view incoming mail settings',
   'list request types',
   'list tags',
   'list request fields',
@@ -1690,6 +1760,12 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'change request tags (other)',
   'change request fields (own)',
   'change request fields (other)',
+  'link requests (own)',
+  'link requests (other)',
+  'unlink requests (own)',
+  'unlink requests (other)',
+  'merge a duplicate (own)',
+  'merge a duplicate (other)',
   'edit request description (own)',
   'edit request description (other)',
   'edit a reply that is not your own (own)',
@@ -1713,6 +1789,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'assign request (internal)',
   'change request tags (internal)',
   'change request fields (internal)',
+  'link requests (internal)',
+  'merge a duplicate (internal)',
   'edit request description (internal)',
   'add internal note (internal)',
   'subscribe to request (internal)',
@@ -1877,6 +1955,9 @@ const EXPECTED: Record<string, string> = {
   // Where every email goes, and who sends it: staff Admins only, like the other settings.
   'view email settings': 'FFFFFFA',
   'choose the mail server': 'FFFFFFA',
+  'view incoming mail settings': 'FFFFFFA',
+  'choose the mailbox for replies': 'FFFFFFA',
+  'turn off replies by email': 'FFFFFFA',
   // Everyone who reads requests sees the types; only staff Admins change them.
   'list request types': 'AAAAAAA',
   'add request type': 'FFFFFFA',
@@ -1891,7 +1972,7 @@ const EXPECTED: Record<string, string> = {
   'edit tag': 'FFFFFFA',
   'archive tag': 'FFFFFFA',
   'restore tag': 'FFFFFFA',
-  // Everyone who reads requests lists the fields; a company never gets the staff's (decision 0075).
+  // Everyone who reads requests lists the fields; a company never gets the staff's (decision 0078).
   'list request fields': 'AAAAAAA',
   'add request field': 'FFFFFFA',
   'edit request field': 'FFFFFFA',
@@ -2020,6 +2101,13 @@ const EXPECTED: Record<string, string> = {
   'change request tags (other)': 'NNNAFAA',
   'change request fields (own)': 'FAAAFAA',
   'change request fields (other)': 'NNNAFAA',
+  // Links are the staff's (decision 0077), like tags.
+  'link requests (own)': 'FFFAFAA',
+  'link requests (other)': 'NNNAFAA',
+  'merge a duplicate (own)': 'FFFAFAA',
+  'merge a duplicate (other)': 'NNNAFAA',
+  'unlink requests (own)': 'FFFAFAA',
+  'unlink requests (other)': 'NNNAFAA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
   'list staff to assign': 'FFFAAAA',
   // A request's description is edited by whoever takes part, and by the staff who work on requests.
@@ -2068,6 +2156,8 @@ const EXPECTED: Record<string, string> = {
   'assign request (internal)': 'NNNAFAA',
   'change request tags (internal)': 'NNNAFAA',
   'change request fields (internal)': 'NNNAFAA',
+  'link requests (internal)': 'NNNAFAA',
+  'merge a duplicate (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
   'add internal note (internal)': 'NNNAFAA',
   'list who can be mentioned in a request (internal)': 'NNNAFAA',
@@ -2363,6 +2453,11 @@ async function createWorld(role: MatrixRole): Promise<World> {
       other: String(otherRequest.number),
       // Stored as a staff member raised it, so the world doesn't depend on raising one.
       internal: String(internalRequest.number),
+    },
+    duplicates: {
+      own: (await storeRequest(db, own.id)).id,
+      other: (await storeRequest(db, other.id)).id,
+      internal: (await storeRequest(db, null, { createdBy: staffMember })).id,
     },
     attachments: {
       own: await storeAttachment(db, storage, { requestId: ownRequest.id }),

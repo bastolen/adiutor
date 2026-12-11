@@ -29,6 +29,7 @@ import {
   recordStatusChange,
   requestToChange,
   workingPermission,
+  type WrittenTextOptions,
 } from './change';
 import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
@@ -53,6 +54,10 @@ import { tellWebhooks } from './tell-webhooks';
  * request keeps them, since only the staff read it, and is never sent as a
  * solution: nobody could approve it (decision 0048).
  *
+ * A reply by email (decision 0072) comes `via: 'email'`, which its history
+ * shows, and its `onStored` notes the mail in the reply's transaction, so a
+ * mail is added exactly once.
+ *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:contribute` in the request's company.
  * @param input - Form input.
@@ -60,6 +65,11 @@ import { tellWebhooks } from './tell-webhooks';
  * @param input.body - The reply.
  * @param input.status - A status to set with it (`REQUEST_STATUSES`); empty to leave that to the reply.
  * @param input.attachments - Files the actor uploaded for the reply (`claimAttachments`).
+ * @param options - How it came.
+ * @param options.via - How the reply came, when it wasn't written on the request's page.
+ * @param options.onStored - Runs in the reply's transaction, once it's stored.
+ * @param options.uploadFiles - Uploads its files once the checks above have passed (a reply by
+ *   email's), in place of `input.attachments`.
  * @returns The request's status after the reply.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without
@@ -74,6 +84,7 @@ export default async function replyToRequest(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; body: string; status?: string; attachments?: readonly string[] },
+  options: WrittenTextOptions = {},
 ): Promise<{ status: RequestStatus }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
   const { permissions } = access;
@@ -87,6 +98,8 @@ export default async function replyToRequest(
   // The company reads it: a link to one of the staff's pages is kept as its text. Past the limit,
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
   const body = place === 'internal' ? written : withoutStaffPageLinks(written, appUrl);
+  // A reply by email's files, now that the reply is known to be theirs to send.
+  const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
 
   const side = requestSide(permissions);
   return changeRequest(ctx, actor, access, workingPermission(permissions), async (tx, locked) => {
@@ -100,16 +113,18 @@ export default async function replyToRequest(
     const reply = firstRow(
       await tx
         .insert(requestEntry)
-        .values({ ...entry, kind: 'comment', body, bodyFormat: WRITTEN_TEXT_FORMAT })
+        .values({
+          ...entry,
+          kind: 'comment',
+          body,
+          bodyFormat: WRITTEN_TEXT_FORMAT,
+          via: options.via ?? null,
+        })
         .returning({ id: requestEntry.id }),
       'the new reply',
     );
-    await claimAttachments(
-      tx,
-      actor,
-      { requestId: locked.id, entryId: reply.id },
-      input.attachments ?? [],
-    );
+    await options.onStored?.(tx);
+    await claimAttachments(tx, actor, { requestId: locked.id, entryId: reply.id }, attachments);
     // Whoever replies follows the request from then on, and so do the people the reply mentions.
     await subscribeAutomatically(tx, locked.id, [actor.id]);
     // The people the reply mentions, once the reply they belong to is there.

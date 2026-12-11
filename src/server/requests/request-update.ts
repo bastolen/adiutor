@@ -5,6 +5,7 @@
  * `read-request-update.ts`).
  */
 import type {
+  EmailReplyKind,
   RequestAudience,
   RequestParticipantRole,
   RequestSide,
@@ -117,6 +118,19 @@ export type RequestUpdateItem =
       by: string;
       /** Its description, as it is by now. */
       text: RequestUpdateText;
+    }
+  | {
+      /** The staff merged the request into another one as a duplicate (decision 0077). */
+      event: 'merged';
+      /** Who. */
+      by: string;
+      /** The request it was merged into, which the reader follows now. */
+      into: {
+        /** Its number as people see it, e.g. "AD-12". */
+        reference: string;
+        /** Its title, as it is by now. */
+        title: string;
+      };
     };
 
 /** What one person's email about a request may show. */
@@ -163,6 +177,12 @@ export interface RequestUpdate {
    * and the reader may answer it (`mayAnswerSolution`).
    */
   answerable?: { proposalEntryId: string };
+  /**
+   * What the reader's reply to the email becomes (`emailReplyAs`): a reply,
+   * an internal note when the email shows one, or `null` when it gets no
+   * reply address. Only used while incoming mail is set up.
+   */
+  replyAs: EmailReplyKind | null;
   /** The jobs whose news isn't in the email, because what they were about is gone. */
   skipped: string[];
 }

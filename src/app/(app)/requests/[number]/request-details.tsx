@@ -76,7 +76,7 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * that changes them below (`tagControls`); for anyone else the request
  * carries no tags, and there's no row for them (decision 0073). Under them
  * come the custom fields the reader sees that are placed in Details, each
- * with its value or "Not filled in" (decision 0075). The first response is how long the staff took to reply
+ * with its value or "Not filled in" (decision 0078). The first response is how long the staff took to reply
  * for the first time, with the moment itself on hover; a request the staff
  * raised themselves has none to wait for. Under it are the request's SLA and
  * how each of its deadlines stands (`DeadlineValue`), for every reader, while

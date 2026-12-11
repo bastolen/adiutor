@@ -46,6 +46,7 @@ import {
   storeInvitation,
   storeInviteLink,
   storeLateDeadlines,
+  storeMerge,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1292,6 +1293,22 @@ test.describe('in forced-colours mode', () => {
         } finally {
           await setLoggingTime(false);
         }
+      });
+
+      test('a merged request, with its notice and the merge in both histories', async ({
+        page,
+      }) => {
+        const original = await storeOwnRequest({ title: 'The original of a merge, for the scan' });
+        const duplicate = await storeOwnRequest({ title: 'A duplicate, for the scan' });
+        await storeMerge(duplicate, original, PLATFORM_ADMIN.email);
+        await page.goto(`/requests/${String(duplicate)}`);
+        await expect(page.getByRole('main')).toContainText('This request was merged into');
+        await expectAccessible(page);
+        await page.goto(`/requests/${String(original)}`);
+        await expect(page.getByRole('region', { name: 'Conversation' })).toContainText(
+          'into this request.',
+        );
+        await expectAccessible(page);
       });
 
       test('a request’s deadlines in its details, and their labels in the list', async ({

@@ -62,6 +62,66 @@ describe('sendEmail', () => {
     });
   });
 
+  it('names the email’s own ID and the thread it belongs to', async () => {
+    await sendEmail({
+      ...email,
+      messageId: '<0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test>',
+      thread: '<request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c@adiutor.test>',
+    });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageId: '<0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test>',
+        inReplyTo: '<request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c@adiutor.test>',
+        references: '<request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c@adiutor.test>',
+      }),
+    );
+  });
+
+  it('sends replies to the email’s reply address when it has one', async () => {
+    await sendEmail({ ...email, replyTo: 'support+0123456789abcdef0123456789abcdef@adiutor.test' });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        replyTo: 'support+0123456789abcdef0123456789abcdef@adiutor.test',
+      }),
+    );
+  });
+
+  it('marks an email that answers a mail, so an out-of-office reply leaves it alone', async () => {
+    await sendEmail({ ...email, autoReplied: true });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: { 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' },
+      }),
+    );
+    await sendEmail(email);
+    expect(sendMail).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ headers: expect.anything() }),
+    );
+  });
+
+  it('asks auto-responders not to answer an email Adiutor sends by itself', async () => {
+    await sendEmail({ ...email, automatic: true });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: {
+          'Auto-Submitted': 'auto-generated',
+          'X-Auto-Response-Suppress': 'OOF, AutoReply',
+        },
+      }),
+    );
+    // An answer to a mail is marked as one, whatever else it is.
+    await sendEmail({ ...email, automatic: true, autoReplied: true });
+    expect(sendMail).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        headers: { 'Auto-Submitted': 'auto-replied', 'X-Auto-Response-Suppress': 'All' },
+      }),
+    );
+  });
+
   it('fails a send the mail server never finishes, 15 seconds after it started', async () => {
     vi.useFakeTimers();
     // A mail server that accepted the connection and then went silent.

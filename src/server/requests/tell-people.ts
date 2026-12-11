@@ -38,6 +38,17 @@ export interface RequestNews {
   entryId: string;
 }
 
+/**
+ * A duplicate merged into another request (decision 0077), told to its
+ * people in place of its status change: its `merge` entry.
+ */
+export interface MergedNews {
+  /** What happened. */
+  event: 'merged';
+  /** The duplicate's `merge` entry. */
+  entryId: string;
+}
+
 /** One job to queue: a piece of news for one person. */
 interface NewsJob {
   /** The request. */
@@ -65,7 +76,7 @@ async function queueNews(tx: DatabaseTransaction, jobs: readonly NewsJob[]): Pro
 }
 
 /**
- * Queues a reply or a status change for everyone on the request but whoever
+ * Queues a reply, a status change or a merge for everyone on the request but whoever
  * did it: its assignees and its subscribers who can read it by now
  * (`loadPeopleOn`). Call it in the transaction of the change, after the
  * change itself and after `storeMentions`, so someone a reply mentions is on
@@ -84,7 +95,7 @@ async function queueNews(tx: DatabaseTransaction, jobs: readonly NewsJob[]): Pro
 export async function tellPeopleOnRequest(
   tx: DatabaseTransaction,
   about: { request: { id: string; companyId: string | null }; actorId: string },
-  news: readonly RequestNews[],
+  news: readonly (RequestNews | MergedNews)[],
   mentioned: readonly string[] = [],
 ): Promise<number> {
   if (news.length === 0) {

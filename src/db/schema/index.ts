@@ -5,6 +5,7 @@ export * from './auth';
 export * from './branding';
 export * from './companies';
 export * from './hours';
+export * from './incoming-mail';
 export * from './jobs';
 export * from './request-fields';
 export * from './requests';

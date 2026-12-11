@@ -12,6 +12,8 @@ import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
 import { HOURS_NOTICE_AUDIENCES, HOURS_NOTICE_KINDS, type HoursNoticeKind } from '@/lib/hours';
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
+import { FILE_LEFT_OUT_REASONS, type LeftOutFile, REPLY_REFUSALS } from '@/lib/incoming-mail';
+import { EMAIL_REPLY_KINDS } from '@/lib/requests';
 import { SECURITY_NOTICE_KINDS, type SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
 import { accountCreatedEmail } from './account-created';
@@ -20,11 +22,13 @@ import { alreadyInvitedEmail } from './already-invited';
 import { alreadyMemberEmail } from './already-member';
 import type { EmailBrand } from './base-props';
 import { HOURS_EMAILS_PATH, type HoursNoticeEmailProps, hoursNoticeEmail } from './hours-notice';
+import { incomingMailChangedEmail } from './incoming-mail-changed';
 import { invitationEmail } from './invitation';
 import { invitationReminderEmail } from './invitation-reminder';
 import { inviteLinkConfirmationEmail } from './invite-link-confirmation';
 import { jobFailingEmail } from './job-failing';
 import { magicLinkEmail } from './magic-link';
+import { replyNoticeEmail } from './reply-notice';
 import { requestUpdateEmail } from './request-update';
 import { resetPasswordEmail } from './reset-password';
 import { securityNoticeEmail } from './security-notice';
@@ -539,6 +543,34 @@ describe('staff-made changes', () => {
     expectBasics(email, url);
   });
 
+  it('tells the people on a duplicate that it was merged into another request, which they follow now', async () => {
+    const url = `${appUrl}/requests/142#entry-019a0000-0000-7000-8000-0000000000e1`;
+    const email = await requestUpdateEmail('jane@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      title: 'The printer is broken',
+      companyName: 'Adiutor Tests',
+      url,
+      role: 'subscriber',
+      audience: 'contributor',
+      items: [
+        {
+          event: 'merged',
+          by: 'Sam Support',
+          into: { reference: 'AD-12', title: 'Printers print <b>blank</b> pages' },
+        },
+      ],
+    });
+
+    expect(email.text).toContain(
+      'Sam Support merged this request into AD-12: Printers print <b>blank</b> pages. The conversation goes on there, and you follow that request now.',
+    );
+    // The title is text, never HTML.
+    expect(email.html).toContain('&lt;b&gt;blank&lt;/b&gt;');
+    expect(email.html).toContain('Sam Support merged this request into another one.');
+    expectBasics(email, url);
+  });
+
   it('tells a staff member who chose it of a new request, with its description and its own reason', async () => {
     const url = `${appUrl}/requests/142#request-description`;
     const email = await requestUpdateEmail('sam@adiutor.test', {
@@ -749,6 +781,212 @@ describe('staff-made changes', () => {
     expect(byNobody.text).toContain(
       'The mail server Adiutor sends email through was changed to smtp.adiutor.test:587.',
     );
+  });
+
+  it('tells the staff Admins which mailbox replies are read from, or that replies were turned off', async () => {
+    const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+    const changed = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: 'imap.adiutor.test:993',
+      replyAddress: 'support@adiutor.test',
+      replyAddressChanged: false,
+      byName: 'Jane Admin',
+      url,
+    });
+    expect(changed.subject).toBe('Adiutor reads replies from another mailbox');
+    expect(changed.text).toContain(
+      'Jane Admin changed the mailbox Adiutor reads replies by email from to imap.adiutor.test:993.',
+    );
+    expect(changed.text).toContain('Replies by email go to support@adiutor.test.');
+    expect(changed.text).toContain('Whoever controls this mailbox reads every reply');
+    expect(changed.text).not.toMatch(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+    expectBasics(changed, url);
+
+    const byNobody = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: 'imap.adiutor.test:993',
+      replyAddress: 'replies@adiutor.test',
+      replyAddressChanged: true,
+      byName: null,
+      url,
+    });
+    expect(byNobody.text).toContain(
+      'The mailbox Adiutor reads replies by email from was changed to imap.adiutor.test:993.',
+    );
+    // A new reply address is named as a change of its own.
+    expect(byNobody.text).toContain(
+      'The reply address changed too: replies by email now go to replies@adiutor.test.',
+    );
+
+    // Turned off again before the email went: no address to name.
+    const offSince = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: 'imap.adiutor.test:993',
+      replyAddress: null,
+      replyAddressChanged: true,
+      byName: null,
+      url,
+    });
+    expect(offSince.text).not.toContain('reply address');
+    expect(offSince.text).not.toContain('Replies by email go to');
+
+    const off = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: null,
+      replyAddress: null,
+      replyAddressChanged: false,
+      byName: 'Jane Admin',
+      url,
+    });
+    expect(off.subject).toBe('Adiutor no longer reads replies by email');
+    expect(off.text).toContain('Jane Admin turned off replies by email on Adiutor.');
+    expect(off.text).toContain('no longer get a reply address');
+    expect(off.text).not.toContain('Whoever controls this mailbox');
+    expectBasics(off, url);
+
+    const offByNobody = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: null,
+      replyAddress: null,
+      replyAddressChanged: false,
+      byName: null,
+      url,
+    });
+    expect(offByNobody.text).toContain('Replies by email were turned off on Adiutor.');
+  });
+});
+
+describe('replies by email', () => {
+  it('tells someone their reply wasn’t added, why, and where to reply instead', async () => {
+    const url = `${appUrl}/requests/142`;
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      news: { kind: 'refused', reason: 'otherSender' },
+      url,
+    });
+
+    expect(email.subject).toBe('Your reply about AD-142 wasn’t added');
+    expect(email.text).toContain('Adiutor didn’t add the reply you emailed about AD-142');
+    expect(email.text).toContain('If you didn’t send it, you can ignore this email');
+    expect(email.text).toContain('You can reply on the request’s page instead.');
+    expectBasics(email, url);
+  });
+
+  it('has no link to a request its reader may no longer open', async () => {
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      news: { kind: 'refused', reason: 'cannotReply' },
+      url: null,
+    });
+
+    expect(email.text).toContain('You may no longer reply to this request.');
+    expect(email.text).not.toContain('/requests/');
+    expect(email.text).not.toContain('reply on the request’s page');
+  });
+
+  it.each(LOCALES.flatMap((locale) => REPLY_REFUSALS.map((reason) => [locale, reason] as const)))(
+    '%s: says why for %s, in its own words',
+    async (locale, reason) => {
+      const props = { appUrl, reference: 'AD-142', url: null } as const;
+      const [email, otherReason] = await Promise.all([
+        replyNoticeEmail('casey@adiutor.test', {
+          ...props,
+          locale,
+          news: { kind: 'refused', reason },
+        }),
+        replyNoticeEmail('casey@adiutor.test', {
+          ...props,
+          locale,
+          news: { kind: 'refused', reason: reason === 'empty' ? 'tooLong' : 'empty' },
+        }),
+      ]);
+
+      expect(email.text).not.toMatch(/[{}]/);
+      expect(email.text).not.toBe(otherReason.text);
+    },
+  );
+
+  it('tells someone which files were left out of a reply that was added, and why', async () => {
+    const url = `${appUrl}/requests/142`;
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      news: {
+        kind: 'filesLeftOut',
+        leftOut: {
+          files: [
+            { name: 'winmail.dat', reason: 'type' },
+            { name: 'Screen recording.mov', reason: 'tooLarge', maximum: 25 },
+            { name: 'eleventh.pdf', reason: 'tooMany' },
+          ],
+          more: 2,
+        },
+      },
+      url,
+    });
+
+    expect(email.subject).toBe('Your reply about AD-142 was added without some files');
+    expect(email.text).toContain(
+      'Adiutor added the reply you emailed about AD-142 to the request, but not these 5 files:',
+    );
+    expect(email.text).toContain('winmail.dat: that kind of file can’t be attached.');
+    expect(email.text).toContain(
+      'Screen recording.mov: the file is larger than the 25 MB a file may be.',
+    );
+    expect(email.text).toContain('eleventh.pdf: a reply holds at most 10 files.');
+    expect(email.text).toContain('And 2 more files.');
+    expect(email.text).toContain('You can attach them on the request’s page.');
+    expect(email.text).not.toContain('wasn’t added');
+    expectBasics(email, url);
+  });
+
+  it('names one file left out in the singular, without a count of more', async () => {
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      news: {
+        kind: 'filesLeftOut',
+        leftOut: { files: [{ name: 'a.exe', reason: 'type' }], more: 0 },
+      },
+      url: `${appUrl}/requests/142`,
+    });
+
+    expect(email.text).toContain('to the request, but not this file:');
+    expect(email.text).toContain('You can attach it on the request’s page.');
+    expect(email.text).not.toContain('more file');
+  });
+
+  it.each(
+    LOCALES.flatMap((locale) => FILE_LEFT_OUT_REASONS.map((reason) => [locale, reason] as const)),
+  )('%s: names a file left out for %s, in its own words', async (locale, reason) => {
+    /**
+     * The email about one file left out.
+     *
+     * @param file - The file.
+     * @returns The email.
+     */
+    const about = (file: LeftOutFile) =>
+      replyNoticeEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        reference: 'AD-142',
+        news: { kind: 'filesLeftOut', leftOut: { files: [file], more: 3 } },
+        url: `${appUrl}/requests/142`,
+      });
+    const [email, otherReason] = await Promise.all([
+      about(
+        reason === 'tooLarge'
+          ? { name: 'report.pdf', reason, maximum: 25 }
+          : { name: 'report.pdf', reason },
+      ),
+      about({ name: 'report.pdf', reason: reason === 'empty' ? 'type' : 'empty' }),
+    ]);
+
+    expect(email.text).toContain('report.pdf');
+    expect(email.text).not.toMatch(/[{}]/);
+    expect(email.text).not.toBe(otherReason.text);
   });
 });
 
@@ -1598,6 +1836,11 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
             by: 'Adiutor Tests',
             text: { text: 'Adiutor Tests', format: 'plain', mentions: {} },
           },
+          {
+            event: 'merged',
+            by: 'Sam Support',
+            into: { reference: 'AD-12', title: 'Adiutor Tests' },
+          },
         ],
       });
       return { email, url };
@@ -1824,6 +2067,89 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
       });
       return { email, url };
     },
+    /**
+     * The "the mailbox for replies changed" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'incoming mail changed': async (locale, brand) => {
+      const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+      const email = await incomingMailChangedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        mailbox: 'imap.adiutor.test:993',
+        replyAddress: 'support@adiutor.test',
+        replyAddressChanged: true,
+        byName: 'Jane Admin',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "replies by email were turned off" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'incoming mail turned off': async (locale, brand) => {
+      const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+      const email = await incomingMailChangedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        mailbox: null,
+        replyAddress: null,
+        replyAddressChanged: false,
+        byName: null,
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "your reply wasn't added" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a reply by email not added': async (locale, brand) => {
+      const url = `${appUrl}/requests/142`;
+      const email = await replyNoticeEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'AD-142',
+        news: { kind: 'refused', reason: 'empty' },
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "your reply was added without some files" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a reply by email added without some files': async (locale, brand) => {
+      const url = `${appUrl}/requests/142`;
+      const email = await replyNoticeEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'AD-142',
+        news: {
+          kind: 'filesLeftOut',
+          leftOut: { files: [{ name: 'winmail.dat', reason: 'type' }], more: 0 },
+        },
+        url,
+      });
+      return { email, url };
+    },
   };
 
 /**
@@ -1867,6 +2193,39 @@ describe('every template in every language', () => {
       expect(email.text).not.toBe(inEnglish.text);
     }
   });
+
+  it.each(LOCALES.flatMap((locale) => EMAIL_REPLY_KINDS.map((kind) => [locale, kind] as const)))(
+    '%s: an email to answer by replying, as a %s, opens with the marker line',
+    async (locale, kind) => {
+      const props = {
+        appUrl,
+        reference: 'AD-142',
+        title: 'Adiutor Tests',
+        companyName: 'Adiutor Tests',
+        url: `${appUrl}/requests/142`,
+        role: 'assignee',
+        audience: 'staff',
+        items: [{ event: 'assigned', by: 'Sam Support' }],
+        replyAs: kind,
+      } as const;
+      const [email, inEnglish, unanswerable] = await Promise.all([
+        requestUpdateEmail('jane@adiutor.test', { ...props, locale }),
+        requestUpdateEmail('jane@adiutor.test', { ...props, locale: 'en-US' }),
+        requestUpdateEmail('jane@adiutor.test', { ...props, replyAs: undefined, locale }),
+      ]);
+
+      const [marker] = email.text.split('\n');
+      // The same ends in every language, so a reply is cut without knowing its language.
+      expect(marker).toMatch(/^##- \S.* -##$/);
+      expect(email.html).toContain(marker);
+      expect(email.text.match(/https?:\/\/\S+/)?.[0]).toBe(props.url);
+      expect(unanswerable.text).not.toContain('##-');
+      expect(email.text).not.toBe(unanswerable.text);
+      if (locale !== 'en-US') {
+        expect(marker).not.toBe(inEnglish.text.split('\n')[0]);
+      }
+    },
+  );
 
   it.each(
     LOCALES.flatMap((locale) =>

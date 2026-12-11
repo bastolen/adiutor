@@ -31,11 +31,12 @@ Each event is a choice of its own in the webhook's **Send** list:
 | `time`     | Logged time              | A staff member logs, changes or removes time on a request. Offered only while logging time is on, and nothing is sent while it's off. A webhook gets it only once it chooses it.                                                 |
 | `tags`     | Tags                     | A staff member puts a tag on a request or takes one off. Each tag is an event. A webhook gets it only once it chooses it.                                                                                                        |
 | `fields`   | Fields                   | Someone fills in, changes or clears one of a request's fields, from either side, the staff's own fields too. Each field is an event; what's filled in when a request is raised isn't. A webhook gets it only once it chooses it. |
+| `links`    | Related requests         | A staff member links the request to another one, or removes their link, or merges a duplicate into the request it repeats. Both requests get the event. A webhook gets it only once it chooses it.                               |
 
 Edits to a description or a reply, subscribers, and files don't send an event.
 
 :::caution
-Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, one that chooses **Title, type and priority** sends priorities (their changes, and the request's priority in each JSON delivery), one that chooses **Logged time** sends all the time the staff see, also the time the company doesn't, one that chooses **Tags** sends the tags, which only the staff see: their changes, and the request's tags in each JSON delivery, and one that chooses **Fields** sends the fields only the staff fill in along with the company's: their changes, and the request's fields in each JSON delivery. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
+Every webhook gets the internal requests. A webhook that chooses **Internal notes** sends the notes too, one that chooses **Title, type and priority** sends priorities (their changes, and the request's priority in each JSON delivery), one that chooses **Logged time** sends all the time the staff see, also the time the company doesn't, one that chooses **Tags** sends the tags, which only the staff see: their changes, and the request's tags in each JSON delivery, one that chooses **Fields** sends the fields only the staff fill in along with the company's: their changes, and the request's fields in each JSON delivery, and one that chooses **Related requests** sends which requests the staff linked, also requests of other companies. Point a webhook only at a place that the staff alone read. Settings says the same beside the events.
 :::
 
 ## How news arrives
@@ -127,12 +128,12 @@ The status values match the names in [Statuses](/reference/statuses/):
 
 `data.events` lists what happened, in the order of the request's history. Every event has these fields:
 
-| Field  | Value                                                                                                                                     |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags` or `fields`. |
-| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                          |
-| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                             |
-| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.               |
+| Field  | Value                                                                                                                                              |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags`, `fields` or `links`. |
+| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                                   |
+| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                                      |
+| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.                        |
 
 Then, by kind:
 
@@ -146,6 +147,7 @@ Then, by kind:
 | `time`                    | `change`, `logged`, `changed` or `removed`, and `time`: the logged time as this change left it. See [Logged time](#logged-time) below.               |
 | `tags`                    | `change`, `added` or `removed`, and `tag`: an object with the tag's `key` and its `name` as it is now. See [Tags](#tags) below.                      |
 | `fields`                  | `field`: the field, and `from` and `to`: its values. See [Fields](#fields) below.                                                                    |
+| `links`                   | `change`, `linked`, `unlinked`, `merged_into` or `merged_from`, and `request`: the other request. See [Related requests](#related-requests) below.   |
 
 A solution is a `reply` followed by a `status` event to `proposed`. The other kinds look like this:
 
@@ -267,6 +269,28 @@ A `fields` event tells one field filled in, changed or cleared: who did it in `b
 }
 ```
 
+### Related requests
+
+A `links` event tells a link the staff made between two requests, or removed: who did it in `by`, `linked` or `unlinked` in `change`, and the other request in `request`, with its `id`, `number`, `reference` and `title` as they are when the delivery is sent. Both requests get an event, each naming the other. Once the other request is gone, deleted with its company, `request` is `null`.
+
+A merge is told the same way, on both requests: `merged_into` on the duplicate, which the merge cancels, and `merged_from` on the request it was merged into. The duplicate's change of status to `cancelled` is a `status` event of its own, for a webhook that chooses **Status changes**.
+
+```json
+{
+  "type": "links",
+  "id": "019a0000-0000-7000-8000-0000000000e8",
+  "at": "2026-11-30T16:30:00.000Z",
+  "by": { "name": "Morgan Manager", "side": "staff" },
+  "change": "linked",
+  "request": {
+    "id": "019a0000-0000-7000-8000-0000000000a9",
+    "number": 9,
+    "reference": "AD-9",
+    "title": "Payment provider times out"
+  }
+}
+```
+
 ## The test delivery
 
 **Send a test** on a webhook's page sends a test while the Admin waits, for at most 10 seconds, and says how it went: "Test delivered: the receiver answered 200." A webhook that is off can be tested, to check it before turning it on. A test is recorded among the deliveries and never counts towards turning the webhook off. In JSON it is:
@@ -302,18 +326,19 @@ https://adiutor.dev/requests/6?entry=019a0000-0000-7000-8000-0000000000e1#entry-
 
 The sentences, by event:
 
-| Kind                     | Sentence                                                                                                                                                                                                                                                                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Raised                   | "Avery Alpha raised this request: " and the excerpt.                                                                                                                                                                                                                                                                                |
-| Reply                    | "Morgan Manager replied: " and the excerpt.                                                                                                                                                                                                                                                                                         |
-| Note                     | "Morgan Manager added an internal note: " and the excerpt.                                                                                                                                                                                                                                                                          |
-| Status                   | "Morgan Manager proposed a solution.", "... approved the solution.", "... didn’t approve the solution.", "... marked this request as done.", "... cancelled this request.", "... reopened this request.", or "Morgan Manager changed the status from In progress to Waiting for the company."                                       |
-| Assignee                 | "Alex Admin assigned Morgan Manager to this request." or "... removed Morgan Manager from this request." Once the staff member's account is gone: "... assigned a staff member to this request." or "... removed a staff member from this request."                                                                                 |
-| Title, type and priority | "Alex Admin changed the title from “Old” to “New”.", "... changed the type from Support to Bug.", "... changed the priority from Normal to High."                                                                                                                                                                                   |
-| Missed deadlines         | "This request missed its response deadline." or "This request missed its resolution deadline."                                                                                                                                                                                                                                      |
-| Logged time              | "Morgan Manager logged 1 h 15 min that Sam Support worked on Mon, Nov 30, 2026: " and what was done. "... changed time logged for Mon, Nov 30, 2026 to 45 min: ..." or "... removed 45 min logged for Mon, Nov 30, 2026: ...". Time that doesn't count ends in "(not counted)" before what was done, except on an internal request. |
-| Tags                     | "Morgan Manager added the tag Billing to this request." or "... removed the tag Billing from this request."                                                                                                                                                                                                                         |
-| Fields                   | "Morgan Manager changed Environment from Staging to Production.", "... filled in Order number: 4500012345." or "... cleared Environment." A long text is only said to have changed: "... changed Root cause."                                                                                                                       |
+| Kind                     | Sentence                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Raised                   | "Avery Alpha raised this request: " and the excerpt.                                                                                                                                                                                                                                                                                                                                             |
+| Reply                    | "Morgan Manager replied: " and the excerpt.                                                                                                                                                                                                                                                                                                                                                      |
+| Note                     | "Morgan Manager added an internal note: " and the excerpt.                                                                                                                                                                                                                                                                                                                                       |
+| Status                   | "Morgan Manager proposed a solution.", "... approved the solution.", "... didn’t approve the solution.", "... marked this request as done.", "... cancelled this request.", "... reopened this request.", or "Morgan Manager changed the status from In progress to Waiting for the company."                                                                                                    |
+| Assignee                 | "Alex Admin assigned Morgan Manager to this request." or "... removed Morgan Manager from this request." Once the staff member's account is gone: "... assigned a staff member to this request." or "... removed a staff member from this request."                                                                                                                                              |
+| Title, type and priority | "Alex Admin changed the title from “Old” to “New”.", "... changed the type from Support to Bug.", "... changed the priority from Normal to High."                                                                                                                                                                                                                                                |
+| Missed deadlines         | "This request missed its response deadline." or "This request missed its resolution deadline."                                                                                                                                                                                                                                                                                                   |
+| Logged time              | "Morgan Manager logged 1 h 15 min that Sam Support worked on Mon, Nov 30, 2026: " and what was done. "... changed time logged for Mon, Nov 30, 2026 to 45 min: ..." or "... removed 45 min logged for Mon, Nov 30, 2026: ...". Time that doesn't count ends in "(not counted)" before what was done, except on an internal request.                                                              |
+| Tags                     | "Morgan Manager added the tag Billing to this request." or "... removed the tag Billing from this request."                                                                                                                                                                                                                                                                                      |
+| Fields                   | "Morgan Manager changed Environment from Staging to Production.", "... filled in Order number: 4500012345." or "... cleared Environment." A long text is only said to have changed: "... changed Root cause."                                                                                                                                                                                    |
+| Related requests         | "Morgan Manager linked this request to AD-9: Payment provider times out." or "... removed the link between this request and AD-9: Payment provider times out." Once the other request is gone: "... linked this request to a request that’s gone." A merge: "... merged this request into AD-9: Payment provider times out." or "... merged AD-9: Payment provider times out into this request." |
 
 ## Headers
 

@@ -1,0 +1,1 @@
+ALTER TABLE "incoming_mail" ADD COLUMN "left_out" jsonb;

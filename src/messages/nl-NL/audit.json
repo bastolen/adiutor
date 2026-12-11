@@ -54,6 +54,8 @@
       "attachment_storage_changed": "Gewijzigd waar bijlagen worden bewaard",
       "attachment_storage_set_up": "Ingesteld waar bijlagen worden bewaard",
       "smtp_settings_changed": "Mailserver gewijzigd",
+      "incoming_mail_changed": "Mailbox voor reacties per e-mail gewijzigd",
+      "incoming_mail_removed": "Reageren per e-mail uitgezet",
       "request_type_added": "Verzoektype toegevoegd",
       "request_type_changed": "Verzoektype gewijzigd",
       "request_type_archived": "Verzoektype gearchiveerd",

@@ -16,6 +16,8 @@
       "tags": "{change, select, removed {{name} removed the tag {tag} from this request.} other {{name} added the tag {tag} to this request.}}",
       "fields": "{change, select, filled {{name} filled in {field}: {to}.} cleared {{name} cleared {field}.} other {{name} changed {field} from {from} to {to}.}}",
       "fieldText": "{change, select, filled {{name} filled in {field}.} cleared {{name} cleared {field}.} other {{name} changed {field}.}}",
+      "link": "{change, select, unlinked {{name} removed the link between this request and {reference}: {title}.} merged_into {{name} merged this request into {reference}: {title}.} merged_from {{name} merged {reference}: {title} into this request.} other {{name} linked this request to {reference}: {title}.}}",
+      "linkGone": "{change, select, unlinked {{name} removed the link between this request and a request that’s gone.} merged_into {{name} merged this request into a request that’s gone.} merged_from {{name} merged a request that’s gone into this request.} other {{name} linked this request to a request that’s gone.}}",
       "more": "{count, plural, one {And # more change.} other {And # more changes.}}",
       "test": "This is a test message from {staff} for the webhook “{name}”. It works."
     }

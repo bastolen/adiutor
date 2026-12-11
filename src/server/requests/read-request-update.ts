@@ -14,6 +14,7 @@
 import { visibleName } from '@/lib/display-name';
 import {
   DESCRIPTION_ANCHOR,
+  emailReplyAs,
   entryAnchor,
   formatRequestNumber,
   isRequestStatus,
@@ -210,6 +211,22 @@ function itemOf(
       text: updateText(context, found.description, found.descriptionFormat, null),
     };
   }
+  if (
+    event === 'merged' &&
+    entry?.kind === 'merge' &&
+    entry.to === 'into' &&
+    entry.relatedNumber !== null &&
+    entry.relatedTitle !== null
+  ) {
+    return {
+      event,
+      by,
+      into: {
+        reference: formatRequestNumber(context.prefix, entry.relatedNumber),
+        title: entry.relatedTitle,
+      },
+    };
+  }
   if (event === 'new' && told.newRequest) {
     return {
       event,
@@ -363,6 +380,7 @@ export async function readRequestUpdate(
       attachments,
       // An internal request has nobody on the company's side to name.
       sideNames: { company: found.companyName ?? staffName, staff: staffName },
+      prefix,
     },
     news,
   );
@@ -389,6 +407,13 @@ export async function readRequestUpdate(
     items,
     anchor,
     ...(proposalEntryId && tellsProposal && { answerable: { proposalEntryId } }),
+    replyAs: emailReplyAs(
+      told.permissions,
+      found.companyId === null ? null : { deactivated: found.companyDeactivatedAt !== null },
+      items.some(
+        (item) => item.event === 'note' || (item.event === 'mentioned' && item.where === 'note'),
+      ),
+    ),
     skipped,
   };
 }

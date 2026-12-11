@@ -611,7 +611,8 @@
           "deadline": "Gemiste deadlines",
           "time": "Geregistreerde tijd",
           "tags": "Tags",
-          "fields": "Velden"
+          "fields": "Velden",
+          "links": "Gerelateerde verzoeken"
         },
         "summary": "Naar {host} · {types}",
         "fields": {
@@ -627,7 +628,7 @@
           "allTypesHint": "Elk type, ook de typen die later worden toegevoegd.",
           "chosenTypes": "Gekozen typen",
           "eventsLegend": "Versturen",
-          "staffOnly": "{time, select, yes {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten, geregistreerde tijd, tags en de velden die alleen de medewerkers invullen. Alle zes zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.} other {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten, tags en de velden die alleen de medewerkers invullen. Alle vijf zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.}}"
+          "staffOnly": "{time, select, yes {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten, geregistreerde tijd, tags, gerelateerde verzoeken en de velden die alleen de medewerkers invullen. Alle zeven zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.} other {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten, tags, gerelateerde verzoeken en de velden die alleen de medewerkers invullen. Alle zes zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.}}"
         },
         "add": {
           "button": "Webhook toevoegen",
@@ -952,6 +953,46 @@
           "save": "Mailserver testen en opslaan",
           "saved": "Mailserver opgeslagen. Er kwam via deze server een test-e-mail bij je aan.",
           "confirmFirst": "Om de mailserver te wijzigen, moet je eerst bevestigen dat jij het bent."
+        },
+        "incoming": {
+          "title": "Inkomende mail",
+          "description": "Mensen kunnen op de e-mails over verzoeken antwoorden door erop te reageren: hun reacties worden uit deze mailbox gelezen en aan het verzoek toegevoegd.",
+          "none": "Reageren per e-mail staat uit tot er een mailbox is ingesteld.",
+          "mailboxOnly": "Gebruik een mailbox die alleen voor deze reacties is: elke mail erin wordt gelezen en daarna naar de map Processed verplaatst.",
+          "unreadable": "De omgeving van de server kiest de mailbox, maar het adres ervan kan niet worden gelezen.",
+          "host": "Server",
+          "hostHint": "De IMAP-hostnaam van de mailbox, bijvoorbeeld imap.adiutor.dev.",
+          "security": "Beveiliging",
+          "securities": {
+            "tls": "TLS",
+            "starttls": "STARTTLS",
+            "none": "Geen"
+          },
+          "securityHints": {
+            "tls": "Versleuteld vanaf het begin, meestal op poort 993.",
+            "starttls": "Versleuteld zodra er verbinding is, meestal op poort 143.",
+            "none": "Niet versleuteld. In productie alleen voor een mailbox op deze computer."
+          },
+          "port": "Poort",
+          "portHint": "Laat dit leeg voor de gebruikelijke poort: 993 met TLS, 143 met STARTTLS of zonder.",
+          "username": "Gebruikersnaam",
+          "usernameHint": "Als wie er bij de mailbox wordt ingelogd, vaak het adres ervan.",
+          "password": "Wachtwoord",
+          "passwordSaved": "Er is een wachtwoord opgeslagen. Laat dit leeg om het te houden zolang de server, poort en gebruikersnaam hetzelfde blijven.",
+          "signsIn": "Logt in als",
+          "replyAddress": "Antwoordadres",
+          "replyAddressHint": "Het adres waarop mensen reageren, dat in deze mailbox moet aankomen. Elke e-mail krijgt een eigen variant ervan, zoals support+…@adiutor.dev, dus de mailbox moet adressen met een plus aannemen.",
+          "whoIsTold": "Bij het opslaan wordt er bij de mailbox ingelogd om hem te proberen, en daarna horen alle beheerders van de medewerkers het, jij ook.",
+          "save": "Inkomende mail testen en opslaan",
+          "saved": "Inkomende mail opgeslagen. Reacties op de e-mails over verzoeken worden uit deze mailbox gelezen.",
+          "confirmFirst": "Om inkomende mail te wijzigen, moet je eerst bevestigen dat jij het bent.",
+          "turnOff": {
+            "label": "Uitzetten",
+            "title": "Reageren per e-mail uitzetten?",
+            "description": "E-mails over verzoeken krijgen geen antwoordadres meer, en reacties op de e-mails die al zijn verstuurd, worden niet meer gelezen. Alle beheerders van de medewerkers horen het.",
+            "confirmLabel": "Reageren per e-mail uitzetten",
+            "done": "Reageren per e-mail staat uit."
+          }
         }
       },
       "integrations": {

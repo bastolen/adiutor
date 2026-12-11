@@ -51,11 +51,14 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
   as it is when it's sent, and gets the request's tags in every JSON delivery; every other webhook
   learns nothing of them.
 - **2026-12-11:** custom fields are an event of their own (`fields`,
-  [decision 0075](0075-custom-fields.md)), which a
+  [decision 0078](0078-custom-fields.md)), which a
   webhook gets only once it chooses it: each field filled in, changed or cleared, the staff's own
   fields too, with typed values and the field and its options by their names as they are when it's
   sent, and the request's active fields in every JSON delivery; every other webhook learns nothing
   of them.
+- **2026-12-11:** links between requests are an event of their own (`links`,
+  [decision 0077](0077-related-and-merged-requests.md)), which a webhook gets only once it chooses
+  it, with the other request's number and title; every other webhook learns nothing of them.
 - New news for webhooks is queued in `tellWebhooks`; a new kind of entry decides its event in
   `src/lib/webhooks.ts`.
 - Delivery is at least once: receivers drop duplicates by `webhook-id` or an event's ID.

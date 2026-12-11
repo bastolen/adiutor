@@ -63,6 +63,12 @@ export { default as replyToRequest } from './reply';
 export { default as changeRequestStatus } from './status';
 export { default as answerSolution } from './solutions';
 export { answerByLink, createAnswerLink, readAnswerLink } from './answer-links';
+export {
+  createReplyAddress,
+  findReplyAddress,
+  type FoundReplyAddress,
+  noteReplyAddressUsed,
+} from './reply-addresses';
 export type { AnswerLinkView } from './answer-links';
 export { default as updateRequestDetails } from './details';
 export {
@@ -114,6 +120,9 @@ export {
   type RequestFieldValueView,
 } from './request-fields';
 export { default as changeRequestTags } from './request-tags';
+export { linkRequests, unlinkRequests } from './links';
+export { default as mergeRequest } from './merge';
+export type { LinkedRequestView, MergedIntoView } from './links';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';
 export {
@@ -139,6 +148,7 @@ export {
   attachmentsOn,
   type AttachmentToServe,
   DAILY_UPLOAD_BYTES,
+  discardUploads,
   loadAttachment,
   removeAttachment,
   type UploadedAttachment,

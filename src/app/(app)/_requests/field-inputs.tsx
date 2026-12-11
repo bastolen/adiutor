@@ -1,5 +1,5 @@
 /**
- * @file The input for one custom field of a request (decision 0075), by its
+ * @file The input for one custom field of a request (decision 0078), by its
  * kind, shared by the Edit fields dialog on a request's page and the raise
  * form: a text field or a textarea for text, a number field, a date field,
  * a select for one choice or a multi-select for several, and three radio

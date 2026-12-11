@@ -82,7 +82,7 @@
  * without lines in their history. Three custom fields, "Order number" (the
  * company's, required), "Environment" (the company's, one of Production and
  * Staging) and "Root cause" (the staff's own, in the Fields card), are filled
- * in on a few sample requests (`seedFields`, decision 0075), also without
+ * in on a few sample requests (`seedFields`, decision 0078), also without
  * lines in their history.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
@@ -963,7 +963,7 @@ async function seedTags(tx: DatabaseTransaction): Promise<void> {
   }
 }
 
-/** The sample custom fields (decision 0075), the same in every flavour of the seed. */
+/** The sample custom fields (decision 0078), the same in every flavour of the seed. */
 const SEED_FIELDS = [
   {
     key: 'order_number',

@@ -9,7 +9,7 @@
 import { and, count, desc, eq, gt, gte, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { requestEntry, requestField, requestTimeVersion, tag, user } from '@/db/schema';
+import { request, requestEntry, requestField, requestTimeVersion, tag, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import {
   type ActivityView,
@@ -18,6 +18,7 @@ import {
   type FieldKind,
   mayEditNote,
   mayEditReply,
+  type EntryVia,
   type RequestEntryKind,
   STAFF_ONLY_ENTRY_KINDS,
   type TagTone,
@@ -41,6 +42,9 @@ const subjectUser = alias(user, 'subject_user');
 /** The staff member who worked the time a `time` entry is about, joined next to its author's. */
 const timeWorker = alias(user, 'entry_time_worker');
 
+/** The other request a `link` entry is about, joined next to the entry. */
+const relatedRequest = alias(request, 'entry_related_request');
+
 /** How many entries of a request's history are loaded at a time: the latest ones first. */
 export const THREAD_CHUNK = 50;
 
@@ -54,8 +58,9 @@ export interface RequestEntryView {
   /**
    * What it is: a reply, an internal note (only ever for the staff), a change
    * of the status, title, type or priority, someone assigned or removed
-   * (`assignee`), a tag added or removed (`tags`, only ever for the staff), or a custom field's
-   * value changed (`field`, and `staff_field` only ever for the staff).
+   * (`assignee`), a tag added or removed (`tags`, only ever for the staff), a custom field's
+   * value changed (`field`, and `staff_field` only ever for the staff), or a link to another
+   * request made or removed (`link`, only ever for the staff).
    */
   kind: RequestEntryKind;
   /** Who wrote or changed it. */
@@ -66,6 +71,8 @@ export interface RequestEntryView {
   createdAt: Date;
   /** A reply's or a note's text; `null` for a change. */
   body: RequestText | null;
+  /** How a reply or note came when it wasn't written on the page (by email); `null` otherwise. */
+  via: EntryVia | null;
   /**
    * What a change replaced, or `null`. For a `type` entry, the type's name; for a change of a
    * field, always `null`: its values are in `field`.
@@ -100,9 +107,15 @@ export interface RequestEntryView {
   tag: EntryTagView | null;
   /**
    * The custom field a `field` or `staff_field` entry is about, as it's called now, with what
-   * it was and what it became (decision 0075); `null` for every other kind.
+   * it was and what it became (decision 0078); `null` for every other kind.
    */
   field: EntryFieldView | null;
+  /**
+   * The other request a `link` or `merge` entry is about (decision 0077), as it is now; `null`
+   * for every other kind, and once that request is gone (deleted with its company). Its `to`
+   * says whether it was linked or unlinked, or which side of the merge this request was.
+   */
+  related: EntryRelatedView | null;
 }
 
 /**
@@ -127,6 +140,14 @@ export interface EntryFieldView {
   fromChoices: string[];
   /** For a choice, the names of the options it became, in their order; empty otherwise. */
   toChoices: string[];
+}
+
+/** The other request an entry is about, as it is now. */
+export interface EntryRelatedView {
+  /** Its number. */
+  number: number;
+  /** Its title now. */
+  title: string;
 }
 
 /** The tag a `tags` entry is about, as it is now: tags are never deleted. */
@@ -203,7 +224,8 @@ function choiceNames(keys: typeof requestEntry.fromValue | typeof requestEntry.t
  * Loads entries of a request's history, newest first, with who wrote or
  * changed each, who an `assignee` entry is about, the tag a `tags` entry
  * is about, the field a change of a field is about with the names of the
- * options it names, and the staff member signed in as the author, if one was.
+ * options it names, the other request a `link` entry is about, and the
+ * staff member signed in as the author, if one was.
  *
  * @param ctx - Service context.
  * @param shown - The condition for the entries the reader is shown.
@@ -220,6 +242,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
       body: requestEntry.body,
       bodyFormat: requestEntry.bodyFormat,
       editedAt: requestEntry.editedAt,
+      via: requestEntry.via,
       from: requestEntry.fromValue,
       to: requestEntry.toValue,
       author: { id: user.id, name: user.name },
@@ -236,6 +259,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
       field: { name: requestField.name, kind: requestField.kind },
       fromChoices: choiceNames(requestEntry.fromValue),
       toChoices: choiceNames(requestEntry.toValue),
+      related: { number: relatedRequest.number, title: relatedRequest.title },
     })
     .from(requestEntry)
     .leftJoin(user, eq(requestEntry.authorId, user.id))
@@ -245,6 +269,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
     .leftJoin(signedInAsStaff, eq(requestEntry.signedInAsStaffId, signedInAsStaff.id))
     .leftJoin(tag, eq(tag.id, requestEntry.tagId))
     .leftJoin(requestField, eq(requestField.id, requestEntry.fieldId))
+    .leftJoin(relatedRequest, eq(relatedRequest.id, requestEntry.relatedRequestId))
     .where(shown)
     .orderBy(desc(requestEntry.id))
     .limit(limit);
@@ -375,7 +400,8 @@ function fieldChange(
  * An entry of a request's history as its reader sees it: who did it (and,
  * for the readers who may know, whether they did it while signed in as its
  * author), its text, the types a type change names as they're called now,
- * who an assignment is about, and the tag a change of tags is about.
+ * who an assignment is about, the tag a change of tags is about and the
+ * other request a change of links is about.
  *
  * @param page - What the page is built from.
  * @param row - The entry, as {@link loadEntries} loaded it.
@@ -398,6 +424,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     field,
     fromChoices,
     toChoices,
+    related,
     ...entry
   } = row;
   const aboutField = entry.kind === 'field' || entry.kind === 'staff_field';
@@ -454,5 +481,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     tag: entry.kind === 'tags' && tagged ? tagged : null,
     // A change of a field always has its field (a check of the database's).
     field: aboutField && field ? fieldChange(field, entry, fromChoices, toChoices) : null,
+    // A `link` entry's other request may be gone, with its company: the page then says so.
+    related: (entry.kind === 'link' || entry.kind === 'merge') && related ? related : null,
   };
 }

@@ -2,7 +2,7 @@
 title: 'Webhooks'
 description: 'Telling other systems what happens to requests: events, formats, the signing secret and deliveries.'
 sidebar:
-  order: 7
+  order: 8
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -71,16 +71,17 @@ The address is checked when you save it, and again each time something is sent.
 | **Logged time**              | Someone logs, changes or removes time on a request. Only webhooks that choose it get it.                         |
 | **Tags**                     | Someone puts a tag on a request or takes one off. Only webhooks that choose it get it.                           |
 | **Fields**                   | Someone fills in, changes or clears one of a request's fields. Only webhooks that choose it get it.              |
+| **Related requests**         | Someone links a request to another one or removes their link. Only webhooks that choose it get it.               |
 
 A webhook hears of the events it chose, for the request types it covers, whoever made the change. When a request changes type, the webhooks of the old type and of the new type both hear of it, once. What happens while a webhook is off isn't sent later.
 
 **Logged time** is there only while logging time is on ([Request numbers, types and SLAs](/settings/requests/)). While it's off, the dialog and the list don't show it, nothing about time is sent, and a webhook that chose it keeps that choice for when it's on again.
 
 :::caution
-Under the events, the dialog warns: "Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities, logged time, tags and the fields only the staff fill in. All six are only for the staff: send them only to a place that the staff alone read." While logging time is off, it leaves logged time out.
+Under the events, the dialog warns: "Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities, logged time, tags, related requests and the fields only the staff fill in. All seven are only for the staff: send them only to a place that the staff alone read." While logging time is off, it leaves logged time out.
 :::
 
-Internal requests (the staff's own, without a company) go to every webhook like any other request: its request types and events still apply, and the request has no company. Internal notes go only to webhooks that choose **Internal notes**, and priorities only to webhooks that choose **Title, type and priority**: both the changes of priority and, in a Signed JSON delivery, the request's current priority. Logged time goes only to webhooks that choose **Logged time**, with what the staff see of it: also the time as typed, and time the company doesn't see. Tags go only to webhooks that choose **Tags**: both the tags put on and taken off and, in a Signed JSON delivery, the request's current tags. Fields go only to webhooks that choose **Fields**, the fields only the staff fill in along with the company's: both the changes and, in a Signed JSON delivery, the request's current fields.
+Internal requests (the staff's own, without a company) go to every webhook like any other request: its request types and events still apply, and the request has no company. Internal notes go only to webhooks that choose **Internal notes**, and priorities only to webhooks that choose **Title, type and priority**: both the changes of priority and, in a Signed JSON delivery, the request's current priority. Logged time goes only to webhooks that choose **Logged time**, with what the staff see of it: also the time as typed, and time the company doesn't see. Tags go only to webhooks that choose **Tags**: both the tags put on and taken off and, in a Signed JSON delivery, the request's current tags. Fields go only to webhooks that choose **Fields**, the fields only the staff fill in along with the company's: both the changes and, in a Signed JSON delivery, the request's current fields. Related requests go only to webhooks that choose **Related requests**, also links to requests of other companies.
 
 ## The signing secret
 

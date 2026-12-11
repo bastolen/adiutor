@@ -2,7 +2,7 @@
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
  * the prefix request numbers are shown with, the request types companies
  * pick from, the tags the staff put on requests (decision 0073), the custom
- * fields asked and kept on every request (decision 0075), the shared
+ * fields asked and kept on every request (decision 0078), the shared
  * replies the staff put into their texts (decision 0074), SLAs (decision
  * 0061) with the business hours and closed days
  * their times are counted with, and the settings of logged time (decision

@@ -17,7 +17,7 @@
  * other changes) and its order; that's saved with their account, and with
  * the newest first the reply form comes before the activity.
  *
- * Its custom fields (decision 0075) show as rows of the details or in a
+ * Its custom fields (decision 0078) show as rows of the details or in a
  * Fields card under them, as each is placed; the staff's own only for the
  * staff.
  *
@@ -34,6 +34,7 @@
  */
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 
 import WidePage from '@/components/layout/wide-page';
@@ -51,6 +52,7 @@ import {
   DESCRIPTION_ANCHOR,
   formatRequestNumber,
   mayAnswerSolution,
+  mayBeMerged,
   mayChangeStatus,
   mayContribute,
   mayProposeSolution,
@@ -109,6 +111,8 @@ import EditFields, { type EditableField } from './edit-fields';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
 import FieldsCard from './field-values';
+import MergeRequestDialog from './merge-request-dialog';
+import RelatedRequests, { EXAMPLE_NUMBER } from './related-requests';
 import ReplyForm from './reply-form';
 import RequestDetails from './request-details';
 import RequestFiles from './request-files';
@@ -143,6 +147,20 @@ export const generateMetadata = checkedPageMetadata(
 
 /** How many earlier chunks of the conversation an address asks for: `?earlier=2`. */
 const EARLIER_PATTERN = /^[1-9]\d?$/;
+
+/**
+ * Makes the renderer of the `<link>` tag in the notice on a merged request:
+ * the original's number, as a link to its page. Defined outside the
+ * component, so React keeps one component per render.
+ *
+ * @param number - The original's number.
+ * @returns The renderer.
+ */
+function originalLink(number: number) {
+  return function OriginalLink(chunks: ReactNode) {
+    return <TextLink href={requestPath(number)}>{chunks}</TextLink>;
+  };
+}
 
 /**
  * Loads and shows a request, with the controls its viewer may use. An
@@ -397,6 +415,17 @@ async function RequestContent({
 
         {detail.company?.deactivated && <Alert tone="info">{t('deactivated')}</Alert>}
 
+        {/* A merged duplicate says where its conversation goes on; its reply form stays. */}
+        {detail.mergedInto && (
+          <Alert tone="info">
+            {t.rich('merged', {
+              reference: formatRequestNumber(detail.prefix, detail.mergedInto.number),
+              title: detail.mergedInto.title,
+              link: originalLink(detail.mergedInto.number),
+            })}
+          </Alert>
+        )}
+
         {/* On a wide screen the details stand next to the description and the conversation; on a
           narrower one they come between the two, in the order they're read. */}
         {/* The first row is as tall as the description; what the details need beyond it goes to
@@ -586,6 +615,12 @@ async function RequestContent({
                         }}
                       />
                     )}
+                    {manages && !detail.company?.deactivated && mayBeMerged(detail) && (
+                      <MergeRequestDialog
+                        request={detail.number}
+                        example={formatRequestNumber(detail.prefix, EXAMPLE_NUMBER)}
+                      />
+                    )}
                     {choices.includes('open') && (
                       <RowAction
                         action={changeStatusAction}
@@ -599,6 +634,9 @@ async function RequestContent({
               }
             />
             <FieldsCard fields={detail.fields} />
+            {detail.links && (
+              <RelatedRequests detail={detail} links={detail.links} manages={manages} />
+            )}
             {detail.time && (
               <RequestTime detail={detail} time={detail.time} workers={timeWorkers} />
             )}

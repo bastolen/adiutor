@@ -1,0 +1,76 @@
+---
+title: 'Replying by email'
+description: 'Answering an email about a request by replying to it, what a reply by email can do, and the email you get when one isn’t added.'
+sidebar:
+  order: 5
+---
+
+Once the staff have set up incoming mail, you can answer an email about a request by replying to it. Your reply is added to the request as yours, as if you had written it on the request's page. Until then, the email says "Replies to this email aren’t read. To answer, open the request."
+
+## Replying
+
+An email you can answer starts with the line `##- Reply above this line to answer -##` and says "To answer, reply to this email or open the request."
+
+1. Reply to the email in your mail app.
+2. Write your reply above that line. Leave the quoted email under it as it is: everything from the line down is left out, and so are the line your mail app writes above the quote ("On … wrote:"), a signature under a line of "-- " and a "Sent from my phone" line.
+3. Send it from the address you sign in with. A reply from any other address is never added.
+
+Your reply shows on the request at the next run of the background jobs, usually within a minute or a few. In the conversation it has "by email" after its time, for everyone who reads the request. Everyone else on the request is emailed about it, as for any reply.
+
+## What a reply by email can do
+
+- **It adds a reply, nothing more.** As with a reply on the page, a request that was **Waiting for your reply** moves to **In progress**. To change the status yourself, or approve or deny a solution, open the request.
+- **It shows exactly what you typed.** Bold, links and other formatting from your mail app aren't kept, and Markdown characters such as `*` show as typed. A whole web address still becomes a link.
+- **Your files come along.** The files you attach to the mail are added to your reply, as if you had attached them on the page, and so are the pictures in what you wrote above the line, such as a photo or a pasted screenshot. Pictures in the quoted email are left out, and so is your signature's logo in most mail apps (Apple Mail adds it as a file). See [Files](/using/files/).
+- **Files have the page's limits.** At most 10 files, of the types and sizes the staff allow; a file that can't be added is left out, and your reply is added without it. You're told which (see [When files are left out](#when-files-are-left-out)). A reply still needs words: files alone aren't enough. The whole mail can't be larger than 25 MB, so add a large file on the request's page.
+- **It's limited like a reply on the page.** It must fit the length of a reply, and you can't send more than the page lets you in an hour. Each punctuation mark counts twice, because it's kept as typed, so a reply full of them reaches the limit sooner.
+
+## For the staff: replies that become notes
+
+An email that shows an internal note, or a mention in one, goes to the staff only. It starts with `##- Reply above this line to add an internal note -##` and says "Your reply to this email is added to the request as an internal note: only the staff see it." A reply to it becomes an internal note, never a reply the company can read. See [Internal notes](/staff/internal-notes/).
+
+## When a reply isn't added
+
+If a reply can't be added, you get an email at the address you sign in with, never at the address the reply came from: "Your reply about AD-3 wasn’t added". It says why:
+
+- It came from another address than your account's. If you didn't send it, ignore the email: nothing was added.
+- The email you answered is more than 30 days old, or its reply address no longer works, for example since you signed out or changed how you sign in.
+- The mail is larger than 25 MB.
+- No reply was found above the line.
+- The reply had files but no text. Write a few words above the line, or add the files on the request's page.
+- The reply is longer than a reply may be.
+- The reply holds the email you answered, with the links in it that sign you in. That happens when your mail app doesn't mark what it quotes; write your reply above the line.
+- Your account needs a second sign-in step (MFA) before you can reply. Add one on the **Security** tab of your account. See [Account security](/using/account-security/).
+- You may no longer reply to the request.
+- The request's company is deactivated.
+- You replied too often in the last hour.
+
+It has an **Open the request** button, unless you may no longer open it, so you can reply there instead. It never quotes your mail. You get at most ten of these an hour.
+
+## When files are left out
+
+If your reply is added but some of its files aren't, you get an email at the address you sign in with: "Your reply about AD-3 was added without some files". It names each file and why it was left out:
+
+- Files can't be attached to requests at the moment.
+- That kind of file can't be attached (for example `winmail.dat`, which some versions of Outlook add, or an attached mail).
+- The file isn't what its name says it is.
+- The file is larger than a file may be.
+- The file is empty.
+- The reply already holds 10 files.
+- You've attached a lot lately.
+
+It names up to 20 files and counts the rest, and has an **Open the request** button to attach them there. It counts towards the ten an hour, and once you're past them, files are still left out without an email.
+
+Out-of-office replies and messages about mail that couldn't be delivered are set aside without an answer. The emails about requests, and these emails, are marked so that an out-of-office reply doesn't answer them.
+
+A reply your mail app sent without the email under it, with no line and no quote, is added as you wrote it.
+
+## Example
+
+Avery Alpha gets an email about "Wrong address on invoices" (AD-3): Morgan Manager asks which address the invoices should go to. On their phone, Avery replies above the line with the new address and sends it from alpha.admin@adiutor.dev, the address they sign in with. A minute later the reply is on AD-3, from Avery Alpha, "by email", and Morgan gets an email about it.
+
+## Related
+
+- [Following a request](/using/following-a-request/)
+- [Emails](/reference/emails/)
+- [Incoming mail](/settings/incoming-mail/), for staff Admins

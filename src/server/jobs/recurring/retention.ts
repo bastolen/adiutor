@@ -2,14 +2,27 @@
  * @file The daily job that deletes what Adiutor keeps only for a while:
  * audit events after a year, sign-in errors and other recorded errors after
  * 7 days, and the history of job runs, the queued jobs that are done
- * (or given up, or discarded) and the deliveries to webhooks after 30 days. It deletes in chunks until its
- * deadline, so a large backlog is cleared over several runs.
+ * (or given up, or discarded) and the deliveries to webhooks after 30 days,
+ * the notes of mails taken from the mailbox for replies after 60, and the
+ * counts of tries at mails no longer in the mailbox after 7. It
+ * deletes in chunks until its deadline, so a large backlog is cleared over
+ * several runs.
  */
 import { and, lt, ne, type SQL, sql } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 
 import type { Database } from '@/db';
-import { appError, auditEvent, jobRun, queuedJob, signInError, webhookDelivery } from '@/db/schema';
+import {
+  appError,
+  auditEvent,
+  incomingMail,
+  incomingMailAttempt,
+  jobRun,
+  queuedJob,
+  signInError,
+  webhookDelivery,
+} from '@/db/schema';
+import { EXPIRED_REPLY_ADDRESS_DAYS, REPLY_ADDRESS_DAYS } from '@/lib/incoming-mail';
 
 import { APP_ERROR_RETENTION_DAYS } from '../../app-errors';
 import { SIGN_IN_ERROR_RETENTION_DAYS } from '../../auth/sign-in-errors';
@@ -20,6 +33,21 @@ const AUDIT_RETENTION_DAYS = 365;
 
 /** How long the history of job runs, and queued jobs that are done, are kept, in days. */
 const JOB_HISTORY_RETENTION_DAYS = 30;
+
+/**
+ * How long the note of a mail taken from the mailbox for replies is kept, in
+ * days: as long as a mail to its reply address is read at all (it works for
+ * 30 days and is refused as expired for 30 more), so a mail put back in the
+ * inbox, or sent again, is never added twice.
+ */
+const INCOMING_MAIL_RETENTION_DAYS = REPLY_ADDRESS_DAYS + EXPIRED_REPLY_ADDRESS_DAYS;
+
+/**
+ * How long a count of tries at a mail is kept after the last try, in days: a
+ * mail still in the inbox is tried every tick, so one untried this long was
+ * taken out of the mailbox without the job.
+ */
+const MAIL_ATTEMPT_RETENTION_DAYS = 7;
 
 /**
  * How many rows one statement deletes at most, so a large backlog never
@@ -129,8 +157,27 @@ export default defineRecurringJob({
       webhookDelivery.id,
       lt(webhookDelivery.createdAt, daysAgo(JOB_HISTORY_RETENTION_DAYS)),
     );
+    const incomingMails = await clean(
+      incomingMail,
+      incomingMail.id,
+      lt(incomingMail.createdAt, daysAgo(INCOMING_MAIL_RETENTION_DAYS)),
+    );
+    const mailAttempts = await clean(
+      incomingMailAttempt,
+      incomingMailAttempt.id,
+      lt(incomingMailAttempt.lastAttemptAt, daysAgo(MAIL_ATTEMPT_RETENTION_DAYS)),
+    );
     return {
-      summary: { auditEvents, signInErrors, appErrors, jobRuns, queuedJobs, webhookDeliveries },
+      summary: {
+        auditEvents,
+        signInErrors,
+        appErrors,
+        jobRuns,
+        queuedJobs,
+        webhookDeliveries,
+        incomingMails,
+        mailAttempts,
+      },
     };
   },
 });

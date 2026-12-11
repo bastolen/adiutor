@@ -126,6 +126,11 @@
       "text": "Remove line breaks, control characters, invisible characters and text direction marks from {field}.",
       "required": "Fill in {field}."
     },
+    "links": {
+      "unknown": "There’s no request with that number that you can link. Check the number and try again.",
+      "self": "A request can’t be linked to itself. Enter the number of another request.",
+      "tooMany": "A request is linked to at most {maximum, number} requests. Remove a link first."
+    },
     "slas": {
       "nameTaken": "Another SLA already has that name. Choose another one.",
       "archived": "This SLA is archived, so its times stay as they are. Restore it to change them.",
@@ -214,6 +219,21 @@
         "refused": "The mail server refused the test email. Check its settings with your provider."
       }
     },
+    "incomingMail": {
+      "fromEnvironment": "The server’s environment chooses the mailbox, so it can’t be changed here.",
+      "confirmationRequired": "Confirm it’s you with your second step before changing incoming mail.",
+      "passwordNeeded": "Give the password again: a saved one is only kept for the same server, port and username.",
+      "problem": {
+        "tlsRequired": "Use TLS or STARTTLS: without them, the mailbox’s password and the replies would travel unencrypted."
+      },
+      "check": {
+        "unreachable": "The mailbox couldn’t be reached. Check its name and port.",
+        "timedOut": "The mailbox took too long to answer. Try again, or check its name and port.",
+        "tls": "The connection couldn’t be secured. Check the security and the port.",
+        "loginRefused": "The mailbox refused the username or the password. Check them.",
+        "folder": "The mailbox refused to create the Processed folder that read mails move to. Create it yourself, or check what the account may do."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Choose a PNG or JPEG image.",
       "empty": "That file is empty.",
@@ -228,6 +248,13 @@
     "savedReplies": {
       "tooManyOwn": "You can keep at most {max, number} saved replies. Remove one you no longer use first.",
       "tooManyShared": "There can be at most {max, number} shared replies. Remove one that’s no longer used first."
+    },
+    "merge": {
+      "unknown": "There’s no request with that number that you can merge into. Check the number and try again.",
+      "self": "A request can’t be merged into itself. Enter the number of the request it repeats.",
+      "otherCompany": "A request can only be merged into a request of the same company, or an internal request into an internal one.",
+      "closed": "This request is done or cancelled by now, so it can’t be merged. Reopen it first.",
+      "target": "That request was merged into another one itself. Merge into the request it was merged into."
     }
   }
 }

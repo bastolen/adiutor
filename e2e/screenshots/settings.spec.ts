@@ -5,7 +5,7 @@
  * `sites/docs/src/assets/screens/settings/<name>-<mode>.png` (`shots.ts`).
  *
  * Nothing here is saved: forms that show an example (brand colours, a request type, an SLA, a
- * storage) are filled in and left. The pictures that need something saved (a mail server, a
+ * storage, a mailbox for replies) are filled in and left. The pictures that need something saved (a mail server, a
  * webhook) are in `settings.changes.spec.ts`, which runs after every other spec.
  */
 import { mkdir } from 'node:fs/promises';
@@ -161,6 +161,23 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
         await expect(attachments).not.toContainText('attachments-docs');
       },
       (current) => [card(current, 'Attachments')],
+    ),
+    shotOf(
+      // Saving would sign in to the mailbox, which needs a real one: the picture shows an example
+      // mailbox typed in, as an Admin would before testing and saving it.
+      'incoming-mail',
+      async (current) => {
+        await openTab(current, '/admin/settings/integrations', 'Incoming mail');
+        const incoming = card(current, 'Incoming mail');
+        await incoming.getByRole('textbox', { name: 'Server' }).fill('imap.adiutor.dev');
+        await incoming.getByRole('textbox', { name: 'Username' }).fill('support@adiutor.dev');
+        await incoming.getByLabel('Password').fill('an-example-password');
+        await incoming.getByRole('textbox', { name: 'Reply address' }).fill('support@adiutor.dev');
+        await expect(
+          incoming.getByRole('button', { name: 'Test and save incoming mail' }),
+        ).toBeVisible();
+      },
+      (current) => [card(current, 'Incoming mail')],
     ),
   ]);
   await page.context().close();

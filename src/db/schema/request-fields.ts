@@ -1,5 +1,5 @@
 /**
- * @file Drizzle schema for custom fields (decision 0075): the facts the
+ * @file Drizzle schema for custom fields (decision 0078): the facts the
  * staff ask for and keep on every request, which staff Admins define in
  * Settings, and the options of a choice field. The values requests hold
  * for them are in `requests.ts`. The values of the kind,

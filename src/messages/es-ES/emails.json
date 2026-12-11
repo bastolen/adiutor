@@ -121,6 +121,59 @@
       "advice": "Quien controla el servidor de correo puede leer los enlaces de inicio de sesión y los códigos que envía {staff}. Si no reconoces este cambio, revisa los ajustes del servidor de correo y el registro de auditoría.",
       "button": "Abrir los ajustes del servidor de correo"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} lee las respuestas de otro buzón",
+      "subjectOff": "{staff} ya no lee respuestas por correo",
+      "reason": "Recibes esto porque eres administrador del personal en {staff}: los administradores del personal reciben un aviso cada vez que cambia el buzón de las respuestas.",
+      "heading": "Ha cambiado el buzón de las respuestas",
+      "headingOff": "Las respuestas por correo están desactivadas",
+      "changedBy": "{by} ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
+      "changed": "Se ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
+      "turnedOffBy": "{by} ha desactivado las respuestas por correo en {staff}.",
+      "turnedOff": "Se han desactivado las respuestas por correo en {staff}.",
+      "repliesGoTo": "Las respuestas por correo van a {replyAddress}.",
+      "replyAddressChanged": "La dirección de respuesta también ha cambiado: las respuestas por correo ahora van a {replyAddress}.",
+      "advice": "Quien controla este buzón lee todas las respuestas a los correos que {staff} envía sobre solicitudes. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
+      "adviceOff": "Los correos sobre solicitudes dejan de tener dirección de respuesta. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
+      "button": "Abrir los ajustes del correo entrante"
+    },
+    "replyNotice": {
+      "subject": "Tu respuesta sobre {reference} no se ha añadido",
+      "reason": "Recibes esto porque llegó un correo en respuesta a un correo que {staff} te envió sobre una solicitud.",
+      "heading": "Tu respuesta no se ha añadido",
+      "notAdded": "{staff} no ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}.",
+      "reasons": {
+        "otherSender": "Llegó desde otra dirección que la de tu cuenta, y las respuestas solo se aceptan desde la dirección con la que inicias sesión. Si no la enviaste tú, puedes ignorar este correo: no se ha añadido nada.",
+        "expired": "El correo que respondiste tiene más de 30 días, o su dirección de respuesta ya no funciona, por ejemplo porque cerraste sesión o cambiaste cómo inicias sesión, así que ya no se leen las respuestas a él.",
+        "tooBig": "El correo ocupa más de 25 MB.",
+        "empty": "No se ha encontrado ninguna respuesta encima del correo que respondiste. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "onlyFiles": "Tu respuesta tenía archivos pero ningún texto, y una respuesta necesita unas palabras. Escríbelas encima de la línea que indica dónde responder, o añade los archivos en la página de la solicitud.",
+        "tooLong": "Tu respuesta es más larga de lo que puede ser una respuesta.",
+        "holdsEmail": "Tu respuesta contiene el correo que respondiste, con los enlaces que te inician sesión, así que no se ha añadido. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "mfaRequired": "Tu cuenta necesita un segundo paso para iniciar sesión (MFA) antes de que puedas responder. Añade uno en la página Seguridad de tu cuenta y vuelve a enviar tu respuesta.",
+        "cannotReply": "Ya no puedes responder a esta solicitud.",
+        "companyDeactivated": "La empresa de la solicitud está desactivada, así que sus solicitudes no se pueden cambiar.",
+        "tooMany": "Has respondido demasiadas veces en la última hora. Vuelve a intentarlo más tarde."
+      },
+      "replyThere": "En su lugar, puedes responder en la página de la solicitud.",
+      "button": "Abrir la solicitud",
+      "filesLeftOut": {
+        "subject": "Tu respuesta sobre {reference} se ha añadido sin algunos archivos",
+        "heading": "Tu respuesta se ha añadido sin algunos archivos",
+        "added": "{count, plural, one {{staff} ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}, pero no este archivo:} other {{staff} ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}, pero no estos # archivos:}}",
+        "reasons": {
+          "off": "{name}: ahora mismo no se pueden adjuntar archivos a las solicitudes.",
+          "type": "{name}: ese tipo de archivo no se puede adjuntar. Sí se pueden imágenes, PDF, texto, archivos de Office u OpenDocument, archivos comprimidos y grabaciones de pantalla.",
+          "notItsType": "{name}: el archivo no es lo que dice su nombre.",
+          "tooLarge": "{name}: el archivo supera los {maximum, number} MB que puede tener un archivo.",
+          "empty": "{name}: el archivo está vacío.",
+          "tooMany": "{name}: una respuesta puede tener como máximo {maximum, number} archivos.",
+          "limit": "{name}: has adjuntado mucho últimamente, así que ahora no se puede adjuntar."
+        },
+        "more": "{count, plural, one {Y # archivo más.} other {Y # archivos más.}}",
+        "addThere": "{count, plural, one {Puedes adjuntarlo en la página de la solicitud.} other {Puedes adjuntarlos en la página de la solicitud.}}"
+      }
+    },
     "smtpTest": {
       "subject": "{staff} puede enviar correo a través de este servidor",
       "reason": "Recibes esto porque estás guardando un servidor de correo en la pestaña Integraciones de los ajustes.",
@@ -268,7 +321,7 @@
     },
     "requestUpdate": {
       "subject": "{reference}: {title}",
-      "preview": "{event, select, reply {{name} ha respondido.} status {{name} ha cambiado el estado.} assigned {{name} te ha asignado esta solicitud.} mentioned {{name} te ha mencionado.} note {{name} ha escrito una nota interna.} raised {{name} ha creado esta solicitud para ti.} new {{name} ha creado una solicitud nueva.} received {{name} ha recibido tu solicitud.} other {{name} te ha suscrito a esta solicitud.}}",
+      "preview": "{event, select, reply {{name} ha respondido.} status {{name} ha cambiado el estado.} assigned {{name} te ha asignado esta solicitud.} mentioned {{name} te ha mencionado.} note {{name} ha escrito una nota interna.} raised {{name} ha creado esta solicitud para ti.} new {{name} ha creado una solicitud nueva.} received {{name} ha recibido tu solicitud.} merged {{name} ha fusionado esta solicitud con otra.} other {{name} te ha suscrito a esta solicitud.}}",
       "reason": "{role, select, assignee {Recibes esto porque esta solicitud está asignada a ti. Puedes desactivar los correos sobre solicitudes en <account>tu cuenta</account>.} new {Recibes esto porque activaste los correos sobre solicitudes nuevas. Para dejar de recibirlos, desactívalos en <account>tu cuenta</account>.} other {Recibes esto porque tienes una suscripción a esta solicitud. Para dejar de recibirlo, abre la solicitud y elige Cancelar suscripción, o desactiva los correos sobre solicitudes en <account>tu cuenta</account>.}}",
       "where": "<link>{reference}</link> · {company}",
       "whereInternal": "<link>{reference}</link> · Interna",
@@ -284,12 +337,15 @@
       "raised": "<strong>{name}</strong> ha creado esta solicitud para ti:",
       "new": "<strong>{name}</strong> ha creado una solicitud nueva:",
       "received": "<strong>{name}</strong> ha recibido tu solicitud. Recibirás un correo cuando alguien responda o cambie su estado. Lo que escribiste:",
+      "merged": "<strong>{name}</strong> ha fusionado esta solicitud con {reference}: {title}. La conversación continúa allí, y ahora sigues esa solicitud.",
       "button": "Abrir solicitud",
       "answerQuestion": "¿Esto resuelve tu solicitud?",
       "approve": "Aprobar",
       "deny": "Rechazar",
       "answerNote": "Si la apruebas, la solicitud se cierra. Si la rechazas, vuelve al personal y después puedes decirles qué sigue sin funcionar. Estos botones solo funcionan para ti, y solo una vez.",
       "noReply": "Nadie lee las respuestas a este correo. Para responder, abre la solicitud.",
+      "replyNote": "{kind, select, note {Tu respuesta a este correo se añade a la solicitud como nota interna: solo la ve el personal.} other {Para responder, contesta a este correo o abre la solicitud.}}",
+      "replyMarker": "{kind, select, note {Responde encima de esta línea para añadir una nota interna} other {Responde encima de esta línea para contestar}}",
       "signInNote": "{days, plural, one {Los enlaces de este correo inician tu sesión en {staff} durante # día, así que no lo reenvíes.} other {Los enlaces de este correo inician tu sesión en {staff} durante # días, así que no lo reenvíes.}}"
     },
     "webhookTurnedOff": {

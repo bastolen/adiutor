@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import permissionsOf from '../../../tests/permissions';
 import type { Permission } from '../authz/permissions';
 import {
+  emailReplyAs,
   isReopening,
   mayAnswerSolution,
   mayBeAssigned,
@@ -358,6 +359,33 @@ describe('mayWriteNote', () => {
     expect(mayWriteNote(client)).toBe(false);
     expect(mayWriteNote(permissionsOf(null, 'admin'))).toBe(false);
     expect(mayWriteNote(watcher)).toBe(false);
+  });
+});
+
+describe('emailReplyAs', () => {
+  const active = { deactivated: false };
+
+  it('makes a reply to an email a reply for whoever may contribute', () => {
+    expect(emailReplyAs(client, active, false)).toBe('reply');
+    expect(emailReplyAs(support, active, false)).toBe('reply');
+    expect(emailReplyAs(support, null, false)).toBe('reply');
+    // Finance and Watchers only read: their emails can't be answered.
+    expect(emailReplyAs(finance, active, false)).toBeNull();
+    expect(emailReplyAs(watcher, active, false)).toBeNull();
+  });
+
+  it('makes a reply to an email that shows a note a note, and gives nobody else a way to answer it', () => {
+    expect(emailReplyAs(support, active, true)).toBe('note');
+    expect(emailReplyAs(support, null, true)).toBe('note');
+    expect(emailReplyAs(finance, active, true)).toBeNull();
+    // Nobody at a company gets such an email, but never could answer one as a reply.
+    expect(emailReplyAs(client, active, true)).toBeNull();
+  });
+
+  it('gives no way to answer an email about a deactivated company’s request', () => {
+    const deactivated = { deactivated: true };
+    expect(emailReplyAs(client, deactivated, false)).toBeNull();
+    expect(emailReplyAs(support, deactivated, true)).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 /**
  * @file The card for custom fields on the Requests tab of Settings
- * (decision 0075): each field in its order, with its kind, who fills it in
+ * (decision 0078): each field in its order, with its kind, who fills it in
  * and its hint, and the buttons to add one, edit, reorder, archive and
  * restore. Its text comes from `admin.settings.requests.fields` (the
  * dialog's through `ClientMessages`).

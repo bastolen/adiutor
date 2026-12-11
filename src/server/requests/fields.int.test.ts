@@ -1,5 +1,5 @@
 /**
- * @file Integration tests for custom fields (decision 0075): staff Admins
+ * @file Integration tests for custom fields (decision 0078): staff Admins
  * adding, editing, moving, archiving and restoring them with their options,
  * and the list every reader gets, without the staff's fields for a company.
  * Which roles may do what is in the authorization matrix.

@@ -126,6 +126,11 @@
       "text": "Quita de {field} los saltos de línea, los caracteres de control, los caracteres invisibles y las marcas de dirección del texto.",
       "required": "Rellena {field}."
     },
+    "links": {
+      "unknown": "No hay ninguna solicitud con ese número que puedas vincular. Comprueba el número y vuelve a intentarlo.",
+      "self": "Una solicitud no se puede vincular consigo misma. Escribe el número de otra solicitud.",
+      "tooMany": "Una solicitud está vinculada como mucho a {maximum, number} solicitudes. Quita primero un vínculo."
+    },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",
       "archived": "Este SLA está archivado, así que sus tiempos se quedan como están. Restáuralo para cambiarlos.",
@@ -214,6 +219,21 @@
         "refused": "El servidor de correo ha rechazado el correo de prueba. Revisa su configuración con tu proveedor."
       }
     },
+    "incomingMail": {
+      "fromEnvironment": "El entorno del servidor elige el buzón, así que no se puede cambiar aquí.",
+      "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de cambiar el correo entrante.",
+      "passwordNeeded": "Vuelve a escribir la contraseña: una guardada solo se conserva para el mismo servidor, puerto y nombre de usuario.",
+      "problem": {
+        "tlsRequired": "Usa TLS o STARTTLS: sin ellos, la contraseña del buzón y las respuestas viajarían sin cifrar."
+      },
+      "check": {
+        "unreachable": "No se ha podido llegar al buzón. Revisa su nombre y su puerto.",
+        "timedOut": "El buzón ha tardado demasiado en responder. Vuelve a intentarlo o revisa su nombre y su puerto.",
+        "tls": "No se ha podido proteger la conexión. Revisa la seguridad y el puerto.",
+        "loginRefused": "El buzón ha rechazado el nombre de usuario o la contraseña. Revísalos.",
+        "folder": "El buzón se ha negado a crear la carpeta Processed, adonde van los correos leídos. Créala tú o revisa lo que puede hacer la cuenta."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Elige una imagen PNG o JPEG.",
       "empty": "Ese archivo está vacío.",
@@ -228,6 +248,13 @@
     "savedReplies": {
       "tooManyOwn": "Puedes guardar como máximo {max, number} respuestas. Quita primero una que ya no uses.",
       "tooManyShared": "Puede haber como máximo {max, number} respuestas compartidas. Quita primero una que ya no se use."
+    },
+    "merge": {
+      "unknown": "No hay ninguna solicitud con ese número con la que puedas fusionar. Revisa el número y vuelve a intentarlo.",
+      "self": "Una solicitud no se puede fusionar consigo misma. Escribe el número de la solicitud que repite.",
+      "otherCompany": "Una solicitud solo se puede fusionar con una solicitud de la misma empresa, o una solicitud interna con una interna.",
+      "closed": "Esta solicitud ya está resuelta o cancelada, así que no se puede fusionar. Reábrela primero.",
+      "target": "Esa solicitud ya se fusionó con otra. Fusiona con la solicitud con la que se fusionó."
     }
   }
 }

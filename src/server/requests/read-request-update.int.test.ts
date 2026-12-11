@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  company as companyTable,
   membership,
   requestAttachment,
   requestEntry,
@@ -27,6 +28,7 @@ import {
 import { changeAssignees } from './assignees';
 import { editRequestDescription } from './edits';
 import mentionKey from './mention-key';
+import mergeRequest from './merge';
 import addNote from './notes';
 import raiseRequest from './raise';
 import { readRequestUpdate } from './read-request-update';
@@ -155,6 +157,33 @@ describe('what one person’s email may show', () => {
     );
 
     expect(update).toMatchObject({ role: 'assignee', audience: 'staff' });
+  });
+
+  it('tells the people on a duplicate where it was merged, with the original as it is by now', async () => {
+    await createStaffSettings(db);
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const original = await storeRequest(company.id, { title: 'Printers print blank pages' });
+    const duplicate = await storeRequest(company.id, { title: 'The printer is broken' });
+    await storeSubscribers(duplicate.id, [client.id]);
+    await mergeRequest(ctx, support, { request: duplicate.id, into: String(original.number) });
+
+    const update = await readRequestUpdate(
+      ctx,
+      { requestId: duplicate.id, userId: client.id },
+      await newsFor(client.id),
+    );
+
+    expect(update?.request.title).toBe('The printer is broken');
+    expect(update?.items).toEqual([
+      {
+        event: 'merged',
+        by: 'sam',
+        into: { reference: `AD-${String(original.number)}`, title: 'Printers print blank pages' },
+      },
+    ]);
+    expect(update?.anchor).toMatch(/^entry-/);
   });
 
   it('names someone without a name, or whose account is gone, by their side', async () => {
@@ -510,6 +539,40 @@ describe('what one person’s email may show', () => {
       await newsFor(client.id),
     );
     expect(forClient?.items.map(({ event }) => event)).toEqual(['reply']);
+    // A reply to the staff's email becomes a note; the client's, a reply.
+    expect(update?.replyAs).toBe('note');
+    expect(forClient?.replyAs).toBe('reply');
+  });
+
+  it('gives an email nobody may answer, or about a deactivated company’s request, no way to reply', async () => {
+    await createStaffSettings(db);
+    const company = await createCompany(db);
+    const watcher = await memberActor(db, company.id, 'watcher', 'wim@adiutor.test');
+    const support = await staffActor(db, 'support', 'sam@adiutor.test');
+    const manager = await staffActor(db, 'manager', 'morgan@adiutor.test');
+    const raised = await storeRequest(company.id);
+    await storeSubscribers(raised.id, [watcher.id, manager.id]);
+    await replyToRequest(ctx, support, { request: raised.id, body: 'We are on it.' });
+    const forWatcher = await readRequestUpdate(
+      ctx,
+      { requestId: raised.id, userId: watcher.id },
+      await newsFor(watcher.id),
+    );
+    const managerNews = await newsFor(manager.id);
+
+    await db
+      .update(companyTable)
+      .set({ deactivatedAt: new Date() })
+      .where(eq(companyTable.id, company.id));
+    const forManager = await readRequestUpdate(
+      ctx,
+      { requestId: raised.id, userId: manager.id },
+      managerNews,
+    );
+
+    expect(forWatcher?.replyAs).toBeNull();
+    expect(forManager?.items.map(({ event }) => event)).toEqual(['reply']);
+    expect(forManager?.replyAs).toBeNull();
   });
 
   it('leaves a note out for anyone at the company, whatever queued it', async () => {

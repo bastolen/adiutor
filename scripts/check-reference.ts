@@ -56,6 +56,7 @@ const DEVELOPMENT_ONLY: readonly string[] = [
   'DATABASE_URL_TEST',
   'E2E_PORT',
   'E2E_TESTS',
+  'EMAIL_INBOX_DIR',
   'EMAIL_OUTBOX_DIR',
 ];
 

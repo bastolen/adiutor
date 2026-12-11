@@ -105,7 +105,7 @@ async function placeToRaise(
  * links to the staff's pages.
  *
  * It starts with the values of the custom fields the company fills in
- * (decision 0075), checked past the rate limit and before anything is
+ * (decision 0078), checked past the rate limit and before anything is
  * stored (and again in the transaction): every required one must be filled
  * in ("Fill in {field}."), except on an internal request,
  * which no company fills in. Anything sent for another field (one only the

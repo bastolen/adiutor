@@ -1,5 +1,5 @@
 /**
- * @file Custom fields (decision 0075): the facts the staff ask for and keep
+ * @file Custom fields (decision 0078): the facts the staff ask for and keep
  * on every request, which staff Admins define in Settings. Which fields
  * there are is data (`request_field`), never a list in code; this file holds
  * what a field and its values may be, and the one text each value is

@@ -56,7 +56,7 @@ interface RaiseForChoice {
   name: string;
 }
 
-/** A custom field the form asks (decision 0075): one the company fills in. */
+/** A custom field the form asks (decision 0078): one the company fills in. */
 interface RaiseField extends FieldInputField {
   /** Whether it must be filled in, on a company's request. */
   required: boolean;
@@ -107,7 +107,7 @@ interface RaiseRequestFormProps {
  * nobody else sees either. While people can attach files, files go with the
  * description (`AttachmentPicker`), and the request waits for them to
  * upload. Below the description come the custom fields the company fills
- * in, in their order (decision 0075), the required ones marked so, except
+ * in, in their order (decision 0078), the required ones marked so, except
  * on an internal request, which no company fills in. A refused request
  * keeps what was typed and attached; a raised one opens its page.
  */

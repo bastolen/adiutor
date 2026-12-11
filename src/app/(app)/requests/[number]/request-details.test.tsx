@@ -36,6 +36,8 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     priority: null,
     tags: null,
     fields: [],
+    links: null,
+    mergedInto: null,
     raisedBy: {
       userId: null,
       name: 'Casey Client',

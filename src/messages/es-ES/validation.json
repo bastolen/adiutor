@@ -128,6 +128,7 @@
     "fieldNumber": "Escribe un número con 15 cifras como máximo antes del punto y 4 después.",
     "fieldDay": "Escribe una fecha que exista entre 1900 y 2100.",
     "fieldYesNo": "Elige sí o no.",
+    "requestReference": "Escribe el número de una solicitud.",
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
     "slaName": {
@@ -233,6 +234,13 @@
       "username": "Ese nombre de usuario es demasiado largo.",
       "password": "Esa contraseña es demasiado larga.",
       "fromName": "Ese nombre es demasiado largo."
+    },
+    "imap": {
+      "host": "Indica el nombre de host o la dirección del buzón.",
+      "port": "Indica un puerto del 1 al 65535.",
+      "security": "Elige cómo se protege la conexión.",
+      "username": "Indica el nombre de usuario con el que se inicia sesión en el buzón, de 320 caracteres como máximo.",
+      "password": "Esa contraseña es demasiado larga."
     },
     "savedReplyTitle": {
       "empty": "Escribe un título para la respuesta guardada.",

@@ -1,5 +1,5 @@
 /**
- * @file Integration tests for a request's custom fields (decision 0075):
+ * @file Integration tests for a request's custom fields (decision 0078):
  * the staff change every field and the company's people who take part
  * change the company's own while the request is open, each changed field
  * with a line in the history (`field`, or `staff_field` only the staff

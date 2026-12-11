@@ -57,9 +57,9 @@ interface WebhookFieldsProps {
  * required for a new webhook; for one that's there, an empty address keeps
  * the saved one, which is never shown. The types to choose from appear once
  * "Chosen types" is picked. Under the events, a note says that internal
- * notes, priorities, tags and the fields only the staff fill in, and logged
- * time where it's offered, are for the staff alone. An event that isn't offered isn't posted: the webhook keeps
- * the choice it had.
+ * notes, priorities, tags, related requests and the fields only the staff fill
+ * in, and logged time where it's offered, are for the staff alone. An event
+ * that isn't offered isn't posted: the webhook keeps the choice it had.
  */
 export default function WebhookFields({ types, events, webhook = undefined }: WebhookFieldsProps) {
   const t = useTranslations('admin.settings.webhooks');

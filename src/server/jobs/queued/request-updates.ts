@@ -13,19 +13,28 @@
  * on in the query),
  * and an email that tells someone at the company of a solution they may
  * answer gets its own Approve and Deny links (`createAnswerLink`, decision
- * 0033), all made as it's sent. A mail problem throws, so the batch is tried
+ * 0033), all made as it's sent. Every email about a request belongs to the
+ * request's thread (`requestThreadId`), so mail apps show them together.
+ * While incoming mail is set up (`activeReplyAddress`), an email the reader
+ * may answer (`RequestUpdate.replyAs`) gets a reply address of its own
+ * (`createReplyAddress`), as its `Reply-To` and in its `Message-ID`
+ * (`replyMessageId`), so a reply to it is added to the request. A
+ * mail problem throws, so the batch is tried
  * again later with whatever was queued for it meanwhile (and new links: the
  * old ones were never sent, and expire).
  */
 import { requestUpdateEmail } from '@/emails/request-update';
+import { newMessageId, replyMessageId, requestThreadId } from '@/lib/email-ids';
+import { replyAddressFor } from '@/lib/incoming-mail';
 import { answerLinkPath, entryIdOf } from '@/lib/requests';
 import { requestLinkPath } from '@/lib/sign-in/request-link';
 
 import { createRequestLink } from '../../auth/request-links';
 import { loadEmailBrand } from '../../branding';
+import { activeReplyAddress } from '../../incoming-mail';
 import { isWebhookNews, REQUEST_UPDATES_GROUP, requestUpdateJob } from '../../queue';
 import recipientLocale from '../../recipient-locale';
-import { createAnswerLink, readRequestUpdate } from '../../requests';
+import { createAnswerLink, createReplyAddress, readRequestUpdate } from '../../requests';
 import { deliverWebhookNews } from '../../webhooks';
 import { batchedJobRunner, defineJobBatch } from '../define';
 
@@ -84,30 +93,53 @@ export const requestUpdatesBatch = defineJobBatch({
           proposalEntryId: update.answerable.proposalEntryId,
         })
       : null;
-    await ctx.sendEmail(
-      await requestUpdateEmail(update.recipient.email, {
-        appUrl: ctx.baseUrl,
-        brand: await loadEmailBrand(ctx.db),
-        locale: await recipientLocale(ctx, update.recipient.locale),
-        reference: update.request.reference,
-        title: update.request.title,
-        companyName: update.request.companyName,
-        // The reader's own link that signs them in, opening the request at the first news the email
-        // tells of: the browser keeps the anchor through the link's redirect.
-        url: `${ctx.baseUrl}${requestLinkPath(linkToken, { entry: entryIdOf(update.anchor) })}${
-          update.anchor ? `#${update.anchor}` : ''
-        }`,
-        role: update.role,
-        audience: update.audience,
-        items: update.items,
-        ...(answerToken !== null && {
-          answerLinks: {
-            approve: `${ctx.baseUrl}${answerLinkPath(answerToken, 'approve')}`,
-            deny: `${ctx.baseUrl}${answerLinkPath(answerToken, 'deny')}`,
-          },
-        }),
+    // A reply address only while incoming mail is set up, for a reader who may answer.
+    const replyAddress = update.replyAs ? await activeReplyAddress(ctx.db) : null;
+    const reply =
+      update.replyAs && replyAddress
+        ? {
+            as: update.replyAs,
+            address: replyAddress,
+            token: await createReplyAddress(ctx.db, {
+              userId: first.userId,
+              requestId: first.requestId,
+              asNote: update.replyAs === 'note',
+            }),
+          }
+        : null;
+    const email = await requestUpdateEmail(update.recipient.email, {
+      appUrl: ctx.baseUrl,
+      brand: await loadEmailBrand(ctx.db),
+      locale: await recipientLocale(ctx, update.recipient.locale),
+      reference: update.request.reference,
+      title: update.request.title,
+      companyName: update.request.companyName,
+      // The reader's own link that signs them in, opening the request at the first news the email
+      // tells of: the browser keeps the anchor through the link's redirect.
+      url: `${ctx.baseUrl}${requestLinkPath(linkToken, { entry: entryIdOf(update.anchor) })}${
+        update.anchor ? `#${update.anchor}` : ''
+      }`,
+      role: update.role,
+      audience: update.audience,
+      items: update.items,
+      ...(answerToken !== null && {
+        answerLinks: {
+          approve: `${ctx.baseUrl}${answerLinkPath(answerToken, 'approve')}`,
+          deny: `${ctx.baseUrl}${answerLinkPath(answerToken, 'deny')}`,
+        },
       }),
-    );
+      ...(reply && { replyAs: reply.as }),
+    });
+    // Every email about the request is in its thread, so mail apps show them together. One with
+    // a reply address names its token in its ID too, so a reply to the plain address is found.
+    // It's marked as sent by a machine, so no out-of-office reply answers it as the person.
+    await ctx.sendEmail({
+      ...email,
+      automatic: true,
+      messageId: reply ? replyMessageId(reply.token, ctx.baseUrl) : newMessageId(ctx.baseUrl),
+      thread: requestThreadId(first.requestId, ctx.baseUrl),
+      ...(reply && { replyTo: replyAddressFor(reply.address, reply.token) }),
+    });
     return { skipped: update.skipped };
   },
 });

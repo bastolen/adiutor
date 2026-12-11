@@ -7,7 +7,7 @@
  * texts (`detail-texts.ts`), its files (`detail-files.ts`), its
  * conversation (`detail-thread.ts`) and the time logged on it
  * (`detail-time.ts`). Its tags are only for the staff (decision 0073); its
- * custom fields (decision 0075) come from `request-fields.ts`, a field the
+ * custom fields (decision 0078) come from `request-fields.ts`, a field the
  * staff fill in only for the staff.
  */
 import { and, eq, min } from 'drizzle-orm';
@@ -58,6 +58,7 @@ import {
   type RequestTimeView,
   timeView,
 } from './detail-time';
+import { type LinkedRequestView, linkedRequests, mergedInto, type MergedIntoView } from './links';
 import { ASSIGNED, loadSubscribers } from './participants';
 import { requestFieldValues, type RequestFieldValueView } from './request-fields';
 import { type TagView, tagsOnRequest } from './tags';
@@ -98,10 +99,20 @@ export interface RequestDetail {
    */
   tags: TagView[] | null;
   /**
-   * Its custom fields that are in use, in order, with its values (decision 0075): every one for
+   * Its custom fields that are in use, in order, with its values (decision 0078): every one for
    * readers with `requests:view-internal`, the ones the company fills in for everyone else.
    */
   fields: RequestFieldValueView[];
+  /**
+   * The requests linked to it as related (decision 0077), lowest number first, or `null` for
+   * readers without `requests:view-internal`: only the staff see links.
+   */
+  links: LinkedRequestView[] | null;
+  /**
+   * The request it was merged into as a duplicate (decision 0077), while it's merged; `null`
+   * otherwise. Every reader sees it: the two belong to the same company.
+   */
+  mergedInto: MergedIntoView | null;
   /** Who raised it: for a request raised for someone, that person. */
   raisedBy: RequestPerson;
   /**
@@ -340,6 +351,8 @@ export async function getRequest(
     companyTimeRows,
     tags,
     fields,
+    links,
+    original,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -360,6 +373,8 @@ export async function getRequest(
       { ...reader, readOnly: company?.deactivatedAt != null },
       found.status,
     ),
+    reader.internal ? linkedRequests(ctx.db, found.id) : null,
+    mergedInto(ctx.db, found.mergedIntoId),
   ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -446,6 +461,8 @@ export async function getRequest(
     priority: reader.internal ? found.priority : null,
     tags,
     fields,
+    links,
+    mergedInto: original,
     raisedBy: requestPerson(
       people.raisedBy ?? { id: null, name: null },
       found.createdBySide,

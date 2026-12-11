@@ -5,6 +5,7 @@
  * Read by `readRequestUpdate` (`read-request-update.ts`).
  */
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import type { Database } from '@/db';
 import {
@@ -27,6 +28,9 @@ import { mayBeAssigned, type RequestSide } from '@/lib/requests';
 
 import { membershipIn } from './participants';
 import type { QueuedRequestNews } from './request-update';
+
+/** The other request an entry names: the one a duplicate was merged into. */
+const relatedRequest = alias(request, 'related_request');
 
 /**
  * Loads the request an email is about, with its company (none for an
@@ -203,7 +207,7 @@ export async function newsReader(
 
 /**
  * Loads the entries of a request's history that news is about, with their
- * authors' names.
+ * authors' names and the number and title of the request a merge names.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -224,9 +228,12 @@ export function loadNewsEntries(db: Database, requestId: string, entryIds: reado
           subjectUserId: requestEntry.subjectUserId,
           authorSide: requestEntry.authorSide,
           authorName: user.name,
+          relatedNumber: relatedRequest.number,
+          relatedTitle: relatedRequest.title,
         })
         .from(requestEntry)
         .leftJoin(user, eq(requestEntry.authorId, user.id))
+        .leftJoin(relatedRequest, eq(requestEntry.relatedRequestId, relatedRequest.id))
         .where(and(eq(requestEntry.requestId, requestId), inArray(requestEntry.id, [...entryIds])));
 }
 
@@ -306,4 +313,6 @@ export interface NewsContext {
   attachments: Awaited<ReturnType<typeof loadNewsAttachments>>;
   /** The names that stand in for someone without one: the company's, and the staff's. */
   sideNames: Record<RequestSide, string>;
+  /** The staff's prefix for request numbers, e.g. "AD". */
+  prefix: string;
 }

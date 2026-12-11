@@ -64,6 +64,11 @@ solution the company approves. Your staff see every company's requests; each com
   order number, a version or the environment: companies fill in theirs when they raise a request,
   and the staff keep fields of their own that companies never see. See
   [Custom fields](docs/requests.md#custom-fields).
+- **Related and merged requests.** Your staff link requests that belong together, across
+  companies and to internal requests, and see them side by side on each request; companies never
+  see the links. A duplicate is merged into the request it repeats: it's cancelled with a pointer
+  there, and its people follow the conversation in one place. See
+  [Related and merged requests](docs/requests.md#related-and-merged-requests).
 - **Reports.** The staff see per month how many requests were raised, solved, cancelled and
   reopened, how many were still open at each month's end, and how long the first reply and the
   solution typically took, in total, per request type and per company, with graphs above the
@@ -84,8 +89,9 @@ solution the company approves. Your staff see every company's requests; each com
   company's balance, with the time and the bundles to download as CSV files, and logged time can
   reach a webhook. See [Logged time and reserved hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
-  its status, with links that open it in one click. The staff can send a reply as the solution,
-  which the company approves or denies. See [Emails](docs/requests.md#emails) and
+  its status, with links that open it in one click, and can answer by replying to the email, files
+  included, once a mailbox for replies is set up. The staff can send a reply as the solution, which the company
+  approves or denies. See [Emails](docs/requests.md#emails) and
   [Solutions](docs/requests.md#solutions).
 - **Webhooks.** Send what happens to requests to your own systems as signed JSON, or to a chat
   channel as a message, per request type and event, retried when a receiver is down. See
@@ -139,7 +145,8 @@ companies, roles, invitations and sign-in security.
   [PDFium](https://pdfium.googlesource.com/pdfium/) in WebAssembly
 - **Email:** [React Email](https://react.email) templates sent over SMTP, through a mail server
   set up in Settings or the environment, with [Mailpit](https://mailpit.axllent.org) catching them in
-  development
+  development, and replies read over IMAP with [ImapFlow](https://imapflow.com) and
+  [mailparser](https://nodemailer.com/extras/mailparser/)
 - **Tests:** Vitest with Testing Library, and Playwright with axe
 - **Tooling:** pnpm, Docker Compose, ESLint (Airbnb style), Prettier, Stylelint, Husky and
   commitlint

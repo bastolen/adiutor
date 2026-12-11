@@ -38,16 +38,18 @@ A webhook has:
 - **The request types it covers:** all of them, new ones too, or the ones chosen.
 - **Its events**, at least one: a request raised, a reply (a solution included), a status change,
   a staff member assigned or removed, a change of title, type or priority, an internal note, a
-  missed deadline, a tag put on or taken off, a custom field filled in, changed or cleared, and,
-  while logging time is on, logged time (see
+  missed deadline, a tag put on or taken off, a custom field filled in, changed or cleared, a link
+  to another request made or removed or a duplicate merged (related requests), and, while logging
+  time is on, logged time (see
   [Logged time](hours.md#webhooks)). Internal notes go only to the webhooks that choose them,
   logged time likewise, priorities only to the webhooks that choose changes of title, type and
   priority (those changes, and the request's priority in every JSON delivery, see [JSON](#json)),
   and tags only to the webhooks that choose them (their changes, and the request's tags in every
-  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)), and custom fields only to
+  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)), custom fields only to
   the webhooks that choose them (their changes, the staff's own fields too, and the request's fields
-  in every JSON delivery; [decision 0075](decisions/0075-custom-fields.md)). They go wherever the webhook sends, so choose them only
-  for a place that the staff alone read.
+  in every JSON delivery; [decision 0078](decisions/0078-custom-fields.md)), and related requests
+  likewise ([decision 0077](decisions/0077-related-and-merged-requests.md)). They go wherever the
+  webhook sends, so choose them only for a place that the staff alone read.
   Every webhook also gets the internal requests, the staff's own
   ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook is for a
   place that the staff alone read in any case; Settings says so beside the events. While logging
@@ -240,7 +242,7 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
   - `tags`: someone put a tag on the request or took one off (decision 0073), with `change`
     (`added` or `removed`) and `tag`, its `key` and its `name` as it is when it's sent. A change of
     several tags is an event per tag. A webhook gets it only once it chooses it.
-  - `fields`: someone filled in, changed or cleared a custom field (decision 0075), with `field`
+  - `fields`: someone filled in, changed or cleared a custom field (decision 0078), with `field`
     (its `key`, its `name` as it is when it's sent, its `kind` and `staffOnly`, whether only the
     staff fill it in) and `from` and `to`, typed by the kind: a text (a long text whole), a number
     as a JSON number with every digit of its written form (up to 15 digits and 4 decimals: a
@@ -250,6 +252,14 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
     is an event per field; values filled in when the request is raised are no event, but are in
     the request's `fields`. A webhook gets it only once it chooses it, the staff's own fields
     included.
+  - `links`: someone linked the request to another one or removed their link, or merged one of
+    the two into the other as a duplicate (decision 0077), with `change` (`linked`, `unlinked`,
+    `merged_into` on the duplicate or `merged_from` on the original) and `request`, the other
+    request's `id`, `number`, `reference` and `title` as it is when it's sent (`null` once it's
+    gone, deleted with its company). Both requests get the event; a merge also sends the
+    duplicate's `status` event, to `cancelled`. A webhook gets it only once it chooses it, and
+    hears of it by the type of the request the news is about: it names the other request whatever
+    that one's type.
 - **A test** is `{ "type": "webhook.test", "timestamp": "…", "data": { "webhook": { "name": "…" } } }`.
 
 ### Chat
@@ -262,7 +272,9 @@ change, the time it counts as, the day, "(not counted)" when it doesn't count (n
 request), and what was done; a tag by its name ("Ann Admin added the tag Billing to this
 request."); a custom field as the history says it ("Ann Admin changed Version from 2.1 to 2.2."),
 with a number and a day as the language writes them, yes or no in its words and options by their
-names, and a long text only said to have changed ("Ann Admin changed Root cause."). A text is shortened to its words: its formatting, links' addresses and
+names, and a long text only said to have changed ("Ann Admin changed Root cause."); a link or a
+merge by the other request's number and title ("Ann Admin linked this request to AD-12: The
+printer is broken.", "Ann Admin merged this request into AD-12: The printer is broken."). A text is shortened to its words: its formatting, links' addresses and
 images are left out. What someone wrote can never form a chat app's markup: `<` and `>` become `‹`
 and `›` (so no `<!here>`, `<@id>` or `<users/all>`), every `@` is followed by a word joiner (so
 no `@here`, `@channel`, `@everyone` or a mention of anyone), `![` is broken up (so no image

@@ -128,6 +128,7 @@
     "fieldNumber": "Enter a number with at most 15 digits before the point and 4 after it.",
     "fieldDay": "Enter a date between 1900 and 2100 that exists.",
     "fieldYesNo": "Choose yes or no.",
+    "requestReference": "Enter the number of a request.",
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",
     "slaName": {
@@ -233,6 +234,13 @@
       "username": "That username is too long.",
       "password": "That password is too long.",
       "fromName": "That name is too long."
+    },
+    "imap": {
+      "host": "Give the mailbox’s host name or address.",
+      "port": "Give a port from 1 to 65535.",
+      "security": "Choose how the connection is secured.",
+      "username": "Give the username to sign in to the mailbox with, of at most 320 characters.",
+      "password": "That password is too long."
     },
     "savedReplyTitle": {
       "empty": "Enter a title for the saved reply.",

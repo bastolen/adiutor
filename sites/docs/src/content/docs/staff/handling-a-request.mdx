@@ -1,6 +1,6 @@
 ---
 title: 'Handling a request'
-description: 'Moving a request through its statuses, replying and waiting for the company, changing its title, type and priority, and editing texts.'
+description: 'Moving a request through its statuses, replying and waiting for the company, changing its title, type and priority, linking and merging requests, and editing texts.'
 sidebar:
   order: 2
 ---
@@ -12,7 +12,7 @@ import replyButtonsLight from '../../../assets/screens/staff/reply-buttons-light
 import editDetailsDark from '../../../assets/screens/staff/edit-details-dark.png';
 import editDetailsLight from '../../../assets/screens/staff/edit-details-light.png';
 
-This page is for the staff who work on requests: Admins, Managers and Support. Finance reads everything on it, the priority and the earlier versions of texts too, but changes none of it. It covers the request's page, its status, its details, replying and editing.
+This page is for the staff who work on requests: Admins, Managers and Support. Finance reads everything on it, the priority and the earlier versions of texts too, but changes none of it. It covers the request's page, its status, its details, related and merged requests, replying and editing.
 
 ## The request's page
 
@@ -83,6 +83,36 @@ You see "Fields saved." or "Nothing changed." The history gets a line per field 
 
 The dialog remembers each field as it was when it opened, and only what you changed is saved: a field you left alone stays as a colleague or the company left it meanwhile. If someone changed a field you changed too, nothing is saved: "Someone changed Environment meanwhile. Look at it again, then make your change." You can change fields on a closed request too; the company can't.
 
+## Related requests
+
+Link requests that belong together, such as a company's request and the internal request that fixes it, or two companies' requests about the same outage. Only the staff see links: the company never sees the **Related requests** card or the lines about links in its history, so a link may join requests of different companies.
+
+<Steps>
+
+1. In the **Related requests** card under **Details**, press **Link a request**.
+2. In **Link a related request**, type the other request's number in **Request number**, with or without the prefix (such as AD-11, or 11).
+3. Press **Link request**.
+
+</Steps>
+
+You see "Request linked.", or "These requests were linked already." Both requests list each other in their **Related requests** card, by number (a link to the request), title, company or "Internal", and status, and both histories get a line, such as "Linked this request to AD-11: Move the intranet to the new server.", which only the staff read. **Remove** (such as "Remove the link to AD-11") takes the link away from both. Links email nobody and don't move a request up the list. A request can be linked to at most 20 others.
+
+## Merge a duplicate
+
+When a request repeats another one of the same company, merge it into that one, so the conversation goes on in one place. An internal request merges only into another internal request.
+
+<Steps>
+
+1. On the duplicate, in **Details**, press **Merge into another request…**
+2. In **Merge into another request**, type the number of the request it repeats in **Number of the request it repeats**.
+3. Press **Merge request**.
+
+</Steps>
+
+You see "Request merged." The duplicate is cancelled, and its page shows, to everyone who reads it, "This request was merged into AD-3: Wrong address on invoices. The conversation goes on there.", with a link. Its replies and files stay on it, and its reply form stays too. Everyone on the duplicate is subscribed to the request it was merged into, and gets one email saying so. Nobody on that request is emailed. Both histories get a line: "Merged this request into AD-3: Wrong address on invoices." and, on AD-3, "Merged AD-14: … into this request."
+
+Only a request that's still being worked on can be merged; reopen a done or cancelled one first. A request that was itself merged can't take another one. Reopening the duplicate, or any other change of its status, ends the merge; its history keeps it. In [Reports](/staff/reports/), a merged duplicate counts as cancelled.
+
 ## Reply
 
 The form under the conversation has two tabs, **Reply** and **Internal note**. Write in **Your reply** and press one of up to three buttons. Replying subscribes you to the request, and everyone else on it is emailed.
@@ -138,25 +168,27 @@ Avery Alpha reopened "Wrong address on invoices" (AD-3). Sam Support opens it, s
 
 ## Who can do this
 
-|                                                 | Admin | Manager | Finance | Support |
-| ----------------------------------------------- | ----- | ------- | ------- | ------- |
-| Read a request, its priority and internal notes | Yes   | Yes     | Yes     | Yes     |
-| Change the status                               | Yes   | Yes     | No      | Yes     |
-| **Edit details**                                | Yes   | Yes     | No      | Yes     |
-| See a request's tags                            | Yes   | Yes     | Yes     | Yes     |
-| **Change tags**                                 | Yes   | Yes     | No      | Yes     |
-| See a request's fields, the staff's own too     | Yes   | Yes     | Yes     | Yes     |
-| **Edit fields**                                 | Yes   | Yes     | No      | Yes     |
-| Reply, and wait for the company                 | Yes   | Yes     | No      | Yes     |
-| Edit the description, or your own reply         | Yes   | Yes     | No      | Yes     |
-| Read **Earlier versions**                       | Yes   | Yes     | Yes     | Yes     |
-| Remove a file                                   | Yes   | Yes     | No      | Yes     |
-| Use **Saved replies**                           | Yes   | Yes     | No      | Yes     |
+|                                                     | Admin | Manager | Finance | Support |
+| --------------------------------------------------- | ----- | ------- | ------- | ------- |
+| Read a request, its priority and internal notes     | Yes   | Yes     | Yes     | Yes     |
+| Change the status                                   | Yes   | Yes     | No      | Yes     |
+| **Edit details**                                    | Yes   | Yes     | No      | Yes     |
+| See a request's tags                                | Yes   | Yes     | Yes     | Yes     |
+| **Change tags**                                     | Yes   | Yes     | No      | Yes     |
+| See related requests                                | Yes   | Yes     | Yes     | Yes     |
+| **Link a request**, **Merge into another request…** | Yes   | Yes     | No      | Yes     |
+| See a request's fields, the staff's own too         | Yes   | Yes     | Yes     | Yes     |
+| **Edit fields**                                     | Yes   | Yes     | No      | Yes     |
+| Reply, and wait for the company                     | Yes   | Yes     | No      | Yes     |
+| Edit the description, or your own reply             | Yes   | Yes     | No      | Yes     |
+| Read **Earlier versions**                           | Yes   | Yes     | Yes     | Yes     |
+| Remove a file                                       | Yes   | Yes     | No      | Yes     |
+| Use **Saved replies**                               | Yes   | Yes     | No      | Yes     |
 
 ## Good to know
 
 - A deactivated company's requests can only be read, by the staff too: "This company is deactivated, so its requests can only be read."
-- A status change and a reply email everyone on the request but you. Changes to the details, the tags or the fields, and edits of texts, don't.
+- A status change and a reply email everyone on the request but you. Changes to the details, the tags, the fields or the links, and edits of texts, don't. A merge emails the duplicate's people once, in place of its status change.
 - Staff Admins and Managers, who read the audit log, see when someone did something while signed in as a user: see [Signing in as a user](/staff/signing-in-as-a-user/).
 
 ## Related

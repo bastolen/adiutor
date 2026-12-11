@@ -2,7 +2,9 @@
  * @file Forgets what lets a browser past a user's second step without
  * proving it: trusted devices ("Trust this device" at the code step,
  * `./trusted-devices.ts`) and the links in emails about requests (decision
- * 0036, `./request-links.ts`). Both are forgotten together, whenever the
+ * 0036, `./request-links.ts`), and ends what lets a mail act as the user
+ * without signing in: the reply addresses of those emails (decision 0072).
+ * All are forgotten together, whenever the
  * user's sessions are ended (signing out everywhere or one device, an
  * Admin's sign-out, an MFA reset, a deactivation, the command line), their
  * password is changed or reset, two-step verification is turned off, or an
@@ -11,15 +13,30 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
-import { requestSignInLink } from '@/db/schema';
+import { requestReplyAddress, requestSignInLink } from '@/db/schema';
 
 import { forgetAllTrustedDevices, forgetTrustedDevices } from './trusted-devices';
 
 /**
- * Forgets a user's trusted devices and ends their request links. An ended
- * link still names its request on its confirmation page, so signing in
- * another way returns there, until the hourly `expired-sign-in-data` job
- * deletes it.
+ * Ends every reply address, so a reply to one is refused as expired: when
+ * everyone is signed out, and when incoming mail is turned off, so turning it
+ * on again brings no address back.
+ *
+ * @param db - Database client or transaction (the change's own).
+ */
+export async function endAllReplyAddresses(db: DatabaseOrTransaction): Promise<void> {
+  await db
+    .update(requestReplyAddress)
+    .set({ expiresAt: sql`now()` })
+    .where(gt(requestReplyAddress.expiresAt, sql`now()`));
+}
+
+/**
+ * Forgets a user's trusted devices and ends their request links and reply
+ * addresses. An ended link still names its request on its confirmation page,
+ * so signing in another way returns there, and a reply to an ended address
+ * is refused as expired, with a notice, until the hourly
+ * `expired-sign-in-data` job deletes them.
  *
  * @param db - Database client or transaction (the change's own).
  * @param userId - The user.
@@ -33,11 +50,18 @@ export async function forgetSecondStepSkips(
     .update(requestSignInLink)
     .set({ expiresAt: sql`now()` })
     .where(and(eq(requestSignInLink.userId, userId), gt(requestSignInLink.expiresAt, sql`now()`)));
+  await db
+    .update(requestReplyAddress)
+    .set({ expiresAt: sql`now()` })
+    .where(
+      and(eq(requestReplyAddress.userId, userId), gt(requestReplyAddress.expiresAt, sql`now()`)),
+    );
 }
 
 /**
- * Forgets every user's trusted devices and ends every request link, when
- * everyone is signed out after a suspected leak (`revokeAllSessions`).
+ * Forgets every user's trusted devices and ends every request link and reply
+ * address, when everyone is signed out after a suspected leak
+ * (`revokeAllSessions`).
  *
  * @param db - Database client or transaction.
  */
@@ -47,4 +71,5 @@ export async function forgetAllSecondStepSkips(db: DatabaseOrTransaction): Promi
     .update(requestSignInLink)
     .set({ expiresAt: sql`now()` })
     .where(gt(requestSignInLink.expiresAt, sql`now()`));
+  await endAllReplyAddresses(db);
 }

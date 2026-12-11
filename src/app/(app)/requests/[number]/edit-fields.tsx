@@ -1,5 +1,5 @@
 /**
- * @file The "Edit fields" dialog on a request's page (decision 0075): one
+ * @file The "Edit fields" dialog on a request's page (decision 0078): one
  * input for every custom field its reader may change, in order. Which those
  * are the service decides (`editable`, from `mayEditField`); the page passes
  * only those. Its text comes from the `requests` namespace, which the page

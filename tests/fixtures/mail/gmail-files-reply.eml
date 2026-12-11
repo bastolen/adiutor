@@ -1,0 +1,61 @@
+MIME-Version: 1.0
+Date: Thu, 11 Dec 2026 10:21:40 +0100
+References: <request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test> <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+In-Reply-To: <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+Message-ID: <CAgmail0002@mail.adiutor.test>
+Subject: Re: AD-142: The printer on the second floor prints blank pages
+From: Casey Client <casey@adiutor.test>
+To: Adiutor Tests <support+0123456789abcdef0123456789abcdef@adiutor.test>
+Content-Type: multipart/mixed; boundary="000000000000mixed"
+
+--000000000000mixed
+Content-Type: multipart/related; boundary="000000000000related"
+
+--000000000000related
+Content-Type: multipart/alternative; boundary="000000000000alt"
+
+--000000000000alt
+Content-Type: text/plain; charset="UTF-8"
+
+Here is the error, and the test page is attached.
+
+[image: screenshot.png]
+
+On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests <no-reply@adiutor.test>
+wrote:
+
+> ##- Reply above this line to answer -##
+>
+> [image: Adiutor Tests]
+> Could you send a photo of the test page?
+
+--000000000000alt
+Content-Type: text/html; charset="UTF-8"
+
+<div dir="ltr">Here is the error, and the test page is attached.<div><img src="cid:ii_Screenshot01" alt="screenshot.png"></div></div><br><div class="gmail_quote"><div class="gmail_attr">On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests wrote:<br></div><blockquote class="gmail_quote"><p>##- Reply above this line to answer -##</p><img src="cid:ii_logo01" alt="Adiutor Tests"><p>Could you send a photo of the test page?</p></blockquote></div>
+
+--000000000000alt--
+
+--000000000000related
+Content-Type: image/png; name="screenshot.png"
+Content-Disposition: inline; filename="screenshot.png"
+Content-Transfer-Encoding: base64
+Content-ID: <ii_Screenshot01>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+--000000000000related
+Content-Type: image/png; name="logo.png"
+Content-Disposition: inline; filename="logo.png"
+Content-Transfer-Encoding: base64
+Content-ID: <ii_logo01>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+--000000000000related--
+
+--000000000000mixed
+Content-Type: application/pdf; name="test-page.pdf"
+Content-Disposition: attachment; filename="test-page.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSVFT0YK
+--000000000000mixed--
