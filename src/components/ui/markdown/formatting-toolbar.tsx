@@ -111,6 +111,12 @@ export type FormattingCommand =
       type: 'codeLanguage';
       /** The language's key, or `null` for no language. */
       language: string | null;
+    }
+  | {
+      /** Put a Markdown text in at the cursor, in place of the selection (a saved reply). */
+      type: 'insert';
+      /** The text, in Markdown. */
+      markdown: string;
     };
 
 /**
