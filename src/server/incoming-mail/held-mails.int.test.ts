@@ -35,7 +35,7 @@ import {
   storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
-import { forgetSecondStepSkips } from '../auth/second-step-skips';
+import { endAllReplyAddresses, forgetSecondStepSkips } from '../auth/second-step-skips';
 import { ipRateLimitKey, RATE_LIMITS } from '../rate-limit';
 import { heldFileKey } from '../storage';
 import { confirmHeldMail, heldMailEmailFor, readHeldMail } from './held-mails';
@@ -289,6 +289,19 @@ describe('a held mail’s link', () => {
     expect(await db.select().from(requestAttachment)).toEqual([]);
     expect(await raised()).toEqual([]);
     expect((await readHeldMail(ctx, token)).state).toBe('usable');
+  });
+
+  it('ends with every reply address, when incoming mail is turned off or everyone is signed out', async () => {
+    const { id, token } = await hold();
+
+    await endAllReplyAddresses(db);
+
+    const view = { state: 'expired', kind: 'request', target: null };
+    await expect(readHeldMail(ctx, token)).resolves.toEqual(view);
+    await expect(confirmHeldMail(ctx, token, {})).resolves.toEqual(view);
+    // A queued email that asks for it is sent no more.
+    await expect(heldMailEmailFor(ctx, id)).resolves.toBeNull();
+    expect(await raised()).toEqual([]);
   });
 
   it.each<[string, () => Promise<void>, string]>([
