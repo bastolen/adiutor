@@ -1299,6 +1299,31 @@ Why it's built this way is in [decision 0026](decisions/0026-internal-notes-as-a
   conversation a note reads like a reply, on the amber surface, with an "Internal note" badge and
   a lock.
 
+### Saved replies
+
+Texts the staff keep to put into a reply or an internal note with one choice. Why it's built this
+way is in [decision 0074](decisions/0074-saved-replies.md).
+
+- **Two kinds, one table:** a `saved_reply` row with an owner is that staff member's own; one
+  without is shared. Own replies are kept on their account's Preferences tab, shared ones on the
+  Requests tab of Settings (`staff:manage`). Only the staff who work on requests
+  (`mayUseSavedReplies`, `requests:manage`) keep and use them, and nobody while signed in as
+  someone: a person's own replies are read by them alone.
+- **The Saved replies button** above a request's reply and note fields opens a list of their own
+  replies, then the shared ones, searched by title and text. A choice is put in at the cursor
+  (`insertMarkdown`), as one step that can be undone, and the text keeps the focus. **Save as a
+  reply** keeps the text being written as one of their own, which stays in the field.
+- **Placeholders:** `{{requester}}` (whoever raised the request, for one raised for someone that
+  person), `{{me}}` (the reader) and `{{number}}` (the request's number), filled in on the server
+  by `listSavedRepliesFor` as literal Markdown. The field for a reply's text has an **Insert
+  placeholder** menu; a word in braces that isn't a placeholder stays as written, with a warning.
+- **Stored like a text, without what points elsewhere:** cleaned like a request's text, with a
+  mention turned into its plain text and no attachments. Using one sends nothing of its own, and
+  changing or removing one never changes a text it went into.
+- **Limits:** 200 replies per person and 500 shared; changes take a rate limit
+  (`savedReplyChangesPerUser`). Changes to shared replies are in the audit log, a person's own
+  aren't.
+
 ### Mentions
 
 A description, a reply or a note can mention people. Why it's built this way is in
