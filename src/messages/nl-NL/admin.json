@@ -1020,7 +1020,20 @@
         "totalsEmpty": "{period, select, all {In deze 12 maanden is geen verzoek ingediend of gesloten, en er staat er geen open.} other {In {month} is geen verzoek ingediend of gesloten, en aan het eind ervan stond er geen open.}}",
         "monthFilter": "Maand",
         "monthMenu": "Toon de totalen voor",
-        "allMonths": "Deze 12 maanden"
+        "allMonths": "Deze 12 maanden",
+        "ratingsTitle": "Beoordelingen",
+        "ratingsDescription": "Hoe bedrijven hun afgeronde verzoeken beoordeelden met één tot vijf sterren, per maand waarin elke beoordeling gegeven of het laatst gewijzigd is in de standaardtijdzone ({zone}), en per type over deze 12 maanden.",
+        "ratingsGraphName": "De gemiddelde beoordeling per maand, van de 5 sterren. De tabel hieronder heeft de getallen.",
+        "ratingsCaption": "Beoordelingen per maand",
+        "ratingsTypesCaption": "Beoordelingen per type",
+        "ratingAverage": "Gemiddelde",
+        "ratingAverageValue": "{average, number, ::.#}",
+        "ratingCount": "Beoordelingen",
+        "latestRatings": "Laatste beoordelingen",
+        "ratingStars": "{stars, number} van de {most, number} sterren",
+        "ratedRequest": "{reference}: {title}",
+        "ratedBy": "{name}, {company}, {when}",
+        "ratingsEmpty": "Geen enkel bedrijf heeft in deze 12 maanden een afgerond verzoek beoordeeld."
       },
       "hours": {
         "title": "Urenrapport",

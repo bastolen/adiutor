@@ -45,6 +45,8 @@ import {
   storeInviteLink,
   storeLateDeadlines,
   storeMerge,
+  setRatings,
+  storeRating,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1254,6 +1256,25 @@ test.describe('in forced-colours mode', () => {
           'into this request.',
         );
         await expectAccessible(page);
+      });
+
+      test('a rated request, and the Ratings card of the report', async ({ page }) => {
+        try {
+          await setRatings(true);
+          const number = await storeOwnRequest({ title: 'A rated request', status: 'done' });
+          await storeRating(number, REQUESTS_CLIENT.email, 4, 'Quick and clear.');
+          await page.goto(`/requests/${number}`);
+          const details = page.getByRole('region', { name: 'Details' });
+          await expect(details.getByRole('img', { name: '4 of 5 stars' })).toBeVisible();
+          await expectAccessible(page);
+          await page.goto('/admin/reports/requests');
+          await expect(page.getByRole('region', { name: 'Latest ratings' })).toContainText(
+            'Quick and clear.',
+          );
+          await expectAccessible(page);
+        } finally {
+          await setRatings(false);
+        }
       });
 
       test('a request’s deadlines in its details, and their labels in the list', async ({

@@ -42,6 +42,7 @@ How it works is in [Requests](../requests.md#ratings). The choices behind it:
 
 ## Consequences
 
-- The staff see how companies feel about done requests, on each request and, later, in Reports.
+- The staff see how companies feel about done requests, on each request and in the Requests
+  report (the average per month and type, and the latest ratings with their comments).
 - A company may change its mind as often as it likes; the history keeps every change.
 - Turning ratings off hides them everywhere without losing them.

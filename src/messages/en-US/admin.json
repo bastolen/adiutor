@@ -1020,7 +1020,20 @@
         "totalsEmpty": "{period, select, all {No request was raised or closed in these 12 months, and none is open.} other {No request was raised or closed in {month}, and none was open at its end.}}",
         "monthFilter": "Month",
         "monthMenu": "Show the totals for",
-        "allMonths": "These 12 months"
+        "allMonths": "These 12 months",
+        "ratingsTitle": "Ratings",
+        "ratingsDescription": "How companies rated their done requests from one to five stars, by the month each rating was given or last changed in the default time zone ({zone}), and by type over these 12 months.",
+        "ratingsGraphName": "The average rating per month, out of 5 stars. The table below has the numbers.",
+        "ratingsCaption": "Ratings by month",
+        "ratingsTypesCaption": "Ratings by type",
+        "ratingAverage": "Average",
+        "ratingAverageValue": "{average, number, ::.#}",
+        "ratingCount": "Ratings",
+        "latestRatings": "Latest ratings",
+        "ratingStars": "{stars, number} of {most, number} stars",
+        "ratedRequest": "{reference}: {title}",
+        "ratedBy": "{name}, {company}, {when}",
+        "ratingsEmpty": "No company rated a done request in these 12 months."
       },
       "hours": {
         "title": "Hours report",

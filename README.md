@@ -71,7 +71,8 @@ solution the company approves. Your staff see every company's requests; each com
 - **Reports.** The staff see per month how many requests were raised, solved, cancelled and
   reopened, how many were still open at each month's end, and how long the first reply and the
   solution typically took, in total, per request type and per company, with graphs above the
-  tables. See [Reports](docs/reports.md#the-requests-report).
+  tables, and, with ratings on, how companies rated their done requests. See
+  [Reports](docs/reports.md#the-requests-report).
 - **SLAs.** Staff Admins set the response and resolution times promised per request type, counted
   on all days, on working days or in business hours, with closed days such as public holidays.
   Staff Admins and Managers give each company its SLA, and its requests then show their

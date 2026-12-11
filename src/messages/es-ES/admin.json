@@ -1020,7 +1020,20 @@
         "totalsEmpty": "{period, select, all {En estos 12 meses no se creó ni se cerró ninguna solicitud, y no hay ninguna abierta.} other {En {month} no se creó ni se cerró ninguna solicitud, y al final del mes no había ninguna abierta.}}",
         "monthFilter": "Mes",
         "monthMenu": "Mostrar los totales de",
-        "allMonths": "Estos 12 meses"
+        "allMonths": "Estos 12 meses",
+        "ratingsTitle": "Valoraciones",
+        "ratingsDescription": "Cómo valoraron las empresas sus solicitudes terminadas de una a cinco estrellas, por el mes en que se dio o se cambió por última vez cada valoración en la zona horaria predeterminada ({zone}), y por tipo en estos 12 meses.",
+        "ratingsGraphName": "La valoración media por mes, sobre 5 estrellas. La tabla de abajo tiene los números.",
+        "ratingsCaption": "Valoraciones por mes",
+        "ratingsTypesCaption": "Valoraciones por tipo",
+        "ratingAverage": "Media",
+        "ratingAverageValue": "{average, number, ::.#}",
+        "ratingCount": "Valoraciones",
+        "latestRatings": "Últimas valoraciones",
+        "ratingStars": "{stars, number} de {most, number} estrellas",
+        "ratedRequest": "{reference}: {title}",
+        "ratedBy": "{name}, {company}, {when}",
+        "ratingsEmpty": "Ninguna empresa valoró una solicitud terminada en estos 12 meses."
       },
       "hours": {
         "title": "Informe de horas",

@@ -28,6 +28,7 @@ import { listRequestCompanies, listRequestTypes } from '@/server/requests';
 
 import ReportTypeMenu from '../../../_slas/report-type-menu';
 import RequestsMonthsCard from './months-card';
+import RequestsRatingsCard from './ratings-card';
 import RequestsTimesCard from './times-card';
 import RequestsTotalsCard from './totals-card';
 
@@ -145,6 +146,9 @@ async function RequestsReportLoader({ searchParams }: { searchParams: Promise<Se
         }
       />
       <RequestsTimesCard report={report} />
+      {report.ratings && (
+        <RequestsRatingsCard ratings={report.ratings} timeZone={report.timeZone} />
+      )}
       <RequestsTotalsCard report={report} table={companiesTable} />
     </>
   );
