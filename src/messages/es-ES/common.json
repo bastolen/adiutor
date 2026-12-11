@@ -206,6 +206,28 @@
         "invalid": "Escribe una dirección web completa que empiece por http:// o https://.",
         "userName": "Quita el nombre de usuario y la contraseña de la dirección: un enlace no puede llevarlos.",
         "staffPage": "La empresa lee este texto, así que no puede enlazar a una página para el personal."
+      },
+      "savedReplies": {
+        "button": "Respuestas guardadas",
+        "title": "Respuestas guardadas",
+        "description": "Pon una respuesta en el cursor, con sus marcadores rellenados para esta solicitud.",
+        "search": "Buscar respuestas",
+        "own": "Tus respuestas",
+        "shared": "Respuestas compartidas",
+        "loading": "Cargando respuestas…",
+        "failed": "No se han podido cargar las respuestas. Cierra esto y vuelve a intentarlo.",
+        "noMatch": "Ninguna respuesta coincide con tu búsqueda.",
+        "emptyTitle": "Aún no hay respuestas guardadas",
+        "emptyDescription": "Escribe una respuesta que das a menudo y guárdala aquí con Guardar como respuesta.",
+        "saveAs": "Guardar como respuesta",
+        "saveTitle": "Guardar como respuesta",
+        "saveDescription": "Guarda el texto que estás escribiendo como una de tus propias respuestas guardadas. Nadie más la ve.",
+        "titleLabel": "Título",
+        "titleHint": "Lo que buscarás para encontrarla.",
+        "back": "Volver",
+        "save": "Guardar respuesta",
+        "saved": "Respuesta guardada.",
+        "saveFailed": "No se ha podido guardar la respuesta. Vuelve a intentarlo."
       }
     },
     "setByEnvironment": "Elegido en el entorno del servidor ({variable}), así que no puedes cambiarlo aquí.",

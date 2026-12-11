@@ -206,6 +206,28 @@
         "invalid": "Enter a whole web address that starts with http:// or https://.",
         "userName": "Remove the user name and password from the address: a link can't include them.",
         "staffPage": "The company reads this text, so it can't link to a page for the staff."
+      },
+      "savedReplies": {
+        "button": "Saved replies",
+        "title": "Saved replies",
+        "description": "Put a reply in at the cursor, with its placeholders filled in for this request.",
+        "search": "Search replies",
+        "own": "Your replies",
+        "shared": "Shared replies",
+        "loading": "Loading replies…",
+        "failed": "The replies couldn’t be loaded. Close this and try again.",
+        "noMatch": "No reply matches your search.",
+        "emptyTitle": "No saved replies yet",
+        "emptyDescription": "Write a reply you give often, then save it here with Save as a reply.",
+        "saveAs": "Save as a reply",
+        "saveTitle": "Save as a reply",
+        "saveDescription": "Keeps the text you’re writing as one of your own saved replies. Nobody else sees it.",
+        "titleLabel": "Title",
+        "titleHint": "What you’ll look for it by.",
+        "back": "Back",
+        "save": "Save reply",
+        "saved": "Reply saved.",
+        "saveFailed": "The reply couldn’t be saved. Try again."
       }
     },
     "setByEnvironment": "Chosen in the server's environment ({variable}), so it can't be changed here.",

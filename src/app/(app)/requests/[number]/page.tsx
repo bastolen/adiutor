@@ -50,6 +50,7 @@ import {
   mayContribute,
   mayProposeSolution,
   mayRemoveAttachment,
+  mayUseSavedReplies,
   mayWaitWithReply,
   mayWriteNote,
   offeredActivityGroups,
@@ -288,6 +289,8 @@ async function RequestContent({
           canPropose={canPropose}
           staffOnly={internal}
           attaching={attaching}
+          // Their own setting: never while a staff member is signed in as them (decision 0074).
+          savedReplies={!actor.signedInAs && mayUseSavedReplies(detail.permissions)}
         />
       ) : (
         <ReplyForm

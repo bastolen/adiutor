@@ -1055,6 +1055,39 @@ test.describe('in forced-colours mode', () => {
         await expect(dialog).toHaveCount(0);
       });
 
+      test('the dialog that adds a shared reply, with its placeholder menu', async ({ page }) => {
+        // Only opened and closed: nothing is added.
+        await page.goto('/admin/settings/requests');
+        await page
+          .getByRole('region', { name: 'Shared replies' })
+          .getByRole('button', { name: 'Add reply' })
+          .click();
+        const dialog = page.getByRole('dialog', { name: 'Add a shared reply' });
+        await expect(dialog.getByRole('textbox', { name: 'Text' })).toHaveAttribute(
+          'contenteditable',
+          'true',
+        );
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+      });
+
+      test('the list of saved replies in a reply', async ({ page }) => {
+        // Only opened and closed: nothing is put in.
+        await page.goto(`/requests/${await storeOwnRequest({ title: 'Saved replies, checked' })}`);
+        await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveAttribute(
+          'contenteditable',
+          'true',
+        );
+        await page.getByRole('button', { name: 'Saved replies' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Saved replies' });
+        await expect(dialog.getByRole('button', { name: 'Save as a reply' })).toBeVisible();
+        await expect(dialog.getByRole('status')).toHaveCount(0);
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+      });
+
       test('the dialog that adds a webhook', async ({ page }) => {
         // Only opened and closed: nothing is added. Opening it needs a recent second step.
         await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);

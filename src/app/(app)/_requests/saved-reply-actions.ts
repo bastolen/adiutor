@@ -3,20 +3,28 @@
  * and removing one, a staff member's own (their account's Preferences tab,
  * and Save as a reply in a request's text) or a shared one (the Requests tab
  * of Settings). The services decide who may: a form that says `shared` is
- * refused to anyone but a staff Admin.
+ * refused to anyone but a staff Admin. It also lists the replies a request's
+ * text can put in, with their placeholders filled in for it.
  */
 'use server';
 
 import { refresh } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 
+import type { SavedReplyOptions } from '@/components/ui/markdown/saved-replies-dialog';
 import type { ActionResult } from '@/lib/action-result';
 import field from '@/lib/form-data';
 import { unknownPlaceholders } from '@/lib/requests';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
-import { addSavedReply, removeSavedReply, updateSavedReply } from '@/server/requests';
+import { ServiceError } from '@/server/errors';
+import {
+  addSavedReply,
+  listSavedRepliesFor,
+  removeSavedReply,
+  updateSavedReply,
+} from '@/server/requests';
 
 /**
  * The fields of a saved reply's form.
@@ -121,5 +129,50 @@ export async function removeSavedReplyAction(
     refresh();
     const t = await getTranslations('requests.savedReplies');
     return { ok: true, message: t('removed', { title }) };
+  });
+}
+
+/**
+ * Lists the replies a request's text can put in (`listSavedRepliesFor`): the
+ * staff member's own and the shared ones, with their placeholders filled in
+ * for the request. A read, asked for each time the list opens.
+ *
+ * @param request - The request's number, as the browser sent it.
+ * @returns The replies, or `null` for a request the viewer may not write in, like for one that
+ *   doesn't exist, or anything else that went wrong.
+ */
+export async function savedReplyChoicesAction(request: unknown): Promise<SavedReplyOptions | null> {
+  if (typeof request !== 'string') {
+    return null;
+  }
+  const actor = await getActor();
+  try {
+    return await listSavedRepliesFor(appContext, actor, { request });
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Keeps the text being written as one of the staff member's own replies
+ * (Save as a reply). It doesn't refresh the page: the text being written stays.
+ *
+ * @param title - Its title, as the browser sent it.
+ * @param body - Its text, as the browser sent it.
+ * @returns A confirmation, or why it failed.
+ */
+export async function saveOwnReplyAction(title: unknown, body: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const fields = {
+      title: typeof title === 'string' ? title : '',
+      body: typeof body === 'string' ? body : '',
+      shared: false,
+    };
+    await addSavedReply(appContext, actor, fields);
+    return { ok: true, message: await confirmation('added', fields.body) };
   });
 }
