@@ -67,6 +67,8 @@ Above the table, two graphs show the months: **Raised and closed** sets the requ
 - **Response and solution times** has a row per month: the **First response**, how long requests waited for the staff's first reply, and the **Solution**, how long they took to be solved (moved to Done) the first time, each the median of the replies and changes in that month. A line graph above the table shows both in hours.
 - **Totals** has the same for each request type and, with every company, for each company, with the internal requests at the bottom, and the median **First response** and **Solution** of their replies and changes in the period. **Month** narrows it to one month, and **Open at the end** is then the number at that month's end. Select a company to open its requests.
 
+While ratings are on ([Ratings](/settings/requests/#ratings)), a **Ratings** card shows how companies rated their done requests: a row per month with the **Average** stars and the number of **Ratings**, by the month each rating was given or last changed, with a line graph of the average above the table; the same per request type over the 12 months; and the **Latest ratings**, with their stars, the request, the comment and who gave it. **Company** and **Type** narrow it too.
+
 The numbers always add up: the requests open at a month's end are those open at its start, plus those raised and reopened, minus those solved and cancelled. A change between Done and Cancelled leaves a request closed, so it counts for neither.
 
 The median is the middle time: half the requests were answered or done sooner, half later, so one request that waited weeks doesn't hide how quick the others were. The times run day and night, weekends and closed days too, unlike the SLAs' deadlines, which can count only working days or business hours. A first response counts only the requests someone at a company raised, or that you raised for them, and the reply that counts is the one that meets the response deadline. Internal requests never have one, and a request that's reopened and done again keeps the time it first took.
@@ -118,6 +120,7 @@ A company's people never see the requests report or the hours report. A company'
 - A deadline that passed while its request waited for the company stood still, so it isn't missed for that time.
 - A card without anything to count, such as a report with no deadlines yet, shows no graph, only its table.
 - A request counts under the type it has now: change its type, and its counts move to the new type, in every month.
+- The **Ratings** card isn't there while ratings are off, and a rating counts in the month it was last given or changed.
 - The **Hours** tab isn't there while logging time is off. Turning it on again shows everything as it was, since nothing is deleted.
 
 ## Related

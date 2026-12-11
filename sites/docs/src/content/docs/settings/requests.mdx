@@ -1,6 +1,6 @@
 ---
 title: 'Request numbers, types and SLAs'
-description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the SLAs with their business hours and closed days, and time and reserved hours.'
+description: 'The prefix of request numbers, the request types companies choose from, the tags the staff put on requests, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
 sidebar:
   order: 4
 ---
@@ -20,7 +20,7 @@ import businessHoursLight from '../../../assets/screens/settings/business-hours-
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, and whether the staff log their time on requests.
+This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the types people choose from when they raise a request, the tags the staff sort requests by, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
 
 <GuideScreenshot
   light={requestSettingsLight}
@@ -225,6 +225,21 @@ The emails about reserved hours go "To each company's Admins, who can turn them 
 
 When you turn it off again, nothing about logged time or reserved hours shows anywhere, not even **Time counts** on the request types, **Logged time** among a webhook's events, a company's **Hours** tab or the **Hours** tab of **Reports**, and nobody can log, correct or remove time, or change bundles. No webhook is told about time. What was logged, the bundles and the webhooks' choices are kept, and show again once you turn it back on: a webhook that chose **Logged time** then hears of it again.
 
+## Ratings
+
+The **Ratings** card asks companies how a request went once it's done: an Admin or a Client then rates it from one to five stars, with a comment if they like ([Rate a done request](/using/following-a-request/#rate-a-done-request)). It's off until you turn it on.
+
+<Steps>
+
+1. Tick **Ask companies to rate done requests**.
+2. Press **Save ratings setting**. You see "Ratings setting saved."
+
+</Steps>
+
+A done request's **Details** then offer **Rate this request**, the email that says a request is done asks for a rating, the staff on a request get an email about its rating, and **Reports** shows the ratings ([The requests report](/staff/reports/#the-requests-report)). **Ratings** joins a webhook's events ([Webhooks](/settings/webhooks/#events)).
+
+When you turn it off again, no rating shows or can be given, no email or webhook tells of one, and **Ratings** leaves the webhooks' events. The ratings, the lines in each request's conversation and the webhooks' choices are kept, and show again once you turn it back on.
+
 ## Example
 
 Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
@@ -243,7 +258,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - Nothing here asks you to confirm it's you, and saving sends no email.
 - Adding, editing, archiving and restoring a type or a tag are recorded in the audit log, which staff Admins and Managers can read. Changing the prefix and the order isn't recorded.
-- Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours.
+- Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours and to ratings.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.
 
