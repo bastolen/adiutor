@@ -185,7 +185,7 @@ test('a webhook, from adding it to its deliveries', async ({ browser }) => {
       },
       (current) => [dialog(current)],
       // The dialog is taller than the laptop's window, which would cut it off.
-      { ...DIALOG, height: 1300 },
+      { ...DIALOG, height: 1450 },
     ),
     shotOf(
       'webhook-secret',

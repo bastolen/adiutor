@@ -54,17 +54,21 @@ To change how it signs in, an account without a second step needs a sign-in from
 
 Adiutor limits how often anyone can try things that could be guessed or abused. Past a limit, the app says how long to wait, such as "Too many attempts. Try again in 12 minutes." Examples:
 
-| What                                                    | Limit             |
-| ------------------------------------------------------- | ----------------- |
-| Wrong passwords for one email address                   | 10 per 15 minutes |
-| Emailed links and password resets for one email address | 5 per hour        |
-| Wrong codes when confirming it's you, for one user      | 5 per 15 minutes  |
-| Emailed codes sent to one user                          | 5 per 15 minutes  |
-| Invite links claimed from one IP address                | 10 per hour       |
-| Staff starting to sign in as a user                     | 10 per hour       |
-| Requests raised by one user                             | 60 per hour       |
-| Replies and internal notes by one user                  | 200 per hour      |
-| Files uploaded by one user                              | 100 per hour      |
+| What                                                      | Limit             |
+| --------------------------------------------------------- | ----------------- |
+| Wrong passwords for one email address                     | 10 per 15 minutes |
+| Emailed links and password resets for one email address   | 5 per hour        |
+| Wrong codes when confirming it's you, for one user        | 5 per 15 minutes  |
+| Emailed codes sent to one user                            | 5 per 15 minutes  |
+| Invite links claimed from one IP address                  | 10 per hour       |
+| Staff starting to sign in as a user                       | 10 per hour       |
+| Requests raised by one user                               | 60 per hour       |
+| Replies and internal notes by one user                    | 200 per hour      |
+| Files uploaded by one user                                | 100 per hour      |
+| Mails to the support address held for one person          | 10 per hour       |
+| Emails telling someone a reply by email wasn't added      | 10 per hour       |
+| Changes one staff member makes to saved replies           | 60 per hour       |
+| Links to held mails that don't exist, from one IP address | 20 per 15 minutes |
 
 The limits count whether or not an address has an account, so they reveal nothing. Reaching the password limit only pauses password sign-in: email links, passkeys and a password reset still work, and the owner gets a security email. Limits can change between releases.
 
@@ -101,6 +105,10 @@ Some things on a request are for the staff only, and never reach a company user,
 
 - a request's priority, and every change to it;
 - internal notes, and the files attached to them;
+- the tags on requests, and every change to them;
+- the fields only the staff fill in, their values and every change to them;
+- links between requests;
+- the time the staff log on requests, except what a company with reserved hours gets to see;
 - internal requests, which belong to no company;
 - which staff members follow a request;
 - earlier versions of an edited description or reply.
@@ -138,6 +146,10 @@ Emails about a request have links that sign you in and open the request, so you 
 
 The Approve and Deny links in a solution's email answer one proposal, as the person it went to, once, for 14 days, and can do nothing else. See [Links in emails about requests](/using/signing-in/#links-in-emails-about-requests) and [From the email](/using/solutions/#from-the-email).
 
+Once incoming mail is set up, each email about a request also has a reply address of its own, so that answering the email adds a reply. It's made for one person and one request, works for 30 days, and is kept only as a hash. It stops sooner when the person's links in emails stop, and all of them stop when incoming mail is turned off. Only a mail from the address of that person's account is added, and only as them; a mail that doesn't fit is told only to the account's own address. See [Replying by email](/using/replying-by-email/).
+
+A mail to the plain support address raises nothing by itself: the account's own address gets an email with a link that works for 7 days, and the request is raised only when its person presses a button on the page it opens. Opening the page changes nothing, and the email never says what the mail said. See [Raising a request by email](/using/raising-by-email/).
+
 ## Webhooks
 
 Staff Admins can have Adiutor send news about requests to an address they choose. Adiutor never sends to an address that is, or resolves to, one inside its own network: private, loopback, link-local (where clouds serve their metadata) and other internal ranges. This is checked on every connection. Only the operator can allow a network, with `WEBHOOK_ALLOWED_NETWORKS` (see [Environment variables](/reference/environment-variables/#webhooks)); nobody in the app can.
@@ -147,7 +159,7 @@ In production an address must start with `https://`. Adiutor sends signed JSON (
 ## Secrets Adiutor keeps
 
 - **Passwords** are hashed. **Authenticator secrets and backup codes** are encrypted with the server's secret.
-- **The mail server's password and the file storage's secrets** are encrypted, never shown again, and kept only for the server they were saved for, so a staff Admin can't point a saved password at a host of their own. Saving them needs a recent second step, is in the audit log, and the staff Admins are emailed when the mail server changes.
+- **The mail server's password, the incoming mailbox's password and the file storage's secrets** are encrypted, never shown again, and kept only for the server they were saved for, so a staff Admin can't point a saved password at a host of their own. Saving them needs a recent second step, is in the audit log, and the staff Admins are emailed when the mail server changes.
 - **Links and codes** in emails are stored only as hashes.
 - **Provider tokens** aren't kept after the sign-in.
 - Server logs hold no personal data of their own. Errors can name an address an email failed for, so treat logs as personal data. See [Secrets and incidents](/self-hosting/secrets-and-incidents/).

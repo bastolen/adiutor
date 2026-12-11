@@ -16,7 +16,7 @@ solution the company approves. Your staff see every company's requests; each com
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/request-dark.png" />
-  <img src="sites/shared/screens/request-light.png" width="880" alt="A request in Adiutor: the company's description with an invoice attached, then a conversation in which the staff reply that the problem is fixed and mark it done, and the company answers, with files, that part of it isn't. Beside it, the details: the reopened status, who it's assigned to, the subscribers, the type and the priority." />
+  <img src="sites/shared/screens/request-light.png" width="880" alt="A request in Adiutor: the company's description with an invoice attached, then a conversation in which the staff reply that the problem is fixed and mark it done, and the company answers by email, with files, that part of it isn't. Beside it, the details: the reopened status, who it's assigned to, the subscribers, the type, the priority, the tag Billing and the fields Order number and Environment." />
 </picture>
 
 ## Why Adiutor
@@ -38,7 +38,7 @@ solution the company approves. Your staff see every company's requests; each com
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/board-dark.png" />
-  <img src="sites/shared/screens/board-light.png" width="880" alt="The requests board in Adiutor, across companies: search, filters and sort above lanes for Open, To do, In progress and Waiting, each card showing a request's number, type, title, company, priority, who it's assigned to and a Move button." />
+  <img src="sites/shared/screens/board-light.png" width="880" alt="The requests board in Adiutor, across companies: search, filters (tags too) and sort above lanes for Open, To do, In progress and Waiting, each card showing a request's number, type, title, company, priority, tags, who it's assigned to and a Move button." />
 </picture>
 
 - **Requests.** Companies raise requests, or the staff raise one for someone who asked by phone,
@@ -48,8 +48,8 @@ solution the company approves. Your staff see every company's requests; each com
 - **Attachments.** Screenshots, logs, PDFs, Office files and screen recordings go with a request,
   a reply or a note: by a button, dropped on the form or pasted. Images, PDFs, screen
   recordings and many Office files show a small preview, a click opens a file in a viewer, a
-  Files card lists every file on a request, and files are kept on the server's disk, in an S3-compatible bucket or on an SFTP server, chosen in
-  Settings. See [Attachments](docs/requests.md#attachments) and
+  Files card lists every file on a request, and files are kept on the server's disk, in an
+  S3-compatible bucket or on an SFTP server, chosen in Settings. See [Attachments](docs/requests.md#attachments) and
   [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide.
 - **Internal requests.** Your staff keep their own work next to the companies': an internal
   request has no company, and no company ever sees it. See
@@ -89,14 +89,14 @@ solution the company approves. Your staff see every company's requests; each com
   each request what it has left, and when it runs low. Its Admins, and the staff who choose to, get
   an email when the hours run low or are used up, a bundle is about to expire, or hours are added.
   The company sees what its hours went to on each request, and its Admins see the Hours tab too.
-  Reports add up the hours reserved and the time logged per month and per company, and every
-  company's balance, with the time and the bundles to download as CSV files, and logged time can
-  reach a webhook. See [Logged time and reserved hours](docs/hours.md).
+  Reports add up the hours reserved and the time logged per month and per company, in graphs of
+  each month above the tables, and every company's balance, with the time and the bundles to
+  download as CSV files, and logged time can reach a webhook. See [Logged time and reserved hours](docs/hours.md).
 - **Emails and solutions.** The people on a request get an email when someone replies or changes
   its status, with links that open it in one click, and can answer by replying to the email, files
   included, once a mailbox for replies is set up. Someone at a company can also raise a request by
-  writing to the support address, once they confirm it with a link sent to their account. The staff can send a reply as the solution, which the company
-  approves or denies. See [Emails](docs/requests.md#emails) and
+  writing to the support address, once they confirm it with a link sent to their account. The staff
+  can send a reply as the solution, which the company approves or denies. See [Emails](docs/requests.md#emails) and
   [Solutions](docs/requests.md#solutions).
 - **Webhooks.** Send what happens to requests to your own systems as signed JSON, or to a chat
   channel as a message, per request type and event, retried when a receiver is down. See
@@ -123,24 +123,26 @@ solution the company approves. Your staff see every company's requests; each com
   keyboard support. See [Design, accessibility and dark mode](docs/design.md).
 - **Your brand.** Staff Admins upload a logo and choose an accent and a tint, and every page and
   email shows them in light and dark mode, adjusted where needed so text stays readable, or in one
-  mode only; the browser tab icon is made from the logo. Every text names the staff instead of Adiutor, with a
-  small "Powered by Adiutor". See [Brand](docs/design.md#brand).
+  mode only; the browser tab icon is made from the logo. Every text names the staff instead of
+  Adiutor, with a small "Powered by Adiutor". See [Brand](docs/design.md#brand).
 - **Languages and time zones.** Staff Admins choose the languages Adiutor offers and its default;
   everyone can pick their own, and emails reach them in it. Times show in each person's own zone.
   See [Languages](docs/i18n.md).
 
 ## Status
 
-Adiutor is in early development. Requests, with assignees, subscribers, attachments, emails and
-solutions the company approves, are built, and so are SLAs with their deadlines and reports,
-companies, roles, invitations and sign-in security.
+Adiutor is in early development. Requests are built, with assignees, subscribers, attachments,
+tags, custom fields, related and merged requests, ratings, saved replies, emails, replies and new
+requests by email, and solutions the company approves. So are SLAs with their deadlines, logged
+time and reserved hours, reports with graphs, webhooks, companies, roles, invitations and sign-in
+security.
 
 ## Tech stack
 
 - **App:** [Next.js](https://nextjs.org) 16 (App Router, Cache Components), React 19 and
   TypeScript, with [next-intl](https://next-intl.dev) for languages
-- **Interface:** Tailwind CSS 4, [Radix UI](https://www.radix-ui.com) and
-  [Lucide](https://lucide.dev) icons
+- **Interface:** Tailwind CSS 4, [Radix UI](https://www.radix-ui.com),
+  [Lucide](https://lucide.dev) icons and, for the graphs on Reports, [Recharts](https://recharts.org)
 - **Sign-in:** [Better Auth](https://www.better-auth.com), with passkeys, two-factor
   authentication, email links and GitHub and Google sign-in
 - **Data:** PostgreSQL 18 with [Drizzle ORM](https://orm.drizzle.team), and Zod for validation

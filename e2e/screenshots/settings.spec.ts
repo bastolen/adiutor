@@ -137,7 +137,17 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
     shotOf(
       'logged-time',
       (current) => openTab(current, '/admin/settings/requests', 'Time and reserved hours'),
-      (current) => [card(current, 'Time and reserved hours')],
+      (current) => [card(current, 'Time and reserved hours'), card(current, 'Ratings')],
+    ),
+    shotOf(
+      'tags-and-fields',
+      (current) => openTab(current, '/admin/settings/requests', 'Fields'),
+      (current) => [card(current, 'Tags'), card(current, 'Fields')],
+    ),
+    shotOf(
+      'shared-replies',
+      (current) => openTab(current, '/admin/settings/requests', 'Shared replies'),
+      (current) => [card(current, 'Shared replies')],
     ),
     shotOf(
       // The seeded storage is a folder on this computer, whose path must never show: the picture

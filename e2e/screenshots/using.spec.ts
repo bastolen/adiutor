@@ -6,8 +6,9 @@
  * `sites/docs/src/assets/screens/using/<name>-<mode>.png` (`shots.ts`).
  *
  * Nothing here changes the seeded data, so the README's and the website's pictures stay as the
- * seed has them; the solution pictures, which do change it, are in
- * `using-solution.changes.spec.ts`, which runs after every other spec.
+ * seed has them; the solution and held mail pictures, which do change it, are in
+ * `using-solution.changes.spec.ts` and `using-mail.changes.spec.ts`, which run after every other
+ * spec.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -40,6 +41,9 @@ const INVOICES_REQUEST = 'Wrong address on invoices';
 
 /** The seeded request with logged time on it, some of it counting and some shown to the company. */
 const INTRANET_REQUEST = 'Move the intranet to the new server';
+
+/** The seeded request that's done and not rated yet, which the rating picture is taken on. */
+const DONE_REQUEST = 'New colleague needs access to the shared mailbox';
 
 /** Each test takes many pictures, opening a page for each: more than the 30-second default. */
 test.describe.configure({ timeout: 180_000 });
@@ -217,6 +221,21 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       (current) => [card(current, 'Passkeys'), card(current, 'Sign-ins by staff')],
     ),
     shotOf(
+      // Nothing is sent: the dialog shows 4 stars chosen.
+      'rate-request',
+      async (current) => {
+        // By its number (the seed's second request): it's far down Alpha's list, behind a year of history.
+        await current.goto('/requests/2');
+        await expect(current.getByRole('heading', { level: 1, name: DONE_REQUEST })).toBeVisible();
+        await card(current, 'Details').getByRole('button', { name: 'Rate this request' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Rate this request' });
+        await dialog.getByRole('radio', { name: '4 stars' }).check();
+        await expect(dialog.getByRole('radio', { name: '4 stars' })).toBeChecked();
+      },
+      (current) => [current.getByRole('dialog')],
+      DIALOG,
+    ),
+    shotOf(
       // Last: the form is left filled in.
       'new-request',
       async (current) => {
@@ -231,6 +250,8 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
           'Description',
           'Since AD-3 the PDF has our new address, but the email that carries it still says Keizersgracht. Could you change the email too?',
         );
+        // The company's required field, as the seed sets it up: the order AD-3 is about.
+        await current.getByRole('textbox', { name: /^Order number/ }).fill('4500012288');
       },
       (current) => [
         current
