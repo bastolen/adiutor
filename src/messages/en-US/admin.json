@@ -373,6 +373,44 @@
           "restoreLabel": "Restore {name}",
           "restored": "{name} restored."
         },
+        "tags": {
+          "title": "Tags",
+          "description": "Labels the staff put on requests to sort and find them by. Only the staff see them. An archived tag stays on the requests that have it.",
+          "listLabel": "Tags",
+          "archived": "Archived",
+          "emptyTitle": "No tags yet",
+          "emptyDescription": "Add one to sort requests by what they’re about.",
+          "add": "Add tag",
+          "addTitle": "Add a tag",
+          "addDescription": "The staff can put it on requests right away.",
+          "addConfirm": "Add tag",
+          "added": "Tag added.",
+          "edit": "Edit",
+          "editLabel": "Edit {name}",
+          "editTitle": "Edit {name}",
+          "editDescription": "The requests that have it keep it, under its new name.",
+          "save": "Save tag",
+          "saved": "{changed, select, yes {Tag saved.} other {Nothing changed.}}",
+          "nameLabel": "Name",
+          "toneLegend": "Colour",
+          "tones": {
+            "grey": "Grey",
+            "blue": "Blue",
+            "green": "Green",
+            "yellow": "Yellow",
+            "red": "Red",
+            "purple": "Purple"
+          },
+          "archive": "Archive",
+          "archiveLabel": "Archive {name}",
+          "archiveTitle": "Archive {name}?",
+          "archiveDescription": "It can no longer be put on requests. The requests that have it keep it, and you can restore it later.",
+          "archiveConfirm": "Archive tag",
+          "archivedDone": "{name} archived.",
+          "restore": "Restore",
+          "restoreLabel": "Restore {name}",
+          "restored": "{name} restored."
+        },
         "slas": {
           "title": "SLAs",
           "description": "The response and resolution times you promise companies, per request type.",
@@ -499,7 +537,8 @@
           "assignee": "Assignees",
           "details": "Title, type and priority",
           "deadline": "Missed deadlines",
-          "time": "Logged time"
+          "time": "Logged time",
+          "tags": "Tags"
         },
         "summary": "To {host} · {types}",
         "fields": {
@@ -515,7 +554,7 @@
           "allTypesHint": "Every type, also the ones added later.",
           "chosenTypes": "Chosen types",
           "eventsLegend": "Send",
-          "staffOnly": "{time, select, yes {Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities and logged time. All four are only for the staff: send them only to a place that the staff alone read.} other {Every webhook gets the internal requests, and the webhooks that choose them get internal notes and priorities. All three are only for the staff: send them only to a place that the staff alone read.}}"
+          "staffOnly": "{time, select, yes {Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities, logged time and tags. All five are only for the staff: send them only to a place that the staff alone read.} other {Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities and tags. All four are only for the staff: send them only to a place that the staff alone read.}}"
         },
         "add": {
           "button": "Add webhook",

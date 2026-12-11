@@ -9,7 +9,7 @@
 import { and, count, desc, eq, gt, gte, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { requestEntry, requestTimeVersion, user } from '@/db/schema';
+import { requestEntry, requestTimeVersion, tag, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import {
   type ActivityView,
@@ -20,6 +20,7 @@ import {
   type EntryVia,
   type RequestEntryKind,
   STAFF_ONLY_ENTRY_KINDS,
+  type TagTone,
 } from '@/lib/requests';
 import { idSchema } from '@/lib/validation';
 
@@ -51,8 +52,8 @@ export interface RequestEntryView {
   id: string;
   /**
    * What it is: a reply, an internal note (only ever for the staff), a change
-   * of the status, title, type or priority, or someone assigned or removed
-   * (`assignee`).
+   * of the status, title, type or priority, someone assigned or removed
+   * (`assignee`), or a tag added or removed (`tags`, only ever for the staff).
    */
   kind: RequestEntryKind;
   /** Who wrote or changed it. */
@@ -89,6 +90,19 @@ export interface RequestEntryView {
    * who read it; `null` for every other kind.
    */
   time: EntryTimeView | null;
+  /**
+   * The tag a `tags` entry is about, as it's called now (decision 0073), for the staff who read
+   * it; `null` for every other kind. Its `to` says whether it was added or removed.
+   */
+  tag: EntryTagView | null;
+}
+
+/** The tag a `tags` entry is about, as it is now: tags are never deleted. */
+export interface EntryTagView {
+  /** Its name now. */
+  name: string;
+  /** Its tone now. */
+  tone: TagTone;
 }
 
 /** The logged time a `time` entry is about, as the change left it. */
@@ -138,8 +152,8 @@ async function chunksDownTo(
 
 /**
  * Loads entries of a request's history, newest first, with who wrote or
- * changed each, who an `assignee` entry is about, and the staff member
- * signed in as the author, if one was.
+ * changed each, who an `assignee` entry is about, the tag a `tags` entry
+ * is about, and the staff member signed in as the author, if one was.
  *
  * @param ctx - Service context.
  * @param shown - The condition for the entries the reader is shown.
@@ -169,6 +183,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
         counts: requestTimeVersion.counts,
       },
       timeWorker: { id: timeWorker.id, name: timeWorker.name },
+      tag: { name: tag.name, tone: tag.tone },
     })
     .from(requestEntry)
     .leftJoin(user, eq(requestEntry.authorId, user.id))
@@ -176,6 +191,7 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
     .leftJoin(requestTimeVersion, eq(requestTimeVersion.entryId, requestEntry.id))
     .leftJoin(timeWorker, eq(timeWorker.id, requestTimeVersion.userId))
     .leftJoin(signedInAsStaff, eq(requestEntry.signedInAsStaffId, signedInAsStaff.id))
+    .leftJoin(tag, eq(tag.id, requestEntry.tagId))
     .where(shown)
     .orderBy(desc(requestEntry.id))
     .limit(limit);
@@ -267,7 +283,7 @@ export async function loadThread(
  * An entry of a request's history as its reader sees it: who did it (and,
  * for the readers who may know, whether they did it while signed in as its
  * author), its text, the types a type change names as they're called now,
- * and who an assignment is about.
+ * who an assignment is about, and the tag a change of tags is about.
  *
  * @param page - What the page is built from.
  * @param row - The entry, as {@link loadEntries} loaded it.
@@ -286,6 +302,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     signedInAsStaff: staff,
     timeVersion,
     timeWorker: worked,
+    tag: tagged,
     ...entry
   } = row;
   const mark = signedInAsMark(reader, { signedInAs, staff }, author?.id);
@@ -335,5 +352,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
             workerIsAuthor: Boolean(worked?.id) && worked?.id === author?.id,
           }
         : null,
+    // A `tags` entry always has its tag (a check of the database's); it's named as it is now.
+    tag: entry.kind === 'tags' && tagged ? tagged : null,
   };
 }

@@ -33,6 +33,7 @@ import loadRequestFilters from './load-request-filters';
 import { DeadlineBadge, PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
 import { RequestFilterBar, type RequestFilters } from './request-filters';
 import { PeopleAvatars, personName } from './request-person';
+import TagBadge from './tag-badge';
 
 /**
  * The link to the form that raises a request, as a button.
@@ -93,7 +94,7 @@ type EmptyKind = 'noMatch' | 'active' | 'none';
 
 /**
  * Works out why a list without requests is empty. A search, a company, a
- * type, a priority, an assignee or an overdue deadline narrows the list down, and so do the Waiting and Closed
+ * type, a priority, an assignee, tags or an overdue deadline narrows the list down, and so do the Waiting and Closed
  * links: nothing matches them. Active is where the list starts, and All
  * leaves no request out, so a list that's empty under All without a search
  * or a filter has no requests yet.
@@ -117,8 +118,10 @@ function emptyKindOf(status: RequestStatusFilter, narrowed: boolean): EmptyKind 
  * status links (the requests that are still worked on first), a search by
  * title or number, and menus for the company (when there's more than one to
  * choose from), the type and, for the staff, the priority, the assignee
- * (Me, for those who can be assigned, Not assigned, or one staff member) and
- * the deadline (Overdue), next to the Sort menu.
+ * (Me, for those who can be assigned, Not assigned, or one staff member),
+ * the deadline (Overdue) and the tags (a request must have every one chosen),
+ * next to the Sort menu. The staff also see each
+ * request's tags under its title, with its deadlines.
  *
  * Each row is one link to its request. From tablet width the status and the
  * last activity have columns of their own, and the staff get a Priority
@@ -145,7 +148,7 @@ export default async function RequestList({
   renderHeader = undefined,
 }: RequestListProps) {
   const t = await getTranslations('requests.list');
-  const [{ companies, settings, assignable, types, filters }, locale] = await Promise.all([
+  const [{ companies, settings, assignable, types, tags, filters }, locale] = await Promise.all([
     loadRequestFilters(actor, searchParams, company),
     getLocale(),
   ]);
@@ -159,6 +162,7 @@ export default async function RequestList({
     priority: filters.priority,
     assignee: filters.assignee,
     deadline: filters.deadline,
+    tags: filters.tags,
     outcome: filters.outcome,
     month: filters.month,
     ...requested,
@@ -221,6 +225,7 @@ export default async function RequestList({
         companies={companies}
         types={types}
         assignable={assignable}
+        tags={tags}
         sortable={requests.total > 0}
       />
 
@@ -302,11 +307,15 @@ export default async function RequestList({
                             </>
                           )}
                         </span>
-                        {/* Its deadlines that ask for attention or stand still, at every width. */}
-                        {request.deadlineLabels.length > 0 && (
+                        {/* Its deadlines that ask for attention or stand still, and its tags (the
+                            staff's only: the service gives no one else any), at every width. */}
+                        {(request.deadlineLabels.length > 0 || request.tags.length > 0) && (
                           <span className="mt-1 flex flex-wrap items-center gap-2">
                             {request.deadlineLabels.map((label) => (
                               <DeadlineBadge key={label.kind} label={label} />
+                            ))}
+                            {request.tags.map((tag) => (
+                              <TagBadge key={tag.key} name={tag.name} tone={tag.tone} wrap />
                             ))}
                           </span>
                         )}

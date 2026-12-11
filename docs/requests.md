@@ -42,13 +42,13 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `requests:view`          | See the company's requests and their conversations                                                                                          | Everyone in an active company; every staff role    |
 | `requests:contribute`    | Raise requests, reply, mark a request done, cancel it and reopen it, approve or deny a solution, edit the description and their own replies | Company Admin and Client; staff who work on them   |
-| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes                    | Staff Admin, Manager and Support                   |
-| `requests:view-internal` | See what only the staff see: the priority, internal notes, and logged time beyond what the company sees                                     | Every staff role (Finance reads, but doesn't work) |
+| `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags              | Staff Admin, Manager and Support                   |
+| `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, and logged time beyond what the company sees                               | Every staff role (Finance reads, but doesn't work) |
 | `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                          | Staff Admin and Manager                            |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.
-- **Finance** reads every company's requests, with the priority and the internal notes, and
-  changes nothing. A staff
+- **Finance** reads every company's requests, with the priority, the internal notes and the tags,
+  and changes nothing. A staff
   member who can't work on requests but is a Client of a company takes part there as the company.
 - **Subscribing** takes no more than reading: everyone who sees a request subscribes and
   unsubscribes themselves. Other people's subscriptions are for the staff who work on requests
@@ -65,9 +65,12 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 - **Internal requests** have no company, so only someone's staff role counts for them: the staff
   who work on requests raise them and work on them, Finance reads them, and nobody at a company
   finds one (see [Internal requests](#internal-requests)).
+- **Tags** are the staff's: staff Admins manage them (`staff:manage`), the staff who work on
+  requests put them on requests (`requests:manage`), and only readers with `requests:view-internal`
+  see them (see [Tags](#tags)).
 - While a staff member is **signed in as a user**, they can do that user's request work, which
-  records them (see [Signed in as a user](#signed-in-as-a-user)); managing request types stays
-  off.
+  records them (see [Signed in as a user](#signed-in-as-a-user)); managing request types and tags
+  stays off.
 - The services check all of this themselves (`src/server/requests/`), and every operation has a
   row in `src/server/authorization-matrix.int.test.ts`.
 
@@ -197,6 +200,50 @@ The staff can say a request is fixed without closing it, for the company to conf
   refreshed, so the dialog starts from the request as it is when it's opened again. If the
   colleague made the same change, there's nothing left to do. The priority a newly picked type
   brings counts as the editor's choice.
+
+## Tags
+
+- **The staff's own labels** ([decision 0073](decisions/0073-tags-are-the-staffs.md)): a request
+  can have several, to sort and find requests by what they're about. Only readers with
+  `requests:view-internal` see them. The services leave them out for everyone else: the list and
+  board items (`loadRequestListItems`), `getRequest`, the history (`tags` is in
+  `STAFF_ONLY_ENTRY_KINDS`) and the filter (`requestListCondition` applies it only for the staff).
+- **Managing them** (Settings, Requests tab, Tags; staff Admins, `staff:manage`): add a tag, edit
+  its name and its tone, archive or restore it (`addTag`, `updateTag`, `archiveTag`, `restoreTag`
+  in `src/server/requests/tags.ts`), each change an audit event (`tag_added`, `_changed`,
+  `_archived`, `_restored`), made in a transaction that locks the tags. Adds also take turns
+  through an advisory lock, since before the first tag there's no row to lock: two names that make
+  one key ("Billing", "billing!") get `billing` and `billing_2`, and only the name's own unique
+  index gives `errors.tags.nameTaken`. Tags are sorted by name, the archived ones last.
+- **Names, keys and tones:** a name is unique, ignoring case (`errors.tags.nameTaken`), at most
+  `TAG_NAME_MAX_LENGTH` (40) characters, and can be renamed. A new tag gets a key from its name
+  (`tagKeyFromName`, `^[a-z0-9_]{1,40}$`) that never changes, for the filter's address and
+  webhooks. The tone is one of six (`TAG_TONES`: grey, blue, green, yellow, red, purple), each a
+  pair of theme tokens (`tag-blue` on `tag-blue-soft`) kept apart from the status colours; a tag
+  always shows its name, so colour never carries meaning alone (`TagBadge`).
+- **Archived, never deleted:** an archived tag can't be put on a request
+  (`errors.tags.unavailable`), but the requests that have it keep it, it can be taken off, and the
+  history and the filter still name it.
+- **Putting tags on a request** (the **Tags** row of Details, **Change tags**; the staff who work on
+  requests, `requests:manage`): a dialog with a searchable multi-select (`MultiSelectField`).
+  `changeRequestTags` (`src/server/requests/request-tags.ts`) is request work: it goes through
+  `requestToChange`, the change limit and `changeRequest`, so it's allowed while signed in as a
+  user (with `signedInAsWork`) and records no audit event. The dialog sends what was there when it
+  opened, and only the difference is saved, tag by tag, as for assignees: what a colleague did
+  meanwhile about any other tag stays. A request holds at most `MAX_TAGS_PER_REQUEST` (10) tags
+  (`errors.tags.tooMany`).
+- **The history:** every tag added or removed is an entry (`request_entry.kind` `tags`, the tag in
+  `tag_id`, `added` or `removed` as the new value): "Added the tag Billing." It's the one record of
+  who put a tag on or took it off (`request_tag` keeps only when). It names the tag as it's
+  called now, shows only to the staff, emails nobody and doesn't move the request's last activity.
+  Webhooks that chose tags hear of each one (see [Webhooks](#webhooks)).
+- **In the lists and on the board,** a request's tags show as badges in the row under the title, and
+  on a card next to the priority and status, all of them, wrapping; for the staff only.
+- **The Tags filter** (staff only, next to Type and Priority): a menu with a checkbox per tag, each a
+  link that adds or takes away that tag (`FilterChecksMenu`). A request shows only when it has every
+  tag chosen. The address holds the keys, sorted, at most `MAX_TAG_FILTER` (5): `?tags=billing,urgent`
+  (`parseTagFilter`, `tagFilterParam`); a key no tag has is dropped, and only as much of the
+  parameter as five of the longest keys take is read (`TAG_FILTER_MAX_LENGTH`). The board keeps it.
 
 ## Assigning
 
@@ -404,8 +451,8 @@ The staff's own systems and chat channels can hear of a request too, through web
 Admins set up (see [Webhooks](webhooks.md)). Which webhooks hear of what is decided in one place,
 `tellWebhooks` (`src/server/requests/tell-webhooks.ts`), queued in the change's transaction like
 the emails: a request raised, a reply, an internal note, a status change, an assignment or removal,
-a change of title, type or priority, a missed deadline and a change of logged time, for the
-webhooks that chose it and cover the request's type, whoever made the change.
+a change of title, type or priority, a missed deadline, a change of logged time and a tag put on
+or taken off, for the webhooks that chose it and cover the request's type, whoever made the change.
 
 ## Numbers
 

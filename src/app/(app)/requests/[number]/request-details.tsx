@@ -1,7 +1,7 @@
 /**
  * @file The details of a request next to its conversation: its status, who
  * it's assigned to, who is subscribed to it, its type and (for the staff)
- * priority, its company, who raised it (and the staff member who raised it
+ * priority and tags, its company, who raised it (and the staff member who raised it
  * for them) and when, when the staff first replied, its SLA and deadlines,
  * and when it last had activity, with the controls its viewer may use. Its
  * text comes from `requests.detail` and `requests.deadline`.
@@ -29,6 +29,7 @@ import PersonLine, {
   PersonAvatar,
   requestSideNames,
 } from '../../_requests/request-person';
+import TagBadge from '../../_requests/tag-badge';
 import DeadlineValue from './deadline-value';
 
 // i18n-check doesn't follow `tDeadline`, so these name the keys the deadline rows use:
@@ -69,7 +70,10 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * the button to subscribe or unsubscribe and, for whoever changes other
  * people's subscriptions, the one that opens their dialog
  * (`subscriberControls`). Readers who don't
- * get the priority see no row for it. The first response is how long the staff took to reply
+ * get the priority see no row for it. The staff (`requests:view-internal`)
+ * see the request's tags as badges, or that it has none, with the button
+ * that changes them below (`tagControls`); for anyone else the request
+ * carries no tags, and there's no row for them (decision 0073). The first response is how long the staff took to reply
  * for the first time, with the moment itself on hover; a request the staff
  * raised themselves has none to wait for. Under it are the request's SLA and
  * how each of its deadlines stands (`DeadlineValue`), for every reader, while
@@ -83,6 +87,7 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * @param props.statusControl - The staff's status select, instead of the status label.
  * @param props.assigneeControls - The staff's "Assign to me" and "Change assignees" buttons.
  * @param props.subscriberControls - "Subscribe" or "Unsubscribe", and "Change subscribers".
+ * @param props.tagControls - The staff's "Change tags" button.
  * @param props.controls - The buttons under the details: Edit details, or Mark as done, Cancel
  *   request and Reopen.
  */
@@ -91,12 +96,14 @@ export default async function RequestDetails({
   statusControl = null,
   assigneeControls = null,
   subscriberControls = null,
+  tagControls = null,
   controls = null,
 }: {
   detail: RequestDetail;
   statusControl?: ReactNode;
   assigneeControls?: ReactNode;
   subscriberControls?: ReactNode;
+  tagControls?: ReactNode;
   controls?: ReactNode;
 }) {
   const [t, tDeadline, locale, timeZone] = await Promise.all([
@@ -184,6 +191,24 @@ export default async function RequestDetails({
         {detail.priority && (
           <Detail term={t('priority')}>
             <PriorityBadge priority={detail.priority} short />
+          </Detail>
+        )}
+        {detail.tags && (
+          <Detail term={t('tags')}>
+            <div className="flex w-full min-w-0 flex-col gap-2">
+              {detail.tags.length > 0 ? (
+                <ul aria-label={t('tags')} className="flex flex-wrap gap-1.5">
+                  {detail.tags.map((tag) => (
+                    <li key={tag.key} className="flex max-w-full min-w-0">
+                      <TagBadge name={tag.name} tone={tag.tone} wrap />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <span className="text-muted-foreground">{t('noTags')}</span>
+              )}
+              {tagControls && <div className="flex flex-wrap gap-2">{tagControls}</div>}
+            </div>
           </Detail>
         )}
         <Detail term={t('company')}>

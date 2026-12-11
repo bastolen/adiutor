@@ -79,6 +79,7 @@ import {
   staffActor,
   storeQueuedJob,
   storeRequest,
+  storeTag,
   storeWebhook,
   tokenFrom,
   addPassword,
@@ -191,9 +192,12 @@ import { getRequestsReport } from './reports';
 import {
   addNote,
   addRequestType,
+  addTag,
   answerSolution,
   archiveRequestType,
+  archiveTag,
   changeAssignees,
+  changeRequestTags,
   changeRequestStatus,
   changeSubscribers,
   countAssignedRequests,
@@ -209,6 +213,7 @@ import {
   listRequestCompanies,
   listRequests,
   listRequestTypes,
+  listTags,
   changeTime,
   listSubscribable,
   logTime,
@@ -217,11 +222,13 @@ import {
   removeTime,
   replyToRequest,
   restoreRequestType,
+  restoreTag,
   setActivityView,
   subscribe,
   unsubscribe,
   updateRequestDetails,
   updateRequestType,
+  updateTag,
   loadAttachment,
   removeAttachment,
   setVideoFrame,
@@ -364,6 +371,8 @@ interface World {
   raiseFor: { own: string; other: string };
   /** An SLA to edit, archive and restore, and a closed day to remove. */
   slas: { kept: string; closedDay: string };
+  /** The key of a tag to edit, archive and restore (decision 0073). */
+  tag: string;
   /** A Support staff member nothing else changes, to log time for (decision 0066). */
   timeWorker: string;
   /**
@@ -856,6 +865,11 @@ function listOperations(): Operation[] {
     ['move request type', (w) => moveRequestType(ctx, w.actor, { type: 'bug', direction: 'up' })],
     ['archive request type', (w) => archiveRequestType(ctx, w.actor, { type: 'new_feature' })],
     ['restore request type', (w) => restoreRequestType(ctx, w.actor, { type: 'new_feature' })],
+    ['list tags', (w) => listTags(ctx, w.actor)],
+    ['add tag', (w) => addTag(ctx, w.actor, { name: 'Onboarding', tone: 'green' })],
+    ['edit tag', (w) => updateTag(ctx, w.actor, { tag: w.tag, name: 'Invoices', tone: 'blue' })],
+    ['archive tag', (w) => archiveTag(ctx, w.actor, { tag: w.tag })],
+    ['restore tag', (w) => restoreTag(ctx, w.actor, { tag: w.tag })],
     [
       'list saved replies for a request',
       (w) => listSavedRepliesFor(ctx, w.actor, { request: w.requests.own }),
@@ -1097,6 +1111,11 @@ function listOperations(): Operation[] {
       (w) => updateRequestDetails(ctx, w.actor, { ...NEW_DETAILS, request: w.requests.internal }),
     ],
     [
+      'change request tags (internal)',
+      (w) =>
+        changeRequestTags(ctx, w.actor, { request: w.requests.internal, add: [w.tag], remove: [] }),
+    ],
+    [
       'assign request (internal)',
       (w) =>
         changeAssignees(ctx, w.actor, {
@@ -1245,6 +1264,16 @@ function listOperations(): Operation[] {
       'assign request (other)',
       (w) =>
         changeAssignees(ctx, w.actor, { request: w.requests.other, add: [w.actor.id], remove: [] }),
+    ],
+    // Tags are the staff's (decision 0073): the staff who work on requests put them on.
+    [
+      'change request tags (own)',
+      (w) => changeRequestTags(ctx, w.actor, { request: w.requests.own, add: [w.tag], remove: [] }),
+    ],
+    [
+      'change request tags (other)',
+      (w) =>
+        changeRequestTags(ctx, w.actor, { request: w.requests.other, add: [w.tag], remove: [] }),
     ],
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
@@ -1537,6 +1566,7 @@ const READS: ReadonlySet<string> = new Set([
   'view email settings',
   'view incoming mail settings',
   'list request types',
+  'list tags',
   'list users',
   'view user',
   "list a user's companies",
@@ -1610,6 +1640,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'edit request details (other)',
   'assign request (own)',
   'assign request (other)',
+  'change request tags (own)',
+  'change request tags (other)',
   'edit request description (own)',
   'edit request description (other)',
   'edit a reply that is not your own (own)',
@@ -1631,6 +1663,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'set request status (internal)',
   'edit request details (internal)',
   'assign request (internal)',
+  'change request tags (internal)',
   'edit request description (internal)',
   'add internal note (internal)',
   'subscribe to request (internal)',
@@ -1805,6 +1838,13 @@ const EXPECTED: Record<string, string> = {
   'move request type': 'FFFFFFA',
   'archive request type': 'FFFFFFA',
   'restore request type': 'FFFFFFA',
+  // Tags are the staff's (decision 0073): every staff role reads them, and managing them is staff
+  // settings, like the request types.
+  'list tags': 'FFFAAAA',
+  'add tag': 'FFFFFFA',
+  'edit tag': 'FFFFFFA',
+  'archive tag': 'FFFFFFA',
+  'restore tag': 'FFFFFFA',
   // Saved replies (decision 0074) are for the staff who work on requests, and refused to
   // everyone else before any request is looked up; only staff Admins keep the shared ones.
   'list saved replies for a request': 'FFFAFAA',
@@ -1923,6 +1963,8 @@ const EXPECTED: Record<string, string> = {
   // The staff who work on requests assign them; Finance reads who's assigned, like the company.
   'assign request (own)': 'FFFAFAA',
   'assign request (other)': 'NNNAFAA',
+  'change request tags (own)': 'FFFAFAA',
+  'change request tags (other)': 'NNNAFAA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
   'list staff to assign': 'FFFAAAA',
   // A request's description is edited by whoever takes part, and by the staff who work on requests.
@@ -1969,6 +2011,7 @@ const EXPECTED: Record<string, string> = {
   'set request status (internal)': 'NNNAFAA',
   'edit request details (internal)': 'NNNAFAA',
   'assign request (internal)': 'NNNAFAA',
+  'change request tags (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
   'add internal note (internal)': 'NNNAFAA',
   'list who can be mentioned in a request (internal)': 'NNNAFAA',
@@ -2273,6 +2316,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
     },
     webhooks: await storeMatrixWebhooks(),
     slas: await storeMatrixSlas(own.id),
+    tag: (await storeTag(db)).key,
     timeWorker,
     times: {
       own: await storeTime(ownRequest.id, actor.id),

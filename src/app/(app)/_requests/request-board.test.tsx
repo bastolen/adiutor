@@ -21,6 +21,7 @@ import {
   listBoard,
   listRequestCompanies,
   listRequestTypes,
+  listTags,
 } from '@/server/requests';
 
 import RequestBoard from './request-board';
@@ -34,6 +35,7 @@ vi.mock('@/server/requests', () => ({
   listBoard: vi.fn(),
   listRequestCompanies: vi.fn(),
   listRequestTypes: vi.fn(),
+  listTags: vi.fn(),
 }));
 vi.mock('./board-actions', () => ({ moveRequestAction: vi.fn() }));
 
@@ -66,6 +68,7 @@ function card(values: Partial<BoardCard> & { number: number; title: string }): B
     assignees: [],
     lastActivityAt: new Date(),
     deadlineLabels: [],
+    tags: [],
     audience: 'contributor',
     moves: ['done', 'cancelled'],
     ...values,
@@ -120,6 +123,7 @@ beforeEach(() => {
     new Set<Permission>(['requests:view', 'requests:contribute']),
   );
   vi.mocked(listAssignableStaff).mockResolvedValue([]);
+  vi.mocked(listTags).mockResolvedValue([]);
   vi.mocked(listRequestTypes).mockResolvedValue([
     {
       key: 'bug',
@@ -153,10 +157,30 @@ describe('the board of requests', () => {
       type: undefined,
       priority: undefined,
       assignee: undefined,
+      tags: [],
       sort: 'raised',
       dir: 'desc',
       size: 50,
     });
+  });
+
+  it('loads the staff’s lanes with the tags chosen, and keeps them in the lanes’ links', async () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    vi.mocked(listTags).mockResolvedValue([
+      { key: 'billing', name: 'Billing', tone: 'blue', archived: false },
+      { key: 'urgent_fix', name: 'Urgent fix', tone: 'red', archived: false },
+    ]);
+    await renderBoard({ tags: 'urgent_fix,billing' });
+
+    expect(listBoard).toHaveBeenCalledWith(
+      { name: 'app context' },
+      viewer,
+      expect.objectContaining({ tags: ['billing', 'urgent_fix'] }),
+    );
+    expect(screen.getByRole('button', { name: 'Tags: Billing +1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'List' }).getAttribute('href')).toContain(
+      'tags=billing',
+    );
   });
 
   it('loads the staff’s lanes with the overdue filter and the next deadline’s sort', async () => {
@@ -238,6 +262,34 @@ describe('the board of requests', () => {
 
     const slow = within(lane('Open')).getByText('Slow printer').closest('li');
     expect(slow).toHaveTextContent('Resolution paused');
+  });
+
+  it('shows every tag a card has, each able to wrap', async () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    boardOf([
+      card({
+        number: 5,
+        title: 'Tagged',
+        audience: 'staff',
+        tags: [
+          { key: 'billing', name: 'Billing', tone: 'blue' },
+          { key: 'onboarding', name: 'Onboarding', tone: 'green' },
+          { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+        ],
+      }),
+    ]);
+
+    await renderBoard();
+
+    const tagged = within(lane('Open')).getByText('Tagged').closest('li');
+    const names = ['Billing', 'Onboarding', 'Urgent fix'];
+    names.forEach((name) => {
+      const badge = within(tagged ?? document.body)
+        .getByText(name)
+        .closest('span:not(.wrap-anywhere)');
+      expect(badge).toHaveClass('max-w-full');
+      expect(badge).not.toHaveClass('whitespace-nowrap');
+    });
   });
 
   it('shows the staff each card’s priority and who it’s assigned to', async () => {

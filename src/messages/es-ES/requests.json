@@ -28,6 +28,11 @@
       "deadlineMenu": "Filtrar por plazo",
       "anyDeadline": "Todos",
       "overdue": "Vencidos",
+      "tagsFilter": "Etiquetas",
+      "tagsMenu": "Filtrar por etiquetas",
+      "clearTags": "Quitar etiquetas",
+      "archivedTag": "{name} (archivada)",
+      "tagsLimit": "Hasta {maximum, number} etiquetas a la vez.",
       "outcomeInMonth": "{kind, select, response {{result, select, met {Solicitudes cuyo plazo de respuesta se cumplió en {month}.} other {Solicitudes cuyo plazo de respuesta se incumplió en {month}.}}} other {{result, select, met {Solicitudes cuyo plazo de resolución se cumplió en {month}.} other {Solicitudes cuyo plazo de resolución se incumplió en {month}.}}}}",
       "outcomeInYear": "{kind, select, response {{result, select, met {Solicitudes cuyo plazo de respuesta se cumplió en los últimos 12 meses.} other {Solicitudes cuyo plazo de respuesta se incumplió en los últimos 12 meses.}}} other {{result, select, met {Solicitudes cuyo plazo de resolución se cumplió en los últimos 12 meses.} other {Solicitudes cuyo plazo de resolución se incumplió en los últimos 12 meses.}}}}",
       "everyOutcome": "Mostrar todas las solicitudes",
@@ -144,7 +149,9 @@
       "noSubscribers": "Nadie todavía",
       "noSubscribersCompany": "Nadie de {company} todavía",
       "showSubscribers": "{count, plural, one {Mostrar el # suscriptor} other {Mostrar los # suscriptores}}",
-      "moreSubscribers": "+{count, number}"
+      "moreSubscribers": "+{count, number}",
+      "tags": "Etiquetas",
+      "noTags": "Sin etiquetas"
     },
     "status": "{status, select, open {Abierta} todo {Por hacer} in_progress {En curso} waiting {{audience, select, contributor {A la espera de tu respuesta} follower {A la espera de tu empresa} other {A la espera de la empresa}}} proposed {{audience, select, contributor {A la espera de tu aprobación} follower {A la espera de la aprobación de tu empresa} other {A la espera de aprobación}}} done {Resuelta} cancelled {Cancelada} other {Desconocido}}",
     "reopened": "Reabierta",
@@ -158,6 +165,7 @@
       "assignee": "{change, select, assigned {{self, select, yes {Se asignó esta solicitud.} other {{known, select, yes {Asignó esta solicitud a {name}.} other {Asignó esta solicitud a un miembro del personal.}}}}} other {{self, select, yes {Se quitó de esta solicitud.} other {{known, select, yes {Quitó a {name} de esta solicitud.} other {Quitó a un miembro del personal de esta solicitud.}}}}}}",
       "deadline": "{deadline, select, response {Se incumplió el plazo de respuesta.} other {Se incumplió el plazo de resolución.}}",
       "time": "{change, select, logged {{self, select, yes {Registró {time} trabajados el {day}.} other {{known, select, yes {Registró {time} que {name} trabajó el {day}.} other {Registró {time} que un miembro del personal trabajó el {day}.}}}}} changed {Cambió a {time} el tiempo registrado del {day}.} other {Quitó {time} registrados del {day}.}}",
+      "tags": "{change, select, removed {Etiqueta {name} quitada.} other {Etiqueta {name} añadida.}}",
       "timeNotCounted": "No cuenta"
     },
     "codeNote": {
@@ -247,7 +255,14 @@
       "subscribersDescription": "{scope, select, internal {Los suscriptores siguen esta solicitud y reciben un correo cuando alguien responde o cambia su estado. Solo se puede suscribir al personal.} everyone {Los suscriptores siguen esta solicitud y reciben un correo cuando alguien responde o cambia su estado. La empresa ve quién de los suyos tiene suscripción, no qué miembros del personal.} other {Los suscriptores siguen esta solicitud y reciben un correo cuando alguien responde o cambia su estado. Todas las personas de tu empresa ven quién tiene suscripción.}}",
       "subscribersCompany": "Personas de {company}",
       "subscribersStaff": "Personal",
-      "saveSubscribers": "Guardar suscriptores"
+      "saveSubscribers": "Guardar suscriptores",
+      "changeTags": "Cambiar etiquetas",
+      "tagsTitle": "Cambiar las etiquetas de esta solicitud",
+      "tagsDescription": "Solo el personal ve las etiquetas. Cada etiqueta que añades o quitas aparece en el historial de la solicitud, solo para el personal. Una solicitud tiene como máximo {maximum, number} etiquetas.",
+      "tagsLabel": "Etiquetas",
+      "addTags": "Añadir etiquetas",
+      "noTagsChosen": "Todavía no hay etiquetas.",
+      "saveTags": "Guardar etiquetas"
     },
     "saved": {
       "status": "{change, select, reopened {Solicitud reabierta.} done {Solicitud marcada como resuelta.} cancelled {Solicitud cancelada.} other {Estado guardado.}}",
@@ -256,7 +271,8 @@
       "assignedYou": "Ahora tienes asignada esta solicitud.",
       "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}",
       "subscription": "{change, select, subscribed {Te has suscrito a esta solicitud.} other {Has cancelado tu suscripción a esta solicitud.}}",
-      "text": "{files, plural, =0 {{changed, select, yes {Cambios guardados.} other {No ha cambiado nada.}}} one {Guardado, con # archivo más.} other {Guardado, con # archivos más.}}"
+      "text": "{files, plural, =0 {{changed, select, yes {Cambios guardados.} other {No ha cambiado nada.}}} one {Guardado, con # archivo más.} other {Guardado, con # archivos más.}}",
+      "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}"
     },
     "edit": {
       "editDescription": "Editar descripción",

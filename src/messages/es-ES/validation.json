@@ -85,6 +85,16 @@
       "controlCharacters": "Quita los saltos de línea y los caracteres de control del texto sobre para qué es el tipo.",
       "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto sobre para qué es el tipo."
     },
+    "tag": "Elige una etiqueta.",
+    "tagName": {
+      "empty": "Escribe un nombre para la etiqueta.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre de la etiqueta.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre de la etiqueta.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre de la etiqueta.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre de la etiqueta.",
+      "webAddress": "Quita las direcciones web del nombre de la etiqueta."
+    },
+    "tagTone": "Elige un color para la etiqueta.",
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
     "slaName": {

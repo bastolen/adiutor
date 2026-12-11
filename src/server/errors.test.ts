@@ -277,7 +277,18 @@ describe('database error checks', () => {
     expect(isUniqueViolation(drizzleError('40P01'))).toBe(false);
     [new Error('nope'), { code: 40 }, null, undefined, '40P01'].forEach((value) => {
       expect(isDeadlock(value)).toBe(false);
+      expect(isUniqueViolation(value)).toBe(false);
     });
+  });
+
+  it('tells which unique index a violation broke, when asked for one', () => {
+    const named = new Error('Failed query', {
+      cause: Object.assign(new Error('driver'), { code: '23505', constraint: 'tag_name_idx' }),
+    });
+    expect(isUniqueViolation(named, 'tag_name_idx')).toBe(true);
+    expect(isUniqueViolation(named, 'tag_key_idx')).toBe(false);
+    expect(isUniqueViolation(named)).toBe(true);
+    expect(isUniqueViolation(drizzleError('23505'), 'tag_name_idx')).toBe(false);
   });
 
   it('asks the user to try again after a concurrent change, as a conflict', () => {

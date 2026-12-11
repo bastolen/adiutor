@@ -28,6 +28,11 @@
       "deadlineMenu": "Filter by deadline",
       "anyDeadline": "Any",
       "overdue": "Overdue",
+      "tagsFilter": "Tags",
+      "tagsMenu": "Filter by tags",
+      "clearTags": "Clear tags",
+      "archivedTag": "{name} (archived)",
+      "tagsLimit": "Up to {maximum, number} tags at a time.",
       "outcomeInMonth": "{kind, select, response {{result, select, met {Requests whose response deadline was met in {month}.} other {Requests whose response deadline was missed in {month}.}}} other {{result, select, met {Requests whose resolution deadline was met in {month}.} other {Requests whose resolution deadline was missed in {month}.}}}}",
       "outcomeInYear": "{kind, select, response {{result, select, met {Requests whose response deadline was met in the last 12 months.} other {Requests whose response deadline was missed in the last 12 months.}}} other {{result, select, met {Requests whose resolution deadline was met in the last 12 months.} other {Requests whose resolution deadline was missed in the last 12 months.}}}}",
       "everyOutcome": "Show every request",
@@ -144,7 +149,9 @@
       "noSubscribers": "Nobody yet",
       "noSubscribersCompany": "Nobody at {company} yet",
       "showSubscribers": "{count, plural, one {Show the # subscriber} other {Show the # subscribers}}",
-      "moreSubscribers": "+{count, number}"
+      "moreSubscribers": "+{count, number}",
+      "tags": "Tags",
+      "noTags": "No tags"
     },
     "status": "{status, select, open {Open} todo {To do} in_progress {In progress} waiting {{audience, select, contributor {Waiting for your reply} follower {Waiting for your company} other {Waiting for the company}}} proposed {{audience, select, contributor {Waiting for your approval} follower {Waiting for your company’s approval} other {Waiting for approval}}} done {Done} cancelled {Cancelled} other {Unknown}}",
     "reopened": "Reopened",
@@ -158,6 +165,7 @@
       "assignee": "{change, select, assigned {{self, select, yes {Assigned themselves to this request.} other {{known, select, yes {Assigned {name} to this request.} other {Assigned a staff member to this request.}}}}} other {{self, select, yes {Removed themselves from this request.} other {{known, select, yes {Removed {name} from this request.} other {Removed a staff member from this request.}}}}}}",
       "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}",
       "time": "{change, select, logged {{self, select, yes {Logged {time} worked on {day}.} other {{known, select, yes {Logged {time} that {name} worked on {day}.} other {Logged {time} that a staff member worked on {day}.}}}}} changed {Changed time logged for {day} to {time}.} other {Removed {time} logged for {day}.}}",
+      "tags": "{change, select, removed {Removed the tag {name}.} other {Added the tag {name}.}}",
       "timeNotCounted": "Not counted"
     },
     "codeNote": {
@@ -247,7 +255,14 @@
       "subscribersDescription": "{scope, select, internal {Subscribers follow this request and get an email when someone replies to it or changes its status. Only the staff can be subscribed.} everyone {Subscribers follow this request and get an email when someone replies to it or changes its status. The company sees which of its own people are subscribed, not which staff.} other {Subscribers follow this request and get an email when someone replies to it or changes its status. Everyone at your company sees who’s subscribed.}}",
       "subscribersCompany": "People at {company}",
       "subscribersStaff": "Staff",
-      "saveSubscribers": "Save subscribers"
+      "saveSubscribers": "Save subscribers",
+      "changeTags": "Change tags",
+      "tagsTitle": "Change this request’s tags",
+      "tagsDescription": "Only the staff see tags. Each tag added or taken off shows in the request’s history, for the staff only. A request holds at most {maximum, number} tags.",
+      "tagsLabel": "Tags",
+      "addTags": "Add tags",
+      "noTagsChosen": "No tags yet.",
+      "saveTags": "Save tags"
     },
     "saved": {
       "status": "{change, select, reopened {Request reopened.} done {Request marked as done.} cancelled {Request cancelled.} other {Status saved.}}",
@@ -256,7 +271,8 @@
       "assignedYou": "You’re assigned to this request.",
       "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}",
       "subscription": "{change, select, subscribed {You’re subscribed to this request.} other {You’re no longer subscribed to this request.}}",
-      "text": "{files, plural, =0 {{changed, select, yes {Changes saved.} other {Nothing changed.}}} one {Saved, with # file added.} other {Saved, with # files added.}}"
+      "text": "{files, plural, =0 {{changed, select, yes {Changes saved.} other {Nothing changed.}}} one {Saved, with # file added.} other {Saved, with # files added.}}",
+      "tags": "{changed, plural, =0 {Nothing changed.} other {Tags saved.}}"
     },
     "edit": {
       "editDescription": "Edit description",

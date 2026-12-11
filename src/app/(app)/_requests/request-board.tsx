@@ -47,6 +47,7 @@ import RequestViewToggle, {
   type RequestViewPaths,
 } from './request-view-toggle';
 import RequestsHeader from './requests-header';
+import TagBadge from './tag-badge';
 
 /** The statuses whose words depend on who reads them. */
 const WORDED_STATUSES: readonly RequestStatus[] = ['waiting', 'proposed'];
@@ -57,6 +58,7 @@ const WORDED_STATUSES: readonly RequestStatus[] = ['waiting', 'proposed'];
  * company when the reader sees several, and the labels that apply: the
  * priority (the staff only: the service gives no one else one), Reopened,
  * its SLA deadlines that ask for attention or stand still (for every reader),
+ * every tag it has (the staff only, wrapping onto more lines as needed),
  * and its status in its own words when they differ from its lane's (someone
  * who is a Client of one company and a Watcher of another reads "Waiting
  * for your company" on the second's cards in "Waiting for your reply").
@@ -104,13 +106,20 @@ function CardBody({
           {card.company ? card.company.name : <InternalLabel />}
         </span>
       )}
-      {(card.priority || card.reopened || ownWords || card.deadlineLabels.length > 0) && (
+      {(card.priority ||
+        card.reopened ||
+        ownWords ||
+        card.deadlineLabels.length > 0 ||
+        card.tags.length > 0) && (
         <span className="flex flex-wrap items-center gap-1.5">
           {card.priority && <PriorityBadge priority={card.priority} />}
           {card.reopened && <ReopenedBadge />}
           {ownWords && <StatusBadge status={card.status} audience={card.audience} wrap />}
           {card.deadlineLabels.map((label) => (
             <DeadlineBadge key={label.kind} label={label} />
+          ))}
+          {card.tags.map((tag) => (
+            <TagBadge key={tag.key} name={tag.name} tone={tag.tone} wrap />
           ))}
         </span>
       )}
@@ -210,7 +219,7 @@ export default async function RequestBoard({
   company = undefined,
   paths = REQUEST_VIEW_PATHS,
 }: RequestBoardProps) {
-  const [{ companies, settings, assignable, types, filters }, locale, t, tRequests, tTables] =
+  const [{ companies, settings, assignable, types, tags, filters }, locale, t, tRequests, tTables] =
     await Promise.all([
       loadRequestFilters(actor, searchParams, company),
       getLocale(),
@@ -225,6 +234,7 @@ export default async function RequestBoard({
     priority: filters.priority,
     assignee: filters.assignee,
     deadline: filters.deadline,
+    tags: filters.tags,
     outcome: filters.outcome,
     month: filters.month,
     sort: filters.requested.sort,
@@ -298,6 +308,7 @@ export default async function RequestBoard({
         companies={companies}
         types={types}
         assignable={assignable}
+        tags={tags}
         showStatusTabs={false}
       >
         <PageSizeLinks

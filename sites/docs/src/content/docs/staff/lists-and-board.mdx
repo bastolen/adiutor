@@ -30,7 +30,7 @@ The columns are:
 - **Request**: the title, then the number and type. Across companies, the company shows under the title too.
 - **Company**: across companies, on a screen at least 1536 pixels wide, instead of under the title. An internal request says **Internal** with a lock.
 - **Status**, with **Reopened** when it applies.
-- **Priority** and **Assigned to** (avatars, or a dash): only the staff have these columns, not a company's own list.
+- **Priority** and **Assigned to** (avatars, or a dash): only the staff have these columns, not a company's own list. A request's tags show under its title, for the staff only.
 - **Last activity**.
 
 ### Status links
@@ -53,6 +53,7 @@ The filters are:
 - **Company**: **All**, **Internal** (the staff's own requests) or one company. It shows across companies, when there's more than one choice.
 - **Type**: **All** or one request type. An archived type is marked, such as "Hotfix (archived)".
 - **Priority**: **All**, **Low**, **Normal** or **High**.
+- **Tags**: a checkbox per tag, the archived ones last, such as "Billing (archived)". Tick several, and only the requests that have every one of them show. The button names the first and how many more, such as "Tags: Billing +1", and **Clear tags** takes them all away. Up to five at a time: "Up to 5 tags at a time." Only the staff have this filter.
 - **Assignee**: **Anyone**, **Me**, **Not assigned** or one staff member who works on requests. **Me** isn't offered to Finance, who can't be assigned.
 - **Deadline**: **Any**, or **Overdue**: the requests with an SLA deadline that has passed while its clock ran. A paused deadline doesn't count. See [Deadlines](/using/following-a-request/#deadlines).
 
@@ -72,7 +73,7 @@ The board shows the same requests as cards in lanes, one per status. Open it wit
   alt="The board in a wide window, with every lane in the staff's words and cards with priority badges and deadline labels."
 />
 
-The lanes are **Open**, **To do**, **In progress**, a **Waiting** column with **Waiting for the company** above **Waiting for approval**, and a **Closed** column with **Done** above **Cancelled**. A card shows the number and type, the title, a priority badge, the company or **Internal** (across companies), **Reopened**, the assignees and the last activity.
+The lanes are **Open**, **To do**, **In progress**, a **Waiting** column with **Waiting for the company** above **Waiting for approval**, and a **Closed** column with **Done** above **Cancelled**. A card shows the number and type, the title, a priority badge, the request's tags (all of them, for the staff only), the company or **Internal** (across companies), **Reopened**, the assignees and the last activity.
 
 - **Cards per lane** sets how many cards an open lane shows: 25, 50 or 100. **Done** and **Cancelled** show their latest five.
 - A lane with more requests ends in a link such as **See all 32**, which opens the list with only that status, under "Only requests with this status:". **Show every status** goes back to the status links.
@@ -97,7 +98,7 @@ Morgan Manager opens **Requests** and chooses **Waiting** to see what is stuck. 
 |                                              | Admin | Manager | Finance | Support |
 | -------------------------------------------- | ----- | ------- | ------- | ------- |
 | Read the list and the board, and use filters | Yes   | Yes     | Yes     | Yes     |
-| See priorities and assignees                 | Yes   | Yes     | Yes     | Yes     |
+| See priorities, tags and assignees           | Yes   | Yes     | Yes     | Yes     |
 | Use the **Me** assignee filter               | Yes   | Yes     | No      | Yes     |
 | Move cards                                   | Yes   | Yes     | No      | Yes     |
 | **New request**                              | Yes   | Yes     | No      | Yes     |
@@ -106,7 +107,7 @@ Morgan Manager opens **Requests** and chooses **Waiting** to see what is stuck. 
 
 - Finance reads only: they get no **Move** menu and no **New request** button.
 - A deactivated company's list and board say "This company is deactivated. Its people have no access until it's reactivated, and its requests can only be read." Its cards can't be moved.
-- Company users never see a priority or an internal request: see [What companies never see](/concepts/#what-companies-never-see).
+- Company users never see a priority, a tag or an internal request: see [What companies never see](/concepts/#what-companies-never-see).
 
 ## Related
 

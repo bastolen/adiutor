@@ -56,12 +56,21 @@
       "sortBy": "Sort by"
     },
     "filter": {
-      "chosen": "{filter}: {choice}"
+      "chosen": "{filter}: {choice}",
+      "chosenSeveral": "{filter}: {choice} +{more, number}"
     },
     "select": {
       "searchPlaceholder": "Type to search",
       "noMatches": "No options match your search.",
       "results": "{count, plural, =0 {No options match} one {# option matches} other {# options match}}"
+    },
+    "multiSelect": {
+      "placeholder": "Choose…",
+      "noneChosen": "Nothing chosen yet.",
+      "remove": "Remove {option}",
+      "changed": "{change, select, removed {{option} removed.} other {{option} added.}}",
+      "full": "You can choose at most {max, number}.",
+      "unavailable": "{option} can’t be chosen."
     },
     "dateRange": {
       "from": "From",

@@ -1,7 +1,8 @@
 /**
  * @file A request's conversation: every reply, every internal note (which
  * only the staff get from the service), every change of its status, title,
- * type or priority, and everyone assigned or removed, in the groups and
+ * type or priority, everyone assigned or removed, and every tag added or
+ * removed (only the staff get those), in the groups and
  * order the reader chose (oldest first unless they chose newest first; the
  * service applies the choice). Each entry names who wrote or changed it and
  * when, and, for the readers who may know, that a staff member did it while
@@ -17,6 +18,7 @@ import {
   Mail,
   Pencil,
   Tag,
+  Tags,
   Timer,
   UserRound,
 } from 'lucide-react';
@@ -33,6 +35,7 @@ import {
   entryAnchor,
   isRequestPriority,
   isRequestStatus,
+  isTagChange,
   isTimeChange,
   type RequestAudience,
   statusChangeKind,
@@ -68,6 +71,7 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   assignee: UserRound,
   deadline: Clock,
   time: Timer,
+  tags: Tags,
 };
 
 /**
@@ -223,6 +227,11 @@ function ChangeText({
           )}
         </>
       ) : null;
+    case 'tags':
+      // The service gives the tag's name as it is now; a change it doesn't know is told as added.
+      return entry.tag
+        ? t('entry.tags', { change: isTagChange(to) ? to : 'added', name: entry.tag.name })
+        : null;
     default:
       return t('entry.title', { from, to });
   }

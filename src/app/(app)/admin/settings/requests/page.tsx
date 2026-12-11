@@ -1,8 +1,9 @@
 /**
  * @file The Requests tab of Settings, served at `/admin/settings/requests`:
  * the prefix request numbers are shown with, the request types companies
- * pick from, the shared replies the staff put into their texts (decision
- * 0074), SLAs (decision 0061) with the business hours and closed days
+ * pick from, the tags the staff put on requests (decision 0073), the shared
+ * replies the staff put into their texts (decision 0074), SLAs (decision
+ * 0061) with the business hours and closed days
  * their times are counted with, and the settings of logged time (decision
  * 0066). Platform Admins only (`staff:manage`).
  * The heading and tabs come from the Settings layout.
@@ -22,7 +23,7 @@ import { requireGlobalPermission } from '@/server/authz';
 import { getHoursSettings } from '@/server/hours';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
-import { listRequestTypes, listSharedSavedReplies } from '@/server/requests';
+import { listRequestTypes, listSharedSavedReplies, listTags } from '@/server/requests';
 import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
 import SavedRepliesCard from '../../../_requests/saved-replies-card';
@@ -32,6 +33,7 @@ import HoursSettingsForm from './hours-settings-form';
 import RequestPrefixForm from './request-prefix-form';
 import RequestTypesCard from './request-types-card';
 import SlasCard from './slas-card';
+import TagsCard from './tags-card';
 
 /**
  * Page metadata: "Requests · Settings · Adiutor" for those who may see the
@@ -58,9 +60,10 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
   const query = await searchParams;
   const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, query);
   const repliesRequested = parseTableState(SHARED_REPLIES_TABLE, query);
-  const [settings, types, replies, slas, hours, days, time] = await Promise.all([
+  const [settings, types, tags, replies, slas, hours, days, time] = await Promise.all([
     getStaffSettings(appContext, actor),
     listRequestTypes(appContext, actor),
+    listTags(appContext, actor),
     listSharedSavedReplies(appContext, actor, repliesRequested),
     listSlas(appContext, actor),
     getBusinessHours(appContext, actor),
@@ -75,6 +78,8 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
       </Card>
 
       <RequestTypesCard types={types} timeOn={time.enabled} />
+
+      <TagsCard tags={tags} />
 
       <SavedRepliesCard
         shared

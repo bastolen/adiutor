@@ -38,6 +38,9 @@ const types = [{ key: 'question' }, { key: 'old-type' }];
 /** Staff who can be assigned. */
 const assignable = [{ id: 'staff-1' }];
 
+/** The tags there are, one of them archived: it can still be filtered by. */
+const tags = [{ key: 'billing' }, { key: 'onboarding' }, { key: 'urgent_fix' }, { key: 'old' }];
+
 /**
  * Parses with the usual inputs.
  *
@@ -46,7 +49,7 @@ const assignable = [{ id: 'staff-1' }];
  * @returns The filters.
  */
 function parse(searchParams: Record<string, string | string[] | undefined>, company?: string) {
-  return parseRequestFilters({ searchParams, actor, company, companies, types, assignable });
+  return parseRequestFilters({ searchParams, actor, company, companies, types, assignable, tags });
 }
 
 beforeEach(() => {
@@ -97,6 +100,7 @@ describe('parseRequestFilters', () => {
         companies: [{ slug: 'adiutor-tests' }],
         types,
         assignable,
+        tags,
       }).showsCompany,
     ).toBe(false);
   });
@@ -114,6 +118,7 @@ describe('parseRequestFilters', () => {
         companies: [{ slug: 'adiutor-tests' }],
         types,
         assignable,
+        tags,
       }).showsCompany,
     ).toBe(true);
   });
@@ -129,6 +134,7 @@ describe('parseRequestFilters', () => {
         companies: [{ slug: 'adiutor-tests' }],
         types,
         assignable,
+        tags,
       }),
     ).toMatchObject({ company: undefined, seesInternal: false, showsCompany: false });
   });
@@ -199,6 +205,30 @@ describe('parseRequestFilters', () => {
     expect(parse({ assignee: 'none' }).assignee).toBe('none');
   });
 
+  it('keeps the tags for the staff only: those there are, sorted, once each', () => {
+    expect(parse({ tags: 'billing' })).toMatchObject({ tags: [], narrowed: false });
+    expect(parse({ tags: 'billing' }).pageParams.tags).toBeUndefined();
+
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_READ);
+    const filters = parse({ tags: 'urgent_fix,gone,billing,billing,old' });
+    expect(filters).toMatchObject({ tags: ['billing', 'old', 'urgent_fix'], narrowed: true });
+    expect(filters.pageParams.tags).toBe('billing,old,urgent_fix');
+    expect(parse({}).tags).toEqual([]);
+  });
+
+  it('keeps at most five tags', () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    const filters = parseRequestFilters({
+      searchParams: { tags: 'f,e,d,c,b,a' },
+      actor,
+      companies,
+      types,
+      assignable,
+      tags: ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key })),
+    });
+    expect(filters.tags).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
   it('lists the page parameters in the order the search form submits them', () => {
     vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
     const filters = parse({
@@ -208,6 +238,7 @@ describe('parseRequestFilters', () => {
       type: 'question',
       priority: 'low',
       assignee: 'me',
+      tags: 'urgent_fix,billing',
     });
     expect(Object.keys(filters.pageParams)).toEqual([
       'status',
@@ -217,6 +248,7 @@ describe('parseRequestFilters', () => {
       'priority',
       'assignee',
       'deadline',
+      'tags',
       'outcome',
       'month',
       'q',
@@ -228,6 +260,7 @@ describe('parseRequestFilters', () => {
       priority: 'low',
       assignee: 'me',
       deadline: undefined,
+      tags: 'billing,urgent_fix',
       outcome: undefined,
       month: undefined,
       q: 'login',
@@ -288,6 +321,7 @@ describe('viewParams', () => {
       type: 'question',
       priority: 'high',
       assignee: 'me',
+      tags: 'billing',
     });
 
     expect(viewParams(filters)).toEqual({
@@ -297,6 +331,7 @@ describe('viewParams', () => {
       type: 'question',
       priority: 'high',
       assignee: 'me',
+      tags: 'billing',
       q: 'printer',
     });
   });

@@ -1,7 +1,7 @@
 /**
  * @file Loads what the views of requests (the list and the board) need
  * before they load their requests: the companies, the request settings, the
- * request types and the staff who can be assigned, and reads the page's
+ * request types, the staff who can be assigned and the tags, and reads the page's
  * filters with them (`parseRequestFilters`). One loader, so both views
  * always offer the same filters.
  */
@@ -15,8 +15,10 @@ import {
   listAssignableStaff,
   listRequestCompanies,
   listRequestTypes,
+  listTags,
   type RequestCompany,
   type RequestTypeView,
+  type TagView,
 } from '@/server/requests';
 
 import { parseRequestFilters, type RequestFilters } from './request-filters';
@@ -31,14 +33,17 @@ export interface LoadedRequestFilters {
   assignable: AssignableStaffMember[];
   /** Every request type, archived ones too. */
   types: RequestTypeView[];
+  /** Every tag, archived ones last: for the staff only, none for everyone else. */
+  tags: TagView[];
   /** The page's filters, checked against all of the above. */
   filters: RequestFilters;
 }
 
 /**
  * Loads what a view of requests filters by, in one go, and reads the page's
- * filters with it. The staff who can be assigned are loaded only for the
- * staff (`requests:view-internal`), the only ones who filter by them.
+ * filters with it. The staff who can be assigned and the tags are loaded
+ * only for the staff (`requests:view-internal`), the only ones who filter by
+ * them (and the only ones who see tags).
  *
  * @param actor - The viewer.
  * @param searchParams - The page's query parameters.
@@ -50,13 +55,13 @@ export default async function loadRequestFilters(
   searchParams: SearchParams,
   company: string | undefined,
 ): Promise<LoadedRequestFilters> {
-  const [companies, settings, assignable, types] = await Promise.all([
+  const internal = getStaffPermissionsInCompanies(actor).has('requests:view-internal');
+  const [companies, settings, assignable, types, tags] = await Promise.all([
     listRequestCompanies(appContext, actor),
     getRequestSettings(appContext),
-    getStaffPermissionsInCompanies(actor).has('requests:view-internal')
-      ? listAssignableStaff(appContext, actor)
-      : [],
+    internal ? listAssignableStaff(appContext, actor) : [],
     listRequestTypes(appContext, actor),
+    internal ? listTags(appContext, actor) : [],
   ]);
   const filters = parseRequestFilters({
     searchParams,
@@ -65,6 +70,7 @@ export default async function loadRequestFilters(
     companies,
     types,
     assignable,
+    tags,
   });
-  return { companies, settings, assignable, types, filters };
+  return { companies, settings, assignable, types, tags, filters };
 }

@@ -28,6 +28,11 @@
       "deadlineMenu": "Filteren op deadline",
       "anyDeadline": "Alle",
       "overdue": "Te laat",
+      "tagsFilter": "Tags",
+      "tagsMenu": "Filteren op tags",
+      "clearTags": "Tags wissen",
+      "archivedTag": "{name} (gearchiveerd)",
+      "tagsLimit": "Hoogstens {maximum, number} tags tegelijk.",
       "outcomeInMonth": "{kind, select, response {{result, select, met {Verzoeken waarvan de reactiedeadline in {month} is gehaald.} other {Verzoeken waarvan de reactiedeadline in {month} is gemist.}}} other {{result, select, met {Verzoeken waarvan de oplossingsdeadline in {month} is gehaald.} other {Verzoeken waarvan de oplossingsdeadline in {month} is gemist.}}}}",
       "outcomeInYear": "{kind, select, response {{result, select, met {Verzoeken waarvan de reactiedeadline in de afgelopen 12 maanden is gehaald.} other {Verzoeken waarvan de reactiedeadline in de afgelopen 12 maanden is gemist.}}} other {{result, select, met {Verzoeken waarvan de oplossingsdeadline in de afgelopen 12 maanden is gehaald.} other {Verzoeken waarvan de oplossingsdeadline in de afgelopen 12 maanden is gemist.}}}}",
       "everyOutcome": "Alle verzoeken tonen",
@@ -144,7 +149,9 @@
       "noSubscribers": "Nog niemand",
       "noSubscribersCompany": "Nog niemand bij {company}",
       "showSubscribers": "{count, plural, one {De # abonnee tonen} other {De # abonnees tonen}}",
-      "moreSubscribers": "+{count, number}"
+      "moreSubscribers": "+{count, number}",
+      "tags": "Tags",
+      "noTags": "Geen tags"
     },
     "status": "{status, select, open {Open} todo {Te doen} in_progress {In behandeling} waiting {{audience, select, contributor {Wacht op jouw reactie} follower {Wacht op je bedrijf} other {Wacht op het bedrijf}}} proposed {{audience, select, contributor {Wacht op jouw goedkeuring} follower {Wacht op goedkeuring van je bedrijf} other {Wacht op goedkeuring}}} done {Afgerond} cancelled {Geannuleerd} other {Onbekend}}",
     "reopened": "Heropend",
@@ -158,6 +165,7 @@
       "assignee": "{change, select, assigned {{self, select, yes {Zichzelf aan dit verzoek toegewezen.} other {{known, select, yes {{name} aan dit verzoek toegewezen.} other {Een medewerker aan dit verzoek toegewezen.}}}}} other {{self, select, yes {Zichzelf van dit verzoek gehaald.} other {{known, select, yes {{name} van dit verzoek gehaald.} other {Een medewerker van dit verzoek gehaald.}}}}}}",
       "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
+      "tags": "{change, select, removed {Tag {name} verwijderd.} other {Tag {name} toegevoegd.}}",
       "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {
@@ -247,7 +255,14 @@
       "subscribersDescription": "{scope, select, internal {Abonnees volgen dit verzoek en krijgen een e-mail als iemand erop reageert of de status ervan wijzigt. Alleen medewerkers kunnen geabonneerd worden.} everyone {Abonnees volgen dit verzoek en krijgen een e-mail als iemand erop reageert of de status ervan wijzigt. Het bedrijf ziet wie van de eigen mensen geabonneerd is, niet welke medewerkers.} other {Abonnees volgen dit verzoek en krijgen een e-mail als iemand erop reageert of de status ervan wijzigt. Iedereen bij je bedrijf ziet wie geabonneerd is.}}",
       "subscribersCompany": "Mensen bij {company}",
       "subscribersStaff": "Medewerkers",
-      "saveSubscribers": "Abonnees opslaan"
+      "saveSubscribers": "Abonnees opslaan",
+      "changeTags": "Tags wijzigen",
+      "tagsTitle": "Tags van dit verzoek wijzigen",
+      "tagsDescription": "Alleen de medewerkers zien tags. Elke tag die je toevoegt of weghaalt, staat in de geschiedenis van het verzoek, alleen voor de medewerkers. Een verzoek heeft hoogstens {maximum, number} tags.",
+      "tagsLabel": "Tags",
+      "addTags": "Tags toevoegen",
+      "noTagsChosen": "Nog geen tags.",
+      "saveTags": "Tags opslaan"
     },
     "saved": {
       "status": "{change, select, reopened {Verzoek heropend.} done {Verzoek gemarkeerd als afgerond.} cancelled {Verzoek geannuleerd.} other {Status opgeslagen.}}",
@@ -256,7 +271,8 @@
       "assignedYou": "Dit verzoek is aan je toegewezen.",
       "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}",
       "subscription": "{change, select, subscribed {Je bent geabonneerd op dit verzoek.} other {Je bent niet meer geabonneerd op dit verzoek.}}",
-      "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}"
+      "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}",
+      "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}"
     },
     "edit": {
       "editDescription": "Beschrijving bewerken",

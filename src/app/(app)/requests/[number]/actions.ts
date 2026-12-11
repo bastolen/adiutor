@@ -1,7 +1,7 @@
 /**
  * @file Server actions for a request's page: replying, adding an internal
  * note, changing the status, changing the details, changing who it's
- * assigned to, editing a text, removing an attachment, subscribing to it,
+ * assigned to, changing its tags, editing a text, removing an attachment, subscribing to it,
  * logging, correcting and removing time on it, and saving how the reader
  * reads its activity. The services check who may do what; these read the
  * form, refresh the page and word the confirmation in the request's language
@@ -22,6 +22,7 @@ import {
   answerSolution,
   changeAssignees,
   changeRequestStatus,
+  changeRequestTags,
   changeSubscribers,
   changeTime,
   editReply,
@@ -215,6 +216,36 @@ export async function changeAssigneesAction(
     refresh();
     const t = await getTranslations('requests.saved');
     return { ok: true, message: t('assignees', { changed: added + removed }) };
+  });
+}
+
+/**
+ * Changes a request's tags (decision 0073). The dialog sends the tags
+ * chosen (`tag`) and those the request had when it opened (`was_tag`), so
+ * only what its editor changed is saved: a tag a colleague added or removed
+ * meanwhile, which the editor left alone, stays as the colleague left it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `request` (its number), and any of `tag` and `was_tag`, each a tag's
+ *   key and sent once per tag.
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeTagsAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const chosen = fieldValues(formData, 'tag');
+    const was = fieldValues(formData, 'was_tag');
+    const { added, removed } = await changeRequestTags(appContext, actor, {
+      request: field(formData, 'request'),
+      add: chosen.filter((key) => !was.includes(key)),
+      remove: was.filter((key) => !chosen.includes(key)),
+    });
+    refresh();
+    const t = await getTranslations('requests.saved');
+    return { ok: true, message: t('tags', { changed: added + removed }) };
   });
 }
 

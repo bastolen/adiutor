@@ -77,7 +77,9 @@
  * the year's requests, without changing what's left of the bundles today. Alpha and Beta
  * have bundles of reserved hours (`scripts/sample-bundles.ts`): Alpha one
  * that expired, a current one that was corrected and one to come, Beta an
- * hour that's nearly used up.
+ * hour that's nearly used up. Three tags, "Billing", "Onboarding" and
+ * "Urgent fix", sit on a few sample requests (`seedTags`, decision 0073),
+ * without lines in their history.
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -912,6 +914,51 @@ async function seedTime(
   await storeSampleBundles(tx, companies, staff.manager, DEV_TIME_ZONE);
 }
 
+/** The sample tags (decision 0073), the same in every flavour of the seed. */
+const SEED_TAGS = [
+  { key: 'billing', name: 'Billing', tone: 'blue' },
+  { key: 'onboarding', name: 'Onboarding', tone: 'green' },
+  { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+] as const satisfies readonly (typeof schema.tag.$inferInsert)[];
+
+/** Which sample requests (by title, the same in every flavour) have which sample tags. */
+const SEED_REQUEST_TAGS: Readonly<Record<string, readonly (typeof SEED_TAGS)[number]['key'][]>> = {
+  'Export invoices as CSV': ['billing'],
+  'Wrong address on invoices': ['billing'],
+  'New colleague needs access to the shared mailbox': ['onboarding'],
+  'Checkout shows an error after paying': ['billing', 'urgent_fix'],
+  'The newsletter sign-up form is broken': ['urgent_fix'],
+};
+
+/**
+ * Adds the sample tags, as a staff Admin would in Settings, and puts them on
+ * a few sample requests. The request's history gets no line for them: it's
+ * read in ID order, and the sample requests' entries got their IDs before
+ * these.
+ *
+ * @param tx - The seed's transaction.
+ */
+async function seedTags(tx: DatabaseTransaction): Promise<void> {
+  const tags = await tx
+    .insert(schema.tag)
+    .values([...SEED_TAGS])
+    .returning({ id: schema.tag.id, key: schema.tag.key });
+  const requests = await tx
+    .select({ id: schema.request.id, title: schema.request.title })
+    .from(schema.request)
+    .where(inArray(schema.request.title, Object.keys(SEED_REQUEST_TAGS)));
+  const tagIds = new Map(tags.map(({ id, key }) => [key, id]));
+  const rows = requests.flatMap(({ id, title }) =>
+    (SEED_REQUEST_TAGS[title] ?? []).map((key) => ({
+      requestId: id,
+      tagId: defined(tagIds.get(key), `the ${key} tag`),
+    })),
+  );
+  if (rows.length > 0) {
+    await tx.insert(schema.requestTag).values(rows);
+  }
+}
+
 /**
  * Attaches the sample files once the data is saved, in the storage
  * attachments go to now. A failing storage doesn't undo the seeding: the
@@ -1199,6 +1246,7 @@ async function main(): Promise<number> {
     await seedAttachmentStorage(tx, names);
     await seedSlas(tx, companies);
     await seedTime(tx, companies, staff);
+    await seedTags(tx);
     return seedInvites(tx, companies, people, names);
   });
 

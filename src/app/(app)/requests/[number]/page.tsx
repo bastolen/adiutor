@@ -73,6 +73,7 @@ import {
   listAssignableStaff,
   listRequestTypes,
   listSubscribable,
+  listTags,
   MAX_EARLIER_CHUNKS,
   type RequestDetail,
 } from '@/server/requests';
@@ -97,6 +98,7 @@ import {
 import { ActivityControls, ActivityError, ActivityViewProvider } from './activity-view';
 import ChangeAssignees, { type AssigneeChoice } from './change-assignees';
 import ChangeSubscribers from './change-subscribers';
+import ChangeTags, { type TagChoice } from './change-tags';
 import EditDetails, { type EditableType } from './edit-details';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
@@ -139,7 +141,8 @@ const EARLIER_PATTERN = /^[1-9]\d?$/;
  * Loads and shows a request, with the controls its viewer may use. An
  * address with the number as people see it (`AD-142`, the current prefix)
  * redirects to the digits first. The client components below (`ReplyForm`,
- * `StatusSelect`, `EditDetails`, `ChangeAssignees`, `ChangeSubscribers`) get
+ * `StatusSelect`, `EditDetails`, `ChangeAssignees`, `ChangeSubscribers`,
+ * `ChangeTags`) get
  * `requests` through `ClientMessages`.
  *
  * @param props - Component props.
@@ -219,11 +222,16 @@ async function RequestContent({
   const timeWorkers: TimeWorkerChoice[] = [];
   // The types the request can be given: the active ones, and the one it has, archived or not.
   const typeChoices: EditableType[] = [];
+  // The tags the staff may put on it: every tag, archived ones too (the dialog offers an archived
+  // one only to take it off). Only a reader who sees tags gets them (decision 0073).
+  let tagChoices: TagChoice[] = [];
   if (manages) {
-    const [staff, types] = await Promise.all([
+    const [staff, types, tags] = await Promise.all([
       listAssignableStaff(appContext, actor),
       listRequestTypes(appContext, actor),
+      detail.tags ? listTags(appContext, actor) : [],
     ]);
+    tagChoices = tags;
     types.forEach(({ key, name, startingPriority, archived }) => {
       if (startingPriority && (!archived || key === detail.type)) {
         typeChoices.push({ key, name, startingPriority });
@@ -490,6 +498,16 @@ async function RequestContent({
                       />
                     )}
                   </>
+                )
+              }
+              tagControls={
+                manages &&
+                detail.tags && (
+                  <ChangeTags
+                    request={detail.number}
+                    choices={tagChoices}
+                    current={detail.tags.map(({ key }) => key)}
+                  />
                 )
               }
               controls={

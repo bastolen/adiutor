@@ -2,7 +2,7 @@
  * @file Requests: what companies raise with the staff and work through with
  * them. This is the module's public API: the values a request can have, the
  * rules of working on one, how its activity is read, the board's lanes, its
- * number, its text and the files that may be attached to it. The code lives in the
+ * number, its text, the files that may be attached to it and its tags. The code lives in the
  * files next to it, and nothing outside this folder imports them directly.
  *
  * Everything here is free of zod and of server code, so the database schema,
@@ -53,6 +53,20 @@ export type {
   TimeChange,
   WrittenEntryKind,
 } from './values';
+export {
+  DEFAULT_TAG_TONE,
+  isTagChange,
+  isTagKey,
+  isTagTone,
+  parseTagFilter,
+  TAG_CHANGES,
+  TAG_FILTER_SEPARATOR,
+  TAG_KEY_PATTERN,
+  TAG_TONES,
+  tagFilterParam,
+  tagKeyFromName,
+} from './tags';
+export type { TagChange, TagTone } from './tags';
 export {
   EMAIL_REPLY_KINDS,
   emailReplyAs,

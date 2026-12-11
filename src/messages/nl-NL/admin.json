@@ -373,6 +373,44 @@
           "restoreLabel": "{name} terugzetten",
           "restored": "{name} teruggezet."
         },
+        "tags": {
+          "title": "Tags",
+          "description": "Labels die de medewerkers op verzoeken zetten om ze te ordenen en terug te vinden. Alleen de medewerkers zien ze. Een gearchiveerde tag blijft bij de verzoeken die hem hebben.",
+          "listLabel": "Tags",
+          "archived": "Gearchiveerd",
+          "emptyTitle": "Nog geen tags",
+          "emptyDescription": "Voeg er een toe om verzoeken te ordenen op waar ze over gaan.",
+          "add": "Tag toevoegen",
+          "addTitle": "Een tag toevoegen",
+          "addDescription": "De medewerkers kunnen hem meteen op verzoeken zetten.",
+          "addConfirm": "Tag toevoegen",
+          "added": "Tag toegevoegd.",
+          "edit": "Bewerken",
+          "editLabel": "{name} bewerken",
+          "editTitle": "{name} bewerken",
+          "editDescription": "De verzoeken die hem hebben, houden hem, onder zijn nieuwe naam.",
+          "save": "Tag opslaan",
+          "saved": "{changed, select, yes {Tag opgeslagen.} other {Er is niets gewijzigd.}}",
+          "nameLabel": "Naam",
+          "toneLegend": "Kleur",
+          "tones": {
+            "grey": "Grijs",
+            "blue": "Blauw",
+            "green": "Groen",
+            "yellow": "Geel",
+            "red": "Rood",
+            "purple": "Paars"
+          },
+          "archive": "Archiveren",
+          "archiveLabel": "{name} archiveren",
+          "archiveTitle": "{name} archiveren?",
+          "archiveDescription": "Hij kan niet meer op verzoeken worden gezet. De verzoeken die hem hebben, houden hem, en je kunt hem later terugzetten.",
+          "archiveConfirm": "Tag archiveren",
+          "archivedDone": "{name} gearchiveerd.",
+          "restore": "Terugzetten",
+          "restoreLabel": "{name} terugzetten",
+          "restored": "{name} teruggezet."
+        },
         "slas": {
           "title": "SLA’s",
           "description": "De reactie- en oplostijden die je bedrijven belooft, per verzoektype.",
@@ -499,7 +537,8 @@
           "assignee": "Toegewezen medewerkers",
           "details": "Titel, type en prioriteit",
           "deadline": "Gemiste deadlines",
-          "time": "Geregistreerde tijd"
+          "time": "Geregistreerde tijd",
+          "tags": "Tags"
         },
         "summary": "Naar {host} · {types}",
         "fields": {
@@ -515,7 +554,7 @@
           "allTypesHint": "Elk type, ook de typen die later worden toegevoegd.",
           "chosenTypes": "Gekozen typen",
           "eventsLegend": "Versturen",
-          "staffOnly": "{time, select, yes {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten en geregistreerde tijd. Alle vier zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.} other {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities en prioriteiten. Alle drie zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.}}"
+          "staffOnly": "{time, select, yes {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten, geregistreerde tijd en tags. Alle vijf zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.} other {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten en tags. Alle vier zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.}}"
         },
         "add": {
           "button": "Webhook toevoegen",

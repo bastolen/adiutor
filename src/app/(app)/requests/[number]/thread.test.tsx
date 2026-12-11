@@ -69,6 +69,7 @@ function entryOf(id: string, entry: Partial<RequestEntryView>): RequestEntryView
     subject: null,
     subjectIsAuthor: false,
     time: null,
+    tag: null,
     ...entry,
   };
 }
@@ -92,6 +93,7 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
     status: 'open',
     reopenedAt: null,
     priority: null,
+    tags: null,
     raisedBy: CASEY,
     assignees: [],
     subscribers: [],
@@ -203,6 +205,16 @@ describe('Thread', () => {
       'a new priority',
       { kind: 'priority', from: 'normal', to: 'high' },
       'Changed the priority from Normal to High.',
+    ],
+    [
+      'adding a tag',
+      { kind: 'tags', to: 'added', tag: { name: 'Billing', tone: 'blue' } },
+      'Added the tag Billing.',
+    ],
+    [
+      'removing a tag',
+      { kind: 'tags', to: 'removed', tag: { name: 'Billing', tone: 'blue' } },
+      'Removed the tag Billing.',
     ],
     [
       'a value it does not know',

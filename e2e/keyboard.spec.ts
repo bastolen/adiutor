@@ -25,8 +25,10 @@ import {
   removeSlas,
   storeSla,
   removeBundles,
+  removeTags,
   setLoggingTime,
   storeBundle,
+  storeTags,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -490,6 +492,61 @@ test.describe('signed in', () => {
     await expect(panel).toHaveCount(0);
     await expect(field).toBeFocused();
     await expect(field).toHaveText(/^New York/);
+  });
+
+  test('a multi-select adds with Enter, removes chips with the keyboard, and Escape returns focus', async ({
+    page,
+  }) => {
+    // Stored for this check and removed after it: the dialog is never saved, so the seeded
+    // request keeps no tag.
+    const keys = await storeTags('E2E keys');
+    try {
+      await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+      await whenHydrated(page);
+      const change = page.getByRole('button', { name: 'Change tags' });
+      await change.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Change this request’s tags' });
+      const field = dialog.getByRole('combobox', { name: 'Tags' });
+      await pressUntilFocused(page, 'Tab', field);
+
+      // Typing filters the list; Enter adds the match, the list stays open with an empty search.
+      const panel = await searchSelect(field, 'E2E keys blu');
+      const search = panel.getByRole('combobox', { name: 'Tags' });
+      await expect(panel.getByRole('option')).toHaveText(['E2E keys blue']);
+      await page.keyboard.press('Enter');
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('');
+      await expect(panel.getByRole('status')).toHaveText('E2E keys blue added.');
+      await page.keyboard.type('E2E keys gree');
+      await page.keyboard.press('Enter');
+      const chips = dialog.getByRole('list', { name: 'Tags' }).getByRole('listitem');
+      await expect(chips).toHaveText(['E2E keys blue', 'E2E keys green']);
+
+      // Escape closes the list only, with focus back on the field.
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+      await expect(field).toBeFocused();
+      await expect(dialog).toBeVisible();
+
+      // The chips' buttons come before the field; removing one moves focus to the one left,
+      // removing the last back to the field.
+      await page.keyboard.press('Shift+Tab');
+      await expect(dialog.getByRole('button', { name: 'Remove E2E keys green' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(chips).toHaveText(['E2E keys blue']);
+      await expect(dialog.getByRole('button', { name: 'Remove E2E keys blue' })).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(chips).toHaveCount(0);
+      await expect(field).toBeFocused();
+
+      // Escape then closes the dialog, unsaved, with focus back on its button.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(change).toBeFocused();
+    } finally {
+      await removeTags(keys);
+    }
   });
 
   test('who a new request is for follows its company, chosen with the keyboard alone', async ({
@@ -1430,6 +1487,46 @@ test.describe('requests', () => {
       await expect(page).toHaveURL('/requests?type=hotfix');
       // The button now says what's chosen, and still has focus.
       await expect(page.getByRole('button', { name: 'Type: Hotfix' })).toBeFocused();
+    });
+
+    test('the Tags filter ticks a tag with the keyboard and keeps focus on its button', async ({
+      page,
+    }) => {
+      // Stored for this check and removed after it: they're on no request.
+      const keys = await storeTags('E2E tag keys');
+      try {
+        await page.goto('/requests');
+        const trigger = page.getByRole('button', { name: 'Tags', exact: true });
+        expect(await cursorOf(trigger)).toBe('pointer');
+
+        // Opened with the keyboard, the first tag has focus; the arrow keys move through them,
+        // each a checkbox, and Enter ticks one. (No spec before this one leaves a tag behind,
+        // so the test's own come first.)
+        await trigger.focus();
+        await openWithEnter(trigger, 'menu');
+        const blue = page.getByRole('menuitemcheckbox', { name: 'E2E tag keys blue' });
+        const green = page.getByRole('menuitemcheckbox', { name: 'E2E tag keys green' });
+        await expect(blue).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(green).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(blue).toBeFocused();
+        await expect(blue).toHaveAttribute('aria-checked', 'false');
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(/[?&]tags=e2e_tag_keys_blue(&|$)/);
+        // The button says what's chosen, and still has focus.
+        const chosen = page.getByRole('button', { name: 'Tags: E2E tag keys blue' });
+        await expect(chosen).toBeFocused();
+
+        // Ticked now; Escape closes the menu and changes nothing.
+        await chosen.press('Enter');
+        await expect(blue).toHaveAttribute('aria-checked', 'true');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toBeHidden();
+        await expect(chosen).toBeFocused();
+      } finally {
+        await removeTags(keys);
+      }
     });
 
     test('a file is attached and taken off again with the keyboard, focus going back to Attach', async ({

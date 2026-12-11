@@ -42,7 +42,7 @@ keyboard support.
   large view gives it to the text both times). In a menu, `MenuRadioRow` with
   `MenuIconRadioItem`s shows a choice as a segmented row of icons (like the theme in the account
   menu); ArrowLeft and ArrowRight also move within it. `MenuRadioLinkItem` is a radio item that is
-  a link (the sorts in `SortMenu`, the choices in `FilterMenu`; both are built on `LinkRadioMenu`, which holds the open state, the busy button and the navigation). A `Badge`'s tone says what kind of status it is: `success` for
+  a link (the sorts in `SortMenu`, the choices in `FilterMenu`; both are built on `LinkRadioMenu`, which holds the open state, the busy button and the navigation). `MenuCheckboxLinkItem` is a checkbox item that is a link (`menuitemcheckbox` with `aria-checked`), for a filter that takes several choices at once; `LinkCheckboxMenu` holds its menu as `LinkRadioMenu` does, and `FilterChecksMenu` is its filter. A `Badge`'s tone says what kind of status it is: `success` for
   active or verified, `warning` for something that needs attention (expired, not verified),
   `danger` for deactivated or revoked, and `accent` (outlined in the link colour) for what's about
   the viewer, like "You" on their own row. A status keeps one tone on every screen, which
@@ -91,7 +91,10 @@ keyboard support.
     fits in a row of links has a `FilterMenu` per filter next to its Sort menu (the company, type
     and priority of requests): a button that names the filter and, once one is chosen, the choice
     ("Type: Bug"), with the choices as links in a menu, "All" first. It keeps focus like the Sort
-    menu does. It needs JavaScript, unlike the search and the status links.
+    menu does. It needs JavaScript, unlike the search and the status links. A filter that takes
+    several choices at once (the staff's tags) is a `FilterChecksMenu`: each choice a checkbox
+    that links to the list with it added or taken away, a "Clear" link once one is chosen, and a
+    button that names the first choice and how many more ("Tags: Billing +1").
   - **Widths:** no table of records scrolls sideways. (A table of numbers, like an SLA report's,
     may on a phone: `Table`'s `wide` makes its scroll area a focusable region named by its
     caption, so the keyboard can scroll it when it holds no link.) The content area stops growing
@@ -311,6 +314,28 @@ keyboard support.
     are gone when the user comes back to the page, and each opening starts with an empty search.
   - **On a phone,** it's the same panel: as wide as the field (at least 16rem, within the 16px
     gutter), above the field when there's no room below, with the list scrolling in the room left.
+
+- **Several choices from a long list** go in a `MultiSelectField`
+  (`src/components/ui/multi-select-field.tsx`), such as a request's tags. It opens the searchable
+  select's panel (`SearchPanel` in `select-search-panel.tsx`, which both share with the option,
+  the scrolling and the read-out count), with the same keys, but its list is
+  `aria-multiselectable`: the chosen options are selected and checked, and Enter or a click adds
+  the active option, or removes it when it's chosen. The list stays open for the next one, the
+  search emptied and the option still active, and a screen reader hears "Billing added."; Escape,
+  Tab or a click outside close it with the focus back on the closed field.
+  - **The chosen options** show as chips above the closed field, in the options' order, each with
+    an icon button that removes it ("Remove Billing"). The focus then goes to the next chip's
+    button, the one before when it was the last, or the closed field once none is left; when a
+    controlled field's parent keeps the option, the focus stays on its chip. With nothing chosen,
+    a muted line says so.
+  - **Limits:** an option that's `disabled` (an archived tag) can't be added, but one already
+    chosen shows as a chip and can be removed. With `max` chosen, the other options are disabled
+    and the list says how many is the most. Enter on an option that can't be added tells a screen
+    reader why: the most is chosen, or "Old can't be chosen.".
+  - **Forms:** each chosen value goes in a hidden input under the field's name; a form reset brings
+    back the first ones, and `busy` keeps everything focusable while nothing opens or changes. An
+    option can draw its label its own way (`render`, e.g. in a tag's badge), with what matched
+    still marked.
 
 - **The current item** of a navigation (`aria-current`: the page in the sidebar, a tab, a filter
   such as Active, a page number, the rows per page) stands out by a fill, a shadow or a coloured
@@ -624,7 +649,7 @@ screen, in every language (with the sign-in page's widest buttons, "Last used" b
 while signed-in pages still show their loading placeholders, and that no field's text is under 16px.
 The pages are scanned as the staff Admin, and the ones that look different to someone at a company
 (the dashboard, the requests) also as a Client and as a Watcher.
-`e2e/keyboard.spec.ts` checks the skip link, menus, selects (also a searchable one), dialogs, the mobile menu, the request
+`e2e/keyboard.spec.ts` checks the skip link, menus, selects (also a searchable one and a multi-select), dialogs, the mobile menu, the request
 controls, the board (its Move menus, its row and the buttons that jump to a column) and cursors using only the keyboard, that a button keeps focus while its form saves, and
 that an error in a dialog takes focus each time it comes and leaves the dialog one Escape away.
 `e2e/board-a11y.spec.ts` pins down what the board tells assistive technology with snapshots of its

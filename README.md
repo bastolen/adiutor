@@ -57,6 +57,9 @@ solution the company approves. Your staff see every company's requests; each com
 - **Board and list.** All requests on a board with a lane per status, or as a list, with the same
   search and filters, across companies or on a company's page. See
   [The board](docs/requests.md#the-board).
+- **Tags.** Your staff label requests with tags of their own, in a few colours, and find the
+  requests that have every tag they pick, on the list and the board. Companies never see them. See
+  [Tags](docs/requests.md#tags).
 - **Reports.** The staff see per month how many requests were raised, solved, cancelled and
   reopened, how many were still open at each month's end, and how long the first reply and the
   solution typically took, in total, per request type and per company, with graphs above the
