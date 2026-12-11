@@ -489,8 +489,9 @@ raising there (`unavailable`), a role that must set up MFA first (`needsMfa`), o
 `problem`. An unknown token counts against the visitor's IP address (`heldMailLinkMissesPerIp`). The
 button calls `confirmHeldMail`, which raises the request with `raiseRequest` as the person
 (`loadActor`, no session), `via: 'email'`, in the type `emailRequestType` gives (Settings ›
-Requests, `requests.email_type`; the first active type while none is chosen or it's archived). The
-held files are uploaded then, as the person with `uploadAttachment` (the service's `uploadFiles`
+Requests, `requests.email_type`; the first active type while none is chosen or it's archived),
+without the company's custom fields, required ones too, which its person or the staff fill in on the
+request. The held files are uploaded then, as the person with `uploadAttachment` (the service's `uploadFiles`
 step, once its own checks pass), so every rule of an upload holds; a file refused then, or missing
 from the storage (`lost`), is left out and named on the page. The service's `onStored` marks the
 held mail used, with the request it became, and clears its title and text, in the request's

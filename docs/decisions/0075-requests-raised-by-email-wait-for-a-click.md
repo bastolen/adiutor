@@ -43,8 +43,10 @@ choices behind it:
   follow. A role that must set up MFA first is told to. The request is marked "by email", gets the
   mail's subject as its title (else its text's first line) and the type a staff Admin chose for
   requests raised by email (Settings › Requests; while that type is archived, the first in the
-  list). The held mail is marked used in the request's own transaction, so pressing twice raises
-  once.
+  list). It starts without the company's custom fields, required ones too
+  ([decision 0078](0078-custom-fields.md)): a mail can't fill them in, so its person or the staff
+  fill them in on the request. The held mail is marked used in the request's own transaction, so
+  pressing twice raises once.
 - **A mail that names a request becomes a reply to it:** people copy a request's number (`AD-1234`)
   into a new mail's subject rather than answer an email about it. A mail whose subject holds the
   number of a request its person may reply to now (the staff's prefix in any case, standing on its

@@ -884,6 +884,21 @@ describe('raiseRequest with custom fields', () => {
     expect(await valuesOf(raised.id)).toEqual({ values: [[urgent.id, null, true]], choices: [] });
   });
 
+  it('requires nothing on a request raised from a mail, which can’t fill them in', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    const raised = await raiseRequest(
+      ctx,
+      client,
+      { ...INPUT, companyId: company.id },
+      { via: 'email' },
+    );
+
+    expect(await valuesOf(raised.id)).toEqual({ values: [], choices: [] });
+  });
+
   it('stores the fields of a request the staff raise for someone at the company', async () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');

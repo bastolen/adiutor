@@ -297,7 +297,8 @@ The staff can say a request is fixed without closing it, for the company to conf
 - **Raising:** the raise form asks the company's fields below the description, in order
   (`listRaiseFields`), the required ones marked; `raiseRequest` checks them past its rate limit and
   before the transaction (`checkRaisedFieldValues`, "Fill in {field}." for a missing required one,
-  except on an internal request) and stores them in it (`storeRaisedFieldValues`), without lines in
+  except on an internal request and on one raised from a mail, `via`, which can't fill them in) and
+  stores them in it (`storeRaisedFieldValues`), without lines in
   the history: the request starts with them. Raising for someone asks the same fields. The staff's
   own fields aren't on the form.
 - **Changing them** (**Edit fields** with the Details card's controls): one dialog with every field

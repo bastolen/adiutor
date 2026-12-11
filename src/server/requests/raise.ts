@@ -107,10 +107,11 @@ async function placeToRaise(
  * It starts with the values of the custom fields the company fills in
  * (decision 0078), checked past the rate limit and before anything is
  * stored (and again in the transaction): every required one must be filled
- * in ("Fill in {field}."), except on an internal request,
- * which no company fills in. Anything sent for another field (one only the
- * staff fill in, an archived one) is left out. Its values leave no entry in
- * the history: the request starts with them.
+ * in ("Fill in {field}."), except on an internal request, which no company
+ * fills in, and on one raised from a mail (`via`), which can't fill them in:
+ * its person or the staff fill them in on the request. Anything sent for
+ * another field (one only the staff fill in, an archived one) is left out.
+ * Its values leave no entry in the history: the request starts with them.
  *
  * The transaction first checks the actor's right and the company again as
  * they are by then (`assertStillMayChange`; for a request raised for
@@ -205,7 +206,7 @@ export default async function raiseRequest(
   await assertRateLimit(ctx, `request:user:${actingUserId(actor)}`, RATE_LIMITS.requestsPerUser);
   // Past the limit, as reading the fields and their options costs queries.
   const fieldValues = await checkRaisedFieldValues(ctx.db, input.fields ?? {}, {
-    internal: company === null,
+    required: company !== null && options.via === undefined,
   });
   // The company reads it: a link to one of the staff's pages is kept as its text. Past the limit,
   // as reading the text costs time. Only the staff read an internal request, which keeps them.

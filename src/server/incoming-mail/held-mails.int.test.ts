@@ -32,6 +32,7 @@ import {
   saveSettings,
   setUpIncomingMail,
   setupTestContext,
+  storeField,
   storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
@@ -200,6 +201,16 @@ describe('a held mail’s link', () => {
     await confirmHeldMail(ctx, token, {});
 
     expect((await raised())[0]?.type).toBe(chosen);
+  });
+
+  it('raises it without the company’s fields, required ones too, which a mail can’t fill in', async () => {
+    await storeField(db, { required: true });
+    const { token } = await hold();
+
+    const view = await confirmHeldMail(ctx, token, {});
+
+    expect(view).toMatchObject({ state: 'used', kind: 'request' });
+    expect(await raised()).toEqual([expect.objectContaining({ companyId, via: 'email' })]);
   });
 
   it('raises it in the company its person picks, when they may raise in more than one', async () => {
