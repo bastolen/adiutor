@@ -123,7 +123,8 @@
       "day": "Enter a date for {field} between 1900 and 2100 that exists.",
       "yesNo": "Choose yes or no for {field}.",
       "tooLong": "Use at most {maximum, number} characters for {field}.",
-      "text": "Remove line breaks, control characters, invisible characters and text direction marks from {field}."
+      "text": "Remove line breaks, control characters, invisible characters and text direction marks from {field}.",
+      "required": "Fill in {field}."
     },
     "slas": {
       "nameTaken": "Another SLA already has that name. Choose another one.",

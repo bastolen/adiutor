@@ -16,6 +16,8 @@ import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { listRaisableFor, type RaisableForPerson, raiseRequest } from '@/server/requests';
 
+import { sentFields } from '../../_requests/field-form';
+
 /**
  * Raises a request and goes to its page, which confirms it. A priority only
  * counts from the staff; the service ignores it otherwise.
@@ -28,7 +30,8 @@ import { listRaisableFor, type RaisableForPerson, raiseRequest } from '@/server/
  * @param _previous - The previous result (unused).
  * @param formData - Fields `company` (its URL name), `title`, `type`, `description` and,
  *   from the staff, `priority` and `raised_for` (the key of the person it's raised for; empty
- *   when the staff member raises it), and an `attachment` for each file sent with it.
+ *   when the staff member raises it), an `attachment` for each file sent with it, and
+ *   `field.<key>` for each custom field filled in (several times for a choice of several).
  * @returns Why it failed; on success the browser is sent to the new request.
  */
 export default async function raiseRequestAction(
@@ -45,6 +48,7 @@ export default async function raiseRequestAction(
       priority: field(formData, 'priority'),
       attachments: fieldValues(formData, 'attachment'),
       raisedFor: field(formData, 'raised_for'),
+      fields: Object.fromEntries(sentFields(formData).filled),
     });
     refresh();
     redirect(`${requestPath(number)}?raised=1`);

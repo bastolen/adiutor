@@ -123,7 +123,8 @@
       "day": "Vul bij {field} een bestaande datum tussen 1900 en 2100 in.",
       "yesNo": "Kies ja of nee bij {field}.",
       "tooLong": "Gebruik bij {field} maximaal {maximum, number} tekens.",
-      "text": "Haal regeleinden, stuurtekens, onzichtbare tekens en tekens voor de schrijfrichting uit {field}."
+      "text": "Haal regeleinden, stuurtekens, onzichtbare tekens en tekens voor de schrijfrichting uit {field}.",
+      "required": "Vul {field} in."
     },
     "slas": {
       "nameTaken": "Een andere SLA heeft die naam al. Kies een andere.",

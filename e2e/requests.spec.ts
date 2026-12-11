@@ -419,6 +419,51 @@ test('someone at a company raises a request, which the staff then find', async (
   await expect(detail(page, 'Raised by')).toContainText(REQUESTS_CLIENT.name);
 });
 
+test('someone at a company fills in the fields its request starts with, the required one too', async ({
+  page,
+}) => {
+  // Fields of the test's own, removed at the end: a required choice, notes only the staff fill
+  // in (never on the form), and one of every other kind.
+  const prefix = `E2E raise ${randomUUID().slice(0, 8)}`;
+  const keys = await storeFields(prefix, { everyKind: true });
+  const choice = `${prefix} choice`;
+  try {
+    await signIn(page, REQUESTS_CLIENT);
+    await page.goto('/requests/new');
+    await expect(page.getByRole('combobox', { name: `${choice} (required)` })).toBeVisible();
+    await expect(main(page)).not.toContainText(`${prefix} notes`);
+    await page.getByRole('textbox', { name: 'Title' }).fill('The fields come along');
+    await page.getByRole('combobox', { name: 'Type' }).click();
+    await page.getByRole('option', { name: /^Bug/ }).click();
+    await (await markdownEditor(page, 'Description')).fill('With the fields filled in.');
+    await page.getByRole('textbox', { name: `${prefix} version` }).fill('2.1');
+    await page.getByRole('combobox', { name: `${prefix} systems` }).click();
+    await page.getByRole('option', { name: 'API' }).click();
+    await page.keyboard.press('Escape');
+
+    // The required choice is still Not filled in: refused, with what was filled in kept.
+    await page.getByRole('button', { name: 'Raise request' }).click();
+    await expect(main(page).getByRole('alert')).toContainText(`Fill in ${choice}.`);
+    await expect(page.getByRole('textbox', { name: `${prefix} version` })).toHaveValue('2.1');
+    await page.getByRole('combobox', { name: `${choice} (required)` }).click();
+    // The archived option isn't offered.
+    await expect(page.getByRole('option')).toHaveText(['Not filled in', 'Production']);
+    await page.getByRole('option', { name: 'Production' }).click();
+    await page.getByRole('button', { name: 'Raise request' }).click();
+
+    // The request starts with them, and its history says nothing of them.
+    await expect(toasts(page)).toContainText('Request raised.');
+    await expect(page).toHaveURL(/\/requests\/\d+$/);
+    await expect(detail(page, choice)).toHaveText('Production');
+    await expect(detail(page, `${prefix} version`)).toHaveText('2.1');
+    await expect(detail(page, `${prefix} systems`)).toHaveText('API');
+    await expect(detail(page, `${prefix} urgent`)).toHaveText('Not filled in');
+    await expect(page.getByRole('region', { name: 'Conversation' })).not.toContainText(prefix);
+  } finally {
+    await removeFields(keys);
+  }
+});
+
 test('the staff raise a request for a company and choose its priority', async ({
   context,
   page,

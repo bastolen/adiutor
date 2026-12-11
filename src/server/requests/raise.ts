@@ -29,6 +29,7 @@ import { assertStillMayChange } from './change';
 import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
 import { assertStillRaisableFor, personToRaiseFor, raisedForSchema } from './raise-for';
+import { checkRaisedFieldValues, storeRaisedFieldValues } from './request-fields';
 import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
 import { tellMentioned, tellRaisedFor, tellRaiser, tellStaffOfNewRequest } from './tell-people';
@@ -103,6 +104,14 @@ async function placeToRaise(
  * nobody else, and only the staff read them, so the description keeps its
  * links to the staff's pages.
  *
+ * It starts with the values of the custom fields the company fills in
+ * (decision 0075), checked past the rate limit and before anything is
+ * stored (and again in the transaction): every required one must be filled
+ * in ("Fill in {field}."), except on an internal request,
+ * which no company fills in. Anything sent for another field (one only the
+ * staff fill in, an archived one) is left out. Its values leave no entry in
+ * the history: the request starts with them.
+ *
  * The transaction first checks the actor's right and the company again as
  * they are by then (`assertStillMayChange`; for a request raised for
  * someone, that the actor still works on requests), so someone who lost the
@@ -124,13 +133,19 @@ async function placeToRaise(
  * @param input.attachments - Files the actor uploaded for the description (`claimAttachments`).
  * @param input.raisedFor - The key of the person at the company it's raised for
  *   (`listRaisableFor`), from the staff; empty when the actor raises it.
+ * @param input.fields - What was filled in for the custom fields, by key: a text, or the keys of
+ *   the options chosen; a field left out isn't filled in.
  * @returns The new request's ID and number.
  * @throws {ServiceError} `not_found` when the actor may not see the company (or isn't on the
  *   staff and asks for an internal request), `forbidden` without `requests:contribute`, or
  *   with a `raisedFor` but without `requests:manage` or for an internal request,
  *   `invalid` when the company is deactivated, the type can't be chosen
  *   (`errors.requestTypes.unavailable`) or `raisedFor` stands for nobody the request can be
- *   raised for, by then too (`errors.requests.notRaisableFor`), `rate_limited` when whoever acts has raised
+ *   raised for, by then too (`errors.requests.notRaisableFor`), a required field isn't filled in
+ *   (`errors.fields.required`), a choice doesn't fit (`errors.fields.oneChoice`,
+ *   `errors.fields.unavailable`) or a value doesn't fit its field's kind or limits, naming the
+ *   field (`errors.fields.number`, `day`, `yesNo`, `tooLong`, `text`), `rate_limited` when
+ *   whoever acts has raised
  *   too many requests (`RATE_LIMITS.requestsPerUser`), `signed_in_as` when the sign-in as the
  *   actor ended meanwhile; `invalid` or `conflict` for files that can't be sent with it.
  * @throws {ZodError} When no company was chosen (asked first, like the form does), or the
@@ -147,6 +162,7 @@ export default async function raiseRequest(
     priority?: string;
     raisedFor?: string;
     attachments?: readonly string[];
+    fields?: Readonly<Record<string, string | readonly string[] | null>>;
   },
 ): Promise<{ id: string; number: number }> {
   // A company that wasn't chosen is a field to fill in, not a page that doesn't exist.
@@ -174,6 +190,10 @@ export default async function raiseRequest(
   const raisedFor =
     raisedForKey && company ? await personToRaiseFor(ctx.db, company.id, raisedForKey) : null;
   await assertRateLimit(ctx, `request:user:${actingUserId(actor)}`, RATE_LIMITS.requestsPerUser);
+  // Past the limit, as reading the fields and their options costs queries.
+  const fieldValues = await checkRaisedFieldValues(ctx.db, input.fields ?? {}, {
+    internal: company === null,
+  });
   // The company reads it: a link to one of the staff's pages is kept as its text. Past the limit,
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
   const description = company === null ? written : withoutStaffPageLinks(written, appUrl);
@@ -219,6 +239,8 @@ export default async function raiseRequest(
         .returning({ id: request.id, number: request.number }),
       'the new request',
     );
+    // Its custom fields' values: what it starts with, so no history.
+    await storeRaisedFieldValues(tx, raised.id, fieldValues);
     // The files the actor uploaded for the description: theirs, when they raise it for someone.
     await claimAttachments(
       tx,

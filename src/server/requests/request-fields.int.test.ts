@@ -4,8 +4,10 @@
  * change the company's own while the request is open, each changed field
  * with a line in the history (`field`, or `staff_field` only the staff
  * read), values checked against their field (each problem naming it), a
- * field changed meanwhile refused unless the form left it as it was, and a request's page giving each reader only the fields they
- * may see. Which roles may change fields is in the authorization matrix.
+ * field changed meanwhile refused unless the form left it as it was, a
+ * request's page giving each reader only the fields they may see, and the
+ * fields the raise form asks. Which roles may change fields is in the
+ * authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -28,7 +30,7 @@ import {
   storeField,
 } from '../../../tests/integration/helpers';
 import { getRequest } from './detail';
-import changeRequestFields from './request-fields';
+import changeRequestFields, { listRaiseFields } from './request-fields';
 import { changesOf, ctx, db, storedRequest, storeRequest } from './test-helpers';
 
 /**
@@ -482,5 +484,51 @@ describe('a request’s fields on its page', () => {
         .from(requestFieldValue)
         .where(eq(requestFieldValue.requestId, raised.id)),
     ).toEqual([{ text: 'PO-1' }]);
+  });
+});
+
+describe('listRaiseFields', () => {
+  it('lists the active fields the company fills in, in order, each choice with its active options', async () => {
+    await storeFields();
+    await storeField(db, {
+      key: 'old',
+      name: 'Old',
+      archivedAt: new Date(),
+    });
+    await storeField(db, { key: 'po', name: 'PO', required: true });
+
+    expect(await listRaiseFields(ctx)).toEqual([
+      {
+        key: 'order_number',
+        name: 'Order number',
+        description: '',
+        kind: 'short_text',
+        multiple: false,
+        required: false,
+        options: [],
+      },
+      {
+        key: 'environment',
+        name: 'Environment',
+        description: '',
+        kind: 'choice',
+        multiple: false,
+        required: false,
+        // Legacy is archived: it stays on the requests that have it, and isn't offered.
+        options: [
+          { key: 'production', name: 'Production', archived: false },
+          { key: 'staging', name: 'Staging', archived: false },
+        ],
+      },
+      {
+        key: 'po',
+        name: 'PO',
+        description: '',
+        kind: 'short_text',
+        multiple: false,
+        required: true,
+        options: [],
+      },
+    ]);
   });
 });

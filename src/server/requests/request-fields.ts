@@ -1,6 +1,8 @@
 /**
  * @file The values of a request's custom fields (decision 0075): reading
- * them for its page, and changing them as request work. The staff who work
+ * them for its page, the fields the raise form asks and the values a new
+ * request starts with (checked before it's raised, stored in the raising
+ * transaction without history), and changing them as request work. The staff who work
  * on requests change every field; someone at the company who takes part
  * changes the company's fields while the request is open (`mayEditField`).
  * A field the staff fill in, its value and its history only ever reach
@@ -675,4 +677,183 @@ export default async function changeRequestFields(
     }
     return { changed: changes.length };
   });
+}
+
+/** A custom field the raise form asks, with the options it offers. */
+export interface RaiseFieldView {
+  /** Its key, which names its input (`field.<key>`). */
+  key: string;
+  /** Its name. */
+  name: string;
+  /** Its hint; empty when there's none. */
+  description: string;
+  /** Its kind. */
+  kind: FieldKind;
+  /** Whether a choice takes several. */
+  multiple: boolean;
+  /** Whether it must be filled in on a company's request. */
+  required: boolean;
+  /** For a choice, the options that aren't archived, in their order; empty otherwise. */
+  options: FieldChoiceView[];
+}
+
+/**
+ * The custom fields the raise form asks (decision 0075): the active fields
+ * the company fills in, in their order, each choice with its active
+ * options. The staff's own fields are never asked there: the staff fill
+ * them in on the request's page. Everyone who may raise a request reads
+ * them, as the request's page shows the company's fields to its readers.
+ *
+ * @param ctx - Service context.
+ * @returns The fields.
+ */
+export async function listRaiseFields(ctx: ServiceContext): Promise<RaiseFieldView[]> {
+  const fields = await ctx.db
+    .select({
+      id: requestField.id,
+      key: requestField.key,
+      name: requestField.name,
+      description: requestField.description,
+      kind: requestField.kind,
+      multiple: requestField.multiple,
+      required: requestField.required,
+    })
+    .from(requestField)
+    .where(and(isNull(requestField.archivedAt), eq(requestField.filledBy, 'company')))
+    .orderBy(asc(requestField.position));
+  const options = await optionsOf(
+    ctx.db,
+    fields.filter(({ kind }) => kind === 'choice').map(({ id }) => id),
+  );
+  return fields.map(({ id, ...field }) => ({
+    ...field,
+    options: options
+      .filter(({ fieldId, archivedAt }) => fieldId === id && archivedAt === null)
+      .map(({ key, name }) => ({ key, name, archived: false })),
+  }));
+}
+
+/** The values a new request starts with, checked against their fields (`checkRaisedFieldValues`). */
+export interface RaisedFieldValues {
+  /** Each field filled in, with its value. */
+  values: { field: Pick<FieldRow, 'id' | 'kind'>; next: NonNullable<NewValue> }[];
+}
+
+/**
+ * Checks what the raise form filled in for the custom fields, before the
+ * request is raised: each active company field's value against its kind,
+ * limits and options, and that every required one is filled in, except on
+ * an internal request, which no company fills in. What's sent for any
+ * other key (a field of the staff's own, an archived one, one that doesn't
+ * exist) is left out: the form never asks those, and none is stored.
+ *
+ * @param db - The database.
+ * @param filled - What was filled in, by field key.
+ * @param options - Options.
+ * @param options.internal - Whether the request is internal: then no field is required.
+ * @returns The values to store with the request.
+ * @throws {ServiceError} `invalid` when a required field isn't filled in
+ *   (`errors.fields.required`), a choice doesn't fit (`errors.fields.oneChoice`,
+ *   `errors.fields.unavailable`) or a value doesn't fit its field's kind or limits, naming the
+ *   field (`errors.fields.number`, `day`, `yesNo`, `tooLong`, `text`).
+ */
+export async function checkRaisedFieldValues(
+  db: DatabaseOrTransaction,
+  filled: Readonly<Record<string, string | readonly string[] | null>>,
+  { internal }: { internal: boolean },
+): Promise<RaisedFieldValues> {
+  const fields = await db
+    .select({
+      id: requestField.id,
+      key: requestField.key,
+      name: requestField.name,
+      description: requestField.description,
+      kind: requestField.kind,
+      filledBy: requestField.filledBy,
+      multiple: requestField.multiple,
+      placement: requestField.placement,
+      required: requestField.required,
+    })
+    .from(requestField)
+    .where(and(isNull(requestField.archivedAt), eq(requestField.filledBy, 'company')))
+    .orderBy(asc(requestField.position));
+  const options = await optionsOf(
+    db,
+    fields.filter(({ kind }) => kind === 'choice').map(({ id }) => id),
+  );
+  const values: RaisedFieldValues['values'] = [];
+  fields.forEach((field) => {
+    const sent = Object.hasOwn(filled, field.key) ? (filled[field.key] ?? null) : null;
+    const next = newValue(
+      field,
+      options.filter(({ fieldId }) => fieldId === field.id),
+      [],
+      sent,
+    );
+    if (next === null) {
+      if (field.required && !internal) {
+        throw new ServiceError('invalid', 'errors.fields.required', { field: field.name });
+      }
+      return;
+    }
+    values.push({ field, next });
+  });
+  return { values };
+}
+
+/**
+ * Stores a new request's custom field values in the transaction that
+ * raises it, without entries in the history: the request starts with them.
+ * A field or an option archived since the values were checked is checked
+ * again here, under a shared lock, so nothing archived is stored: such a
+ * field is left out, such an option refused.
+ *
+ * @param tx - The raising transaction.
+ * @param requestId - The new request.
+ * @param raised - The checked values (`checkRaisedFieldValues`).
+ * @throws {ServiceError} `invalid` when an option chosen was archived meanwhile
+ *   (`errors.fields.unavailable`).
+ */
+export async function storeRaisedFieldValues(
+  tx: DatabaseTransaction,
+  requestId: string,
+  raised: RaisedFieldValues,
+): Promise<void> {
+  if (raised.values.length === 0) {
+    return;
+  }
+  const active = await tx
+    .select({ id: requestField.id, name: requestField.name })
+    .from(requestField)
+    .where(
+      and(
+        inArray(
+          requestField.id,
+          raised.values.map(({ field }) => field.id),
+        ),
+        isNull(requestField.archivedAt),
+      ),
+    )
+    .for('share');
+  const optionIds = raised.values.flatMap(({ next }) => next.optionIds);
+  const options =
+    optionIds.length === 0
+      ? []
+      : await tx
+          .select({ id: requestFieldOption.id, archivedAt: requestFieldOption.archivedAt })
+          .from(requestFieldOption)
+          .where(inArray(requestFieldOption.id, optionIds))
+          .for('share');
+  for (const { field, next } of raised.values) {
+    const still = active.find(({ id }) => id === field.id);
+    if (still) {
+      if (
+        next.optionIds.some((id) => options.find((option) => option.id === id)?.archivedAt !== null)
+      ) {
+        throw new ServiceError('invalid', 'errors.fields.unavailable', { field: still.name });
+      }
+      // eslint-disable-next-line no-await-in-loop -- one statement at a time on the transaction
+      await storeValue(tx, requestId, field, next);
+    }
+  }
 }

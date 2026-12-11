@@ -123,7 +123,8 @@
       "day": "Escribe en {field} una fecha que exista entre 1900 y 2100.",
       "yesNo": "Elige sí o no en {field}.",
       "tooLong": "Usa como máximo {maximum, number} caracteres en {field}.",
-      "text": "Quita de {field} los saltos de línea, los caracteres de control, los caracteres invisibles y las marcas de dirección del texto."
+      "text": "Quita de {field} los saltos de línea, los caracteres de control, los caracteres invisibles y las marcas de dirección del texto.",
+      "required": "Rellena {field}."
     },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",

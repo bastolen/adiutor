@@ -105,6 +105,8 @@ export {
   default as changeRequestFields,
   type FieldChoiceView,
   type FieldValueChange,
+  listRaiseFields,
+  type RaiseFieldView,
   type RequestFieldValueView,
 } from './request-fields';
 export { default as changeRequestTags } from './request-tags';

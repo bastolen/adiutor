@@ -28,6 +28,7 @@ import {
   getRequestSettings,
   listRaisableFor,
   listRequestCompanies,
+  listRaiseFields,
   listRequestTypes,
 } from '@/server/requests';
 
@@ -65,7 +66,8 @@ export const generateMetadata = checkedPageMetadata('requests.new.title', async 
  * request in, and so is an internal request (`INTERNAL_CHOICE`) for the
  * staff who may raise one. For the staff, the people a request in a company
  * that's chosen already can be raised for come with it; the form asks for
- * them when another company is chosen.
+ * them when another company is chosen. The custom fields the company fills
+ * in (decision 0075) come below the description.
  *
  * @param props - Component props.
  * @param props.searchParams - Query parameters: `company`, a company's URL name or
@@ -74,12 +76,13 @@ export const generateMetadata = checkedPageMetadata('requests.new.title', async 
 async function NewRequest({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const t = await getTranslations('requests.new');
   const actor = await getActor();
-  const [params, { companies, internal }, settings, types, attaching] = await Promise.all([
+  const [params, { companies, internal }, settings, types, attaching, fields] = await Promise.all([
     searchParams,
     placesToRaise(actor),
     getRequestSettings(appContext),
     listRequestTypes(appContext, actor),
     attachmentsOn(appContext),
+    listRaiseFields(appContext),
   ]);
   if (companies.length === 0 && !internal) {
     notFound();
@@ -121,6 +124,7 @@ async function NewRequest({ searchParams }: { searchParams: Promise<SearchParams
             attaching={attaching && { maxFileMb: attaching.maxFileMb }}
             raisesFor={staff}
             raiseForChoices={raiseForChoices}
+            fields={fields.map((field) => ({ ...field, filledBy: 'company' as const }))}
           />
         </ClientMessages>
       </Card>

@@ -431,11 +431,15 @@ const NEW_BUNDLE = {
   note: '',
 };
 
-/** A request as its form sends it, without its company. */
+/**
+ * A request as its form sends it, without its company: with the stored
+ * custom field filled in, which `edit request field` may have made required.
+ */
 const NEW_REQUEST = {
   title: 'The printer is broken',
   description: 'It prints blank pages.',
   type: 'bug',
+  fields: { order_number: 'PO-1001' },
 } as const;
 
 /** The password the acting user is given in `deactivate own account`. */
