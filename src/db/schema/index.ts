@@ -7,6 +7,7 @@ export * from './companies';
 export * from './hours';
 export * from './jobs';
 export * from './requests';
+export * from './saved-replies';
 export * from './security';
 export * from './settings';
 export * from './sign-in-links';

@@ -201,6 +201,10 @@
       "iconTooSmall": "Ese icono es demasiado pequeño: elige uno de al menos {minimum, number} píxeles de ancho y de alto.",
       "iconShape": "Elige un icono más o menos cuadrado.",
       "unreadable": "No se ha podido leer esa imagen. Guárdala de nuevo como PNG y vuelve a intentarlo."
+    },
+    "savedReplies": {
+      "tooManyOwn": "Puedes guardar como máximo {max, number} respuestas. Quita primero una que ya no uses.",
+      "tooManyShared": "Puede haber como máximo {max, number} respuestas compartidas. Quita primero una que ya no se use."
     }
   }
 }

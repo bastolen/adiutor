@@ -79,7 +79,10 @@
       "job_paused": "Achtergrondtaak gepauzeerd",
       "job_resumed": "Achtergrondtaak hervat",
       "queued_jobs_retried": "Mislukte taken in de wachtrij opnieuw geprobeerd",
-      "queued_jobs_discarded": "Mislukte taken uit de wachtrij weggegooid"
+      "queued_jobs_discarded": "Mislukte taken uit de wachtrij weggegooid",
+      "saved_reply_added": "Gedeelde reactie toegevoegd",
+      "saved_reply_changed": "Gedeelde reactie gewijzigd",
+      "saved_reply_removed": "Gedeelde reactie verwijderd"
     },
     "events": {
       "sessionsRevokedMfaRequired": "Uitgelogd uit sessies zonder MFA, die de rol nu vereist",

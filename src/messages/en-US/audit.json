@@ -79,7 +79,10 @@
       "job_paused": "Paused a background job",
       "job_resumed": "Resumed a background job",
       "queued_jobs_retried": "Retried failed queued jobs",
-      "queued_jobs_discarded": "Discarded failed queued jobs"
+      "queued_jobs_discarded": "Discarded failed queued jobs",
+      "saved_reply_added": "Added a shared reply",
+      "saved_reply_changed": "Changed a shared reply",
+      "saved_reply_removed": "Removed a shared reply"
     },
     "events": {
       "sessionsRevokedMfaRequired": "Signed out of sessions without MFA, which the role now requires",

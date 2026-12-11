@@ -67,6 +67,7 @@ export {
   mayRemoveAttachment,
   mayReplyWithStatus,
   maySetStatus,
+  mayUseSavedReplies,
   mayWaitWithReply,
   mayWriteNote,
   requestAudience,
@@ -150,6 +151,7 @@ export {
   isMentionKey,
   MAX_MENTIONS_PER_TEXT,
   MENTION_KEY_LENGTH,
+  mentionsAsText,
   nameStoredMentions,
   storedMentionId,
   storedMentionMarker,
@@ -158,6 +160,17 @@ export {
   writtenMentionKeys,
   writtenMentionMarker,
 } from './mentions';
+export {
+  fillPlaceholders,
+  markdownLiteral,
+  MAX_OWN_SAVED_REPLIES,
+  MAX_SHARED_SAVED_REPLIES,
+  PLACEHOLDERS,
+  placeholderText,
+  savedReplyExcerpt,
+  unknownPlaceholders,
+} from './saved-replies';
+export type { Placeholder } from './saved-replies';
 export { default as matchesAttachmentKind } from './attachment-checks';
 export type {
   AttachmentCheck,

@@ -201,6 +201,10 @@
       "iconTooSmall": "Dat icoon is te klein: kies er een van minstens {minimum, number} pixels breed en hoog.",
       "iconShape": "Kies een icoon dat ongeveer vierkant is.",
       "unreadable": "Die afbeelding kon niet worden gelezen. Sla hem opnieuw op als PNG en probeer het nog eens."
+    },
+    "savedReplies": {
+      "tooManyOwn": "Je kunt maximaal {max, number} opgeslagen reacties bewaren. Verwijder eerst een reactie die je niet meer gebruikt.",
+      "tooManyShared": "Er kunnen maximaal {max, number} gedeelde reacties zijn. Verwijder eerst een reactie die niet meer wordt gebruikt."
     }
   }
 }

@@ -175,3 +175,37 @@ export function nameStoredMentions(text: string, name: (id: string) => string | 
 export function editStoredMentions(text: string, written: (id: string) => string | null): string {
   return text.replace(STORED_MARKERS, (marker: string, id: string) => written(id) ?? marker);
 }
+
+/**
+ * The text of a marker's link, which reads as an "@" and the name: the
+ * backslashes the name was written with stay, so Markdown reads it as written.
+ *
+ * @param marker - A mention's marker.
+ * @returns Its link's text.
+ */
+function markerText(marker: string): string {
+  return marker.slice(1, marker.lastIndexOf(']('));
+}
+
+/**
+ * Turns every mention in a text into plain text, an "@" and the name as the
+ * marker's link shows it, for a text kept without mentions, such as a saved
+ * reply (decision 0074). A stored marker names nobody, so it becomes just
+ * the "@". It goes over the text again until nothing changes: a marker
+ * written inside another one's label is still a marker once the outer one
+ * is gone. Clean the text first (`cleanMultilineText`), so no hidden
+ * character that cleaning removes later can keep a marker from being seen.
+ *
+ * @param text - The text, written or stored.
+ * @returns The text without a marker of a mention.
+ */
+export function mentionsAsText(text: string): string {
+  let current = text;
+  for (;;) {
+    const next = current.replace(WRITTEN_MARKERS, markerText).replace(STORED_MARKERS, markerText);
+    if (next === current) {
+      return next;
+    }
+    current = next;
+  }
+}
