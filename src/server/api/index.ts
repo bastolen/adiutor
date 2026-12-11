@@ -12,3 +12,6 @@ export {
   type NewApiToken,
   revokeApiToken,
 } from './tokens';
+export { type ApiCaller, bearerToken, callerOf } from './authenticate';
+export { default as describeCaller } from './me';
+export { meSchema, requestTypeJson, requestTypesSchema } from './schemas';

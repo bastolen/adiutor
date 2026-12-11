@@ -35,6 +35,7 @@ describe('isPublicPath', () => {
       '/api/auth/sign-in/email',
       '/api/health',
       '/api/jobs',
+      '/api/v1/requests',
     ].forEach((path) => expect(isPublicPath(path), path).toBe(true));
   });
 
@@ -121,6 +122,7 @@ describe('the matcher', () => {
       '/api/attachments/x',
       '/api/attachmentsx',
       '/api/jobs',
+      '/api/v1/requests',
       '/branding/icon',
       '/icon.svg',
       '/companies/x.png',

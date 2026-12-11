@@ -272,7 +272,10 @@
       "lifetime": "Elige cuánto dura el token.",
       "tooMany": "Tienes {count, number} tokens en uso, el máximo posible. Revoca primero uno que ya no necesites.",
       "confirmationRequired": "Confirma primero que eres tú con tu segundo paso: un token de acceso es una nueva forma de entrar en tu cuenta.",
-      "mfaRequired": "Tu rol requiere la verificación en dos pasos. Configúrala primero en esta página y luego crea un token."
+      "mfaRequired": "Tu rol requiere la verificación en dos pasos. Configúrala primero en esta página y luego crea un token.",
+      "unauthorized": "Envía un token de acceso válido en la cabecera Authorization: la palabra Bearer, un espacio y el token. Los tokens se crean en la página Seguridad de una cuenta, mientras los tokens de acceso están activados.",
+      "scope": "Este token de acceso no puede hacer esto.",
+      "rateLimited": "Demasiadas llamadas con este token de acceso. Espera un momento y vuelve a intentarlo."
     }
   }
 }

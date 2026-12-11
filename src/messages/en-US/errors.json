@@ -272,7 +272,10 @@
       "lifetime": "Choose how long the token lasts.",
       "tooMany": "You have {count, number} tokens in use, the most you can have. Revoke one you no longer need first.",
       "confirmationRequired": "Confirm it’s you with your second step first: making an access token gives a new way in to your account.",
-      "mfaRequired": "Your role requires two-step verification. Set it up on this page first, then make a token."
+      "mfaRequired": "Your role requires two-step verification. Set it up on this page first, then make a token.",
+      "unauthorized": "Send a valid access token in the Authorization header: the word Bearer, a space and the token. Tokens are made on the Security page of an account, while access tokens are turned on.",
+      "scope": "This access token may not do this.",
+      "rateLimited": "Too many calls with this access token. Wait a moment, then try again."
     }
   }
 }

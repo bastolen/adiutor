@@ -34,6 +34,8 @@ import PATHNAME_HEADER from '@/lib/request/pathname-header';
  * with its secret token, for its person, and only its button changes
  * anything. `/branding` serves the logo and the icon made from the brand
  * (decision 0052), which the sign-in pages show and mail clients fetch.
+ * `/api/v1` is the API for people's own tools (decision 0081): it reads no
+ * cookie, and each route checks the access token it's sent itself.
  */
 const PUBLIC_PATHS = [
   '/answer',
@@ -47,6 +49,7 @@ const PUBLIC_PATHS = [
   '/api/auth',
   '/api/health',
   '/api/jobs',
+  '/api/v1',
 ] as const;
 
 /**
