@@ -128,6 +128,11 @@ export const RATE_LIMITS = {
    */
   smtpTestsPerUser: { limit: 20, windowSeconds: 60 * 60 },
   /**
+   * Mailboxes tried on the Incoming mail card of Settings, per staff Admin:
+   * each try connects to a server they choose and signs in.
+   */
+  imapTestsPerUser: { limit: 20, windowSeconds: 60 * 60 },
+  /**
    * Logos and browser tab icons one staff Admin uploads on the General tab
    * of Settings: each is drawn again on the server, which takes a moment of
    * its time.

@@ -620,6 +620,32 @@ read every sign-in link, password reset link and emailed code Adiutor sends, so:
   operator who doesn't want that sets `SMTP_URL`, which the tab then only shows, without its
   password.
 
+## Where replies by email are read
+
+A staff Admin sets the mailbox replies by email are read from on the Integrations tab of Settings,
+unless the server's environment names it (`IMAP_URL` with `EMAIL_REPLY_ADDRESS`; see
+[Email](email.md#incoming-mail)). Whoever controls that mailbox reads every reply, and holds the
+address people reply to, so it's guarded like the mail server:
+
+- **Changing it needs the staff Admin's second step from the last 15 minutes**, is in the audit log
+  (`incoming_mail_changed`, with the host and port, never the username, password or address), and
+  is told to every active staff Admin by email, the one who made it too
+  (`tellStaffAdminsOfIncomingMailChange`, queued in the change's transaction as
+  `incoming-mail-changed`). Turning it off is recorded and told the same way
+  (`incoming_mail_removed`).
+- **The password is sealed** (`sealSecret`), never sent back to a browser, and kept only for the
+  server, port, security and username it was saved for (`secretToSave`).
+- **A mailbox is tried before it's saved:** a login that also creates the `Processed` folder
+  (`tryImapMailbox`), within 20 seconds, its failure named by its kind only (`imapFailureOf`, through
+  `checkBeforeSaving`). The tries are limited per staff Admin (`imapTestsPerUser`).
+- **In production a connection must be secured** (TLS, or STARTTLS that must succeed:
+  `doSTARTTLS`), except to a mailbox on this computer (`imapProblems`), as `IMAP_URL` must.
+- **Nothing about the mailbox is logged:** imapflow's logger is off, and a failure is logged by its
+  kind alone.
+- **A staff Admin can make the server connect to any host it reaches**, as with the mail server. An
+  operator who doesn't want that sets `IMAP_URL`, which the card then only shows, without its
+  password.
+
 ## Where attached files are kept
 
 A staff Admin chooses the storage on the Integrations tab of Settings, unless the server's

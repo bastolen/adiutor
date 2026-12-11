@@ -54,6 +54,8 @@
       "attachment_storage_changed": "Changed where attached files are kept",
       "attachment_storage_set_up": "Set up where attached files are kept",
       "smtp_settings_changed": "Changed the mail server",
+      "incoming_mail_changed": "Changed the mailbox for replies by email",
+      "incoming_mail_removed": "Turned off replies by email",
       "request_type_added": "Added a request type",
       "request_type_changed": "Changed a request type",
       "request_type_archived": "Archived a request type",

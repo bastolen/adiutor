@@ -20,6 +20,7 @@ import { alreadyInvitedEmail } from './already-invited';
 import { alreadyMemberEmail } from './already-member';
 import type { EmailBrand } from './base-props';
 import { HOURS_EMAILS_PATH, type HoursNoticeEmailProps, hoursNoticeEmail } from './hours-notice';
+import { incomingMailChangedEmail } from './incoming-mail-changed';
 import { invitationEmail } from './invitation';
 import { invitationReminderEmail } from './invitation-reminder';
 import { inviteLinkConfirmationEmail } from './invite-link-confirmation';
@@ -749,6 +750,53 @@ describe('staff-made changes', () => {
     expect(byNobody.text).toContain(
       'The mail server Adiutor sends email through was changed to smtp.adiutor.test:587.',
     );
+  });
+
+  it('tells the staff Admins which mailbox replies are read from, or that replies were turned off', async () => {
+    const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+    const changed = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: 'imap.adiutor.test:993',
+      byName: 'Jane Admin',
+      url,
+    });
+    expect(changed.subject).toBe('Adiutor reads replies from another mailbox');
+    expect(changed.text).toContain(
+      'Jane Admin changed the mailbox Adiutor reads replies by email from to imap.adiutor.test:993.',
+    );
+    expect(changed.text).toContain('Whoever controls this mailbox reads every reply');
+    expect(changed.text).not.toMatch(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+    expectBasics(changed, url);
+
+    const byNobody = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: 'imap.adiutor.test:993',
+      byName: null,
+      url,
+    });
+    expect(byNobody.text).toContain(
+      'The mailbox Adiutor reads replies by email from was changed to imap.adiutor.test:993.',
+    );
+
+    const off = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: null,
+      byName: 'Jane Admin',
+      url,
+    });
+    expect(off.subject).toBe('Adiutor no longer reads replies by email');
+    expect(off.text).toContain('Jane Admin turned off replies by email on Adiutor.');
+    expect(off.text).toContain('no longer get a reply address');
+    expect(off.text).not.toContain('Whoever controls this mailbox');
+    expectBasics(off, url);
+
+    const offByNobody = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: null,
+      byName: null,
+      url,
+    });
+    expect(offByNobody.text).toContain('Replies by email were turned off on Adiutor.');
   });
 });
 
@@ -1820,6 +1868,44 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         brand,
         server: 'smtp.adiutor.test:587',
         byName: 'Jane Admin',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "the mailbox for replies changed" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'incoming mail changed': async (locale, brand) => {
+      const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+      const email = await incomingMailChangedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        mailbox: 'imap.adiutor.test:993',
+        byName: 'Jane Admin',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "replies by email were turned off" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'incoming mail turned off': async (locale, brand) => {
+      const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+      const email = await incomingMailChangedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        mailbox: null,
+        byName: null,
         url,
       });
       return { email, url };

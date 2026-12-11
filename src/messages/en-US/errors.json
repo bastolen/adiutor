@@ -191,6 +191,21 @@
         "refused": "The mail server refused the test email. Check its settings with your provider."
       }
     },
+    "incomingMail": {
+      "fromEnvironment": "The server’s environment chooses the mailbox, so it can’t be changed here.",
+      "confirmationRequired": "Confirm it’s you with your second step before changing incoming mail.",
+      "passwordNeeded": "Give the password again: a saved one is only kept for the same server, port and username.",
+      "problem": {
+        "tlsRequired": "Use TLS or STARTTLS: without them, the mailbox’s password and the replies would travel unencrypted."
+      },
+      "check": {
+        "unreachable": "The mailbox couldn’t be reached. Check its name and port.",
+        "timedOut": "The mailbox took too long to answer. Try again, or check its name and port.",
+        "tls": "The connection couldn’t be secured. Check the security and the port.",
+        "loginRefused": "The mailbox refused the username or the password. Check them.",
+        "folder": "The mailbox refused to create the Processed folder that read mails move to. Create it yourself, or check what the account may do."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Choose a PNG or JPEG image.",
       "empty": "That file is empty.",

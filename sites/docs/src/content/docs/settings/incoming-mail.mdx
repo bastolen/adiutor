@@ -1,0 +1,95 @@
+---
+title: 'Incoming mail'
+description: 'The mailbox replies by email are read from, the address people reply to, and how a change is checked.'
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import incomingMailDark from '../../../assets/screens/settings/incoming-mail-dark.png';
+import incomingMailLight from '../../../assets/screens/settings/incoming-mail-light.png';
+
+This page is for staff Admins. The **Incoming mail** card, right after the **Mail server** card in **Settings** › **Integrations**, says which mailbox Adiutor reads replies by email from. People answer the emails about requests by replying to them, and their replies are added to the request. Until a mailbox is set up, the card says "Replies by email are off until a mailbox is set up."
+
+<GuideScreenshot
+  light={incomingMailLight}
+  dark={incomingMailDark}
+  alt="The Incoming mail card with an example mailbox typed in: server imap.adiutor.dev, security TLS, the port left empty for the usual one, username support@adiutor.dev, a password, reply address support@adiutor.dev, and the Test and save incoming mail button."
+/>
+
+## Before you start
+
+You need a mailbox that's only for these replies, on a server that speaks IMAP, and an address that reaches it, such as support@adiutor.dev. Adiutor reads every mail in the mailbox and then moves it to a folder named **Processed**, which it creates when it's missing. It never deletes a mail.
+
+Each email about a request gets its own variant of the address, such as support+…@adiutor.dev, so the mailbox must take addresses with a plus. Most providers deliver them to the same mailbox; check yours.
+
+## Setting up incoming mail
+
+<Steps>
+
+1. Open **Settings** › **Integrations**.
+2. Changing incoming mail needs your second step from the last 15 minutes. If the **Incoming mail** card ends with "Changing incoming mail needs you to confirm it’s you first." instead of its button, press **Confirm it's you** before you type anything. Afterwards you come back to the card.
+3. Fill in **Server**: the mailbox's IMAP host name, for example imap.adiutor.dev.
+4. Choose the **Security**: **TLS** ("Encrypted from the start, usually on port 993."), **STARTTLS** ("Encrypted once connected, usually on port 143.") or **None** ("Not encrypted. In production, only for a mailbox on this computer."). A new setup starts with TLS.
+5. Fill in the **Port**, or leave it empty for the usual one: 993 with TLS, 143 with STARTTLS or without.
+6. Fill in the **Username** ("Who to sign in to the mailbox as, often its address.") and the **Password**.
+7. Fill in the **Reply address**: the address people reply to, which must reach this mailbox.
+8. Press **Test and save incoming mail**.
+
+</Steps>
+
+You see "Incoming mail saved. Replies to the emails about requests are read from this mailbox."
+
+## What the test does
+
+Above the button, the card says "Saving signs in to the mailbox to try it, then tells every staff Admin, you included." In order:
+
+1. Adiutor signs in to the mailbox with the new settings and makes sure the **Processed** folder is there. It reads no mail.
+2. Only if that works, the settings are saved. Otherwise nothing changes and what you typed stays in the form.
+3. Every active staff Admin, you included, gets the email "Adiutor reads replies from another mailbox" (headed "The mailbox for replies changed"), which names the new server and its port.
+
+Whoever controls the mailbox reads every reply, which is why Admins are told.
+
+If the test fails, you read which kind of problem it was, never the server's own reply:
+
+- "The mailbox couldn’t be reached. Check its name and port."
+- "The mailbox took too long to answer. Try again, or check its name and port."
+- "The connection couldn’t be secured. Check the security and the port."
+- "The mailbox refused the username or the password. Check them."
+- "The mailbox refused to create the Processed folder that read mails move to. Create it yourself, or check what the account may do."
+
+## The saved password
+
+The password is never shown again. When one is saved, the field says "A password is saved. Leave this empty to keep it while the server, port and username stay the same." Leave it empty to keep it. Change the server, security, port or username, and you give the password again: "Give the password again: a saved one is only kept for the same server, port and username."
+
+## Without encryption
+
+In production, **None** is refused unless the mailbox is on the same computer: "Use TLS or STARTTLS: without them, the mailbox’s password and the replies would travel unencrypted."
+
+## Turning it off
+
+Press **Turn off** under the form, then **Turn off replies by email** in the dialog. Emails about requests no longer get a reply address, and replies to the ones already sent are no longer read. Every staff Admin gets the email "Adiutor no longer reads replies by email".
+
+## When the server's environment chooses
+
+Whoever runs Adiutor can choose the mailbox in its environment instead. When `IMAP_URL` is set, the card shows "Chosen in the server's environment (IMAP_URL), so it can't be changed here." with the **Server**, **Port**, **Security**, **Signs in as** and **Reply address** it uses, and no form. The password isn't shown. If Adiutor can't read the address in `IMAP_URL`, the card says only "The server’s environment chooses the mailbox, but its address can’t be read." The variables are described in [Environment variables](/reference/environment-variables/#email).
+
+## Example
+
+Alex Admin set up the mailbox support@adiutor.dev for replies. In **Settings** › **Integrations**, Alex fills in imap.adiutor.dev, **TLS**, an empty port, the username support@adiutor.dev and its password, and the reply address support@adiutor.dev. After **Test and save incoming mail**, Alex and Gita GitHub, the other staff Admin, each get an email that the mailbox for replies changed.
+
+## Who can do this
+
+Only staff Admins open **Settings**. Everyone else gets the "This page doesn't exist or you don't have access to it." page.
+
+## Good to know
+
+- Saving is recorded in the audit log as "Changed the mailbox for replies by email", with the server and its port, never a password or address. Turning it off is recorded as "Turned off replies by email".
+- You can test and save 20 times an hour. After that you read, for example, "Too many attempts. Try again in 12 minutes."
+
+## Related
+
+- [Mail server](/settings/mail-server/): the server emails go out through.
+- [Environment variables](/reference/environment-variables/#email): `IMAP_URL` and `EMAIL_REPLY_ADDRESS`.
+- [Emails](/reference/emails/): every email Adiutor sends.

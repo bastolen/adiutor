@@ -121,6 +121,20 @@
       "advice": "Quien controla el servidor de correo puede leer los enlaces de inicio de sesión y los códigos que envía {staff}. Si no reconoces este cambio, revisa los ajustes del servidor de correo y el registro de auditoría.",
       "button": "Abrir los ajustes del servidor de correo"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} lee las respuestas de otro buzón",
+      "subjectOff": "{staff} ya no lee respuestas por correo",
+      "reason": "Recibes esto porque eres administrador del personal en {staff}: los administradores del personal reciben un aviso cada vez que cambia el buzón de las respuestas.",
+      "heading": "Ha cambiado el buzón de las respuestas",
+      "headingOff": "Las respuestas por correo están desactivadas",
+      "changedBy": "{by} ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
+      "changed": "Se ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
+      "turnedOffBy": "{by} ha desactivado las respuestas por correo en {staff}.",
+      "turnedOff": "Se han desactivado las respuestas por correo en {staff}.",
+      "advice": "Quien controla este buzón lee todas las respuestas a los correos que {staff} envía sobre solicitudes. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
+      "adviceOff": "Los correos sobre solicitudes dejan de tener dirección de respuesta. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
+      "button": "Abrir los ajustes del correo entrante"
+    },
     "smtpTest": {
       "subject": "{staff} puede enviar correo a través de este servidor",
       "reason": "Recibes esto porque estás guardando un servidor de correo en la pestaña Integraciones de los ajustes.",

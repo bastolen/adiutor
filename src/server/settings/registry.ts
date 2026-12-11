@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { DEFAULT_LOW_MINUTES, DEFAULT_TIME_ROUNDING } from '@/lib/hours';
 import { type Locale, LOCALES } from '@/lib/i18n/locales';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
+import type { ImapConfig } from '@/lib/incoming-mail';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
 import { DEFAULT_BUSINESS_HOURS } from '@/lib/slas';
 import type { SmtpConfig } from '@/lib/smtp';
@@ -22,6 +23,7 @@ import {
   maxFileMbSchema,
   requestPrefixSchema,
   staffNameSchema,
+  storedImapSchema,
   storedSmtpSchema,
   storedStorageSchema,
   timeRoundingSchema,
@@ -185,6 +187,14 @@ export const SETTINGS = {
    * `EMAIL_FROM` for the sender. `null` until a staff Admin saves one.
    */
   'email.smtp': defineSetting(storedSmtpSchema, null as SmtpConfig | null),
+  /**
+   * The mailbox emailed replies are read from, and the address they go to,
+   * chosen on the Incoming mail card of the Integrations tab of Settings, with
+   * its password encrypted (`sealSecret`). The server's environment wins over
+   * it (`IMAP_URL` with `EMAIL_REPLY_ADDRESS`). `null` while there's none:
+   * emails about requests then have no reply address.
+   */
+  'email.imap': defineSetting(storedImapSchema, null as ImapConfig | null),
 } as const;
 
 /** The key of a setting, e.g. `staff.name`. */

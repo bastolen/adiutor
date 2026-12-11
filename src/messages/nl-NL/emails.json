@@ -121,6 +121,20 @@
       "advice": "Wie de mailserver beheert, kan de inloglinks en codes lezen die {staff} verstuurt. Herken je dit niet, controleer dan de instellingen voor de mailserver en de auditlog.",
       "button": "Instellingen voor de mailserver openen"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} leest reacties uit een andere mailbox",
+      "subjectOff": "{staff} leest geen reacties per e-mail meer",
+      "reason": "Je ontvangt dit omdat je beheerder van de medewerkers bent op {staff}: beheerders horen het altijd wanneer de mailbox voor reacties wijzigt.",
+      "heading": "De mailbox voor reacties is gewijzigd",
+      "headingOff": "Reageren per e-mail staat uit",
+      "changedBy": "{by} heeft de mailbox waaruit {staff} reacties per e-mail leest gewijzigd in {mailbox}.",
+      "changed": "De mailbox waaruit {staff} reacties per e-mail leest is gewijzigd in {mailbox}.",
+      "turnedOffBy": "{by} heeft reageren per e-mail op {staff} uitgezet.",
+      "turnedOff": "Reageren per e-mail op {staff} is uitgezet.",
+      "advice": "Wie deze mailbox beheert, leest elke reactie op de e-mails die {staff} over verzoeken verstuurt. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
+      "adviceOff": "E-mails over verzoeken krijgen geen antwoordadres meer. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
+      "button": "Instellingen voor inkomende mail openen"
+    },
     "smtpTest": {
       "subject": "{staff} kan e-mail versturen via deze mailserver",
       "reason": "Je ontvangt dit omdat je een mailserver opslaat op het tabblad Integraties van de instellingen.",

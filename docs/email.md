@@ -293,6 +293,31 @@ A failed send is logged with `sendFailureOf` (also in `src/lib/email.ts`): only 
 and the SMTP reply code, never the error itself, because a mail server's refusal can quote the
 address.
 
+## Incoming mail
+
+People can answer the emails about requests by replying to them. The replies are read from one
+mailbox over IMAP, which a staff Admin sets on the Incoming mail card of Settings › Integrations
+(`email.imap`, `src/server/incoming-mail/settings.ts`), unless the server's environment names it:
+`IMAP_URL` (`imaps://user:password@host:993`, or `imap://…?requireTLS=true` for STARTTLS) together
+with `EMAIL_REPLY_ADDRESS`, the address the replies go to. Either one alone is refused when the
+server starts, and so is an `IMAP_URL` without a user and password; in production it must use TLS,
+except to a server on this computer (`isProductionImapUrl` in `src/lib/env-schema.ts`).
+
+The card works like the Mail server card: staff Admins only, with their second step from the last
+15 minutes, the password sealed (`sealSecret`) and kept only for the server, port, security and
+username it was saved for (`secretToSave`), and a test before saving (`tryImapMailbox` in
+`src/server/incoming-mail/imap-mailbox.ts`, through `checkBeforeSaving`): a login that also creates
+the `Processed` folder read mails move to, within 20 seconds, its failure named by its kind only
+(`imapFailureOf` in `src/lib/incoming-mail/`). The tries are limited per staff Admin
+(`imapTestsPerUser`). **Turn off** removes the saved mailbox. Saving and turning off are in the audit
+log (`incoming_mail_changed`, with the host and port; `incoming_mail_removed`) and queue the email
+`incoming-mail-changed` to every active staff Admin, the one who made the change too, in the
+change's transaction: it goes through the mail server in use, which the change doesn't touch.
+
+imapflow runs with its own logger off (its lines would hold addresses and the server's replies),
+without IDLE, and with a time limit on every step (`IMAP_TIMEOUTS`: 10 seconds to connect, 10 for the
+greeting, 20 of silence).
+
 Services render and send an email only once their transaction has committed, never while it holds
 its locks: a refused or rolled-back change sends nothing, and nothing waits on those locks while
 React renders. Invitations return a `renderEmail` function for that (`createInvitationRecord` in

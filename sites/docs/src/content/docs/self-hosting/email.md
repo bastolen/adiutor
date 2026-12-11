@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-This page is for operators who connect Adiutor to a mail server. It covers where the mail server is set, the sender address, TLS, the connections Adiutor keeps open and what happens when there is no mail server.
+This page is for operators who connect Adiutor to a mail server. It covers where the mail server is set, the sender address, TLS, the connections Adiutor keeps open, what happens when there is no mail server, and the mailbox replies by email are read from.
 
 Adiutor sends sign-in links and codes, password resets, invitations and reminders, security notices and the emails about requests. See [Emails](/reference/emails/) for each one. Sign-in links and codes travel by email, so whoever controls the mail server can read them: choose it with care.
 
@@ -59,6 +59,15 @@ Emails that were queued are tried again, and the ones that keep failing show up 
 
 Set the mail server right after [setting Adiutor up](/self-hosting/first-run/#set-up-in-the-browser). Never set `EMAIL_OUTBOX_DIR`: it is only for tests.
 
+## Incoming mail
+
+People can answer the emails about requests by replying to them, once Adiutor has a mailbox to read the replies from. It reads it over IMAP, and every mail in it is read and then moved to a folder named **Processed**, so use a mailbox that's only for these replies. Like the mail server, it is set in one of two places, and the environment wins:
+
+- **Settings.** A staff Admin sets it on Settings › **Integrations**, in the **Incoming mail** card. Adiutor signs in to the mailbox before it keeps it. The card is described in [Incoming mail](/settings/incoming-mail/).
+- **The environment.** `IMAP_URL` sets the mailbox and `EMAIL_REPLY_ADDRESS` the address people reply to, which must reach it. Set both or neither. Use TLS: `imaps://user:password@imap.adiutor.dev:993`, or `imap://…:143?requireTLS=true` for STARTTLS; in production the app refuses anything else, except to a server on the same computer.
+
+Each email about a request gets its own variant of the reply address, such as `support+…@adiutor.dev`, so the mailbox must take addresses with a plus. Most providers deliver those to the same mailbox.
+
 ## Example
 
 Adiutor runs at `https://adiutor.dev` and the mail provider's server is `smtp.adiutor.dev`. In `.env`:
@@ -78,6 +87,7 @@ Restart Adiutor and whatever runs the jobs, which send the queued emails (with D
 ## Related
 
 - [Mail server](/settings/mail-server/) in Settings
+- [Incoming mail](/settings/incoming-mail/) in Settings
 - [Emails](/reference/emails/)
 - [Environment variables](/reference/environment-variables/)
 - [Background jobs](/self-hosting/background-jobs/)

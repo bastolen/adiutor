@@ -121,6 +121,20 @@
       "advice": "Whoever controls the mail server can read the sign-in links and codes {staff} sends. If you don't recognise this, check the mail server settings and the audit log.",
       "button": "Open the mail server settings"
     },
+    "incomingMailChanged": {
+      "subject": "{staff} reads replies from another mailbox",
+      "subjectOff": "{staff} no longer reads replies by email",
+      "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever the mailbox for replies changes.",
+      "heading": "The mailbox for replies changed",
+      "headingOff": "Replies by email are off",
+      "changedBy": "{by} changed the mailbox {staff} reads replies by email from to {mailbox}.",
+      "changed": "The mailbox {staff} reads replies by email from was changed to {mailbox}.",
+      "turnedOffBy": "{by} turned off replies by email on {staff}.",
+      "turnedOff": "Replies by email were turned off on {staff}.",
+      "advice": "Whoever controls this mailbox reads every reply to the emails {staff} sends about requests. If you don’t recognise this, check the incoming mail settings and the audit log.",
+      "adviceOff": "Emails about requests no longer get a reply address. If you don’t recognise this, check the incoming mail settings and the audit log.",
+      "button": "Open the incoming mail settings"
+    },
     "smtpTest": {
       "subject": "{staff} can send email through this mail server",
       "reason": "You're receiving this because you're saving a mail server on the Integrations tab of Settings.",

@@ -190,6 +190,13 @@
       "username": "Die gebruikersnaam is te lang.",
       "password": "Dat wachtwoord is te lang.",
       "fromName": "Die naam is te lang."
+    },
+    "imap": {
+      "host": "Geef de hostnaam of het adres van de mailbox.",
+      "port": "Geef een poort van 1 tot 65535.",
+      "security": "Kies hoe de verbinding wordt beveiligd.",
+      "username": "Geef de gebruikersnaam waarmee bij de mailbox wordt ingelogd, van hoogstens 320 tekens.",
+      "password": "Dat wachtwoord is te lang."
     }
   }
 }
