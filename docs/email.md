@@ -373,9 +373,11 @@ addresses it went to, the headers that say a machine sent it (`isAutomaticMail` 
 `src/lib/incoming-mail/`: an auto-reply, a bounce, a list's mail or a report) its text, the
 plain-text part or the HTML as text, and its files, the first 50 (`MAX_MAIL_FILES`; `isReplyFile` in
 `mail-files.ts`): every part with a name, an attached file or an image the HTML shows above the
-marker line (a photo, a pasted screenshot, a signature's logo), but never an image the HTML shows
-only below it, in the quoted email (Outlook copies the email's images into a reply), a part that
-signs or encrypts the mail (S/MIME, PGP), or a part without a name. The reply address it answers is the token in an address it went
+marker line (a photo, a pasted screenshot), but never an image the HTML first shows only below it,
+in the quoted email (Outlook copies the email's images into a reply), or in a signature the mail
+app marks (Gmail's and Thunderbird's class, Outlook's `id` or bookmark; Apple Mail marks none), a
+part that signs or encrypts the mail (S/MIME, PGP), or a part without a name. Where the HTML shows
+each image is read in one pass over it (`mailHtmlImages`), however many parts the mail has. The reply address it answers is the token in an address it went
 to, or in the `Message-ID` it answers (`replyTokenOf`). `cutReply` keeps what stands above the marker,
 without the line the mail app wrote above its quote ("On … wrote:" in English, Dutch, Spanish, German
 and French; Outlook's block of headers, known by its own field names, with the line it draws above it; or,

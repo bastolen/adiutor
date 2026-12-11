@@ -1,0 +1,57 @@
+From: Casey Client <casey@adiutor.test>
+To: Adiutor Tests <support+0123456789abcdef0123456789abcdef@adiutor.test>
+Subject: RE: AD-142: The printer on the second floor prints blank pages
+Date: Thu, 11 Dec 2026 11:14:27 +0000
+Message-ID: <AM0PR01MB0005@mail.adiutor.test>
+In-Reply-To: <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+Content-Language: en-US
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="_004_AM0PR01MB0005_"; type="multipart/alternative"
+
+--_004_AM0PR01MB0005_
+Content-Type: multipart/alternative; boundary="_000_AM0PR01MB0005_"
+
+--_000_AM0PR01MB0005_
+Content-Type: text/plain; charset="utf-8"
+
+Here is a photo of the test page.
+
+Casey Client
+Adiutor Tests Alpha
+
+________________________________
+From: Adiutor Tests <no-reply@adiutor.test>
+Sent: Thursday, December 11, 2026 10:04
+To: Casey Client <casey@adiutor.test>
+Subject: AD-142: The printer on the second floor prints blank pages
+
+##- Reply above this line to answer -##
+
+Could you send a photo of the test page?
+
+--_000_AM0PR01MB0005_
+Content-Type: text/html; charset="utf-8"
+
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body><div class="elementToProof">Here is a photo of the test page.</div><div class="elementToProof"><img size="70" contenttype="image/png" src="cid:a7c41e02-3b5d-4f6e-9a1b-2c3d4e5f6a7b" alt="test-page.png"></div><div id="Signature" class="elementToProof"><p>Casey Client<br>Adiutor Tests Alpha</p><img src="cid:image001.png@01DB4C2A.5E0F1A20" width="96" height="32"></div><div id="appendonsend"></div><hr style="display:inline-block;width:98%"><div id="divRplyFwdMsg"><b>From:</b> Adiutor Tests &lt;no-reply@adiutor.test&gt;<br><b>Sent:</b> Thursday, December 11, 2026 10:04</div><div><p>##- Reply above this line to answer -##</p><p>Could you send a photo of the test page?</p></div></body></html>
+
+--_000_AM0PR01MB0005_--
+
+--_004_AM0PR01MB0005_
+Content-Type: image/png; name="test-page.png"
+Content-Description: test-page.png
+Content-Disposition: inline; filename="test-page.png"; size=70
+Content-ID: <a7c41e02-3b5d-4f6e-9a1b-2c3d4e5f6a7b>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+
+--_004_AM0PR01MB0005_
+Content-Type: image/png; name="image001.png"
+Content-Description: image001.png
+Content-Disposition: inline; filename="image001.png"; size=70
+Content-ID: <image001.png@01DB4C2A.5E0F1A20>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+
+--_004_AM0PR01MB0005_--

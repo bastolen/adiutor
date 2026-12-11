@@ -71,7 +71,8 @@ auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresse
   of a mail are uploaded as its person through the service every upload goes through, so they meet
   every rule of a file attached on the page, and are claimed with the reply. They're the files the
   person attached and the images shown in what they wrote above the marker line; an image shown
-  only in the quoted email is the email's, not theirs. A file that can't be added is left out, and
+  only in the quoted email is the email's, not theirs, and one in a signature the mail app marks
+  (Gmail, Outlook, Thunderbird) is the signature's, left out like its text. A file that can't be added is left out, and
   the reply added without it, and its person told which, at their account's own address; a mail with files and no text is refused, as the page asks for text.
 
 ## Consequences
@@ -95,8 +96,9 @@ auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresse
 - Escaping every punctuation mark makes the stored text longer than the mail's, so a reply full of
   punctuation reaches the limit of a reply sooner than one typed on the page.
 - Replies arrive at the next tick: within a minute when the operator ticks every minute.
-- Formatting someone used in their mail app is lost. A signature's logo above the marker line is
-  taken as a file like a pasted screenshot, since nothing tells the two apart.
+- Formatting someone used in their mail app is lost. A signature's logo from a mail app that
+  doesn't mark its signature (Apple Mail) is taken as a file like a pasted screenshot, since
+  nothing tells the two apart.
 - The `Processed` folder grows; the operator empties it.
 - A mail the job fails to read or take three runs in a row, about 3 minutes, is moved to `Processed`
   unread, so it never holds up the replies behind it for long. A mail server or database that fails

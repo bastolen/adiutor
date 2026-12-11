@@ -2,9 +2,9 @@
  * @file Which parts of an emailed reply are its files, and why one can be
  * left out (decision 0072): the files the person attached, and the images
  * shown in what they wrote above the email's marker line (a photo, a pasted
- * screenshot, a signature's logo), never an image shown only in the quoted
- * email, a part that signs or encrypts the mail, or a part without a name.
- * Pure, so it's tested without a mailbox.
+ * screenshot), never an image shown only in the quoted email or in a
+ * signature the mail app marks (a logo), a part that signs or encrypts the
+ * mail, or a part without a name. Pure, so it's tested without a mailbox.
  */
 import { ATTACHMENT_NAME_MAX_LENGTH } from '../requests';
 import { REPLY_MARKER_CLOSE, REPLY_MARKER_OPEN } from './marker';
@@ -192,6 +192,8 @@ export interface MailHtmlImages {
   shown: ReadonlyMap<string, number>;
   /** Where the marker line starts in the HTML, `-1` when it doesn't hold it (`markerIndexInHtml`). */
   marker: number;
+  /** Where a signature the mail app marks starts in the HTML, `-1` when it has none. */
+  signature: number;
 }
 
 /**
@@ -219,6 +221,17 @@ function cidOf(written: string): string {
 }
 
 /**
+ * Where a mail app's signature starts in a mail's HTML, lowercase: the tag
+ * that carries the mark the app writes, Gmail's and Thunderbird's class, the
+ * `id` of Outlook on the web and the new Outlook, or the bookmark of Outlook
+ * for Windows (Apple Mail marks none). Only in a tag: the HTML escapes no
+ * `"` in text, so a mark someone typed would match anywhere else. A tag's
+ * span ends at the next `<` or `>`, so a search costs the HTML's length.
+ */
+const SIGNATURE_START =
+  /<[a-z][^<>]*\s(?:class="(?:gmail_signature|moz-signature)"|id="signature"|name="_mailautosig")/;
+
+/**
  * Reads where a mail's HTML shows its images, in one pass over it: only the
  * images the mail has a part for are noted, so a mail whose HTML names many
  * others costs no more than its length.
@@ -238,15 +251,28 @@ export function mailHtmlImages(html: string, cids: Iterable<string>): MailHtmlIm
       }
     }
   }
-  return { shown, marker: markerIndexInHtml(html) };
+  return { shown, marker: markerIndexInHtml(html), signature: html.search(SIGNATURE_START) };
+}
+
+/**
+ * Whether a place in a mail's HTML is at or after where something starts in it.
+ *
+ * @param place - The place.
+ * @param start - Where it starts, `-1` when the HTML doesn't hold it.
+ * @returns Whether the place is in it or after it.
+ */
+function isFrom(place: number, start: number): boolean {
+  return start !== -1 && place >= start;
 }
 
 /**
  * Whether a part of a mail is a file of the reply: it has a name, doesn't
- * sign or encrypt the mail, and isn't an image the HTML shows only below the
+ * sign or encrypt the mail, and isn't an image the HTML first shows below the
  * marker line, in the quoted email (Outlook copies the email's images into a
- * reply). An image shown above it, one the HTML doesn't show and one in a
- * mail whose HTML has no marker are the person's own.
+ * reply), or in a signature the mail app marks (its logo comes with every
+ * mail, as its text does). Any other image, one the HTML doesn't show and
+ * one in a mail whose HTML has neither a marker nor a marked signature are
+ * the person's own.
  *
  * @param part - The part.
  * @param images - Where the mail's HTML shows its images (`mailHtmlImages`), or `null` when it
@@ -260,11 +286,11 @@ export function isReplyFile(part: MailPart, images: MailHtmlImages | null): bool
   ) {
     return false;
   }
-  if (!part.related || !part.cid || images === null || images.marker === -1) {
+  if (!part.related || !part.cid || images === null) {
     return true;
   }
   const shown = images.shown.get(part.cid.toLowerCase());
-  return shown === undefined || shown < images.marker;
+  return shown === undefined || (!isFrom(shown, images.marker) && !isFrom(shown, images.signature));
 }
 
 /** The character a mail app writes in a text where a file stood in its HTML. */

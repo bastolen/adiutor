@@ -693,8 +693,9 @@ A mail in that mailbox is taken only within these limits
 - **Files as the person's uploads:** a mail's files go through `uploadAttachment` as its person,
   with every check of an upload on the page (attaching on, the name and type, the size, the bytes
   matching their type, the hourly and daily limits), at most 10, and reach the request only with
-  the reply, in its transaction; images the mail shows only in the quoted email, parts that sign or
-  encrypt it and parts without a name are never taken. The names of files left out wait on the
+  the reply, in its transaction; images the mail shows only in the quoted email or in a signature
+  the mail app marks (in a tag, never a mark typed in the text), parts that sign or encrypt it and
+  parts without a name are never taken. The names of files left out wait on the
   mail's `incoming_mail` row, never in a job's payload, until the notice that names them is sent,
   which clears them.
 - **Taken once:** a hash of the reply address and the mail's `Message-ID` is recorded in the

@@ -119,6 +119,19 @@ describe('readMail', () => {
     expect(replyOf(mail)).toBe('Here is the error, and the test page is attached.');
   });
 
+  it('leaves a Gmail signature’s logo out of the files, and keeps what was pasted above it', async () => {
+    const mail = await fixture('gmail-signature-reply.eml');
+
+    expect(filesOf(mail)).toEqual([{ name: 'screenshot.png', size: 70 }]);
+    expect(replyOf(mail)).toBe('Here is the error.');
+  });
+
+  it('leaves an Outlook signature’s logo out of the files, and keeps the photo above it', async () => {
+    const mail = await fixture('outlook-signature-reply.eml');
+
+    expect(filesOf(mail)).toEqual([{ name: 'test-page.png', size: 70 }]);
+  });
+
   it('reads a photo from an iPhone, shown in the reply’s text', async () => {
     const mail = await fixture('iphone-photo-reply.eml');
 

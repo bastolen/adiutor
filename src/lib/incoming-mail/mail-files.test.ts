@@ -1,8 +1,9 @@
 /**
  * @file Tests for which parts of an emailed reply are its files: attached
  * files and images shown above the marker line, never an image shown only in
- * the quoted email, a signature or a part without a name; and for the names
- * and placeholders of those files.
+ * the quoted email or in a signature the mail app marks, a part that signs
+ * the mail or a part without a name; and for the names and placeholders of
+ * those files.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -64,6 +65,25 @@ describe('mailHtmlImages', () => {
     ]);
   });
 
+  it('finds where a signature the mail app marks starts, and no mark written as text', () => {
+    const marks = [
+      '<div class="gmail_signature" data-smartmail="gmail_signature">',
+      '<div id="signature" class="elementtoproof">',
+      '<a name="_mailautosig">',
+      '<pre class="moz-signature" cols="72">',
+    ];
+    for (const mark of marks) {
+      const html = `<p>thanks</p>${mark}<img src="cid:logo@adiutor.test">`;
+      const { signature } = mailHtmlImages(html, ['logo@adiutor.test']);
+
+      expect(signature).toBe(html.indexOf(mark));
+    }
+    // Typed in the text, a mark is the person's words: the HTML escapes no quote there.
+    expect(mailHtmlImages('<p>use id="signature" on the pad</p>', []).signature).toBe(-1);
+    expect(mailHtmlImages('<p>&lt;div class="gmail_signature"&gt;</p>', []).signature).toBe(-1);
+    expect(mailHtmlImages('<div id="signature-pad"></div>', []).signature).toBe(-1);
+  });
+
   it('reads a mail of many parts and much HTML in one pass', () => {
     // A crafted mail: about 24 MB of HTML naming images, and 1,000 parts the HTML never shows.
     const html = `<p>##- reply above this line -##</p>${'<img src="cid:x@adiutor.test">'.repeat(800_000)}`;
@@ -84,6 +104,21 @@ describe('mailHtmlImages', () => {
     expect(result).toBe(1000);
     // A pass per part took over 30 seconds; one pass takes a fraction of one.
     expect(ms).toBeLessThan(3000);
+  });
+
+  it('reads HTML crafted against its searches in one pass too', () => {
+    // A tag that never ends, near misses of every mark, and addresses that only look encoded.
+    const crafted = [
+      `<div${' class="gmail_signaturex"'.repeat(300_000)}`,
+      '<p id="signaturex">'.repeat(300_000),
+      `<img src="cid:${'%4'.repeat(1_000_000)}">`,
+    ];
+    for (const html of crafted) {
+      const { result, ms } = cpuTimeOf(() => mailHtmlImages(html, ['x@adiutor.test']));
+
+      expect(result.signature).toBe(-1);
+      expect(ms).toBeLessThan(3000);
+    }
   });
 });
 
@@ -107,6 +142,24 @@ describe('isReplyFile', () => {
         images,
       ),
     ).toBe(false);
+  });
+
+  it('leaves out the images of a signature the mail app marks, above the marker or without one', () => {
+    const html =
+      '<p>see this</p><img src="cid:shot@adiutor.test"><div class="gmail_signature"><img src="cid:logo@adiutor.test"></div><blockquote><p>##- reply above this line to answer -##</p></blockquote>';
+    const shot = {
+      filename: 'shot.png',
+      contentType: 'image/png',
+      related: true,
+      cid: 'shot@adiutor.test',
+    };
+    const logo = { ...shot, filename: 'image001.png', cid: 'logo@adiutor.test' };
+    const signed = mailHtmlImages(html, [shot.cid, logo.cid]);
+
+    expect(isReplyFile(shot, signed)).toBe(true);
+    expect(isReplyFile(logo, signed)).toBe(false);
+    expect(isReplyFile(logo, { ...signed, marker: -1 })).toBe(false);
+    expect(isReplyFile(logo, { ...signed, signature: -1 })).toBe(true);
   });
 
   it('takes an image the HTML doesn’t show, and every one when the HTML has no marker', () => {
