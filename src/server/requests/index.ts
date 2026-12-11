@@ -105,6 +105,15 @@ export { default as changeRequestTags } from './request-tags';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';
 export {
+  addRequestField,
+  archiveRequestField,
+  listRequestFields,
+  moveRequestField,
+  restoreRequestField,
+  updateRequestField,
+} from './fields';
+export type { FieldOptionInput, FieldOptionView, RequestFieldView } from './fields';
+export {
   addSavedReply,
   listOwnSavedReplies,
   listSavedRepliesFor,

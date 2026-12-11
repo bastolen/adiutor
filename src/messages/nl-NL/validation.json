@@ -95,6 +95,31 @@
       "webAddress": "Haal webadressen uit de naam van de tag."
     },
     "tagTone": "Kies een kleur voor de tag.",
+    "field": "Kies een veld.",
+    "fieldName": {
+      "empty": "Vul een naam in voor het veld.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van het veld.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de naam van het veld.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de naam van het veld.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van het veld.",
+      "webAddress": "Haal webadressen uit de naam van het veld."
+    },
+    "fieldDescription": {
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de uitleg bij het veld.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de uitleg bij het veld.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de uitleg bij het veld."
+    },
+    "fieldOptionName": {
+      "empty": "Vul voor elke keuze een naam in.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van een keuze.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de namen van de keuzes.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de namen van de keuzes.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van elke keuze.",
+      "webAddress": "Haal webadressen uit de namen van de keuzes."
+    },
+    "fieldKind": "Kies wat voor veld het is.",
+    "fieldFiller": "Kies wie het veld invult.",
+    "fieldPlacement": "Kies waar het veld te zien is.",
     "requestPriority": "Kies een prioriteit.",
     "requestStatus": "Kies een status.",
     "slaName": {

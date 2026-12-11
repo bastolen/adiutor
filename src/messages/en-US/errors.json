@@ -108,6 +108,14 @@
       "unavailable": "That tag can’t be put on requests any more. Pick another one.",
       "tooMany": "A request holds at most {maximum, number} tags. Take one off first."
     },
+    "fields": {
+      "nameTaken": "Another field already has that name. Choose another one.",
+      "optionNameTaken": "Two options have the same name. Give each its own.",
+      "noOptions": "Give a choice field at least one option that isn’t archived.",
+      "tooMany": "At most {maximum, number} fields can be in use at a time. Archive one first.",
+      "tooManyOptions": "A field offers at most {maximum, number} options at a time. Archive one first.",
+      "tooManyKept": "A field keeps at most {maximum, number} options, archived ones too."
+    },
     "slas": {
       "nameTaken": "Another SLA already has that name. Choose another one.",
       "archived": "This SLA is archived, so its times stay as they are. Restore it to change them.",

@@ -108,6 +108,14 @@
       "unavailable": "Esa etiqueta ya no se puede poner en las solicitudes. Elige otra.",
       "tooMany": "Una solicitud tiene como máximo {maximum, number} etiquetas. Quita una primero."
     },
+    "fields": {
+      "nameTaken": "Otro campo ya tiene ese nombre. Elige otro.",
+      "optionNameTaken": "Dos opciones tienen el mismo nombre. Dale a cada una el suyo.",
+      "noOptions": "Dale a un campo de elección al menos una opción que no esté archivada.",
+      "tooMany": "Puede haber como máximo {maximum, number} campos en uso a la vez. Archiva uno primero.",
+      "tooManyOptions": "Un campo ofrece como máximo {maximum, number} opciones a la vez. Archiva una primero.",
+      "tooManyKept": "Un campo guarda como máximo {maximum, number} opciones, contando las archivadas."
+    },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",
       "archived": "Este SLA está archivado, así que sus tiempos se quedan como están. Restáuralo para cambiarlos.",

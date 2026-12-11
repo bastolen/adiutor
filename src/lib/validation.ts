@@ -24,6 +24,9 @@ import { isTimeZone } from './i18n/time-zones';
 import {
   BUNDLE_NOTE_MAX_LENGTH,
   BUNDLE_REFERENCE_MAX_LENGTH,
+  FIELD_DESCRIPTION_MAX_LENGTH,
+  FIELD_NAME_MAX_LENGTH,
+  FIELD_OPTION_NAME_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -46,6 +49,10 @@ import {
   ACTIVITY_GROUPS,
   ACTIVITY_ORDERS,
   cleanMultilineText,
+  FIELD_FILLERS,
+  FIELD_KEY_PATTERN,
+  FIELD_KINDS,
+  FIELD_PLACEMENTS,
   REQUEST_PREFIX_PATTERN,
   REQUEST_PRIORITIES,
   REQUEST_STATUSES,
@@ -318,6 +325,9 @@ type NameField =
   | 'requestTypeName'
   | 'requestTypeDescription'
   | 'tagName'
+  | 'fieldName'
+  | 'fieldDescription'
+  | 'fieldOptionName'
   | 'slaName'
   | 'slaClosedDayName'
   | 'timeDescription'
@@ -370,6 +380,7 @@ function withNameSafety<T extends z.ZodType<string>>(
     | 'timeDescription'
     | 'bundleReference'
     | 'bundleNote'
+    | 'fieldDescription'
   >,
 ) {
   return withCharacterSafety(schema, field)
@@ -649,6 +660,65 @@ export const tagNameSchema = withNameSafety(
 /** A tag's tone, one of `TAG_TONES`. */
 export const tagToneSchema = z.enum(TAG_TONES, {
   error: 'validation.tagTone' satisfies ValidationMessageKey,
+});
+
+/**
+ * A custom field's key, or one of its options' (decision 0075), e.g. from
+ * the form that edits it. Only its form is checked here: whether there's
+ * such a field or option is for the services.
+ */
+export const fieldSchema = z
+  .string()
+  .trim()
+  .regex(FIELD_KEY_PATTERN, { error: 'validation.field' satisfies ValidationMessageKey });
+
+/** A custom field's name, which the staff choose: one text for every language, unique ignoring case. */
+export const fieldNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: FIELD_NAME_MAX_LENGTH,
+    tooShort: 'validation.fieldName.empty',
+    tooLong: 'validation.fieldName.tooLong',
+  }),
+  'fieldName',
+);
+
+/** What a custom field is for, shown as its hint: one line, which may be empty. */
+export const fieldDescriptionSchema = withCharacterSafety(
+  z
+    .string()
+    .trim()
+    .max(FIELD_DESCRIPTION_MAX_LENGTH, {
+      error: 'validation.fieldDescription.tooLong' satisfies ValidationMessageKey,
+      abort: true,
+    }),
+  'fieldDescription',
+);
+
+/** An option of a choice field: its name, unique within its field ignoring case. */
+export const fieldOptionNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: FIELD_OPTION_NAME_MAX_LENGTH,
+    tooShort: 'validation.fieldOptionName.empty',
+    tooLong: 'validation.fieldOptionName.tooLong',
+  }),
+  'fieldOptionName',
+);
+
+/** A custom field's kind, one of `FIELD_KINDS`. */
+export const fieldKindSchema = z.enum(FIELD_KINDS, {
+  error: 'validation.fieldKind' satisfies ValidationMessageKey,
+});
+
+/** Who fills a custom field in, one of `FIELD_FILLERS`. */
+export const fieldFillerSchema = z.enum(FIELD_FILLERS, {
+  error: 'validation.fieldFiller' satisfies ValidationMessageKey,
+});
+
+/** Where a custom field shows on a request's page, one of `FIELD_PLACEMENTS`. */
+export const fieldPlacementSchema = z.enum(FIELD_PLACEMENTS, {
+  error: 'validation.fieldPlacement' satisfies ValidationMessageKey,
 });
 
 /** An SLA's name, which the staff choose: one text for every language, shown to companies. */

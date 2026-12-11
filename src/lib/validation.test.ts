@@ -6,6 +6,7 @@ import type { z } from 'zod';
 
 import cpuTimeOf from '../../tests/cpu-time';
 import {
+  FIELD_NAME_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
@@ -28,6 +29,13 @@ import {
   CHOOSE_COMPANY_ROLE_MESSAGE,
   CHOOSE_STAFF_ROLE_MESSAGE,
   companyNameSchema,
+  fieldDescriptionSchema,
+  fieldFillerSchema,
+  fieldKindSchema,
+  fieldNameSchema,
+  fieldOptionNameSchema,
+  fieldPlacementSchema,
+  fieldSchema,
   companyRoleSchema,
   containsWebAddress,
   EMAIL_MAX_LENGTH,
@@ -344,6 +352,9 @@ describe('a name far too long', () => {
     ['companyNameSchema', companyNameSchema, 'validation.companyName.tooLong'],
     ['staffNameSchema', staffNameSchema, 'validation.staffName.tooLong'],
     ['requestTypeNameSchema', requestTypeNameSchema, 'validation.requestTypeName.tooLong'],
+    ['fieldNameSchema', fieldNameSchema, 'validation.fieldName.tooLong'],
+    ['fieldDescriptionSchema', fieldDescriptionSchema, 'validation.fieldDescription.tooLong'],
+    ['fieldOptionNameSchema', fieldOptionNameSchema, 'validation.fieldOptionName.tooLong'],
     ['webhookNameSchema', webhookNameSchema, 'validation.webhookName.tooLong'],
     ['slaNameSchema', slaNameSchema, 'validation.slaName.tooLong'],
     ['slaClosedDayNameSchema', slaClosedDayNameSchema, 'validation.slaClosedDayName.tooLong'],
@@ -656,6 +667,20 @@ describe('messages', () => {
     expect(issueFor(requestTypeDescriptionSchema, 'Two\nlines')?.message).toBe(
       'validation.requestTypeDescription.controlCharacters',
     );
+    expect(issueFor(fieldSchema, 'Order number')?.message).toBe('validation.field');
+    expect(issueFor(fieldNameSchema, ' ')?.message).toBe('validation.fieldName.empty');
+    expect(issueFor(fieldNameSchema, 'a'.repeat(FIELD_NAME_MAX_LENGTH + 1))).toMatchObject({
+      message: 'validation.fieldName.tooLong',
+      maximum: FIELD_NAME_MAX_LENGTH,
+    });
+    expect(fieldDescriptionSchema.parse(' ')).toBe('');
+    expect(issueFor(fieldDescriptionSchema, 'Two\nlines')?.message).toBe(
+      'validation.fieldDescription.controlCharacters',
+    );
+    expect(issueFor(fieldOptionNameSchema, '')?.message).toBe('validation.fieldOptionName.empty');
+    expect(issueFor(fieldKindSchema, 'colour')?.message).toBe('validation.fieldKind');
+    expect(issueFor(fieldFillerSchema, 'everyone')?.message).toBe('validation.fieldFiller');
+    expect(issueFor(fieldPlacementSchema, 'sidebar')?.message).toBe('validation.fieldPlacement');
     expect(issueFor(requestPrioritySchema, 'urgent')?.message).toBe('validation.requestPriority');
     expect(issueFor(requestStatusSchema, 'closed')?.message).toBe('validation.requestStatus');
     expect(issueFor(requestPrefixSchema, 'a-d')?.message).toBe('validation.requestPrefix');

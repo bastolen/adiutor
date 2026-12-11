@@ -79,6 +79,7 @@ import {
   staffActor,
   storeQueuedJob,
   storeRequest,
+  storeField,
   storeTag,
   storeWebhook,
   tokenFrom,
@@ -186,9 +187,11 @@ import { findErrorReference, listRecentErrors } from './recorded-errors';
 import { getRequestsReport } from './reports';
 import {
   addNote,
+  addRequestField,
   addRequestType,
   addTag,
   answerSolution,
+  archiveRequestField,
   archiveRequestType,
   archiveTag,
   changeAssignees,
@@ -206,22 +209,26 @@ import {
   listMentionable,
   listRaisableFor,
   listRequestCompanies,
+  listRequestFields,
   listRequests,
   listRequestTypes,
   listTags,
   changeTime,
   listSubscribable,
   logTime,
+  moveRequestField,
   moveRequestType,
   raiseRequest,
   removeTime,
   replyToRequest,
+  restoreRequestField,
   restoreRequestType,
   restoreTag,
   setActivityView,
   subscribe,
   unsubscribe,
   updateRequestDetails,
+  updateRequestField,
   updateRequestType,
   updateTag,
   loadAttachment,
@@ -368,6 +375,8 @@ interface World {
   slas: { kept: string; closedDay: string };
   /** The key of a tag to edit, archive and restore (decision 0073). */
   tag: string;
+  /** The key of a custom field to edit, move, archive and restore (decision 0075). */
+  field: string;
   /** A Support staff member nothing else changes, to log time for (decision 0066). */
   timeWorker: string;
   /**
@@ -844,6 +853,39 @@ function listOperations(): Operation[] {
     ['edit tag', (w) => updateTag(ctx, w.actor, { tag: w.tag, name: 'Invoices', tone: 'blue' })],
     ['archive tag', (w) => archiveTag(ctx, w.actor, { tag: w.tag })],
     ['restore tag', (w) => restoreTag(ctx, w.actor, { tag: w.tag })],
+    ['list request fields', (w) => listRequestFields(ctx, w.actor)],
+    [
+      'add request field',
+      (w) =>
+        addRequestField(ctx, w.actor, {
+          name: 'Version',
+          description: '',
+          kind: 'short_text',
+          filledBy: 'company',
+          required: false,
+          multiple: false,
+          placement: 'details',
+          options: [],
+        }),
+    ],
+    [
+      'edit request field',
+      (w) =>
+        updateRequestField(ctx, w.actor, {
+          field: w.field,
+          name: 'Purchase order',
+          description: 'From your system.',
+          required: true,
+          placement: 'card',
+          options: [],
+        }),
+    ],
+    [
+      'move request field',
+      (w) => moveRequestField(ctx, w.actor, { field: w.field, direction: 'down' }),
+    ],
+    ['archive request field', (w) => archiveRequestField(ctx, w.actor, { field: w.field })],
+    ['restore request field', (w) => restoreRequestField(ctx, w.actor, { field: w.field })],
     [
       'list saved replies for a request',
       (w) => listSavedRepliesFor(ctx, w.actor, { request: w.requests.own }),
@@ -1540,6 +1582,7 @@ const READS: ReadonlySet<string> = new Set([
   'view email settings',
   'list request types',
   'list tags',
+  'list request fields',
   'list users',
   'view user',
   "list a user's companies",
@@ -1815,6 +1858,13 @@ const EXPECTED: Record<string, string> = {
   'edit tag': 'FFFFFFA',
   'archive tag': 'FFFFFFA',
   'restore tag': 'FFFFFFA',
+  // Everyone who reads requests lists the fields; a company never gets the staff's (decision 0075).
+  'list request fields': 'AAAAAAA',
+  'add request field': 'FFFFFFA',
+  'edit request field': 'FFFFFFA',
+  'move request field': 'FFFFFFA',
+  'archive request field': 'FFFFFFA',
+  'restore request field': 'FFFFFFA',
   // Saved replies (decision 0074) are for the staff who work on requests, and refused to
   // everyone else before any request is looked up; only staff Admins keep the shared ones.
   'list saved replies for a request': 'FFFAFAA',
@@ -2287,6 +2337,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
     webhooks: await storeMatrixWebhooks(),
     slas: await storeMatrixSlas(own.id),
     tag: (await storeTag(db)).key,
+    field: (await storeField(db)).key,
     timeWorker,
     times: {
       own: await storeTime(ownRequest.id, actor.id),

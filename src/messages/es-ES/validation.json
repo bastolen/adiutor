@@ -95,6 +95,31 @@
       "webAddress": "Quita las direcciones web del nombre de la etiqueta."
     },
     "tagTone": "Elige un color para la etiqueta.",
+    "field": "Elige un campo.",
+    "fieldName": {
+      "empty": "Escribe un nombre para el campo.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre del campo.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre del campo.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre del campo.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre del campo.",
+      "webAddress": "Quita las direcciones web del nombre del campo."
+    },
+    "fieldDescription": {
+      "tooLong": "Usa como máximo {maximum, number} caracteres para la ayuda del campo.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control de la ayuda del campo.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de la ayuda del campo."
+    },
+    "fieldOptionName": {
+      "empty": "Escribe un nombre para cada opción.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre de una opción.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control de los nombres de las opciones.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de los nombres de las opciones.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre de cada opción.",
+      "webAddress": "Quita las direcciones web de los nombres de las opciones."
+    },
+    "fieldKind": "Elige qué tipo de campo es.",
+    "fieldFiller": "Elige quién rellena el campo.",
+    "fieldPlacement": "Elige dónde se muestra el campo.",
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
     "slaName": {
