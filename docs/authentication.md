@@ -579,6 +579,9 @@ hours** (`#hours-emails`, `setOwnHoursEmails` in `src/server/people/hours-emails
   company, and the card says so with the service's own refusal ("You are the only staff Admin.
   Make someone else an Admin first.", `soleAdminError`); that's checked before the password, so
   the refusal is the same with a right or a wrong one. Only Admins delete accounts.
+- **Access tokens:** while staff Admins allow them (`api.enabled`), make a token for one's own
+  tools and revoke it (see [API](api.md)). Making one needs a confirmation like changing sign-in
+  methods (`needsRecentConfirmation`), and isn't offered until MFA a role requires is set up.
 
 ### Activity (`/account/activity`)
 

@@ -1032,7 +1032,7 @@
         "title": "API",
         "description": "Let people connect their own tools: each person can make access tokens on their account page, which read what they may read. A token never does more than its owner. While it’s off, every token is refused and none can be made, and the tokens are kept.",
         "enabledLabel": "Allow access tokens",
-        "enabledHint": "Everyone with an account can make tokens under Account › Access tokens. Admins of the staff see and revoke a user’s tokens on the user’s page.",
+        "enabledHint": "Everyone with an account can make tokens on the Security page of their account. Admins of the staff see and revoke a user’s tokens on the user’s page.",
         "save": "Save API setting",
         "saved": "{changed, select, yes {API setting saved.} other {Nothing changed.}}"
       }

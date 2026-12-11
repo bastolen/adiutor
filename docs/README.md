@@ -43,6 +43,8 @@ detail, one topic each.
 - [Webhooks](webhooks.md): who sets them up, what a webhook has, how news reaches it, retries and
   turning off, tests and sending again, what's sent (JSON and chat), why its changes are security changes, its address and
   secret, and verifying a delivery.
+- [API](api.md): access tokens, turning the API on, how a call is checked, the endpoints, paging,
+  errors, the OpenAPI description, and adding an endpoint.
 - [Email](email.md): the templates, previewing them, Mailpit, and how emails leave the app.
 - [Background jobs](jobs.md): the tick, the recurring and queued jobs, their history, the Jobs page,
   the commands and adding a job.

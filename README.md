@@ -101,6 +101,9 @@ solution the company approves. Your staff see every company's requests; each com
 - **Webhooks.** Send what happens to requests to your own systems as signed JSON, or to a chat
   channel as a message, per request type and event, retried when a receiver is down. See
   [Webhooks](docs/webhooks.md).
+- **An API.** Once the staff allow it, everyone can make access tokens for their own tools, which
+  read requests, their history, companies, time and reserved hours as they would. See
+  [API](docs/api.md).
 - **Companies, users and roles.** Staff add companies and invite each company's first Admin, who
   invites the rest. Users can belong to several companies, with a role in each (Admin, Client or
   Watcher), and the staff have roles of their own. There's no public sign-up. See
@@ -216,6 +219,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging, bundles, the balance, the report, emails   |
 | [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                 |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
+| [API](docs/api.md)                                        | Access tokens, the endpoints, paging, errors, the OpenAPI description                     |
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |
 | [Design, accessibility and dark mode](docs/design.md)     | Components, tables, colours, keyboard support, dark mode, brand                           |

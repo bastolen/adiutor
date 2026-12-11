@@ -1032,7 +1032,7 @@
         "title": "API",
         "description": "Deja que las personas conecten sus propias herramientas: cada una puede crear tokens de acceso en la página de su cuenta, que leen lo que ella puede leer. Un token nunca hace más que su dueño. Mientras está desactivado, se rechaza todo token y no se puede crear ninguno, y los tokens se conservan.",
         "enabledLabel": "Permitir tokens de acceso",
-        "enabledHint": "Todas las personas con cuenta pueden crear tokens en Cuenta › Tokens de acceso. Los administradores del personal ven y revocan los tokens de un usuario en su página.",
+        "enabledHint": "Todas las personas con cuenta pueden crear tokens en la página Seguridad de su cuenta. Los administradores del personal ven y revocan los tokens de un usuario en su página.",
         "save": "Guardar ajuste de la API",
         "saved": "{changed, select, yes {Ajuste de la API guardado.} other {No ha cambiado nada.}}"
       }

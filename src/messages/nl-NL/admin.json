@@ -1032,7 +1032,7 @@
         "title": "API",
         "description": "Laat mensen hun eigen tools koppelen: iedereen kan op de accountpagina toegangstokens maken, die lezen wat diegene mag lezen. Een token kan nooit meer dan de eigenaar. Staat het uit, dan wordt elk token geweigerd en kan er geen worden gemaakt; de tokens blijven bewaard.",
         "enabledLabel": "Toegangstokens toestaan",
-        "enabledHint": "Iedereen met een account kan tokens maken onder Account › Toegangstokens. Beheerders van de medewerkers zien de tokens van een gebruiker op diens pagina en kunnen ze daar intrekken.",
+        "enabledHint": "Iedereen met een account kan tokens maken op de pagina Beveiliging van hun account. Beheerders van de medewerkers zien de tokens van een gebruiker op diens pagina en kunnen ze daar intrekken.",
         "save": "API-instelling opslaan",
         "saved": "{changed, select, yes {API-instelling opgeslagen.} other {Er is niets gewijzigd.}}"
       }

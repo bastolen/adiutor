@@ -73,6 +73,8 @@ code is the source if they ever differ.
 | Files uploaded to attach (`attachmentUploadsPerUser`)           | 100   | 1 hour      | user                  |
 | Changes to webhooks (`webhookChangesPerUser`)                   | 30    | 1 hour      | user                  |
 | Webhook tests and deliveries sent again (`webhookSendsPerUser`) | 20    | 1 hour      | user                  |
+| Access tokens made (`apiTokensPerUser`)                         | 10    | 1 hour      | user                  |
+| Calls to the API (`apiCallsPerToken`)                           | 120   | 1 minute    | access token          |
 | Sign-in errors stored (`signInErrorsPerIp`)                     | 20    | 1 hour      | IP address            |
 | App errors stored (`appErrorsPerIp`)                            | 20    | 1 hour      | IP address            |
 
@@ -264,6 +266,12 @@ Both are checked again in the transaction, with the invitation locked, as first-
 
 Session cookies are signed, so the database alone gives no usable session; see
 [Sessions](authentication.md#sessions).
+
+Access tokens for the API (`api_token`, decision 0081) are 32 random bytes after the `ad_` prefix,
+stored only as a SHA-256 hash with their first 8 characters, and shown once. The API reads no
+cookie, so a browser's session never counts there; every refusal of a token looks the same (a 401),
+whether it's unknown, expired, revoked, the API is off, or its owner is deactivated or lacks the MFA
+their role requires. See [API](api.md).
 
 ## Names
 
