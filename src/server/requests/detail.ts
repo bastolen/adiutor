@@ -6,7 +6,9 @@
  * are in the files next to it: who reads the page (`detail-reader.ts`), its
  * texts (`detail-texts.ts`), its files (`detail-files.ts`), its
  * conversation (`detail-thread.ts`) and the time logged on it
- * (`detail-time.ts`). Its tags are only for the staff (decision 0073).
+ * (`detail-time.ts`). Its tags are only for the staff (decision 0073); its
+ * custom fields (decision 0075) come from `request-fields.ts`, a field the
+ * staff fill in only for the staff.
  */
 import { and, eq, min } from 'drizzle-orm';
 
@@ -57,6 +59,7 @@ import {
   timeView,
 } from './detail-time';
 import { ASSIGNED, loadSubscribers } from './participants';
+import { requestFieldValues, type RequestFieldValueView } from './request-fields';
 import { type TagView, tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
@@ -94,6 +97,11 @@ export interface RequestDetail {
    * `requests:view-internal`: only the staff see tags (decision 0073).
    */
   tags: TagView[] | null;
+  /**
+   * Its custom fields that are in use, in order, with its values (decision 0075): every one for
+   * readers with `requests:view-internal`, the ones the company fills in for everyone else.
+   */
+  fields: RequestFieldValueView[];
   /** Who raised it: for a request raised for someone, that person. */
   raisedBy: RequestPerson;
   /**
@@ -331,6 +339,7 @@ export async function getRequest(
     balance,
     companyTimeRows,
     tags,
+    fields,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -345,6 +354,12 @@ export async function getRequest(
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
     showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
     reader.internal ? tagsOnRequest(ctx.db, found.id) : null,
+    requestFieldValues(
+      ctx.db,
+      found.id,
+      { ...reader, readOnly: company?.deactivatedAt != null },
+      found.status,
+    ),
   ]);
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -430,6 +445,7 @@ export async function getRequest(
     reopenedAt: found.reopenedAt,
     priority: reader.internal ? found.priority : null,
     tags,
+    fields,
     raisedBy: requestPerson(
       people.raisedBy ?? { id: null, name: null },
       found.createdBySide,

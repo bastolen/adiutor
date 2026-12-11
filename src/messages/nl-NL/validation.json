@@ -120,6 +120,14 @@
     "fieldKind": "Kies wat voor veld het is.",
     "fieldFiller": "Kies wie het veld invult.",
     "fieldPlacement": "Kies waar het veld te zien is.",
+    "fieldText": {
+      "tooLong": "Gebruik maximaal {maximum, number} tekens.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de tekst.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de tekst."
+    },
+    "fieldNumber": "Vul een getal in met maximaal 15 cijfers voor de punt en 4 erna.",
+    "fieldDay": "Vul een bestaande datum tussen 1900 en 2100 in.",
+    "fieldYesNo": "Kies ja of nee.",
     "requestPriority": "Kies een prioriteit.",
     "requestStatus": "Kies een status.",
     "slaName": {

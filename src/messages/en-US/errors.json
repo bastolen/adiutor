@@ -114,7 +114,16 @@
       "noOptions": "Give a choice field at least one option that isn’t archived.",
       "tooMany": "At most {maximum, number} fields can be in use at a time. Archive one first.",
       "tooManyOptions": "A field offers at most {maximum, number} options at a time. Archive one first.",
-      "tooManyKept": "A field keeps at most {maximum, number} options, archived ones too."
+      "tooManyKept": "A field keeps at most {maximum, number} options, archived ones too.",
+      "changed": "Someone changed {field} meanwhile. Look at it again, then make your change.",
+      "closed": "This request is closed, so its fields can’t be changed any more.",
+      "unavailable": "Choose one of the options {field} offers.",
+      "oneChoice": "Choose only one option for {field}.",
+      "number": "Enter a number for {field} with at most 15 digits before the point and 4 after it.",
+      "day": "Enter a date for {field} between 1900 and 2100 that exists.",
+      "yesNo": "Choose yes or no for {field}.",
+      "tooLong": "Use at most {maximum, number} characters for {field}.",
+      "text": "Remove line breaks, control characters, invisible characters and text direction marks from {field}."
     },
     "slas": {
       "nameTaken": "Another SLA already has that name. Choose another one.",

@@ -8,6 +8,7 @@ import formatDate, {
   formatClockTime,
   formatDateTime,
   formatDuration,
+  formatFieldNumber,
   formatFileSize,
   formatList,
   formatMonth,
@@ -187,6 +188,18 @@ describe('formatDuration', () => {
     expect(formatDuration(45 * MINUTE, locale)).toBe(minutes);
     expect(formatDuration(120 * MINUTE, locale)).toBe(hours);
     expect(formatDuration(3 * 24 * 60 * MINUTE, locale)).toBe(days);
+  });
+});
+
+describe('formatFieldNumber', () => {
+  it('writes a field’s number as the reader’s language does', () => {
+    expect(formatFieldNumber('1234.5', 'en-US')).toBe('1,234.5');
+    expect(formatFieldNumber('1234.5', 'nl-NL')).toBe('1.234,5');
+    expect(formatFieldNumber('-0.0001', 'es-ES')).toBe('-0,0001');
+  });
+
+  it('keeps every digit of the largest number a field takes', () => {
+    expect(formatFieldNumber('999999999999999.9999', 'en-US')).toBe('999,999,999,999,999.9999');
   });
 });
 

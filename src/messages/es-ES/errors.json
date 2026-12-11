@@ -114,7 +114,16 @@
       "noOptions": "Dale a un campo de elección al menos una opción que no esté archivada.",
       "tooMany": "Puede haber como máximo {maximum, number} campos en uso a la vez. Archiva uno primero.",
       "tooManyOptions": "Un campo ofrece como máximo {maximum, number} opciones a la vez. Archiva una primero.",
-      "tooManyKept": "Un campo guarda como máximo {maximum, number} opciones, contando las archivadas."
+      "tooManyKept": "Un campo guarda como máximo {maximum, number} opciones, contando las archivadas.",
+      "changed": "Alguien ha cambiado {field} entretanto. Vuelve a mirarlo y haz tu cambio.",
+      "closed": "Esta solicitud está cerrada, así que sus campos ya no se pueden cambiar.",
+      "unavailable": "Elige una de las opciones que ofrece {field}.",
+      "oneChoice": "Elige solo una opción en {field}.",
+      "number": "Escribe en {field} un número con 15 cifras como máximo antes del punto y 4 después.",
+      "day": "Escribe en {field} una fecha que exista entre 1900 y 2100.",
+      "yesNo": "Elige sí o no en {field}.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres en {field}.",
+      "text": "Quita de {field} los saltos de línea, los caracteres de control, los caracteres invisibles y las marcas de dirección del texto."
     },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",

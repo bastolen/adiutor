@@ -120,6 +120,14 @@
     "fieldKind": "Elige qué tipo de campo es.",
     "fieldFiller": "Elige quién rellena el campo.",
     "fieldPlacement": "Elige dónde se muestra el campo.",
+    "fieldText": {
+      "tooLong": "Usa como máximo {maximum, number} caracteres.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del texto.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto."
+    },
+    "fieldNumber": "Escribe un número con 15 cifras como máximo antes del punto y 4 después.",
+    "fieldDay": "Escribe una fecha que exista entre 1900 y 2100.",
+    "fieldYesNo": "Elige sí o no.",
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
     "slaName": {

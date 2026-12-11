@@ -165,6 +165,9 @@
       "deadline": "{deadline, select, response {The response deadline was missed.} other {The resolution deadline was missed.}}",
       "time": "{change, select, logged {{self, select, yes {Logged {time} worked on {day}.} other {{known, select, yes {Logged {time} that {name} worked on {day}.} other {Logged {time} that a staff member worked on {day}.}}}}} changed {Changed time logged for {day} to {time}.} other {Removed {time} logged for {day}.}}",
       "tags": "{change, select, removed {Removed the tag {name}.} other {Added the tag {name}.}}",
+      "field": "{change, select, filled {Filled in {field}: {value}.} cleared {Cleared {field}.} other {Changed {field} from {from} to {to}.}}",
+      "fieldText": "{change, select, filled {Filled in {field}.} cleared {Cleared {field}.} other {Changed {field}.}}",
+      "fieldYesNo": "{value, select, yes {Yes} other {No}}",
       "timeNotCounted": "Not counted"
     },
     "codeNote": {

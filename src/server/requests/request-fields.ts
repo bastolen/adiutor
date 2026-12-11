@@ -1,0 +1,672 @@
+/**
+ * @file The values of a request's custom fields (decision 0075): reading
+ * them for its page, and changing them as request work. The staff who work
+ * on requests change every field; someone at the company who takes part
+ * changes the company's fields while the request is open (`mayEditField`).
+ * A field the staff fill in, its value and its history only ever reach
+ * readers with `requests:view-internal`. Every changed field is an entry in
+ * the history: `field` for a company field, which everyone reads and which
+ * moves the last activity, and `staff_field`, which only the staff read.
+ * Changing fields emails nobody, like a change of type.
+ */
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { type ZodError, z } from 'zod';
+
+import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
+import {
+  request,
+  requestEntry,
+  requestField,
+  requestFieldChoice,
+  requestFieldOption,
+  requestFieldValue,
+} from '@/db/schema';
+import type { Permission } from '@/lib/authz/permissions';
+import {
+  FIELD_LONG_TEXT_MAX_LENGTH,
+  FIELD_SHORT_TEXT_MAX_LENGTH,
+  MAX_ACTIVE_FIELDS,
+} from '@/lib/input-rules';
+import {
+  canonicalFieldValue,
+  type FieldFiller,
+  type FieldKind,
+  type FieldPlacement,
+  type FieldValue,
+  fieldNumber,
+  mayEditField,
+  requestSide,
+  type RequestStatus,
+} from '@/lib/requests';
+import { fieldSchema, fieldValueSchema } from '@/lib/validation';
+
+import type { Actor } from '../actor';
+import type { ServiceContext } from '../context';
+import { notFoundError, ServiceError } from '../errors';
+import { signedInAsWork } from '../signed-in-as';
+import {
+  assertChangeLimit,
+  CHANGE_MOMENT,
+  changeRequest,
+  requestToChange,
+  workingPermission,
+} from './change';
+
+/** An option of a choice field, as a request's page names it. */
+export interface FieldChoiceView {
+  /** Its key. */
+  key: string;
+  /** Its name now. */
+  name: string;
+  /** Whether it's archived: it stays where it's chosen, and can't be chosen again. */
+  archived: boolean;
+}
+
+/** A custom field on a request's page, with the request's value for it. */
+export interface RequestFieldValueView {
+  /** The field's key, which the Edit fields form sends. */
+  key: string;
+  /** Its name. */
+  name: string;
+  /** Its hint; empty when there's none. */
+  description: string;
+  /** Its kind. */
+  kind: FieldKind;
+  /** Who fills it in; a `staff` field only ever reaches readers with `requests:view-internal`. */
+  filledBy: FieldFiller;
+  /** Whether a choice takes several. */
+  multiple: boolean;
+  /** Where it shows. */
+  placement: FieldPlacement;
+  /** The request's value for it, or `null` when it isn't filled in. */
+  value: FieldValue | null;
+  /** The value in its written form (`canonicalFieldValue`), which the Edit fields form sends back as what it started from. */
+  written: string | null;
+  /** For a choice, the options chosen, in their order; empty otherwise. */
+  chosen: FieldChoiceView[];
+  /**
+   * For a choice the reader may edit, what they may choose: the active options and the archived
+   * ones the request has, in their order; empty otherwise.
+   */
+  options: FieldChoiceView[];
+  /** Whether the reader may change it (`mayEditField`). */
+  editable: boolean;
+}
+
+/** A field as the services read it. */
+interface FieldRow {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  kind: FieldKind;
+  filledBy: FieldFiller;
+  multiple: boolean;
+  placement: FieldPlacement;
+}
+
+/** An option as the services read it. */
+interface OptionRow {
+  id: string;
+  fieldId: string;
+  key: string;
+  name: string;
+  position: number;
+  archivedAt: Date | null;
+}
+
+/** What a request holds for one field: a value of one column, or the options chosen. */
+interface StoredValue {
+  text: string | null;
+  number: string | null;
+  date: string | null;
+  boolean: boolean | null;
+  /** The chosen options' IDs. */
+  optionIds: string[];
+}
+
+/**
+ * The value a request holds for a field, read from what's stored.
+ *
+ * @param field - The field.
+ * @param stored - What's stored for it, if anything.
+ * @param options - The field's options, in their order.
+ * @returns The value, or `null` when it isn't filled in.
+ */
+function valueOf(
+  field: Pick<FieldRow, 'kind'>,
+  stored: StoredValue | undefined,
+  options: readonly OptionRow[],
+): FieldValue | null {
+  if (!stored) {
+    return null;
+  }
+  switch (field.kind) {
+    case 'short_text':
+    case 'long_text':
+      return stored.text === null ? null : { kind: field.kind, value: stored.text };
+    case 'number': {
+      const written = stored.number === null ? null : fieldNumber(stored.number);
+      return written === null ? null : { kind: 'number', value: written };
+    }
+    case 'date':
+      return stored.date === null ? null : { kind: 'date', value: stored.date };
+    case 'yes_no':
+      return stored.boolean === null ? null : { kind: 'yes_no', value: stored.boolean };
+    case 'choice': {
+      const keys = options.filter(({ id }) => stored.optionIds.includes(id)).map(({ key }) => key);
+      return keys.length === 0 ? null : { kind: 'choice', value: keys };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * What some requests hold for their fields, by request and field.
+ *
+ * @param db - The database, or a change's transaction.
+ * @param requestIds - The requests.
+ * @returns What each request holds, by its ID and the field's.
+ */
+async function storedValues(
+  db: DatabaseOrTransaction,
+  requestIds: readonly string[],
+): Promise<Map<string, Map<string, StoredValue>>> {
+  const byRequest = new Map<string, Map<string, StoredValue>>();
+  if (requestIds.length === 0) {
+    return byRequest;
+  }
+  /**
+   * What a request holds for a field so far, kept in the map.
+   *
+   * @param requestId - The request.
+   * @param fieldId - The field.
+   * @returns Its stored value.
+   */
+  const slot = (requestId: string, fieldId: string): StoredValue => {
+    const fields = byRequest.get(requestId) ?? new Map<string, StoredValue>();
+    byRequest.set(requestId, fields);
+    const found = fields.get(fieldId) ?? {
+      text: null,
+      number: null,
+      date: null,
+      boolean: null,
+      optionIds: [],
+    };
+    fields.set(fieldId, found);
+    return found;
+  };
+  const [values, choices] = await Promise.all([
+    db
+      .select({
+        requestId: requestFieldValue.requestId,
+        fieldId: requestFieldValue.fieldId,
+        text: requestFieldValue.textValue,
+        number: requestFieldValue.numberValue,
+        date: requestFieldValue.dateValue,
+        boolean: requestFieldValue.booleanValue,
+      })
+      .from(requestFieldValue)
+      .where(inArray(requestFieldValue.requestId, [...requestIds])),
+    db
+      .select({
+        requestId: requestFieldChoice.requestId,
+        fieldId: requestFieldChoice.fieldId,
+        optionId: requestFieldChoice.optionId,
+      })
+      .from(requestFieldChoice)
+      .where(inArray(requestFieldChoice.requestId, [...requestIds])),
+  ]);
+  values.forEach(({ requestId, fieldId, ...value }) =>
+    Object.assign(slot(requestId, fieldId), value),
+  );
+  choices.forEach(({ requestId, fieldId, optionId }) =>
+    slot(requestId, fieldId).optionIds.push(optionId),
+  );
+  return byRequest;
+}
+
+/**
+ * The active fields a reader sees, in their order: every one for readers
+ * with `requests:view-internal`, the company's for everyone else.
+ *
+ * @param db - The database, or a change's transaction.
+ * @param internal - Whether the reader sees what only the staff see.
+ * @returns The fields.
+ */
+async function seenFields(db: DatabaseOrTransaction, internal: boolean): Promise<FieldRow[]> {
+  return db
+    .select({
+      id: requestField.id,
+      key: requestField.key,
+      name: requestField.name,
+      description: requestField.description,
+      kind: requestField.kind,
+      filledBy: requestField.filledBy,
+      multiple: requestField.multiple,
+      placement: requestField.placement,
+    })
+    .from(requestField)
+    .where(
+      and(
+        isNull(requestField.archivedAt),
+        internal ? undefined : eq(requestField.filledBy, 'company'),
+      ),
+    )
+    .orderBy(asc(requestField.position));
+}
+
+/**
+ * The options of some choice fields, each field's in their order.
+ *
+ * @param db - The database, or a change's transaction.
+ * @param fieldIds - The fields.
+ * @returns Their options.
+ */
+async function optionsOf(
+  db: DatabaseOrTransaction,
+  fieldIds: readonly string[],
+): Promise<OptionRow[]> {
+  if (fieldIds.length === 0) {
+    return [];
+  }
+  return db
+    .select({
+      id: requestFieldOption.id,
+      fieldId: requestFieldOption.fieldId,
+      key: requestFieldOption.key,
+      name: requestFieldOption.name,
+      position: requestFieldOption.position,
+      archivedAt: requestFieldOption.archivedAt,
+    })
+    .from(requestFieldOption)
+    .where(inArray(requestFieldOption.fieldId, [...fieldIds]))
+    .orderBy(asc(requestFieldOption.fieldId), asc(requestFieldOption.position));
+}
+
+/**
+ * A request's fields as its page shows them: every active field the reader
+ * sees, in order, with the request's value (or none), the names of the
+ * options chosen, and whether the reader may change it. A field the staff
+ * fill in is left out for readers without `requests:view-internal`, so
+ * neither it nor its value reaches them; an archived field hides, its value
+ * kept.
+ *
+ * @param db - The database.
+ * @param requestId - The request.
+ * @param reader - Who reads it.
+ * @param reader.permissions - Their permissions in the request's company.
+ * @param reader.internal - Whether they have `requests:view-internal`.
+ * @param reader.readOnly - Whether nothing of the request may change (its company is
+ *   deactivated), so no field is editable.
+ * @param status - The request's status, for whether they may change a field.
+ * @returns The fields.
+ */
+export async function requestFieldValues(
+  db: DatabaseOrTransaction,
+  requestId: string,
+  reader: { permissions: ReadonlySet<Permission>; internal: boolean; readOnly: boolean },
+  status: RequestStatus,
+): Promise<RequestFieldValueView[]> {
+  const fields = await seenFields(db, reader.internal);
+  if (fields.length === 0) {
+    return [];
+  }
+  const [stored, options] = await Promise.all([
+    storedValues(db, [requestId]),
+    optionsOf(
+      db,
+      fields.filter(({ kind }) => kind === 'choice').map(({ id }) => id),
+    ),
+  ]);
+  const held = stored.get(requestId);
+  return fields.map(({ id, ...field }) => {
+    const own = options.filter(({ fieldId }) => fieldId === id);
+    const value = valueOf(field, held?.get(id), own);
+    const chosenKeys = value?.kind === 'choice' ? value.value : [];
+    const editable = !reader.readOnly && mayEditField(reader.permissions, status, field.filledBy);
+    /**
+     * An option as the page names it.
+     *
+     * @param option - The option.
+     * @returns Its key, name and whether archived.
+     */
+    const view = (option: OptionRow): FieldChoiceView => ({
+      key: option.key,
+      name: option.name,
+      archived: option.archivedAt !== null,
+    });
+    return {
+      ...field,
+      value,
+      written: value === null ? null : canonicalFieldValue(value),
+      chosen: own.filter(({ key }) => chosenKeys.includes(key)).map(view),
+      options: editable
+        ? own
+            .filter(({ key, archivedAt }) => archivedAt === null || chosenKeys.includes(key))
+            .map(view)
+        : [],
+      editable,
+    };
+  });
+}
+
+/** What the Edit fields form sends for one field. */
+export interface FieldValueChange {
+  /**
+   * The value the form started from, in its written form (`canonicalFieldValue`), or `null` (or
+   * an empty text) when the field wasn't filled in.
+   */
+  was: string | null;
+  /**
+   * What was filled in: a text (a number with a point for decimals, a day as `YYYY-MM-DD`, `true`
+   * or `false` for yes or no), or the keys of the options chosen. Empty, an empty list or `null`
+   * clears the field.
+   */
+  to: string | readonly string[] | null;
+}
+
+/** The written form of what was filled in for one field, as it's checked and stored. */
+type NewValue = { value: FieldValue; optionIds: string[] } | null;
+
+/**
+ * The error for a value that doesn't fit its field's kind or limits, naming
+ * the field: the schemas' own messages don't, and a form shows one message
+ * above all its fields.
+ *
+ * @param field - The field.
+ * @param error - What the field's schema (`fieldValueSchema`) threw.
+ * @returns The error, `invalid` with a message for the field's kind and the problem.
+ */
+function valueError(field: Pick<FieldRow, 'name' | 'kind'>, error: ZodError): ServiceError {
+  const values = { field: field.name };
+  switch (field.kind) {
+    case 'number':
+      return new ServiceError('invalid', 'errors.fields.number', values);
+    case 'date':
+      return new ServiceError('invalid', 'errors.fields.day', values);
+    case 'yes_no':
+      return new ServiceError('invalid', 'errors.fields.yesNo', values);
+    default:
+      return error.issues[0]?.message === 'validation.fieldText.tooLong'
+        ? new ServiceError('invalid', 'errors.fields.tooLong', {
+            ...values,
+            maximum:
+              field.kind === 'long_text' ? FIELD_LONG_TEXT_MAX_LENGTH : FIELD_SHORT_TEXT_MAX_LENGTH,
+          })
+        : new ServiceError('invalid', 'errors.fields.text', values);
+  }
+}
+
+/**
+ * Reads what was filled in for a field into its value, checked against the
+ * field's kind and limits.
+ *
+ * @param field - The field.
+ * @param options - Its options, in their order.
+ * @param chosenBefore - The keys of the options the request has now (an archived one may stay).
+ * @param to - What was filled in.
+ * @returns The value with the options it chooses, or `null` when the field is cleared.
+ * @throws {ServiceError} `invalid` when a choice names more than one option for a field of one
+ *   (`errors.fields.oneChoice`) or an option it can't have (`errors.fields.unavailable`), and
+ *   when a value doesn't fit the field's kind or limits (`valueError`).
+ */
+function newValue(
+  field: FieldRow,
+  options: readonly OptionRow[],
+  chosenBefore: readonly string[],
+  to: FieldValueChange['to'],
+): NewValue {
+  if (field.kind === 'choice') {
+    const keys = [...new Set(to === null ? [] : [to].flat().filter((key) => key !== ''))];
+    if (keys.length === 0) {
+      return null;
+    }
+    if (keys.length > 1 && !field.multiple) {
+      throw new ServiceError('invalid', 'errors.fields.oneChoice', { field: field.name });
+    }
+    const chosen = options.filter(
+      ({ key, archivedAt }) =>
+        keys.includes(key) && (archivedAt === null || chosenBefore.includes(key)),
+    );
+    if (chosen.length !== keys.length) {
+      throw new ServiceError('invalid', 'errors.fields.unavailable', { field: field.name });
+    }
+    return {
+      value: { kind: 'choice', value: chosen.map(({ key }) => key) },
+      optionIds: chosen.map(({ id }) => id),
+    };
+  }
+  // A list for a field of one value is refused by the schema, as anything but a text is.
+  const parsed = fieldValueSchema(field.kind).safeParse(to ?? '');
+  if (!parsed.success) {
+    throw valueError(field, parsed.error);
+  }
+  const written = parsed.data;
+  if (written === '') {
+    return null;
+  }
+  switch (field.kind) {
+    case 'number':
+      return { value: { kind: 'number', value: written }, optionIds: [] };
+    case 'date':
+      return { value: { kind: 'date', value: written }, optionIds: [] };
+    case 'yes_no':
+      return { value: { kind: 'yes_no', value: written === 'true' }, optionIds: [] };
+    default:
+      return { value: { kind: field.kind, value: written }, optionIds: [] };
+  }
+}
+
+/**
+ * Stores a request's new value for a field in place of what it held: one
+ * row of `request_field_value`, or a row of `request_field_choice` per
+ * option chosen; nothing for a cleared field.
+ *
+ * @param tx - The change's transaction.
+ * @param requestId - The request.
+ * @param field - The field.
+ * @param next - The new value with the options it chooses, or `null` to clear it.
+ */
+async function storeValue(
+  tx: DatabaseTransaction,
+  requestId: string,
+  field: Pick<FieldRow, 'id' | 'kind'>,
+  next: NewValue,
+): Promise<void> {
+  await tx
+    .delete(requestFieldValue)
+    .where(
+      and(eq(requestFieldValue.requestId, requestId), eq(requestFieldValue.fieldId, field.id)),
+    );
+  await tx
+    .delete(requestFieldChoice)
+    .where(
+      and(eq(requestFieldChoice.requestId, requestId), eq(requestFieldChoice.fieldId, field.id)),
+    );
+  if (next === null) {
+    return;
+  }
+  if (next.value.kind === 'choice') {
+    await tx
+      .insert(requestFieldChoice)
+      .values(next.optionIds.map((optionId) => ({ requestId, fieldId: field.id, optionId })));
+    return;
+  }
+  const { value } = next;
+  await tx.insert(requestFieldValue).values({
+    requestId,
+    fieldId: field.id,
+    textValue: value.kind === 'short_text' || value.kind === 'long_text' ? value.value : null,
+    numberValue: value.kind === 'number' ? value.value : null,
+    dateValue: value.kind === 'date' ? value.value : null,
+    booleanValue: value.kind === 'yes_no' ? value.value : null,
+  });
+}
+
+/** The keys of the fields one change may name: at most as many as may be active. */
+const changedKeysSchema = z.array(fieldSchema).max(MAX_ACTIVE_FIELDS);
+
+/**
+ * Changes a request's custom fields: the ones whose value differs from what
+ * the request holds. The form sends each field it showed with the value it
+ * started from (`was`). A field whose value is what was filled in already
+ * is left alone, and so is one the form sends as it started (the editor
+ * didn't touch it), even when a colleague changed it meanwhile: their value
+ * stays. One the editor changed that a colleague changed meanwhile to
+ * something else is refused (`errors.fields.changed`), so nothing is
+ * overwritten unseen, and nothing is saved.
+ *
+ * Who may change a field comes from `mayEditField`: the staff who work on
+ * requests change every field, someone at the company who takes part
+ * changes the company's fields while the request is open. A field the
+ * reader doesn't see (one the staff fill in, for a company reader), an
+ * archived one or one that doesn't exist is "not found". A value must fit
+ * its field's kind and limits; a choice must name options of that field
+ * that aren't archived, though one the request has already stays.
+ *
+ * Every changed field gets an entry in the history with what it was and
+ * what it became, in their written forms: `field` for a company field,
+ * which moves the last activity, and `staff_field`, which only the staff
+ * read. Nobody is emailed.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user; needs `requests:contribute` in the request's company.
+ * @param input - Form input.
+ * @param input.request - The request's number or ID.
+ * @param input.values - What was filled in for each field, by its key.
+ * @returns How many fields changed.
+ * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
+ *   `not_found` when the actor may not see the request or a field, `forbidden` when they may not
+ *   change a field, `invalid` when the company is deactivated, a company reader's request is
+ *   closed (`errors.fields.closed`), a choice doesn't fit (`errors.fields.oneChoice`,
+ *   `errors.fields.unavailable`) or a value doesn't fit its field's kind or limits, naming the
+ *   field (`errors.fields.number`, `day`, `yesNo`, `tooLong`, `text`),
+ *   `rate_limited` past `RATE_LIMITS.requestChangesPerUser`, `conflict` when a field changed
+ *   meanwhile (`errors.fields.changed`).
+ * @throws {ZodError} When a key isn't one in form or there are too many.
+ */
+export default async function changeRequestFields(
+  ctx: ServiceContext,
+  actor: Actor,
+  input: { request: string; values: Readonly<Record<string, FieldValueChange>> },
+): Promise<{ changed: number }> {
+  const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
+  const keys = changedKeysSchema.parse(Object.keys(input.values));
+  const { permissions } = access;
+  const internal = permissions.has('requests:view-internal');
+  await assertChangeLimit(ctx, actor);
+  if (keys.length === 0) {
+    return { changed: 0 };
+  }
+
+  return changeRequest(ctx, actor, access, workingPermission(permissions), async (tx, locked) => {
+    // Shared, so archiving a field or its options takes turns with filling it in.
+    const fields = await tx
+      .select({
+        id: requestField.id,
+        key: requestField.key,
+        name: requestField.name,
+        description: requestField.description,
+        kind: requestField.kind,
+        filledBy: requestField.filledBy,
+        multiple: requestField.multiple,
+        placement: requestField.placement,
+        archivedAt: requestField.archivedAt,
+      })
+      .from(requestField)
+      .where(inArray(requestField.key, keys))
+      .orderBy(asc(requestField.position))
+      .for('share');
+    const named = fields.filter(
+      ({ archivedAt, filledBy }) => archivedAt === null && (internal || filledBy === 'company'),
+    );
+    if (named.length !== keys.length) {
+      throw notFoundError();
+    }
+    named.forEach(({ filledBy }) => {
+      if (!mayEditField(permissions, locked.status, filledBy)) {
+        throw filledBy === 'company' && permissions.has('requests:contribute')
+          ? new ServiceError('invalid', 'errors.fields.closed')
+          : new ServiceError('forbidden', 'errors.forbidden');
+      }
+    });
+    const [options, stored] = await Promise.all([
+      tx
+        .select({
+          id: requestFieldOption.id,
+          fieldId: requestFieldOption.fieldId,
+          key: requestFieldOption.key,
+          name: requestFieldOption.name,
+          position: requestFieldOption.position,
+          archivedAt: requestFieldOption.archivedAt,
+        })
+        .from(requestFieldOption)
+        .where(
+          inArray(
+            requestFieldOption.fieldId,
+            named.map(({ id }) => id),
+          ),
+        )
+        .orderBy(asc(requestFieldOption.fieldId), asc(requestFieldOption.position))
+        .for('share'),
+      storedValues(tx, [locked.id]),
+    ]);
+    const held = stored.get(locked.id);
+    const changes = named.flatMap((field) => {
+      const own = options.filter(({ fieldId }) => fieldId === field.id);
+      const before = valueOf(field, held?.get(field.id), own);
+      const from = before === null ? null : canonicalFieldValue(before);
+      const change = input.values[field.key];
+      const next = newValue(
+        field,
+        own,
+        before?.kind === 'choice' ? before.value : [],
+        change?.to ?? null,
+      );
+      const to = next === null ? null : canonicalFieldValue(next.value);
+      if (to === from) {
+        return [];
+      }
+      const was = change?.was ? change.was : null;
+      // Left as the form showed it: whatever a colleague made of it meanwhile stays.
+      if (to === was) {
+        return [];
+      }
+      if (was !== from) {
+        throw new ServiceError('conflict', 'errors.fields.changed', { field: field.name });
+      }
+      return [{ field, next, from, to }];
+    });
+    if (changes.length === 0) {
+      return { changed: 0 };
+    }
+
+    for (const { field, next } of changes) {
+      // eslint-disable-next-line no-await-in-loop -- one statement at a time on the transaction
+      await storeValue(tx, locked.id, field, next);
+    }
+    await tx.insert(requestEntry).values(
+      changes.map(({ field, from, to }) => ({
+        requestId: locked.id,
+        kind: field.filledBy === 'staff' ? ('staff_field' as const) : ('field' as const),
+        authorId: actor.id,
+        authorSide: requestSide(permissions),
+        ...signedInAsWork(actor),
+        fieldId: field.id,
+        fromValue: from,
+        toValue: to,
+        createdAt: CHANGE_MOMENT,
+      })),
+    );
+    // The company sees its own fields change, like a title; the staff's fields aren't activity.
+    if (changes.some(({ field }) => field.filledBy === 'company')) {
+      await tx
+        .update(request)
+        .set({ lastActivityAt: CHANGE_MOMENT })
+        .where(eq(request.id, locked.id));
+    }
+    return { changed: changes.length };
+  });
+}

@@ -165,6 +165,9 @@
       "deadline": "{deadline, select, response {De reactiedeadline is gemist.} other {De oplossingsdeadline is gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{time} geregistreerd, gewerkt op {day}.} other {{known, select, yes {{time} geregistreerd die {name} op {day} heeft gewerkt.} other {{time} geregistreerd die een medewerker op {day} heeft gewerkt.}}}}} changed {Tijd voor {day} gewijzigd in {time}.} other {{time} voor {day} verwijderd.}}",
       "tags": "{change, select, removed {Tag {name} verwijderd.} other {Tag {name} toegevoegd.}}",
+      "field": "{change, select, filled {Veld {field} ingevuld: {value}.} cleared {Veld {field} leeggemaakt.} other {Veld {field} gewijzigd van {from} naar {to}.}}",
+      "fieldText": "{change, select, filled {Veld {field} ingevuld.} cleared {Veld {field} leeggemaakt.} other {Veld {field} gewijzigd.}}",
+      "fieldYesNo": "{value, select, yes {Ja} other {Nee}}",
       "timeNotCounted": "Telt niet mee"
     },
     "codeNote": {

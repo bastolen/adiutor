@@ -97,6 +97,7 @@ export {
   mayChangeTime,
   mayContribute,
   mayEditDescription,
+  mayEditField,
   mayEditNote,
   mayEditReply,
   mayLogTime,

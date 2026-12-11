@@ -38,7 +38,7 @@ export type {
   TextVersion,
 } from './detail-texts';
 export { MAX_EARLIER_CHUNKS } from './detail-thread';
-export type { EntryTimeView, RequestEntryView } from './detail-thread';
+export type { EntryFieldView, EntryTimeView, RequestEntryView } from './detail-thread';
 export type {
   CompanyTimeEntryView,
   CompanyTimeView,
@@ -101,6 +101,12 @@ export {
   updateRequestType,
 } from './types';
 export type { RequestTypeView } from './types';
+export {
+  default as changeRequestFields,
+  type FieldChoiceView,
+  type FieldValueChange,
+  type RequestFieldValueView,
+} from './request-fields';
 export { default as changeRequestTags } from './request-tags';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';

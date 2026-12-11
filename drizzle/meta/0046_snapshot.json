@@ -1,5 +1,5 @@
 {
-  "id": "f2456c14-3377-4242-872e-056dc7ffc81c",
+  "id": "74131453-9df2-4db4-bd4f-2017a417a5c0",
   "prevId": "00f1c465-08c4-42b7-8126-bbbece4aa436",
   "version": "7",
   "dialect": "postgresql",
@@ -4185,6 +4185,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "field_id": {
+          "name": "field_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -4265,6 +4271,21 @@
           "columns": [
             {
               "expression": "tag_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "request_entry_field_idx": {
+          "name": "request_entry_field_idx",
+          "columns": [
+            {
+              "expression": "field_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4379,6 +4400,19 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "request_entry_field_id_request_field_id_fk": {
+          "name": "request_entry_field_id_request_field_id_fk",
+          "tableFrom": "request_entry",
+          "tableTo": "request_field",
+          "columnsFrom": [
+            "field_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4387,7 +4421,7 @@
       "checkConstraints": {
         "request_entry_kind_fits_values": {
           "name": "request_entry_kind_fits_values",
-          "value": "(\"request_entry\".\"kind\" in ('comment', 'note')) = (\"request_entry\".\"body\" is not null) and (\"request_entry\".\"kind\" in ('comment', 'note')) = (\"request_entry\".\"to_value\" is null)"
+          "value": "(\"request_entry\".\"kind\" in ('comment', 'note')) = (\"request_entry\".\"body\" is not null) and (\"request_entry\".\"kind\" in ('field', 'staff_field') or (\"request_entry\".\"kind\" in ('comment', 'note')) = (\"request_entry\".\"to_value\" is null))"
         },
         "request_entry_assignment_fits_values": {
           "name": "request_entry_assignment_fits_values",
@@ -4395,7 +4429,7 @@
         },
         "request_entry_kind_valid": {
           "name": "request_entry_kind_valid",
-          "value": "\"request_entry\".\"kind\" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags')"
+          "value": "\"request_entry\".\"kind\" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags', 'field', 'staff_field')"
         },
         "request_entry_author_side_valid": {
           "name": "request_entry_author_side_valid",
@@ -4420,6 +4454,265 @@
         "request_entry_tag_fits_values": {
           "name": "request_entry_tag_fits_values",
           "value": "case when \"request_entry\".\"kind\" = 'tags' then \"request_entry\".\"tag_id\" is not null and \"request_entry\".\"to_value\" in ('added', 'removed') and \"request_entry\".\"from_value\" is null and \"request_entry\".\"author_side\" = 'staff' else \"request_entry\".\"tag_id\" is null end"
+        },
+        "request_entry_field_fits_values": {
+          "name": "request_entry_field_fits_values",
+          "value": "case when \"request_entry\".\"kind\" in ('field', 'staff_field') then \"request_entry\".\"field_id\" is not null and (\"request_entry\".\"from_value\" is not null or \"request_entry\".\"to_value\" is not null) and (\"request_entry\".\"kind\" = 'field' or \"request_entry\".\"author_side\" = 'staff') else \"request_entry\".\"field_id\" is null end"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.request_field_choice": {
+      "name": "request_field_choice",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_id": {
+          "name": "field_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "option_id": {
+          "name": "option_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "request_field_choice_request_idx": {
+          "name": "request_field_choice_request_idx",
+          "columns": [
+            {
+              "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "option_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "request_field_choice_field_idx": {
+          "name": "request_field_choice_field_idx",
+          "columns": [
+            {
+              "expression": "field_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "request_field_choice_option_idx": {
+          "name": "request_field_choice_option_idx",
+          "columns": [
+            {
+              "expression": "option_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "request_field_choice_request_id_request_id_fk": {
+          "name": "request_field_choice_request_id_request_id_fk",
+          "tableFrom": "request_field_choice",
+          "tableTo": "request",
+          "columnsFrom": [
+            "request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "request_field_choice_field_id_request_field_id_fk": {
+          "name": "request_field_choice_field_id_request_field_id_fk",
+          "tableFrom": "request_field_choice",
+          "tableTo": "request_field",
+          "columnsFrom": [
+            "field_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "request_field_choice_option_id_request_field_option_id_fk": {
+          "name": "request_field_choice_option_id_request_field_option_id_fk",
+          "tableFrom": "request_field_choice",
+          "tableTo": "request_field_option",
+          "columnsFrom": [
+            "option_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.request_field_value": {
+      "name": "request_field_value",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_id": {
+          "name": "field_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_value": {
+          "name": "text_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "number_value": {
+          "name": "number_value",
+          "type": "numeric(19, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_value": {
+          "name": "date_value",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "boolean_value": {
+          "name": "boolean_value",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "request_field_value_request_idx": {
+          "name": "request_field_value_request_idx",
+          "columns": [
+            {
+              "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "field_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "request_field_value_field_idx": {
+          "name": "request_field_value_field_idx",
+          "columns": [
+            {
+              "expression": "field_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "request_field_value_request_id_request_id_fk": {
+          "name": "request_field_value_request_id_request_id_fk",
+          "tableFrom": "request_field_value",
+          "tableTo": "request",
+          "columnsFrom": [
+            "request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "request_field_value_field_id_request_field_id_fk": {
+          "name": "request_field_value_field_id_request_field_id_fk",
+          "tableFrom": "request_field_value",
+          "tableTo": "request_field",
+          "columnsFrom": [
+            "field_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "request_field_value_one_value": {
+          "name": "request_field_value_one_value",
+          "value": "num_nonnulls(\"request_field_value\".\"text_value\", \"request_field_value\".\"number_value\", \"request_field_value\".\"date_value\", \"request_field_value\".\"boolean_value\") = 1"
         }
       },
       "isRLSEnabled": false

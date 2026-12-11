@@ -195,6 +195,7 @@ import {
   archiveRequestType,
   archiveTag,
   changeAssignees,
+  changeRequestFields,
   changeRequestTags,
   changeRequestStatus,
   changeSubscribers,
@@ -1141,6 +1142,14 @@ function listOperations(): Operation[] {
         }),
     ],
     [
+      'change request fields (internal)',
+      (w) =>
+        changeRequestFields(ctx, w.actor, {
+          request: w.requests.internal,
+          values: { [w.field]: { was: null, to: 'PO-1001' } },
+        }),
+    ],
+    [
       'edit request description (internal)',
       (w) =>
         editRequestDescription(ctx, w.actor, {
@@ -1290,6 +1299,23 @@ function listOperations(): Operation[] {
       'change request tags (other)',
       (w) =>
         changeRequestTags(ctx, w.actor, { request: w.requests.other, add: [w.tag], remove: [] }),
+    ],
+    // A company field (decision 0075): the company's people who take part fill it in too.
+    [
+      'change request fields (own)',
+      (w) =>
+        changeRequestFields(ctx, w.actor, {
+          request: w.requests.own,
+          values: { [w.field]: { was: null, to: 'PO-1001' } },
+        }),
+    ],
+    [
+      'change request fields (other)',
+      (w) =>
+        changeRequestFields(ctx, w.actor, {
+          request: w.requests.other,
+          values: { [w.field]: { was: null, to: 'PO-1001' } },
+        }),
     ],
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
@@ -1658,6 +1684,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'assign request (other)',
   'change request tags (own)',
   'change request tags (other)',
+  'change request fields (own)',
+  'change request fields (other)',
   'edit request description (own)',
   'edit request description (other)',
   'edit a reply that is not your own (own)',
@@ -1680,6 +1708,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'edit request details (internal)',
   'assign request (internal)',
   'change request tags (internal)',
+  'change request fields (internal)',
   'edit request description (internal)',
   'add internal note (internal)',
   'subscribe to request (internal)',
@@ -1985,6 +2014,8 @@ const EXPECTED: Record<string, string> = {
   'assign request (other)': 'NNNAFAA',
   'change request tags (own)': 'FFFAFAA',
   'change request tags (other)': 'NNNAFAA',
+  'change request fields (own)': 'FAAAFAA',
+  'change request fields (other)': 'NNNAFAA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
   'list staff to assign': 'FFFAAAA',
   // A request's description is edited by whoever takes part, and by the staff who work on requests.
@@ -2032,6 +2063,7 @@ const EXPECTED: Record<string, string> = {
   'edit request details (internal)': 'NNNAFAA',
   'assign request (internal)': 'NNNAFAA',
   'change request tags (internal)': 'NNNAFAA',
+  'change request fields (internal)': 'NNNAFAA',
   'edit request description (internal)': 'NNNAFAA',
   'add internal note (internal)': 'NNNAFAA',
   'list who can be mentioned in a request (internal)': 'NNNAFAA',

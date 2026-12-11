@@ -140,8 +140,11 @@ describe('database rules', () => {
       where table_schema = 'public' and data_type = 'boolean' and is_nullable = 'YES'
       order by name
     `);
-    // Better Auth's two-step plugin declares these; the app's own are required, with a default.
+    // Better Auth's two-step plugin declares the last two; the app's own are required, with a
+    // default, except a custom field's yes-or-no value, one of the value columns of which exactly
+    // one is set (`request_field_value_one_value`).
     expect(rows.map(({ name }) => name)).toEqual([
+      'request_field_value.boolean_value',
       'two_factor.verified',
       'user.two_factor_enabled',
     ]);

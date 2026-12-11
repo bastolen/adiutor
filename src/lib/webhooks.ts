@@ -53,6 +53,9 @@ export const WEBHOOK_EVENT_OF_ENTRY = {
   deadline: 'deadline',
   time: 'time',
   tags: 'tags',
+  // Custom fields aren't news for webhooks yet.
+  field: null,
+  staff_field: null,
 } as const satisfies Record<RequestEntryKind, WebhookEvent | null>;
 
 /** What decides whether a webhook hears of a piece of news. */
