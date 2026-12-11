@@ -10,9 +10,10 @@
  * (`claimAttachments`). Downloading one, or its preview, goes through the
  * same checks as reading its text (`loadAttachment`). The staff who work on
  * requests remove one (`removeAttachment`): its row stays, as the mark of who
- * removed it, and its file is deleted, with its preview.
+ * removed it, and its file is deleted, with its preview. Uploads for a text
+ * that won't be sent after all are discarded whole (`discardUploads`).
  */
-import { and, eq, gt, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
 import { requestAttachment, requestEntry } from '@/db/schema';
@@ -36,7 +37,7 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { forbiddenError, notFoundError, ServiceError } from '../errors';
 import { drawAndStorePreview, drawsFromFile } from '../previews';
-import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
+import { assertRateLimit, RATE_LIMITS, releaseRateLimitHit } from '../rate-limit';
 import { readSettings } from '../settings';
 import { actingUserId, signedInAsWork } from '../signed-in-as';
 import {
@@ -50,6 +51,7 @@ import {
   type StoredPart,
 } from '../storage';
 import { getRequestAccess } from './access';
+import { ownUnsentUploads } from './attachment-claims';
 import { assertChangeLimit, CHANGE_MOMENT, changeRequest, requestToChange } from './change';
 import { listRequestCompanies } from './list';
 
@@ -217,6 +219,16 @@ async function previewAtUpload(
 }
 
 /**
+ * The key of the hourly limit on someone's uploads.
+ *
+ * @param acting - Who is really uploading (`actingUserId`).
+ * @returns The key.
+ */
+function uploadLimitKey(acting: string): string {
+  return `attachment-upload:user:${acting}`;
+}
+
+/**
  * Uploads a file, for a text that will be sent with it. Allowed for whoever
  * may raise a request in some company, or write the staff's internal
  * requests (each text's service checks its own permission when it claims
@@ -277,11 +289,7 @@ export async function uploadAttachment(
     throw new ServiceError('invalid', 'errors.attachments.tooLarge', { maximum: on.maxFileMb });
   }
   const acting = actingUserId(actor);
-  await assertRateLimit(
-    ctx,
-    `attachment-upload:user:${acting}`,
-    RATE_LIMITS.attachmentUploadsPerUser,
-  );
+  await assertRateLimit(ctx, uploadLimitKey(acting), RATE_LIMITS.attachmentUploadsPerUser);
   const underWay = uploadsUnderWay.get(acting) ?? 0;
   if (underWay >= UPLOADS_AT_ONCE) {
     throw new ServiceError('rate_limited', 'errors.attachments.tooManyAtOnce', {
@@ -320,6 +328,83 @@ export async function uploadAttachment(
     } else {
       uploadsUnderWay.delete(acting);
     }
+  }
+}
+
+/**
+ * Discards uploads for a text that won't be sent with them after all (a
+ * reply by email that wasn't added): the actor's own unsent ones
+ * (`ownUnsentUploads`), their files and previews first, then their rows, so
+ * nothing waits unsent and the day's total no longer counts them. The hits
+ * they counted against the hourly limit stay, as for an upload the page
+ * never sent, unless the text was stored after all by a run that uploaded
+ * the same files (`giveBackHits`). Never fails: what it couldn't discard,
+ * the cleanup job purges as it does any unsent upload.
+ *
+ * @param ctx - Service context.
+ * @param actor - Who uploaded them.
+ * @param ids - The uploads.
+ * @param options - What else goes back.
+ * @param options.giveBackHits - Whether the hits they counted against the hourly limit go back.
+ */
+export async function discardUploads(
+  ctx: ServiceContext,
+  actor: Actor,
+  ids: readonly string[],
+  options: { giveBackHits: boolean },
+): Promise<void> {
+  if (ids.length === 0) {
+    return;
+  }
+  try {
+    const storage = ctx.storage ? await ctx.storage() : null;
+    // Without the storage its files can't go, so their rows stay for the cleanup job to find.
+    if (!storage) {
+      return;
+    }
+    const unsent = and(inArray(requestAttachment.id, [...ids]), ownUnsentUploads(actor));
+    const rows = await ctx.db
+      .select({ id: requestAttachment.id })
+      .from(requestAttachment)
+      .where(unsent);
+    if (rows.length === 0) {
+      return;
+    }
+    // The files first, as the cleanup job does: a row left behind is found again, a file never.
+    await storage.session(async (shared) => {
+      for (const row of rows) {
+        // eslint-disable-next-line no-await-in-loop -- one connection, one file at a time
+        await shared.delete(attachmentKey(row.id));
+        // eslint-disable-next-line no-await-in-loop -- See above.
+        await shared.delete(previewKey(row.id));
+        // eslint-disable-next-line no-await-in-loop -- See above.
+        await shared.delete(pageKey(row.id));
+      }
+    });
+    const discarded = await ctx.db
+      .delete(requestAttachment)
+      .where(
+        and(
+          unsent,
+          inArray(
+            requestAttachment.id,
+            rows.map((row) => row.id),
+          ),
+        ),
+      )
+      .returning({ id: requestAttachment.id });
+    if (options.giveBackHits) {
+      const key = uploadLimitKey(actingUserId(actor));
+      // One hit back for each: every give-back is one update of its own, so none is lost.
+      await Promise.all(discarded.map(() => releaseRateLimitHit(ctx, key)));
+    }
+  } catch (error) {
+    // The kind only, as the storage's own reply may say more than it should.
+    // eslint-disable-next-line no-console -- The cleanup job purges them; the log says why it must.
+    console.error(
+      'Unsent uploads could not be discarded yet:',
+      error instanceof StorageError ? error.failure : 'failed',
+    );
   }
 }
 

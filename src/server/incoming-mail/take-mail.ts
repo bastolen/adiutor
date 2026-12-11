@@ -8,8 +8,11 @@
  * person told why at that address (`queueReplyNotice`); one a machine sent,
  * one that answers no reply address and one taken already are set aside
  * without a word. Its files are uploaded as the person (`uploadAttachment`,
- * with every check of an upload on the page) and claimed with the reply; a
- * file that can't be added is left out. Nothing about a mail is logged.
+ * with every check of an upload on the page) once the reply's own checks
+ * pass, so a refused reply uploads nothing, and claimed with the reply; a
+ * file that can't be added is left out, and the uploads of a reply that
+ * isn't added after all are discarded (`discardUploads`). Nothing about a
+ * mail is logged.
  */
 import { createHash } from 'node:crypto';
 
@@ -26,6 +29,7 @@ import {
   type IncomingMailOutcome,
   isAutomaticMail,
   type LeftOutFile,
+  type LeftOutFiles,
   leftOutFiles,
   type LeftOutWhy,
   literalMarkdown,
@@ -41,6 +45,7 @@ import type { ServiceContext } from '../context';
 import { isUniqueViolation, ServiceError } from '../errors';
 import {
   addNote,
+  discardUploads,
   findReplyAddress,
   type FoundReplyAddress,
   noteReplyAddressUsed,
@@ -60,14 +65,6 @@ const MAIL_TEXT_MAX_LENGTH = 1_000_000;
 
 /** What became of a mail: added, refused (its person told), or set aside without a word. */
 export type TakenMail = IncomingMailOutcome | 'ignored';
-
-/** The files of a mail, uploaded as its person: the uploads to claim, and the files left out. */
-interface UploadedMailFiles {
-  /** The uploads, for the reply to claim. */
-  ids: string[];
-  /** The files that weren't uploaded, and why. */
-  leftOut: LeftOutFile[];
-}
 
 /**
  * The hash a mail is known by: the reply address's ID with the mail's
@@ -218,7 +215,9 @@ function leftOutOf(error: unknown): LeftOutWhy | null {
  * @param ctx - Service context.
  * @param actor - The mail's person.
  * @param mail - What was read of the mail.
- * @returns The uploads, and the files left out.
+ * @param ids - Where each upload is noted as it's made, for the reply to claim: the caller's
+ *   own list, so the uploads made before a fault can be discarded too.
+ * @returns The files left out, and why.
  * @throws {ServiceError} `forbidden` when they may write on no request at all.
  * @throws {Error} A fault: the storage or the database.
  */
@@ -226,8 +225,8 @@ async function uploadMailFiles(
   ctx: ServiceContext,
   actor: Actor,
   mail: Pick<ReadMail, 'files'>,
-): Promise<UploadedMailFiles> {
-  const ids: string[] = [];
+  ids: string[],
+): Promise<LeftOutFile[]> {
   const leftOut: LeftOutFile[] = [];
   /**
    * Uploads one file, or notes why it's left out.
@@ -266,7 +265,7 @@ async function uploadMailFiles(
     // eslint-disable-next-line no-await-in-loop -- See above.
     await upload(file);
   }
-  return { ids, leftOut };
+  return leftOut;
 }
 
 /**
@@ -387,11 +386,23 @@ export default async function takeMail(
   if (body.length > REQUEST_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
   }
+  // The uploads so far: discarded whenever the reply isn't stored, whatever stopped it.
+  const uploads: string[] = [];
+  let leftOut: LeftOutFiles | null = null;
+  let outcome: 'added' | 'takenMeanwhile' | null = null;
   try {
-    const files = await uploadMailFiles(ctx, actor, mail);
-    const leftOut = leftOutFiles(files.leftOut, mail.moreFiles);
     const options = {
       via: 'email' as const,
+      /**
+       * Uploads the mail's files as its person, once the service has checked the reply is
+       * theirs to send: a refused one never costs their uploads, nor the app the work.
+       *
+       * @returns The uploads, for the reply to claim.
+       */
+      uploadFiles: async () => {
+        leftOut = leftOutFiles(await uploadMailFiles(ctx, actor, mail, uploads), mail.moreFiles);
+        return [...uploads];
+      },
       /**
        * Notes the mail as added, and the reply address as used, with the
        * reply; when files were left out of it, keeps their names for the
@@ -421,20 +432,31 @@ export default async function takeMail(
         }
       },
     };
-    const input = { request: address.requestId, body, attachments: files.ids };
+    const input = { request: address.requestId, body };
     await (address.asNote
       ? addNote(ctx, actor, input, options)
       : replyToRequest(ctx, actor, input, options));
+    outcome = 'added';
     return 'added';
   } catch (error) {
     // Added meanwhile, by a run that read it too.
     if (isUniqueViolation(error)) {
+      outcome = 'takenMeanwhile';
       return 'ignored';
     }
     const reason = refusalOf(error);
     if (!reason) {
       throw error;
     }
-    return refuse(ctx, mailHash, address, reason);
+    return await refuse(ctx, mailHash, address, reason);
+  } finally {
+    // Refused after the checks, a fault, or added by another run: its files would wait unsent.
+    // Only another run's reply gives back the hits they counted, as that run counted its own; a
+    // refusal or a fault keeps them, as an upload the page never sent does.
+    if (outcome !== 'added') {
+      await discardUploads(ctx, actor, uploads, {
+        giveBackHits: outcome === 'takenMeanwhile',
+      });
+    }
   }
 }

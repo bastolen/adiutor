@@ -21,17 +21,19 @@ import {
   createStaffSettings,
   fillRateLimitBucket,
   memberActor,
+  rateLimitHits,
   saveSettings,
   setupTestContext,
   staffActor,
   storeAttachment,
+  storeRequest,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { attachmentKey, type FileStorage, pageKey, previewKey, StorageError } from '../storage';
-import { DAILY_UPLOAD_BYTES, uploadAttachment } from './attachments';
+import { DAILY_UPLOAD_BYTES, discardUploads, uploadAttachment } from './attachments';
 
 const { ctx, db, storage } = setupTestContext();
 
@@ -503,5 +505,57 @@ describe('uploadAttachment', () => {
     const { id, contentType } = await upload(ctx, client, 'printer.log', log);
     expect(contentType).toBe('text/plain');
     expect(await storedText(id)).toBe('2026-11-25 10:42 printer offline\n');
+  });
+});
+
+describe('discardUploads', () => {
+  it('discards someone’s unsent uploads whole, and gives back their hits only when asked', async () => {
+    const kept = await upload(ctx, client, 'kept.png', PNG);
+    const first = await upload(ctx, client, 'a.png', PNG);
+    const second = await upload(ctx, client, 'b.png', PNG);
+    /**
+     * The client's uploads counted this hour.
+     *
+     * @returns The count.
+     */
+    const hits = () => rateLimitHits(db, `attachment-upload:user:${client.id}`);
+    expect(await hits()).toBe(3);
+
+    await discardUploads(ctx, client, [first.id], { giveBackHits: false });
+    expect(await hits()).toBe(3);
+    await discardUploads(ctx, client, [second.id], { giveBackHits: true });
+    expect(await hits()).toBe(2);
+
+    expect(await db.select({ id: requestAttachment.id }).from(requestAttachment)).toEqual([
+      { id: kept.id },
+    ]);
+    for (const id of [first.id, second.id]) {
+      // eslint-disable-next-line no-await-in-loop -- two files, one after another
+      expect(await storage.get(attachmentKey(id))).toBeNull();
+      // eslint-disable-next-line no-await-in-loop -- See above.
+      expect(await storage.get(previewKey(id))).toBeNull();
+    }
+    expect(await storage.get(attachmentKey(kept.id))).not.toBeNull();
+  });
+
+  it('leaves someone else’s uploads, a sent one, and every row while no storage is chosen', async () => {
+    const pat = await memberActor(
+      db,
+      (await createCompany(db, { name: 'Adiutor Tests C' })).id,
+      'client',
+    );
+    const theirs = await upload(ctx, pat, 'theirs.png', PNG);
+    const found = await storeRequest(db, (await createCompany(db, { name: 'Adiutor Tests D' })).id);
+    const sent = await storeAttachment(db, storage, { requestId: found.id, uploadedBy: client.id });
+    const unsent = await upload(ctx, client, 'a.png', PNG);
+
+    await discardUploads(ctx, client, [theirs.id, sent], { giveBackHits: true });
+    await discardUploads(withStorage(null), client, [unsent.id], { giveBackHits: true });
+
+    const left = await db.select({ id: requestAttachment.id }).from(requestAttachment);
+    expect(left.map(({ id }) => id).toSorted()).toEqual([theirs.id, sent, unsent.id].toSorted());
+    expect(await storage.get(attachmentKey(theirs.id))).not.toBeNull();
+    expect(await storage.get(attachmentKey(sent))).not.toBeNull();
+    expect(await rateLimitHits(db, `attachment-upload:user:${pat.id}`)).toBe(1);
   });
 });

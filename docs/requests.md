@@ -1509,8 +1509,10 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   them.
 - **By email:** a reply by email brings the files of its mail, each uploaded as its person through
   `uploadAttachment`, with every check of an upload on the page, and claimed in the reply's
-  transaction; a file it refuses is left out, and the reply added without it. Which parts of a mail
-  are its files is in [Incoming mail](email.md#incoming-mail).
+  transaction, uploaded only once the reply's own checks pass (`uploadFiles`, so a refused reply
+  uploads nothing); a file it refuses is left out, and the reply added without it, and the uploads
+  of a reply that isn't added after all are discarded (`discardUploads`).
+  Which parts of a mail are its files is in [Incoming mail](email.md#incoming-mail).
 - **Sending** (`claimAttachments`, in the transaction that stores or edits the text, after the
   text's row):
   only the writer's own finished uploads that no text has claimed yet, from the last 24 hours, and
@@ -1936,7 +1938,7 @@ no Move menu.
   (the conversation, its internal notes and the history in one table, ordered by ID) and
   `request_mention` (who a text mentions). The counter is the `requests.last_number` setting.
 - `src/server/requests/` (a folder module): `attachmentsOn`, `uploadAttachment`,
-  `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
+  `discardUploads`, `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
   `claimAttachments`), `listRequestCompanies`, `listRequests` (built from
   `requestListCondition`, the WHERE every view of the requests shares, `requestListOrder`, its
   sort, and `loadRequestListItems`, which turns selected `requestListColumns` rows into

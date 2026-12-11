@@ -413,12 +413,18 @@ own), the person's role needs MFA they haven't set up,
 they may no longer reply or the request's company is deactivated, or they replied too often (the
 reply rate limit). Else it's
 **added** as the person, without a session, with `replyToRequest`, or `addNote` for a note address,
-marked `via: 'email'`, with its files: each is uploaded first, one after another, as the person with
-`uploadAttachment`, so every check of an upload on the page holds (attaching on, the name and type,
-empty, the size, the bytes, the hourly and daily limits), up to the 10 a text may have; one it
-refuses is left out and the reply added without it, while `forbidden` (they may write on no request)
-refuses the mail. The uploads are claimed in the reply's transaction (`claimAttachments`); a reply
-refused after them leaves them unsent, for the `attachment-files` job to delete. The placeholders a
+marked `via: 'email'`, with its files. They're uploaded only once the service's own checks pass
+(who may write it and the reply limit, through its `uploadFiles` step), so a refused reply uploads
+nothing: one after another, as the person with `uploadAttachment`, so every check of an upload on
+the page holds (attaching on, the name and type, empty, the size, the bytes, the hourly and daily
+limits), up to the 10 a text may have; one it refuses is left out and the reply added without it,
+while `forbidden` (they may write on no request) refuses the mail. The uploads are claimed in the
+reply's transaction (`claimAttachments`); when the reply isn't stored after them (a refusal inside
+its transaction, a fault, or another run that added it meanwhile), they're discarded
+(`discardUploads`): their files, previews and rows. The hits they counted against the hourly limit
+stay, as for an upload the page never sent, so a mail that keeps failing can't upload without
+limit; only another run's reply gives them back, as it counted its own (the `attachment-files` job
+purges what a failed discard leaves). The placeholders a
 mail app writes in the text for the images it took (`[image: …]`, `[cid:…]`, U+FFFC) are taken out
 of it (`withoutImagePlaceholders`); the services' `onStored` writes the `incoming_mail` row in the same
 transaction, so a mail read twice is added once. When files were left out of it, the row keeps

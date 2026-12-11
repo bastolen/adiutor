@@ -10,7 +10,13 @@ import type { DatabaseTransaction } from '@/db';
 import { impersonation, request, requestEntry } from '@/db/schema';
 import type { Permission } from '@/lib/authz/permissions';
 import { firstRow } from '@/lib/defined';
-import { isClosedStatus, isReopening, type RequestSide, type RequestStatus } from '@/lib/requests';
+import {
+  type EntryVia,
+  isClosedStatus,
+  isReopening,
+  type RequestSide,
+  type RequestStatus,
+} from '@/lib/requests';
 
 import { assertPermission, assertStillManages, type LockedUser } from '../access';
 import type { Actor } from '../actor';
@@ -104,6 +110,21 @@ export async function assertReplyLimit(
     `request-reply:user:${actingUserId(actor)}`,
     RATE_LIMITS.requestRepliesPerUser,
   );
+}
+
+/** How a reply or a note came, for the services that store one (`replyToRequest`, `addNote`). */
+export interface WrittenTextOptions {
+  /** How it came, when it wasn't written on the request's page. */
+  via?: EntryVia;
+  /** Runs in the text's transaction, once it's stored. */
+  onStored?: (tx: DatabaseTransaction) => Promise<void>;
+  /**
+   * Uploads the files to send with it, only once the service's own checks have passed (who
+   * may write it, its limit), and gives their IDs, claimed in place of `input.attachments`:
+   * for a reply by email (decision 0072), whose files would otherwise cost their person's
+   * uploads, and the app the work, for a text refused anyway.
+   */
+  uploadFiles?: () => Promise<readonly string[]>;
 }
 
 /**

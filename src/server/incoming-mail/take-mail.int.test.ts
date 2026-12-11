@@ -8,7 +8,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { and, eq, isNull } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   company,
@@ -31,6 +31,7 @@ import {
   createCompany,
   createUser,
   fillRateLimitBucket,
+  rateLimitHits,
   saveSettings,
   setUpIncomingMail,
   setupTestContext,
@@ -44,7 +45,7 @@ import { RATE_LIMITS } from '../rate-limit';
 import { createReplyAddress } from '../requests';
 import takeMail from './take-mail';
 
-const { ctx, db } = setupTestContext();
+const { ctx, db, storage } = setupTestContext();
 
 /** The marker line, as a mail app quotes it. */
 const QUOTED_MARKER = '> ##- Reply above this line to answer -##';
@@ -601,22 +602,85 @@ describe('takeMail with files', () => {
     expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'onlyFiles' }]);
   });
 
-  it('leaves the files of a reply refused after they were uploaded unsent', async () => {
+  it('uploads nothing for a reply its service refuses', async () => {
     await fillRateLimitBucket(
       db,
       `request-reply:user:${casey.id}`,
       RATE_LIMITS.requestRepliesPerUser.limit,
     );
+    const put = vi.spyOn(storage, 'put');
 
     await expect(
-      take(mail({ files: [{ name: 'photo.png', type: 'image/png', content: PNG }] })),
+      take(
+        mail({
+          files: [
+            { name: 'photo.png', type: 'image/png', content: PNG },
+            { name: 'test-page.pdf', type: 'application/pdf', content: simplePdf() },
+          ],
+        }),
+      ),
     ).resolves.toBe('refused');
 
-    // The attachment-files job deletes them after a day, as an upload the page never sent.
-    expect(await uploads()).toEqual([
-      { name: 'photo.png', uploadedBy: casey.id, entryId: null, requestId: null },
-    ]);
+    // The service's checks come first: nothing was stored, and nothing counted.
+    expect(put).not.toHaveBeenCalled();
+    expect(await uploads()).toEqual([]);
+    expect(await rateLimitHits(db, `attachment-upload:user:${casey.id}`)).toBeNull();
     expect(await notices()).toEqual([{ recipientId: casey.id, requestId, reason: 'tooMany' }]);
+    put.mockRestore();
+  });
+
+  it('discards the files uploaded before a fault, and the mail is tried again', async () => {
+    const original = storage.put.bind(storage);
+    // The photo and its preview are stored; the PDF after them fails.
+    const put = vi
+      .spyOn(storage, 'put')
+      .mockImplementation((key, bytes, contentType) =>
+        contentType === 'application/pdf'
+          ? Promise.reject(new Error('the storage failed'))
+          : original(key, bytes, contentType),
+      );
+    const source = mail({
+      files: [
+        { name: 'photo.png', type: 'image/png', content: PNG },
+        { name: 'test-page.pdf', type: 'application/pdf', content: simplePdf() },
+      ],
+    });
+
+    await expect(take(source)).rejects.toThrow('the storage failed');
+
+    // The photo is gone; the PDF, which the storage failed, stays unfinished for the cleanup job.
+    const photoKeys = put.mock.calls.filter(([, , type]) => type !== 'application/pdf');
+    expect(photoKeys.length).toBeGreaterThan(0);
+    for (const [key] of photoKeys) {
+      // eslint-disable-next-line no-await-in-loop -- one file at a time, a few of them
+      expect(await storage.get(key)).toBeNull();
+    }
+    expect(await uploads()).toEqual([
+      { name: 'test-page.pdf', uploadedBy: casey.id, entryId: null, requestId: null },
+    ]);
+    expect(await writtenEntries()).toEqual([]);
+    // Both still count against the hour, so a mail that faults can't upload without limit.
+    expect(await rateLimitHits(db, `attachment-upload:user:${casey.id}`)).toBe(2);
+    put.mockRestore();
+
+    await expect(take(source)).resolves.toBe('added');
+  });
+
+  it('leaves only the reply’s files when two runs take the same mail at once', async () => {
+    const source = mail({ files: [{ name: 'photo.png', type: 'image/png', content: PNG }] });
+
+    const taken = await Promise.all([take(source), take(source)]);
+
+    expect(taken.toSorted()).toEqual(['added', 'ignored']);
+    // The run that lost either never uploaded, or discarded its upload.
+    const [reply] = await db
+      .select({ id: requestEntry.id })
+      .from(requestEntry)
+      .where(eq(requestEntry.requestId, requestId));
+    expect(await uploads()).toEqual([
+      { name: 'photo.png', uploadedBy: casey.id, entryId: reply?.id, requestId },
+    ]);
+    expect(await rateLimitHits(db, `attachment-upload:user:${casey.id}`)).toBe(1);
   });
 
   it('refuses a mail with files from someone who may no longer write on requests', async () => {

@@ -69,7 +69,8 @@ auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresse
   app that doesn't quote can leave the email in it).
 - **Files as the person's uploads** (added on 2026-12-11, with files in emailed replies): the files
   of a mail are uploaded as its person through the service every upload goes through, so they meet
-  every rule of a file attached on the page, and are claimed with the reply. They're the files the
+  every rule of a file attached on the page, only once the reply's own checks pass (a refused
+  reply uploads nothing), and are claimed with the reply. They're the files the
   person attached and the images shown in what they wrote above the marker line; an image shown
   only in the quoted email is the email's, not theirs, and one in a signature the mail app marks
   (Gmail, Outlook, Thunderbird) is the signature's, left out like its text. A file that can't be added is left out, and

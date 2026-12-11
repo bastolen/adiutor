@@ -4,7 +4,6 @@
  */
 import { eq } from 'drizzle-orm';
 
-import type { DatabaseTransaction } from '@/db';
 import { request, requestEntry } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { appUrl } from '@/lib/env';
@@ -15,7 +14,7 @@ import {
   statusAfterReply,
   WRITTEN_TEXT_FORMAT,
 } from '@/lib/requests';
-import type { EntryVia, RequestStatus } from '@/lib/requests';
+import type { RequestStatus } from '@/lib/requests';
 import { requestReplySchema, requestStatusSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
@@ -30,6 +29,7 @@ import {
   recordStatusChange,
   requestToChange,
   workingPermission,
+  type WrittenTextOptions,
 } from './change';
 import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
@@ -68,6 +68,8 @@ import { tellWebhooks } from './tell-webhooks';
  * @param options - How it came.
  * @param options.via - How the reply came, when it wasn't written on the request's page.
  * @param options.onStored - Runs in the reply's transaction, once it's stored.
+ * @param options.uploadFiles - Uploads its files once the checks above have passed (a reply by
+ *   email's), in place of `input.attachments`.
  * @returns The request's status after the reply.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without
@@ -82,7 +84,7 @@ export default async function replyToRequest(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; body: string; status?: string; attachments?: readonly string[] },
-  options: { via?: EntryVia; onStored?: (tx: DatabaseTransaction) => Promise<void> } = {},
+  options: WrittenTextOptions = {},
 ): Promise<{ status: RequestStatus }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
   const { permissions } = access;
@@ -96,6 +98,8 @@ export default async function replyToRequest(
   // The company reads it: a link to one of the staff's pages is kept as its text. Past the limit,
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
   const body = place === 'internal' ? written : withoutStaffPageLinks(written, appUrl);
+  // A reply by email's files, now that the reply is known to be theirs to send.
+  const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
 
   const side = requestSide(permissions);
   return changeRequest(ctx, actor, access, workingPermission(permissions), async (tx, locked) => {
@@ -120,12 +124,7 @@ export default async function replyToRequest(
       'the new reply',
     );
     await options.onStored?.(tx);
-    await claimAttachments(
-      tx,
-      actor,
-      { requestId: locked.id, entryId: reply.id },
-      input.attachments ?? [],
-    );
+    await claimAttachments(tx, actor, { requestId: locked.id, entryId: reply.id }, attachments);
     // Whoever replies follows the request from then on, and so do the people the reply mentions.
     await subscribeAutomatically(tx, locked.id, [actor.id]);
     // The people the reply mentions, once the reply they belong to is there.

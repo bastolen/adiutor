@@ -693,9 +693,13 @@ A mail in that mailbox is taken only within these limits
 - **Files as the person's uploads:** a mail's files go through `uploadAttachment` as its person,
   with every check of an upload on the page (attaching on, the name and type, the size, the bytes
   matching their type, the hourly and daily limits), at most 10, and reach the request only with
-  the reply, in its transaction; images the mail shows only in the quoted email or in a signature
-  the mail app marks (in a tag, never a mark typed in the text), parts that sign or encrypt it and
-  parts without a name are never taken. The names of files left out wait on the
+  the reply, in its transaction. They're uploaded only once the reply's own checks pass (who may
+  write it, the reply limit), so a refused mail, one someone faked included, uploads nothing and
+  uses up none of the person's uploads; when the reply still isn't stored after them (a refusal in
+  its transaction, a fault, another run that added it) they're discarded, keeping the hits they
+  counted but for that other run's, so failing mails can't upload without limit. Images the mail
+  shows only in the quoted email or in a signature the mail app marks (in a tag, never a mark
+  typed in the text), parts that sign or encrypt it and parts without a name are never taken. The names of files left out wait on the
   mail's `incoming_mail` row, never in a job's payload, until the notice that names them is sent,
   which clears them.
 - **Taken once:** a hash of the reply address and the mail's `Message-ID` is recorded in the

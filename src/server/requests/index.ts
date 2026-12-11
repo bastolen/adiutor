@@ -124,6 +124,7 @@ export {
   attachmentsOn,
   type AttachmentToServe,
   DAILY_UPLOAD_BYTES,
+  discardUploads,
   loadAttachment,
   removeAttachment,
   type UploadedAttachment,
