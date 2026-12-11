@@ -35,6 +35,7 @@ import {
   type FieldValue,
   fieldNumber,
   mayEditField,
+  NOT_FILLED_CHOICE,
   requestSide,
   type RequestStatus,
 } from '@/lib/requests';
@@ -362,7 +363,7 @@ export interface FieldValueChange {
   /**
    * What was filled in: a text (a number with a point for decimals, a day as `YYYY-MM-DD`, `true`
    * or `false` for yes or no), or the keys of the options chosen. Empty, an empty list or `null`
-   * clears the field.
+   * clears the field, and so does `NOT_FILLED_CHOICE` for a choice field (only there).
    */
   to: string | readonly string[] | null;
 }
@@ -419,7 +420,12 @@ function newValue(
   to: FieldValueChange['to'],
 ): NewValue {
   if (field.kind === 'choice') {
-    const keys = [...new Set(to === null ? [] : [to].flat().filter((key) => key !== ''))];
+    // "Not filled in" of a one-choice select chooses nothing; for any other kind it's a text.
+    const keys = [
+      ...new Set(
+        to === null ? [] : [to].flat().filter((key) => key !== '' && key !== NOT_FILLED_CHOICE),
+      ),
+    ];
     if (keys.length === 0) {
       return null;
     }

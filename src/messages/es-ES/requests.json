@@ -242,6 +242,10 @@
       "priorityLabel": "Prioridad",
       "priorityHint": "Un tipo nuevo fija su propia prioridad hasta que elijas una.",
       "saveDetails": "Guardar datos",
+      "editFields": "Editar campos",
+      "fieldsTitle": "Editar los campos de esta solicitud",
+      "fieldsDescription": "{audience, select, staff {Cada cambio aparece en el historial de la solicitud. La empresa solo ve los campos que rellena ella, nunca los que son solo para el personal.} other {Cada cambio aparece en el historial de la solicitud.}}",
+      "saveFields": "Guardar campos",
       "assignToMe": "Asignármela",
       "changeAssignees": "Cambiar asignación",
       "assigneesTitle": "Cambiar a quién está asignada",
@@ -274,7 +278,8 @@
       "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}",
       "subscription": "{change, select, subscribed {Te has suscrito a esta solicitud.} other {Has cancelado tu suscripción a esta solicitud.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Cambios guardados.} other {No ha cambiado nada.}}} one {Guardado, con # archivo más.} other {Guardado, con # archivos más.}}",
-      "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}"
+      "tags": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}",
+      "fields": "{changed, plural, =0 {No ha cambiado nada.} other {Campos guardados.}}"
     },
     "edit": {
       "editDescription": "Editar descripción",
@@ -469,6 +474,14 @@
       "removeDescription": "{kind, select, shared {Nadie podrá ponerla ya. Los textos en los que ya se puso se quedan como están.} other {Ya no podrás ponerla. Los textos en los que ya la pusiste se quedan como están.}}",
       "removeConfirm": "Quitar respuesta",
       "removed": "{title} quitada."
+    },
+    "fields": {
+      "card": "Campos",
+      "notFilled": "Sin rellenar",
+      "yes": "Sí",
+      "no": "No",
+      "requiredLabel": "{name} (obligatorio)",
+      "staffOnlyLabel": "{name} (solo el personal)"
     }
   }
 }

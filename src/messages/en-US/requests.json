@@ -242,6 +242,10 @@
       "priorityLabel": "Priority",
       "priorityHint": "A new type sets its own priority until you choose one.",
       "saveDetails": "Save details",
+      "editFields": "Edit fields",
+      "fieldsTitle": "Edit this request’s fields",
+      "fieldsDescription": "{audience, select, staff {Each change shows in the request’s history. The company sees only the fields it fills in, never those marked staff only.} other {Each change shows in the request’s history.}}",
+      "saveFields": "Save fields",
       "assignToMe": "Assign to me",
       "changeAssignees": "Change assignees",
       "assigneesTitle": "Change who’s assigned",
@@ -274,7 +278,8 @@
       "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}",
       "subscription": "{change, select, subscribed {You’re subscribed to this request.} other {You’re no longer subscribed to this request.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Changes saved.} other {Nothing changed.}}} one {Saved, with # file added.} other {Saved, with # files added.}}",
-      "tags": "{changed, plural, =0 {Nothing changed.} other {Tags saved.}}"
+      "tags": "{changed, plural, =0 {Nothing changed.} other {Tags saved.}}",
+      "fields": "{changed, plural, =0 {Nothing changed.} other {Fields saved.}}"
     },
     "edit": {
       "editDescription": "Edit description",
@@ -469,6 +474,14 @@
       "removeDescription": "{kind, select, shared {Nobody can put it in any more. Texts it was put into already stay as they are.} other {You can’t put it in any more. Texts you put it into already stay as they are.}}",
       "removeConfirm": "Remove reply",
       "removed": "{title} removed."
+    },
+    "fields": {
+      "card": "Fields",
+      "notFilled": "Not filled in",
+      "yes": "Yes",
+      "no": "No",
+      "requiredLabel": "{name} (required)",
+      "staffOnlyLabel": "{name} (staff only)"
     }
   }
 }

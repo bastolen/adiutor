@@ -18,6 +18,7 @@ import {
   requestFieldValue,
 } from '@/db/schema';
 import { FIELD_LONG_TEXT_MAX_LENGTH, FIELD_SHORT_TEXT_MAX_LENGTH } from '@/lib/input-rules';
+import { NOT_FILLED_CHOICE } from '@/lib/requests';
 
 import {
   createCompany,
@@ -156,6 +157,31 @@ describe('changeRequestFields', () => {
       ['staff_field', '7.5', null, 'staff'],
       ['field', 'false', 'true', 'staff'],
       ['field', 'web,desktop', null, 'staff'],
+    ]);
+  });
+
+  it('reads "Not filled in" as clearing only a choice, and stores a text of a dash as it is', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    await storeFields();
+    const raised = await storeRequest(company.id);
+    await changeRequestFields(ctx, support, {
+      request: raised.id,
+      values: { environment: { was: null, to: 'staging' } },
+    });
+
+    expect(
+      await changeRequestFields(ctx, support, {
+        request: raised.id,
+        values: {
+          order_number: { was: null, to: NOT_FILLED_CHOICE },
+          environment: { was: 'staging', to: NOT_FILLED_CHOICE },
+        },
+      }),
+    ).toEqual({ changed: 2 });
+    expect((await changesOf(raised.id)).slice(1)).toEqual([
+      ['field', null, '-', 'staff'],
+      ['field', 'staging', null, 'staff'],
     ]);
   });
 

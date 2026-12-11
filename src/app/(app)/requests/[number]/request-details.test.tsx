@@ -540,3 +540,60 @@ describe('the deadlines in RequestDetails', () => {
     expect(screen.queryByText('Response', { selector: 'dt' })).not.toBeInTheDocument();
   });
 });
+
+describe('the custom fields in RequestDetails', () => {
+  it('shows the fields placed in Details as rows, and leaves the Fields card’s out', async () => {
+    await renderDetails({
+      detail: detailOf({
+        fields: [
+          {
+            key: 'version',
+            name: 'Version',
+            description: '',
+            kind: 'short_text',
+            filledBy: 'company',
+            multiple: false,
+            placement: 'details',
+            value: { kind: 'short_text', value: '2.1' },
+            written: '2.1',
+            chosen: [],
+            options: [],
+            editable: false,
+          },
+          {
+            key: 'environment',
+            name: 'Environment',
+            description: '',
+            kind: 'choice',
+            filledBy: 'company',
+            multiple: false,
+            placement: 'details',
+            value: null,
+            written: null,
+            chosen: [],
+            options: [],
+            editable: false,
+          },
+          {
+            key: 'notes',
+            name: 'Notes',
+            description: '',
+            kind: 'long_text',
+            filledBy: 'company',
+            multiple: false,
+            placement: 'card',
+            value: { kind: 'long_text', value: 'Longer.' },
+            written: 'Longer.',
+            chosen: [],
+            options: [],
+            editable: false,
+          },
+        ],
+      }),
+    });
+
+    expect(valueOf('Version')).toHaveTextContent('2.1');
+    expect(valueOf('Environment')).toHaveTextContent('Not filled in');
+    expect(screen.queryByText('Notes', { selector: 'dt' })).not.toBeInTheDocument();
+  });
+});

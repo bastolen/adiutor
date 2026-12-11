@@ -242,6 +242,10 @@
       "priorityLabel": "Prioriteit",
       "priorityHint": "Een nieuw type bepaalt zelf de prioriteit totdat je er een kiest.",
       "saveDetails": "Gegevens opslaan",
+      "editFields": "Velden bewerken",
+      "fieldsTitle": "De velden van dit verzoek bewerken",
+      "fieldsDescription": "{audience, select, staff {Elke wijziging staat in de geschiedenis van het verzoek. Het bedrijf ziet alleen de velden die het zelf invult, nooit die voor alleen medewerkers.} other {Elke wijziging staat in de geschiedenis van het verzoek.}}",
+      "saveFields": "Velden opslaan",
       "assignToMe": "Aan mij toewijzen",
       "changeAssignees": "Toewijzing wijzigen",
       "assigneesTitle": "Wijzigen aan wie dit verzoek is toegewezen",
@@ -274,7 +278,8 @@
       "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}",
       "subscription": "{change, select, subscribed {Je bent geabonneerd op dit verzoek.} other {Je bent niet meer geabonneerd op dit verzoek.}}",
       "text": "{files, plural, =0 {{changed, select, yes {Wijzigingen opgeslagen.} other {Er is niets gewijzigd.}}} one {Opgeslagen, met # bestand erbij.} other {Opgeslagen, met # bestanden erbij.}}",
-      "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}"
+      "tags": "{changed, plural, =0 {Er is niets gewijzigd.} other {Tags opgeslagen.}}",
+      "fields": "{changed, plural, =0 {Er is niets gewijzigd.} other {Velden opgeslagen.}}"
     },
     "edit": {
       "editDescription": "Beschrijving bewerken",
@@ -469,6 +474,14 @@
       "removeDescription": "{kind, select, shared {Niemand kan hem dan nog invoegen. Teksten waarin hij al staat, blijven zoals ze zijn.} other {Je kunt hem dan niet meer invoegen. Teksten waarin je hem al hebt gezet, blijven zoals ze zijn.}}",
       "removeConfirm": "Reactie verwijderen",
       "removed": "{title} verwijderd."
+    },
+    "fields": {
+      "card": "Velden",
+      "notFilled": "Niet ingevuld",
+      "yes": "Ja",
+      "no": "Nee",
+      "requiredLabel": "{name} (verplicht)",
+      "staffOnlyLabel": "{name} (alleen medewerkers)"
     }
   }
 }

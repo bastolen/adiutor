@@ -908,6 +908,30 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
+      test('a request’s fields, and its Edit fields dialog with an input of every kind', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it: the dialog is never saved.
+        const keys = await storeFields('E2E look fields', { everyKind: true });
+        try {
+          await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+          await expect(page.getByRole('region', { name: 'Fields', exact: true })).toContainText(
+            'E2E look fields notes',
+          );
+          await expectAccessible(page);
+          await page.getByRole('button', { name: 'Edit fields' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
+          await expect(dialog.getByRole('group', { name: 'E2E look fields urgent' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await dialog.getByRole('combobox', { name: 'E2E look fields choice' }).click();
+          await expect(page.getByRole('listbox', { name: 'E2E look fields choice' })).toBeVisible();
+          await expectAccessible(page, '[role="listbox"]');
+          await page.keyboard.press('Escape');
+        } finally {
+          await removeFields(keys);
+        }
+      });
+
       test('a request’s reply, with the list of people at @ open', async ({ page }) => {
         // The seeded request, which nothing here changes: nothing is sent.
         await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);

@@ -188,6 +188,13 @@ export type FieldValue =
   | { kind: 'choice'; value: readonly string[] }
   | { kind: 'yes_no'; value: boolean };
 
+/**
+ * What a select of one choice sends for "Not filled in": the list needs a
+ * value for it, and no option's key can be a dash (`FIELD_KEY_PATTERN`).
+ * Only a choice field reads it so: for a text field it's the text "-".
+ */
+export const NOT_FILLED_CHOICE = '-';
+
 /** What separates the keys of the chosen options in a choice's written form. */
 export const FIELD_CHOICE_SEPARATOR = ',';
 

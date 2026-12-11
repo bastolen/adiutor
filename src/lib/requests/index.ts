@@ -86,6 +86,7 @@ export {
   isFieldKey,
   isFieldKind,
   isFieldPlacement,
+  NOT_FILLED_CHOICE,
   parseCanonicalFieldValue,
 } from './fields';
 export type { FieldFiller, FieldKind, FieldPlacement, FieldValue } from './fields';

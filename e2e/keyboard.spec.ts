@@ -1033,6 +1033,52 @@ test.describe('signed in', () => {
     }
   });
 
+  test('the Edit fields dialog: a choice is picked with Enter, yes or no moves with the arrow keys, and Escape returns focus', async ({
+    page,
+  }) => {
+    // Stored for this check and removed after it: the dialog is never saved.
+    const keys = await storeFields('E2E field keys', { everyKind: true });
+    try {
+      await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+      await whenHydrated(page);
+      const edit = page.getByRole('button', { name: 'Edit fields' });
+      await edit.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
+      await expect(dialog).toBeVisible();
+
+      // The select of one choice opens with Enter on Not filled in, and only Enter picks. Radix
+      // moves focus to the current choice on a timer, so the arrow key waits until it's there.
+      const choice = dialog.getByRole('combobox', { name: 'E2E field keys choice' });
+      await pressUntilFocused(page, 'Tab', choice);
+      await openWithEnter(choice);
+      await expect(page.getByRole('option', { name: 'Not filled in' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('option', { name: 'Production' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(choice).toHaveText('Production');
+      await expect(choice).toBeFocused();
+
+      // Yes or no is one stop, whose arrow keys move between its three choices.
+      const group = dialog.getByRole('group', { name: 'E2E field keys urgent' });
+      await pressUntilFocused(page, 'Tab', group.getByRole('radio', { name: 'Not filled in' }), {
+        presses: 8,
+      });
+      await page.keyboard.press('ArrowDown');
+      await expect(group.getByRole('radio', { name: 'Yes' })).toBeChecked();
+      await expect(group.getByRole('radio', { name: 'Yes' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(dialog.getByRole('combobox', { name: 'E2E field keys systems' })).toBeFocused();
+
+      // Escape closes the dialog, unsaved, with focus back on its button.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(edit).toBeFocused();
+    } finally {
+      await removeFields(keys);
+    }
+  });
+
   test('the add-passkey dialog keeps focus inside and returns it on Escape', async ({ page }) => {
     await page.goto('/account/security');
     const add = page.getByRole('button', { name: 'Add passkey' });
