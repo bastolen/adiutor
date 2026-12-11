@@ -419,7 +419,11 @@ refuses the mail. The uploads are claimed in the reply's transaction (`claimAtta
 refused after them leaves them unsent, for the `attachment-files` job to delete. The placeholders a
 mail app writes in the text for the images it took (`[image: …]`, `[cid:…]`, U+FFFC) are taken out
 of it (`withoutImagePlaceholders`); the services' `onStored` writes the `incoming_mail` row in the same
-transaction, so a mail read twice is added once. A refusal writes its row and queues the
+transaction, so a mail read twice is added once. When files were left out of it, the row keeps
+their names and why (`left_out`: the first 20, `MAX_LEFT_OUT_NAMES`, and how many more, `leftOutFiles`)
+and the same transaction queues the `reply-notice` email that names them, its payload holding the
+row's ID, never a name; the job clears them once the email is sent, and keeps none past the hourly
+limit of notices. A refusal writes its row and queues the
 `reply-notice` email (`queueReplyNotice` in `reply-notices.ts`) in one transaction: to the account's
 own address only, never the address the mail came from, at most ten an hour per person
 (`replyNoticesPerUser`, past which it's left out), naming the request by its number and why, with a
@@ -427,7 +431,8 @@ link to the request unless they may no longer reply or its company is deactivate
 (`refusalLinksToRequest`), never quoting the mail, and marked `Auto-Submitted: auto-replied` (with
 Exchange's `X-Auto-Response-Suppress`, `Email.autoReplied`), so an out-of-office reply doesn't
 answer it. It's read again when it's sent
-(`readReplyNotice`): nothing for a deactivated or deleted account or a deleted request. The
+(`readReplyNotice`): nothing for a deactivated or deleted account, a deleted request, or names of
+files that were cleared (the email went already). The
 `retention` job deletes `incoming_mail` rows after 60 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
 as a mail to its reply address is read at all, so one sent again is still known).
 

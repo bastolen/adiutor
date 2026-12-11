@@ -8,6 +8,7 @@
  */
 import { ATTACHMENT_NAME_MAX_LENGTH } from '../requests';
 import { REPLY_MARKER_CLOSE, REPLY_MARKER_OPEN } from './marker';
+import type { ReplyRefusal } from './outcomes';
 
 /**
  * The most files of one mail that are looked at: a reply holds far fewer,
@@ -39,6 +40,74 @@ export const FILE_LEFT_OUT_REASONS = [
 
 /** Why a file of an emailed reply was left out. */
 export type FileLeftOutReason = (typeof FILE_LEFT_OUT_REASONS)[number];
+
+/** Why a file of an emailed reply was left out, with the limit it went past when it was too large. */
+export type LeftOutWhy =
+  | {
+      /** Why it was left out. */
+      reason: Exclude<FileLeftOutReason, 'tooLarge'>;
+    }
+  | {
+      /** It was larger than a file may be. */
+      reason: 'tooLarge';
+      /** The largest a file may be, in MB. */
+      maximum: number;
+    };
+
+/** A file of an emailed reply that wasn't added with it, and why. */
+export type LeftOutFile = LeftOutWhy & {
+  /** Its name, as the mail gave it (`mailFileName`). */
+  name: string;
+};
+
+/**
+ * The files of an emailed reply that weren't added with it, as its person is
+ * told of them: the first `MAX_LEFT_OUT_NAMES` by name, and how many more.
+ */
+export interface LeftOutFiles {
+  /** The files named. */
+  files: LeftOutFile[];
+  /** How many more were left out. */
+  more: number;
+}
+
+/**
+ * What the notice of a reply by email tells its person: why the reply wasn't
+ * added, or which of its files were left out of it.
+ */
+export type ReplyNoticeNews =
+  | {
+      /** The reply wasn't added. */
+      kind: 'refused';
+      /** Why. */
+      reason: ReplyRefusal;
+    }
+  | {
+      /** The reply was added, without some of its files. */
+      kind: 'filesLeftOut';
+      /** The files. */
+      leftOut: LeftOutFiles;
+    };
+
+/** The most files left out of an emailed reply that its notice names. */
+export const MAX_LEFT_OUT_NAMES = 20;
+
+/**
+ * The files left out of an emailed reply, as its notice names them.
+ *
+ * @param files - The files left out, in the mail's order.
+ * @param unnamed - How many more were left out without being looked at (past `MAX_MAIL_FILES`).
+ * @returns The first `MAX_LEFT_OUT_NAMES`, and how many more; `null` when none was left out.
+ */
+export function leftOutFiles(files: readonly LeftOutFile[], unnamed: number): LeftOutFiles | null {
+  if (files.length === 0 && unnamed === 0) {
+    return null;
+  }
+  return {
+    files: files.slice(0, MAX_LEFT_OUT_NAMES),
+    more: Math.max(0, files.length - MAX_LEFT_OUT_NAMES) + unnamed,
+  };
+}
 
 /** The types of the parts that sign or encrypt a mail (S/MIME, PGP): nothing anyone attached. */
 const SIGNATURE_TYPES: ReadonlySet<string> = new Set([

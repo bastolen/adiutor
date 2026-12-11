@@ -1,14 +1,16 @@
 /**
  * @file Sends a queued email telling someone their emailed reply wasn't
- * added to its request, and why (`replyNoticeJob`, decision 0072), in their
- * language, to their account's own address. What it shows is read when it's
- * sent (`readReplyNotice`), so it's skipped once the account or the request
- * is gone. A mail problem throws, so the job is tried again later.
+ * added to its request, and why, or was added without some of its files,
+ * and which (`replyNoticeJob`, decision 0072), in their language, to their
+ * account's own address. What it shows is read when it's sent
+ * (`readReplyNotice`), so it's skipped once the account or the request is
+ * gone; the names of the files left out are forgotten once it's sent. A mail
+ * problem throws, so the job is tried again later.
  */
 import { replyNoticeEmail } from '@/emails/reply-notice';
 
 import { loadEmailBrand } from '../../branding';
-import { readReplyNotice } from '../../incoming-mail';
+import { forgetLeftOutFiles, readReplyNotice } from '../../incoming-mail';
 import { replyNoticeJob } from '../../queue';
 import recipientLocale from '../../recipient-locale';
 import { handleQueuedJob } from '../define';
@@ -20,7 +22,7 @@ export default handleQueuedJob(
    *
    * @param ctx - Service context.
    * @param job - The job.
-   * @returns `done`, or `skipped` when the recipient or the request is gone.
+   * @returns `done`, or `skipped` when the recipient or the request is gone, or it was sent.
    */
   async (ctx, job) => {
     const notice = await readReplyNotice(ctx, job.payload);
@@ -32,11 +34,13 @@ export default handleQueuedJob(
       brand: await loadEmailBrand(ctx.db),
       locale: await recipientLocale(ctx, notice.locale),
       reference: notice.reference,
-      reason: job.payload.reason,
+      news: notice.news,
       url: notice.path === null ? null : `${ctx.baseUrl}${notice.path}`,
     });
     // It answers a mail, so an out-of-office reply mustn't answer it in turn.
     await ctx.sendEmail({ ...email, autoReplied: true });
+    // Kept for this email only. Should forgetting fail, the email may go again: better than none.
+    await forgetLeftOutFiles(ctx.db, job.payload);
     return 'done';
   },
 );

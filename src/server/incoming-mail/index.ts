@@ -15,7 +15,12 @@ export {
 export { type IncomingMailChange, incomingMailChangedEmailFor, mailboxName } from './notice';
 export { default as readIncomingMail } from './read-incoming-mail';
 export { type ReadMail, default as readMail } from './read-mail';
-export { queueReplyNotice, type ReplyNotice, readReplyNotice } from './reply-notices';
+export {
+  forgetLeftOutFiles,
+  queueReplyNotice,
+  type ReplyNotice,
+  readReplyNotice,
+} from './reply-notices';
 export {
   activeReplyAddress,
   environmentMailbox,

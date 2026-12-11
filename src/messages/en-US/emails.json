@@ -156,7 +156,23 @@
         "tooMany": "You replied too often in the last hour. Try again later."
       },
       "replyThere": "You can reply on the request’s page instead.",
-      "button": "Open the request"
+      "button": "Open the request",
+      "filesLeftOut": {
+        "subject": "Your reply about {reference} was added without some files",
+        "heading": "Your reply was added without some files",
+        "added": "{count, plural, one {{staff} added the reply you emailed about {reference} to the request, but not this file:} other {{staff} added the reply you emailed about {reference} to the request, but not these # files:}}",
+        "reasons": {
+          "off": "{name}: files can’t be attached to requests at the moment.",
+          "type": "{name}: that kind of file can’t be attached. Images, PDFs, text, Office or OpenDocument files, archives and screen recordings can.",
+          "notItsType": "{name}: the file isn’t what its name says it is.",
+          "tooLarge": "{name}: the file is larger than the {maximum, number} MB a file may be.",
+          "empty": "{name}: the file is empty.",
+          "tooMany": "{name}: a reply holds at most {maximum, number} files.",
+          "limit": "{name}: you’ve attached a lot lately, so it can’t be attached now."
+        },
+        "more": "{count, plural, one {And # more file.} other {And # more files.}}",
+        "addThere": "{count, plural, one {You can attach it on the request’s page.} other {You can attach them on the request’s page.}}"
+      }
     },
     "smtpTest": {
       "subject": "{staff} can send email through this mail server",

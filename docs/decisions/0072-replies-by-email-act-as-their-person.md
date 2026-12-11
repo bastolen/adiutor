@@ -72,7 +72,7 @@ auto-replied`) so an out-of-office reply leaves it alone. Expired reply addresse
   every rule of a file attached on the page, and are claimed with the reply. They're the files the
   person attached and the images shown in what they wrote above the marker line; an image shown
   only in the quoted email is the email's, not theirs. A file that can't be added is left out, and
-  the reply added without it; a mail with files and no text is refused, as the page asks for text.
+  the reply added without it, and its person told which, at their account's own address; a mail with files and no text is refused, as the page asks for text.
 
 ## Consequences
 

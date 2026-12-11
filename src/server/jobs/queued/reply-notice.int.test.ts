@@ -3,12 +3,16 @@
  * (`reply-notice`): it goes to the account's own address, in their language,
  * names the request by its number and says why, links to the request while
  * they may open it, and is skipped once the account is deactivated or gone,
- * or the request is.
+ * or the request is. Its other form names the files left out of a reply that
+ * was added, and forgets their names once it's sent.
  */
+import { randomUUID } from 'node:crypto';
+
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
-import { request, user } from '@/db/schema';
+import { incomingMail, request, user } from '@/db/schema';
+import { firstRow } from '@/lib/defined';
 
 import {
   createCompany,
@@ -75,5 +79,41 @@ describe('the reply-notice job', () => {
 
     await sendQueuedEmails(ctx, [replyNoticeJob]);
     expect(sent).toHaveLength(0);
+  });
+
+  it('names the files left out of a reply that was added, then forgets their names', async () => {
+    const { caseyId, found } = await aPersonAndRequest();
+    const noted = firstRow(
+      await db
+        .insert(incomingMail)
+        .values({
+          mailHash: randomUUID(),
+          outcome: 'added',
+          leftOut: { files: [{ name: 'winmail.dat', reason: 'type' }], more: 1 },
+        })
+        .returning({ id: incomingMail.id }),
+      'the noted mail',
+    );
+    const payload = { recipientId: caseyId, requestId: found.id, mailId: noted.id };
+    await queueJob(db, kind, payload);
+
+    await sendQueuedEmails(ctx, [replyNoticeJob]);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.subject).toMatch(/^Your reply about \S+-\d+ was added without some files$/);
+    expect(sent[0]?.text).toContain('winmail.dat: that kind of file can’t be attached.');
+    expect(sent[0]?.text).toContain('And 1 more file.');
+    expect(sent[0]?.text).toContain(`/requests/${found.number}`);
+    expect(sent[0]?.autoReplied).toBe(true);
+    const [kept] = await db
+      .select({ leftOut: incomingMail.leftOut })
+      .from(incomingMail)
+      .where(eq(incomingMail.id, noted.id));
+    expect(kept?.leftOut).toBeNull();
+
+    // Queued again (a retry after the email went), it has nothing left to tell.
+    await queueJob(db, kind, payload);
+    await sendQueuedEmails(ctx, [replyNoticeJob]);
+    expect(sent).toHaveLength(1);
   });
 });

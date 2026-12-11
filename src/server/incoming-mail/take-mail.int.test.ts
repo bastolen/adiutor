@@ -20,6 +20,7 @@ import {
   requestReplyAddress,
   user,
 } from '@/db/schema';
+import { MAX_LEFT_OUT_NAMES } from '@/lib/incoming-mail';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
 import { MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 import { hashToken } from '@/lib/sign-in/tokens';
@@ -190,7 +191,17 @@ function uploads() {
 }
 
 /**
- * The notices of refused replies that were queued.
+ * The files left out of the reply a mail became, as kept for its notice.
+ *
+ * @returns The `left_out` of the one mail taken.
+ */
+async function leftOutKept() {
+  const [noted] = await db.select().from(incomingMail);
+  return { id: noted?.id, leftOut: noted?.leftOut };
+}
+
+/**
+ * The notices of refused replies, and of replies added without some files, that were queued.
  *
  * @returns Their payloads.
  */
@@ -447,6 +458,8 @@ describe('takeMail with files', () => {
       { name: 'test-page.pdf', uploadedBy: casey.id, entryId: reply?.id, requestId },
       { name: 'photo.png', uploadedBy: casey.id, entryId: reply?.id, requestId },
     ]);
+    expect((await leftOutKept()).leftOut).toBeNull();
+    expect(await notices()).toEqual([]);
   });
 
   it('adds the files of a reply to an email that showed a note to the note', async () => {
@@ -495,6 +508,52 @@ describe('takeMail with files', () => {
 
     expect((await uploads()).map((upload) => upload.name)).toEqual(['photo.png']);
     expect(await writtenEntries()).toHaveLength(1);
+    const kept = await leftOutKept();
+    expect(kept.leftOut).toEqual({
+      files: [
+        { name: 'setup.exe', reason: 'type' },
+        { name: 'fake.png', reason: 'notItsType' },
+        { name: 'empty.txt', reason: 'empty' },
+        { name: 'large.txt', reason: 'tooLarge', maximum: 1 },
+      ],
+      more: 0,
+    });
+    expect(await notices()).toEqual([{ recipientId: casey.id, requestId, mailId: kept.id }]);
+  });
+
+  it(`names the first ${MAX_LEFT_OUT_NAMES} files left out, and counts the rest`, async () => {
+    const files = Array.from({ length: MAX_LEFT_OUT_NAMES + 5 }, (_, index) => ({
+      name: `setup-${index}.exe`,
+      type: 'application/octet-stream',
+      content: PNG,
+    }));
+
+    await expect(take(mail({ files }))).resolves.toBe('added');
+
+    expect((await leftOutKept()).leftOut).toEqual({
+      files: files
+        .slice(0, MAX_LEFT_OUT_NAMES)
+        .map((file) => ({ name: file.name, reason: 'type' })),
+      more: 5,
+    });
+  });
+
+  it('keeps no names of files left out when their notice is past the limit an hour', async () => {
+    await fillRateLimitBucket(
+      db,
+      `reply-notice:user:${casey.id}`,
+      RATE_LIMITS.replyNoticesPerUser.limit,
+    );
+
+    await expect(
+      take(
+        mail({ files: [{ name: 'setup.exe', type: 'application/octet-stream', content: PNG }] }),
+      ),
+    ).resolves.toBe('added');
+
+    expect(await writtenEntries()).toHaveLength(1);
+    expect((await leftOutKept()).leftOut).toBeNull();
+    expect(await notices()).toEqual([]);
   });
 
   it(`adds no more than ${MAX_ATTACHMENTS_PER_TEXT} files to a reply`, async () => {
@@ -509,6 +568,12 @@ describe('takeMail with files', () => {
     expect((await uploads()).map((upload) => upload.name)).toEqual(
       files.slice(0, MAX_ATTACHMENTS_PER_TEXT).map((file) => file.name),
     );
+    expect((await leftOutKept()).leftOut).toEqual({
+      files: files
+        .slice(MAX_ATTACHMENTS_PER_TEXT)
+        .map((file) => ({ name: file.name, reason: 'tooMany' })),
+      more: 0,
+    });
   });
 
   it('adds the reply without its files while files can’t be added', async () => {
@@ -520,6 +585,10 @@ describe('takeMail with files', () => {
 
     expect(await uploads()).toEqual([]);
     expect(await writtenEntries()).toHaveLength(1);
+    expect((await leftOutKept()).leftOut).toEqual({
+      files: [{ name: 'photo.png', reason: 'off' }],
+      more: 0,
+    });
   });
 
   it('refuses a mail with files but no text, as the page does', async () => {

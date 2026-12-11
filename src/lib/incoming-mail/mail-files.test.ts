@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { ATTACHMENT_NAME_MAX_LENGTH } from '../requests';
 import {
   isReplyFile,
+  leftOutFiles,
+  MAX_LEFT_OUT_NAMES,
   mailFileName,
   markerIndexInHtml,
   withoutImagePlaceholders,
@@ -111,5 +113,27 @@ describe('withoutImagePlaceholders', () => {
     expect(withoutImagePlaceholders('[image: other.png] stays', [])).toBe(
       '[image: other.png] stays',
     );
+  });
+});
+
+describe('leftOutFiles', () => {
+  it('is nothing when no file was left out', () => {
+    expect(leftOutFiles([], 0)).toBeNull();
+  });
+
+  it(`names the first ${MAX_LEFT_OUT_NAMES} files and counts the rest, those not looked at too`, () => {
+    const files = Array.from({ length: MAX_LEFT_OUT_NAMES + 2 }, (_, index) => ({
+      name: `log-${index}.txt`,
+      reason: 'tooMany' as const,
+    }));
+
+    expect(leftOutFiles(files, 3)).toEqual({
+      files: files.slice(0, MAX_LEFT_OUT_NAMES),
+      more: 5,
+    });
+  });
+
+  it('counts the files past the ones a mail is looked at for, also with none named', () => {
+    expect(leftOutFiles([], 4)).toEqual({ files: [], more: 4 });
   });
 });

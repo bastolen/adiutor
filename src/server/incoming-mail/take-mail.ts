@@ -19,12 +19,15 @@ import { ZodError } from 'zod';
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { company, incomingMail, request } from '@/db/schema';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
+import { firstRow } from '@/lib/defined';
 import {
   cutReply,
-  type FileLeftOutReason,
   holdsEmailLinks,
   type IncomingMailOutcome,
   isAutomaticMail,
+  type LeftOutFile,
+  leftOutFiles,
+  type LeftOutWhy,
   literalMarkdown,
   type ReplyRefusal,
   replyTokenOf,
@@ -57,16 +60,6 @@ const MAIL_TEXT_MAX_LENGTH = 1_000_000;
 
 /** What became of a mail: added, refused (its person told), or set aside without a word. */
 export type TakenMail = IncomingMailOutcome | 'ignored';
-
-/** A file of a mail that wasn't added with its reply, and why. */
-export interface LeftOutFile {
-  /** Its name, as the mail gave it (`mailFileName`). */
-  name: string;
-  /** Why it was left out. */
-  reason: FileLeftOutReason;
-  /** The largest a file may be, in MB, when it was too large. */
-  maximum?: number;
-}
 
 /** The files of a mail, uploaded as its person: the uploads to claim, and the files left out. */
 interface UploadedMailFiles {
@@ -192,7 +185,7 @@ function refusalOf(error: unknown): ReplyRefusal | null {
  * @param error - What `uploadAttachment` threw.
  * @returns Why the file is left out, or `null` when the error isn't about the file.
  */
-function leftOutOf(error: unknown): Omit<LeftOutFile, 'name'> | null {
+function leftOutOf(error: unknown): LeftOutWhy | null {
   if (!(error instanceof ServiceError)) {
     return null;
   }
@@ -205,8 +198,9 @@ function leftOutOf(error: unknown): Omit<LeftOutFile, 'name'> | null {
     case 'errors.attachments.incomplete':
       return { reason: 'notItsType' };
     case 'errors.attachments.tooLarge': {
+      // The service always names the largest a file may be; without it, it's a fault of ours.
       const maximum = Number(error.values?.maximum);
-      return Number.isFinite(maximum) ? { reason: 'tooLarge', maximum } : { reason: 'tooLarge' };
+      return Number.isFinite(maximum) ? { reason: 'tooLarge', maximum } : null;
     }
     case 'errors.attachments.empty':
       return { reason: 'empty' };
@@ -393,20 +387,40 @@ export default async function takeMail(
   if (body.length > REQUEST_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
   }
-  const options = {
-    via: 'email' as const,
-    /**
-     * Notes the mail as added, and the reply address as used, with the reply.
-     *
-     * @param tx - The reply's transaction.
-     */
-    onStored: async (tx: DatabaseTransaction) => {
-      await tx.insert(incomingMail).values({ mailHash, outcome: 'added' });
-      await noteReplyAddressUsed(tx, address.id);
-    },
-  };
   try {
     const files = await uploadMailFiles(ctx, actor, mail);
+    const leftOut = leftOutFiles(files.leftOut, mail.moreFiles);
+    const options = {
+      via: 'email' as const,
+      /**
+       * Notes the mail as added, and the reply address as used, with the
+       * reply; when files were left out of it, keeps their names for the
+       * notice that tells its person, and queues it.
+       *
+       * @param tx - The reply's transaction.
+       */
+      onStored: async (tx: DatabaseTransaction) => {
+        const noted = firstRow(
+          await tx
+            .insert(incomingMail)
+            .values({ mailHash, outcome: 'added', leftOut })
+            .returning({ id: incomingMail.id }),
+          'the noted mail',
+        );
+        await noteReplyAddressUsed(tx, address.id);
+        if (
+          leftOut &&
+          !(await queueReplyNotice(tx, {
+            recipientId: address.userId,
+            requestId: address.requestId,
+            mailId: noted.id,
+          }))
+        ) {
+          // Past the notices an hour: nobody will read the names, so they aren't kept.
+          await tx.update(incomingMail).set({ leftOut: null }).where(eq(incomingMail.id, noted.id));
+        }
+      },
+    };
     const input = { request: address.requestId, body, attachments: files.ids };
     await (address.asNote
       ? addNote(ctx, actor, input, options)
