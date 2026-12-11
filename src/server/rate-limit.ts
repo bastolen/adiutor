@@ -112,6 +112,12 @@ export const RATE_LIMITS = {
    */
   videoFramesPerUser: { limit: 100, windowSeconds: 60 * 60 },
   /**
+   * Changes one staff member makes to saved replies, their own and the
+   * shared ones (decision 0074): adding, changing and removing. Each stores
+   * up to a reply's length of text.
+   */
+  savedReplyChangesPerUser: { limit: 60, windowSeconds: 60 * 60 },
+  /**
    * Changes one staff Admin makes to webhooks: adding, changing, renewing a
    * secret, turning on or off and removing. Each change can look an address
    * up, and points request texts somewhere new.

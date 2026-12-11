@@ -102,6 +102,15 @@ export {
 } from './types';
 export type { RequestTypeView } from './types';
 export {
+  addSavedReply,
+  listOwnSavedReplies,
+  listSavedRepliesFor,
+  listSharedSavedReplies,
+  removeSavedReply,
+  updateSavedReply,
+} from './saved-replies';
+export type { SavedReplyChoice, SavedReplyChoices, SavedReplyView } from './saved-replies';
+export {
   type AttachmentsOn,
   attachmentsOn,
   type AttachmentToServe,

@@ -17,6 +17,7 @@ import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
 
 import AttachmentPicker, { type Attaching } from '../../_requests/attachment-picker';
 import { mentionChoicesAction } from '../../_requests/mention-actions';
+import useSavedReplies from '../../_requests/use-saved-replies';
 import { noteAction } from './actions';
 
 /**
@@ -31,13 +32,16 @@ import { noteAction } from './actions';
  * @param props - Form props.
  * @param props.request - The request's number.
  * @param props.attaching - What attaching needs, while people can attach files.
+ * @param props.savedReplies - Whether the field offers saved replies (decision 0074).
  */
 export default function NoteForm({
   request,
   attaching = null,
+  savedReplies = false,
 }: {
   request: number;
   attaching?: Attaching | null;
+  savedReplies?: boolean;
 }) {
   const t = useTranslations('requests.note');
   const tReply = useTranslations('requests.reply');
@@ -49,6 +53,8 @@ export default function NoteForm({
     () => mentionChoicesAction({ request: String(request) }),
     [request],
   );
+  // The saved replies the field can put in, for the staff who work on requests.
+  const replies = useSavedReplies(request, savedReplies);
 
   return (
     <form
@@ -71,6 +77,7 @@ export default function NoteForm({
         required
         mentions={loadMentions}
         staffOnly
+        savedReplies={replies}
       />
       {attaching && (
         <AttachmentPicker maxFileMb={attaching.maxFileMb} onUploadingChange={setUploading} />

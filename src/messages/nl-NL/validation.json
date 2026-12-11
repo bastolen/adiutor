@@ -190,6 +190,18 @@
       "username": "Die gebruikersnaam is te lang.",
       "password": "Dat wachtwoord is te lang.",
       "fromName": "Die naam is te lang."
+    },
+    "savedReplyTitle": {
+      "empty": "Vul een titel in voor de opgeslagen reactie.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de titel van de opgeslagen reactie.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de titel van de opgeslagen reactie.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de titel van de opgeslagen reactie.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de titel van de opgeslagen reactie.",
+      "webAddress": "Haal webadressen uit de titel van de opgeslagen reactie."
+    },
+    "savedReplyBody": {
+      "empty": "Schrijf eerst de tekst van de opgeslagen reactie.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de tekst van de opgeslagen reactie."
     }
   }
 }

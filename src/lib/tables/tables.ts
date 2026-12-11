@@ -48,6 +48,9 @@ export type WebhookDeliverySort = 'time';
 /** How the closed days for SLAs can be sorted: by their date. */
 export type SlaClosedDaySort = 'date';
 
+/** How saved replies can be sorted: by title, or by when they were added. */
+export type SavedReplySort = 'title' | 'added';
+
 /** How the time on a company's Hours tab can be sorted: by the date it was worked. */
 export type CompanyTimeSort = 'date';
 
@@ -185,12 +188,33 @@ export const WEBHOOK_DELIVERIES_TABLE: TableDefinition<WebhookDeliverySort> = {
 
 /**
  * The closed days for SLAs, on the Requests tab of Settings (`/admin/settings/requests`), its
- * only table: the latest first, so the days still to come lead.
+ * main table: the latest first, so the days still to come lead.
  */
 export const SLA_CLOSED_DAYS_TABLE: TableDefinition<SlaClosedDaySort> = {
   prefix: '',
   defaultSort: 'date',
   sorts: { date: dateSort('date', { desc: 'latestFirst', asc: 'earliestFirst' }) },
+};
+
+/**
+ * The shared replies, on the Requests tab of Settings (`/admin/settings/requests`), in the card
+ * of their own (`shared-replies`, decision 0074): by title.
+ */
+export const SHARED_REPLIES_TABLE: TableDefinition<SavedReplySort> = {
+  prefix: 'replies-',
+  section: 'shared-replies',
+  defaultSort: 'title',
+  sorts: { title: textSort('title'), added: dateSort('added') },
+};
+
+/**
+ * A staff member's own saved replies, on their account's Preferences tab
+ * (`/account/preferences`, decision 0074), its only table: by title.
+ */
+export const OWN_SAVED_REPLIES_TABLE: TableDefinition<SavedReplySort> = {
+  prefix: '',
+  defaultSort: 'title',
+  sorts: { title: textSort('title'), added: dateSort('added') },
 };
 
 /**

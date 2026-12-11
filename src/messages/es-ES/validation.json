@@ -190,6 +190,18 @@
       "username": "Ese nombre de usuario es demasiado largo.",
       "password": "Esa contraseña es demasiado larga.",
       "fromName": "Ese nombre es demasiado largo."
+    },
+    "savedReplyTitle": {
+      "empty": "Escribe un título para la respuesta guardada.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el título de la respuesta guardada.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del título de la respuesta guardada.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del título de la respuesta guardada.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el título de la respuesta guardada.",
+      "webAddress": "Quita las direcciones web del título de la respuesta guardada."
+    },
+    "savedReplyBody": {
+      "empty": "Escribe primero el texto de la respuesta guardada.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el texto de la respuesta guardada."
     }
   }
 }

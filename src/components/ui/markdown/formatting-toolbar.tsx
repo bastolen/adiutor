@@ -9,6 +9,7 @@
 
 import {
   Bold,
+  Braces,
   Code,
   Heading,
   Italic,
@@ -27,12 +28,13 @@ import {
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useRef, useState } from 'react';
 
-import { isStaffPage, linkTarget, webAddress } from '@/lib/requests';
+import { isStaffPage, linkTarget, PLACEHOLDERS, placeholderText, webAddress } from '@/lib/requests';
 
 import Alert from '../alert';
 import Button from '../button';
 import {
   MenuContent,
+  MenuItem,
   MenuRadioGroup,
   MenuRadioItem,
   MenuRoot,
@@ -111,6 +113,12 @@ export type FormattingCommand =
       type: 'codeLanguage';
       /** The language's key, or `null` for no language. */
       language: string | null;
+    }
+  | {
+      /** Put a Markdown text in at the cursor, in place of the selection (a saved reply). */
+      type: 'insert';
+      /** The text, in Markdown. */
+      markdown: string;
     };
 
 /**
@@ -236,6 +244,8 @@ function LinkForm({
  * @param props.onLarge - Called to open the editor large, or to bring it back; without it the button is switched off.
  * @param props.appUrl - Adiutor's own address, for a text the company reads: the link dialog
  *   refuses a page for the staff there. `null` (the default) for a text only the staff read.
+ * @param props.placeholders - Whether the toolbar offers the placeholders of a saved reply
+ *   (`{{requester}}`, ...), for the field that writes one (decision 0074).
  */
 export default function FormattingToolbar({
   state,
@@ -245,6 +255,7 @@ export default function FormattingToolbar({
   large = false,
   onLarge = undefined,
   appUrl = null,
+  placeholders = false,
 }: {
   state: FormattingState | null;
   onCommand: (command: FormattingCommand) => void;
@@ -253,6 +264,7 @@ export default function FormattingToolbar({
   large?: boolean;
   onLarge?: () => void;
   appUrl?: string | null;
+  placeholders?: boolean;
 }) {
   const t = useTranslations('common.markdown.toolbar');
   const tLink = useTranslations('common.markdown.linkDialog');
@@ -266,7 +278,7 @@ export default function FormattingToolbar({
   const codeChoice = languages?.find((choice) => choice.name === codeName)?.id ?? written ?? '';
   // What the link dialog asked for, until it has closed.
   const linkChoice = useRef<FormattingCommand | null>(null);
-  // What the heading or language menu asked for, until it closes.
+  // What the heading, language or placeholder menu asked for, until it closes.
   const chosen = useRef<FormattingCommand | null>(null);
 
   /**
@@ -399,6 +411,28 @@ export default function FormattingToolbar({
               </MenuRadioGroup>
             </MenuContent>
           </MenuRoot>
+        )}
+        {placeholders && (
+          <>
+            <ToolbarSeparator />
+            <MenuRoot>
+              <MenuTrigger asChild>
+                <ToolbarButton label={t('placeholder')} icon={Braces} disabled={off} />
+              </MenuTrigger>
+              <MenuContent align="start" onCloseAutoFocus={passChoice}>
+                {PLACEHOLDERS.map((placeholder) => (
+                  <MenuItem
+                    key={placeholder}
+                    onSelect={() => {
+                      chosen.current = { type: 'insert', markdown: placeholderText(placeholder) };
+                    }}
+                  >
+                    {t('placeholderOption', { placeholder })}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </MenuRoot>
+          </>
         )}
         <ToolbarButton
           label={t('large')}

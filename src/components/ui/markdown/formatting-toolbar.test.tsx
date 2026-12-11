@@ -482,3 +482,42 @@ describe('FormattingToolbar: the language of a block of code', () => {
     expect(screen.getByRole('button', { name: 'Language: mermaid' })).toBeInTheDocument();
   });
 });
+
+describe('FormattingToolbar: the placeholders of a saved reply', () => {
+  it('isn’t offered unless the field writes a saved reply', () => {
+    renderToolbar();
+
+    expect(screen.queryByRole('button', { name: 'Insert placeholder' })).not.toBeInTheDocument();
+  });
+
+  it('puts the picked placeholder in as it’s written, and the text gets the focus', async () => {
+    const user = userEvent.setup();
+    const onCommand = vi.fn(() => screen.getByRole('textbox', { name: 'Text' }).focus());
+    render(
+      <>
+        <textarea aria-label="Text" />
+        <FormattingToolbar state={PLAIN} onCommand={onCommand} placeholders />
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Insert placeholder' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Name of who raised the request',
+      'Your own name',
+      'Request number',
+    ]);
+    await user.click(screen.getByRole('menuitem', { name: 'Your own name' }));
+
+    await waitFor(() =>
+      expect(onCommand).toHaveBeenCalledExactlyOnceWith({ type: 'insert', markdown: '{{me}}' }),
+    );
+    await afterFocusCleanup();
+    expect(screen.getByRole('textbox', { name: 'Text' })).toHaveFocus();
+  });
+
+  it('is switched off while there’s no editor', () => {
+    render(<FormattingToolbar state={null} onCommand={vi.fn()} placeholders />);
+
+    expect(screen.getByRole('button', { name: 'Insert placeholder' })).toBeDisabled();
+  });
+});

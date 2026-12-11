@@ -21,6 +21,7 @@ import {
   choosePictureOf,
   storeAttachment,
   storeOwnRequest,
+  storeSavedReply,
   removeSlas,
   storeSla,
   removeBundles,
@@ -1781,7 +1782,10 @@ test.describe('requests', () => {
       await page.keyboard.press('End');
       await expect(noteTab).toHaveAttribute('aria-selected', 'true');
       const note = await markdownEditor(page, 'Your note');
-      // The toolbar is the first stop in the panel, then the text.
+      // Saved replies, on the label's line, is the first stop in the panel, then the toolbar, then
+      // the text.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Saved replies' })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(
         page.getByRole('toolbar', { name: 'Formatting' }).getByRole('button', { name: 'Bold' }),
@@ -1800,6 +1804,39 @@ test.describe('requests', () => {
       await expect(toasts(page)).toContainText('Note added.');
       await expect(note).toHaveText('');
       await expect(add).toBeFocused();
+    });
+
+    test('a saved reply is found and put in with the keyboard, and the text keeps the focus', async ({
+      page,
+    }) => {
+      await storeSavedReply({
+        title: 'Keyboard greeting',
+        body: 'Hello {{requester}}, picked with the keyboard.',
+        owner: PLATFORM_ADMIN.email,
+      });
+      await page.goto(await ownRequestPath('A saved reply picked with the keyboard'));
+      const reply = await markdownEditor(page, 'Your reply');
+      const button = page.getByRole('button', { name: 'Saved replies' });
+      const dialog = page.getByRole('dialog', { name: 'Saved replies' });
+
+      // Enter opens it on its search; Escape closes it and the button has the focus back.
+      await button.focus();
+      await page.keyboard.press('Enter');
+      const search = dialog.getByRole('combobox', { name: 'Search replies' });
+      await expect(search).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(button).toBeFocused();
+
+      // Typed and picked with Enter: the reply goes in and the text has the focus.
+      await page.keyboard.press('Enter');
+      await expect(search).toBeFocused();
+      await page.keyboard.type('keyboard greeting');
+      await expect(dialog.getByRole('option')).toHaveCount(1);
+      await page.keyboard.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(reply).toBeFocused();
+      await expect(reply).toHaveText('Hello E2E Requests Client, picked with the keyboard.');
     });
   });
 
