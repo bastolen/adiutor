@@ -105,7 +105,7 @@ const JOB_SUMMARY_KEYS = [
   'noted',
   /** Deliveries to webhooks deleted after 30 days. */
   'webhookDeliveries',
-  /** Notes of mails taken from the mailbox for replies, deleted after 30 days. */
+  /** Notes of mails taken from the mailbox for replies, deleted after 60 days. */
   'incomingMails',
   /** Counts of tries at mails no longer in the mailbox, deleted after 7 days. */
   'mailAttempts',

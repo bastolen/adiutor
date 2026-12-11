@@ -20,7 +20,9 @@ import { request } from './requests';
  * own address, is added to the request as them, as a reply or, for an email
  * that showed an internal note, as a note. Each email gets its own. Only the
  * token's SHA-256 hash is stored (`hashToken`); the token is in the email and
- * nowhere else. It works for 90 days, and the hourly `expired-sign-in-data`
+ * nowhere else. It works for 30 days (it's ended sooner, by setting when it
+ * stops working to now, when its person signs out everywhere or changes how
+ * they sign in, or incoming mail is turned off), and the hourly `expired-sign-in-data`
  * job deletes it 30 days after that: until then, a late reply to it is
  * answered with why it wasn't added.
  */
@@ -41,7 +43,7 @@ export const requestReplyAddress = pgTable(
     /** The token's SHA-256 hash, in hex. */
     tokenHash: text('token_hash').notNull(),
     createdAt: createdAt(),
-    /** When it stops working: 90 days after the email. */
+    /** When it stops working: 30 days after the email, or when it was ended. */
     expiresAt: timestampTz('expires_at').notNull(),
     /** When a reply to it was last added to the request, if one was. */
     lastUsedAt: timestampTz('last_used_at'),
@@ -58,7 +60,7 @@ export const requestReplyAddress = pgTable(
  * A mail that answered a reply address, added to its request or refused, so
  * a mail read again (the job stopped before moving it out of the inbox) is
  * never added twice or answered twice. Written in the transaction that adds
- * the reply or queues the notice. Kept 120 days (the daily `retention`
+ * the reply or queues the notice. Kept 60 days (the daily `retention`
  * job), as long as a mail to its reply address is read at all, so one sent
  * again is still known; a mail is moved to the Processed folder once it's
  * read.

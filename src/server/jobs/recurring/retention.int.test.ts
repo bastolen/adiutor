@@ -161,10 +161,10 @@ describe('retention', () => {
     expect(await db.select().from(webhookDelivery)).toHaveLength(1);
   });
 
-  it('removes the notes of read mails after 120 days, while their reply address can’t be read', async () => {
+  it('removes the notes of read mails after 60 days, while their reply address can’t be read', async () => {
     await db.insert(incomingMail).values([
-      { mailHash: 'a'.repeat(64), outcome: 'added', createdAt: sql`now() - interval '121 days'` },
-      { mailHash: 'b'.repeat(64), outcome: 'refused', createdAt: sql`now() - interval '119 days'` },
+      { mailHash: 'a'.repeat(64), outcome: 'added', createdAt: sql`now() - interval '61 days'` },
+      { mailHash: 'b'.repeat(64), outcome: 'refused', createdAt: sql`now() - interval '59 days'` },
     ]);
 
     await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({

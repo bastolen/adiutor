@@ -3,7 +3,7 @@
  * audit events after a year, sign-in errors and other recorded errors after
  * 7 days, and the history of job runs, the queued jobs that are done
  * (or given up, or discarded) and the deliveries to webhooks after 30 days,
- * the notes of mails taken from the mailbox for replies after 120, and the
+ * the notes of mails taken from the mailbox for replies after 60, and the
  * counts of tries at mails no longer in the mailbox after 7. It
  * deletes in chunks until its deadline, so a large backlog is cleared over
  * several runs.
@@ -37,7 +37,7 @@ const JOB_HISTORY_RETENTION_DAYS = 30;
 /**
  * How long the note of a mail taken from the mailbox for replies is kept, in
  * days: as long as a mail to its reply address is read at all (it works for
- * 90 days and is refused as expired for 30 more), so a mail put back in the
+ * 30 days and is refused as expired for 30 more), so a mail put back in the
  * inbox, or sent again, is never added twice.
  */
 const INCOMING_MAIL_RETENTION_DAYS = REPLY_ADDRESS_DAYS + EXPIRED_REPLY_ADDRESS_DAYS;

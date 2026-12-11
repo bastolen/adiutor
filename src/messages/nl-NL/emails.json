@@ -142,7 +142,7 @@
       "notAdded": "{staff} heeft de reactie die je over {reference} mailde niet aan het verzoek toegevoegd.",
       "reasons": {
         "otherSender": "Ze kwam van een ander adres dan dat van je account, en reacties worden alleen aangenomen van het adres waarmee je inlogt. Heb je haar niet gestuurd, dan kun je deze e-mail negeren: er is niets toegevoegd.",
-        "expired": "De e-mail die je beantwoordde is meer dan 90 dagen oud, dus reacties erop worden niet meer gelezen.",
+        "expired": "De e-mail die je beantwoordde is meer dan 30 dagen oud, of het antwoordadres ervan werkt niet meer, bijvoorbeeld omdat je bent uitgelogd of je manier van inloggen hebt veranderd, dus reacties erop worden niet meer gelezen.",
         "tooBig": "De mail is groter dan 25 MB.",
         "empty": "Er is geen reactie gevonden boven de e-mail die je beantwoordde. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
         "tooLong": "Je reactie is langer dan een reactie mag zijn.",

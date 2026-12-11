@@ -10,7 +10,7 @@
       "attachment-previews": "Draws the previews of attached files that don't have one yet, such as files attached before previews existed.",
       "missed-deadlines": "Notes the SLA deadlines that passed: a line in the request's conversation, and news for the webhooks that chose it.",
       "reserved-hours": "Checks every company's reserved hours each hour, and emails when logged time leaves them low or used up, a bundle is about to expire, or hours were added.",
-      "retention": "Deletes audit events after a year, errors after 7 days, the history of jobs and the deliveries to webhooks after 30 days, the notes of mails read for replies after 120 days, and the counts of tries at mails no longer in the mailbox after 7 days.",
+      "retention": "Deletes audit events after a year, errors after 7 days, the history of jobs and the deliveries to webhooks after 30 days, the notes of mails read for replies after 60 days, and the counts of tries at mails no longer in the mailbox after 7 days.",
       "security-notice": "Tells people about changes to the security of their account.",
       "added-to-company": "Tells people that staff added them to a company.",
       "staff-admin-added": "Tells the staff Admins that someone became a staff Admin.",

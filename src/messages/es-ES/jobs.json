@@ -10,7 +10,7 @@
       "attachment-previews": "Genera las vistas previas de los archivos adjuntos que aún no tienen una, como los que se adjuntaron antes de que existieran las vistas previas.",
       "missed-deadlines": "Registra los plazos del SLA que vencieron: una línea en la conversación de la solicitud y un aviso para los webhooks que lo eligieron.",
       "reserved-hours": "Revisa cada hora las horas reservadas de cada empresa y envía un correo cuando el tiempo registrado las deja en pocas o agotadas, un paquete está a punto de caducar o se han añadido horas.",
-      "retention": "Elimina los eventos de auditoría al cabo de un año, los errores a los 7 días, el historial de tareas y los envíos a webhooks a los 30 días, las notas de los correos leídos para respuestas a los 120 días y los recuentos de intentos con correos que ya no están en el buzón a los 7 días.",
+      "retention": "Elimina los eventos de auditoría al cabo de un año, los errores a los 7 días, el historial de tareas y los envíos a webhooks a los 30 días, las notas de los correos leídos para respuestas a los 60 días y los recuentos de intentos con correos que ya no están en el buzón a los 7 días.",
       "security-notice": "Avisa a las personas de los cambios en la seguridad de su cuenta.",
       "added-to-company": "Avisa a las personas de que el personal las ha añadido a una empresa.",
       "staff-admin-added": "Avisa a los administradores del personal de que alguien se ha convertido en administrador del personal.",

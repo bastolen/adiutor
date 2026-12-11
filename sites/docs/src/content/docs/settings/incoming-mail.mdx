@@ -69,11 +69,11 @@ In production, **None** is refused unless the mailbox is on the same computer: "
 
 ## Turning it off
 
-Press **Turn off** under the form, then **Turn off replies by email** in the dialog. Emails about requests no longer get a reply address, and replies to the ones already sent are no longer read. Every staff Admin gets the email "Adiutor no longer reads replies by email".
+Press **Turn off** under the form, then **Turn off replies by email** in the dialog. Emails about requests no longer get a reply address, and the ones already sent stop working, also once you turn it on again. Every staff Admin gets the email "Adiutor no longer reads replies by email".
 
 ## When the server's environment chooses
 
-Whoever runs Adiutor can choose the mailbox in its environment instead. When `IMAP_URL` is set, the card shows "Chosen in the server's environment (IMAP_URL), so it can't be changed here." with the **Server**, **Port**, **Security**, **Signs in as** and **Reply address** it uses, and no form. The password isn't shown. If Adiutor can't read the address in `IMAP_URL`, the card says only "The server’s environment chooses the mailbox, but its address can’t be read." The variables are described in [Environment variables](/reference/environment-variables/#email).
+Whoever runs Adiutor can choose the mailbox in its environment instead. When `IMAP_URL` is set, the card shows "Chosen in the server's environment (IMAP_URL), so it can't be changed here." with the **Server**, **Port**, **Security**, **Signs in as** and **Reply address** it uses, and no form. The password isn't shown. If Adiutor can't read the address in `IMAP_URL`, the card says only "The server’s environment chooses the mailbox, but its address can’t be read." Removing `IMAP_URL` turns replies by email off without ending the reply addresses already sent: the ones younger than 30 days work again once it's back. **Turn off** on the card ends them all. The variables are described in [Environment variables](/reference/environment-variables/#email).
 
 ## Example
 

@@ -27,7 +27,7 @@ async function aPersonAndRequest() {
 }
 
 describe('createReplyAddress', () => {
-  it('makes a new token for every email, storing only its hash, for 90 days', async () => {
+  it('makes a new token for every email, storing only its hash, for 30 days', async () => {
     const about = await aPersonAndRequest();
 
     const first = await createReplyAddress(db, { ...about, asNote: false });
@@ -42,7 +42,7 @@ describe('createReplyAddress', () => {
     expect(JSON.stringify(rows)).not.toContain(first);
     const [row] = rows;
     const days = ((row?.expiresAt.getTime() ?? 0) - (row?.createdAt.getTime() ?? 0)) / 86_400_000;
-    expect(Math.round(days)).toBe(90);
+    expect(Math.round(days)).toBe(30);
   });
 });
 

@@ -6,8 +6,12 @@
  * an address on its way. Pure, so client components may import it.
  */
 
-/** How long a reply address works after its email: 90 days. */
-export const REPLY_ADDRESS_DAYS = 90;
+/**
+ * How long a reply address works after its email: 30 days. It ends sooner
+ * when its person signs out everywhere or changes how they sign in
+ * (`forgetSecondStepSkips`), or incoming mail is turned off.
+ */
+export const REPLY_ADDRESS_DAYS = 30;
 
 /**
  * How long a reply address is kept after it stops working: 30 days, so a

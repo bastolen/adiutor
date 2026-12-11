@@ -24,6 +24,7 @@ import { imapFormSchema, type ImapFormInput } from '@/lib/validation';
 import { assertNotSignedInAs, assertPermission, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
+import { endAllReplyAddresses } from '../auth/second-step-skips';
 import checkBeforeSaving from '../check-before-save';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
@@ -250,7 +251,9 @@ export async function saveIncomingMailSettings(
 /**
  * Turns replies by email off: the saved mailbox goes, so emails about
  * requests no longer get a reply address and the mailbox is no longer read.
- * Reply addresses already sent stop working with it. Staff Admins only,
+ * Reply addresses already sent are ended with it (`endAllReplyAddresses`), so
+ * turning it on again brings none back: a reply to one is refused as expired.
+ * Staff Admins only,
  * while the environment doesn't choose the mailbox; nothing happens when
  * none is saved. Recorded in the audit log and told to every staff Admin.
  *
@@ -272,6 +275,7 @@ export async function removeIncomingMailSettings(
     if (!before['email.imap']) {
       return;
     }
+    await endAllReplyAddresses(tx);
     await recordEvent(
       ctx,
       { action: 'incoming_mail_removed', actorUserId: actor.id, details: { staff: true } },

@@ -321,9 +321,15 @@ may answer gets a reply address of its own: the reply address with a token after
 (`support+<token>@adiutor.dev`, `replyAddressFor` in `src/lib/incoming-mail/`), as its `Reply-To`
 (`Email.replyTo`). The token is 128 random bits as 32 lowercase hex characters, since some mail
 servers lower-case an address; only its SHA-256 hash is stored, in `request_reply_address`, with
-the person, the request and whether a reply becomes an internal note, for 90 days
+the person, the request and whether a reply becomes an internal note, for 30 days
 (`createReplyAddress` in `src/server/requests/reply-addresses.ts`; the hourly
-`expired-sign-in-data` job deletes it after). What a reply becomes is `emailReplyAs` in
+`expired-sign-in-data` job deletes it 30 days after). It ends sooner, refused as expired from then,
+whenever the person's request links do (`forgetSecondStepSkips`: signing out everywhere or one
+device, a password change or reset, an MFA change, a staff Admin's sign-out, MFA reset or
+deactivation), and every reply address ends when incoming mail is turned off
+(`endAllReplyAddresses`), so turning it on again brings none back. That's turning it off on the Incoming
+mail card: removing `IMAP_URL` from the environment ends none, and the addresses younger than 30 days
+work again once it's back. What a reply becomes is `emailReplyAs` in
 `src/lib/requests/rules.ts`: a reply for whoever may contribute, or, for an email that shows an
 internal note (or a mention in one), a note for the staff who write notes, and nothing (no reply
 address) for anyone else. Such an email opens with the marker line
@@ -400,7 +406,7 @@ link to the request unless they may no longer reply or its company is deactivate
 Exchange's `X-Auto-Response-Suppress`, `Email.autoReplied`), so an out-of-office reply doesn't
 answer it. It's read again when it's sent
 (`readReplyNotice`): nothing for a deactivated or deleted account or a deleted request. The
-`retention` job deletes `incoming_mail` rows after 120 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
+`retention` job deletes `incoming_mail` rows after 60 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
 as a mail to its reply address is read at all, so one sent again is still known).
 
 imapflow runs with its own logger off (its lines would hold addresses and the server's replies),

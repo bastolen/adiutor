@@ -142,7 +142,7 @@
       "notAdded": "{staff} no ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}.",
       "reasons": {
         "otherSender": "Llegó desde otra dirección que la de tu cuenta, y las respuestas solo se aceptan desde la dirección con la que inicias sesión. Si no la enviaste tú, puedes ignorar este correo: no se ha añadido nada.",
-        "expired": "El correo que respondiste tiene más de 90 días, así que ya no se leen las respuestas a él.",
+        "expired": "El correo que respondiste tiene más de 30 días, o su dirección de respuesta ya no funciona, por ejemplo porque cerraste sesión o cambiaste cómo inicias sesión, así que ya no se leen las respuestas a él.",
         "tooBig": "El correo ocupa más de 25 MB.",
         "empty": "No se ha encontrado ninguna respuesta encima del correo que respondiste. Escribe tu respuesta encima de la línea que indica dónde responder.",
         "tooLong": "Tu respuesta es más larga de lo que puede ser una respuesta.",

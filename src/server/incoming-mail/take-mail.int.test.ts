@@ -32,6 +32,8 @@ import {
   storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
+import { endAllReplyAddresses } from '../auth/second-step-skips';
+import { endSessionsOf } from '../auth/sessions';
 import { RATE_LIMITS } from '../rate-limit';
 import { createReplyAddress } from '../requests';
 import takeMail from './take-mail';
@@ -232,6 +234,22 @@ describe('takeMail', () => {
           .update(requestReplyAddress)
           .set({ expiresAt: new Date(Date.now() - 1000) })
           .where(eq(requestReplyAddress.tokenHash, hashToken(token)));
+        return mail();
+      },
+      'expired',
+    ],
+    [
+      'a reply address ended when its person signed out everywhere',
+      async () => {
+        await endSessionsOf(db, casey.id);
+        return mail();
+      },
+      'expired',
+    ],
+    [
+      'a reply address ended when incoming mail was turned off',
+      async () => {
+        await endAllReplyAddresses(db);
         return mail();
       },
       'expired',

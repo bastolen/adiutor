@@ -142,7 +142,7 @@
       "notAdded": "{staff} didn’t add the reply you emailed about {reference} to the request.",
       "reasons": {
         "otherSender": "It came from another address than your account’s, and replies are only taken from the address you sign in with. If you didn’t send it, you can ignore this email: nothing was added.",
-        "expired": "The email you answered is more than 90 days old, so replies to it are no longer read.",
+        "expired": "The email you answered is more than 30 days old, or its reply address no longer works, for example since you signed out or changed how you sign in, so replies to it are no longer read.",
         "tooBig": "The mail is larger than 25 MB.",
         "empty": "No reply was found above the email you answered. Write your reply above the line that says where to reply.",
         "tooLong": "Your reply is longer than a reply may be.",

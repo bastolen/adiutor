@@ -685,10 +685,14 @@ A mail in that mailbox is taken only within these limits
 - **Text as written:** the reply is stored as literal Markdown, so nothing in a mail becomes
   formatting, HTML, a link or a mention (see [Text people write](#text-people-write)).
 - **Taken once:** a hash of the reply address and the mail's `Message-ID` is recorded in the
-  transaction that adds the reply or the refusal, and kept for 120 days, as long as a mail to the
+  transaction that adds the reply or the refusal, and kept for 60 days, as long as a mail to the
   reply address is read, so a mail read twice is added or answered once.
 - **Nothing in a mail is logged or recorded:** not its addresses, subject or text; the job's summary
   holds counts only.
+- **A reply address lives 30 days, and ends with the person's sign-in links:** signing out
+  everywhere, a password or MFA change, or turning incoming mail off ends it. Its token is also in
+  each email's `Message-ID`, which mail servers and message-trace tools log; that's accepted, within
+  those bounds (decision 0072).
 
 ## Where attached files are kept
 

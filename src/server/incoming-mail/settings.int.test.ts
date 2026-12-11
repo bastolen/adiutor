@@ -5,11 +5,11 @@
  * a confirmation, a limit and an audit event), turning replies by email off,
  * telling every staff Admin of both, and the reply address in use.
  */
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { setting } from '@/db/schema';
+import { requestReplyAddress, setting } from '@/db/schema';
 import type { ImapConfig } from '@/lib/incoming-mail';
 
 import {
@@ -19,10 +19,12 @@ import {
   queuedJobKinds,
   setupTestContext,
   staffActor,
+  storeRequest,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
+import { createReplyAddress } from '../requests';
 import { openSecret } from '../sealed-secrets';
 import {
   activeReplyAddress,
@@ -310,12 +312,19 @@ describe('saveIncomingMailSettings', () => {
 });
 
 describe('removeIncomingMailSettings', () => {
-  it('removes the saved mailbox, records it and tells every staff Admin', async () => {
+  it('removes the saved mailbox, ends every reply address, records it and tells every staff Admin', async () => {
     await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
+    const { id: requestId } = await storeRequest(db, null);
+    await createReplyAddress(db, { userId: admin.id, requestId, asNote: false });
 
     await removeIncomingMailSettings(ctx, admin, SETTINGS_DECIDE);
 
     expect(await storedImap()).toBeNull();
+    // Turning it on again brings no reply address back.
+    const [address] = await db
+      .select({ ended: sql<boolean>`${requestReplyAddress.expiresAt} <= now()` })
+      .from(requestReplyAddress);
+    expect(address).toEqual({ ended: true });
     const [event] = await auditEvents(db, { action: 'incoming_mail_removed' });
     expect(event).toMatchObject({ actorUserId: admin.id, details: { staff: true } });
     expect(await queuedJobKinds(db)).toEqual(['incoming-mail-changed', 'incoming-mail-changed']);

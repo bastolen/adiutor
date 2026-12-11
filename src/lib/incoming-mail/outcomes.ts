@@ -17,7 +17,9 @@ export type IncomingMailOutcome = (typeof INCOMING_MAIL_OUTCOMES)[number];
  * reply address it answered is told (`reply-notice`):
  *
  * - `otherSender`: it came from another address than their account's;
- * - `expired`: the reply address stopped working, 90 days after its email;
+ * - `expired`: the reply address stopped working, 30 days after its email,
+ *   or sooner when its person signed out everywhere or changed how they sign
+ *   in, or incoming mail was turned off;
  * - `tooBig`: the mail is over 25 MB (`MAIL_MAX_BYTES`);
  * - `empty`: no reply was found above the quoted email;
  * - `tooLong`: the reply is longer than a reply may be, or the mail's text
