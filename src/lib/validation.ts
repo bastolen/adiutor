@@ -35,6 +35,7 @@ import {
   MIN_PASSWORD_LENGTH,
   NAME_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
+  RATING_COMMENT_MAX_LENGTH,
   REQUEST_TEXT_MAX_LENGTH,
   REQUEST_TITLE_MAX_LENGTH,
   REQUEST_TYPE_DESCRIPTION_MAX_LENGTH,
@@ -597,6 +598,20 @@ export const requestReplySchema = multilineText({
   empty: 'validation.requestReply.empty',
   tooLong: 'validation.requestReply.tooLong',
 });
+
+/**
+ * A rating's comment (decision 0079): plain text of several lines, cleaned
+ * like a reply, at most `RATING_COMMENT_MAX_LENGTH` characters. It may be
+ * empty: a rating needs no comment.
+ */
+export const ratingCommentSchema = z
+  .string()
+  .transform(cleanMultilineText)
+  .pipe(
+    z.string().max(RATING_COMMENT_MAX_LENGTH, {
+      error: 'validation.ratingComment.tooLong' satisfies ValidationMessageKey,
+    }),
+  );
 
 /**
  * The company a request is raised in, as the form sends it: its URL name or

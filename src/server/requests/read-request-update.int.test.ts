@@ -22,6 +22,7 @@ import {
   createCompany,
   createStaffSettings,
   memberActor,
+  saveSettings,
   staffActor,
   storeAttachment,
 } from '../../../tests/integration/helpers';
@@ -31,6 +32,7 @@ import mentionKey from './mention-key';
 import mergeRequest from './merge';
 import addNote from './notes';
 import raiseRequest from './raise';
+import rateRequest from './ratings';
 import { readRequestUpdate } from './read-request-update';
 import replyToRequest from './reply';
 import type { QueuedRequestNews } from './request-update';
@@ -40,6 +42,7 @@ import {
   db,
   newsFor,
   storage,
+  storeAssignees,
   storeEntry,
   storeRequest,
   storeSubscribers,
@@ -184,6 +187,36 @@ describe('what one person’s email may show', () => {
       },
     ]);
     expect(update?.anchor).toMatch(/^entry-/);
+  });
+
+  it('tells the staff on a request of its rating, with the comment as it is by now', async () => {
+    await saveSettings(db, { 'ratings.enabled': true });
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const support = await staffActor(db, 'support');
+    const rated = await storeRequest(company.id, { status: 'done' });
+    await storeAssignees(rated.id, [support.id]);
+    await rateRequest(ctx, client, { request: rated.id, stars: 2, comment: 'Took a while.' });
+    await rateRequest(ctx, client, { request: rated.id, stars: 4, comment: 'Fine after all.' });
+
+    const update = await readRequestUpdate(
+      ctx,
+      { requestId: rated.id, userId: support.id },
+      await newsFor(support.id),
+    );
+    // Off again: no rating is told while it's off.
+    await saveSettings(db, { 'ratings.enabled': false });
+    const off = await readRequestUpdate(
+      ctx,
+      { requestId: rated.id, userId: support.id },
+      await newsFor(support.id),
+    );
+
+    expect(update?.items).toEqual([
+      { event: 'rated', by: 'casey', stars: 2, previous: null, comment: 'Fine after all.' },
+      { event: 'rated', by: 'casey', stars: 4, previous: 2, comment: 'Fine after all.' },
+    ]);
+    expect(off).toBeNull();
   });
 
   it('names someone without a name, or whose account is gone, by their side', async () => {

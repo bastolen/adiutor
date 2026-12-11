@@ -537,6 +537,43 @@ describe('chatBody', () => {
     );
   });
 
+  it('tells a rating, a changed rating and a changed comment, in each language', () => {
+    /**
+     * A rating by Casey Client.
+     *
+     * @param stars - The stars it gives.
+     * @param previous - The stars it replaced, or `null` for a first rating.
+     * @returns The event.
+     */
+    const ratingEvent = (stars: 1 | 2 | 3 | 4 | 5, previous: 1 | 2 | 3 | 4 | 5 | null) =>
+      ({
+        type: 'ratings',
+        id: `e${String(stars)}`,
+        at: AT,
+        by: { name: 'Casey Client', side: 'company' },
+        stars,
+        previous,
+        comment: 'Quick and clear.',
+      }) satisfies WebhookNewsEvent;
+    const news = newsWith(ratingEvent(1, null), ratingEvent(4, 2), ratingEvent(4, 4));
+
+    expect(
+      textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'en-US' }))
+        .split('\n')
+        .slice(1, -1),
+    ).toEqual([
+      'Casey Client rated this request 1 star out of 5.',
+      'Casey Client changed the rating of this request from 2 to 4 stars.',
+      'Casey Client changed the comment of this request’s rating (4 stars).',
+    ]);
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'nl-NL' }))).toContain(
+      'Casey Client heeft dit verzoek beoordeeld met 1 ster van de 5.',
+    );
+    expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'es-ES' }))).toContain(
+      'Casey Client valoró esta solicitud con 1 estrella de 5.',
+    );
+  });
+
   it('tells a merge from both sides, in each language', () => {
     /**
      * One side of a merge by Ann Admin.

@@ -205,6 +205,7 @@ import {
   changeRequestStatus,
   linkRequests,
   mergeRequest,
+  rateRequest,
   unlinkRequests,
   changeSubscribers,
   countAssignedRequests,
@@ -373,6 +374,8 @@ interface World {
    * request of its place above (decision 0077).
    */
   duplicates: { own: string; other: string; internal: string };
+  /** Done requests to rate (decision 0079): the own company's, the other's and an internal one. */
+  done: { own: string; other: string; internal: string };
   /**
    * A file attached to each request's description, one to an internal note on the own one, and
    * one on the own one to remove.
@@ -1158,6 +1161,10 @@ function listOperations(): Operation[] {
       (w) => answerSolution(ctx, w.actor, { request: w.requests.internal, answer: 'approve' }),
     ],
     [
+      'rate a request (internal)',
+      (w) => rateRequest(ctx, w.actor, { request: w.done.internal, stars: 4, comment: '' }),
+    ],
+    [
       'set request status (internal)',
       (w) => changeRequestStatus(ctx, w.actor, { request: w.requests.internal, status: 'todo' }),
     ],
@@ -1309,6 +1316,14 @@ function listOperations(): Operation[] {
     [
       'answer a solution (own)',
       (w) => answerSolution(ctx, w.actor, { request: w.requests.own, answer: 'approve' }),
+    ],
+    [
+      'rate a request (own)',
+      (w) => rateRequest(ctx, w.actor, { request: w.done.own, stars: 4, comment: '' }),
+    ],
+    [
+      'rate a request (other)',
+      (w) => rateRequest(ctx, w.actor, { request: w.done.other, stars: 4, comment: '' }),
     ],
     [
       'set request status (own)',
@@ -1750,6 +1765,8 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'reopen request (own)',
   'send a reply as the solution (own)',
   'answer a solution (own)',
+  'rate a request (own)',
+  'rate a request (other)',
   'set request status (own)',
   'set request status (other)',
   'edit request details (own)',
@@ -1784,6 +1801,7 @@ const OWN_WORK: ReadonlySet<string> = new Set([
   'reply to request (internal)',
   'send a reply as the solution (internal)',
   'answer a solution (internal)',
+  'rate a request (internal)',
   'set request status (internal)',
   'edit request details (internal)',
   'assign request (internal)',
@@ -2089,6 +2107,9 @@ const EXPECTED: Record<string, string> = {
   // The staff who work on requests send a solution; the company's Admins and Clients answer it.
   'send a reply as the solution (own)': 'FFFAFAA',
   'answer a solution (own)': 'FAAFFFF',
+  // The company's Admins and Clients rate a done request; the staff never do (decision 0079).
+  'rate a request (own)': 'FAAFFFF',
+  'rate a request (other)': 'NNNFFFF',
   // Every other status, and a request's details, are the staff's.
   'set request status (own)': 'FFFAFAA',
   'set request status (other)': 'NNNAFAA',
@@ -2151,6 +2172,7 @@ const EXPECTED: Record<string, string> = {
   // Nobody could approve a solution on an internal request, so nobody sends or answers one.
   'send a reply as the solution (internal)': 'NNNFFFF',
   'answer a solution (internal)': 'NNNFFFF',
+  'rate a request (internal)': 'NNNFFFF',
   'set request status (internal)': 'NNNAFAA',
   'edit request details (internal)': 'NNNAFAA',
   'assign request (internal)': 'NNNAFAA',
@@ -2317,6 +2339,8 @@ async function createWorld(role: MatrixRole): Promise<World> {
   await saveSettings(db, { 'attachments.enabled': true });
   // Logging time is on (decision 0066).
   await saveSettings(db, { 'hours.enabled': true });
+  // Ratings are on (decision 0079).
+  await saveSettings(db, { 'ratings.enabled': true });
   const own = await createCompany(db, { name: 'Adiutor Tests A' });
   const other = await createCompany(db, { name: 'Adiutor Tests B' });
   // Each company keeps an admin, so changes never hit the last-admin rule.
@@ -2458,6 +2482,11 @@ async function createWorld(role: MatrixRole): Promise<World> {
       own: (await storeRequest(db, own.id)).id,
       other: (await storeRequest(db, other.id)).id,
       internal: (await storeRequest(db, null, { createdBy: staffMember })).id,
+    },
+    done: {
+      own: (await storeRequest(db, own.id, { status: 'done' })).id,
+      other: (await storeRequest(db, other.id, { status: 'done' })).id,
+      internal: (await storeRequest(db, null, { status: 'done', createdBy: staffMember })).id,
     },
     attachments: {
       own: await storeAttachment(db, storage, { requestId: ownRequest.id }),

@@ -51,4 +51,14 @@ describe('request links', () => {
       '/api/auth/request-link/sign-in?token=abc',
     );
   });
+
+  it('pass the stars of a rating link on, and leave out anything but one to five', () => {
+    expect(requestLinkPath('abc', { rate: '4' })).toBe(
+      '/api/auth/request-link/sign-in?token=abc&rate=4',
+    );
+    expect(requestLinkPagePath('abc', { rate: '5', retry: true })).toBe(
+      '/auth/request-link?token=abc&rate=5&retry=1',
+    );
+    expect(requestLinkPath('abc', { rate: '6' })).toBe('/api/auth/request-link/sign-in?token=abc');
+  });
 });

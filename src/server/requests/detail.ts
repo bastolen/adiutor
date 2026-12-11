@@ -18,6 +18,7 @@ import {
   type ActivityView,
   mayEditDescription,
   parseRequestReference,
+  type RatingStars,
   type RequestAudience,
   type RequestPriority,
   type RequestStatus,
@@ -41,6 +42,7 @@ import {
 import { readActivityView } from './activity-view';
 import { loadDeadlinesOf, type RequestDeadlines } from './deadline-view';
 import requestFiles, { type RequestFileView } from './detail-files';
+import { loadRating } from './detail-rating';
 import { type PageReader, signedInAsMark, type SignedInAsMark } from './detail-reader';
 import {
   loadTextRows,
@@ -60,9 +62,22 @@ import {
 } from './detail-time';
 import { type LinkedRequestView, linkedRequests, mergedInto, type MergedIntoView } from './links';
 import { ASSIGNED, loadSubscribers } from './participants';
+import { readRatingsEnabled } from './ratings-setting';
 import { requestFieldValues, type RequestFieldValueView } from './request-fields';
 import { type TagView, tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
+
+/** A request's rating, as its page shows it (decision 0079). */
+export interface RatingView {
+  /** The stars, from one to five. */
+  stars: RatingStars;
+  /** The comment, as plain text; `null` without one. */
+  comment: string | null;
+  /** When it was rated last. */
+  ratedAt: Date;
+  /** Who rated it last, by name. */
+  by: RequestPerson;
+}
 
 /** A request with everything its page shows. */
 export interface RequestDetail {
@@ -113,6 +128,13 @@ export interface RequestDetail {
    * otherwise. Every reader sees it: the two belong to the same company.
    */
   mergedInto: MergedIntoView | null;
+  /** Whether companies rate done requests (`ratings.enabled`, decision 0079). */
+  ratingsOn: boolean;
+  /**
+   * Its rating, for every reader (decision 0079); `null` when it has none or while ratings are
+   * off.
+   */
+  rating: RatingView | null;
   /** Who raised it: for a request raised for someone, that person. */
   raisedBy: RequestPerson;
   /**
@@ -353,6 +375,7 @@ export async function getRequest(
     fields,
     links,
     original,
+    ratingsOn,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -375,7 +398,9 @@ export async function getRequest(
     ),
     reader.internal ? linkedRequests(ctx.db, found.id) : null,
     mergedInto(ctx.db, found.mergedIntoId),
+    readRatingsEnabled(ctx.db),
   ]);
+  const ratingRow = ratingsOn ? await loadRating(ctx.db, found.id) : null;
 
   // The subscribers the reader may see: the company's own for someone at the company, and
   // never someone the request is assigned to, who is listed as that.
@@ -386,6 +411,7 @@ export async function getRequest(
   // Everyone the page names, with their pictures, in one go.
   const pictures = await loadPictures(ctx.db, [
     found.createdBy,
+    ratingRow?.ratedBy.id ?? null,
     found.createdOnBehalfBy,
     ...people.assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
@@ -463,6 +489,13 @@ export async function getRequest(
     fields,
     links,
     mergedInto: original,
+    ratingsOn,
+    rating: ratingRow && {
+      stars: ratingRow.stars,
+      comment: ratingRow.comment,
+      ratedAt: ratingRow.ratedAt,
+      by: requestPerson(ratingRow.ratedBy, 'company', actor, pictures),
+    },
     raisedBy: requestPerson(
       people.raisedBy ?? { id: null, name: null },
       found.createdBySide,

@@ -69,10 +69,14 @@ solution the company approves. Your staff see every company's requests; each com
   see the links. A duplicate is merged into the request it repeats: it's cancelled with a pointer
   there, and its people follow the conversation in one place. See
   [Related and merged requests](docs/requests.md#related-and-merged-requests).
+- **Ratings.** Once you turn them on, companies rate a done request from one to five stars, with a
+  comment if they like, and everyone on the request sees it. See
+  [Ratings](docs/requests.md#ratings).
 - **Reports.** The staff see per month how many requests were raised, solved, cancelled and
   reopened, how many were still open at each month's end, and how long the first reply and the
   solution typically took, in total, per request type and per company, with graphs above the
-  tables. See [Reports](docs/reports.md#the-requests-report).
+  tables, and, with ratings on, how companies rated their done requests. See
+  [Reports](docs/reports.md#the-requests-report).
 - **SLAs.** Staff Admins set the response and resolution times promised per request type, counted
   on all days, on working days or in business hours, with closed days such as public holidays.
   Staff Admins and Managers give each company its SLA, and its requests then show their

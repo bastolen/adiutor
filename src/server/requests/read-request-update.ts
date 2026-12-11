@@ -19,6 +19,8 @@ import {
   formatRequestNumber,
   isRequestStatus,
   mayAnswerSolution,
+  mayRate,
+  parseRatingStars,
   requestAudience,
   requestSide,
   type RequestSide,
@@ -29,6 +31,7 @@ import type { ServiceContext } from '../context';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
 import currentProposalEntryId from './proposals';
+import { readRatingsEnabled } from './ratings-setting';
 import type {
   QueuedRequestNews,
   RequestUpdate,
@@ -39,6 +42,7 @@ import {
   loadNewsAttachments,
   loadNewsEntries,
   loadNewsMentions,
+  loadNewsRating,
   loadNewsRequest,
   type NewsContext,
   newsReader,
@@ -227,6 +231,16 @@ function itemOf(
       },
     };
   }
+  const stars = event === 'rated' && entry?.kind === 'rating' ? parseRatingStars(entry.to) : null;
+  if (stars !== null && entry && told.readsNotes && context.rating) {
+    return {
+      event: 'rated',
+      by,
+      stars,
+      previous: parseRatingStars(entry.from),
+      comment: context.rating.comment,
+    };
+  }
   if (event === 'new' && told.newRequest) {
     return {
       event,
@@ -364,12 +378,16 @@ export async function readRequestUpdate(
     return null;
   }
   const entryIds = [...new Set(news.flatMap(({ entryId }) => (entryId ? [entryId] : [])))];
-  const [entries, mentions, attachments, staffName, prefix] = await Promise.all([
+  const [entries, mentions, attachments, staffName, prefix, rating] = await Promise.all([
     loadNewsEntries(db, about.requestId, entryIds),
     loadNewsMentions(db, about.requestId, entryIds),
     loadNewsAttachments(db, about.requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
+    // Only the staff hear of a rating (decision 0079).
+    told.readsNotes && news.some(({ event }) => event === 'rated')
+      ? loadNewsRating(db, about.requestId)
+      : null,
   ]);
   const { items, anchor, skipped } = tellNews(
     {
@@ -381,6 +399,7 @@ export async function readRequestUpdate(
       // An internal request has nobody on the company's side to name.
       sideNames: { company: found.companyName ?? staffName, staff: staffName },
       prefix,
+      rating,
     },
     news,
   );
@@ -394,6 +413,13 @@ export async function readRequestUpdate(
   const tellsProposal = news.some(
     ({ event, entryId }) => event === 'status' && entryId !== null && entryId === proposalEntryId,
   );
+  // The email that says a request is done asks someone who may rate it for a rating, while it's
+  // still done and ratings are on (decision 0079).
+  const rateable =
+    found.companyId !== null &&
+    mayRate(told.permissions, found.status, 'company') &&
+    items.some((item) => item.event === 'status' && item.to === 'done') &&
+    (await readRatingsEnabled(db));
   return {
     recipient: { email: told.reader.email, locale: told.reader.locale },
     role: roleOf(told),
@@ -407,6 +433,7 @@ export async function readRequestUpdate(
     items,
     anchor,
     ...(proposalEntryId && tellsProposal && { answerable: { proposalEntryId } }),
+    ...(rateable && { rateable: true as const }),
     replyAs: emailReplyAs(
       told.permissions,
       found.companyId === null ? null : { deactivated: found.companyDeactivatedAt !== null },

@@ -32,6 +32,7 @@ Each event is a choice of its own in the webhook's **Send** list:
 | `tags`     | Tags                     | A staff member puts a tag on a request or takes one off. Each tag is an event. A webhook gets it only once it chooses it.                                                                                                        |
 | `fields`   | Fields                   | Someone fills in, changes or clears one of a request's fields, from either side, the staff's own fields too. Each field is an event; what's filled in when a request is raised isn't. A webhook gets it only once it chooses it. |
 | `links`    | Related requests         | A staff member links the request to another one, or removes their link, or merges a duplicate into the request it repeats. Both requests get the event. A webhook gets it only once it chooses it.                               |
+| `ratings`  | Ratings                  | Someone at the company rates a done request, or changes its rating. Offered only while ratings are on, and nothing is sent while they're off. A webhook gets it only once it chooses it.                                         |
 
 Edits to a description or a reply, subscribers, and files don't send an event.
 
@@ -128,12 +129,12 @@ The status values match the names in [Statuses](/reference/statuses/):
 
 `data.events` lists what happened, in the order of the request's history. Every event has these fields:
 
-| Field  | Value                                                                                                                                              |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags`, `fields` or `links`. |
-| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                                   |
-| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                                      |
-| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.                        |
+| Field  | Value                                                                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags`, `fields`, `links` or `ratings`. |
+| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                                              |
+| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                                                 |
+| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.                                   |
 
 Then, by kind:
 
@@ -148,6 +149,7 @@ Then, by kind:
 | `tags`                    | `change`, `added` or `removed`, and `tag`: an object with the tag's `key` and its `name` as it is now. See [Tags](#tags) below.                      |
 | `fields`                  | `field`: the field, and `from` and `to`: its values. See [Fields](#fields) below.                                                                    |
 | `links`                   | `change`, `linked`, `unlinked`, `merged_into` or `merged_from`, and `request`: the other request. See [Related requests](#related-requests) below.   |
+| `ratings`                 | `stars`, from 1 to 5, `previous`, the stars it replaced or `null`, and `comment`, as it is now or `null`. See [Ratings](#ratings) below.             |
 
 A solution is a `reply` followed by a `status` event to `proposed`. The other kinds look like this:
 
@@ -288,6 +290,22 @@ A merge is told the same way, on both requests: `merged_into` on the duplicate, 
     "reference": "AD-9",
     "title": "Payment provider times out"
   }
+}
+```
+
+### Ratings
+
+A `ratings` event tells that someone at the company rated a done request, or changed its rating: who in `by`, the stars in `stars`, the stars it had before in `previous` (`null` for a first rating) and the rating's `comment` as it is when the delivery is sent (`null` without one). A change of the comment alone has the same `stars` and `previous`.
+
+```json
+{
+  "type": "ratings",
+  "id": "019a0000-0000-7000-8000-0000000000e9",
+  "at": "2026-11-30T17:00:00.000Z",
+  "by": { "name": "Avery Alpha", "side": "company" },
+  "stars": 4,
+  "previous": null,
+  "comment": "Quick and clear."
 }
 ```
 

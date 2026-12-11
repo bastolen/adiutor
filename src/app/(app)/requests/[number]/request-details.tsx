@@ -14,10 +14,12 @@ import Popover from '@/components/ui/popover';
 import RelativeTime from '@/components/ui/relative-time';
 import TextLink from '@/components/ui/text-link';
 import { formatDateTime, formatDuration } from '@/lib/format';
+import { MOST_STARS, RATING_ANCHOR } from '@/lib/requests';
 import type { RequestDetail } from '@/server/requests';
 
 import InternalLabel from '../../_requests/internal-label';
 import RaisedForNote from '../../_requests/raised-for-note';
+import RatingStars from '../../_requests/rating-stars';
 import {
   PriorityBadge,
   ReopenedBadge,
@@ -27,6 +29,7 @@ import {
 import PersonLine, {
   PeopleAvatars,
   PersonAvatar,
+  personName,
   requestSideNames,
 } from '../../_requests/request-person';
 import TagBadge from '../../_requests/tag-badge';
@@ -45,11 +48,20 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  *
  * @param props - Component props.
  * @param props.term - What it is, e.g. "Status".
+ * @param props.id - Its anchor, for a detail a link points at (the rating).
  * @param props.children - Its value.
  */
-function Detail({ term, children }: { term: string; children: ReactNode }) {
+function Detail({
+  term,
+  id = undefined,
+  children,
+}: {
+  term: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div id={id} className="flex min-w-0 scroll-mt-24 flex-col gap-1.5">
       <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
       <dd className="flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere text-foreground">
         {children}
@@ -91,6 +103,7 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
  * @param props.assigneeControls - The staff's "Assign to me" and "Change assignees" buttons.
  * @param props.subscriberControls - "Subscribe" or "Unsubscribe", and "Change subscribers".
  * @param props.tagControls - The staff's "Change tags" button.
+ * @param props.ratingControls - The company's "Rate this request" or "Change rating" button.
  * @param props.controls - The buttons under the details: Edit details and Edit fields, or Mark
  *   as done, Cancel request and Reopen.
  */
@@ -100,6 +113,7 @@ export default async function RequestDetails({
   assigneeControls = null,
   subscriberControls = null,
   tagControls = null,
+  ratingControls = null,
   controls = null,
 }: {
   detail: RequestDetail;
@@ -107,6 +121,7 @@ export default async function RequestDetails({
   assigneeControls?: ReactNode;
   subscriberControls?: ReactNode;
   tagControls?: ReactNode;
+  ratingControls?: ReactNode;
   controls?: ReactNode;
 }) {
   const [t, tDeadline, locale, timeZone] = await Promise.all([
@@ -128,6 +143,32 @@ export default async function RequestDetails({
           {statusControl || <StatusBadge status={detail.status} audience={detail.audience} />}
           {detail.reopenedAt && <ReopenedBadge />}
         </Detail>
+        {(detail.rating || ratingControls) && (
+          <Detail term={t('rating')} id={RATING_ANCHOR}>
+            <div className="flex w-full min-w-0 flex-col gap-2">
+              {detail.rating ? (
+                <>
+                  <RatingStars
+                    stars={detail.rating.stars}
+                    label={t('ratingStars', { stars: detail.rating.stars, most: MOST_STARS })}
+                  />
+                  {detail.rating.comment && (
+                    <p className="whitespace-pre-wrap">{detail.rating.comment}</p>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {t('ratedBy', {
+                      name: personName(detail.rating.by, names),
+                      when: formatDateTime(detail.rating.ratedAt, locale, timeZone),
+                    })}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted-foreground">{t('notRated')}</span>
+              )}
+              {ratingControls && <div className="flex flex-wrap gap-2">{ratingControls}</div>}
+            </div>
+          </Detail>
+        )}
         <Detail term={t('assignedTo')}>
           <div className="flex w-full min-w-0 flex-col gap-2">
             {detail.assignees.length > 0 ? (

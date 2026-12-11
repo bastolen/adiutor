@@ -23,11 +23,13 @@ import {
   integer,
   numeric,
   pgTable,
+  smallint,
   text,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { RATING_COMMENT_MAX_LENGTH } from '../../lib/input-rules';
 import {
   ASSIGNMENT_CHANGES,
   ATTACHMENT_CONTENT_TYPES,
@@ -35,6 +37,7 @@ import {
   LINK_CHANGES,
   MERGE_SIDES,
   ENTRY_VIA,
+  RATING_STARS,
   REQUEST_ENTRY_KINDS,
   REQUEST_PARTICIPANT_ROLES,
   REQUEST_PRIORITIES,
@@ -74,6 +77,9 @@ const LINK_CHANGE_LIST = LINK_CHANGES.map((change) => `'${change}'`).join(', ');
 
 /** Which side of a merge a `merge` entry's request was, as a list for a check constraint. */
 const MERGE_SIDE_LIST = MERGE_SIDES.map((side) => `'${side}'`).join(', ');
+
+/** A rating's stars, as SQL text values (`RATING_STARS`). */
+const RATING_STAR_LIST = RATING_STARS.map((stars) => `'${stars}'`).join(', ');
 
 /**
  * A kind of request the staff offer, which whoever raises a request picks:
@@ -536,6 +542,15 @@ export const requestEntry = pgTable(
       'request_entry_related_fits_values',
       sql`case when ${table.kind} = 'link' then ${table.toValue} in (${sql.raw(LINK_CHANGE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' when ${table.kind} = 'merge' then ${table.toValue} in (${sql.raw(MERGE_SIDE_LIST)}) and ${table.fromValue} is null and ${table.authorSide} = 'staff' else ${table.relatedRequestId} is null end`,
     ),
+    /**
+     * A rating entry is someone at the company's: its value is the stars,
+     * and its earlier value the stars it replaced (`null` for the first
+     * rating, the same stars for a changed comment).
+     */
+    check(
+      'request_entry_rating_fits_values',
+      sql`${table.kind} <> 'rating' or (${table.toValue} in (${sql.raw(RATING_STAR_LIST)}) and (${table.fromValue} is null or ${table.fromValue} in (${sql.raw(RATING_STAR_LIST)})) and ${table.authorSide} = 'company')`,
+    ),
     /** Each deadline of a request passes once in its history, however often it's worked out again. */
     uniqueIndex('request_entry_deadline_idx')
       .on(table.requestId, table.toValue)
@@ -599,6 +614,57 @@ export const requestLink = pgTable(
     index('request_link_other_idx').on(table.otherRequestId, table.requestId),
     /** A pair is stored lower ID first, so it has one row whichever way it was linked. */
     check('request_link_in_order', sql`${table.requestId} < ${table.otherRequestId}`),
+  ],
+);
+
+/**
+ * A request's rating (decision 0079): the stars someone at the company gave
+ * it while it was done, from one to five, with a comment if they wrote one.
+ * A request has one rating, which they may change while it's done; each
+ * rating and change is also a `rating` entry in its history, so this row
+ * holds only the rating as it is now. Who rated is kept by name only while
+ * their account is; the row goes with the request.
+ */
+export const requestRating = pgTable(
+  'request_rating',
+  {
+    id: id(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => request.id, { onDelete: 'cascade' }),
+    /** The stars, from one to five. */
+    stars: smallint('stars').notNull(),
+    /** The comment, or `null` when they wrote none. */
+    comment: text('comment'),
+    /** Who rated it last; `null` once their account is deleted. */
+    ratedById: uuid('rated_by_id').references(() => user.id, { onDelete: 'set null' }),
+    /** Whether a staff member signed in as them rated it (decision 0028). */
+    signedInAs: boolean('signed_in_as').default(false).notNull(),
+    /** The staff member signed in as them, while their account exists. */
+    signedInAsStaffId: uuid('signed_in_as_staff_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    /** When it was rated first. */
+    createdAt: createdAt(),
+    /** When it was rated last: the first time, or its latest change. */
+    ratedAt: timestampTz('rated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    /** One rating per request; also serves its foreign key. */
+    uniqueIndex('request_rating_request_idx').on(table.requestId),
+    index('request_rating_rated_by_idx').on(table.ratedById),
+    index('request_rating_signed_in_as_staff_idx').on(table.signedInAsStaffId),
+    /** The ratings of a period, for Reports. */
+    index('request_rating_rated_at_idx').on(table.ratedAt),
+    check('request_rating_stars_range', sql`${table.stars} between 1 and 5`),
+    check(
+      'request_rating_comment_length',
+      sql`${table.comment} is null or char_length(${table.comment}) between 1 and ${sql.raw(String(RATING_COMMENT_MAX_LENGTH))}`,
+    ),
+    check(
+      'request_rating_signed_in_as_fits',
+      sql`${table.signedInAsStaffId} is null or ${table.signedInAs}`,
+    ),
   ],
 );
 

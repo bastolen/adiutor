@@ -76,6 +76,7 @@
       "sla_closed_day_added": "Añadió un día de cierre",
       "sla_closed_day_removed": "Quitó un día de cierre",
       "hours_settings_changed": "Cambió los ajustes del tiempo y las horas reservadas",
+      "ratings_settings_changed": "Activó o desactivó las valoraciones de las solicitudes terminadas",
       "hours_bundle_added": "Añadió un paquete de horas reservadas",
       "hours_bundle_changed": "Cambió un paquete de horas reservadas",
       "hours_bundle_removed": "Quitó un paquete de horas reservadas",

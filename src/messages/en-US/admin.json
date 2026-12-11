@@ -580,6 +580,14 @@
           },
           "save": "Save time settings",
           "saved": "{changed, select, yes {Time settings saved.} other {Nothing changed.}}"
+        },
+        "ratings": {
+          "title": "Ratings",
+          "description": "Ask companies how a request went once it’s done: an Admin or a Client rates it from one to five stars, with a comment if they like. While it’s off, no rating shows or can be given, and what’s stored is kept.",
+          "enabledLabel": "Ask companies to rate done requests",
+          "enabledHint": "A done request’s Details offer Rate this request, the email that says it’s done asks for a rating, and Reports show the ratings.",
+          "save": "Save ratings setting",
+          "saved": "{changed, select, yes {Ratings setting saved.} other {Nothing changed.}}"
         }
       },
       "webhooks": {
@@ -612,7 +620,8 @@
           "time": "Logged time",
           "tags": "Tags",
           "fields": "Fields",
-          "links": "Related requests"
+          "links": "Related requests",
+          "ratings": "Ratings"
         },
         "summary": "To {host} · {types}",
         "fields": {
@@ -1084,7 +1093,20 @@
         "totalsEmpty": "{period, select, all {No request was raised or closed in these 12 months, and none is open.} other {No request was raised or closed in {month}, and none was open at its end.}}",
         "monthFilter": "Month",
         "monthMenu": "Show the totals for",
-        "allMonths": "These 12 months"
+        "allMonths": "These 12 months",
+        "ratingsTitle": "Ratings",
+        "ratingsDescription": "How companies rated their done requests from one to five stars, by the month each rating was given or last changed in the default time zone ({zone}), and by type over these 12 months.",
+        "ratingsGraphName": "The average rating per month, out of 5 stars. The table below has the numbers.",
+        "ratingsCaption": "Ratings by month",
+        "ratingsTypesCaption": "Ratings by type",
+        "ratingAverage": "Average",
+        "ratingAverageValue": "{average, number, ::.#}",
+        "ratingCount": "Ratings",
+        "latestRatings": "Latest ratings",
+        "ratingStars": "{stars, number} of {most, number} stars",
+        "ratedRequest": "{reference}: {title}",
+        "ratedBy": "{name}, {company}, {when}",
+        "ratingsEmpty": "No company rated a done request in these 12 months."
       },
       "hours": {
         "title": "Hours report",

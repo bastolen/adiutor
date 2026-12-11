@@ -23,8 +23,8 @@ import {
   createCompany,
   createStaffSettings,
   createUser,
-  saveSettings,
   memberActor,
+  saveSettings,
   staffActor,
   storeField,
   storeTag,
@@ -32,6 +32,7 @@ import {
 import type { Actor } from '../actor';
 import { linkRequests, unlinkRequests } from './links';
 import mergeRequest from './merge';
+import rateRequest from './ratings';
 import { readWebhookNews } from './read-webhook-news';
 import changeRequestFields from './request-fields';
 import changeRequestTags from './request-tags';
@@ -774,6 +775,38 @@ describe('readWebhookNews', () => {
         request: expect.objectContaining({ title: 'The printer is broken' }),
       }),
     ]);
+  });
+
+  it('tells of a rating with its stars and its comment as it is now, only while ratings are on', async () => {
+    await saveSettings(db, { 'ratings.enabled': true });
+    const client = await memberActor(db, company.id, 'client');
+    await db.update(user).set({ name: 'Casey Client' }).where(eq(user.id, client.id));
+    const { id } = await storeRequest(company.id, { status: 'done' });
+    await rateRequest(ctx, client, { request: id, stars: 2, comment: '' });
+    await rateRequest(ctx, client, { request: id, stars: 5, comment: 'Solved for good.' });
+    const queued = (await entriesOf(id)).flatMap(({ id: entryId, kind }) =>
+      kind === 'rating' ? [{ event: 'ratings' as const, entryId }] : [],
+    );
+
+    const by = { name: 'Casey Client', side: 'company' };
+    expect((await readWebhookNews(db, id, queued, ['ratings']))?.events).toEqual([
+      expect.objectContaining({
+        type: 'ratings',
+        by,
+        stars: 2,
+        previous: null,
+        comment: 'Solved for good.',
+      }),
+      expect.objectContaining({
+        type: 'ratings',
+        by,
+        stars: 5,
+        previous: 2,
+        comment: 'Solved for good.',
+      }),
+    ]);
+    await saveSettings(db, { 'ratings.enabled': false });
+    expect(await readWebhookNews(db, id, queued, ['ratings'])).toBeNull();
   });
 
   it('leaves out news that’s no longer there, and tells nothing when none is left', async () => {

@@ -64,6 +64,16 @@ type's and each company's (`percentile_cont(0.5)` in `src/server/reports/times.t
 companies in one query with `grouping sets`), and **Totals** shows both for the period too. A month
 or a row without a reply or a request done shows a dash, and a gap in the graph's line.
 
+**Ratings** shows, while ratings are on ([decision 0079](decisions/0079-ratings-of-done-requests.md)),
+how companies rated their done requests (`readRequestRatings` in `src/server/reports/ratings.ts`,
+`ratings` in the report, `null` while they're off): per month, the average stars and how many
+ratings, by when each rating was given or last changed (`request_rating.rated_at`, one rating per
+request); the same per request type over the 12 months; and the latest ten ratings, with their
+comments, who gave them (their name, or their company's once their account is gone) and a link to
+the request. **Company** and **Type** narrow it as they do the rest; **Month** doesn't, as the card
+has no total for a period. Internal requests are never rated. Its table has no per-company rows:
+**Company** gives one company's averages.
+
 Two indexes keep the counts quick (migration 0042): `request_created_idx` on `request(created_at)` and
 `request_entry_status_created_idx` on `request_entry(created_at)` for status entries only. The
 development seed adds a year of closed requests to count (`scripts/sample-history.ts`).
@@ -81,10 +91,11 @@ stays: it holds the exact numbers, the links and the way a screen reader reads t
 | A company's Hours tab, **By month**       | Per month, the hours reserved (`chart-1`) beside the time counted (`chart-2`) and, for the staff only, not counted (`chart-3`) stacked                                        |
 | Requests, **By month**                    | Per month, the requests raised (`chart-1`) beside those closed (`chart-2`, solved and cancelled together), and beside it a line of those open at each month's end (`chart-3`) |
 | Requests, **Response and solution times** | Per month, the median first response (`chart-1`) and solution (`chart-2`) as lines in hours, with a gap for a month without one                                               |
+| Requests, **Ratings**                     | Per month, the average rating (`chart-1`) as a line on a scale of 0 to 5 stars, with a gap for a month without one                                                            |
 
 A card draws no graph when there's nothing to draw: no deadline met or missed in the 12 months, no
 hours reserved or logged, no company whose bundle has started, no request raised, closed, reopened
-or open, or no reply or request done to time.
+or open, no reply or request done to time, or no rating.
 
 ## How a graph is drawn
 

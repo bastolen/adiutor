@@ -52,16 +52,21 @@ function SignedInAsSomeone({ staff }: { staff: string }) {
 
 /**
  * The sign-in page, returning to the request (and the entry the link points
- * at) when the link names one.
+ * at, and the stars a rating link stands for) when the link names one.
  *
  * @param view - What the link is.
  * @param entry - The entry the link points at, if any.
+ * @param rate - The stars a rating link stands for, if any.
  */
-function signInHref(view: RequestLinkView | null, entry: string | null = null): string {
+function signInHref(
+  view: RequestLinkView | null,
+  entry: string | null = null,
+  rate: string | null = null,
+): string {
   if (view === null || view.state === 'unknown') {
     return '/auth';
   }
-  return signInPath(requestPathWithEntry(view.number, entry));
+  return signInPath(requestPathWithEntry(view.number, entry, rate));
 }
 
 /**
@@ -86,6 +91,8 @@ export default async function RequestLinkStep({
   const token = searchParam(params.token);
   // The entry the link points at, passed on to the request (checked where it's used).
   const entry = searchParam(params.entry) ?? null;
+  // The stars a rating link stands for, passed on the same way.
+  const rate = searchParam(params.rate) ?? null;
   // The page's own Continue came back here: it waits for a click.
   const retry = searchParam(params[REQUEST_LINK_RETRY_PARAM]) === '1';
   const unusable = t('requestLink.unusable', { days: REQUEST_LINK_DAYS });
@@ -111,7 +118,7 @@ export default async function RequestLinkStep({
     throw error;
   }
   if (view.state !== 'usable') {
-    return <UnusableLink description={unusable} href={signInHref(view, entry)} />;
+    return <UnusableLink description={unusable} href={signInHref(view, entry, rate)} />;
   }
 
   const actor = await getOptionalActor();
@@ -123,7 +130,7 @@ export default async function RequestLinkStep({
       account={{ name: view.account.name, email: view.account.email }}
       continueByItself={!actor && !retry}
       reference={view.reference}
-      requestHref={requestPathWithEntry(view.number, entry)}
+      requestHref={requestPathWithEntry(view.number, entry, rate)}
       signedIn={
         actor && {
           name: actor.name,

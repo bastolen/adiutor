@@ -580,6 +580,14 @@
           },
           "save": "Tijdinstellingen opslaan",
           "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
+        },
+        "ratings": {
+          "title": "Beoordelingen",
+          "description": "Vraag bedrijven hoe een verzoek ging zodra het afgerond is: een Admin of een Client beoordeelt het met één tot vijf sterren, met een opmerking als die wil. Zolang het uit staat, is er geen beoordeling te zien of te geven, en wat er bewaard is blijft.",
+          "enabledLabel": "Bedrijven vragen afgeronde verzoeken te beoordelen",
+          "enabledHint": "De details van een afgerond verzoek bieden Dit verzoek beoordelen, de e-mail die zegt dat het afgerond is vraagt om een beoordeling, en Rapporten tonen de beoordelingen.",
+          "save": "Instelling voor beoordelingen opslaan",
+          "saved": "{changed, select, yes {Instelling voor beoordelingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }
       },
       "webhooks": {
@@ -612,7 +620,8 @@
           "time": "Geregistreerde tijd",
           "tags": "Tags",
           "fields": "Velden",
-          "links": "Gerelateerde verzoeken"
+          "links": "Gerelateerde verzoeken",
+          "ratings": "Beoordelingen"
         },
         "summary": "Naar {host} · {types}",
         "fields": {
@@ -1084,7 +1093,20 @@
         "totalsEmpty": "{period, select, all {In deze 12 maanden is geen verzoek ingediend of gesloten, en er staat er geen open.} other {In {month} is geen verzoek ingediend of gesloten, en aan het eind ervan stond er geen open.}}",
         "monthFilter": "Maand",
         "monthMenu": "Toon de totalen voor",
-        "allMonths": "Deze 12 maanden"
+        "allMonths": "Deze 12 maanden",
+        "ratingsTitle": "Beoordelingen",
+        "ratingsDescription": "Hoe bedrijven hun afgeronde verzoeken beoordeelden met één tot vijf sterren, per maand waarin elke beoordeling gegeven of het laatst gewijzigd is in de standaardtijdzone ({zone}), en per type over deze 12 maanden.",
+        "ratingsGraphName": "De gemiddelde beoordeling per maand, van de 5 sterren. De tabel hieronder heeft de getallen.",
+        "ratingsCaption": "Beoordelingen per maand",
+        "ratingsTypesCaption": "Beoordelingen per type",
+        "ratingAverage": "Gemiddelde",
+        "ratingAverageValue": "{average, number, ::.#}",
+        "ratingCount": "Beoordelingen",
+        "latestRatings": "Laatste beoordelingen",
+        "ratingStars": "{stars, number} van de {most, number} sterren",
+        "ratedRequest": "{reference}: {title}",
+        "ratedBy": "{name}, {company}, {when}",
+        "ratingsEmpty": "Geen enkel bedrijf heeft in deze 12 maanden een afgerond verzoek beoordeeld."
       },
       "hours": {
         "title": "Urenrapport",

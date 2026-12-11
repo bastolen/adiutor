@@ -509,6 +509,45 @@ export async function setLoggingTime(enabled: boolean, rounding: TimeRounding = 
 }
 
 /**
+ * Turns ratings of done requests on or off directly (decision 0079): on for
+ * a test that rates, and off again after it, as on a fresh install, so later
+ * specs don't show the Rating row.
+ *
+ * @param enabled - Whether companies rate done requests.
+ */
+export async function setRatings(enabled: boolean): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'ratings.enabled': enabled }));
+  });
+}
+
+/**
+ * Stores a rating of a done request directly (decision 0079), for a test
+ * that reads it somewhere else than where it's given. The history isn't
+ * written: the Details card and the report read the rating itself.
+ *
+ * @param number - The request's number.
+ * @param email - Who rated it, at its company.
+ * @param stars - Its stars, 1 to 5.
+ * @param comment - Its comment; none when left out.
+ */
+export async function storeRating(
+  number: number,
+  email: string,
+  stars: number,
+  comment: string | null = null,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.requestRating).values({
+      requestId: await requestIdOf(db, number),
+      stars,
+      comment,
+      ratedById: await userIdOf(db, email),
+    });
+  });
+}
+
+/**
  * Stores logged time directly, to the minute, for a test that reads it
  * somewhere else than where it's logged (decision 0066).
  *

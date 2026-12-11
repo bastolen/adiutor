@@ -108,6 +108,7 @@ The subject is always the request's number and title, the same for every email a
 | Raised for you   | The person at the company a staff member raised a request for                                                                | "Morgan Manager raised this request for you:", with the description                        |
 | A new request    | The staff who chose emails about new requests, except whoever raised it                                                      | "Avery Alpha raised a new request:", with the description                                  |
 | Received         | Whoever raised the request at a company themselves                                                                           | "Adiutor received your request.", with what they wrote                                     |
+| Rated            | The staff on the request, while ratings are on; never anyone at the company                                                  | "Avery Alpha rated this request 4 stars out of 5.", with the comment                       |
 
 - **Who is on a request** means its assignees and its subscribers. Whoever does something is never told about their own change. A new request is emailed to the person it was raised for, the people its description mentions, the staff who chose emails about new requests (on their account's Preferences page, off until they turn them on) and, as a confirmation, whoever raised it at a company. A changed title, type or priority emails nobody.
 - **Notes stay with the staff.** Nobody at a company is ever emailed about an internal note, or a mention in one. See [Internal notes](/staff/internal-notes/).
@@ -126,6 +127,8 @@ The request's number and the **Open request** button are your own link. They sig
 - work for anyone who has the email, so the email says not to forward it.
 
 When the email tells someone at the company of a solution they may answer, **Approve** and **Deny** take the place of **Open request**. Each works once, only for the person it was made for, without signing in, and answers the solution: approving closes the request, denying sends it back to the staff. See [Approving solutions](/using/solutions/).
+
+When ratings are on and the email tells an Admin or Client at the company that their request is done, it asks how it went, with a link for each number of stars, from **1 star** to **5 stars**. Each is your own link too: it opens the request with those stars chosen in **Rate this request**, for you to add a comment and **Send rating**. Nothing is saved until you do.
 
 ## Emails about reserved hours
 

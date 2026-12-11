@@ -27,7 +27,7 @@ export { listBoard } from './board';
 export type { BoardCard, BoardLane, ListBoardOptions } from './board';
 export type { ListRequestsOptions, RequestCompany, RequestListItem } from './list';
 export { findRequest, findRequestNumber, getRequest } from './detail';
-export type { RequestDetail } from './detail';
+export type { RatingView, RequestDetail } from './detail';
 export type { RequestDeadlines, RequestDeadlineView } from './deadline-view';
 export type { RequestFileView } from './detail-files';
 export type { SignedInAsMark } from './detail-reader';
@@ -122,6 +122,8 @@ export {
 export { default as changeRequestTags } from './request-tags';
 export { linkRequests, unlinkRequests } from './links';
 export { default as mergeRequest } from './merge';
+export { default as rateRequest } from './ratings';
+export { getRatingsEnabled, readRatingsEnabled, setRatingsEnabled } from './ratings-setting';
 export type { LinkedRequestView, MergedIntoView } from './links';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';

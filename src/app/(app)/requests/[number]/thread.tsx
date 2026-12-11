@@ -23,6 +23,7 @@ import {
   type LucideIcon,
   Mail,
   Pencil,
+  Star,
   Tag,
   Tags,
   Timer,
@@ -47,6 +48,8 @@ import {
   isRequestStatus,
   isTagChange,
   isTimeChange,
+  MOST_STARS,
+  parseRatingStars,
   type RequestAudience,
   requestPath,
   statusChangeKind,
@@ -92,6 +95,7 @@ const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, 
   staff_field: ListChecks,
   link: Link2,
   merge: GitMerge,
+  rating: Star,
 };
 
 /**
@@ -343,6 +347,16 @@ function ChangeText({
             link: requestLink(related.number),
           })
         : t('entry.mergeGone', { side });
+    }
+    case 'rating': {
+      // Stars this version doesn't know are told as the request rated, with what's stored.
+      const stars = parseRatingStars(to) ?? 0;
+      const earlier = parseRatingStars(from);
+      let change: 'first' | 'changed' | 'comment' = 'first';
+      if (earlier !== null) {
+        change = earlier === stars ? 'comment' : 'changed';
+      }
+      return t('entry.rating', { change, from: earlier ?? 0, to: stars, most: MOST_STARS });
     }
     default:
       return t('entry.title', { from, to });

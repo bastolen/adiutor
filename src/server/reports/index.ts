@@ -6,3 +6,4 @@
  * end; nothing outside this folder imports it directly.
  */
 export { getRequestsReport, type RequestsReport, type RequestsReportCompany } from './requests';
+export type { LatestRating, RatingTotals, RequestsRatings } from './ratings';

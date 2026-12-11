@@ -68,6 +68,8 @@ export {
   tagKeyFromName,
 } from './tags';
 export type { TagChange, TagTone } from './tags';
+export { isRatingStars, MOST_STARS, parseRatingStars, RATING_STARS } from './ratings';
+export type { RatingStars } from './ratings';
 export {
   canonicalFieldValue,
   FIELD_CHOICE_SEPARATOR,
@@ -107,6 +109,7 @@ export {
   emailReplyAs,
   isReopening,
   mayAnswerSolution,
+  mayRate,
   mayBeAssigned,
   mayChangeStatus,
   mayChangeTime,
@@ -169,7 +172,9 @@ export {
 export { ANSWER_LINK_PATH, answerLinkPath } from './answer-link';
 export {
   DESCRIPTION_ANCHOR,
+  RATING_ANCHOR,
   ENTRY_PARAM,
+  RATE_PARAM,
   entryAnchor,
   entryIdOf,
   isEntryAnchor,

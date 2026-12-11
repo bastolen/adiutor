@@ -18,6 +18,7 @@
       "fieldText": "{change, select, filled {{name} heeft het veld {field} ingevuld.} cleared {{name} heeft het veld {field} leeggemaakt.} other {{name} heeft het veld {field} gewijzigd.}}",
       "link": "{change, select, unlinked {{name} heeft de koppeling tussen dit verzoek en {reference} verwijderd: {title}.} merged_into {{name} heeft dit verzoek samengevoegd met {reference}: {title}.} merged_from {{name} heeft {reference}: {title} samengevoegd met dit verzoek.} other {{name} heeft dit verzoek gekoppeld aan {reference}: {title}.}}",
       "linkGone": "{change, select, unlinked {{name} heeft de koppeling tussen dit verzoek en een verzoek dat er niet meer is verwijderd.} merged_into {{name} heeft dit verzoek samengevoegd met een verzoek dat er niet meer is.} merged_from {{name} heeft een verzoek dat er niet meer is samengevoegd met dit verzoek.} other {{name} heeft dit verzoek gekoppeld aan een verzoek dat er niet meer is.}}",
+      "rating": "{change, select, changed {{name} heeft de beoordeling van dit verzoek gewijzigd van {from, number} naar {to, plural, one {# ster} other {# sterren}}.} comment {{name} heeft de opmerking bij de beoordeling van dit verzoek gewijzigd ({to, plural, one {# ster} other {# sterren}}).} other {{name} heeft dit verzoek beoordeeld met {to, plural, one {# ster} other {# sterren}} van de {most, number}.}}",
       "more": "{count, plural, one {En nog # wijziging.} other {En nog # wijzigingen.}}",
       "test": "Dit is een testbericht van {staff} voor de webhook ‘{name}’. Het werkt."
     }

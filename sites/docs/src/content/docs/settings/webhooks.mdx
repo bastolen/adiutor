@@ -72,10 +72,11 @@ The address is checked when you save it, and again each time something is sent.
 | **Tags**                     | Someone puts a tag on a request or takes one off. Only webhooks that choose it get it.                           |
 | **Fields**                   | Someone fills in, changes or clears one of a request's fields. Only webhooks that choose it get it.              |
 | **Related requests**         | Someone links a request to another one or removes their link. Only webhooks that choose it get it.               |
+| **Ratings**                  | Someone at the company rates a done request or changes its rating. Only webhooks that choose it get it.          |
 
 A webhook hears of the events it chose, for the request types it covers, whoever made the change. When a request changes type, the webhooks of the old type and of the new type both hear of it, once. What happens while a webhook is off isn't sent later.
 
-**Logged time** is there only while logging time is on ([Request numbers, types and SLAs](/settings/requests/)). While it's off, the dialog and the list don't show it, nothing about time is sent, and a webhook that chose it keeps that choice for when it's on again.
+**Logged time** is there only while logging time is on ([Request numbers, types and SLAs](/settings/requests/)). While it's off, the dialog and the list don't show it, nothing about time is sent, and a webhook that chose it keeps that choice for when it's on again. **Ratings** is there only while ratings are on ([Ratings](/settings/requests/#ratings)), in the same way.
 
 :::caution
 Under the events, the dialog warns: "Every webhook gets the internal requests, and the webhooks that choose them get internal notes, priorities, logged time, tags, related requests and the fields only the staff fill in. All seven are only for the staff: send them only to a place that the staff alone read." While logging time is off, it leaves logged time out.

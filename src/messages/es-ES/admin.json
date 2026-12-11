@@ -580,6 +580,14 @@
           },
           "save": "Guardar ajustes de tiempo",
           "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
+        },
+        "ratings": {
+          "title": "Valoraciones",
+          "description": "Pregunta a las empresas qué tal fue una solicitud cuando esté terminada: un Admin o un Client la valora de una a cinco estrellas, con un comentario si quiere. Mientras esté desactivado, no se muestra ni se puede dar ninguna valoración, y lo guardado se conserva.",
+          "enabledLabel": "Pedir a las empresas que valoren las solicitudes terminadas",
+          "enabledHint": "Los detalles de una solicitud terminada ofrecen Valorar esta solicitud, el correo que dice que está terminada pide una valoración, e Informes muestra las valoraciones.",
+          "save": "Guardar el ajuste de valoraciones",
+          "saved": "{changed, select, yes {Ajuste de valoraciones guardado.} other {No ha cambiado nada.}}"
         }
       },
       "webhooks": {
@@ -612,7 +620,8 @@
           "time": "Tiempo registrado",
           "tags": "Etiquetas",
           "fields": "Campos",
-          "links": "Solicitudes relacionadas"
+          "links": "Solicitudes relacionadas",
+          "ratings": "Valoraciones"
         },
         "summary": "A {host} · {types}",
         "fields": {
@@ -1084,7 +1093,20 @@
         "totalsEmpty": "{period, select, all {En estos 12 meses no se creó ni se cerró ninguna solicitud, y no hay ninguna abierta.} other {En {month} no se creó ni se cerró ninguna solicitud, y al final del mes no había ninguna abierta.}}",
         "monthFilter": "Mes",
         "monthMenu": "Mostrar los totales de",
-        "allMonths": "Estos 12 meses"
+        "allMonths": "Estos 12 meses",
+        "ratingsTitle": "Valoraciones",
+        "ratingsDescription": "Cómo valoraron las empresas sus solicitudes terminadas de una a cinco estrellas, por el mes en que se dio o se cambió por última vez cada valoración en la zona horaria predeterminada ({zone}), y por tipo en estos 12 meses.",
+        "ratingsGraphName": "La valoración media por mes, sobre 5 estrellas. La tabla de abajo tiene los números.",
+        "ratingsCaption": "Valoraciones por mes",
+        "ratingsTypesCaption": "Valoraciones por tipo",
+        "ratingAverage": "Media",
+        "ratingAverageValue": "{average, number, ::.#}",
+        "ratingCount": "Valoraciones",
+        "latestRatings": "Últimas valoraciones",
+        "ratingStars": "{stars, number} de {most, number} estrellas",
+        "ratedRequest": "{reference}: {title}",
+        "ratedBy": "{name}, {company}, {when}",
+        "ratingsEmpty": "Ninguna empresa valoró una solicitud terminada en estos 12 meses."
       },
       "hours": {
         "title": "Informe de horas",
