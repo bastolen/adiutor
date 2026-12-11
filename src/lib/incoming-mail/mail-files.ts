@@ -184,6 +184,64 @@ export function markerIndexInHtml(html: string): number {
 }
 
 /**
+ * Where a mail's HTML shows its images, as far as choosing its files needs:
+ * read in one pass over the HTML, however many parts the mail has.
+ */
+export interface MailHtmlImages {
+  /** Where the HTML first shows each of the mail's images, by its `Content-ID`, lowercase. */
+  shown: ReadonlyMap<string, number>;
+  /** Where the marker line starts in the HTML, `-1` when it doesn't hold it (`markerIndexInHtml`). */
+  marker: number;
+}
+
+/**
+ * A `cid:` address in a mail's HTML, up to where an attribute, a CSS `url()` or an escaped
+ * quote (`&quot;`, as a `url()` in a `style` attribute is written) ends it.
+ */
+const SHOWN_CID = /cid:([^\s"'<>)&]+)/g;
+
+/**
+ * The `Content-ID` a `cid:` address names: the address may be URL-encoded (RFC 2392, `%40` for
+ * `@`), and one that doesn't decode is taken as written.
+ *
+ * @param written - The address after `cid:`, lowercase.
+ * @returns The `Content-ID`, lowercase.
+ */
+function cidOf(written: string): string {
+  if (!written.includes('%')) {
+    return written;
+  }
+  try {
+    return decodeURIComponent(written).toLowerCase();
+  } catch {
+    return written;
+  }
+}
+
+/**
+ * Reads where a mail's HTML shows its images, in one pass over it: only the
+ * images the mail has a part for are noted, so a mail whose HTML names many
+ * others costs no more than its length.
+ *
+ * @param html - The mail's HTML, lowercase.
+ * @param cids - The `Content-ID`s of the mail's parts shown in it, lowercase.
+ * @returns Where each is first shown, and where the marker line starts.
+ */
+export function mailHtmlImages(html: string, cids: Iterable<string>): MailHtmlImages {
+  const wanted = new Set(cids);
+  const shown = new Map<string, number>();
+  if (wanted.size > 0) {
+    for (const match of html.matchAll(SHOWN_CID)) {
+      const cid = match[1] === undefined ? undefined : cidOf(match[1]);
+      if (cid !== undefined && wanted.has(cid) && !shown.has(cid)) {
+        shown.set(cid, match.index);
+      }
+    }
+  }
+  return { shown, marker: markerIndexInHtml(html) };
+}
+
+/**
  * Whether a part of a mail is a file of the reply: it has a name, doesn't
  * sign or encrypt the mail, and isn't an image the HTML shows only below the
  * marker line, in the quoted email (Outlook copies the email's images into a
@@ -191,22 +249,22 @@ export function markerIndexInHtml(html: string): number {
  * mail whose HTML has no marker are the person's own.
  *
  * @param part - The part.
- * @param html - The mail's HTML, lowercase, or `null` when it has none.
- * @param marker - Where the marker line starts in it (`markerIndexInHtml`).
+ * @param images - Where the mail's HTML shows its images (`mailHtmlImages`), or `null` when it
+ *   has no HTML.
  * @returns Whether it's a file of the reply.
  */
-export function isReplyFile(part: MailPart, html: string | null, marker: number): boolean {
+export function isReplyFile(part: MailPart, images: MailHtmlImages | null): boolean {
   if (
     mailFileName(part.filename ?? '') === '' ||
     SIGNATURE_TYPES.has(part.contentType.toLowerCase())
   ) {
     return false;
   }
-  if (!part.related || !part.cid || html === null || marker === -1) {
+  if (!part.related || !part.cid || images === null || images.marker === -1) {
     return true;
   }
-  const shown = html.indexOf(`cid:${part.cid.toLowerCase()}`);
-  return shown === -1 || shown < marker;
+  const shown = images.shown.get(part.cid.toLowerCase());
+  return shown === undefined || shown < images.marker;
 }
 
 /** The character a mail app writes in a text where a file stood in its HTML. */

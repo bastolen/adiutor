@@ -23,8 +23,9 @@ export {
   MAX_MAIL_FILES,
   type ReplyNoticeNews,
   mailFileName,
+  type MailHtmlImages,
+  mailHtmlImages,
   type MailPart,
-  markerIndexInHtml,
   withoutImagePlaceholders,
 } from './mail-files';
 export {

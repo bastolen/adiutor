@@ -6,12 +6,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import cpuTimeOf from '../../../tests/cpu-time';
 import { ATTACHMENT_NAME_MAX_LENGTH } from '../requests';
 import {
   isReplyFile,
   leftOutFiles,
   MAX_LEFT_OUT_NAMES,
   mailFileName,
+  mailHtmlImages,
   markerIndexInHtml,
   withoutImagePlaceholders,
 } from './mail-files';
@@ -29,18 +31,71 @@ describe('markerIndexInHtml', () => {
   });
 });
 
+describe('mailHtmlImages', () => {
+  it('notes where the HTML first shows each of the mail’s images, and nothing else', () => {
+    const html = `${HTML}<div style="background:url(cid:shot@adiutor.test)"></div><img src="cid:other@adiutor.test">`;
+    const images = mailHtmlImages(html, ['shot@adiutor.test', 'logo@adiutor.test']);
+
+    expect(images.shown).toEqual(
+      new Map([
+        ['shot@adiutor.test', HTML.indexOf('cid:shot')],
+        ['logo@adiutor.test', HTML.indexOf('cid:logo')],
+      ]),
+    );
+    expect(images.marker).toBe(markerIndexInHtml(HTML));
+  });
+
+  it('reads an address in an escaped style and one URL-encoded, and one that doesn’t decode', () => {
+    const html = [
+      '<div style="background:url(&quot;cid:style@adiutor.test&quot;)"></div>',
+      '<img src="cid:photo%40adiutor.test">',
+      '<img src="cid:odd%zz@adiutor.test">',
+    ].join('');
+    const images = mailHtmlImages(html, [
+      'style@adiutor.test',
+      'photo@adiutor.test',
+      'odd%zz@adiutor.test',
+    ]);
+
+    expect([...images.shown.keys()]).toEqual([
+      'style@adiutor.test',
+      'photo@adiutor.test',
+      'odd%zz@adiutor.test',
+    ]);
+  });
+
+  it('reads a mail of many parts and much HTML in one pass', () => {
+    // A crafted mail: about 24 MB of HTML naming images, and 1,000 parts the HTML never shows.
+    const html = `<p>##- reply above this line -##</p>${'<img src="cid:x@adiutor.test">'.repeat(800_000)}`;
+    const parts = Array.from({ length: 1000 }, (_, index) => ({
+      filename: `${index}.png`,
+      contentType: 'image/png',
+      related: true,
+      cid: `${index}@adiutor.test`,
+    }));
+    const { result, ms } = cpuTimeOf(() => {
+      const images = mailHtmlImages(
+        html,
+        parts.map((part) => part.cid),
+      );
+      return parts.filter((part) => isReplyFile(part, images)).length;
+    });
+
+    expect(result).toBe(1000);
+    // A pass per part took over 30 seconds; one pass takes a fraction of one.
+    expect(ms).toBeLessThan(3000);
+  });
+});
+
 describe('isReplyFile', () => {
-  const marker = markerIndexInHtml(HTML);
+  const images = mailHtmlImages(HTML, ['shot@adiutor.test', 'logo@adiutor.test']);
 
   it('takes attached files and images shown above the marker', () => {
-    expect(isReplyFile({ filename: 'log.txt', contentType: 'text/plain' }, HTML, marker)).toBe(
-      true,
-    );
+    expect(isReplyFile({ filename: 'log.txt', contentType: 'text/plain' }, images)).toBe(true);
     expect(
       isReplyFile(
         { filename: 'shot.png', contentType: 'image/png', related: true, cid: 'Shot@adiutor.test' },
-        HTML,
-        marker,
+        images,
       ),
     ).toBe(true);
   });
@@ -49,8 +104,7 @@ describe('isReplyFile', () => {
     expect(
       isReplyFile(
         { filename: 'logo.png', contentType: 'image/png', related: true, cid: 'logo@adiutor.test' },
-        HTML,
-        marker,
+        images,
       ),
     ).toBe(false);
   });
@@ -58,24 +112,22 @@ describe('isReplyFile', () => {
   it('takes an image the HTML doesn’t show, and every one when the HTML has no marker', () => {
     const image = { filename: 'logo.png', contentType: 'image/png', related: true };
 
-    expect(isReplyFile({ ...image, cid: 'other@adiutor.test' }, HTML, marker)).toBe(true);
-    expect(isReplyFile({ ...image, cid: 'logo@adiutor.test' }, HTML, -1)).toBe(true);
-    expect(isReplyFile({ ...image, cid: 'logo@adiutor.test' }, null, -1)).toBe(true);
+    expect(isReplyFile({ ...image, cid: 'other@adiutor.test' }, images)).toBe(true);
+    expect(isReplyFile({ ...image, cid: 'logo@adiutor.test' }, { ...images, marker: -1 })).toBe(
+      true,
+    );
+    expect(isReplyFile({ ...image, cid: 'logo@adiutor.test' }, null)).toBe(true);
   });
 
   it('leaves out signatures and parts without a name', () => {
     expect(
-      isReplyFile({ filename: 'smime.p7s', contentType: 'application/pkcs7-signature' }, null, -1),
+      isReplyFile({ filename: 'smime.p7s', contentType: 'application/pkcs7-signature' }, null),
     ).toBe(false);
     expect(
-      isReplyFile(
-        { filename: 'signature.asc', contentType: 'Application/PGP-Signature' },
-        null,
-        -1,
-      ),
+      isReplyFile({ filename: 'signature.asc', contentType: 'Application/PGP-Signature' }, null),
     ).toBe(false);
-    expect(isReplyFile({ contentType: 'application/octet-stream' }, null, -1)).toBe(false);
-    expect(isReplyFile({ filename: ' \u0000 ', contentType: 'text/plain' }, null, -1)).toBe(false);
+    expect(isReplyFile({ contentType: 'application/octet-stream' }, null)).toBe(false);
+    expect(isReplyFile({ filename: ' \u0000 ', contentType: 'text/plain' }, null)).toBe(false);
   });
 });
 

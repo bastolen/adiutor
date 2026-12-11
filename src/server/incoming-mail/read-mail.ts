@@ -16,7 +16,7 @@ import {
   MAX_MAIL_FILES,
   type MailHeaders,
   mailFileName,
-  markerIndexInHtml,
+  mailHtmlImages,
 } from '@/lib/incoming-mail';
 
 /** A file of a mail: one the person attached, or an image shown in what they wrote. */
@@ -144,9 +144,17 @@ export default async function readMail(source: Buffer): Promise<ReadMail> {
   const from = addressesOf(parsed.from);
   // The parser reads the first `From` line only, while a mail host may judge another one.
   const fromLines = parsed.headerLines.filter(({ key }) => key === 'from').length;
-  const html = typeof parsed.html === 'string' ? parsed.html.toLowerCase() : null;
-  const marker = html === null ? -1 : markerIndexInHtml(html);
-  const files = parsed.attachments.filter((part) => isReplyFile(part, html, marker));
+  // One pass over the HTML for every part: a mail of many parts and much HTML costs its length.
+  const images =
+    typeof parsed.html === 'string'
+      ? mailHtmlImages(
+          parsed.html.toLowerCase(),
+          parsed.attachments.flatMap((part) =>
+            part.related && part.cid ? [part.cid.toLowerCase()] : [],
+          ),
+        )
+      : null;
+  const files = parsed.attachments.filter((part) => isReplyFile(part, images));
   const answered =
     parsed.inReplyTo?.split(/\s+/).find((id) => id !== '') ??
     [parsed.references ?? []].flat().at(-1);
