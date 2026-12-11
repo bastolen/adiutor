@@ -112,6 +112,18 @@ export interface MarkdownEditorProps {
    * rule follows it from then on, and what's written already stays as it is.
    */
   staffOnly?: boolean;
+  /**
+   * Whether the toolbar offers the placeholders of a saved reply, for the
+   * field that writes one (decision 0074).
+   */
+  placeholders?: boolean;
+  /**
+   * Called with a function that puts Markdown in at the cursor, as one step
+   * that can be undone, and gives the text the focus, once the editor is
+   * there, and with `null` when it goes: for the field's Saved replies button
+   * (decision 0074), which sits outside the editor.
+   */
+  onInsertReady?: (insert: ((text: string) => void) | null) => void;
 }
 
 /**
@@ -148,6 +160,8 @@ export default function MarkdownEditor({
   below = null,
   mentions = undefined,
   staffOnly = false,
+  placeholders = false,
+  onInsertReady = undefined,
 }: MarkdownEditorProps) {
   const t = useTranslations('common.markdown');
   // Adiutor's own address, whose staff pages a text the company reads never links to: the page's,
@@ -292,6 +306,17 @@ export default function MarkdownEditor({
     selector: ({ editor: current }) => (current ? hasCode(current) : false),
   });
   useEffect(() => {
+    if (!onInsertReady || !editor) {
+      return undefined;
+    }
+    onInsertReady((text: string) => {
+      if (!editor.isDestroyed) {
+        format(editor, { type: 'insert', markdown: text });
+      }
+    });
+    return () => onInsertReady(null);
+  }, [editor, onInsertReady]);
+  useEffect(() => {
     if (editor && withCode) {
       // It never rejects: without the languages the code just stays uncoloured.
       highlightCode(editor).catch(() => undefined);
@@ -315,6 +340,7 @@ export default function MarkdownEditor({
       languageName={languages?.nameOf}
       state={disabled ? null : formatting}
       appUrl={appUrl}
+      placeholders={placeholders}
       onCommand={(command) => {
         if (editor) {
           format(editor, command);
@@ -336,7 +362,7 @@ export default function MarkdownEditor({
       {large ? (
         <>
           {/* The editor's place in the field: as it looks before the editor is there. */}
-          <FormattingToolbar state={null} onCommand={ignoreCommand} />
+          <FormattingToolbar state={null} onCommand={ignoreCommand} placeholders={placeholders} />
           <div aria-hidden="true" style={{ height: heldHeight }} />
         </>
       ) : (

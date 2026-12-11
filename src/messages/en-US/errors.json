@@ -216,6 +216,10 @@
       "iconTooSmall": "That icon is too small: choose one at least {minimum, number} pixels wide and high.",
       "iconShape": "Choose an icon that’s about square.",
       "unreadable": "That image couldn’t be read. Save it again as a PNG and try once more."
+    },
+    "savedReplies": {
+      "tooManyOwn": "You can keep at most {max, number} saved replies. Remove one you no longer use first.",
+      "tooManyShared": "There can be at most {max, number} shared replies. Remove one that’s no longer used first."
     }
   }
 }

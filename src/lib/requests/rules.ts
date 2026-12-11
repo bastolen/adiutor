@@ -432,6 +432,20 @@ export function emailReplyAs(
 }
 
 /**
+ * Whether someone may use saved replies (decision 0074): keep their own, and
+ * put them and the shared ones into a reply or a note. Only the staff who
+ * work on requests (`requests:manage`), the ones who write notes; nobody at
+ * a company, and not Finance, who writes neither.
+ *
+ * @param permissions - Their permissions in the request's company, or the staff's in every
+ *   company (`getStaffPermissionsInCompanies`) where there's no request.
+ * @returns Whether they may.
+ */
+export function mayUseSavedReplies(permissions: ReadonlySet<Permission>): boolean {
+  return permissions.has('requests:manage');
+}
+
+/**
  * Whether someone may log time on a request (decision 0066): the staff who
  * work on requests, whatever the request's status, internal requests too.
  * Finance reads the time but logs none, and nobody at a company logs any.

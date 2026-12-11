@@ -17,6 +17,7 @@ import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
 
 import AttachmentPicker, { type Attaching } from '../../_requests/attachment-picker';
 import { mentionChoicesAction } from '../../_requests/mention-actions';
+import useSavedReplies from '../../_requests/use-saved-replies';
 import { replyAction } from './actions';
 
 /**
@@ -45,6 +46,7 @@ type ReplyButton = 'send' | 'sendAndWait' | 'sendAsSolution';
  * @param props.attaching - What attaching needs, while people can attach files.
  * @param props.staffOnly - Whether only the staff read the reply (an internal request's): its
  *   editor keeps links to the staff's pages.
+ * @param props.savedReplies - Whether the field offers saved replies (decision 0074).
  */
 export default function ReplyForm({
   request,
@@ -52,12 +54,14 @@ export default function ReplyForm({
   canPropose = false,
   attaching = null,
   staffOnly = false,
+  savedReplies = false,
 }: {
   request: number;
   canWait: boolean;
   canPropose?: boolean;
   attaching?: Attaching | null;
   staffOnly?: boolean;
+  savedReplies?: boolean;
 }) {
   const t = useTranslations('requests.reply');
   const [result, formAction, pending, onSubmit] = useTransientActionState(replyAction, null);
@@ -75,6 +79,8 @@ export default function ReplyForm({
     () => mentionChoicesAction({ request: String(request) }),
     [request],
   );
+  // The saved replies the field can put in, for the staff who work on requests.
+  const replies = useSavedReplies(request, savedReplies);
   // Whether "Send and wait for the company" and "Send as solution" were there at the last render.
   const couldWait = useRef(canWait);
   const couldPropose = useRef(canPropose);
@@ -119,6 +125,7 @@ export default function ReplyForm({
         required
         mentions={loadMentions}
         staffOnly={staffOnly}
+        savedReplies={replies}
       />
       {attaching && (
         <AttachmentPicker maxFileMb={attaching.maxFileMb} onUploadingChange={setUploading} />

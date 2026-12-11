@@ -54,6 +54,12 @@ export const REQUEST_TYPE_NAME_MAX_LENGTH = 40;
 export const REQUEST_TYPE_DESCRIPTION_MAX_LENGTH = 200;
 
 /**
+ * The longest title of a saved reply (`savedReplyTitleSchema`, and its field's `maxLength`). Its
+ * text may be as long as a reply (`REQUEST_TEXT_MAX_LENGTH`).
+ */
+export const SAVED_REPLY_TITLE_MAX_LENGTH = 80;
+
+/**
  * The longest text that says what was done in logged time
  * (`timeDescriptionSchema`, and its field's `maxLength`): one line.
  */

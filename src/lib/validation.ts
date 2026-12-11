@@ -34,6 +34,7 @@ import {
   REQUEST_TITLE_MAX_LENGTH,
   REQUEST_TYPE_DESCRIPTION_MAX_LENGTH,
   REQUEST_TYPE_NAME_MAX_LENGTH,
+  SAVED_REPLY_TITLE_MAX_LENGTH,
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
@@ -319,7 +320,8 @@ type NameField =
   | 'timeDescription'
   | 'bundleReference'
   | 'bundleNote'
-  | 'webhookName';
+  | 'webhookName'
+  | 'savedReplyTitle';
 
 /**
  * Adds the shared character rules to a string schema: no control characters
@@ -592,6 +594,23 @@ export const requestTypeNameSchema = withNameSafety(
   }),
   'requestTypeName',
 );
+
+/** A saved reply's title (decision 0074), which the list finds it by: one line. */
+export const savedReplyTitleSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: SAVED_REPLY_TITLE_MAX_LENGTH,
+    tooShort: 'validation.savedReplyTitle.empty',
+    tooLong: 'validation.savedReplyTitle.tooLong',
+  }),
+  'savedReplyTitle',
+);
+
+/** A saved reply's text: Markdown of several lines, as long as a reply may be. */
+export const savedReplyBodySchema = multilineText({
+  empty: 'validation.savedReplyBody.empty',
+  tooLong: 'validation.savedReplyBody.tooLong',
+});
 
 /** What a request type is for, shown with it when a request is raised: one line. */
 export const requestTypeDescriptionSchema = withCharacterSafety(

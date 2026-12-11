@@ -9,6 +9,11 @@ import WriteTabs from './write-tabs';
 
 vi.mock('./actions', () => ({ replyAction: vi.fn(), noteAction: vi.fn() }));
 vi.mock('../../_requests/mention-actions', () => ({ mentionChoicesAction: vi.fn() }));
+// The saved replies come from the server, which isn't here.
+vi.mock('../../_requests/saved-reply-actions', () => ({
+  savedReplyChoicesAction: vi.fn(),
+  saveOwnReplyAction: vi.fn(),
+}));
 
 describe('WriteTabs', () => {
   it('opens on the reply, with the note on a tab of its own and its own draft', async () => {

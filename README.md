@@ -43,8 +43,8 @@ solution the company approves. Your staff see every company's requests; each com
 
 - **Requests.** Companies raise requests, or the staff raise one for someone who asked by phone,
   and both sides work each one through in one conversation, with replies written in Markdown,
-  mentions, and internal notes and priorities only the staff see. See
-  [Requests](docs/requests.md).
+  mentions, internal notes and priorities only the staff see, and saved replies the staff put
+  in with one choice. See [Requests](docs/requests.md).
 - **Attachments.** Screenshots, logs, PDFs, Office files and screen recordings go with a request,
   a reply or a note: by a button, dropped on the form or pasted. Images, PDFs, screen
   recordings and many Office files show a small preview, a click opens a file in a viewer, a

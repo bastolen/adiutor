@@ -27,6 +27,7 @@ import ReplyForm from './reply-form';
  * @param props.attaching - What attaching needs, while people can attach files.
  * @param props.staffOnly - Whether only the staff read a reply (an internal request's): its
  *   editor keeps links to the staff's pages.
+ * @param props.savedReplies - Whether both fields offer saved replies (decision 0074).
  */
 export default function WriteTabs({
   request,
@@ -34,12 +35,14 @@ export default function WriteTabs({
   canPropose = false,
   attaching = null,
   staffOnly = false,
+  savedReplies = false,
 }: {
   request: number;
   canWait: boolean;
   canPropose?: boolean;
   attaching?: Attaching | null;
   staffOnly?: boolean;
+  savedReplies?: boolean;
 }) {
   const t = useTranslations('requests.note');
   return (
@@ -57,6 +60,7 @@ export default function WriteTabs({
               canPropose={canPropose}
               staffOnly={staffOnly}
               attaching={attaching}
+              savedReplies={savedReplies}
             />
           ),
         },
@@ -64,7 +68,7 @@ export default function WriteTabs({
           value: 'note',
           label: t('noteTab'),
           icon: Lock,
-          content: <NoteForm request={request} attaching={attaching} />,
+          content: <NoteForm request={request} attaching={attaching} savedReplies={savedReplies} />,
         },
       ]}
     />

@@ -16,7 +16,8 @@
       "priority": "Prioridad",
       "date": "Fecha",
       "due": "Próximo plazo",
-      "left": "Restante"
+      "left": "Restante",
+      "title": "Título"
     },
     "directions": {
       "aToZ": "de la A a la Z",

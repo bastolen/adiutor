@@ -18,6 +18,11 @@ import ReplyForm from './reply-form';
 vi.mock('./actions', () => ({ replyAction: vi.fn() }));
 // The list of people at "@" is asked from the server, which isn't here.
 vi.mock('../../_requests/mention-actions', () => ({ mentionChoicesAction: vi.fn() }));
+// The saved replies come from the server, which isn't here.
+vi.mock('../../_requests/saved-reply-actions', () => ({
+  savedReplyChoicesAction: vi.fn(),
+  saveOwnReplyAction: vi.fn(),
+}));
 
 afterEach(() => {
   vi.mocked(replyAction).mockReset();

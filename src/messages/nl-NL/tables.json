@@ -16,7 +16,8 @@
       "priority": "Prioriteit",
       "date": "Datum",
       "due": "Eerstvolgende deadline",
-      "left": "Resterend"
+      "left": "Resterend",
+      "title": "Titel"
     },
     "directions": {
       "aToZ": "A tot Z",
