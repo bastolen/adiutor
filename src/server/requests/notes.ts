@@ -4,17 +4,22 @@
  * to the staff on the request and the staff it mentions, never to anyone at
  * the company (decision 0032).
  */
-import type { DatabaseTransaction } from '@/db';
 import { requestEntry } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
-import { type EntryVia, WRITTEN_TEXT_FORMAT } from '@/lib/requests';
+import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import { requestReplySchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { signedInAsWork } from '../signed-in-as';
 import claimAttachments from './attachment-claims';
-import { assertReplyLimit, CHANGE_MOMENT, changeRequest, requestToChange } from './change';
+import {
+  assertReplyLimit,
+  CHANGE_MOMENT,
+  changeRequest,
+  requestToChange,
+  type WrittenTextOptions,
+} from './change';
 import { storeMentions } from './mentions';
 import { subscribeAutomatically } from './subscribers';
 import { tellStaffOnRequest } from './tell-people';
@@ -48,6 +53,8 @@ import { tellWebhooks } from './tell-webhooks';
  * @param options - How it came.
  * @param options.via - How the note came, when it wasn't written on the request's page.
  * @param options.onStored - Runs in the note's transaction, once it's stored.
+ * @param options.uploadFiles - Uploads its files once the checks above have passed (a reply by
+ *   email's), in place of `input.attachments`.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without
  *   `requests:manage`, `invalid` when the company is deactivated, `rate_limited` when the
@@ -59,11 +66,13 @@ export default async function addNote(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; body: string; attachments?: readonly string[] },
-  options: { via?: EntryVia; onStored?: (tx: DatabaseTransaction) => Promise<void> } = {},
+  options: WrittenTextOptions = {},
 ): Promise<void> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:manage');
   const body = requestReplySchema.parse(input.body);
   await assertReplyLimit(ctx, actor);
+  // A reply by email's files, now that the note is known to be theirs to write.
+  const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
 
   await changeRequest(ctx, actor, access, 'requests:manage', async (tx, locked) => {
     const note = firstRow(
@@ -84,12 +93,7 @@ export default async function addNote(
       'the new note',
     );
     await options.onStored?.(tx);
-    await claimAttachments(
-      tx,
-      actor,
-      { requestId: locked.id, entryId: note.id },
-      input.attachments ?? [],
-    );
+    await claimAttachments(tx, actor, { requestId: locked.id, entryId: note.id }, attachments);
     // Whoever writes a note follows the request; of the people it mentions, only the staff do.
     await subscribeAutomatically(tx, locked.id, [actor.id]);
     // The people the note mentions, once the note they belong to is there.

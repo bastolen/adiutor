@@ -3,8 +3,9 @@
  * mail set up, an email about a request has a reply address and the line to
  * reply above; a reply from the account's own address, put in the inbox
  * folder that stands in for the mailbox, shows on the request as theirs, "by
- * email", and a reply from another address is refused with a notice to the
- * account's own address, never to the address it came from.
+ * email", with the files attached to it, and a reply from another address is
+ * refused with a notice to the account's own address, never to the address
+ * it came from.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -45,6 +46,10 @@ async function emailAboutAReply(page: Page): Promise<{ number: number; email: Ou
   return { number, email };
 }
 
+/** A PNG of one pixel. */
+const PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 /**
  * Puts a reply to an email in the inbox folder, as a mail app writes one
  * (the email quoted under the answer), and has the next tick read it.
@@ -52,21 +57,45 @@ async function emailAboutAReply(page: Page): Promise<{ number: number; email: Ou
  * @param email - The email it answers.
  * @param from - The address it comes from.
  * @param answer - What was written above the quote.
+ * @param png - The name of a picture attached to it, if any.
  */
-async function replyTo(email: OutboxEmail, from: string, answer: string): Promise<void> {
+async function replyTo(
+  email: OutboxEmail,
+  from: string,
+  answer: string,
+  png?: string,
+): Promise<void> {
   const quoted = email.text.split('\n').map((line) => `> ${line}`);
-  const mail = [
-    `From: ${from}`,
-    `To: ${email.replyTo ?? ''}`,
-    `Subject: Re: ${email.subject}`,
-    `Message-ID: <${randomUUID()}@mail.adiutor.test>`,
-    `In-Reply-To: ${email.messageId ?? ''}`,
+  const text = [
     'Content-Type: text/plain; charset=utf-8',
     '',
     answer,
     '',
     'On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests <no-reply@adiutor.test> wrote:',
     ...quoted,
+  ];
+  const mail = [
+    `From: ${from}`,
+    `To: ${email.replyTo ?? ''}`,
+    `Subject: Re: ${email.subject}`,
+    `Message-ID: <${randomUUID()}@mail.adiutor.test>`,
+    `In-Reply-To: ${email.messageId ?? ''}`,
+    'MIME-Version: 1.0',
+    ...(png
+      ? [
+          'Content-Type: multipart/mixed; boundary="mixed"',
+          '',
+          '--mixed',
+          ...text,
+          '--mixed',
+          'Content-Type: image/png',
+          `Content-Disposition: attachment; filename="${png}"`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          PNG_BASE64,
+          '--mixed--',
+        ]
+      : text),
   ];
   await mkdir(INBOX_DIR, { recursive: true });
   await writeFile(join(INBOX_DIR, `${Date.now()}-${randomUUID()}.eml`), mail.join('\r\n'));
@@ -88,6 +117,17 @@ test('a reply to an email about a request shows on the request, by email', async
   await expect(conversation).toContainText('The toner is in. *Thanks!*');
   await expect(conversation).not.toContainText('Reply above this line');
   await expect(conversation).toContainText('by email');
+});
+
+test('the files of a reply by email show on it', async ({ page }) => {
+  const { number, email } = await emailAboutAReply(page);
+
+  await replyTo(email, REQUESTS_CLIENT.email, 'Here is the test page.', 'test-page.png');
+
+  await page.goto(`/requests/${number}`);
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  await expect(conversation).toContainText('Here is the test page.');
+  await expect(conversation.getByRole('button', { name: /^Open test-page\.png/ })).toBeVisible();
 });
 
 test('a reply from another address is refused, with a notice to the account’s own address', async ({

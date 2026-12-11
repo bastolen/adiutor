@@ -7,9 +7,18 @@
  * (`src/server/incoming-mail/read-incoming-mail.ts`), so one that can't be
  * read is set aside rather than holding up the rest.
  */
-import { boolean, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
-import { INCOMING_MAIL_OUTCOMES } from '../../lib/incoming-mail';
+import { INCOMING_MAIL_OUTCOMES, type LeftOutFiles } from '../../lib/incoming-mail';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { request } from './requests';
@@ -77,6 +86,12 @@ export const incomingMail = pgTable(
     mailHash: text('mail_hash').notNull(),
     /** What it became (`INCOMING_MAIL_OUTCOMES`). */
     outcome: text('outcome', { enum: INCOMING_MAIL_OUTCOMES }).notNull(),
+    /**
+     * The files of an added reply that were left out, by name, for the
+     * notice that tells its person (`reply-notice`): kept only until it's
+     * sent, then cleared; `null` when none was, or once it's sent.
+     */
+    leftOut: jsonb('left_out').$type<LeftOutFiles>(),
     createdAt: createdAt(),
   },
   (table) => [

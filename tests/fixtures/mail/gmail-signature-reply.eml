@@ -1,0 +1,54 @@
+MIME-Version: 1.0
+Date: Thu, 11 Dec 2026 11:02:13 +0100
+References: <request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test> <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+In-Reply-To: <reply.0123456789abcdef0123456789abcdef@adiutor.test>
+Message-ID: <CAgmail0004@mail.adiutor.test>
+Subject: Re: AD-142: The printer on the second floor prints blank pages
+From: Casey Client <casey@adiutor.test>
+To: Adiutor Tests <support+0123456789abcdef0123456789abcdef@adiutor.test>
+Content-Type: multipart/related; boundary="000000000000related"
+
+--000000000000related
+Content-Type: multipart/alternative; boundary="000000000000alt"
+
+--000000000000alt
+Content-Type: text/plain; charset="UTF-8"
+
+Here is the error.
+
+[image: screenshot.png]
+
+-- 
+Casey Client
+Adiutor Tests Alpha
+[image: logo.png]
+
+On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests <no-reply@adiutor.test>
+wrote:
+
+> ##- Reply above this line to answer -##
+>
+> Could you send a photo of the test page?
+
+--000000000000alt
+Content-Type: text/html; charset="UTF-8"
+
+<div dir="ltr">Here is the error.<div><img src="cid:ii_Screenshot04" alt="screenshot.png"></div><br clear="all"><div><br></div><span class="gmail_signature_prefix">-- </span><br><div dir="ltr" class="gmail_signature" data-smartmail="gmail_signature"><div dir="ltr">Casey Client<div>Adiutor Tests Alpha</div><div><img src="cid:ii_Logo04" alt="logo.png" width="96" height="32"></div></div></div></div><br><div class="gmail_quote"><div class="gmail_attr">On Thu, Dec 11, 2026 at 10:04 AM Adiutor Tests wrote:<br></div><blockquote class="gmail_quote"><p>##- Reply above this line to answer -##</p><p>Could you send a photo of the test page?</p></blockquote></div>
+
+--000000000000alt--
+
+--000000000000related
+Content-Type: image/png; name="screenshot.png"
+Content-Disposition: inline; filename="screenshot.png"
+Content-Transfer-Encoding: base64
+Content-ID: <ii_Screenshot04>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+--000000000000related
+Content-Type: image/png; name="logo.png"
+Content-Disposition: inline; filename="logo.png"
+Content-Transfer-Encoding: base64
+Content-ID: <ii_Logo04>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==
+--000000000000related--

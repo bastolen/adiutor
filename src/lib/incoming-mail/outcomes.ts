@@ -22,6 +22,7 @@ export type IncomingMailOutcome = (typeof INCOMING_MAIL_OUTCOMES)[number];
  *   in, or incoming mail was turned off;
  * - `tooBig`: the mail is over 25 MB (`MAIL_MAX_BYTES`);
  * - `empty`: no reply was found above the quoted email;
+ * - `onlyFiles`: the mail had files but no text, which a reply needs, as on the page;
  * - `tooLong`: the reply is longer than a reply may be, or the mail's text
  *   too long to look for one in;
  * - `holdsEmail`: the reply holds the email's links that sign its reader in
@@ -37,6 +38,7 @@ export const REPLY_REFUSALS = [
   'expired',
   'tooBig',
   'empty',
+  'onlyFiles',
   'tooLong',
   'holdsEmail',
   'mfaRequired',

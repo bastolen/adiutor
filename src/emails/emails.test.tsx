@@ -12,7 +12,7 @@ import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
 import { HOURS_NOTICE_AUDIENCES, HOURS_NOTICE_KINDS, type HoursNoticeKind } from '@/lib/hours';
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
-import { REPLY_REFUSALS } from '@/lib/incoming-mail';
+import { FILE_LEFT_OUT_REASONS, type LeftOutFile, REPLY_REFUSALS } from '@/lib/incoming-mail';
 import { EMAIL_REPLY_KINDS } from '@/lib/requests';
 import { SECURITY_NOTICE_KINDS, type SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
@@ -862,7 +862,7 @@ describe('replies by email', () => {
     const email = await replyNoticeEmail('casey@adiutor.test', {
       ...english,
       reference: 'AD-142',
-      reason: 'otherSender',
+      news: { kind: 'refused', reason: 'otherSender' },
       url,
     });
 
@@ -877,7 +877,7 @@ describe('replies by email', () => {
     const email = await replyNoticeEmail('casey@adiutor.test', {
       ...english,
       reference: 'AD-142',
-      reason: 'cannotReply',
+      news: { kind: 'refused', reason: 'cannotReply' },
       url: null,
     });
 
@@ -889,13 +889,17 @@ describe('replies by email', () => {
   it.each(LOCALES.flatMap((locale) => REPLY_REFUSALS.map((reason) => [locale, reason] as const)))(
     '%s: says why for %s, in its own words',
     async (locale, reason) => {
-      const props = { appUrl, reference: 'AD-142', reason, url: null } as const;
+      const props = { appUrl, reference: 'AD-142', url: null } as const;
       const [email, otherReason] = await Promise.all([
-        replyNoticeEmail('casey@adiutor.test', { ...props, locale }),
         replyNoticeEmail('casey@adiutor.test', {
           ...props,
           locale,
-          reason: reason === 'empty' ? 'tooLong' : 'empty',
+          news: { kind: 'refused', reason },
+        }),
+        replyNoticeEmail('casey@adiutor.test', {
+          ...props,
+          locale,
+          news: { kind: 'refused', reason: reason === 'empty' ? 'tooLong' : 'empty' },
         }),
       ]);
 
@@ -903,6 +907,87 @@ describe('replies by email', () => {
       expect(email.text).not.toBe(otherReason.text);
     },
   );
+
+  it('tells someone which files were left out of a reply that was added, and why', async () => {
+    const url = `${appUrl}/requests/142`;
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      news: {
+        kind: 'filesLeftOut',
+        leftOut: {
+          files: [
+            { name: 'winmail.dat', reason: 'type' },
+            { name: 'Screen recording.mov', reason: 'tooLarge', maximum: 25 },
+            { name: 'eleventh.pdf', reason: 'tooMany' },
+          ],
+          more: 2,
+        },
+      },
+      url,
+    });
+
+    expect(email.subject).toBe('Your reply about AD-142 was added without some files');
+    expect(email.text).toContain(
+      'Adiutor added the reply you emailed about AD-142 to the request, but not these 5 files:',
+    );
+    expect(email.text).toContain('winmail.dat: that kind of file can’t be attached.');
+    expect(email.text).toContain(
+      'Screen recording.mov: the file is larger than the 25 MB a file may be.',
+    );
+    expect(email.text).toContain('eleventh.pdf: a reply holds at most 10 files.');
+    expect(email.text).toContain('And 2 more files.');
+    expect(email.text).toContain('You can attach them on the request’s page.');
+    expect(email.text).not.toContain('wasn’t added');
+    expectBasics(email, url);
+  });
+
+  it('names one file left out in the singular, without a count of more', async () => {
+    const email = await replyNoticeEmail('casey@adiutor.test', {
+      ...english,
+      reference: 'AD-142',
+      news: {
+        kind: 'filesLeftOut',
+        leftOut: { files: [{ name: 'a.exe', reason: 'type' }], more: 0 },
+      },
+      url: `${appUrl}/requests/142`,
+    });
+
+    expect(email.text).toContain('to the request, but not this file:');
+    expect(email.text).toContain('You can attach it on the request’s page.');
+    expect(email.text).not.toContain('more file');
+  });
+
+  it.each(
+    LOCALES.flatMap((locale) => FILE_LEFT_OUT_REASONS.map((reason) => [locale, reason] as const)),
+  )('%s: names a file left out for %s, in its own words', async (locale, reason) => {
+    /**
+     * The email about one file left out.
+     *
+     * @param file - The file.
+     * @returns The email.
+     */
+    const about = (file: LeftOutFile) =>
+      replyNoticeEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        reference: 'AD-142',
+        news: { kind: 'filesLeftOut', leftOut: { files: [file], more: 3 } },
+        url: `${appUrl}/requests/142`,
+      });
+    const [email, otherReason] = await Promise.all([
+      about(
+        reason === 'tooLarge'
+          ? { name: 'report.pdf', reason, maximum: 25 }
+          : { name: 'report.pdf', reason },
+      ),
+      about({ name: 'report.pdf', reason: reason === 'empty' ? 'type' : 'empty' }),
+    ]);
+
+    expect(email.text).toContain('report.pdf');
+    expect(email.text).not.toMatch(/[{}]/);
+    expect(email.text).not.toBe(otherReason.text);
+  });
 });
 
 describe('background jobs', () => {
@@ -2038,7 +2123,29 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         locale,
         brand,
         reference: 'AD-142',
-        reason: 'empty',
+        news: { kind: 'refused', reason: 'empty' },
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "your reply was added without some files" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a reply by email added without some files': async (locale, brand) => {
+      const url = `${appUrl}/requests/142`;
+      const email = await replyNoticeEmail('casey@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'AD-142',
+        news: {
+          kind: 'filesLeftOut',
+          leftOut: { files: [{ name: 'winmail.dat', reason: 'type' }], more: 0 },
+        },
         url,
       });
       return { email, url };

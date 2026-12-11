@@ -3,10 +3,11 @@
  * the mailbox emailed replies are read from changed or was turned off
  * (`incoming-mail-changed`), one job per staff Admin
  * (`tellStaffAdminsOfIncomingMailChange` in `src/server/incoming-mail/`),
- * and the one that tells someone their emailed reply wasn't added
- * (`reply-notice`, from `takeMail`). Their payloads hold IDs, the new
- * mailbox's host and port and a reason only; names and addresses are read
- * when they're sent.
+ * and the one that tells someone their emailed reply wasn't added, or was
+ * added without some of its files (`reply-notice`, from `takeMail`). Their
+ * payloads hold IDs, the new mailbox's host and port and a reason only;
+ * names, addresses and the names of files left out are read when they're
+ * sent.
  */
 import { z } from 'zod';
 
@@ -40,20 +41,30 @@ export const incomingMailChangedJob = defineQueuedKind({
 });
 
 /**
- * The "your reply wasn't added" email, to the person whose reply address a
- * mail answered, at their account's own address: never to whoever the mail
- * says it's from.
+ * The "your reply wasn't added" email, or "your reply was added without some
+ * files", to the person whose reply address a mail answered, at their
+ * account's own address: never to whoever the mail says it's from.
  */
 export const replyNoticeJob = defineQueuedKind({
   name: 'reply-notice',
-  payload: z.object({
-    /** The person whose reply address it was. */
-    recipientId: z.uuid(),
-    /** The request the reply was for. */
-    requestId: z.uuid(),
-    /** Why it wasn't added. */
-    reason: z.enum(REPLY_REFUSALS),
-  }),
+  payload: z.union([
+    z.object({
+      /** The person whose reply address it was. */
+      recipientId: z.uuid(),
+      /** The request the reply was for. */
+      requestId: z.uuid(),
+      /** Why it wasn't added. */
+      reason: z.enum(REPLY_REFUSALS),
+    }),
+    z.object({
+      /** The person whose reply address it was. */
+      recipientId: z.uuid(),
+      /** The request the reply was added to. */
+      requestId: z.uuid(),
+      /** The mail's `incoming_mail` row, which holds the names of the files left out. */
+      mailId: z.uuid(),
+    }),
+  ]),
 });
 
 /** What a `reply-notice` job is about. */

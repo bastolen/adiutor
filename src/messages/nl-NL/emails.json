@@ -147,6 +147,7 @@
         "expired": "De e-mail die je beantwoordde is meer dan 30 dagen oud, of het antwoordadres ervan werkt niet meer, bijvoorbeeld omdat je bent uitgelogd of je manier van inloggen hebt veranderd, dus reacties erop worden niet meer gelezen.",
         "tooBig": "De mail is groter dan 25 MB.",
         "empty": "Er is geen reactie gevonden boven de e-mail die je beantwoordde. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
+        "onlyFiles": "Je reactie had bestanden maar geen tekst, en een reactie heeft een paar woorden nodig. Schrijf ze boven de regel die zegt waar je moet reageren, of voeg de bestanden toe op de pagina van het verzoek.",
         "tooLong": "Je reactie is langer dan een reactie mag zijn.",
         "holdsEmail": "Je reactie bevat de e-mail die je beantwoordde, met de links erin die je inloggen, dus ze is niet toegevoegd. Schrijf je reactie boven de regel die zegt waar je moet reageren.",
         "mfaRequired": "Je account heeft een tweede inlogstap (MFA) nodig voordat je kunt reageren. Voeg er een toe op de pagina Beveiliging van je account en stuur je reactie daarna opnieuw.",
@@ -155,7 +156,23 @@
         "tooMany": "Je hebt het afgelopen uur te vaak gereageerd. Probeer het later opnieuw."
       },
       "replyThere": "Je kunt in plaats daarvan op de pagina van het verzoek reageren.",
-      "button": "Open het verzoek"
+      "button": "Open het verzoek",
+      "filesLeftOut": {
+        "subject": "Je reactie over {reference} is toegevoegd zonder enkele bestanden",
+        "heading": "Je reactie is toegevoegd zonder enkele bestanden",
+        "added": "{count, plural, one {{staff} heeft de reactie die je over {reference} mailde aan het verzoek toegevoegd, maar niet dit bestand:} other {{staff} heeft de reactie die je over {reference} mailde aan het verzoek toegevoegd, maar niet deze # bestanden:}}",
+        "reasons": {
+          "off": "{name}: bestanden kunnen op dit moment niet aan verzoeken worden toegevoegd.",
+          "type": "{name}: dat soort bestand kun je niet toevoegen. Afbeeldingen, pdf’s, tekst, Office- of OpenDocument-bestanden, archieven en schermopnames wel.",
+          "notItsType": "{name}: het bestand is niet wat de naam zegt.",
+          "tooLarge": "{name}: het bestand is groter dan de {maximum, number} MB die een bestand mag zijn.",
+          "empty": "{name}: het bestand is leeg.",
+          "tooMany": "{name}: een reactie bevat hoogstens {maximum, number} bestanden.",
+          "limit": "{name}: je hebt de laatste tijd veel toegevoegd, dus het kan nu niet worden toegevoegd."
+        },
+        "more": "{count, plural, one {En nog # bestand.} other {En nog # bestanden.}}",
+        "addThere": "{count, plural, one {Je kunt het toevoegen op de pagina van het verzoek.} other {Je kunt ze toevoegen op de pagina van het verzoek.}}"
+      }
     },
     "smtpTest": {
       "subject": "{staff} kan e-mail versturen via deze mailserver",

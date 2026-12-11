@@ -366,13 +366,20 @@ it fails every time) is moved to `Processed` unread at the next try, counted as 
 run's summary, so it never holds up the mails behind it. Three tries take about 3 minutes, so a mail
 server or database that fails for longer sets aside a real reply unread, without a notice to its
 person: accepted, so one mail never stops the rest for long (decision 0072). The daily `retention`
-job deletes counts left for a mail someone took out of the mailbox after 7 days. `readMail` parses a mail with mailparser, which skips images, attached
-mails and checksums and turns no HTML of over 2,000,000 characters into text: the email it answers
+job deletes counts left for a mail someone took out of the mailbox after 7 days. `readMail` parses a mail with mailparser, which skips image links in
+the HTML, parsing attached mails (they stay files) and checksums, and turns no HTML of over 2,000,000
+characters into text: the email it answers
 directly (its `In-Reply-To`, else the newest of its `References`, never older ones, which a forwarded
 or copied mail carries along), its sender when it has one `From` line naming one address, the
 addresses it went to, the headers that say a machine sent it (`isAutomaticMail` in
-`src/lib/incoming-mail/`: an auto-reply, a bounce, a list's mail or a report) and its text, the
-plain-text part or the HTML as text. The reply address it answers is the token in an address it went
+`src/lib/incoming-mail/`: an auto-reply, a bounce, a list's mail or a report) its text, the
+plain-text part or the HTML as text, and its files, the first 50 (`MAX_MAIL_FILES`; `isReplyFile` in
+`mail-files.ts`): every part with a name, an attached file or an image the HTML shows above the
+marker line (a photo, a pasted screenshot), but never an image the HTML first shows only below it,
+in the quoted email (Outlook copies the email's images into a reply), or in a signature the mail
+app marks (Gmail's and Thunderbird's class, Outlook's `id` or bookmark; Apple Mail marks none), a
+part that signs or encrypts the mail (S/MIME, PGP), or a part without a name. Where the HTML shows
+each image is read in one pass over it (`mailHtmlImages`), however many parts the mail has. The reply address it answers is the token in an address it went
 to, or in the `Message-ID` it answers (`replyTokenOf`). `cutReply` keeps what stands above the marker,
 without the line the mail app wrote above its quote ("On … wrote:" in English, Dutch, Spanish, German
 and French; Outlook's block of headers, known by its own field names, with the line it draws above it; or,
@@ -398,7 +405,8 @@ a word, and moved, when a machine sent it, it has no working token, it was taken
 account is deactivated or gone. It's **refused** when its one `From` address isn't the account's
 (compared without case), the reply address expired (expired ones are kept 30 days more for this,
 `EXPIRED_REPLY_ADDRESS_DAYS`), it's over 25 MB (only its first 64 KB is read then,
-`MAIL_HEAD_BYTES`, for its headers), nothing stands above the marker, the text is longer than a
+`MAIL_HEAD_BYTES`, for its headers), nothing stands above the marker
+(`onlyFiles` when the mail has files: a reply needs text, as on the page), the text is longer than a
 reply may be (or too long to look through), the reply holds the email's links that sign its reader
 in or answer a solution (`holdsEmailLinks`: a mail app that doesn't quote can leave the email in the
 reply, which everyone on the request would see; it finds them written out, percent-encoded or as
@@ -407,8 +415,25 @@ own), the person's role needs MFA they haven't set up,
 they may no longer reply or the request's company is deactivated, or they replied too often (the
 reply rate limit). Else it's
 **added** as the person, without a session, with `replyToRequest`, or `addNote` for a note address,
-marked `via: 'email'`; the services' `onStored` writes the `incoming_mail` row in the same
-transaction, so a mail read twice is added once. A refusal writes its row and queues the
+marked `via: 'email'`, with its files. They're uploaded only once the service's own checks pass
+(who may write it and the reply limit, through its `uploadFiles` step), so a refused reply uploads
+nothing: one after another, as the person with `uploadAttachment`, so every check of an upload on
+the page holds (attaching on, the name and type, empty, the size, the bytes, the hourly and daily
+limits), up to the 10 a text may have; one it refuses is left out and the reply added without it,
+while `forbidden` (they may write on no request) refuses the mail. The uploads are claimed in the
+reply's transaction (`claimAttachments`); when the reply isn't stored after them (a refusal inside
+its transaction, a fault, or another run that added it meanwhile), they're discarded
+(`discardUploads`): their files, previews and rows. The hits they counted against the hourly limit
+stay, as for an upload the page never sent, so a mail that keeps failing can't upload without
+limit; only another run's reply gives them back, as it counted its own (the `attachment-files` job
+purges what a failed discard leaves). The placeholders a
+mail app writes in the text for the images it took (`[image: …]`, `[cid:…]`, U+FFFC) are taken out
+of it (`withoutImagePlaceholders`); the services' `onStored` writes the `incoming_mail` row in the same
+transaction, so a mail read twice is added once. When files were left out of it, the row keeps
+their names and why (`left_out`: the first 20, `MAX_LEFT_OUT_NAMES`, and how many more, `leftOutFiles`)
+and the same transaction queues the `reply-notice` email that names them, its payload holding the
+row's ID, never a name; the job clears them once the email is sent, and keeps none past the hourly
+limit of notices. A refusal writes its row and queues the
 `reply-notice` email (`queueReplyNotice` in `reply-notices.ts`) in one transaction: to the account's
 own address only, never the address the mail came from, at most ten an hour per person
 (`replyNoticesPerUser`, past which it's left out), naming the request by its number and why, with a
@@ -416,7 +441,8 @@ link to the request unless they may no longer reply or its company is deactivate
 (`refusalLinksToRequest`), never quoting the mail, and marked `Auto-Submitted: auto-replied` (with
 Exchange's `X-Auto-Response-Suppress`, `Email.autoReplied`), so an out-of-office reply doesn't
 answer it. It's read again when it's sent
-(`readReplyNotice`): nothing for a deactivated or deleted account or a deleted request. The
+(`readReplyNotice`): nothing for a deactivated or deleted account, a deleted request, or names of
+files that were cleared (the email went already). The
 `retention` job deletes `incoming_mail` rows after 60 days (`INCOMING_MAIL_RETENTION_DAYS`: as long
 as a mail to its reply address is read at all, so one sent again is still known).
 
