@@ -18,7 +18,11 @@
  * nothing about it is told. Tags (decision 0073) are only for the staff too:
  * a webhook that chose them hears of each one put on or taken off, by the
  * tag's name as it is now, and gets the request's tags with it; every other
- * webhook learns nothing of them.
+ * webhook learns nothing of them. Custom fields (decision 0075) are told the
+ * same way: a webhook that chose them hears of every field filled in,
+ * changed or cleared, the staff's own fields too, with typed values and
+ * options by their names as they are now, and gets the request's fields
+ * with it; every other webhook learns nothing of them.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -28,6 +32,7 @@ import {
   company,
   request,
   requestEntry,
+  requestField,
   requestMention,
   requestTimeVersion,
   tag,
@@ -37,12 +42,15 @@ import { visibleName } from '@/lib/display-name';
 import { isTimeRounding, type TimeRounding } from '@/lib/hours';
 import {
   entryAnchor,
+  type FieldKind,
+  type FieldValue,
   formatRequestNumber,
   isRequestPriority,
   isRequestStatus,
   isTagChange,
   isTimeChange,
   nameStoredMentions,
+  parseCanonicalFieldValue,
   requestPathAt,
   type RequestPriority,
   type RequestSide,
@@ -57,6 +65,7 @@ import { WEBHOOK_EVENT_OF_ENTRY, type WebhookEvent } from '@/lib/webhooks';
 import { readHoursSettings } from '../hours';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
+import { fieldOptionNames, requestFieldsForWebhooks } from './request-fields';
 import { tagsOnRequest } from './tags';
 import { requestTypeNames } from './types';
 
@@ -98,6 +107,43 @@ export interface WebhookTag {
   key: string;
   /** Its name. */
   name: string;
+}
+
+/** An option of a choice field, by its key and its name as it is now. */
+export interface WebhookFieldChoice {
+  /** The key, which never changes. */
+  key: string;
+  /** Its name. */
+  name: string;
+}
+
+/**
+ * A custom field's value as webhooks are told it, by the field's kind: a
+ * text, a number in its written form (`fieldNumber`; the JSON body holds it
+ * as a number, with every digit), a day as `YYYY-MM-DD`, `true` or `false`,
+ * or the chosen options in the field's order; `null` when it isn't filled
+ * in.
+ */
+export type WebhookFieldValue = string | boolean | WebhookFieldChoice[] | null;
+
+/** A custom field a change is about, as it is now (decision 0075). */
+export interface WebhookField {
+  /** The key, which never changes. */
+  key: string;
+  /** Its name. */
+  name: string;
+  /** Its kind, which never changes. */
+  kind: FieldKind;
+  /** Whether only the staff fill it in and see it. */
+  staffOnly: boolean;
+}
+
+/** A request's custom field as it is now, with the kind that says how to read its value. */
+export interface WebhookFieldNow {
+  /** The field's kind. */
+  kind: FieldKind;
+  /** The request's value for it. */
+  value: WebhookFieldValue;
 }
 
 /**
@@ -266,6 +312,22 @@ export type WebhookNewsEvent =
       change: TagChange;
       /** The tag, by its name as it is now. */
       tag: WebhookTag;
+    }
+  | {
+      /** Someone filled in, changed or cleared one of the request's custom fields (decision 0075). */
+      type: 'fields';
+      /** The entry's ID. */
+      id: string;
+      /** When. */
+      at: Date;
+      /** Who. */
+      by: WebhookPerson;
+      /** The field, as it is now. */
+      field: WebhookField;
+      /** What it was; `null` when it wasn't filled in. */
+      from: WebhookFieldValue;
+      /** What it became; `null` when it was cleared. */
+      to: WebhookFieldValue;
     };
 
 /** What a webhook is told about a request. */
@@ -296,6 +358,12 @@ export interface WebhookNews {
      * the staff (decision 0073).
      */
     tags?: WebhookTag[];
+    /**
+     * Its active custom fields as they are now, by key, only for a webhook
+     * that chose fields (`fields`); left out for every other, since the
+     * staff's own fields are only for the staff (decision 0075).
+     */
+    fields?: Record<string, WebhookFieldNow>;
     /** Its company; `null` for an internal request, which has none (decision 0048). */
     company: { id: string; name: string } | null;
     /**
@@ -351,7 +419,8 @@ const subject = alias(user, 'subject');
 
 /**
  * Loads the entries news is about, with the names of their authors, of
- * whom an assignment is about and of the tag a change of tags is about.
+ * whom an assignment is about, of the tag a change of tags is about and of
+ * the field a change of a field is about.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -374,12 +443,18 @@ function loadEntries(db: DatabaseOrTransaction, requestId: string, entryIds: rea
           subjectName: subject.name,
           tagKey: tag.key,
           tagName: tag.name,
+          fieldId: requestField.id,
+          fieldKey: requestField.key,
+          fieldName: requestField.name,
+          fieldKind: requestField.kind,
+          fieldFilledBy: requestField.filledBy,
           createdAt: requestEntry.createdAt,
         })
         .from(requestEntry)
         .leftJoin(user, eq(requestEntry.authorId, user.id))
         .leftJoin(subject, eq(requestEntry.subjectUserId, subject.id))
         .leftJoin(tag, eq(requestEntry.tagId, tag.id))
+        .leftJoin(requestField, eq(requestEntry.fieldId, requestField.id))
         .where(and(eq(requestEntry.requestId, requestId), inArray(requestEntry.id, [...entryIds])));
 }
 
@@ -450,13 +525,55 @@ async function loadMentionNames(
 }
 
 /**
+ * A field's value as webhooks are told it, from what an entry holds or the
+ * request has.
+ *
+ * @param value - The value, or `null` when it isn't filled in.
+ * @param optionNames - For a choice, its options' names by key.
+ * @returns The value to tell.
+ */
+function webhookFieldValue(
+  value: FieldValue | null,
+  optionNames: ReadonlyMap<string, string> | undefined,
+): WebhookFieldValue {
+  if (value === null) {
+    return null;
+  }
+  if (value.kind === 'choice') {
+    return value.value.map((key) => ({ key, name: optionNames?.get(key) ?? key }));
+  }
+  return value.value;
+}
+
+/**
+ * A field's value from its written form in an entry (`canonicalFieldValue`),
+ * as webhooks are told it.
+ *
+ * @param kind - The field's kind.
+ * @param written - The written form, or `null` when it wasn't filled in.
+ * @param optionNames - For a choice, its options' names by key.
+ * @returns The value to tell.
+ */
+function writtenFieldValue(
+  kind: FieldKind,
+  written: string | null,
+  optionNames: ReadonlyMap<string, string> | undefined,
+): WebhookFieldValue {
+  return webhookFieldValue(
+    written === null ? null : parseCanonicalFieldValue(kind, written),
+    optionNames,
+  );
+}
+
+/**
  * Reads what a webhook is told about a request, as it is now: the request,
  * and the events of its queued news in the order of the request's history.
  * News that's no longer there is left out: an entry that's gone, or one
  * that isn't the event it was queued as, and logged time while logging time
  * is turned off. The request's priority is told only to a webhook that
  * chose the event a change of priority is (`details`), the same webhooks
- * that hear of those changes, and its tags only to one that chose tags.
+ * that hear of those changes, its tags only to one that chose tags, and its
+ * fields only to one that chose fields.
  *
  * @param db - Database client.
  * @param requestId - The request.
@@ -476,7 +593,8 @@ export async function readWebhookNews(
   }
   const entryIds = [...new Set(news.flatMap(({ entryId }) => (entryId ? [entryId] : [])))];
   const tagsChosen = chosen.includes(WEBHOOK_EVENT_OF_ENTRY.tags);
-  const [entries, staffName, prefix, typeNames, hoursOn, tags] = await Promise.all([
+  const fieldsChosen = chosen.includes(WEBHOOK_EVENT_OF_ENTRY.field);
+  const [entries, staffName, prefix, typeNames, hoursOn, tags, fields] = await Promise.all([
     loadEntries(db, requestId, entryIds),
     getStaffName(db),
     getRequestPrefix(db),
@@ -487,6 +605,8 @@ export async function readWebhookNews(
       : false,
     // Only for the staff: a webhook gets the request's tags only by choosing them.
     tagsChosen ? tagsOnRequest(db, requestId) : undefined,
+    // The staff's own fields are only for the staff: a webhook gets them only by choosing fields.
+    fieldsChosen ? requestFieldsForWebhooks(db, requestId) : undefined,
   ]);
   // An internal request has nobody on the company's side to name.
   const sideNames: Record<RequestSide, string> = {
@@ -527,10 +647,19 @@ export async function readWebhookNews(
     })
     // Entry IDs are time-ordered: this is the order of the request's history.
     .sort((a, b) => (a.id < b.id ? -1 : 1));
-  const times = await loadTimeVersions(
-    db,
-    told.flatMap(({ id, kind }) => (kind === 'time' ? [id] : [])),
-  );
+  const [times, optionNames] = await Promise.all([
+    loadTimeVersions(
+      db,
+      told.flatMap(({ id, kind }) => (kind === 'time' ? [id] : [])),
+    ),
+    fieldOptionNames(db, [
+      ...new Set(
+        told.flatMap(({ fieldId, fieldKind }) =>
+          fieldId !== null && fieldKind === 'choice' ? [fieldId] : [],
+        ),
+      ),
+    ]),
+  ]);
   const events: WebhookNewsEvent[] = [
     ...(raised
       ? [
@@ -610,6 +739,32 @@ export async function readWebhookNews(
                 },
               ]
             : [];
+        case 'field':
+        case 'staff_field': {
+          if (
+            entry.fieldId === null ||
+            entry.fieldKey === null ||
+            entry.fieldName === null ||
+            entry.fieldKind === null
+          ) {
+            return [];
+          }
+          const names = optionNames.get(entry.fieldId);
+          return [
+            {
+              ...base,
+              type: 'fields',
+              field: {
+                key: entry.fieldKey,
+                name: entry.fieldName,
+                kind: entry.fieldKind,
+                staffOnly: entry.fieldFilledBy === 'staff',
+              },
+              from: writtenFieldValue(entry.fieldKind, from, names),
+              to: writtenFieldValue(entry.fieldKind, to, names),
+            },
+          ];
+        }
         default:
           return [];
       }
@@ -630,6 +785,16 @@ export async function readWebhookNews(
       // Only for the staff: a webhook gets it only by choosing changes of title, type and priority.
       ...(chosen.includes(WEBHOOK_EVENT_OF_ENTRY.priority) ? { priority: found.priority } : {}),
       ...(tags ? { tags: tags.map(({ key, name }) => ({ key, name })) } : {}),
+      ...(fields
+        ? {
+            fields: Object.fromEntries(
+              fields.map(({ key, kind, value, optionNames: names }) => [
+                key,
+                { kind, value: webhookFieldValue(value, names) },
+              ]),
+            ),
+          }
+        : {}),
       company:
         found.companyId === null || found.companyName === null
           ? null

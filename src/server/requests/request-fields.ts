@@ -9,7 +9,8 @@
  * readers with `requests:view-internal`. Every changed field is an entry in
  * the history: `field` for a company field, which everyone reads and which
  * moves the last activity, and `staff_field`, which only the staff read.
- * Changing fields emails nobody, like a change of type.
+ * Changing fields emails nobody, like a change of type; the webhooks that
+ * chose fields hear of every change (`tellWebhooks`).
  */
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { type ZodError, z } from 'zod';
@@ -54,6 +55,7 @@ import {
   requestToChange,
   workingPermission,
 } from './change';
+import { tellWebhooks } from './tell-webhooks';
 
 /** An option of a choice field, as a request's page names it. */
 export interface FieldChoiceView {
@@ -355,6 +357,74 @@ export async function requestFieldValues(
   });
 }
 
+/** A request's field as webhooks are told it (decision 0075). */
+export interface FieldForWebhooks {
+  /** The field's key, which never changes. */
+  key: string;
+  /** Its kind. */
+  kind: FieldKind;
+  /** The request's value for it, or `null` when it isn't filled in. */
+  value: FieldValue | null;
+  /** For a choice, the names of the field's options as they are now, by key; empty otherwise. */
+  optionNames: ReadonlyMap<string, string>;
+}
+
+/**
+ * The names of some choice fields' options as they are now, archived ones
+ * too: an option is never deleted, so every key a history entry holds has
+ * one.
+ *
+ * @param db - The database.
+ * @param fieldIds - The fields.
+ * @returns Each field's option names by key, by the field's ID.
+ */
+export async function fieldOptionNames(
+  db: DatabaseOrTransaction,
+  fieldIds: readonly string[],
+): Promise<Map<string, Map<string, string>>> {
+  const byField = new Map<string, Map<string, string>>();
+  (await optionsOf(db, fieldIds)).forEach(({ fieldId, key, name }) => {
+    const names = byField.get(fieldId) ?? new Map<string, string>();
+    names.set(key, name);
+    byField.set(fieldId, names);
+  });
+  return byField;
+}
+
+/**
+ * A request's fields as a webhook that chose them is told them: every
+ * active field in order, the staff's own too (webhooks are the staff's,
+ * decision 0046), with the request's value or none.
+ *
+ * @param db - The database.
+ * @param requestId - The request.
+ * @returns The fields.
+ */
+export async function requestFieldsForWebhooks(
+  db: DatabaseOrTransaction,
+  requestId: string,
+): Promise<FieldForWebhooks[]> {
+  const fields = await seenFields(db, true);
+  if (fields.length === 0) {
+    return [];
+  }
+  const choices = fields.filter(({ kind }) => kind === 'choice').map(({ id }) => id);
+  const [stored, options] = await Promise.all([
+    storedValues(db, [requestId]),
+    optionsOf(db, choices),
+  ]);
+  const held = stored.get(requestId);
+  return fields.map((field) => {
+    const own = options.filter(({ fieldId }) => fieldId === field.id);
+    return {
+      key: field.key,
+      kind: field.kind,
+      value: valueOf(field, held?.get(field.id), own),
+      optionNames: new Map(own.map(({ key, name }) => [key, name])),
+    };
+  });
+}
+
 /** What the Edit fields form sends for one field. */
 export interface FieldValueChange {
   /**
@@ -537,7 +607,8 @@ const changedKeysSchema = z.array(fieldSchema).max(MAX_ACTIVE_FIELDS);
  * Every changed field gets an entry in the history with what it was and
  * what it became, in their written forms: `field` for a company field,
  * which moves the last activity, and `staff_field`, which only the staff
- * read. Nobody is emailed.
+ * read. Nobody is emailed; each entry is news for the webhooks that chose
+ * fields, queued in the change's transaction.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:contribute` in the request's company.
@@ -655,18 +726,27 @@ export default async function changeRequestFields(
       // eslint-disable-next-line no-await-in-loop -- one statement at a time on the transaction
       await storeValue(tx, locked.id, field, next);
     }
-    await tx.insert(requestEntry).values(
-      changes.map(({ field, from, to }) => ({
-        requestId: locked.id,
-        kind: field.filledBy === 'staff' ? ('staff_field' as const) : ('field' as const),
-        authorId: actor.id,
-        authorSide: requestSide(permissions),
-        ...signedInAsWork(actor),
-        fieldId: field.id,
-        fromValue: from,
-        toValue: to,
-        createdAt: CHANGE_MOMENT,
-      })),
+    const entries = await tx
+      .insert(requestEntry)
+      .values(
+        changes.map(({ field, from, to }) => ({
+          requestId: locked.id,
+          kind: field.filledBy === 'staff' ? ('staff_field' as const) : ('field' as const),
+          authorId: actor.id,
+          authorSide: requestSide(permissions),
+          ...signedInAsWork(actor),
+          fieldId: field.id,
+          fromValue: from,
+          toValue: to,
+          createdAt: CHANGE_MOMENT,
+        })),
+      )
+      .returning({ id: requestEntry.id });
+    // Webhooks that chose fields hear of every one changed, the staff's own too, whoever did it.
+    await tellWebhooks(
+      tx,
+      { requestId: locked.id, typeKey: locked.type },
+      entries.map(({ id }) => ({ event: 'fields' as const, entryId: id })),
     );
     // The company sees its own fields change, like a title; the staff's fields aren't activity.
     if (changes.some(({ field }) => field.filledBy === 'company')) {

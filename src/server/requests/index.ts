@@ -84,6 +84,10 @@ export type { SubscribablePerson } from './subscribers';
 export {
   type QueuedWebhookNews,
   readWebhookNews,
+  type WebhookField,
+  type WebhookFieldChoice,
+  type WebhookFieldNow,
+  type WebhookFieldValue,
   type WebhookNews,
   type WebhookNewsEvent,
   type WebhookPerson,

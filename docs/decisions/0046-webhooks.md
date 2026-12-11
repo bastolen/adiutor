@@ -35,8 +35,8 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
 
 ## Consequences
 
-- Internal notes, priorities, logged time and tags leave Adiutor wherever a staff Admin points a
-  webhook that chose them; the form says so.
+- Internal notes, priorities, logged time, tags and the staff's own custom fields leave Adiutor
+  wherever a staff Admin points a webhook that chose them; the form says so.
 - **2026-11-30:** a JSON delivery names the request's priority only to a webhook that chose
   changes of title, type and priority, like the changes themselves; before, every JSON delivery
   named it, whatever the webhook chose.
@@ -50,6 +50,11 @@ How it works is in [Webhooks](../webhooks.md). The choices behind it:
   are staff-only data: a webhook that chose them hears of each tag put on or taken off, by its name
   as it is when it's sent, and gets the request's tags in every JSON delivery; every other webhook
   learns nothing of them.
+- **2026-12-11:** custom fields are an event of their own (`fields`, decision 0075), which a
+  webhook gets only once it chooses it: each field filled in, changed or cleared, the staff's own
+  fields too, with typed values and the field and its options by their names as they are when it's
+  sent, and the request's active fields in every JSON delivery; every other webhook learns nothing
+  of them.
 - New news for webhooks is queued in `tellWebhooks`; a new kind of entry decides its event in
   `src/lib/webhooks.ts`.
 - Delivery is at least once: receivers drop duplicates by `webhook-id` or an event's ID.

@@ -14,6 +14,8 @@
       "deadline": "{deadline, select, response {Dit verzoek heeft de reactiedeadline gemist.} other {Dit verzoek heeft de oplossingsdeadline gemist.}}",
       "time": "{change, select, logged {{self, select, yes {{name} heeft {time} geregistreerd, gewerkt op {day}} other {{known, select, yes {{name} heeft {time} geregistreerd die {worker} op {day} heeft gewerkt} other {{name} heeft {time} geregistreerd die een medewerker op {day} heeft gewerkt}}}}} changed {{name} heeft de tijd voor {day} gewijzigd in {time}} other {{name} heeft {time} voor {day} verwijderd}}{counts, select, no { (telt niet mee)} other {}}: {excerpt}",
       "tags": "{change, select, removed {{name} heeft de tag {tag} van dit verzoek gehaald.} other {{name} heeft de tag {tag} aan dit verzoek toegevoegd.}}",
+      "fields": "{change, select, filled {{name} heeft het veld {field} ingevuld: {to}.} cleared {{name} heeft het veld {field} leeggemaakt.} other {{name} heeft het veld {field} gewijzigd van {from} naar {to}.}}",
+      "fieldText": "{change, select, filled {{name} heeft het veld {field} ingevuld.} cleared {{name} heeft het veld {field} leeggemaakt.} other {{name} heeft het veld {field} gewijzigd.}}",
       "more": "{count, plural, one {En nog # wijziging.} other {En nog # wijzigingen.}}",
       "test": "Dit is een testbericht van {staff} voor de webhook ‘{name}’. Het werkt."
     }

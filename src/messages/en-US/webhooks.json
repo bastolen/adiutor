@@ -14,6 +14,8 @@
       "deadline": "{deadline, select, response {This request missed its response deadline.} other {This request missed its resolution deadline.}}",
       "time": "{change, select, logged {{self, select, yes {{name} logged {time} worked on {day}} other {{known, select, yes {{name} logged {time} that {worker} worked on {day}} other {{name} logged {time} that a staff member worked on {day}}}}}} changed {{name} changed time logged for {day} to {time}} other {{name} removed {time} logged for {day}}}{counts, select, no { (not counted)} other {}}: {excerpt}",
       "tags": "{change, select, removed {{name} removed the tag {tag} from this request.} other {{name} added the tag {tag} to this request.}}",
+      "fields": "{change, select, filled {{name} filled in {field}: {to}.} cleared {{name} cleared {field}.} other {{name} changed {field} from {from} to {to}.}}",
+      "fieldText": "{change, select, filled {{name} filled in {field}.} cleared {{name} cleared {field}.} other {{name} changed {field}.}}",
       "more": "{count, plural, one {And # more change.} other {And # more changes.}}",
       "test": "This is a test message from {staff} for the webhook “{name}”. It works."
     }

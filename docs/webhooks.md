@@ -38,13 +38,16 @@ A webhook has:
 - **The request types it covers:** all of them, new ones too, or the ones chosen.
 - **Its events**, at least one: a request raised, a reply (a solution included), a status change,
   a staff member assigned or removed, a change of title, type or priority, an internal note, a
-  missed deadline, a tag put on or taken off, and, while logging time is on, logged time (see
+  missed deadline, a tag put on or taken off, a custom field filled in, changed or cleared, and,
+  while logging time is on, logged time (see
   [Logged time](hours.md#webhooks)). Internal notes go only to the webhooks that choose them,
   logged time likewise, priorities only to the webhooks that choose changes of title, type and
   priority (those changes, and the request's priority in every JSON delivery, see [JSON](#json)),
   and tags only to the webhooks that choose them (their changes, and the request's tags in every
-  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)). They go wherever the
-  webhook sends, so choose them only for a place that the staff alone read.
+  JSON delivery; [decision 0073](decisions/0073-tags-are-the-staffs.md)), and custom fields only to
+  the webhooks that choose them (their changes, the staff's own fields too, and the request's fields
+  in every JSON delivery; decision 0075). They go wherever the webhook sends, so choose them only
+  for a place that the staff alone read.
   Every webhook also gets the internal requests, the staff's own
   ([decision 0048](decisions/0048-internal-requests-have-no-company.md)), so a webhook is for a
   place that the staff alone read in any case; Settings says so beside the events. While logging
@@ -211,7 +214,9 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
   ([decision 0048](decisions/0048-internal-requests-have-no-company.md)); a webhook is told about
   internal requests like any other. Its `tags`, each a `key` and a `name`, sorted by name, are
   there only for a webhook that chooses tags (`tags`), for the same reason: tags are only for the
-  staff.
+  staff. Its `fields`, its active custom fields by key, each with its value typed as in a `fields`
+  event (`null` when it isn't filled in), the staff's own fields too, are there only for a webhook
+  that chooses fields (`fields`), for the same reason.
 - **The events**, each with an `id` (the entry of the request's history; the request's for
   `raised`), `at` and `by` (a name and a side, `company` or `staff`):
   - `raised`: the request was raised, with its description as `text`;
@@ -235,6 +240,16 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
   - `tags`: someone put a tag on the request or took one off (decision 0073), with `change`
     (`added` or `removed`) and `tag`, its `key` and its `name` as it is when it's sent. A change of
     several tags is an event per tag. A webhook gets it only once it chooses it.
+  - `fields`: someone filled in, changed or cleared a custom field (decision 0075), with `field`
+    (its `key`, its `name` as it is when it's sent, its `kind` and `staffOnly`, whether only the
+    staff fill it in) and `from` and `to`, typed by the kind: a text (a long text whole), a number
+    as a JSON number with every digit of its written form (up to 15 digits and 4 decimals: a
+    receiver that reads it as a 64-bit float may round the longest), a day as `YYYY-MM-DD`, `true`
+    or `false`, or the chosen options as a list of `key` and `name` (as it is when it's sent), in
+    the field's order; `null` when it wasn't filled in, or was cleared. A change of several fields
+    is an event per field; values filled in when the request is raised are no event, but are in
+    the request's `fields`. A webhook gets it only once it chooses it, the staff's own fields
+    included.
 - **A test** is `{ "type": "webhook.test", "timestamp": "…", "data": { "webhook": { "name": "…" } } }`.
 
 ### Chat
@@ -245,7 +260,9 @@ title, a sentence per event (the `webhooks` catalogue), up to 300 characters of 
 link on a line of its own. Logged time is said as the request's history says it, with who made the
 change, the time it counts as, the day, "(not counted)" when it doesn't count (never on an internal
 request), and what was done; a tag by its name ("Ann Admin added the tag Billing to this
-request."). A text is shortened to its words: its formatting, links' addresses and
+request."); a custom field as the history says it ("Ann Admin changed Version from 2.1 to 2.2."),
+with a number and a day as the language writes them, yes or no in its words and options by their
+names, and a long text only said to have changed ("Ann Admin changed Root cause."). A text is shortened to its words: its formatting, links' addresses and
 images are left out. What someone wrote can never form a chat app's markup: `<` and `>` become `‹`
 and `›` (so no `<!here>`, `<@id>` or `<users/all>`), every `@` is followed by a word joiner (so
 no `@here`, `@channel`, `@everyone` or a mention of anyone), `![` is broken up (so no image

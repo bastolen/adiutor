@@ -6,14 +6,17 @@
  * read), values checked against their field (each problem naming it), a
  * field changed meanwhile refused unless the form left it as it was, a
  * request's page giving each reader only the fields they may see, and the
- * fields the raise form asks. Which roles may change fields is in the
- * authorization matrix.
+ * fields the raise form asks; each changed field is news for the webhooks
+ * that chose fields. Which roles may change fields is in the authorization
+ * matrix.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
 import {
+  queuedJob,
+  requestEntry,
   requestField,
   requestFieldChoice,
   requestFieldOption,
@@ -28,6 +31,7 @@ import {
   minutesAgo,
   staffActor,
   storeField,
+  storeWebhook,
 } from '../../../tests/integration/helpers';
 import { getRequest } from './detail';
 import changeRequestFields, { listRaiseFields } from './request-fields';
@@ -62,6 +66,42 @@ async function storeFields() {
 }
 
 describe('changeRequestFields', () => {
+  it('queues news of every changed field for a webhook that chose fields, in the change', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    await storeFields();
+    const hook = await storeWebhook(db, { name: 'Fields', events: ['fields'] });
+    await storeWebhook(db, { name: 'Replies', events: ['reply'] });
+    const raised = await storeRequest(company.id);
+    await db.delete(queuedJob);
+
+    await changeRequestFields(ctx, support, {
+      request: raised.id,
+      values: {
+        order_number: { was: null, to: 'PO-1001' },
+        root_cause: { was: null, to: 'The certificate ran out.' },
+      },
+    });
+
+    const entries = await db
+      .select({ id: requestEntry.id })
+      .from(requestEntry)
+      .where(eq(requestEntry.requestId, raised.id));
+    const jobs = await db
+      .select({ payload: queuedJob.payload })
+      .from(queuedJob)
+      .where(eq(queuedJob.kind, 'request-update'));
+    // IDs only: what's sent is read when it's sent.
+    expect(jobs.map(({ payload }) => payload)).toEqual(
+      expect.arrayContaining(
+        entries.map(({ id }) =>
+          expect.objectContaining({ webhookId: hook, event: 'fields', entryId: id }),
+        ),
+      ),
+    );
+    expect(jobs).toHaveLength(2);
+  });
+
   it('lets the staff fill in every field, each with a line in the history, moving the last activity only for the company’s', async () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');

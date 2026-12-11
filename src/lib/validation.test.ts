@@ -928,6 +928,7 @@ describe('the webhook schemas', () => {
     expect(webhookEventsSchema.parse(['reply', 'raised', 'reply'])).toEqual(['raised', 'reply']);
     expect(webhookEventsSchema.parse(['time', 'deadline'])).toEqual(['deadline', 'time']);
     expect(webhookEventsSchema.parse(['tags', 'time'])).toEqual(['time', 'tags']);
+    expect(webhookEventsSchema.parse(['fields', 'tags'])).toEqual(['tags', 'fields']);
     expect(messagesFor(webhookEventsSchema, [])).toEqual(['validation.webhookEvents.empty']);
     expect(messagesFor(webhookEventsSchema, ['everything'])).toEqual([
       'validation.webhookEvents.unknown',
