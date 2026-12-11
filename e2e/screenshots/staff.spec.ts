@@ -38,6 +38,9 @@ const SECTION = 'staff';
 /** The seeded request most pictures show: in progress, with an internal note and its files. */
 const CHECKOUT_REQUEST = 'Checkout shows an error after paying';
 
+/** The seeded request that's still open and repeats the checkout request: the merge dialog's. */
+const DUPLICATE_REQUEST = 'Orders fail on the confirmation page';
+
 /** The seeded request with logged time on it: Sam's and Morgan's, one entry that doesn't count. */
 const INTRANET_REQUEST = 'Move the intranet to the new server';
 
@@ -161,6 +164,42 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         card(current, 'Reserved hours left'),
       ],
       { maxHeight: 2000 },
+    ),
+    shotOf(
+      'reports-ratings',
+      async (current) => {
+        await current.goto('/admin/reports/requests');
+        await expect(card(current, 'Ratings')).toBeVisible();
+        await expect(card(current, 'Ratings').getByRole('application').first()).toBeVisible();
+      },
+      (current) => [card(current, 'Ratings')],
+      // Down to the averages by type: the latest ratings under them would be cut off midway.
+      { maxHeight: 1232 },
+    ),
+    shotOf('request-tags-fields', openCheckoutRequest, (current) => [
+      card(current, 'Details'),
+      card(current, 'Fields'),
+    ]),
+    shotOf('related-requests', openCheckoutRequest, (current) => [
+      card(current, 'Related requests'),
+    ]),
+    shotOf(
+      // The duplicate that isn't merged yet, with the checkout request's number filled in.
+      'merge-request',
+      async (current) => {
+        await openCheckoutRequest(current);
+        const number = /\/requests\/(\d+)/.exec(current.url())?.[1];
+        expect(number).toBeDefined();
+        await current.goto('/requests');
+        await openRequest(current, DUPLICATE_REQUEST);
+        await current.getByRole('button', { name: 'Merge into another request…' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Merge into another request' });
+        await dialog
+          .getByRole('textbox', { name: 'Number of the request it repeats' })
+          .fill(`AD-${number ?? ''}`);
+      },
+      (current) => [current.getByRole('dialog')],
+      DIALOG,
     ),
     shotOf('reply-buttons', openCheckoutRequest, (current) => writing(current, 'Send reply')),
     shotOf(

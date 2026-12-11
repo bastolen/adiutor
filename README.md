@@ -16,7 +16,7 @@ solution the company approves. Your staff see every company's requests; each com
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/request-dark.png" />
-  <img src="sites/shared/screens/request-light.png" width="880" alt="A request in Adiutor: the company's description with an invoice attached, then a conversation in which the staff reply that the problem is fixed and mark it done, and the company answers, with files, that part of it isn't. Beside it, the details: the reopened status, who it's assigned to, the subscribers, the type and the priority." />
+  <img src="sites/shared/screens/request-light.png" width="880" alt="A request in Adiutor: the company's description with an invoice attached, then a conversation in which the staff reply that the problem is fixed and mark it done, and the company answers by email, with files, that part of it isn't. Beside it, the details: the reopened status, who it's assigned to, the subscribers, the type, the priority, the tag Billing and the fields Order number and Environment." />
 </picture>
 
 ## Why Adiutor
@@ -38,7 +38,7 @@ solution the company approves. Your staff see every company's requests; each com
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/board-dark.png" />
-  <img src="sites/shared/screens/board-light.png" width="880" alt="The requests board in Adiutor, across companies: search, filters and sort above lanes for Open, To do, In progress and Waiting, each card showing a request's number, type, title, company, priority, who it's assigned to and a Move button." />
+  <img src="sites/shared/screens/board-light.png" width="880" alt="The requests board in Adiutor, across companies: search, filters (tags too) and sort above lanes for Open, To do, In progress and Waiting, each card showing a request's number, type, title, company, priority, tags, who it's assigned to and a Move button." />
 </picture>
 
 - **Requests.** Companies raise requests, or the staff raise one for someone who asked by phone,

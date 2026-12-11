@@ -11,6 +11,12 @@ import replyButtonsDark from '../../../assets/screens/staff/reply-buttons-dark.p
 import replyButtonsLight from '../../../assets/screens/staff/reply-buttons-light.png';
 import editDetailsDark from '../../../assets/screens/staff/edit-details-dark.png';
 import editDetailsLight from '../../../assets/screens/staff/edit-details-light.png';
+import tagsFieldsDark from '../../../assets/screens/staff/request-tags-fields-dark.png';
+import tagsFieldsLight from '../../../assets/screens/staff/request-tags-fields-light.png';
+import relatedDark from '../../../assets/screens/staff/related-requests-dark.png';
+import relatedLight from '../../../assets/screens/staff/related-requests-light.png';
+import mergeDark from '../../../assets/screens/staff/merge-request-dark.png';
+import mergeLight from '../../../assets/screens/staff/merge-request-light.png';
 
 This page is for the staff who work on requests: Admins, Managers and Support. Finance reads everything on it, the priority and the earlier versions of texts too, but changes none of it. It covers the request's page, its status, its details, related and merged requests, replying and editing.
 
@@ -71,6 +77,12 @@ Only what you changed is saved: a tag a colleague put on or took off meanwhile s
 
 Fields are the facts staff Admins ask for on every request, set up in [Settings](/settings/requests/#fields). Each shows where its setting puts it: as a row in **Details**, or in a **Fields** card below it. A field nobody filled in shows "Not filled in". Fields marked **(staff only)** are the staff's own: the company never sees them, their values or the lines about them in its history.
 
+<GuideScreenshot
+  light={tagsFieldsLight}
+  dark={tagsFieldsDark}
+  alt="The Details card of Checkout shows an error after paying with the tags Billing and Urgent fix and their Change tags button, the fields Order number and Environment, and the Edit details, Edit fields and Merge into another request… buttons; below it, the Fields card with the staff’s Root cause."
+/>
+
 <Steps>
 
 1. With the **Details** card's controls, press **Edit fields**. The **Edit this request’s fields** dialog says "Each change shows in the request’s history. The company sees only the fields it fills in, never those marked staff only."
@@ -97,6 +109,12 @@ Link requests that belong together, such as a company's request and the internal
 
 You see "Request linked.", or "These requests were linked already." Both requests list each other in their **Related requests** card, by number (a link to the request), title, company or "Internal", and status, and both histories get a line, such as "Linked this request to AD-11: Move the intranet to the new server.", which only the staff read. **Remove** (such as "Remove the link to AD-11") takes the link away from both. Links email nobody and don't move a request up the list. A request can be linked to at most 20 others.
 
+<GuideScreenshot
+  light={relatedLight}
+  dark={relatedDark}
+  alt="The Related requests card with its Link a request button and one linked request: AD-3 Wrong address on invoices, of Adiutor Alpha, Open, with its Remove button."
+/>
+
 ## Merge a duplicate
 
 When a request repeats another one of the same company, merge it into that one, so the conversation goes on in one place. An internal request merges only into another internal request.
@@ -108,6 +126,12 @@ When a request repeats another one of the same company, merge it into that one, 
 3. Press **Merge request**.
 
 </Steps>
+
+<GuideScreenshot
+  light={mergeLight}
+  dark={mergeDark}
+  alt="The Merge into another request dialog, which says what a merge does, with AD-6 typed in Number of the request it repeats, and its Cancel and Merge request buttons."
+/>
 
 You see "Request merged." The duplicate is cancelled, and its page shows, to everyone who reads it, "This request was merged into AD-3: Wrong address on invoices. The conversation goes on there.", with a link. Its replies and files stay on it, and its reply form stays too. Everyone on the duplicate is subscribed to the request it was merged into, and gets one email saying so. Nobody on that request is emailed. Both histories get a line: "Merged this request into AD-3: Wrong address on invoices." and, on AD-3, "Merged AD-14: … into this request."
 

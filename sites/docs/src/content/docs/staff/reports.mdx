@@ -12,6 +12,8 @@ import reportsHoursDark from '../../../assets/screens/staff/reports-hours-dark.p
 import reportsHoursLight from '../../../assets/screens/staff/reports-hours-light.png';
 import reportsRequestsDark from '../../../assets/screens/staff/reports-requests-dark.png';
 import reportsRequestsLight from '../../../assets/screens/staff/reports-requests-light.png';
+import reportsRatingsDark from '../../../assets/screens/staff/reports-ratings-dark.png';
+import reportsRatingsLight from '../../../assets/screens/staff/reports-ratings-light.png';
 
 This page is for the staff. Every staff role has **Reports** in the menu and as a tile on the dashboard. It has a tab for each report:
 
@@ -68,6 +70,12 @@ Above the table, two graphs show the months: **Raised and closed** sets the requ
 - **Totals** has the same for each request type and, with every company, for each company, with the internal requests at the bottom, and the median **First response** and **Solution** of their replies and changes in the period. **Month** narrows it to one month, and **Open at the end** is then the number at that month's end. Select a company to open its requests.
 
 While ratings are on ([Ratings](/settings/requests/#ratings)), a **Ratings** card shows how companies rated their done requests: a row per month with the **Average** stars and the number of **Ratings**, by the month each rating was given or last changed, with a line graph of the average above the table; the same per request type over the 12 months; and the **Latest ratings**, with their stars, the request, the comment and who gave it. **Company** and **Type** narrow it too.
+
+<GuideScreenshot
+  light={reportsRatingsLight}
+  dark={reportsRatingsDark}
+  alt="The Ratings card on the Requests tab of Reports: a line graph of the average stars per month, a table of the months with each month’s average and number of ratings, and a table of the average and number of ratings per request type."
+/>
 
 The numbers always add up: the requests open at a month's end are those open at its start, plus those raised and reopened, minus those solved and cancelled. A change between Done and Cancelled leaves a request closed, so it counts for neither.
 
