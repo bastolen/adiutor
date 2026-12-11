@@ -7,6 +7,11 @@
  */
 import { z } from 'zod';
 
+import {
+  DEFAULT_REQUEST_STATUS_FILTER,
+  REQUEST_STATUS_FILTERS,
+  REQUEST_STATUSES,
+} from '@/lib/requests';
 import { PAGE_SIZES } from '@/lib/tables/table-state';
 
 import {
@@ -166,11 +171,12 @@ export default function openApiDocument(baseUrl: string) {
       '/me': read('Who the token acts as, and what it may do', built.me),
       '/request-types': read('Every request type, archived ones too', built.requestTypes),
       '/requests': read('A page of the requests the owner may read', built.requests, [
-        queryParam(
-          'status',
-          'Which statuses: open (default), closed, all, or another filter of the list.',
-        ),
-        queryParam('only', 'One status only.'),
+        queryParam('status', 'Which statuses, as the list’s filter.', {
+          type: 'string',
+          enum: REQUEST_STATUS_FILTERS,
+          default: DEFAULT_REQUEST_STATUS_FILTER,
+        }),
+        queryParam('only', 'One status only.', { type: 'string', enum: REQUEST_STATUSES }),
         queryParam('company', 'A company’s ID or URL name.'),
         queryParam('type', 'A request type’s key.'),
         queryParam('priority', 'A priority (the staff only).'),

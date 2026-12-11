@@ -25,7 +25,7 @@ It's off by default. Once it's on, everyone with an account can make tokens on t
 
 - **It reads, and only reads.** It can't change anything.
 - **It acts as its owner, as they are now.** It sees what their pages show: a company user's token never reads a priority, a tag, an internal note or anything else meant for the staff, and a person who loses a role loses it for their tokens too. A deactivated person's tokens, and those of someone whose role requires two-step verification they no longer have, are refused.
-- **It ends.** Each token expires after 30, 90 or 365 days, and its owner can revoke it at any time.
+- **It ends.** Each token expires after 30, 90 or 365 days, and its owner can revoke it at any time. Deactivating an account revokes its tokens for good, and a new role that needs two-step verification revokes the ones made without a second step that counts for it.
 - **It's calm about it.** Making a token needs the owner's recent confirmation when they have a second step, is recorded in the audit log, and sends the owner a security email. A staff Admin who revokes a token sends the owner an email too.
 
 ## Turning it off

@@ -60,6 +60,7 @@ describe('database rules', () => {
 
   /** The text columns that only allow certain values, each with its `_valid` check (`oneOf`). */
   const VALUE_CHECKS = [
+    'api_token_scopes_valid',
     'app_error_route_type_valid',
     'app_error_source_valid',
     'brand_image_kind_valid',

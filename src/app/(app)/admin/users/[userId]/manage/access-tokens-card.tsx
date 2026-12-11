@@ -35,7 +35,7 @@ export default function AccessTokensCard({
   const t = useTranslations('admin.user.tokens');
   const locale = useLocale();
   return (
-    <Card id="access-tokens" title={t('title')} description={t('description')} flush>
+    <Card id="user-access-tokens" title={t('title')} description={t('description')} flush>
       {tokens.length === 0 ? (
         <p className="border-t border-border px-6 py-4 text-sm text-muted-foreground">
           {t('none')}

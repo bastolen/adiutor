@@ -244,8 +244,7 @@ export const requestTimeSchema = z.object({
     })
     .nullable()
     .meta({
-      description:
-        'Null while logging time is turned off, for an internal request, or when a company sees no time on it.',
+      description: 'Null while logging time is turned off, or when a company sees no time on it.',
     }),
 });
 

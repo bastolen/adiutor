@@ -45,8 +45,10 @@ Every route is made with `apiRoute(scope, run)` (`src/app/api/v1/_lib/handler.ts
    (`loadActor`, without a session), so a role they lost is lost for the token too. Every refusal is
    the same 401 (`unauthorized`, `WWW-Authenticate: Bearer`).
 2. **The scope.** A token without the route's scope gets a 403 (`insufficient_scope`).
-3. **The rate limit.** `apiCallsPerToken`: 120 calls a minute per token, then a 429
-   (`rate_limited`) with `Retry-After`.
+3. **The rate limits.** `apiCallsPerToken` (120 calls a minute per token) and `apiCallsPerUser`
+   (300 a minute per owner across their tokens), then a 429 (`rate_limited`) with `Retry-After`.
+   A call refused in step 1 counts against `apiMissesPerIp` (60 in 15 minutes per IP address), past
+   which it gets the 429 instead of the 401.
 4. **The route,** which calls the same services the pages use, with the owner as the actor. They
    check permissions and leave out what the reader may not see, exactly as for a page.
 
@@ -56,7 +58,8 @@ Every route is made with `apiRoute(scope, run)` (`src/app/api/v1/_lib/handler.ts
 
 - **JSON,** with `Cache-Control: no-store`. A list is a page: `data`, `page`, `pageSize`, `total`
   and `links` (`self`, `next`, `prev`), with `page` from 1 and `pageSize` 25, 50 or 100
-  (`pageAsked`; anything else is a 400).
+  (`pageAsked`; anything else is a 400). The links are built by `pageLinks` on `ctx.baseUrl`, with
+  only the parameters the endpoint knows, never from the host or the query a call came in with.
 - **Refusals** are RFC 9457 problem details (`application/problem+json`): `type`, `title`,
   `status`, `code` and `detail`. The code is the service's (`invalid` 400, `forbidden` 403,
   `not_found` 404, `conflict` 409) or the API's own (`unauthorized`, `insufficient_scope`,
@@ -105,3 +108,18 @@ the description names every route folder under `src/app/api/v1` and that every r
 4. Test it in a `route.int.test.ts` next to the route, parsing each answer with its schema, for a
    reader at a company and one on the staff. The route tests mock `server-only`,
    `@/server/app-context` and `next/server`'s `connection` themselves (see the existing ones).
+
+## Tokens that end with the account
+
+`src/server/auth/access-tokens.ts` revokes tokens as part of a change to the account, in its
+transaction, with an `api_token_revoked` audit event each (`reason`):
+
+- **Deactivating** (`deactivate` in `src/server/people/user-admin/`, for a staff Admin and for the
+  owner themself) revokes every token of the account (`revokeTokensOfDeactivated`), so
+  reactivating it brings none back.
+- **A promotion to a role that requires MFA** (`withMfaPromotion`) revokes the tokens whose second
+  step doesn't count for the new role (`revokeTokensWithoutMfa`, with `isSessionMfaVerified` as for
+  sessions). A token keeps `mfa_verified` and `mfa_method` from the session that made it.
+
+Signing out everywhere and an MFA reset end sessions, not tokens. `/api/v1/openapi.json` is a 404
+while the API is off.

@@ -3,23 +3,30 @@
  * (decision 0081): a call counts only with an access token in use, while the
  * API is on, for an owner who is active and has the MFA their role requires;
  * every other call gets the same 401, cookies never count, a token without
- * the scope gets a 403, and each answer is JSON no browser keeps. `/me` and
- * `/request-types` show what the token acts as.
+ * the scope gets a 403, calls past a limit (per token, per person, and per
+ * IP address for calls without a token that counts) get a 429, and each
+ * answer is JSON no browser keeps. `/me` and `/request-types` show what the
+ * token acts as, and the OpenAPI description is found only while the API is
+ * on.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiToken, user } from '@/db/schema';
 import { meSchema, requestTypesSchema } from '@/server/api';
+import { RATE_LIMITS } from '@/server/rate-limit';
 
 import {
   createCompany,
   enableTwoFactor,
+  fillRateLimitBucket,
   memberActor,
+  rateLimitHits,
   saveSettings,
   staffActor,
 } from '../../../../../tests/integration/helpers';
 import { GET as getMe } from '../me/route';
+import { GET as getOpenApi } from '../openapi.json/route';
 import { GET as getRequestTypes } from '../request-types/route';
 import { call, db, routeContext, tokenFor } from './test-helpers';
 
@@ -80,6 +87,9 @@ describe('apiRoute', () => {
     const calls = [
       call('/api/v1/me'),
       call('/api/v1/me', 'ad_unknown'),
+      // Longer than any token, or without the prefix: refused before any lookup.
+      call('/api/v1/me', `ad_${'x'.repeat(200)}`),
+      call('/api/v1/me', valid.slice(3)),
       call('/api/v1/me', revoked),
       call('/api/v1/me', expired),
       call('/api/v1/me', ofDeactivated),
@@ -116,6 +126,66 @@ describe('apiRoute', () => {
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: 'insufficient_scope' });
+  });
+});
+
+describe('the rate limits', () => {
+  it('refuses a token past its limit, and not the owner’s other tokens', async () => {
+    const found = await createCompany(db);
+    const client = await memberActor(db, found.id, 'client');
+    const first = await tokenFor(client.id);
+    const second = await tokenFor(client.id);
+    const [firstRow] = await db
+      .select({ id: apiToken.id })
+      .from(apiToken)
+      .where(eq(apiToken.userId, client.id))
+      .orderBy(apiToken.id)
+      .limit(1);
+    await fillRateLimitBucket(
+      db,
+      `api:token:${firstRow?.id ?? ''}`,
+      RATE_LIMITS.apiCallsPerToken.limit,
+    );
+
+    const refused = await getMe(call('/api/v1/me', first), NONE);
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
+    expect(await refused.json()).toMatchObject({ code: 'rate_limited' });
+    expect((await getMe(call('/api/v1/me', second), NONE)).status).toBe(200);
+  });
+
+  it('refuses every token of an owner past their limit across their tokens', async () => {
+    const found = await createCompany(db);
+    const client = await memberActor(db, found.id, 'client');
+    const token = await tokenFor(client.id);
+    await fillRateLimitBucket(db, `api:user:${client.id}`, RATE_LIMITS.apiCallsPerUser.limit);
+
+    expect((await getMe(call('/api/v1/me', token), NONE)).status).toBe(429);
+  });
+
+  it('counts calls without a token that counts per IP address', async () => {
+    await getMe(call('/api/v1/me', 'ad_unknown'), NONE);
+
+    expect(await rateLimitHits(db, 'api-miss:ip:unknown')).toBe(1);
+  });
+
+  it('refuses calls without a token that counts past the limit per IP address', async () => {
+    await fillRateLimitBucket(db, 'api-miss:ip:unknown', RATE_LIMITS.apiMissesPerIp.limit);
+    const refused = await getMe(call('/api/v1/me'), NONE);
+
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ code: 'rate_limited' });
+  });
+});
+
+describe('GET /api/v1/openapi.json', () => {
+  it('describes the API without a token, and is not found while the API is off', async () => {
+    const on = await getOpenApi();
+    expect(on.status).toBe(200);
+    expect(await on.json()).toMatchObject({ openapi: '3.1.0' });
+
+    await saveSettings(db, { 'api.enabled': false });
+    expect((await getOpenApi()).status).toBe(404);
   });
 });
 

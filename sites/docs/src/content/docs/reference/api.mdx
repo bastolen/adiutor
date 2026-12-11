@@ -206,11 +206,11 @@ A refusal is an `application/problem+json` answer ([RFC 9457](https://www.rfc-ed
 
 ## Limits
 
-A token may make 120 calls a minute. Past that, calls get `429` until the minute is over.
+A token may make 120 calls a minute, and one person 300 a minute across all their tokens. Past that, calls get `429` until the minute is over. An address that sends more than 60 calls in 15 minutes without a working token gets `429` too.
 
 ## The OpenAPI description
 
-`GET /api/v1/openapi.json` (for example `https://adiutor.dev/api/v1/openapi.json`) answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) description of every endpoint and answer, without a token. It's built from the same schemas the answers are checked against, so it always matches your Adiutor. Use it to generate a client or to explore the API.
+`GET /api/v1/openapi.json` (for example `https://adiutor.dev/api/v1/openapi.json`) answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) description of every endpoint and answer, without a token, while the API is turned on. It's built from the same schemas the answers are checked against, so it always matches your Adiutor. Use it to generate a client or to explore the API.
 
 ## Related
 

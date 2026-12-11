@@ -75,6 +75,8 @@ code is the source if they ever differ.
 | Webhook tests and deliveries sent again (`webhookSendsPerUser`) | 20    | 1 hour      | user                  |
 | Access tokens made (`apiTokensPerUser`)                         | 10    | 1 hour      | user                  |
 | Calls to the API (`apiCallsPerToken`)                           | 120   | 1 minute    | access token          |
+| Calls to the API by one person (`apiCallsPerUser`)              | 300   | 1 minute    | user                  |
+| Calls to the API without a token that counts (`apiMissesPerIp`) | 60    | 15 minutes  | IP address            |
 | Sign-in errors stored (`signInErrorsPerIp`)                     | 20    | 1 hour      | IP address            |
 | App errors stored (`appErrorsPerIp`)                            | 20    | 1 hour      | IP address            |
 
@@ -271,7 +273,8 @@ Access tokens for the API (`api_token`, decision 0081) are 32 random bytes after
 stored only as a SHA-256 hash with their first 8 characters, and shown once. The API reads no
 cookie, so a browser's session never counts there; every refusal of a token looks the same (a 401),
 whether it's unknown, expired, revoked, the API is off, or its owner is deactivated or lacks the MFA
-their role requires. See [API](api.md).
+their role requires. Deactivating an account revokes its tokens for good, and a promotion to a role
+that requires MFA revokes those made without a second step that counts for it. See [API](api.md).
 
 ## Names
 

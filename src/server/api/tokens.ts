@@ -11,7 +11,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, count, desc, eq, gt, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { apiToken } from '@/db/schema';
+import { apiToken, session, user } from '@/db/schema';
 import {
   API_SCOPES,
   API_TOKEN_LIFETIMES,
@@ -23,6 +23,7 @@ import {
 } from '@/lib/api-tokens';
 import { mustSetUpMfa, needsFreshSignIn, needsRecentConfirmation } from '@/lib/authz/mfa';
 import { firstRow } from '@/lib/defined';
+import { idSchema } from '@/lib/validation';
 
 import { assertNotSignedInAs, assertPermission, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
@@ -204,6 +205,8 @@ export async function createApiToken(
   const token = newApiToken();
   const now = new Date();
   const { view, auditEventId } = await ctx.db.transaction(async (tx) => {
+    // The owner's row is locked first, so tokens made at once take turns and can't pass the cap.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, actor.id)).for('update');
     const [{ inUse: used } = { inUse: 0 }] = await tx
       .select({ inUse: count() })
       .from(apiToken)
@@ -211,6 +214,15 @@ export async function createApiToken(
     if (used >= MAX_API_TOKENS_PER_USER) {
       throw new ServiceError('invalid', 'errors.api.tooMany', { count: MAX_API_TOKENS_PER_USER });
     }
+    // How the session that makes it passed its second step, for a later promotion to a role that
+    // requires MFA (`withMfaPromotion`), which revokes it when that doesn't count.
+    const sessionId = idSchema.safeParse(actor.sessionId);
+    const [made] = sessionId.success
+      ? await tx
+          .select({ mfaVerified: session.mfaVerified, mfaMethod: session.mfaMethod })
+          .from(session)
+          .where(eq(session.id, sessionId.data))
+      : [];
     const added = firstRow(
       await tx
         .insert(apiToken)
@@ -221,6 +233,8 @@ export async function createApiToken(
           tokenStart: token.slice(0, API_TOKEN_START_LENGTH),
           scopes: fields.scopes,
           expiresAt: new Date(now.getTime() + fields.lifetimeDays * 24 * 60 * 60 * 1000),
+          mfaVerified: made?.mfaVerified ?? false,
+          mfaMethod: made?.mfaVerified ? (made.mfaMethod ?? null) : null,
         })
         .returning(VIEW_COLUMNS),
       'the added access token',

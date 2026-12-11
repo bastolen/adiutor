@@ -1660,11 +1660,19 @@ function listOperations(): Operation[] {
     ['list own API tokens', (w) => listOwnApiTokens(ctx, w.actor)],
     [
       'make an API token',
-      // Signed in a moment ago, as making a token needs without a second step.
+      // With MFA set up and just confirmed, as making a token needs (roles that require MFA are
+      // refused without it, whatever their permissions).
       (w) =>
         createApiToken(
           ctx,
-          { ...w.actor, signedInAt: new Date() },
+          {
+            ...w.actor,
+            signedInAt: new Date(),
+            mfaEnabled: true,
+            canConfirmSessions: true,
+            sessionMfaVerified: true,
+            mfaConfirmedUntil: new Date(Date.now() + 10 * 60 * 1000),
+          },
           { name: 'Reporting script', scopes: ['read'], lifetimeDays: 30 },
         ),
     ],

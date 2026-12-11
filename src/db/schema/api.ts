@@ -8,7 +8,7 @@
  * with time zone.
  */
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { API_SCOPES } from '../../lib/api-tokens';
 import { user } from './auth';
@@ -39,9 +39,21 @@ export const apiToken = pgTable(
     expiresAt: timestampTz('expires_at').notNull(),
     /** When it was last used, at most once a minute; `null` until it is. */
     lastUsedAt: timestampTz('last_used_at'),
+    /**
+     * Whether the session that made it had passed a second step, and how
+     * (`session.mfa_verified`, `session.mfa_method`): a promotion to a role
+     * that requires MFA revokes a token whose second step doesn't count for
+     * it, as it ends such sessions (`withMfaPromotion`).
+     */
+    mfaVerified: boolean('mfa_verified').notNull().default(false),
+    /** How the second step was passed, or `null` without one. */
+    mfaMethod: text('mfa_method'),
     /** When it was revoked, or `null` while it isn't. */
     revokedAt: timestampTz('revoked_at'),
-    /** Who revoked it: its owner or a staff Admin; `null` while it isn't, or once they're deleted. */
+    /**
+     * Who revoked it: its owner or a staff Admin; `null` while it isn't, when the account's
+     * deactivation or a promotion revoked it, or once they're deleted.
+     */
     revokedBy: uuid('revoked_by').references(() => user.id, { onDelete: 'set null' }),
   },
   (table) => [

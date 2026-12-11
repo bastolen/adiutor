@@ -21,6 +21,16 @@ import { pageAsked, pageLinks } from './requests';
 import type { companyHoursSchema, companyListSchema, requestTimeSchema } from './schemas';
 
 /**
+ * Adiutor's address, without a trailing slash, for the links of a page.
+ *
+ * @param ctx - Service context.
+ * @returns The address.
+ */
+function baseUrlOf(ctx: ServiceContext): string {
+  return ctx.baseUrl.replace(/\/$/, '');
+}
+
+/**
  * Lists the companies: every company for the staff who may see them (with
  * `search` and paging), and otherwise the companies the caller belongs to.
  *
@@ -51,7 +61,13 @@ export async function readCompanies(
       page: listed.page,
       pageSize: listed.size,
       total: listed.total,
-      links: pageLinks(url, { page: listed.page, pageSize: listed.size }, listed.total),
+      links: pageLinks(
+        baseUrlOf(ctx),
+        url,
+        ['search'],
+        { page: listed.page, pageSize: listed.size },
+        listed.total,
+      ),
     };
   }
   const ids = Object.keys(actor.memberships);
@@ -77,7 +93,7 @@ export async function readCompanies(
     page: asked.page,
     pageSize: asked.pageSize,
     total: rows.length,
-    links: pageLinks(url, asked, rows.length),
+    links: pageLinks(baseUrlOf(ctx), url, [], asked, rows.length),
   };
 }
 

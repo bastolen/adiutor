@@ -50,15 +50,40 @@ export function pageAsked(params: URLSearchParams, defaultSize: PageSize): PageA
   return { page, pageSize };
 }
 
+/** The query parameters of the list of requests, which its pages' links keep. */
+const LIST_PARAMS = [
+  'search',
+  'status',
+  'only',
+  'company',
+  'type',
+  'priority',
+  'assignee',
+  'deadline',
+  'tags',
+  'sort',
+  'dir',
+] as const;
+
 /**
- * The links of a page: the call's own address with only its page changed.
+ * The links of a page: the call's path on Adiutor's own address (never the
+ * host the call came in on), with the known parameters it was given and
+ * only its page changed.
  *
+ * @param baseUrl - Adiutor's address, without a trailing slash.
  * @param url - The call's address.
+ * @param known - The parameters the links keep, besides the page.
  * @param asked - The page.
  * @param total - How many items there are in all.
  * @returns The links.
  */
-export function pageLinks(url: URL, asked: PageAsked, total: number) {
+export function pageLinks(
+  baseUrl: string,
+  url: URL,
+  known: readonly string[],
+  asked: PageAsked,
+  total: number,
+) {
   /**
    * The address of a page.
    *
@@ -66,7 +91,13 @@ export function pageLinks(url: URL, asked: PageAsked, total: number) {
    * @returns Its address.
    */
   const linkTo = (page: number) => {
-    const link = new URL(url);
+    const link = new URL(`${baseUrl}${url.pathname}`);
+    known.forEach((name) => {
+      const value = url.searchParams.get(name);
+      if (value !== null) {
+        link.searchParams.set(name, value);
+      }
+    });
     link.searchParams.set('page', String(page));
     link.searchParams.set('pageSize', String(asked.pageSize));
     return link.toString();
@@ -139,7 +170,13 @@ export async function readRequestList(
     page: listed.page,
     pageSize: listed.size,
     total: listed.total,
-    links: pageLinks(url, { page: listed.page, pageSize: listed.size }, listed.total),
+    links: pageLinks(
+      context.baseUrl,
+      url,
+      LIST_PARAMS,
+      { page: listed.page, pageSize: listed.size },
+      listed.total,
+    ),
   };
 }
 
@@ -194,6 +231,6 @@ export async function readRequestEntries(
     page: asked.page,
     pageSize: asked.pageSize,
     total,
-    links: pageLinks(url, asked, total),
+    links: pageLinks(context.baseUrl, url, [], asked, total),
   };
 }

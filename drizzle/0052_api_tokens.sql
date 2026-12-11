@@ -8,6 +8,8 @@ CREATE TABLE "api_token" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL,
 	"last_used_at" timestamp with time zone,
+	"mfa_verified" boolean DEFAULT false NOT NULL,
+	"mfa_method" text,
 	"revoked_at" timestamp with time zone,
 	"revoked_by" uuid,
 	CONSTRAINT "api_token_scopes_valid" CHECK (cardinality("api_token"."scopes") > 0 and "api_token"."scopes" <@ array['read', 'write']::text[])

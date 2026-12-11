@@ -1,7 +1,8 @@
 /**
  * @file What every route of the API shares (decision 0081): the caller from
  * the access token in `Authorization: Bearer` (never a cookie), the token's
- * scope, the rate limit per token, and answers in JSON that no browser keeps,
+ * scope, the rate limits (per token, per person, and per IP address for calls
+ * without a token that counts), and answers in JSON that no browser keeps,
  * refusals as RFC 9457 problem details in English with a stable `code`.
  * Anything else that goes wrong is left to Next.js, which records it.
  */
@@ -19,7 +20,7 @@ import {
   serviceErrorMessage,
   validationErrorMessage,
 } from '@/server/errors';
-import { hitRateLimit, RATE_LIMITS } from '@/server/rate-limit';
+import { hitRateLimit, ipRateLimitKey, RATE_LIMITS } from '@/server/rate-limit';
 
 /** What a browser or proxy keeps of an answer: nothing. */
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -124,6 +125,17 @@ export function apiRoute<Params = Record<string, never>>(
     await connection();
     const caller = await callerOf(appContext, request.headers.get('authorization'));
     if (!caller) {
+      // Each call without a token that counts is counted against its IP address.
+      const misses = await hitRateLimit(
+        appContext,
+        await ipRateLimitKey(appContext, 'api-miss'),
+        RATE_LIMITS.apiMissesPerIp,
+      );
+      if (!misses.allowed) {
+        return problemFor('rate_limited', 'errors.api.rateLimited', {
+          'Retry-After': String(misses.retryAfterSeconds),
+        });
+      }
       return problemFor('unauthorized', 'errors.api.unauthorized', {
         'WWW-Authenticate': 'Bearer',
       });
@@ -133,15 +145,15 @@ export function apiRoute<Params = Record<string, never>>(
         'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${scope}"`,
       });
     }
-    const limit = await hitRateLimit(
-      appContext,
-      `api:token:${caller.token.id}`,
-      RATE_LIMITS.apiCallsPerToken,
-    );
-    if (!limit.allowed) {
-      return problemFor('rate_limited', 'errors.api.rateLimited', {
-        'Retry-After': String(limit.retryAfterSeconds),
-      });
+    // Per token, and per person across their tokens.
+    const limits = [
+      await hitRateLimit(appContext, `api:token:${caller.token.id}`, RATE_LIMITS.apiCallsPerToken),
+      await hitRateLimit(appContext, `api:user:${caller.actor.id}`, RATE_LIMITS.apiCallsPerUser),
+    ];
+    const refused = limits.filter(({ allowed }) => !allowed);
+    if (refused.length > 0) {
+      const wait = Math.max(...refused.map(({ retryAfterSeconds }) => retryAfterSeconds));
+      return problemFor('rate_limited', 'errors.api.rateLimited', { 'Retry-After': String(wait) });
     }
     try {
       return ok(await run(caller, request, await context.params));

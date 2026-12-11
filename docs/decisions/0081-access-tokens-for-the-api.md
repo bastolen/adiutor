@@ -35,12 +35,20 @@ it can never do more than they can, and can be given out by OAuth later without 
   recorded in the audit log and told to the owner by a security notice. The owner revokes a token
   at any time; staff Admins see and revoke a user's tokens on the user's page, and the owner is told.
   A revoked token keeps its row.
+- **Some account changes end tokens for good.** Deactivating an account, by a staff Admin or by its
+  owner, revokes every token of it, so reactivating it brings none back. A token keeps how the
+  session that made it passed its second step, and a promotion to a role that requires MFA revokes
+  the tokens whose second step doesn't count for that role, as it ends such sessions. Signing out
+  everywhere and resetting someone's MFA end sessions only: the owner revokes tokens on their card.
 - **The API is `/api/v1`, JSON only, and reads no cookie.** A browser's session never counts there,
   so no other site can use it; the proxy lets the path through and each route checks the token
-  itself. Calls are rate-limited per token. Errors are RFC 9457 problem details in English with a
+  itself. Calls are rate-limited per token and per owner across their tokens, and calls without a
+  token that counts per IP address. Errors are RFC 9457 problem details in English with a
   stable `code`; lists are paged with `page` and `pageSize`. A request is described as webhooks
   describe it: machine values, people by name only, texts in Markdown with mentions as "@" and the
-  name. An OpenAPI description is built from the same schemas the answers are checked against.
+  name. An OpenAPI description is built from the same schemas the answers are checked against, and
+  is not found while the API is off. A page's links are built on Adiutor's own address with the
+  parameters the API knows, never from the host a call came in on.
 - **The first version reads:** the requests (with the list's filters), one request and its history,
   the request types, the companies, the time on a request and a company's reserved hours. Files,
   and every change, come later.

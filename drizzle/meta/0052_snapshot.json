@@ -1,5 +1,5 @@
 {
-  "id": "c7c7fffe-bd29-4f24-a255-9773a420af25",
+  "id": "cbe697b2-a6d5-454e-bcc4-9f463645215c",
   "prevId": "11889ef9-1ef6-4859-a8f2-b73431164fd7",
   "version": "7",
   "dialect": "postgresql",
@@ -61,6 +61,19 @@
         "last_used_at": {
           "name": "last_used_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mfa_verified": {
+          "name": "mfa_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "mfa_method": {
+          "name": "mfa_method",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

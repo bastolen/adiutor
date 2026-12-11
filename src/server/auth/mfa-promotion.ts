@@ -7,7 +7,8 @@
  * before, possibly stolen, could otherwise add its own passkey without
  * confirming: an account without a second step that counts only needs a
  * sign-in from the last hour for that (`auth-guards/`). The user signs in
- * again and sets up MFA first.
+ * again and sets up MFA first. Their access tokens for the API that were made
+ * without such a second step are revoked too (decision 0081).
  */
 import { inArray } from 'drizzle-orm';
 
@@ -17,6 +18,7 @@ import { isSessionMfaVerified, requiresMfa, sessionMfaOf } from '@/lib/authz/mfa
 
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
+import { revokeTokensWithoutMfa } from './access-tokens';
 import { loadMfaRoles } from './mfa-state';
 
 /** Options for {@link withMfaPromotion}. */
@@ -33,7 +35,7 @@ interface MfaPromotionOptions {
 
 /**
  * Runs a change that may make users' roles require MFA, then ends their
- * sessions that don't meet it, recording that in the audit log. Use it in
+ * sessions and access tokens that don't meet it, recording that in the audit log. Use it in
  * the change's transaction, around the change itself, for every user whose
  * role it can affect. Users whose role required MFA already are left alone.
  *
@@ -62,6 +64,9 @@ export async function withMfaPromotion<T>(
   }
   // One query at a time: the transaction's one connection can't run them in parallel.
   const roles = new Map(promoted);
+  // Their access tokens too: one made without a second step that counts now doesn't act for the
+  // new role (decision 0081).
+  await revokeTokensWithoutMfa(ctx, tx, roles);
   const sessions = await tx
     .select({
       id: session.id,

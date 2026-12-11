@@ -129,6 +129,38 @@ describe('GET /api/v1/requests', () => {
   });
 });
 
+describe('the links of a page', () => {
+  it('point at Adiutor’s own address, with the known parameters only', async () => {
+    const { stored, staffToken } = await world();
+    await db.insert(requestEntry).values(
+      Array.from({ length: 30 }, (_, index) => ({
+        requestId: stored.id,
+        kind: 'comment' as const,
+        authorSide: 'staff' as const,
+        body: `Reply ${index + 1}.`,
+      })),
+    );
+    const ref = String(stored.number);
+    // As if the call came in on another host, with a parameter the API doesn't know.
+    const request = new Request(
+      `https://elsewhere.test/api/v1/requests/${ref}/entries?page=2&pageSize=25&next=https://elsewhere.test`,
+      { headers: { Authorization: `Bearer ${staffToken}` } },
+    );
+
+    const page = entryListSchema.parse(
+      await (await getEntries(request, routeContext({ ref }))).json(),
+    );
+
+    expect(page).toMatchObject({ page: 2, pageSize: 25 });
+    expect(page.data.length).toBe(page.total - 25);
+    expect(page.links).toEqual({
+      self: `https://adiutor.test/api/v1/requests/${ref}/entries?page=2&pageSize=25`,
+      next: null,
+      prev: `https://adiutor.test/api/v1/requests/${ref}/entries?page=1&pageSize=25`,
+    });
+  });
+});
+
 describe('GET /api/v1/requests/{ref}', () => {
   it('reads a request by number, and hides another company’s', async () => {
     const { stored, elsewhere, clientToken, staffToken } = await world();
