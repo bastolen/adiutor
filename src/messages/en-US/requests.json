@@ -6,7 +6,7 @@
       "new": "New request",
       "rows": "requests",
       "searchLabel": "Search requests",
-      "searchPlaceholder": "Title, text or number",
+      "searchPlaceholder": "Text or number",
       "statusLabel": "Filter requests by status",
       "statusOption": "{status, select, active {Active} waiting {Waiting} closed {Closed} other {All}}",
       "onlyStatus": "Only requests with this status:",

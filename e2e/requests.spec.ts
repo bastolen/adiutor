@@ -165,8 +165,10 @@ test('the staff find every company’s requests, and narrow them down', async ({
   // Every status: the closed company's request and the done one are there.
   await filters.getByRole('link', { name: 'All', exact: true }).click();
   await expect(page).toHaveURL('/requests?status=all&q=SSL');
-  await expect(requestRows(page)).toHaveCount(1);
-  await expect(requestRows(page).first()).toContainText(SEEDED_REQUESTS.closedCompany.title);
+  // The search finds what's written too, so another request may mention SSL: only this one counts.
+  await expect(
+    requestRows(page).filter({ hasText: SEEDED_REQUESTS.closedCompany.title }),
+  ).toHaveCount(1);
 
   // By number, with any prefix or none: every request whose number starts with what was typed,
   // so request 3 and 30, not 13. (Other specs add requests, so the rows aren't counted.)
@@ -385,12 +387,12 @@ test('a search finds what is written, says where, and keeps notes from the compa
   await page.goto(`/requests?q=${word}noted`);
   await expect(main(page).getByText('No matching requests')).toBeVisible();
 
-  // The staff find it by the note, on the board too.
+  // The staff member who wrote the note finds it on the board, as theirs.
   await context.clearCookies();
   await context.addCookies(supportCookies());
   await page.goto(`/requests/board?q=${word}noted`);
   const card = boardLane(page, 'Open');
-  await expect(card).toContainText(`In an internal note by ${SUPPORT_STAFF.name}:`);
+  await expect(card).toContainText('In your internal note: Ask');
   await expect(card.locator('mark')).toHaveText(`${word}noted`);
 });
 

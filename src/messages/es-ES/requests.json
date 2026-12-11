@@ -6,7 +6,7 @@
       "new": "Nueva solicitud",
       "rows": "solicitudes",
       "searchLabel": "Buscar solicitudes",
-      "searchPlaceholder": "Título, texto o número",
+      "searchPlaceholder": "Texto o número",
       "statusLabel": "Filtrar solicitudes por estado",
       "statusOption": "{status, select, active {Activas} waiting {En espera} closed {Cerradas} other {Todas}}",
       "onlyStatus": "Solo solicitudes con este estado:",

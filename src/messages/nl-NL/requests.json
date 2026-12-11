@@ -6,7 +6,7 @@
       "new": "Nieuw verzoek",
       "rows": "verzoeken",
       "searchLabel": "Verzoeken zoeken",
-      "searchPlaceholder": "Titel, tekst of nummer",
+      "searchPlaceholder": "Tekst of nummer",
       "statusLabel": "Verzoeken filteren op status",
       "statusOption": "{status, select, active {Actief} waiting {Wachtend} closed {Gesloten} other {Alle}}",
       "onlyStatus": "Alleen verzoeken met deze status:",
