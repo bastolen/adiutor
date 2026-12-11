@@ -18,6 +18,7 @@ CREATE TABLE "tag" (
 );
 --> statement-breakpoint
 ALTER TABLE "request_entry" DROP CONSTRAINT "request_entry_kind_valid";--> statement-breakpoint
+ALTER TABLE "webhook" DROP CONSTRAINT "webhook_events_valid";--> statement-breakpoint
 ALTER TABLE "request_entry" ADD COLUMN "tag_id" uuid;--> statement-breakpoint
 ALTER TABLE "request_tag" ADD CONSTRAINT "request_tag_request_id_request_id_fk" FOREIGN KEY ("request_id") REFERENCES "public"."request"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "request_tag" ADD CONSTRAINT "request_tag_tag_id_tag_id_fk" FOREIGN KEY ("tag_id") REFERENCES "public"."tag"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -28,4 +29,5 @@ CREATE UNIQUE INDEX "tag_name_idx" ON "tag" USING btree (lower("name"));--> stat
 ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_tag_id_tag_id_fk" FOREIGN KEY ("tag_id") REFERENCES "public"."tag"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "request_entry_tag_idx" ON "request_entry" USING btree ("tag_id");--> statement-breakpoint
 ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_tag_fits_values" CHECK (case when "request_entry"."kind" = 'tags' then "request_entry"."tag_id" is not null and "request_entry"."to_value" in ('added', 'removed') and "request_entry"."from_value" is null and "request_entry"."author_side" = 'staff' else "request_entry"."tag_id" is null end);--> statement-breakpoint
-ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_kind_valid" CHECK ("request_entry"."kind" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags'));
+ALTER TABLE "request_entry" ADD CONSTRAINT "request_entry_kind_valid" CHECK ("request_entry"."kind" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags'));--> statement-breakpoint
+ALTER TABLE "webhook" ADD CONSTRAINT "webhook_events_valid" CHECK ("webhook"."events" <@ array['raised', 'reply', 'note', 'status', 'assignee', 'details', 'deadline', 'time', 'tags']::text[] and cardinality("webhook"."events") > 0);

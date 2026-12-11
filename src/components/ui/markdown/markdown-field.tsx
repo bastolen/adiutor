@@ -7,12 +7,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ComponentType, useEffect, useId, useRef, useState } from 'react';
+import { type ComponentType, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { MarkdownEditorProps } from './editor';
 import FormattingToolbar, { ignoreCommand } from './formatting-toolbar';
 import type { MentionLoader } from './mentions';
+import SavedRepliesDialog, { type SavedRepliesSource } from './saved-replies-dialog';
 import { markdownStyles } from './styles';
 
 /** Props for {@link MarkdownField}. */
@@ -48,7 +49,24 @@ interface MarkdownFieldProps {
    * editor keeps such a link as its text, as the server does.
    */
   staffOnly?: boolean;
+  /**
+   * Whether the toolbar offers the placeholders of a saved reply
+   * (`{{requester}}`, ...), for the field that writes one (decision 0074).
+   */
+  placeholders?: boolean;
+  /**
+   * Where the Saved replies button, on the right of the label, gets its
+   * replies and keeps a new one, for the staff who work on requests (decision
+   * 0074); without it there's no button.
+   */
+  savedReplies?: SavedRepliesSource;
 }
+
+/**
+ * Does nothing with a saved reply: the button before the editor is there is
+ * switched off.
+ */
+function ignoreInsert(): void {}
 
 /**
  * A labelled field for Markdown.
@@ -82,6 +100,8 @@ export default function MarkdownField({
   defaultValue = '',
   autoFocus = false,
   staffOnly = false,
+  placeholders = false,
+  savedReplies = undefined,
 }: MarkdownFieldProps) {
   const t = useTranslations('common.markdown');
   const id = useId();
@@ -95,6 +115,16 @@ export default function MarkdownField({
   const [resets, setResets] = useState(0);
   const plainField = useRef<HTMLTextAreaElement>(null);
   const sentField = useRef<HTMLInputElement>(null);
+  // Puts a saved reply in at the editor's cursor, once the editor is there.
+  const insertHandle = useRef<((text: string) => void) | null>(null);
+  /**
+   * Keeps what the editor gives to put a saved reply in.
+   *
+   * @param insert - The editor's function, or `null` once it's gone.
+   */
+  const onInsertReady = useCallback((insert: ((text: string) => void) | null) => {
+    insertHandle.current = insert;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,11 +174,17 @@ export default function MarkdownField({
     // toolbar's buttons wait for the editor: they format what's selected in it.
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-sm font-medium text-foreground">
-          {label}
-        </label>
+        <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+          <label htmlFor={id} className="text-sm font-medium text-foreground">
+            {label}
+          </label>
+          {/* There before the editor, so nothing moves; it waits for the editor to put text in. */}
+          {savedReplies && (
+            <SavedRepliesDialog source={savedReplies} text="" disabled onInsert={ignoreInsert} />
+          )}
+        </div>
         <div className={markdownStyles.editorFrame}>
-          <FormattingToolbar state={null} onCommand={ignoreCommand} />
+          <FormattingToolbar state={null} onCommand={ignoreCommand} placeholders={placeholders} />
           <textarea
             ref={plainField}
             id={id}
@@ -181,9 +217,19 @@ export default function MarkdownField({
   );
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={labelId} className="text-sm font-medium text-foreground">
-        {label}
-      </span>
+      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+        <span id={labelId} className="text-sm font-medium text-foreground">
+          {label}
+        </span>
+        {savedReplies && (
+          <SavedRepliesDialog
+            source={savedReplies}
+            text={markdown}
+            disabled={disabled}
+            onInsert={(text) => insertHandle.current?.(text)}
+          />
+        )}
+      </div>
       <div className={markdownStyles.editorFrame}>
         <Editor
           key={resets}
@@ -199,6 +245,8 @@ export default function MarkdownField({
           below={tooLong}
           mentions={mentions}
           staffOnly={staffOnly}
+          placeholders={placeholders}
+          onInsertReady={onInsertReady}
         />
       </div>
       <input ref={sentField} type="hidden" name={name} value={markdown} disabled={disabled} />

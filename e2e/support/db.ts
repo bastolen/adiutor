@@ -1625,3 +1625,27 @@ export async function resetSlaCalendar(days: readonly string[]): Promise<void> {
     await db.delete(schema.setting).where(eq(schema.setting.key, 'slas.business_hours'));
   });
 }
+
+/**
+ * Stores a saved reply (decision 0074) without going through the app: one
+ * of a person's own, or a shared one.
+ *
+ * @param reply - The reply.
+ * @param reply.title - Its title; make it the test's own.
+ * @param reply.body - Its text, in Markdown.
+ * @param reply.owner - Whose it is (their email), or `null` for a shared one.
+ */
+export async function storeSavedReply({
+  title,
+  body,
+  owner,
+}: {
+  title: string;
+  body: string;
+  owner: string | null;
+}): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const ownerUserId = owner === null ? null : await userIdOf(db, owner);
+    await db.insert(schema.savedReply).values({ ownerUserId, title, body });
+  });
+}

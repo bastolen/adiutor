@@ -200,6 +200,18 @@
       "username": "That username is too long.",
       "password": "That password is too long.",
       "fromName": "That name is too long."
+    },
+    "savedReplyTitle": {
+      "empty": "Enter a title for the saved reply.",
+      "tooLong": "Use at most {maximum, number} characters for the saved reply’s title.",
+      "controlCharacters": "Remove line breaks and control characters from the saved reply’s title.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the saved reply’s title.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the saved reply’s title.",
+      "webAddress": "Remove web addresses from the saved reply’s title."
+    },
+    "savedReplyBody": {
+      "empty": "Write the saved reply’s text first.",
+      "tooLong": "Use at most {maximum, number} characters for the saved reply’s text."
     }
   }
 }

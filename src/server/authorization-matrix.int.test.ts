@@ -50,6 +50,7 @@ import {
   companySla,
   requestEntry,
   requestTime,
+  savedReply,
   sla,
   slaClosedDay,
   user,
@@ -227,6 +228,12 @@ import {
   removeAttachment,
   setVideoFrame,
   uploadAttachment,
+  addSavedReply,
+  listOwnSavedReplies,
+  listSavedRepliesFor,
+  listSharedSavedReplies,
+  removeSavedReply,
+  updateSavedReply,
 } from './requests';
 import { signedInAsWork } from './signed-in-as';
 import {
@@ -441,6 +448,24 @@ async function ownMembership(world: World): Promise<string> {
     .from(membership)
     .where(and(eq(membership.companyId, world.own.id), eq(membership.userId, world.actor.id)));
   return found?.id ?? addMembership(db, world.own.id, world.actor.id, 'watcher');
+}
+
+/**
+ * Stores a saved reply of its own for an operation that changes or removes
+ * one, so each role's operation has a target.
+ *
+ * @param ownerUserId - Whose own reply it is, or `null` for a shared one.
+ * @returns Its ID.
+ */
+async function storeSavedReply(ownerUserId: string | null): Promise<string> {
+  const { id } = firstRow(
+    await db
+      .insert(savedReply)
+      .values({ ownerUserId, title: 'Thanks', body: 'Hi' })
+      .returning({ id: savedReply.id }),
+    'the saved reply',
+  );
+  return id;
 }
 
 /**
@@ -819,6 +844,45 @@ function listOperations(): Operation[] {
     ['edit tag', (w) => updateTag(ctx, w.actor, { tag: w.tag, name: 'Invoices', tone: 'blue' })],
     ['archive tag', (w) => archiveTag(ctx, w.actor, { tag: w.tag })],
     ['restore tag', (w) => restoreTag(ctx, w.actor, { tag: w.tag })],
+    [
+      'list saved replies for a request',
+      (w) => listSavedRepliesFor(ctx, w.actor, { request: w.requests.own }),
+    ],
+    ['list own saved replies', (w) => listOwnSavedReplies(ctx, w.actor)],
+    ['add own saved reply', (w) => addSavedReply(ctx, w.actor, { title: 'Thanks', body: 'Hi' })],
+    [
+      'edit own saved reply',
+      async (w) =>
+        updateSavedReply(ctx, w.actor, {
+          reply: await storeSavedReply(w.actor.id),
+          title: 'Thanks again',
+          body: 'Hi',
+        }),
+    ],
+    [
+      'remove own saved reply',
+      async (w) => removeSavedReply(ctx, w.actor, { reply: await storeSavedReply(w.actor.id) }),
+    ],
+    ['list shared replies', (w) => listSharedSavedReplies(ctx, w.actor)],
+    [
+      'add shared reply',
+      (w) => addSavedReply(ctx, w.actor, { shared: true, title: 'Welcome', body: 'Hi' }),
+    ],
+    [
+      'edit shared reply',
+      async (w) =>
+        updateSavedReply(ctx, w.actor, {
+          reply: await storeSavedReply(null),
+          shared: true,
+          title: 'Welcome back',
+          body: 'Hi',
+        }),
+    ],
+    [
+      'remove shared reply',
+      async (w) =>
+        removeSavedReply(ctx, w.actor, { reply: await storeSavedReply(null), shared: true }),
+    ],
     ['list SLAs', (w) => listSlas(ctx, w.actor)],
     ['add SLA', (w) => addSla(ctx, w.actor, { name: 'Gold', times: [] })],
     [
@@ -1751,6 +1815,17 @@ const EXPECTED: Record<string, string> = {
   'edit tag': 'FFFFFFA',
   'archive tag': 'FFFFFFA',
   'restore tag': 'FFFFFFA',
+  // Saved replies (decision 0074) are for the staff who work on requests, and refused to
+  // everyone else before any request is looked up; only staff Admins keep the shared ones.
+  'list saved replies for a request': 'FFFAFAA',
+  'list own saved replies': 'FFFAFAA',
+  'add own saved reply': 'FFFAFAA',
+  'edit own saved reply': 'FFFAFAA',
+  'remove own saved reply': 'FFFAFAA',
+  'list shared replies': 'FFFFFFA',
+  'add shared reply': 'FFFFFFA',
+  'edit shared reply': 'FFFFFFA',
+  'remove shared reply': 'FFFFFFA',
   // SLAs, the business hours and the closed days are staff settings, like the request types.
   'list SLAs': 'FFFFFFA',
   'add SLA': 'FFFFFFA',

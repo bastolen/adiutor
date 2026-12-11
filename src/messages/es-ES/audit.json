@@ -83,7 +83,10 @@
       "job_paused": "Tarea en segundo plano pausada",
       "job_resumed": "Tarea en segundo plano reanudada",
       "queued_jobs_retried": "Tareas fallidas en cola reintentadas",
-      "queued_jobs_discarded": "Tareas fallidas en cola descartadas"
+      "queued_jobs_discarded": "Tareas fallidas en cola descartadas",
+      "saved_reply_added": "Añadió una respuesta compartida",
+      "saved_reply_changed": "Cambió una respuesta compartida",
+      "saved_reply_removed": "Quitó una respuesta compartida"
     },
     "events": {
       "sessionsRevokedMfaRequired": "Sesiones sin MFA cerradas, porque el rol ahora lo exige",

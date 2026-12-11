@@ -16,7 +16,8 @@
       "priority": "Priority",
       "date": "Date",
       "due": "Next deadline",
-      "left": "Left"
+      "left": "Left",
+      "title": "Title"
     },
     "directions": {
       "aToZ": "A to Z",

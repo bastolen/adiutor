@@ -5,6 +5,7 @@
  */
 import type { Editor } from '@tiptap/react';
 
+import { insertMarkdown } from './editor-extensions';
 import { loadCodeLanguages } from './editor-highlighter';
 import type { FormattingCommand, FormattingState } from './formatting-toolbar';
 
@@ -125,6 +126,10 @@ export function format(editor: Editor, command: FormattingCommand) {
           ...(command.language === null ? { info: null } : {}),
         })
         .run();
+      break;
+    case 'insert':
+      editor.commands.focus();
+      insertMarkdown(editor, command.markdown);
       break;
     default:
       link(editor, command.address);

@@ -1,6 +1,6 @@
 {
-  "id": "6a3e2284-ced3-435f-bac7-126ac81b74d8",
-  "prevId": "48c9e72e-06f6-4d22-8865-48b1f1834139",
+  "id": "b8a38d07-48fa-4580-af09-fab0f683075a",
+  "prevId": "4e98f763-632c-42f5-b532-ad7ecfc98b2f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3871,12 +3871,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "tag_id": {
-          "name": "tag_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3942,21 +3936,6 @@
           "columns": [
             {
               "expression": "signed_in_as_staff_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "request_entry_tag_idx": {
-          "name": "request_entry_tag_idx",
-          "columns": [
-            {
-              "expression": "tag_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4058,19 +4037,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "request_entry_tag_id_tag_id_fk": {
-          "name": "request_entry_tag_id_tag_id_fk",
-          "tableFrom": "request_entry",
-          "tableTo": "tag",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4087,7 +4053,7 @@
         },
         "request_entry_kind_valid": {
           "name": "request_entry_kind_valid",
-          "value": "\"request_entry\".\"kind\" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time', 'tags')"
+          "value": "\"request_entry\".\"kind\" in ('comment', 'note', 'status', 'title', 'type', 'priority', 'assignee', 'deadline', 'time')"
         },
         "request_entry_author_side_valid": {
           "name": "request_entry_author_side_valid",
@@ -4108,10 +4074,6 @@
         "request_entry_time_fits_values": {
           "name": "request_entry_time_fits_values",
           "value": "\"request_entry\".\"kind\" <> 'time' or (\"request_entry\".\"to_value\" in ('logged', 'changed', 'removed') and \"request_entry\".\"from_value\" is null and \"request_entry\".\"author_side\" = 'staff')"
-        },
-        "request_entry_tag_fits_values": {
-          "name": "request_entry_tag_fits_values",
-          "value": "case when \"request_entry\".\"kind\" = 'tags' then \"request_entry\".\"tag_id\" is not null and \"request_entry\".\"to_value\" in ('added', 'removed') and \"request_entry\".\"from_value\" is null and \"request_entry\".\"author_side\" = 'staff' else \"request_entry\".\"tag_id\" is null end"
         }
       },
       "isRLSEnabled": false
@@ -4388,115 +4350,6 @@
           "value": "\"request_participant\".\"role\" in ('assignee', 'subscriber')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.request_tag": {
-      "name": "request_tag",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tag_id": {
-          "name": "tag_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "request_tag_request_tag_idx": {
-          "name": "request_tag_request_tag_idx",
-          "columns": [
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "tag_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "request_tag_tag_idx": {
-          "name": "request_tag_tag_idx",
-          "columns": [
-            {
-              "expression": "tag_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "request_tag_request_id_request_id_fk": {
-          "name": "request_tag_request_id_request_id_fk",
-          "tableFrom": "request_tag",
-          "tableTo": "request",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "request_tag_tag_id_tag_id_fk": {
-          "name": "request_tag_tag_id_tag_id_fk",
-          "tableFrom": "request_tag",
-          "tableTo": "tag",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.request_text_version": {
@@ -4824,8 +4677,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.tag": {
-      "name": "tag",
+    "public.saved_reply": {
+      "name": "saved_reply",
       "schema": "",
       "columns": {
         "id": {
@@ -4835,30 +4688,30 @@
           "notNull": true,
           "default": "uuidv7()"
         },
-        "key": {
-          "name": "key",
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "name": {
-          "name": "name",
+        "body": {
+          "name": "body",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "tone": {
-          "name": "tone",
+        "body_format": {
+          "name": "body_format",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'grey'"
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
+          "default": "'markdown'"
         },
         "created_at": {
           "name": "created_at",
@@ -4875,49 +4728,66 @@
         }
       },
       "indexes": {
-        "tag_key_idx": {
-          "name": "tag_key_idx",
+        "saved_reply_owner_title_idx": {
+          "name": "saved_reply_owner_title_idx",
           "columns": [
             {
-              "expression": "key",
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "title",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "tag_name_idx": {
-          "name": "tag_name_idx",
+        "saved_reply_shared_title_idx": {
+          "name": "saved_reply_shared_title_idx",
           "columns": [
             {
-              "expression": "lower(\"name\")",
+              "expression": "title",
+              "isExpression": false,
               "asc": true,
-              "isExpression": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
+          "where": "\"saved_reply\".\"owner_user_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "saved_reply_owner_user_id_user_id_fk": {
+          "name": "saved_reply_owner_user_id_user_id_fk",
+          "tableFrom": "saved_reply",
+          "tableTo": "user",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "tag_key_form": {
-          "name": "tag_key_form",
-          "value": "\"tag\".\"key\" ~ '^[a-z0-9_]{1,40}$'"
-        },
-        "tag_tone_valid": {
-          "name": "tag_tone_valid",
-          "value": "\"tag\".\"tone\" in ('grey', 'blue', 'green', 'yellow', 'red', 'purple')"
+        "saved_reply_body_format_valid": {
+          "name": "saved_reply_body_format_valid",
+          "value": "\"saved_reply\".\"body_format\" in ('plain', 'markdown')"
         }
       },
       "isRLSEnabled": false
@@ -6632,7 +6502,7 @@
         },
         "webhook_events_valid": {
           "name": "webhook_events_valid",
-          "value": "\"webhook\".\"events\" <@ array['raised', 'reply', 'note', 'status', 'assignee', 'details', 'deadline', 'time', 'tags']::text[] and cardinality(\"webhook\".\"events\") > 0"
+          "value": "\"webhook\".\"events\" <@ array['raised', 'reply', 'note', 'status', 'assignee', 'details', 'deadline', 'time']::text[] and cardinality(\"webhook\".\"events\") > 0"
         },
         "webhook_turned_off_has_reason": {
           "name": "webhook_turned_off_has_reason",

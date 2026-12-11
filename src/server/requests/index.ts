@@ -105,6 +105,15 @@ export { default as changeRequestTags } from './request-tags';
 export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
 export type { TagLabel, TagView } from './tags';
 export {
+  addSavedReply,
+  listOwnSavedReplies,
+  listSavedRepliesFor,
+  listSharedSavedReplies,
+  removeSavedReply,
+  updateSavedReply,
+} from './saved-replies';
+export type { SavedReplyChoice, SavedReplyChoices, SavedReplyView } from './saved-replies';
+export {
   type AttachmentsOn,
   attachmentsOn,
   type AttachmentToServe,

@@ -8,6 +8,7 @@ import {
   editStoredMentions,
   isMentionKey,
   MENTION_KEY_LENGTH,
+  mentionsAsText,
   nameStoredMentions,
   storedMentionId,
   storedMentionMarker,
@@ -16,6 +17,7 @@ import {
   writtenMentionKeys,
   writtenMentionMarker,
 } from './mentions';
+import { cleanMultilineText } from './text';
 
 /** The key of someone who may be mentioned, and of someone else. */
 const SAM = 'Sam0000000000000000000';
@@ -155,5 +157,36 @@ describe('editing a stored text', () => {
     const text = storedMentionMarker('0198a8c0-0000-7000-8000-000000000003');
 
     expect(editStoredMentions(text, () => null)).toBe(text);
+  });
+});
+
+describe('a text kept without mentions', () => {
+  it('turns a written mention into its name, keeping what Markdown needs', () => {
+    const text = `Hi ${writtenMentionMarker('Sam [ops]', SAM)}, and ${writtenMentionMarker('Casey', CASEY)}.`;
+
+    expect(mentionsAsText(text)).toBe(String.raw`Hi @Sam \[ops\], and @Casey.`);
+  });
+
+  it('turns a stored mention into an "@" alone, since it names nobody by itself', () => {
+    expect(mentionsAsText(`See ${storedMentionMarker(FIRST)}`)).toBe('See @');
+  });
+
+  it('leaves no marker that was written inside another one’s name', () => {
+    const inner = writtenMentionMarker('Sam', SAM);
+    const text = `[@${inner}](mention:${SAM})`;
+
+    expect(mentionsAsText(text)).not.toMatch(/\]\(mention:/);
+  });
+
+  it('leaves no marker hidden by a character that cleaning removes, once cleaned first', () => {
+    const hidden = `[@Sam](mention:\u200b${SAM})`;
+
+    expect(mentionsAsText(cleanMultilineText(hidden))).toBe('@Sam');
+  });
+
+  it('leaves links and text that only look like mentions as they are', () => {
+    const text = '[@Sam](https://adiutor.dev) [@Sam](mention:short)';
+
+    expect(mentionsAsText(text)).toBe(text);
   });
 });

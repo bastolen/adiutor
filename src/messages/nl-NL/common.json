@@ -196,7 +196,9 @@
         "codeBlock": "Codeblok",
         "codeLanguage": "Taal: {language}",
         "noLanguage": "Geen taal",
-        "large": "Grote weergave"
+        "large": "Grote weergave",
+        "placeholder": "Invulveld invoegen",
+        "placeholderOption": "{placeholder, select, requester {Naam van wie het verzoek indiende} me {Je eigen naam} other {Nummer van het verzoek}}"
       },
       "mentions": {
         "label": "Mensen om te noemen",
@@ -213,6 +215,28 @@
         "invalid": "Vul een volledig webadres in dat begint met http:// of https://.",
         "userName": "Haal de gebruikersnaam en het wachtwoord uit het adres: een link kan ze niet bevatten.",
         "staffPage": "Het bedrijf leest deze tekst, dus die kan niet naar een pagina voor medewerkers linken."
+      },
+      "savedReplies": {
+        "button": "Opgeslagen reacties",
+        "title": "Opgeslagen reacties",
+        "description": "Voeg een reactie in bij de cursor, met de invulvelden ingevuld voor dit verzoek.",
+        "search": "Reacties zoeken",
+        "own": "Je reacties",
+        "shared": "Gedeelde reacties",
+        "loading": "Reacties laden…",
+        "failed": "De reacties konden niet worden geladen. Sluit dit en probeer het opnieuw.",
+        "noMatch": "Geen reactie past bij je zoekopdracht.",
+        "emptyTitle": "Nog geen opgeslagen reacties",
+        "emptyDescription": "Schrijf een reactie die je vaak geeft en sla hem hier op met Opslaan als reactie.",
+        "saveAs": "Opslaan als reactie",
+        "saveTitle": "Opslaan als reactie",
+        "saveDescription": "Bewaart de tekst die je schrijft als een van je eigen opgeslagen reacties. Niemand anders ziet hem.",
+        "titleLabel": "Titel",
+        "titleHint": "Waarop je hem zoekt.",
+        "back": "Terug",
+        "save": "Reactie opslaan",
+        "saved": "Reactie opgeslagen.",
+        "saveFailed": "De reactie kon niet worden opgeslagen. Probeer het opnieuw."
       }
     },
     "setByEnvironment": "Gekozen in de omgeving van de server ({variable}), dus je kunt het hier niet wijzigen.",

@@ -210,6 +210,57 @@ describe('format', () => {
   });
 });
 
+describe('putting a text in (a saved reply)', () => {
+  it('puts formatted Markdown in place of the selection, joined to its line', () => {
+    const editor = editorAt('Dear NAME, see below', 'NAME', true);
+
+    format(editor, { type: 'insert', markdown: '**Pat** and *Sam*' });
+
+    expect(writeMarkdown(editor)).toBe('Dear **Pat** and *Sam*, see below');
+  });
+
+  it('puts blocks in as blocks', () => {
+    const editor = editorAt('NAME', 'NAME', true);
+
+    format(editor, { type: 'insert', markdown: 'Hi Pat,\n\n- one\n- two\n\nThanks' });
+
+    expect(writeMarkdown(editor)).toBe('Hi Pat,\n\n- one\n- two\n\nThanks');
+  });
+
+  it('keeps a filled-in name as written', () => {
+    const editor = editorAt('NAME', 'NAME', true);
+
+    format(editor, { type: 'insert', markdown: String.raw`Hi \*Pat\* \[ops\], about AD\-42` });
+
+    expect(editor.getText()).toBe('Hi *Pat* [ops], about AD-42');
+  });
+
+  it('puts the characters in as they’re written in a block of code', () => {
+    const editor = editorAt('```\nlet NAME\n```', 'NAME', true);
+
+    format(editor, { type: 'insert', markdown: '**x**' });
+
+    expect(writeMarkdown(editor)).toBe('```\nlet **x**\n```');
+  });
+
+  it('is taken out again by one undo', () => {
+    const editor = editorAt('Dear NAME', 'NAME', true);
+
+    format(editor, { type: 'insert', markdown: 'Hi,\n\nthanks' });
+    editor.commands.undo();
+
+    expect(writeMarkdown(editor)).toBe('Dear NAME');
+  });
+
+  it('does nothing with an empty text', () => {
+    const editor = editorAt('Dear NAME', 'NAME', true);
+
+    format(editor, { type: 'insert', markdown: '' });
+
+    expect(writeMarkdown(editor)).toBe('Dear NAME');
+  });
+});
+
 describe('the language of a block of code', () => {
   it('is set and taken off from the toolbar', () => {
     const editor = editorAt('```\nprint(1)\n```', 'print');

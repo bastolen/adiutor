@@ -5022,9 +5022,35 @@ function withPastedIndent(
 }
 
 /**
+ * Puts a Markdown text in at the cursor, in place of the selection, as a
+ * paste of it would ({@link pasteMarkdown}): formatted, joined to the line it
+ * lands in, and taken out again by one undo. In code it goes in as the
+ * characters it's written with. For a text from outside the editor, such as
+ * a saved reply.
+ *
+ * @param editor - The editor.
+ * @param text - The text, in Markdown.
+ * @returns Whether it was put in (not without a text, or before the editor reads Markdown).
+ */
+export function insertMarkdown(editor: Editor, text: string): boolean {
+  if (!text || !editor.markdown) {
+    return false;
+  }
+  if (editor.isActive('codeBlock') || editor.isActive('code')) {
+    editor.view.dispatch(editor.state.tr.insertText(text).scrollIntoView());
+    return true;
+  }
+  const pasted = editor.schema.nodeFromJSON(withPastedIndent(parsedMarkdown, editor, text));
+  editor.view.dispatch(
+    editor.state.tr.replaceSelection(Slice.maxOpen(pasted.content)).scrollIntoView(),
+  );
+  return true;
+}
+
+/**
  * Pastes plain text as the Markdown it is: formatted, at the cursor, joined
- * to the line it lands in. Text copied with its formatting, and anything
- * pasted into code, is left to the editor.
+ * to the line it lands in ({@link insertMarkdown}). Text copied with its
+ * formatting, and anything pasted into code, is left to the editor.
  *
  * @param editor - The editor.
  * @param event - The paste.
@@ -5036,14 +5062,7 @@ export function pasteMarkdown(editor: Editor, event: ClipboardEvent): boolean {
   if (!text || formatted || editor.isActive('codeBlock') || editor.isActive('code')) {
     return false;
   }
-  if (!editor.markdown) {
-    return false;
-  }
-  const pasted = editor.schema.nodeFromJSON(withPastedIndent(parsedMarkdown, editor, text));
-  editor.view.dispatch(
-    editor.state.tr.replaceSelection(Slice.maxOpen(pasted.content)).scrollIntoView(),
-  );
-  return true;
+  return insertMarkdown(editor, text);
 }
 
 /** The elements of a text whose look is their own, not formatting: mentions and images. */
