@@ -94,19 +94,25 @@ export function isRequestTypeKey(value: unknown): value is string {
 }
 
 /**
- * The key a new request type gets from its name: its letters and digits
- * without accents, in lower case, with underscores between words, and a
- * number added when the key is taken ("Printers" becomes `printers`, then
- * `printers_2`). A name without a letter or digit to use (only symbols, or a
- * script without a Latin form) becomes `type`.
+ * A key made from a name: its letters and digits without accents, in lower
+ * case, with underscores between words, and a number added when the key is
+ * taken ("Printers" becomes `printers`, then `printers_2`). A name without a
+ * letter or digit to use (only symbols, or a script without a Latin form)
+ * becomes the fallback. For the records whose key never changes once it's
+ * made: request types and tags (`tagKeyFromName`).
  *
- * @param name - The type's name.
- * @param taken - Whether a key is taken already (by any type, archived ones too).
+ * @param name - The name.
+ * @param taken - Whether a key is taken already (by any record, archived ones too).
+ * @param fallback - The key's base when the name has nothing to use.
  * @returns A key that isn't taken.
  */
-export function requestTypeKeyFromName(name: string, taken: (key: string) => boolean): string {
+export function keyFromName(
+  name: string,
+  taken: (key: string) => boolean,
+  fallback: string,
+): string {
   const base =
-    latinWords(name, '_').slice(0, KEY_FROM_NAME_MAX_LENGTH).replace(/_+$/, '') || 'type';
+    latinWords(name, '_').slice(0, KEY_FROM_NAME_MAX_LENGTH).replace(/_+$/, '') || fallback;
   if (!taken(base)) {
     return base;
   }
@@ -115,6 +121,19 @@ export function requestTypeKeyFromName(name: string, taken: (key: string) => boo
     number += 1;
   }
   return `${base}_${number}`;
+}
+
+/**
+ * The key a new request type gets from its name ({@link keyFromName}):
+ * "Printers" becomes `printers`, then `printers_2`, and a name without a
+ * letter or digit to use becomes `type`.
+ *
+ * @param name - The type's name.
+ * @param taken - Whether a key is taken already (by any type, archived ones too).
+ * @returns A key that isn't taken.
+ */
+export function requestTypeKeyFromName(name: string, taken: (key: string) => boolean): string {
+  return keyFromName(name, taken, 'type');
 }
 
 /** How urgent a request is, from least to most. Only staff set and see it. */

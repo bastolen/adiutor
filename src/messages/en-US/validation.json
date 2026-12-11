@@ -85,6 +85,16 @@
       "controlCharacters": "Remove line breaks and control characters from what the type is for.",
       "hiddenCharacters": "Remove invisible characters and text direction marks from what the type is for."
     },
+    "tag": "Choose a tag.",
+    "tagName": {
+      "empty": "Enter a name for the tag.",
+      "tooLong": "Use at most {maximum, number} characters for the tag’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the tag’s name.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the tag’s name.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the tag’s name.",
+      "webAddress": "Remove web addresses from the tag’s name."
+    },
+    "tagTone": "Choose a colour for the tag.",
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",
     "slaName": {

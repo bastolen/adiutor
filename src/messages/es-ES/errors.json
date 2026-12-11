@@ -103,6 +103,9 @@
       "unavailable": "Este tipo ya no se puede elegir. Elige otro.",
       "lastActive": "Deja al menos un tipo sin archivar, o no se podrá abrir ninguna solicitud."
     },
+    "tags": {
+      "nameTaken": "Otra etiqueta ya tiene ese nombre. Elige otro."
+    },
     "slas": {
       "nameTaken": "Ya hay otro SLA con ese nombre. Elige otro.",
       "archived": "Este SLA está archivado, así que sus tiempos se quedan como están. Restáuralo para cambiarlos.",

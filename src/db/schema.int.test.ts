@@ -87,6 +87,7 @@ describe('database rules', () => {
     'request_text_version_edited_by_side_valid',
     'request_type_starting_priority_valid',
     'sla_target_counting_valid',
+    'tag_tone_valid',
     'webhook_delivery_last_error_valid',
     'webhook_delivery_status_valid',
     'webhook_events_valid',

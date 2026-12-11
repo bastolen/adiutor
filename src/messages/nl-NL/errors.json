@@ -103,6 +103,9 @@
       "unavailable": "Dit type kan niet meer worden gekozen. Kies een ander.",
       "lastActive": "Houd minstens één type dat niet gearchiveerd is, anders kan er geen verzoek worden ingediend."
     },
+    "tags": {
+      "nameTaken": "Een andere tag heeft die naam al. Kies een andere."
+    },
     "slas": {
       "nameTaken": "Een andere SLA heeft die naam al. Kies een andere.",
       "archived": "Deze SLA is gearchiveerd, dus de tijden blijven zoals ze zijn. Zet hem terug om ze te wijzigen.",

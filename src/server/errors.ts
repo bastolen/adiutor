@@ -267,14 +267,33 @@ export function companyDeactivatedError(): ServiceError {
 }
 
 /**
+ * Finds the name of the constraint or index a database error names, looking
+ * through its causes since Drizzle wraps the driver's error.
+ *
+ * @param error - The thrown value.
+ * @param depth - How many causes deep this is.
+ * @returns The constraint's name, or `null` when there's none.
+ */
+function constraintOf(error: unknown, depth = 0): string | null {
+  if (typeof error !== 'object' || error === null || depth > 3) {
+    return null;
+  }
+  if ('constraint' in error && typeof error.constraint === 'string') {
+    return error.constraint;
+  }
+  return 'cause' in error ? constraintOf(error.cause, depth + 1) : null;
+}
+
+/**
  * Checks whether a database error is a unique-constraint violation (SQLSTATE
  * `23505`, on the error or a cause: Drizzle wraps the driver's error).
  *
  * @param error - The error thrown by a query.
- * @returns Whether a unique index rejected the write.
+ * @param index - When given, only a violation of this unique index counts.
+ * @returns Whether a unique index (the given one) rejected the write.
  */
-export function isUniqueViolation(error: unknown): boolean {
-  return errorCode(error) === '23505';
+export function isUniqueViolation(error: unknown, index?: string): boolean {
+  return errorCode(error) === '23505' && (index === undefined || constraintOf(error) === index);
 }
 
 /**

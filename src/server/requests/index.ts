@@ -101,6 +101,8 @@ export {
   updateRequestType,
 } from './types';
 export type { RequestTypeView } from './types';
+export { addTag, archiveTag, listTags, restoreTag, updateTag } from './tags';
+export type { TagView } from './tags';
 export {
   type AttachmentsOn,
   attachmentsOn,

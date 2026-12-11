@@ -78,6 +78,7 @@ import {
   staffActor,
   storeQueuedJob,
   storeRequest,
+  storeTag,
   storeWebhook,
   tokenFrom,
   addPassword,
@@ -185,8 +186,10 @@ import { getRequestsReport } from './reports';
 import {
   addNote,
   addRequestType,
+  addTag,
   answerSolution,
   archiveRequestType,
+  archiveTag,
   changeAssignees,
   changeRequestStatus,
   changeSubscribers,
@@ -203,6 +206,7 @@ import {
   listRequestCompanies,
   listRequests,
   listRequestTypes,
+  listTags,
   changeTime,
   listSubscribable,
   logTime,
@@ -211,11 +215,13 @@ import {
   removeTime,
   replyToRequest,
   restoreRequestType,
+  restoreTag,
   setActivityView,
   subscribe,
   unsubscribe,
   updateRequestDetails,
   updateRequestType,
+  updateTag,
   loadAttachment,
   removeAttachment,
   setVideoFrame,
@@ -352,6 +358,8 @@ interface World {
   raiseFor: { own: string; other: string };
   /** An SLA to edit, archive and restore, and a closed day to remove. */
   slas: { kept: string; closedDay: string };
+  /** The key of a tag to edit, archive and restore (decision 0073). */
+  tag: string;
   /** A Support staff member nothing else changes, to log time for (decision 0066). */
   timeWorker: string;
   /**
@@ -805,6 +813,11 @@ function listOperations(): Operation[] {
     ['move request type', (w) => moveRequestType(ctx, w.actor, { type: 'bug', direction: 'up' })],
     ['archive request type', (w) => archiveRequestType(ctx, w.actor, { type: 'new_feature' })],
     ['restore request type', (w) => restoreRequestType(ctx, w.actor, { type: 'new_feature' })],
+    ['list tags', (w) => listTags(ctx, w.actor)],
+    ['add tag', (w) => addTag(ctx, w.actor, { name: 'Onboarding', tone: 'green' })],
+    ['edit tag', (w) => updateTag(ctx, w.actor, { tag: w.tag, name: 'Invoices', tone: 'blue' })],
+    ['archive tag', (w) => archiveTag(ctx, w.actor, { tag: w.tag })],
+    ['restore tag', (w) => restoreTag(ctx, w.actor, { tag: w.tag })],
     ['list SLAs', (w) => listSlas(ctx, w.actor)],
     ['add SLA', (w) => addSla(ctx, w.actor, { name: 'Gold', times: [] })],
     [
@@ -1446,6 +1459,7 @@ const READS: ReadonlySet<string> = new Set([
   'view the light or dark mode',
   'view email settings',
   'list request types',
+  'list tags',
   'list users',
   'view user',
   "list a user's companies",
@@ -1711,6 +1725,13 @@ const EXPECTED: Record<string, string> = {
   'move request type': 'FFFFFFA',
   'archive request type': 'FFFFFFA',
   'restore request type': 'FFFFFFA',
+  // Tags are the staff's (decision 0073): every staff role reads them, and managing them is staff
+  // settings, like the request types.
+  'list tags': 'FFFAAAA',
+  'add tag': 'FFFFFFA',
+  'edit tag': 'FFFFFFA',
+  'archive tag': 'FFFFFFA',
+  'restore tag': 'FFFFFFA',
   // SLAs, the business hours and the closed days are staff settings, like the request types.
   'list SLAs': 'FFFFFFA',
   'add SLA': 'FFFFFFA',
@@ -2168,6 +2189,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
     },
     webhooks: await storeMatrixWebhooks(),
     slas: await storeMatrixSlas(own.id),
+    tag: (await storeTag(db)).key,
     timeWorker,
     times: {
       own: await storeTime(ownRequest.id, actor.id),
