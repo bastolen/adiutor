@@ -3,8 +3,8 @@
  * request (`tellWebhooks`): every change that's news for them queues a
  * `request-update` job per webhook that's on, chose the event and covers
  * the request's type, whoever made the change; a change of type reaches the
- * webhooks of the old and the new type; logged time reaches only the
- * webhooks that chose it; and the jobs of one webhook and request share a
+ * webhooks of the old and the new type; logged time and tags reach only the
+ * webhooks that chose them; and the jobs of one webhook and request share a
  * batch key. What's sent is tested with the delivery
  * (`src/server/webhooks/deliver.int.test.ts`).
  */
@@ -18,6 +18,7 @@ import {
   createStaffSettings,
   memberActor,
   staffActor,
+  storeTag,
   storeWebhook,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
@@ -26,6 +27,7 @@ import updateRequestDetails from './details';
 import addNote from './notes';
 import raiseRequest from './raise';
 import replyToRequest from './reply';
+import changeRequestTags from './request-tags';
 import answerSolution from './solutions';
 import changeRequestStatus from './status';
 import { ctx, db, logTestTime, storeRequest, TIME_DAY, timeOn } from './test-helpers';
@@ -192,6 +194,26 @@ describe('tellWebhooks', () => {
     await removeTime(ctx, support, { request, time: id, version: 2 });
 
     expect(await queuedForWebhooks()).toEqual(['time:time', 'time:time', 'time:time']);
+  });
+
+  it('tells only the webhooks that chose tags of every tag put on or taken off', async () => {
+    webhooks.tags = await storeWebhook(db, { name: 'Tags', events: ['tags'] });
+    webhooks.hotfixTags = await storeWebhook(db, {
+      name: 'Hotfix tags',
+      events: ['tags'],
+      types: ['hotfix'],
+    });
+    await storeTag(db, { key: 'billing', name: 'Billing' });
+    await storeTag(db, { key: 'urgent', name: 'Urgent' });
+    const { id } = await storeRequest(company.id, { type: 'bug' });
+    await emptyQueue();
+
+    await changeRequestTags(ctx, support, { request: id, add: ['billing', 'urgent'], remove: [] });
+    await changeRequestTags(ctx, support, { request: id, add: [], remove: ['billing'] });
+    // A change that changes nothing leaves no entry, so it's no news.
+    await changeRequestTags(ctx, support, { request: id, add: ['urgent'], remove: [] });
+
+    expect(await queuedForWebhooks()).toEqual(['tags:tags', 'tags:tags', 'tags:tags']);
   });
 
   it('tells of someone taken off every request they were assigned to, by type', async () => {

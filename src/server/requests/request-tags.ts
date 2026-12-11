@@ -3,7 +3,8 @@
  * staff who work on requests do it, and only the staff see it. Every tag
  * added or removed is an entry in the request's history, which only the
  * staff read; it emails nobody and doesn't move the request's last
- * activity, like a change of priority.
+ * activity, like a change of priority. The webhooks that chose tags hear of
+ * it (decision 0046).
  */
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
 import { assertChangeLimit, CHANGE_MOMENT, changeRequest, requestToChange } from './change';
+import { tellWebhooks } from './tell-webhooks';
 
 /**
  * The most tags one change can add, and the most it can remove: more than a
@@ -44,7 +46,8 @@ const tagKeysSchema = z.array(tagSchema).max(MAX_TAG_CHANGES);
  *
  * Every tag added or removed gets an entry in the history (`tags`), which
  * only the staff see; the request's last activity stays, since the company
- * doesn't see tags.
+ * doesn't see tags. Each entry is news for the webhooks that chose tags
+ * (`tellWebhooks`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:manage` in the request's company.
@@ -142,12 +145,19 @@ export default async function changeRequestTags(
       toValue: change,
       createdAt: CHANGE_MOMENT,
     });
-    await tx
+    const entries = await tx
       .insert(requestEntry)
       .values([
         ...adding.map((tagId) => entry(tagId, 'added')),
         ...removing.map((tagId) => entry(tagId, 'removed')),
-      ]);
+      ])
+      .returning({ id: requestEntry.id });
+    // Webhooks that chose tags hear of every one added or removed, whoever did it.
+    await tellWebhooks(
+      tx,
+      { requestId: locked.id, typeKey: locked.type },
+      entries.map(({ id }) => ({ event: 'tags' as const, entryId: id })),
+    );
     return { added: adding.length, removed: removing.length };
   });
 }

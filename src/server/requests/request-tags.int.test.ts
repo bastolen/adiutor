@@ -2,14 +2,16 @@
  * @file Integration tests for putting tags on a request and taking them off
  * (decision 0073): only the difference is saved, each tag with a line in the
  * history, archived tags can't be added but stay, a request holds at most
- * ten, and nothing moves the request's last activity. Which roles may do it
- * is in the authorization matrix.
+ * ten, nothing moves the request's last activity, and each tag added or
+ * removed is news for the webhooks that chose tags (which webhooks hear of
+ * it is in `tell-webhooks.int.test.ts`). Which roles may do it is in the
+ * authorization matrix.
  */
 import { asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { company as companyTable, requestEntry, requestTag, tag } from '@/db/schema';
+import { company as companyTable, queuedJob, requestEntry, requestTag, tag } from '@/db/schema';
 import { MAX_TAGS_PER_REQUEST } from '@/lib/input-rules';
 
 import {
@@ -17,6 +19,7 @@ import {
   minutesAgo,
   staffActor,
   storeTag,
+  storeWebhook,
 } from '../../../tests/integration/helpers';
 import changeRequestTags from './request-tags';
 import { ctx, db, storedRequest, storeRequest } from './test-helpers';
@@ -80,6 +83,45 @@ describe('changeRequestTags', () => {
       ['billing', 'removed', 'staff'],
     ]);
     expect((await storedRequest(raised.id))?.lastActivityAt).toEqual(at);
+  });
+
+  it('queues news of each tag added or removed for a webhook that chose tags', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    await storeTag(db, { key: 'billing', name: 'Billing' });
+    await storeTag(db, { key: 'urgent', name: 'Urgent' });
+    const webhookId = await storeWebhook(db, { name: 'Tags', events: ['tags'] });
+    await db.delete(queuedJob);
+
+    await changeRequestTags(ctx, support, {
+      request: raised.id,
+      add: ['urgent'],
+      remove: [],
+    });
+    await changeRequestTags(ctx, support, {
+      request: raised.id,
+      add: ['billing'],
+      remove: ['urgent'],
+    });
+
+    const entries = await db
+      .select({ id: requestEntry.id })
+      .from(requestEntry)
+      .where(eq(requestEntry.requestId, raised.id))
+      .orderBy(asc(requestEntry.id));
+    const jobs = await db
+      .select({ payload: queuedJob.payload })
+      .from(queuedJob)
+      .where(eq(queuedJob.kind, 'request-update'));
+    expect(jobs.map(({ payload }) => payload)).toEqual(
+      expect.arrayContaining(
+        entries.map(({ id }) =>
+          expect.objectContaining({ webhookId, event: 'tags', entryId: id, requestId: raised.id }),
+        ),
+      ),
+    );
+    expect(jobs).toHaveLength(3);
   });
 
   it('saves only the difference: a tag already on stays, one already off stays off', async () => {

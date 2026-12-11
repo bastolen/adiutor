@@ -537,7 +537,8 @@
           "assignee": "Personal asignado",
           "details": "Título, tipo y prioridad",
           "deadline": "Plazos incumplidos",
-          "time": "Tiempo registrado"
+          "time": "Tiempo registrado",
+          "tags": "Etiquetas"
         },
         "summary": "A {host} · {types}",
         "fields": {
@@ -553,7 +554,7 @@
           "allTypesHint": "Todos los tipos, también los que se añadan más adelante.",
           "chosenTypes": "Tipos elegidos",
           "eventsLegend": "Enviar",
-          "staffOnly": "{time, select, yes {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades y el tiempo registrado. Los cuatro son solo para el personal: envíalos solo a un lugar que únicamente lea el personal.} other {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas y las prioridades. Las tres son solo para el personal: envíalas solo a un lugar que únicamente lea el personal.}}"
+          "staffOnly": "{time, select, yes {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades, el tiempo registrado y las etiquetas. Los cinco son solo para el personal: envíalos solo a un lugar que únicamente lea el personal.} other {Todos los webhooks reciben las solicitudes internas, y los que las eligen reciben las notas internas, las prioridades y las etiquetas. Las cuatro son solo para el personal: envíalas solo a un lugar que únicamente lea el personal.}}"
         },
         "add": {
           "button": "Añadir webhook",

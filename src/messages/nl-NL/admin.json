@@ -537,7 +537,8 @@
           "assignee": "Toegewezen medewerkers",
           "details": "Titel, type en prioriteit",
           "deadline": "Gemiste deadlines",
-          "time": "Geregistreerde tijd"
+          "time": "Geregistreerde tijd",
+          "tags": "Tags"
         },
         "summary": "Naar {host} · {types}",
         "fields": {
@@ -553,7 +554,7 @@
           "allTypesHint": "Elk type, ook de typen die later worden toegevoegd.",
           "chosenTypes": "Gekozen typen",
           "eventsLegend": "Versturen",
-          "staffOnly": "{time, select, yes {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten en geregistreerde tijd. Alle vier zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.} other {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities en prioriteiten. Alle drie zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.}}"
+          "staffOnly": "{time, select, yes {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten, geregistreerde tijd en tags. Alle vijf zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.} other {Elke webhook krijgt de interne verzoeken, en de webhooks die ze kiezen krijgen interne notities, prioriteiten en tags. Alle vier zijn alleen voor de medewerkers: stuur ze alleen naar een plek die alleen de medewerkers lezen.}}"
         },
         "add": {
           "button": "Webhook toevoegen",
