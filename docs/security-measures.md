@@ -631,8 +631,11 @@ unless the server's environment names it (`IMAP_URL` with `EMAIL_REPLY_ADDRESS`;
 address people reply to, so it's guarded like the mail server:
 
 - **Changing it needs the staff Admin's second step from the last 15 minutes**, is in the audit log
-  (`incoming_mail_changed`, with the host and port, never the username, password or address), and
-  is told to every active staff Admin by email, the one who made it too
+  (`incoming_mail_changed`, with the host and port and the reply address, and whether that
+  changed, never the username or password), and is told to every active staff Admin by email, the
+  one who made it too, naming the address replies go to (read from the change's audit event when
+  it's sent, never kept in the job, so each email names its own change's address) and saying when it
+  changed, so pointing replies elsewhere never passes for no change
   (`tellStaffAdminsOfIncomingMailChange`, queued in the change's transaction as
   `incoming-mail-changed`). Turning it off is recorded and told the same way
   (`incoming_mail_removed`).

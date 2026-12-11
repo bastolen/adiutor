@@ -12,21 +12,36 @@ import { user } from '@/db/schema';
 import {
   sendQueuedEmails,
   setupTestContext,
+  setUpIncomingMail,
   staffActor,
 } from '../../../../tests/integration/helpers';
+import { recordEvent } from '../../audit';
 import { incomingMailChangedJob as kind, queueJob } from '../../queue';
 import incomingMailChangedJob from './incoming-mail-changed';
 
 const { ctx, db, sent } = setupTestContext();
 
 describe('the incoming-mail-changed job', () => {
-  it('tells the staff Admin who changed the mailbox, and to what', async () => {
+  it('tells the staff Admin who changed the mailbox, to what, and where replies go now', async () => {
     const jane = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
     const sam = await staffActor(db, 'platform_admin', 'sam@adiutor.test');
+    const auditEventId = await recordEvent(ctx, {
+      action: 'incoming_mail_changed',
+      actorUserId: jane.id,
+      details: {
+        staff: true,
+        mailbox: 'imap.adiutor.test:993',
+        replyAddress: 'replies@adiutor.test',
+        replyAddressChanged: true,
+      },
+    });
+    // Saved again since: the email still names the address of its own change.
+    await setUpIncomingMail(db, 'later@adiutor.test');
     await queueJob(db, kind, {
       recipientId: sam.id,
       byUserId: jane.id,
       mailbox: 'imap.adiutor.test:993',
+      auditEventId,
     });
 
     await sendQueuedEmails(ctx, [incomingMailChangedJob]);
@@ -36,13 +51,28 @@ describe('the incoming-mail-changed job', () => {
     expect(sent[0]?.text).toContain(
       `${jane.name} changed the mailbox Adiutor reads replies by email from to imap.adiutor.test:993.`,
     );
+    // The address is read from the change's audit event when the email is sent, never kept in the job.
+    expect(sent[0]?.text).toContain(
+      'The reply address changed too: replies by email now go to replies@adiutor.test.',
+    );
+    expect(sent[0]?.text).not.toContain('later@adiutor.test');
     expect(sent[0]?.text).toContain('/admin/settings/integrations#incoming-mail');
   });
 
   it('says that replies by email were turned off, without a name once the account is gone', async () => {
     const jane = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
     const sam = await staffActor(db, 'platform_admin', 'sam@adiutor.test');
-    await queueJob(db, kind, { recipientId: sam.id, byUserId: jane.id, mailbox: null });
+    const auditEventId = await recordEvent(ctx, {
+      action: 'incoming_mail_removed',
+      actorUserId: jane.id,
+      details: { staff: true },
+    });
+    await queueJob(db, kind, {
+      recipientId: sam.id,
+      byUserId: jane.id,
+      mailbox: null,
+      auditEventId,
+    });
     await db.execute(sql`delete from "user" where id = ${jane.id}`);
 
     await sendQueuedEmails(ctx, [incomingMailChangedJob]);
@@ -54,10 +84,16 @@ describe('the incoming-mail-changed job', () => {
   it('is skipped for someone who is no longer a staff Admin', async () => {
     const jane = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
     const sam = await staffActor(db, 'platform_admin', 'sam@adiutor.test');
+    const auditEventId = await recordEvent(ctx, {
+      action: 'incoming_mail_changed',
+      actorUserId: jane.id,
+      details: { staff: true, mailbox: 'imap.adiutor.test:993' },
+    });
     await queueJob(db, kind, {
       recipientId: sam.id,
       byUserId: jane.id,
       mailbox: 'imap.adiutor.test:993',
+      auditEventId,
     });
     await db.update(user).set({ platformRole: 'support' }).where(eq(user.id, sam.id));
 

@@ -7,12 +7,15 @@
  * queued in the change's transaction (`incoming-mail-changed`) and goes out
  * through the mail server in use, which the change doesn't touch. One email
  * per staff Admin, read when it's sent: names, addresses and the language
- * aren't kept anywhere else.
+ * aren't kept anywhere else. It names the address replies go to, read from
+ * the change's audit event, so a change that points replies somewhere else
+ * can't pass for none, and two quick changes each name their own.
  */
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { z } from 'zod';
 
 import type { DatabaseTransaction } from '@/db';
-import { user } from '@/db/schema';
+import { auditEvent, user } from '@/db/schema';
 import { incomingMailChangedEmail } from '@/emails/incoming-mail-changed';
 import { PLATFORM_ADMIN_ROLE } from '@/lib/authz/roles';
 import displayName from '@/lib/display-name';
@@ -32,11 +35,13 @@ export interface IncomingMailChange {
   byUserId: string;
   /** The new mailbox, as `host:port`, or `null` when incoming mail was turned off. */
   mailbox: string | null;
+  /** The change's audit event, which names the reply address and whether it changed. */
+  auditEventId: string;
 }
 
 /**
  * A mailbox's name in an email and the audit log: its host and port, never a
- * username, password or address.
+ * username or password. The reply address is named on its own.
  *
  * @param config - The mailbox.
  * @param config.host - Its host.
@@ -45,6 +50,35 @@ export interface IncomingMailChange {
  */
 export function mailboxName({ host, port }: Pick<ImapConfig, 'host' | 'port'>): string {
   return `${host}:${port}`;
+}
+
+/** What a mailbox change's audit event says of the reply address. */
+const replyAddressDetails = z.object({
+  /** The address replies go to since the change. */
+  replyAddress: z.string().min(1),
+  /** Whether the change gave replies another address. */
+  replyAddressChanged: z.boolean(),
+});
+
+/**
+ * The reply address a change set, and whether it changed, from the change's
+ * audit event (`incoming_mail_changed`), so the email names that change's
+ * address even when another change came after it.
+ *
+ * @param ctx - Service context (the database).
+ * @param auditEventId - The change's audit event.
+ * @returns What it says, or `null` when the event is gone or names no address.
+ */
+async function replyAddressOfChange(
+  ctx: Pick<ServiceContext, 'db'>,
+  auditEventId: string,
+): Promise<z.infer<typeof replyAddressDetails> | null> {
+  const [event] = await ctx.db
+    .select({ details: auditEvent.details })
+    .from(auditEvent)
+    .where(and(eq(auditEvent.id, auditEventId), eq(auditEvent.action, 'incoming_mail_changed')));
+  const read = replyAddressDetails.safeParse(event?.details);
+  return read.success ? read.data : null;
 }
 
 /**
@@ -59,7 +93,7 @@ export async function incomingMailChangedEmailFor(
   ctx: Pick<ServiceContext, 'db' | 'baseUrl'>,
   change: IncomingMailChange,
 ): Promise<Email | null> {
-  const { recipientId, byUserId, mailbox } = change;
+  const { recipientId, byUserId, mailbox, auditEventId } = change;
   const people = await ctx.db
     .select({
       id: user.id,
@@ -76,10 +110,13 @@ export async function incomingMailChangedEmailFor(
   if (!recipient || recipient.role !== PLATFORM_ADMIN_ROLE || recipient.deactivatedAt !== null) {
     return null;
   }
+  const reply = mailbox === null ? null : await replyAddressOfChange(ctx, auditEventId);
   return incomingMailChangedEmail(recipient.email, {
     appUrl: ctx.baseUrl,
     locale: await recipientLocale(ctx, recipient.locale),
     mailbox,
+    replyAddress: reply?.replyAddress ?? null,
+    replyAddressChanged: reply?.replyAddressChanged ?? false,
     byName: by ? displayName(by) : null,
     url: `${ctx.baseUrl}/admin/settings/integrations#incoming-mail`,
     brand: await loadEmailBrand(ctx.db),
@@ -95,11 +132,16 @@ export async function incomingMailChangedEmailFor(
  * @param change - The change.
  * @param change.byUserId - The staff Admin who made it.
  * @param change.mailbox - The new mailbox, as `host:port`, or `null` when it was turned off.
+ * @param change.auditEventId - Its audit event, which the email reads the reply address from.
  * @returns How many staff Admins are told.
  */
 export async function tellStaffAdminsOfIncomingMailChange(
   tx: DatabaseTransaction,
-  { byUserId, mailbox }: { byUserId: string; mailbox: string | null },
+  {
+    byUserId,
+    mailbox,
+    auditEventId,
+  }: { byUserId: string; mailbox: string | null; auditEventId: string },
 ): Promise<number> {
   const recipients = await tx
     .select({ id: user.id })
@@ -109,7 +151,12 @@ export async function tellStaffAdminsOfIncomingMailChange(
   await queueJobs(
     tx,
     incomingMailChangedJob,
-    recipients.map(({ id: recipientId }) => ({ recipientId, byUserId, mailbox })),
+    recipients.map(({ id: recipientId }) => ({
+      recipientId,
+      byUserId,
+      mailbox,
+      auditEventId,
+    })),
   );
   return recipients.length;
 }

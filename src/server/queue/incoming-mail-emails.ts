@@ -30,6 +30,12 @@ export const incomingMailChangedJob = defineQueuedKind({
       .min(1)
       .max(IMAP_FIELD_MAX_LENGTH + 6)
       .nullable(),
+    /**
+     * The change's audit event (`incoming_mail_changed` or
+     * `incoming_mail_removed`), which the email reads the reply address from
+     * when it's sent: a payload never holds an address.
+     */
+    auditEventId: z.uuid(),
   }),
 });
 

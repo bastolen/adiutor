@@ -131,6 +131,8 @@
       "changed": "Se ha cambiado el buzón del que {staff} lee las respuestas por correo a {mailbox}.",
       "turnedOffBy": "{by} ha desactivado las respuestas por correo en {staff}.",
       "turnedOff": "Se han desactivado las respuestas por correo en {staff}.",
+      "repliesGoTo": "Las respuestas por correo van a {replyAddress}.",
+      "replyAddressChanged": "La dirección de respuesta también ha cambiado: las respuestas por correo ahora van a {replyAddress}.",
       "advice": "Quien controla este buzón lee todas las respuestas a los correos que {staff} envía sobre solicitudes. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
       "adviceOff": "Los correos sobre solicitudes dejan de tener dirección de respuesta. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
       "button": "Abrir los ajustes del correo entrante"

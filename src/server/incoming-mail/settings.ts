@@ -231,19 +231,30 @@ export async function saveIncomingMailSettings(
 
   const sealed: ImapConfig = { ...config, password: await sealSecret(config.password) };
   await ctx.db.transaction(async (tx) => {
-    await writeSettings(tx, { 'email.imap': sealed });
-    await recordEvent(
+    const { 'email.imap': previous } = await writeSettings(tx, { 'email.imap': sealed });
+    // A new reply address points every reply somewhere else, so it's named, never passed over;
+    // compared with the mailbox as it was under the lock, so a save made meanwhile counts.
+    const replyAddressChanged =
+      previous !== null &&
+      previous.replyAddress.toLowerCase() !== config.replyAddress.toLowerCase();
+    const auditEventId = await recordEvent(
       ctx,
       {
         action: 'incoming_mail_changed',
         actorUserId: actor.id,
-        details: { staff: true, mailbox: mailboxName(config) },
+        details: {
+          staff: true,
+          mailbox: mailboxName(config),
+          replyAddress: config.replyAddress,
+          replyAddressChanged,
+        },
       },
       tx,
     );
     await tellStaffAdminsOfIncomingMailChange(tx, {
       byUserId: actor.id,
       mailbox: mailboxName(config),
+      auditEventId,
     });
   });
 }
@@ -276,11 +287,15 @@ export async function removeIncomingMailSettings(
       return;
     }
     await endAllReplyAddresses(tx);
-    await recordEvent(
+    const auditEventId = await recordEvent(
       ctx,
       { action: 'incoming_mail_removed', actorUserId: actor.id, details: { staff: true } },
       tx,
     );
-    await tellStaffAdminsOfIncomingMailChange(tx, { byUserId: actor.id, mailbox: null });
+    await tellStaffAdminsOfIncomingMailChange(tx, {
+      byUserId: actor.id,
+      mailbox: null,
+      auditEventId,
+    });
   });
 }

@@ -131,6 +131,8 @@
       "changed": "De mailbox waaruit {staff} reacties per e-mail leest is gewijzigd in {mailbox}.",
       "turnedOffBy": "{by} heeft reageren per e-mail op {staff} uitgezet.",
       "turnedOff": "Reageren per e-mail op {staff} is uitgezet.",
+      "repliesGoTo": "Reacties per e-mail gaan naar {replyAddress}.",
+      "replyAddressChanged": "Het antwoordadres is ook gewijzigd: reacties per e-mail gaan nu naar {replyAddress}.",
       "advice": "Wie deze mailbox beheert, leest elke reactie op de e-mails die {staff} over verzoeken verstuurt. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
       "adviceOff": "E-mails over verzoeken krijgen geen antwoordadres meer. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
       "button": "Instellingen voor inkomende mail openen"

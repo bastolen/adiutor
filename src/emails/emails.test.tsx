@@ -760,6 +760,8 @@ describe('staff-made changes', () => {
     const changed = await incomingMailChangedEmail('alex@adiutor.test', {
       ...english,
       mailbox: 'imap.adiutor.test:993',
+      replyAddress: 'support@adiutor.test',
+      replyAddressChanged: false,
       byName: 'Jane Admin',
       url,
     });
@@ -767,6 +769,7 @@ describe('staff-made changes', () => {
     expect(changed.text).toContain(
       'Jane Admin changed the mailbox Adiutor reads replies by email from to imap.adiutor.test:993.',
     );
+    expect(changed.text).toContain('Replies by email go to support@adiutor.test.');
     expect(changed.text).toContain('Whoever controls this mailbox reads every reply');
     expect(changed.text).not.toMatch(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
     expectBasics(changed, url);
@@ -774,16 +777,36 @@ describe('staff-made changes', () => {
     const byNobody = await incomingMailChangedEmail('alex@adiutor.test', {
       ...english,
       mailbox: 'imap.adiutor.test:993',
+      replyAddress: 'replies@adiutor.test',
+      replyAddressChanged: true,
       byName: null,
       url,
     });
     expect(byNobody.text).toContain(
       'The mailbox Adiutor reads replies by email from was changed to imap.adiutor.test:993.',
     );
+    // A new reply address is named as a change of its own.
+    expect(byNobody.text).toContain(
+      'The reply address changed too: replies by email now go to replies@adiutor.test.',
+    );
+
+    // Turned off again before the email went: no address to name.
+    const offSince = await incomingMailChangedEmail('alex@adiutor.test', {
+      ...english,
+      mailbox: 'imap.adiutor.test:993',
+      replyAddress: null,
+      replyAddressChanged: true,
+      byName: null,
+      url,
+    });
+    expect(offSince.text).not.toContain('reply address');
+    expect(offSince.text).not.toContain('Replies by email go to');
 
     const off = await incomingMailChangedEmail('alex@adiutor.test', {
       ...english,
       mailbox: null,
+      replyAddress: null,
+      replyAddressChanged: false,
       byName: 'Jane Admin',
       url,
     });
@@ -796,6 +819,8 @@ describe('staff-made changes', () => {
     const offByNobody = await incomingMailChangedEmail('alex@adiutor.test', {
       ...english,
       mailbox: null,
+      replyAddress: null,
+      replyAddressChanged: false,
       byName: null,
       url,
     });
@@ -1938,6 +1963,8 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         locale,
         brand,
         mailbox: 'imap.adiutor.test:993',
+        replyAddress: 'support@adiutor.test',
+        replyAddressChanged: true,
         byName: 'Jane Admin',
         url,
       });
@@ -1957,6 +1984,8 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         locale,
         brand,
         mailbox: null,
+        replyAddress: null,
+        replyAddressChanged: false,
         byName: null,
         url,
       });

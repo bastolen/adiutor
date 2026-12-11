@@ -47,7 +47,7 @@ Above the button, the card says "Saving signs in to the mailbox to try it, then 
 
 1. Adiutor signs in to the mailbox with the new settings and makes sure the **Processed** folder is there. It reads no mail.
 2. Only if that works, the settings are saved. Otherwise nothing changes and what you typed stays in the form.
-3. Every active staff Admin, you included, gets the email "Adiutor reads replies from another mailbox" (headed "The mailbox for replies changed"), which names the new server and its port.
+3. Every active staff Admin, you included, gets the email "Adiutor reads replies from another mailbox" (headed "The mailbox for replies changed"), which names the new server and its port, and the address replies go to. When that address changed, it says so: "The reply address changed too: replies by email now go to support@adiutor.dev."
 
 Whoever controls the mailbox reads every reply, which is why Admins are told.
 
@@ -85,7 +85,7 @@ Only staff Admins open **Settings**. Everyone else gets the "This page doesn't e
 
 ## Good to know
 
-- Saving is recorded in the audit log as "Changed the mailbox for replies by email", with the server and its port, never a password or address. Turning it off is recorded as "Turned off replies by email".
+- Saving is recorded in the audit log as "Changed the mailbox for replies by email", with the server and its port and the reply address, never a password. Turning it off is recorded as "Turned off replies by email".
 - You can test and save 20 times an hour. After that you read, for example, "Too many attempts. Try again in 12 minutes."
 - The mailbox is read at every tick of the background jobs, at most once a minute. Ask whoever runs Adiutor to tick every minute, so replies show within a minute. See [Background jobs](/self-hosting/background-jobs/).
 - Only a reply from the address of the account an email went to is added, as that person. Any other reply is refused, and the account's own address is told why. See [Replying by email](/using/replying-by-email/).

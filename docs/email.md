@@ -312,9 +312,14 @@ username it was saved for (`secretToSave`), and a test before saving (`tryImapMa
 the `Processed` folder read mails move to, within 20 seconds, its failure named by its kind only
 (`imapFailureOf` in `src/lib/incoming-mail/`). The tries are limited per staff Admin
 (`imapTestsPerUser`). **Turn off** removes the saved mailbox. Saving and turning off are in the audit
-log (`incoming_mail_changed`, with the host and port; `incoming_mail_removed`) and queue the email
-`incoming-mail-changed` to every active staff Admin, the one who made the change too, in the
-change's transaction: it goes through the mail server in use, which the change doesn't touch.
+log (`incoming_mail_changed`, with the host and port, the reply address and whether it changed;
+`incoming_mail_removed`) and queue the email `incoming-mail-changed` to every active staff Admin, the
+one who made the change too, in the change's transaction: it goes through the mail server in use,
+which the change doesn't touch. It names the address replies go to and says so when it changed, so a
+change of only the reply address, which keeps the saved password, can't pass for none. Whether it
+changed is decided against the mailbox as it was under the setting's lock (what `writeSettings`
+returns), and the email reads both from the change's audit event when it's sent (the job holds only
+the event's ID, `auditEventId`), so two quick changes each name their own address.
 
 While incoming mail is set up (`activeReplyAddress`), each email about a request that its reader
 may answer gets a reply address of its own: the reply address with a token after a plus

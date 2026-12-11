@@ -20,6 +20,13 @@ import renderEmail from './render';
 export interface IncomingMailChangedEmailProps extends EmailBaseProps {
   /** The new mailbox, as `host:port`, or `null` when replies by email were turned off. */
   mailbox: string | null;
+  /**
+   * The address replies go to, read when the email is sent: what the change
+   * pointed replies at. `null` when replies by email are off by then.
+   */
+  replyAddress: string | null;
+  /** Whether the change gave replies another address than before. */
+  replyAddressChanged: boolean;
   /** The staff Admin who changed it (name or email), if their account still exists. */
   byName: string | null;
   /** Link to the Incoming mail card of Settings. */
@@ -60,14 +67,17 @@ function changeOf(
 }
 
 /**
- * Names who changed the mailbox and the new one (or that replies by email
- * were turned off), says why it matters and what to do if the recipient
+ * Names who changed the mailbox and the new one, and the address replies go
+ * to, saying when that changed too (or that replies by email were turned
+ * off), says why it matters and what to do if the recipient
  * doesn't recognise it, and links to the Incoming mail card. Without the
  * device or IP address of whoever made the change.
  */
 export default function IncomingMailChangedEmail({
   appUrl,
   mailbox,
+  replyAddress,
+  replyAddressChanged,
   byName,
   url,
   locale,
@@ -92,6 +102,13 @@ export default function IncomingMailChangedEmail({
       <EmailParagraph colours={colours}>
         {changeOf({ locale, brand, mailbox, byName })}
       </EmailParagraph>
+      {mailbox !== null && replyAddress !== null && (
+        <EmailParagraph colours={colours}>
+          {replyAddressChanged
+            ? t('replyAddressChanged', { replyAddress })
+            : t('repliesGoTo', { replyAddress })}
+        </EmailParagraph>
+      )}
       <EmailParagraph colours={colours}>
         {mailbox === null ? t('adviceOff', { staff }) : t('advice', { staff })}
       </EmailParagraph>
@@ -106,6 +123,8 @@ export default function IncomingMailChangedEmail({
 IncomingMailChangedEmail.PreviewProps = {
   ...PREVIEW_BASE,
   mailbox: 'imap.adiutor.dev:993',
+  replyAddress: 'support@adiutor.dev',
+  replyAddressChanged: true,
   byName: 'Alex Doe',
   url: 'https://adiutor.dev/admin/settings/integrations#incoming-mail',
 } satisfies IncomingMailChangedEmailProps;

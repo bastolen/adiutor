@@ -131,6 +131,8 @@
       "changed": "The mailbox {staff} reads replies by email from was changed to {mailbox}.",
       "turnedOffBy": "{by} turned off replies by email on {staff}.",
       "turnedOff": "Replies by email were turned off on {staff}.",
+      "repliesGoTo": "Replies by email go to {replyAddress}.",
+      "replyAddressChanged": "The reply address changed too: replies by email now go to {replyAddress}.",
       "advice": "Whoever controls this mailbox reads every reply to the emails {staff} sends about requests. If you don’t recognise this, check the incoming mail settings and the audit log.",
       "adviceOff": "Emails about requests no longer get a reply address. If you don’t recognise this, check the incoming mail settings and the audit log.",
       "button": "Open the incoming mail settings"

@@ -9,7 +9,8 @@ import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { requestReplyAddress, setting } from '@/db/schema';
+import { queuedJob, requestReplyAddress, setting } from '@/db/schema';
+import { defined } from '@/lib/defined';
 import type { ImapConfig } from '@/lib/incoming-mail';
 
 import {
@@ -17,6 +18,7 @@ import {
   createStaffSettings,
   fillRateLimitBucket,
   queuedJobKinds,
+  sendQueuedEmails,
   setupTestContext,
   staffActor,
   storeRequest,
@@ -26,6 +28,7 @@ import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { createReplyAddress } from '../requests';
 import { openSecret } from '../sealed-secrets';
+import { readSettings, writeSettings } from '../settings';
 import {
   activeReplyAddress,
   getIncomingMailSettings,
@@ -33,7 +36,7 @@ import {
   saveIncomingMailSettings,
 } from './settings';
 
-const { ctx, db } = setupTestContext();
+const { ctx, db, sent } = setupTestContext();
 
 /** An environment that chooses nothing, so Settings decides. */
 const SETTINGS_DECIDE = {};
@@ -128,15 +131,111 @@ describe('saveIncomingMailSettings', () => {
     expect(JSON.stringify(stored)).not.toContain('secret-password');
   });
 
-  it('records the change in the audit log, without the username, password or address', async () => {
+  it('records the change in the audit log with the reply address, without the username or password', async () => {
     await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
 
     const [event] = await auditEvents(db, { action: 'incoming_mail_changed' });
     expect(event).toMatchObject({
       actorUserId: admin.id,
-      details: { staff: true, mailbox: 'imap.adiutor.test:993' },
+      details: {
+        staff: true,
+        mailbox: 'imap.adiutor.test:993',
+        replyAddress: 'support@adiutor.test',
+        replyAddressChanged: false,
+      },
     });
-    expect(JSON.stringify(event)).not.toMatch(/secret-password|replies@|support@/i);
+    expect(JSON.stringify(event)).not.toMatch(/secret-password|replies@/i);
+  });
+
+  it('names a change of only the reply address, in the audit log and to every staff Admin', async () => {
+    await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
+    // The same mailbox, so its password is kept; only where replies go changes.
+    await saveIncomingMailSettings(
+      ctx,
+      admin,
+      { ...FORM, password: '', replyAddress: 'elsewhere@adiutor.test' },
+      SETTINGS_DECIDE,
+      tryMailbox,
+    );
+
+    const events = await auditEvents(db, {
+      action: 'incoming_mail_changed',
+      fields: ['id', 'details'],
+    });
+    const changed = events.find(({ details }) => details?.replyAddressChanged === true);
+    expect(changed?.details).toEqual({
+      staff: true,
+      mailbox: 'imap.adiutor.test:993',
+      replyAddress: 'elsewhere@adiutor.test',
+      replyAddressChanged: true,
+    });
+    const payloads = await db
+      .select({ payload: queuedJob.payload })
+      .from(queuedJob)
+      .where(eq(queuedJob.kind, 'incoming-mail-changed'));
+    // Each email reads its change's audit event: a payload never holds an address.
+    expect(payloads.map(({ payload }) => payload)).toContainEqual(
+      expect.objectContaining({ auditEventId: changed?.id }),
+    );
+    expect(JSON.stringify(payloads)).not.toMatch(/@adiutor/);
+  });
+
+  it('names each change’s own reply address, even one switched back before the emails go', async () => {
+    await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
+    const elsewhere = { ...FORM, password: '', replyAddress: 'elsewhere@adiutor.test' };
+    await saveIncomingMailSettings(ctx, admin, elsewhere, SETTINGS_DECIDE, tryMailbox);
+    await saveIncomingMailSettings(
+      ctx,
+      admin,
+      { ...FORM, password: '' },
+      SETTINGS_DECIDE,
+      tryMailbox,
+    );
+
+    await sendQueuedEmails(ctx);
+
+    const toJane = sent.filter(({ to }) => to === 'jane@adiutor.test').map(({ text }) => text);
+    expect(toJane).toHaveLength(3);
+    expect(toJane[0]).toContain('Replies by email go to support@adiutor.test.');
+    expect(toJane[1]).toContain(
+      'The reply address changed too: replies by email now go to elsewhere@adiutor.test.',
+    );
+    expect(toJane[2]).toContain(
+      'The reply address changed too: replies by email now go to support@adiutor.test.',
+    );
+  });
+
+  it('compares the reply address with the one saved when it saves, not before the test', async () => {
+    await saveIncomingMailSettings(ctx, admin, FORM, SETTINGS_DECIDE, tryMailbox);
+    const { 'email.imap': saved } = await readSettings(db, ['email.imap']);
+    /**
+     * A test login during which another staff Admin saves another reply address.
+     *
+     * @param config - The mailbox.
+     */
+    const savedMeanwhile = async (config: ImapConfig) => {
+      tried.push(config);
+      await db.transaction(async (tx) => {
+        await writeSettings(tx, {
+          'email.imap': {
+            ...defined(saved, 'the saved mailbox'),
+            replyAddress: 'other@adiutor.test',
+          },
+        });
+      });
+    };
+
+    await saveIncomingMailSettings(
+      ctx,
+      admin,
+      { ...FORM, password: '' },
+      SETTINGS_DECIDE,
+      savedMeanwhile,
+    );
+
+    const events = await auditEvents(db, { action: 'incoming_mail_changed', fields: ['details'] });
+    // Pointing replies back from the other address is a change, though the form's address didn't.
+    expect(events.map(({ details }) => details?.replyAddressChanged)).toEqual([false, true]);
   });
 
   it('saves nothing when the test fails, and names only the kind of failure', async () => {
