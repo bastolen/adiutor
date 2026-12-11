@@ -1453,6 +1453,82 @@ export async function removeTags(keys: readonly string[]): Promise<void> {
 }
 
 /**
+ * Stores two custom fields for a test that looks at them: a choice field
+ * the company fills in, `<prefix> choice`, with the options Production and
+ * Staging (archived), and a long text the staff fill in, `<prefix> notes`,
+ * shown in the Fields card. {@link removeFields} takes them away again.
+ *
+ * @param prefix - What their names start with, unique to the test.
+ * @returns Their keys.
+ */
+export async function storeFields(prefix: string): Promise<string[]> {
+  const key = prefix.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  return withTestDatabase(async (db) => {
+    const placed = await db
+      .select({ position: schema.requestField.position })
+      .from(schema.requestField);
+    const position = Math.max(0, ...placed.map((field) => field.position));
+    const stored = await db
+      .insert(schema.requestField)
+      .values([
+        {
+          key: `${key}_choice`,
+          name: `${prefix} choice`,
+          description: 'Where it happened.',
+          kind: 'choice' as const,
+          filledBy: 'company' as const,
+          required: true,
+          position: position + 1,
+        },
+        {
+          key: `${key}_notes`,
+          name: `${prefix} notes`,
+          kind: 'long_text' as const,
+          filledBy: 'staff' as const,
+          placement: 'card' as const,
+          position: position + 2,
+        },
+      ])
+      .returning({ id: schema.requestField.id, key: schema.requestField.key });
+    const choice = stored[0];
+    if (choice) {
+      await db.insert(schema.requestFieldOption).values([
+        { fieldId: choice.id, key: 'production', name: 'Production', position: 1 },
+        {
+          fieldId: choice.id,
+          key: 'staging',
+          name: 'Staging',
+          position: 2,
+          archivedAt: new Date(),
+        },
+      ]);
+    }
+    return stored.map((field) => field.key);
+  });
+}
+
+/**
+ * Removes custom fields a test stored or added, with their options.
+ *
+ * @param keys - The fields' keys.
+ */
+export async function removeFields(keys: readonly string[]): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const fields = await db
+      .select({ id: schema.requestField.id })
+      .from(schema.requestField)
+      .where(inArray(schema.requestField.key, [...keys]));
+    const ids = fields.map((field) => field.id);
+    if (ids.length > 0) {
+      await db
+        .delete(schema.requestFieldOption)
+        .where(inArray(schema.requestFieldOption.fieldId, ids));
+      await db.delete(schema.requestField).where(inArray(schema.requestField.id, ids));
+    }
+  });
+}
+
+/**
  * Stores an SLA with times for two types (Hotfix around the clock, Bug in
  * business hours), for a test that looks at its page or changes it.
  *

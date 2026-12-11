@@ -29,11 +29,13 @@ import {
   giveCompanySla,
   removeBundles,
   removeSlas,
+  removeFields,
   removeTags,
   removeWebhooks,
   setLoggingTime,
   storeBundle,
   storeSla,
+  storeFields,
   storeTags,
   storeWebhookToLookAt,
   findCompanyId,
@@ -1108,6 +1110,35 @@ test.describe('in forced-colours mode', () => {
           await expect(dialog).toHaveCount(0);
         } finally {
           await removeTags(keys);
+        }
+      });
+
+      test('the Fields card, and the dialogs that add and edit a field with its options', async ({
+        page,
+      }) => {
+        // Stored for this scan and removed after it; the dialogs are only opened and closed.
+        const keys = await storeFields('E2E look');
+        try {
+          await page.goto('/admin/settings/requests');
+          const card = page.getByRole('region', { name: 'Fields' });
+          await expect(card.getByRole('list', { name: 'Fields' })).toContainText('E2E look notes');
+          await expectAccessible(page);
+          await card.getByRole('button', { name: 'Add field' }).click();
+          const add = page.getByRole('dialog', { name: 'Add a field' });
+          await add.getByRole('combobox', { name: 'Kind' }).click();
+          await page.getByRole('option', { name: 'Choice' }).click();
+          await expect(add.getByRole('group', { name: 'Options' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(add).toHaveCount(0);
+          await card.getByRole('button', { name: 'Edit E2E look choice' }).click();
+          const edit = page.getByRole('dialog', { name: 'Edit E2E look choice' });
+          await expect(edit.getByRole('button', { name: 'Restore option 2' })).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(edit).toHaveCount(0);
+        } finally {
+          await removeFields(keys);
         }
       });
 
