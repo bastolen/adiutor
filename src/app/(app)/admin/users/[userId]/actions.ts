@@ -18,6 +18,7 @@ import { isMfaConfirmedRecently, needsRecentConfirmation } from '@/lib/authz/mfa
 import field from '@/lib/form-data';
 import { confirmChangeUrlFor, confirmStrongUrlFor } from '@/lib/sign-in/confirm-url';
 import runAction from '@/server/action-result';
+import { revokeApiToken } from '@/server/api';
 import appContext from '@/server/app-context';
 import { startImpersonation } from '@/server/auth/impersonation';
 import { assertNotSignedInAs, getActor } from '@/server/authz';
@@ -82,6 +83,27 @@ export async function signOutEverywhereAction(
     refresh();
     const t = await getTranslations('admin.user.actions');
     return { ok: true, message: t('signedOut') };
+  });
+}
+
+/**
+ * Revokes one of a user's access tokens for the API (decision 0081); the
+ * user is told by email.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `token`, its ID.
+ * @returns A confirmation, or why it failed.
+ */
+export async function revokeUserApiTokenAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await revokeApiToken(appContext, actor, field(formData, 'token'));
+    refresh();
+    const t = await getTranslations('admin.user.tokens');
+    return { ok: true, message: t('revokedPlain') };
   });
 }
 

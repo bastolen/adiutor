@@ -38,6 +38,7 @@ import type { Locale } from '@/lib/i18n/locales';
 import translator from '@/lib/i18n/translator';
 import { type FieldKind, MOST_STARS, statusChangeKind } from '@/lib/requests';
 
+import fieldValueJson from '../field-json';
 import type { WebhookFieldValue, WebhookNews, WebhookNewsEvent } from '../requests';
 
 /** The most characters of one text a chat message shows. */
@@ -45,25 +46,6 @@ const EXCERPT_LENGTH = 300;
 
 /** The longest chat message, well under what the chat apps take (Google Chat: 4,096). */
 const MAX_CHAT_LENGTH = 3000;
-
-/**
- * `JSON.rawJSON`, which puts a number's text into JSON as it is (Node.js
- * has it; TypeScript's library doesn't name it yet).
- */
-const { rawJSON } = JSON as JSON & { rawJSON: (text: string) => unknown };
-
-/**
- * A custom field's value as JSON: a number as a JSON number with every
- * digit of its written form, which a JavaScript number would round past
- * about 16 digits; every other value as it is.
- *
- * @param kind - The field's kind.
- * @param value - The value.
- * @returns What the body holds for it.
- */
-function fieldValueJson(kind: FieldKind, value: WebhookFieldValue): unknown {
-  return kind === 'number' && typeof value === 'string' ? rawJSON(value) : value;
-}
 
 /**
  * An event as JSON: its fields, with its time as an ISO string.

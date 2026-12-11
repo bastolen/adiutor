@@ -1995,3 +1995,16 @@ export async function storeSavedReply({
     await db.insert(schema.savedReply).values({ ownerUserId, title, body });
   });
 }
+
+/**
+ * Turns access tokens for the API on or off directly (decision 0081): on for
+ * a test that makes a token, and off again after it, as on a fresh install,
+ * so later specs don't show the Access tokens card.
+ *
+ * @param enabled - Whether people may make and use access tokens.
+ */
+export async function setApi(enabled: boolean): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'api.enabled': enabled }));
+  });
+}

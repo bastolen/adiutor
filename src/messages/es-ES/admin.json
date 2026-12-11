@@ -233,6 +233,20 @@
         "refused": {
           "needsMfa": "Para iniciar sesión como otra persona, primero añade una llave de acceso o configura una app de autenticación en tu <link>página Seguridad</link>."
         }
+      },
+      "tokens": {
+        "title": "Tokens de acceso",
+        "description": "Los tokens que este usuario creó para sus propias herramientas, que leen a través de la API lo que puede leer. Revoca uno que ya no deba usarse.",
+        "none": "No hay tokens de acceso en uso.",
+        "expires": "Caduca el {date}",
+        "lastUsed": "Usado por última vez el {date}",
+        "neverUsed": "Aún sin usar",
+        "revoke": "Revocar",
+        "revokeNamed": "Revocar {name}",
+        "revokeTitle": "¿Revocar {name}?",
+        "revokeDescription": "Las herramientas que usan este token ya no podrán acceder a la cuenta de {user}. {user} recibe un correo y puede crear un token nuevo.",
+        "revoked": "{name} se ha revocado.",
+        "revokedPlain": "Token de acceso revocado."
       }
     },
     "addUser": {
@@ -1013,6 +1027,14 @@
       },
       "integrations": {
         "title": "Integraciones · Ajustes"
+      },
+      "api": {
+        "title": "API",
+        "description": "Deja que las personas conecten sus propias herramientas: cada una puede crear tokens de acceso en la página de su cuenta, que leen lo que ella puede leer. Un token nunca hace más que su dueño. Mientras está desactivado, se rechaza todo token y no se puede crear ninguno, y los tokens se conservan.",
+        "enabledLabel": "Permitir tokens de acceso",
+        "enabledHint": "Todas las personas con cuenta pueden crear tokens en la página Seguridad de su cuenta. Los administradores del personal ven y revocan los tokens de un usuario en su página.",
+        "save": "Guardar ajuste de la API",
+        "saved": "{changed, select, yes {Ajuste de la API guardado.} other {No ha cambiado nada.}}"
       }
     },
     "companies": {

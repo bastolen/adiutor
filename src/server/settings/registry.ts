@@ -114,6 +114,13 @@ export const SETTINGS = {
    */
   'ratings.enabled': defineSetting(z.boolean(), false),
   /**
+   * Whether people's own tools may use the API with access tokens (decision
+   * 0081), "Allow access tokens" on the Integrations tab of Settings: off
+   * until a staff Admin turns it on. Off, every token is refused and none can
+   * be made, and the tokens stay.
+   */
+  'api.enabled': defineSetting(z.boolean(), false),
+  /**
    * The minutes logged time is rounded up to (`TIME_ROUNDINGS`), set on the
    * Requests tab of Settings: to the minute until a staff Admin chooses
    * another. Each entry keeps the rounding it was logged with.

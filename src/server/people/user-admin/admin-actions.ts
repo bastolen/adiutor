@@ -27,6 +27,7 @@ import {
 } from '../../access';
 import type { Actor } from '../../actor';
 import { recordEvent } from '../../audit';
+import { revokeTokensOfDeactivated } from '../../auth/access-tokens';
 import { queueSecurityNotice, sendAccountDeletedNotice } from '../../auth/security-notices';
 import { endSessionsOf } from '../../auth/sessions';
 import { withSignInChangeLock } from '../../auth/sign-in-change-lock';
@@ -202,7 +203,7 @@ export async function signOutUserEverywhere(
 /**
  * Deactivates an account: signs it out everywhere and forgets its trusted
  * devices (so a stolen browser that was trusted can't skip the code step
- * after a reactivation), revokes the invitations and invite links it sent,
+ * after a reactivation), revokes its access tokens for the API, the invitations and invite links it sent,
  * takes it off the requests it's assigned to (`unassignFrom`), and refuses
  * new sign-ins until an Admin reactivates it. Call it after the locking last-Admin check
  * (`assertNotSoleAdmin`), which has locked the account's row.
@@ -218,6 +219,8 @@ export async function deactivate(
 ): Promise<void> {
   await db.update(user).set({ deactivatedAt: new Date() }).where(eq(user.id, userId));
   await endSessionsOf(db, userId);
+  // Its access tokens end for good: reactivating the account doesn't bring them back.
+  await revokeTokensOfDeactivated(ctx, db, userId);
   await revokeInvitesWithoutManager(ctx, db, userId, { all: true });
   // A deactivated account works on no requests: off the ones it's on (requests come last).
   await unassignFrom(db, userId);

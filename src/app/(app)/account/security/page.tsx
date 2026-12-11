@@ -35,6 +35,7 @@ import type { SearchParams } from '@/lib/search-params';
 import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import { providerList } from '@/lib/sign-in/oauth-providers';
 import { availableProviders, signInProviders } from '@/lib/sign-in/providers';
+import { listOwnApiTokens, readApiEnabled } from '@/server/api';
 import appContext from '@/server/app-context';
 import { getSecurityOverview } from '@/server/auth/security';
 import { getActor } from '@/server/authz';
@@ -43,6 +44,7 @@ import { soleAdminError, soleAdminOf } from '@/server/people/user-admin';
 
 import accountMessage from '../account-messages';
 import SignedInAsNote from '../signed-in-as-note';
+import AccessTokensCard from './access-tokens-card';
 import ConnectedAccountsCard from './connected-accounts-card';
 import DeactivateCard from './deactivate-card';
 import PasskeysCard from './passkeys-card';
@@ -73,12 +75,14 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
     getTranslations('auth'),
     getLocale(),
   ]);
-  const [overview, lastAdminOf] = await Promise.all([
+  const [overview, lastAdminOf, apiOn, tokens] = await Promise.all([
     // A staff member signed in as the user sees the page read-only, with only the personal details
     // they see on the user's page: the service leaves the passkeys' and accounts' names out.
     getSecurityOverview(appContext, actor),
     // Only shown: deactivating checks again, with locks, in its own transaction.
     soleAdminOf(appContext.db, actor.id, { lock: false }),
+    readApiEnabled(appContext.db),
+    listOwnApiTokens(appContext, actor),
   ]);
   const { connected } = overview;
   const message = accountMessage(t, tAuth, params);
@@ -177,6 +181,19 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
           />
         </Card>
         <StaffSignInCard allowed={actor.allowStaffSignIn} />
+        {/* Only while a staff Admin allows access tokens, and once the user has the MFA their role
+            requires: a token would be refused without it. */}
+        {apiOn && !mustSetUp && (
+          <AccessTokensCard
+            tokens={tokens.map(({ id, name, start, expiresAt, lastUsedAt }) => ({
+              id,
+              name,
+              start,
+              expiresAt,
+              lastUsedAt,
+            }))}
+          />
+        )}
         <DeactivateCard
           hasPassword={overview.mfaState.hasPassword}
           blockedReason={soleAdmin ? serviceErrorMessage(soleAdmin, locale) : null}

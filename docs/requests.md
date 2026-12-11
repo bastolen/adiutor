@@ -658,6 +658,12 @@ the emails: a request raised, a reply, an internal note, a status change, an ass
 a change of title, type or priority, a missed deadline, a change of logged time, a tag put on
 or taken off, a custom field filled in, changed or cleared, a link to another request made or removed and a merge, a rating given or changed, for the webhooks that chose it and cover the request's type, whoever made the change.
 
+People's own tools can also read requests, their history and the time on them through the API,
+with an access token that reads as its owner (see [API](api.md)): it goes through `listRequests`
+and `getRequest`, so it shows what the owner's pages show. A page of the API's history asks
+`getRequest` for a `window` (every entry the reader may see, oldest first, whatever view they
+saved on the page).
+
 ## Numbers
 
 - Requests are numbered in **one series** across Adiutor, internal ones too: 1, 2, 3. The number

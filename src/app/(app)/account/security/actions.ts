@@ -26,6 +26,7 @@ import { confirmChangeUrlFor } from '@/lib/sign-in/confirm-url';
 import { MFA_VERIFICATION_REQUIRED } from '@/lib/sign-in/sign-in-refusals';
 import { passwordSchema } from '@/lib/validation';
 import runAction from '@/server/action-result';
+import { createApiToken, revokeApiToken } from '@/server/api';
 import appContext from '@/server/app-context';
 import {
   changeOwnPassword,
@@ -38,6 +39,7 @@ import { setStaffSignInAllowed } from '@/server/auth/impersonation';
 import { assertNotSignedInAs, getActor } from '@/server/authz';
 import { deactivateOwnAccount } from '@/server/people/user-admin';
 
+import confirmFirstIfNeeded from '../../_people/confirm-grant';
 import { disconnectFailureMessage } from '../account-messages';
 
 /**
@@ -241,5 +243,54 @@ export async function staffSignInAction(
       ok: true,
       message: allowed ? t('security.staffSignIn.turnedOn') : t('security.staffSignIn.turnedOff'),
     };
+  });
+}
+
+/**
+ * Makes an access token for the API (decision 0081), which the dialog then
+ * shows once. Without a recent confirmation, it sends the user to confirm
+ * it's them first and back to the card.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `name` and `lifetimeDays`, and `returnTo`.
+ * @returns The token, or why it failed.
+ */
+export async function createApiTokenAction(
+  _previous: ActionResult<{ token: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ token: string }>> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    const { token } = await confirmFirstIfNeeded(formData, `${SECURITY_PAGE}#access-tokens`, () =>
+      createApiToken(appContext, actor, {
+        name: field(formData, 'name'),
+        // The API only reads so far; changing through it comes with its own choice.
+        scopes: ['read'],
+        lifetimeDays: field(formData, 'lifetimeDays'),
+      }),
+    );
+    refresh();
+    const t = await getTranslations('account');
+    return { ok: true, message: t('security.tokens.made'), data: { token } };
+  });
+}
+
+/**
+ * Revokes one of the user's access tokens.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `token`, its ID.
+ * @returns A confirmation, or why it failed.
+ */
+export async function revokeApiTokenAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    await revokeApiToken(appContext, actor, field(formData, 'token'));
+    refresh();
+    const t = await getTranslations('account');
+    return { ok: true, message: t('security.tokens.revokedPlain') };
   });
 }

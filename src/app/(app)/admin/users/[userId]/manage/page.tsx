@@ -7,19 +7,24 @@
  * verification, which also disconnects their GitHub and Google accounts and
  * needs the Admin's recent confirmation, deactivate, and reactivate, which
  * needs it too when the account gets a staff role or a company's Admin role
- * back) and deleting the account. Staff who may do none of these, and everyone on
+ * back), their access tokens for the API while it's on, and deleting the
+ * account. Staff who may do none of these, and everyone on
  * their own page, don't get the tab. The header and tabs come from the layout.
  */
+import { getTimeZone } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import displayName from '@/lib/display-name';
 import { confirmationWindow } from '@/lib/sign-in/confirm-url';
+import { listUserApiTokens, readApiEnabled } from '@/server/api';
+import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 
 import loadUser, { offersUserTab } from '../load-user';
+import AccessTokensCard from './access-tokens-card';
 import AccountAccessCard from './account-access-card';
 import DeleteAccountCard from './delete-account-card';
 import SignInAsCard from './sign-in-as-card';
@@ -48,6 +53,11 @@ async function ManageUser({ params }: { params: Promise<{ userId: string }> }) {
   const { detail, access } = await loadUser(actor, userId, 'manage');
   const userName = displayName(detail);
   const page = `/admin/users/${detail.id}/manage`;
+  // The user's access tokens, for staff Admins while the API is on (decision 0081).
+  const showsTokens = access.canManage && (await readApiEnabled(appContext.db));
+  const [tokens, timeZone] = showsTokens
+    ? await Promise.all([listUserApiTokens(appContext, actor, detail.id), getTimeZone()])
+    : [[], ''];
 
   return (
     <RecentConfirmationProvider
@@ -77,6 +87,8 @@ async function ManageUser({ params }: { params: Promise<{ userId: string }> }) {
           reactivationNeedsConfirmation={detail.reactivationNeedsConfirmation}
         />
       )}
+
+      {showsTokens && <AccessTokensCard userName={userName} tokens={tokens} timeZone={timeZone} />}
 
       {access.canDelete && (
         <DeleteAccountCard userId={detail.id} userName={userName} email={detail.email} />

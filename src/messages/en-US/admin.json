@@ -233,6 +233,20 @@
         "refused": {
           "needsMfa": "To sign in as someone, first add a passkey or set up an authenticator app on your <link>Security page</link>."
         }
+      },
+      "tokens": {
+        "title": "Access tokens",
+        "description": "The tokens this user made for their own tools, which read what they may read through the API. Revoke one that shouldn’t be used any more.",
+        "none": "No access tokens in use.",
+        "expires": "Expires {date}",
+        "lastUsed": "Last used {date}",
+        "neverUsed": "Not used yet",
+        "revoke": "Revoke",
+        "revokeNamed": "Revoke {name}",
+        "revokeTitle": "Revoke {name}?",
+        "revokeDescription": "Tools that use this token can no longer reach {user}’s account. {user} is told by email and can make a new token.",
+        "revoked": "{name} is revoked.",
+        "revokedPlain": "Access token revoked."
       }
     },
     "addUser": {
@@ -1013,6 +1027,14 @@
       },
       "integrations": {
         "title": "Integrations · Settings"
+      },
+      "api": {
+        "title": "API",
+        "description": "Let people connect their own tools: each person can make access tokens on their account page, which read what they may read. A token never does more than its owner. While it’s off, every token is refused and none can be made, and the tokens are kept.",
+        "enabledLabel": "Allow access tokens",
+        "enabledHint": "Everyone with an account can make tokens on the Security page of their account. Admins of the staff see and revoke a user’s tokens on the user’s page.",
+        "save": "Save API setting",
+        "saved": "{changed, select, yes {API setting saved.} other {Nothing changed.}}"
       }
     },
     "companies": {

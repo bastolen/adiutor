@@ -22,6 +22,8 @@ import {
   staffActor,
   tokenFrom,
   auditEvents,
+  apiTokensOf,
+  storeApiToken,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { setCompanyActive } from '../people/companies';
@@ -131,6 +133,31 @@ describe('withMfaPromotion', () => {
     expect(await sessionsLeft(manager)).toEqual(Object.values(managerSessions).sort());
     expect(await sessionsLeft(support)).toEqual(Object.values(supportSessions).sort());
     expect(await signOutsOf(manager)).toEqual([]);
+  });
+
+  it('revokes the access tokens made without MFA that counts for the new role', async () => {
+    const jane = await createUser(db, 'jane@adiutor.test');
+    const without = await storeApiToken(db, jane);
+    const emailCode = await storeApiToken(db, jane, { mfaVerified: true, mfaMethod: 'email_code' });
+    const passkey = await storeApiToken(db, jane, { mfaVerified: true, mfaMethod: 'passkey' });
+
+    await withMfaPromotion(ctx, db, [jane], () =>
+      db.update(user).set({ platformRole: 'manager' }).where(eq(user.id, jane)),
+    );
+
+    expect(await apiTokensOf(db, jane)).toEqual([
+      { id: without, revoked: true },
+      { id: emailCode, revoked: true },
+      { id: passkey, revoked: false },
+    ]);
+    const revoked = await auditEvents(db, {
+      action: 'api_token_revoked',
+      targetUserId: jane,
+      fields: ['details'],
+    });
+    expect(revoked.map(({ details }) => details)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ reason: 'mfa_required', token: without })]),
+    );
   });
 
   it('ends nothing when the change fails', async () => {

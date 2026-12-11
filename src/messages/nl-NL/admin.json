@@ -233,6 +233,20 @@
         "refused": {
           "needsMfa": "Voeg eerst een passkey of een authenticator-app toe op je <link>pagina Beveiliging</link> om als iemand anders in te loggen."
         }
+      },
+      "tokens": {
+        "title": "Toegangstokens",
+        "description": "De tokens die deze gebruiker voor eigen tools heeft gemaakt en die via de API lezen wat diegene mag lezen. Trek een token in dat niet meer gebruikt mag worden.",
+        "none": "Geen toegangstokens in gebruik.",
+        "expires": "Verloopt op {date}",
+        "lastUsed": "Laatst gebruikt op {date}",
+        "neverUsed": "Nog niet gebruikt",
+        "revoke": "Intrekken",
+        "revokeNamed": "{name} intrekken",
+        "revokeTitle": "{name} intrekken?",
+        "revokeDescription": "Tools die dit token gebruiken, kunnen het account van {user} dan niet meer bereiken. {user} krijgt een e-mail en kan een nieuw token maken.",
+        "revoked": "{name} is ingetrokken.",
+        "revokedPlain": "Toegangstoken ingetrokken."
       }
     },
     "addUser": {
@@ -1013,6 +1027,14 @@
       },
       "integrations": {
         "title": "Integraties · Instellingen"
+      },
+      "api": {
+        "title": "API",
+        "description": "Laat mensen hun eigen tools koppelen: iedereen kan op de accountpagina toegangstokens maken, die lezen wat diegene mag lezen. Een token kan nooit meer dan de eigenaar. Staat het uit, dan wordt elk token geweigerd en kan er geen worden gemaakt; de tokens blijven bewaard.",
+        "enabledLabel": "Toegangstokens toestaan",
+        "enabledHint": "Iedereen met een account kan tokens maken op de pagina Beveiliging van hun account. Beheerders van de medewerkers zien de tokens van een gebruiker op diens pagina en kunnen ze daar intrekken.",
+        "save": "API-instelling opslaan",
+        "saved": "{changed, select, yes {API-instelling opgeslagen.} other {Er is niets gewijzigd.}}"
       }
     },
     "companies": {

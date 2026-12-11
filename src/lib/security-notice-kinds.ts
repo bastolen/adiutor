@@ -29,6 +29,8 @@ export const SECURITY_NOTICE_KINDS = [
   'account_deleted',
   'two_factor_locked',
   'impersonation_started',
+  'api_token_created',
+  'api_token_revoked',
 ] as const;
 
 /**

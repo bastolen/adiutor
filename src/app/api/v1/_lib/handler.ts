@@ -1,0 +1,164 @@
+/**
+ * @file What every route of the API shares (decision 0081): the caller from
+ * the access token in `Authorization: Bearer` (never a cookie), the token's
+ * scope, the rate limits (per token, per person, and per IP address for calls
+ * without a token that counts), and answers in JSON that no browser keeps,
+ * refusals as RFC 9457 problem details in English with a stable `code`.
+ * Anything else that goes wrong is left to Next.js, which records it.
+ */
+import { connection } from 'next/server';
+import { ZodError } from 'zod';
+
+import type { ApiScope } from '@/lib/api-tokens';
+import { DEFAULT_LOCALE } from '@/lib/i18n/locales';
+import { type ApiCaller, callerOf } from '@/server/api';
+import appContext from '@/server/app-context';
+import {
+  type ErrorMessageKey,
+  ServiceError,
+  type ServiceErrorCode,
+  serviceErrorMessage,
+  validationErrorMessage,
+} from '@/server/errors';
+import { hitRateLimit, ipRateLimitKey, RATE_LIMITS } from '@/server/rate-limit';
+
+/** What a browser or proxy keeps of an answer: nothing. */
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+/** A refusal's `code`: the services' codes and the API's own. */
+export type ProblemCode =
+  | Exclude<ServiceErrorCode, 'signed_in_as' | 'confirmation_required'>
+  | 'unauthorized'
+  | 'insufficient_scope';
+
+/** The HTTP status and title of each refusal. */
+const PROBLEMS: Record<ProblemCode, { status: number; title: string }> = {
+  invalid: { status: 400, title: 'Bad Request' },
+  unauthorized: { status: 401, title: 'Unauthorized' },
+  forbidden: { status: 403, title: 'Forbidden' },
+  insufficient_scope: { status: 403, title: 'Forbidden' },
+  not_found: { status: 404, title: 'Not Found' },
+  conflict: { status: 409, title: 'Conflict' },
+  rate_limited: { status: 429, title: 'Too Many Requests' },
+};
+
+/**
+ * A refusal as RFC 9457 problem details, in English.
+ *
+ * @param code - What went wrong.
+ * @param detail - The sentence that says so.
+ * @param headers - More headers, e.g. `Retry-After`.
+ * @returns The answer.
+ */
+export function problem(code: ProblemCode, detail: string, headers: HeadersInit = {}): Response {
+  const { status, title } = PROBLEMS[code];
+  return Response.json(
+    { type: 'about:blank', title, status, code, detail },
+    {
+      status,
+      headers: { ...NO_STORE, ...headers, 'Content-Type': 'application/problem+json' },
+    },
+  );
+}
+
+/**
+ * A refusal from an `api` message in English.
+ *
+ * @param code - What went wrong.
+ * @param key - Its message, in the `errors` catalogue.
+ * @param headers - More headers.
+ * @returns The answer.
+ */
+function problemFor(code: ProblemCode, key: ErrorMessageKey, headers: HeadersInit = {}): Response {
+  return problem(
+    code,
+    serviceErrorMessage(new ServiceError('invalid', key), DEFAULT_LOCALE),
+    headers,
+  );
+}
+
+/**
+ * An answer in JSON that no browser keeps.
+ *
+ * @param body - What it holds.
+ * @returns The answer.
+ */
+export function ok(body: unknown): Response {
+  return Response.json(body, { headers: NO_STORE });
+}
+
+/**
+ * Turns what a route threw into its refusal; anything that isn't a refusal
+ * is thrown again, for Next.js to record.
+ *
+ * @param error - What was thrown.
+ * @returns The answer.
+ */
+function refusalOf(error: unknown): Response {
+  if (error instanceof ZodError) {
+    return problem('invalid', validationErrorMessage(error, DEFAULT_LOCALE));
+  }
+  if (!(error instanceof ServiceError)) {
+    throw error;
+  }
+  const detail = serviceErrorMessage(error, DEFAULT_LOCALE);
+  // Neither can happen without a session; answer as the closest kind if a service says so.
+  if (error.code === 'signed_in_as' || error.code === 'confirmation_required') {
+    return problem('forbidden', detail);
+  }
+  return problem(error.code, detail);
+}
+
+/**
+ * Makes a route of the API: it finds the caller, checks the token's scope
+ * and the rate limit, runs the route and answers in JSON.
+ *
+ * @param scope - What the token must be allowed (`read` for every route so far).
+ * @param run - The route: what it answers with, given the caller, the request and its parameters.
+ * @returns The route handler.
+ */
+export function apiRoute<Params = Record<string, never>>(
+  scope: ApiScope,
+  run: (caller: ApiCaller, request: Request, params: Params) => Promise<unknown>,
+) {
+  return async (request: Request, context: { params: Promise<Params> }): Promise<Response> => {
+    await connection();
+    const caller = await callerOf(appContext, request.headers.get('authorization'));
+    if (!caller) {
+      // Each call without a token that counts is counted against its IP address.
+      const misses = await hitRateLimit(
+        appContext,
+        await ipRateLimitKey(appContext, 'api-miss'),
+        RATE_LIMITS.apiMissesPerIp,
+      );
+      if (!misses.allowed) {
+        return problemFor('rate_limited', 'errors.api.rateLimited', {
+          'Retry-After': String(misses.retryAfterSeconds),
+        });
+      }
+      return problemFor('unauthorized', 'errors.api.unauthorized', {
+        'WWW-Authenticate': 'Bearer',
+      });
+    }
+    if (!caller.token.scopes.includes(scope)) {
+      return problemFor('insufficient_scope', 'errors.api.scope', {
+        'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${scope}"`,
+      });
+    }
+    // Per token, and per person across their tokens.
+    const limits = [
+      await hitRateLimit(appContext, `api:token:${caller.token.id}`, RATE_LIMITS.apiCallsPerToken),
+      await hitRateLimit(appContext, `api:user:${caller.actor.id}`, RATE_LIMITS.apiCallsPerUser),
+    ];
+    const refused = limits.filter(({ allowed }) => !allowed);
+    if (refused.length > 0) {
+      const wait = Math.max(...refused.map(({ retryAfterSeconds }) => retryAfterSeconds));
+      return problemFor('rate_limited', 'errors.api.rateLimited', { 'Retry-After': String(wait) });
+    }
+    try {
+      return ok(await run(caller, request, await context.params));
+    } catch (error) {
+      return refusalOf(error);
+    }
+  };
+}

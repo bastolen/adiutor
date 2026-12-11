@@ -140,6 +140,8 @@ For staff who may read the audit log, staff Admins and Managers, **Recent activi
 - **Reactivate account**: press **Reactivate** to let them sign in again. You confirm it's you first only when the account kept a staff role or a company's Admin role.
 - **Delete account**: press **Delete**, type their email address to confirm, and press **Delete account**. It permanently removes the account, its sign-in methods and memberships, revokes the open invitations and invite links they sent and the open invitations addressed to them, and emails them at once. This can't be undone.
 
+**Access tokens** lists the tokens the user made for their own tools (see [The API](/reference/api/)), shown while access tokens are allowed in Settings. Each row shows the token's start, "Expires …" and "Last used …" or "Not used yet". Press **Revoke** and confirm to stop one at once; the user is told by email and can make a new one. You see and revoke tokens, never the token itself.
+
 The only staff Admin, or the only Admin of an active company, can't be deactivated or deleted until someone else is made an Admin.
 
 ## Emails users get
@@ -150,6 +152,7 @@ The app emails the person when:
 - they're made staff, their staff role changes, or it's removed;
 - they're added to a company, their role there changes, or they're removed from it;
 - their two-step verification is reset;
+- a staff Admin revokes one of their access tokens;
 - they're signed out everywhere;
 - their account is deactivated or reactivated;
 - their account is deleted.

@@ -59,11 +59,14 @@ type NoticeNames = Pick<
 
 /**
  * The card of the Security page a notice's button goes to, by kind: the
- * switch for sign-ins by staff, after a staff member signed in as the user.
- * Other kinds go to the top of the page.
+ * switch for sign-ins by staff, after a staff member signed in as the user,
+ * and the access tokens after one was made or revoked. Other kinds go to the
+ * top of the page.
  */
 const NOTICE_SECTIONS: Partial<Record<SecurityNoticeKind, string>> = {
   impersonation_started: 'staff-sign-in',
+  api_token_created: 'access-tokens',
+  api_token_revoked: 'access-tokens',
 };
 
 /**

@@ -264,6 +264,19 @@
       "off": "Las valoraciones están desactivadas.",
       "notDone": "Esta solicitud ya no está terminada, así que ahora no se puede valorar.",
       "stars": "Elige de una a cinco estrellas."
+    },
+    "api": {
+      "off": "Los tokens de acceso están desactivados.",
+      "name": "Ponle al token un nombre de hasta 100 caracteres.",
+      "scopes": "Elige lo que puede hacer el token.",
+      "lifetime": "Elige cuánto dura el token.",
+      "tooMany": "Tienes {count, number} tokens en uso, el máximo posible. Revoca primero uno que ya no necesites.",
+      "confirmationRequired": "Confirma primero que eres tú con tu segundo paso: un token de acceso es una nueva forma de entrar en tu cuenta.",
+      "mfaRequired": "Tu rol requiere la verificación en dos pasos. Configúrala primero en esta página y luego crea un token.",
+      "unauthorized": "Envía un token de acceso válido en la cabecera Authorization: la palabra Bearer, un espacio y el token. Los tokens se crean en la página Seguridad de una cuenta, mientras los tokens de acceso están activados.",
+      "scope": "Este token de acceso no puede hacer esto.",
+      "rateLimited": "Demasiadas llamadas con este token de acceso. Espera un momento y vuelve a intentarlo.",
+      "page": "Indica page como un número entero de al menos 1, y pageSize como 25, 50 o 100."
     }
   }
 }

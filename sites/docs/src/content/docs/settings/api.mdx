@@ -1,0 +1,44 @@
+---
+title: 'API'
+description: 'Letting people connect their own tools: turning on access tokens, and what a token can and cannot do.'
+sidebar:
+  order: 10
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+This page is for staff Admins. The **API** card on **Settings** › **Integrations** decides whether people can make access tokens, which let their own tools (a script, a dashboard, an assistant) read what they can read in Adiutor. The people who write those tools are served by [The API](/reference/api/).
+
+## Turning it on
+
+<Steps>
+
+1. Open **Settings** and choose the **Integrations** tab.
+2. On the **API** card, tick **Allow access tokens**.
+3. Press **Save API setting**. You see "API setting saved." (or "Nothing changed.").
+
+</Steps>
+
+It's off by default. Once it's on, everyone with an account can make tokens on the **Security** tab of their account ([Account security](/using/account-security/#access-tokens)), and staff Admins see and revoke a user's tokens on the **Manage** tab of the user's page ([Users](/staff/users/#manage)).
+
+## What a token can do
+
+- **It reads, and only reads.** It can't change anything.
+- **It acts as its owner, as they are now.** It sees what their pages show: a company user's token never reads a priority, a tag, an internal note or anything else meant for the staff, and a person who loses a role loses it for their tokens too. A deactivated person's tokens, and those of someone whose role requires two-step verification they no longer have, are refused.
+- **It ends.** Each token expires after 30, 90 or 365 days, and its owner can revoke it at any time. Deactivating an account revokes its tokens for good, and a new role that needs two-step verification revokes the ones made without a second step that counts for it.
+- **It's calm about it.** Making a token needs the owner's recent confirmation when they have a second step, is recorded in the audit log, and sends the owner a security email. A staff Admin who revokes a token sends the owner an email too.
+
+## Turning it off
+
+Untick **Allow access tokens** and press **Save API setting**. Every token is refused from then on and nobody can make another, but no token is deleted: they work again when you turn the setting back on, until they expire.
+
+## Who can do this
+
+Only staff Admins turn the setting on and off and revoke other people's tokens.
+
+## Related
+
+- [The API](/reference/api/)
+- [Account security](/using/account-security/#access-tokens)
+- [Users](/staff/users/)
+- [Webhooks](/settings/webhooks/), for being told what happens instead of asking

@@ -46,6 +46,8 @@ import {
   minutesAgo,
   auditEvents,
   addPasskey,
+  apiTokensOf,
+  storeApiToken,
 } from '../../../../tests/integration/helpers';
 import { listOwnActivity, recordEvent } from '../../audit';
 import { releaseSignInChangeLock, takeSignInChangeLock } from '../../auth/sign-in-change-lock';
@@ -270,6 +272,20 @@ describe('admin actions', () => {
     expect(sent.map((email) => email.subject)).toEqual([
       'Your account on Adiutor Tests was deactivated',
       'Your account on Adiutor Tests was reactivated',
+    ]);
+  });
+
+  it('revokes the access tokens of a deactivated account for good', async () => {
+    const token = await storeApiToken(db, jane);
+
+    await deactivateUser(ctx, admin, jane);
+    await reactivateUser(ctx, admin, jane);
+
+    expect(await apiTokensOf(db, jane)).toEqual([{ id: token, revoked: true }]);
+    expect(await actionsAbout(jane)).toEqual([
+      'api_token_revoked',
+      'account_deactivated',
+      'account_reactivated',
     ]);
   });
 

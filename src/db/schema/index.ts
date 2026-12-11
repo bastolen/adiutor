@@ -1,6 +1,7 @@
 /**
  * @file All database tables, for Drizzle and its migrations.
  */
+export * from './api';
 export * from './auth';
 export * from './branding';
 export * from './companies';

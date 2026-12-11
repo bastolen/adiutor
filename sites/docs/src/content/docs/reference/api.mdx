@@ -1,0 +1,220 @@
+---
+title: 'The API'
+description: 'Reading requests, companies, logged time and reserved hours from your own tools with an access token: authentication, every endpoint, paging, errors and what each side sees.'
+sidebar:
+  order: 9
+---
+
+This page is for people who write a script, a dashboard or another tool that reads from Adiutor. The API is read-only: with an access token, a tool reads what its owner can read, nothing more and nothing changed. To be told when something happens instead of asking, use [webhooks](/reference/webhook-events/).
+
+## Getting a token
+
+1. A staff Admin turns the API on: **Settings** › **Integrations**, the **API** card, **Allow access tokens**, then **Save API setting** ([API](/settings/api/)). It's off by default.
+2. Whoever will use the token opens the **Security** tab of their account, and on **Access tokens** presses **Make token**. They give it a **Name**, choose **Expires after** (30, 90 or 365 days) and copy the token when it's shown. It's shown once ([Account security](/using/account-security/#access-tokens)).
+
+A token starts with `ad_`. Keep it as you would a password: anyone who has it reads as its owner. At most 25 tokens can be in use per person.
+
+## Calling the API
+
+The API lives under `/api/v1` on your Adiutor's address. Send the token as a bearer token:
+
+```bash
+curl https://adiutor.dev/api/v1/me \
+  -H "Authorization: Bearer ad_your_token_here"
+```
+
+Everything is JSON, and only `GET` is answered. The API reads no cookie: a browser's session never counts, only a token does. A token reads as its owner **as they are now**: a role they lose is lost for the token, and a token of someone who is deactivated, or whose role requires two-step verification they no longer have, is refused.
+
+### What each side sees
+
+A token sees exactly what its owner's pages show.
+
+- **People at a company** never get a priority, a tag, a link between requests, an internal note, or the staff's details of logged time, and only their own companies' requests.
+- **The staff** get those too, and the requests of every company and the internal requests.
+- **People** appear by name and side (`company` or `staff`) only, never an email address. A user's ID is added only for staff who may see users.
+- **Texts** are Markdown. A mention reads as `@` and the person's name.
+- **Times** are ISO 8601 in UTC, and days are `YYYY-MM-DD`.
+
+## Paging
+
+Lists take `page` (from 1) and `pageSize` (25, 50 or 100; the requests and companies default to 25 and a request's entries to 50). An answer holds the page's items in `data`, and `page`, `pageSize`, `total` and `links` with the addresses of the page itself and of the next and previous ones (`null` where there is none):
+
+```json
+{
+  "data": [],
+  "page": 2,
+  "pageSize": 25,
+  "total": 61,
+  "links": {
+    "self": "https://adiutor.dev/api/v1/requests?page=2&pageSize=25",
+    "next": "https://adiutor.dev/api/v1/requests?page=3&pageSize=25",
+    "prev": "https://adiutor.dev/api/v1/requests?page=1&pageSize=25"
+  }
+}
+```
+
+## Endpoints
+
+| Endpoint                         | Answers with                                                  |
+| -------------------------------- | ------------------------------------------------------------- |
+| `GET /me`                        | The token's owner and the token                               |
+| `GET /request-types`             | Every request type                                            |
+| `GET /requests`                  | A page of requests, filtered and sorted as the list page does |
+| `GET /requests/{ref}`            | One request                                                   |
+| `GET /requests/{ref}/entries`    | A request's history, oldest first, paged                      |
+| `GET /requests/{ref}/time`       | The time logged on a request, as its reader may see it        |
+| `GET /companies`                 | A page of the companies the owner can see                     |
+| `GET /companies/{company}/hours` | A company's reserved hours                                    |
+| `GET /openapi.json`              | The OpenAPI 3.1 description of all this, without a token      |
+
+`{ref}` is a request's number with or without its prefix (`AD-142` or `142`), or its ID. `{company}` is a company's ID or its URL name (`adiutor-alpha`).
+
+### Who you are: `GET /me`
+
+```json
+{
+  "data": {
+    "user": {
+      "id": "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b11",
+      "name": "Avery Alpha",
+      "staffRole": null,
+      "companies": [
+        { "id": "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b22", "name": "Adiutor Alpha", "role": "admin" }
+      ]
+    },
+    "token": { "scopes": ["read"], "expiresAt": "2027-03-11T09:30:00.000Z" }
+  }
+}
+```
+
+`staffRole` is `null` for someone at a company.
+
+### Request types: `GET /request-types`
+
+Every type, archived ones too, in the order people see them: `key` (never changes), `name`, `description`, `archived`, and for the staff `startingPriority`.
+
+### The requests: `GET /requests`
+
+A page of requests the owner may read. The filters are those of the list page, and one that isn't known is left out, as on the page.
+
+| Parameter          | Meaning                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `status`           | A group: `active` (the default: still worked on), `waiting`, `closed` or `all`                    |
+| `only`             | One status instead: `open`, `todo`, `in_progress`, `waiting`, `proposed`, `done` or `cancelled`   |
+| `company`          | One company's ID or URL name                                                                      |
+| `type`             | A request type's `key`                                                                            |
+| `priority`         | `low`, `normal` or `high`. For the staff only                                                     |
+| `assignee`         | `me`, `none` or a staff member's user ID. For the staff only                                      |
+| `deadline`         | `overdue`. For the staff only                                                                     |
+| `tags`             | Tag keys, separated by commas (at most five): requests with every one. For the staff only         |
+| `search`           | Text in the title, or a request's number                                                          |
+| `sort`, `dir`      | `activity` (default) or `raised`, and for the staff `priority` or `due`; `dir` is `asc` or `desc` |
+| `page`, `pageSize` | See [Paging](#paging)                                                                             |
+
+```bash
+curl "https://adiutor.dev/api/v1/requests?status=active&company=adiutor-alpha&pageSize=50" \
+  -H "Authorization: Bearer ad_your_token_here"
+```
+
+Each item:
+
+```json
+{
+  "id": "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b33",
+  "number": 142,
+  "reference": "AD-142",
+  "title": "Invoices export is empty",
+  "status": "in_progress",
+  "type": { "key": "problem", "name": "Problem" },
+  "company": { "id": "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b22", "name": "Adiutor Alpha" },
+  "assignees": [{ "name": "Alex Admin", "side": "staff" }],
+  "lastActivityAt": "2026-12-11T09:30:00.000Z",
+  "url": "https://adiutor.dev/requests/AD-142"
+}
+```
+
+`company` is `null` for an internal request. The staff also get `priority` and `tags`, and `userId` on each person.
+
+### One request: `GET /requests/{ref}`
+
+What a list item holds, and also:
+
+- `description` (Markdown), `raisedBy`, `raisedOnBehalfBy` (when a staff member raised it for them), `subscribers`, `raisedAt` and `firstResponseAt` (or `null`);
+- `fields`: the custom fields the reader sees, by key;
+- `rating`: `stars`, `comment`, `ratedAt` and `by`, or `null`;
+- `mergedInto`: the request it was merged into, or `null`;
+- for the staff, `links`: the related requests.
+
+### A request's history: `GET /requests/{ref}/entries`
+
+The entries of the request's history, oldest first, 50 to a page by default. Each has an `id`, a `kind` (`comment`, `status`, `title`, `type`, `assignee`, `time`, `rating`, `merge` and so on), `at`, the `author`, `via` (`email` for a reply made by email, otherwise `null`), and the parts the kind uses: `text` (a reply or note in Markdown), `from` and `to`, `subject`, `field`, `tag`, `related` and `time`. The kinds only the staff see (`priority`, `note`, `time`, `tags`, `staff_field` and `link`) never reach a company user's token. `signedInAs` shows only to the author and to staff who may read the audit log.
+
+### Logged time: `GET /requests/{ref}/time`
+
+`data` is `null` while logging time is off, or when a company sees no time on it. Otherwise it holds `audience` (`staff` or `company`), the `entries` (`id`, `day`, `worker`, `minutes`, `counts`, `description`; for the staff also `roundedMinutes` and `shown`), `countedMinutes`, and for the staff `totalMinutes`. A company sees only the time that counts, as counted.
+
+### Companies: `GET /companies`
+
+A page of `id`, `name`, `slug` and `deactivated`. The staff see every company and can narrow the list with `search`; everyone else sees their own companies.
+
+### Reserved hours: `GET /companies/{company}/hours`
+
+```json
+{
+  "data": {
+    "audience": "company",
+    "today": "2026-12-11",
+    "level": "enough",
+    "lowMinutes": 300,
+    "balance": { "started": true, "leftMinutes": 1500, "upcomingMinutes": 0, "usedMinutes": 900 },
+    "bundles": [],
+    "months": [
+      {
+        "month": "2026-11",
+        "reservedMinutes": 2400,
+        "countedMinutes": 420,
+        "notCountedMinutes": null
+      }
+    ]
+  }
+}
+```
+
+`level` is `none`, `usedUp`, `low` or `enough`. Each bundle has `minutes`, `startsOn`, `endsOn`, `reference`, `removed`, `state` (`upcoming`, `current` or `ended`) and what was used, left and expired; the staff also get a `note`. `notCountedMinutes` is for the staff. This is only for companies with reserved hours that the owner may see (see [Reserved hours](/staff/reserved-hours/)).
+
+## Errors
+
+A refusal is an `application/problem+json` answer ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), in English, with a stable `code` to test for:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Unauthorized",
+  "status": 401,
+  "code": "unauthorized",
+  "detail": "Send a valid access token in the Authorization header: the word Bearer, a space and the token. Tokens are made on the Security page of an account, while access tokens are turned on."
+}
+```
+
+| Status | `code`                            | When                                                                             |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------- |
+| 400    | `invalid`                         | A parameter isn't valid, for example a `pageSize` that isn't 25, 50 or 100       |
+| 401    | `unauthorized`                    | No token, or one that is wrong, expired, revoked, or while the API is turned off |
+| 403    | `forbidden`, `insufficient_scope` | The owner may not read it, or the token's scopes don't cover it                  |
+| 404    | `not_found`                       | There is no such request or company, or the owner can't see it                   |
+| 429    | `rate_limited`                    | Too many calls. The `Retry-After` header says how many seconds to wait           |
+
+## Limits
+
+A token may make 120 calls a minute, and one person 300 a minute across all their tokens. Past that, calls get `429` until the minute is over. An address that sends more than 60 calls in 15 minutes without a working token gets `429` too.
+
+## The OpenAPI description
+
+`GET /api/v1/openapi.json` (for example `https://adiutor.dev/api/v1/openapi.json`) answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) description of every endpoint and answer, without a token, while the API is turned on. It's built from the same schemas the answers are checked against, so it always matches your Adiutor. Use it to generate a client or to explore the API.
+
+## Related
+
+- [API](/settings/api/), for staff Admins
+- [Account security](/using/account-security/#access-tokens), for making a token
+- [Webhook events and payloads](/reference/webhook-events/)
+- [Reserved hours](/staff/reserved-hours/)

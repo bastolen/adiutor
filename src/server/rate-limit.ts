@@ -129,6 +129,23 @@ export const RATE_LIMITS = {
    * up, and points request texts somewhere new.
    */
   webhookChangesPerUser: { limit: 30, windowSeconds: 60 * 60 },
+  /** Access tokens one person makes for the API (decision 0081): each is a new way in. */
+  apiTokensPerUser: { limit: 10, windowSeconds: 60 * 60 },
+  /**
+   * Calls to the API with one access token: plenty for a tool that reads
+   * what it needs, too few to read everything over and over.
+   */
+  apiCallsPerToken: { limit: 120, windowSeconds: 60 },
+  /**
+   * Calls to the API by one person, across all their access tokens: without it, each of their
+   * tokens would have a limit of its own.
+   */
+  apiCallsPerUser: { limit: 300, windowSeconds: 60 },
+  /**
+   * Calls to the API from one IP address without an access token that counts: each still costs a
+   * lookup, so a flood of them is refused.
+   */
+  apiMissesPerIp: { limit: 60, windowSeconds: 15 * 60 },
   /**
    * Tests one staff Admin sends to webhooks, and deliveries they send again:
    * each makes the server connect to an address.
