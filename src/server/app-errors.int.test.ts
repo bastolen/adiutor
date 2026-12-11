@@ -131,6 +131,7 @@ describe('recordAppError', () => {
     expect(recordedPath('/answer/adiutor-tests-secret-token/approve')).toBe(
       '/answer/[token]/approve',
     );
+    expect(recordedPath('/mail/adiutor-tests-secret-token')).toBe('/mail/[token]');
     expect(recordedPath('/api/auth/reset-password/adiutor-tests-secret-token?callbackURL=/')).toBe(
       '/api/auth/reset-password/[token]',
     );

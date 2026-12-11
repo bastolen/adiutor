@@ -20,9 +20,10 @@ function signedOut(path: string) {
 }
 
 describe('isPublicPath', () => {
-  it('allows the sign-in, invitation, join, answer and setup pages, the brand images, the auth API and the health check', () => {
+  it('allows the sign-in, invitation, join, answer, held mail and setup pages, the brand images, the auth API and the health check', () => {
     [
       '/answer/abc',
+      '/mail/abc',
       '/branding/logo',
       '/branding/icon',
       '/answer/abc/approve',
@@ -47,6 +48,8 @@ describe('isPublicPath', () => {
       '/authors',
       '/setups',
       '/answers',
+      '/mailbox',
+      '/mails/abc',
       '/brandings',
       '/api/other',
       '/api/healthy',

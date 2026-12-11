@@ -335,6 +335,13 @@
           "save": "Save prefix",
           "saved": "Prefix saved."
         },
+        "emailRequests": {
+          "title": "Requests raised by email",
+          "description": "When someone at a company emails the support address and confirms it with a link, their email becomes a request of this type.",
+          "label": "Type",
+          "save": "Save type",
+          "saved": "Type saved."
+        },
         "requestTypes": {
           "title": "Request types",
           "description": "What people choose from when they raise a request, in this order. Each type sets the priority a new request starts with. An archived type stays on the requests that have it.",

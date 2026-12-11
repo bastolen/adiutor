@@ -65,6 +65,12 @@ export const RATE_LIMITS = {
    * them.
    */
   answerLinkMissesPerIp: { limit: 20, windowSeconds: 15 * 60 },
+  /**
+   * Links to held mails (a mail raised by email, waiting for its person's
+   * click) opened from one IP address that don't exist: looking links up
+   * can't be used to guess them.
+   */
+  heldMailLinkMissesPerIp: { limit: 20, windowSeconds: 15 * 60 },
   /** Sign-in errors stored from one IP address (`recordSignInError`); more are only logged. */
   signInErrorsPerIp: { limit: 20, windowSeconds: 60 * 60 },
   /**
@@ -144,6 +150,13 @@ export const RATE_LIMITS = {
    * reply address with that person's name on it.
    */
   replyNoticesPerUser: { limit: 10, windowSeconds: 60 * 60 },
+  /**
+   * Mails to the plain support address held for one person (decision 0075),
+   * each kept with its files and answered with an email to their address:
+   * past it, a mail is set aside without either. Anyone can send a mail with
+   * that person's address on it.
+   */
+  heldMailsPerUser: { limit: 10, windowSeconds: 60 * 60 },
   /**
    * Logos and browser tab icons one staff Admin uploads on the General tab
    * of Settings: each is drawn again on the server, which takes a moment of

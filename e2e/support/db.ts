@@ -19,6 +19,7 @@ import type { HexColour } from '../../src/lib/branding';
 import { firstRow } from '../../src/lib/defined';
 import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
+import { HELD_MAIL_DAYS, heldMailPath, type LeftOutFiles } from '../../src/lib/incoming-mail';
 import { INVITATION_VALID_DAYS } from '../../src/lib/invitation-lifetimes';
 import type { RequestPriority, RequestStatus } from '../../src/lib/requests';
 import { answerLinkPath, TAG_TONES } from '../../src/lib/requests';
@@ -1021,6 +1022,69 @@ export async function storeAnswerLink({
     });
   });
   return answerLinkPath(token);
+}
+
+/**
+ * Stores a mail held until its person confirms it (decision 0075) the way
+ * the `incoming-mail` job and the email that asks them do (only the link's
+ * token's hash, for 7 days), without a mail or an email, for tests that open
+ * the link's page: as a new request, or, given a request, as a reply to it.
+ * Its files are rows only: the page names them without reading them, so the
+ * mail isn't for raising or adding.
+ *
+ * @param held - The mail.
+ * @param held.email - Whose mail it is: an Admin or Client of an active company.
+ * @param held.title - The title it would be raised with.
+ * @param held.body - Its text, as Markdown that shows it as it was written.
+ * @param held.files - The files kept with it, by name and size.
+ * @param held.leftOut - Its files left out when it came.
+ * @param held.requestNumber - The request it's a reply to, one its person may reply to; a new
+ *   request when left out.
+ * @returns The path of the link's page (`/mail/<token>`).
+ */
+export async function storeHeldMail({
+  email,
+  title,
+  body,
+  files = [],
+  leftOut = null,
+  requestNumber = null,
+}: {
+  email: string;
+  title: string;
+  body: string;
+  files?: readonly { name: string; size: number }[];
+  leftOut?: LeftOutFiles | null;
+  requestNumber?: number | null;
+}): Promise<string> {
+  const token = generateToken();
+  await withTestDatabase(async (db) => {
+    const person = { id: await userIdOf(db, email) };
+    const requestId = requestNumber === null ? null : await requestIdOf(db, requestNumber);
+    const held = firstRow(
+      await db
+        .insert(schema.heldMail)
+        .values({
+          userId: person.id,
+          kind: requestId === null ? 'request' : 'reply',
+          requestId,
+          title,
+          body,
+          leftOut,
+          tokenHash: hashToken(token),
+          heldAt: new Date(),
+          expiresAt: new Date(Date.now() + HELD_MAIL_DAYS * 86_400_000),
+        })
+        .returning({ id: schema.heldMail.id }),
+      'the held mail',
+    );
+    if (files.length > 0) {
+      await db
+        .insert(schema.heldMailFile)
+        .values(files.map((file, position) => ({ heldMailId: held.id, ...file, position })));
+    }
+  });
+  return heldMailPath(token);
 }
 
 /**

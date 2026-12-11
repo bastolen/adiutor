@@ -1,0 +1,79 @@
+---
+title: 'Raising a request by email'
+description: 'Writing to the support address to raise a request or add to one, the email that asks you to confirm it, and the page that raises or adds it.'
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Once the staff have set up incoming mail, you can raise a request by writing to their support address, such as support@adiutor.dev. Nothing is raised straight away: you get an email with a link, and the request is raised when you press a button on the page it opens. Anyone can put your address on a mail, so a request is raised as yours only once you confirm it.
+
+## Raising a request
+
+<Steps>
+
+1. Write a mail to the support address from the address you sign in with. Its subject becomes the request's title and its text the request's description. Attach files as you would on the page.
+2. You get an email at the address you sign in with: "Raise your mail as a request?". It says when a mail from your address came in, and to which address, but never what it said.
+3. Press **Review the mail**. The page shows the request as it will be raised: its title, its text and its files, and the files that won't be added, with why.
+4. If you're at more than one company, choose the **Company** to raise it in.
+5. Press **Raise the request**. The page says "Raised as AD-12", with an **Open the request** button.
+
+</Steps>
+
+The request has "by email" after its raised time, for everyone who reads it. Its type is the one the staff chose for requests raised by email, and the staff hear of it as of any new request. The fields the form asks for, such as an **Order number**, start empty, required ones too: fill them in on the request with **Edit fields**.
+
+Nothing is raised until you press the button, and pressing it again raises nothing more: the page then shows what it raised. If you didn't send the mail, ignore the email.
+
+The link works for 7 days. It stops working sooner when you sign out everywhere or change how you sign in, like the links in other emails, and an email's link stops working once a newer one for the same mail is sent.
+
+## Adding a mail to a request
+
+If your mail's subject names one of the requests you can reply to by its number, such as "Re: AD-12 printer", the mail becomes a reply to that request instead of a new one, confirmed the same way:
+
+<Steps>
+
+1. Write a mail to the support address from the address you sign in with, with the request's number in its subject. Its text becomes the reply.
+2. You get an email: "Add your mail to AD-12?". It names the request by its number, but never says what your mail said.
+3. Press **Review the mail**. The page shows the request it goes to, and the reply as it will be added, with its files.
+4. Press **Add the reply**. The page says "Added to AD-12", with an **Open the request** button.
+
+</Steps>
+
+The reply has "by email" on it, like a reply you send by answering an email about the request, and the people on the request hear of it as of any reply. A number that isn't a request you can reply to, such as another company's request or one that doesn't exist, names nothing: the mail becomes a new request, with its subject as the title. To reply without a link to confirm, answer an email about the request instead: see [Replying by email](/using/replying-by-email/).
+
+## Who can raise by email
+
+Admins and Clients of a company can. A mail from an address without an account, from a Watcher, from the staff, or from a deactivated account or company is set aside without an answer. So are out-of-office replies and messages about mail that couldn't be delivered. You can raise up to ten mails an hour this way; more are set aside without an answer.
+
+## What a mail becomes
+
+- **The title is its subject.** With no subject, it's the first line of the text. Either is cut to 150 characters.
+- **The text shows exactly what you typed.** Bold, links and other formatting from your mail app aren't kept, and Markdown characters such as `*` show as typed. A whole web address still becomes a link. A quoted email under your text and a signature under a line of "-- " are left out.
+- **Your files come along.** The files you attach, and the pictures in your text such as a pasted screenshot, are added as if you had attached them on the page: at most 10, of the types and sizes the staff allow. Your signature's logo is left out in most mail apps. See [Files](/using/files/).
+- **Files are checked when you press the button.** A file that can't be added then is left out and named on the page afterwards, with why, and you can attach it on the request's page.
+- **The whole mail can't be larger than 25 MB.** Add a large file on the request's page.
+
+## When a mail can't be raised
+
+The page says why instead of showing the button, with a **Raise a request** button to raise it on the page instead (for a mail that would be added to a request, **Open the request**, to reply there, or **Go to** the staff's name once you may no longer reply to it):
+
+- The mail is larger than 25 MB.
+- The mail has no text. A request needs a few words.
+- The text is longer than a request's may be.
+- The mail holds an email with the links in it that sign you in, which everyone on the request would see.
+- Your account needs two-step verification before you can raise requests. Press **Set up two-step verification**, then open the link again. See [Account security](/using/account-security/).
+- You may no longer raise requests at the company, or the company is deactivated. For a mail that would be added to a request: you may no longer reply to it. The page offers **Go to** the staff's name instead.
+- The link has expired, or doesn't work: open the whole link from the newest email.
+
+## Example
+
+Avery Alpha writes to support@adiutor.dev from alpha.admin@adiutor.dev, the address they sign in with, with the subject "New colleague needs an account" and a screenshot of the error. A minute later, the email "Raise your mail as a request?" arrives. Avery presses **Review the mail**, checks the title and the screenshot, and presses **Raise the request**. The page says "Raised as AD-12", and Morgan Manager sees the new request with "by email" after its raised time.
+
+## Related
+
+- [Raising a request](/using/raising-a-request/)
+- [Replying by email](/using/replying-by-email/)
+- [Files](/using/files/)
+- [Emails](/reference/emails/)
+- [Request numbers, types and SLAs](/settings/requests/#requests-raised-by-email), for staff Admins

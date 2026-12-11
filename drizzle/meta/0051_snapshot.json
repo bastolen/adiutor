@@ -1,5 +1,5 @@
 {
-  "id": "2fed8714-1772-4cd4-bf66-2b53976a2e98",
+  "id": "11889ef9-1ef6-4859-a8f2-b73431164fd7",
   "prevId": "aaa85fd8-4f54-4f0f-9032-08364deda353",
   "version": "7",
   "dialect": "postgresql",
@@ -2432,6 +2432,319 @@
       },
       "isRLSEnabled": false
     },
+    "public.held_mail": {
+      "name": "held_mail",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "problem": {
+          "name": "problem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "left_out": {
+          "name": "left_out",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "held_at": {
+          "name": "held_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "raised_request_id": {
+          "name": "raised_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "held_mail_token_hash_idx": {
+          "name": "held_mail_token_hash_idx",
+          "columns": [
+            {
+              "expression": "token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "held_mail_user_idx": {
+          "name": "held_mail_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "held_mail_request_idx": {
+          "name": "held_mail_request_idx",
+          "columns": [
+            {
+              "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "held_mail_raised_request_idx": {
+          "name": "held_mail_raised_request_idx",
+          "columns": [
+            {
+              "expression": "raised_request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "held_mail_expires_at_idx": {
+          "name": "held_mail_expires_at_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "held_mail_user_id_user_id_fk": {
+          "name": "held_mail_user_id_user_id_fk",
+          "tableFrom": "held_mail",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "held_mail_request_id_request_id_fk": {
+          "name": "held_mail_request_id_request_id_fk",
+          "tableFrom": "held_mail",
+          "tableTo": "request",
+          "columnsFrom": [
+            "request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "held_mail_raised_request_id_request_id_fk": {
+          "name": "held_mail_raised_request_id_request_id_fk",
+          "tableFrom": "held_mail",
+          "tableTo": "request",
+          "columnsFrom": [
+            "raised_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "held_mail_kind_valid": {
+          "name": "held_mail_kind_valid",
+          "value": "\"held_mail\".\"kind\" in ('request', 'reply')"
+        },
+        "held_mail_problem_valid": {
+          "name": "held_mail_problem_valid",
+          "value": "\"held_mail\".\"problem\" in ('tooBig', 'empty', 'tooLong', 'holdsEmail')"
+        },
+        "held_mail_request_fits": {
+          "name": "held_mail_request_fits",
+          "value": "(\"held_mail\".\"kind\" = 'reply') = (\"held_mail\".\"request_id\" is not null)"
+        },
+        "held_mail_body_fits": {
+          "name": "held_mail_body_fits",
+          "value": "(\"held_mail\".\"title\" is null and \"held_mail\".\"body\" is null) or (\"held_mail\".\"title\" is not null and (\"held_mail\".\"body\" is null) = (\"held_mail\".\"problem\" is not null))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.held_mail_file": {
+      "name": "held_mail_file",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "held_mail_id": {
+          "name": "held_mail_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "held_mail_file_held_mail_idx": {
+          "name": "held_mail_file_held_mail_idx",
+          "columns": [
+            {
+              "expression": "held_mail_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "held_mail_file_held_mail_id_held_mail_id_fk": {
+          "name": "held_mail_file_held_mail_id_held_mail_id_fk",
+          "tableFrom": "held_mail_file",
+          "tableTo": "held_mail",
+          "columnsFrom": [
+            "held_mail_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.incoming_mail": {
       "name": "incoming_mail",
       "schema": "",
@@ -2508,7 +2821,7 @@
       "checkConstraints": {
         "incoming_mail_outcome_valid": {
           "name": "incoming_mail_outcome_valid",
-          "value": "\"incoming_mail\".\"outcome\" in ('added', 'refused')"
+          "value": "\"incoming_mail\".\"outcome\" in ('added', 'refused', 'held')"
         }
       },
       "isRLSEnabled": false
@@ -3601,6 +3914,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "via": {
+          "name": "via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3769,36 +4088,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "request_title_search_idx": {
-          "name": "request_title_search_idx",
-          "columns": [
-            {
-              "expression": "to_tsvector('simple', regexp_replace(normalize(regexp_replace(\"title\", '\\[@\\]\\(mention:[0-9a-f-]+\\)', ' ', 'g'), NFD), '[\\u0300-\\u036f]', '', 'g'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "request_description_search_idx": {
-          "name": "request_description_search_idx",
-          "columns": [
-            {
-              "expression": "to_tsvector('simple', regexp_replace(normalize(regexp_replace(\"description\", '\\[@\\]\\(mention:[0-9a-f-]+\\)', ' ', 'g'), NFD), '[\\u0300-\\u036f]', '', 'g'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -3900,6 +4189,10 @@
         "request_description_format_valid": {
           "name": "request_description_format_valid",
           "value": "\"request\".\"description_format\" in ('plain', 'markdown')"
+        },
+        "request_via_valid": {
+          "name": "request_via_valid",
+          "value": "\"request\".\"via\" in ('email')"
         },
         "request_created_signed_in_as_fits": {
           "name": "request_created_signed_in_as_fits",
@@ -4708,22 +5001,6 @@
           "where": "\"request_entry\".\"kind\" = 'status'",
           "concurrently": false,
           "method": "btree",
-          "with": {}
-        },
-        "request_entry_body_search_idx": {
-          "name": "request_entry_body_search_idx",
-          "columns": [
-            {
-              "expression": "to_tsvector('simple', regexp_replace(normalize(regexp_replace(\"body\", '\\[@\\]\\(mention:[0-9a-f-]+\\)', ' ', 'g'), NFD), '[\\u0300-\\u036f]', '', 'g'))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"request_entry\".\"kind\" in ('comment', 'note')",
-          "concurrently": false,
-          "method": "gin",
           "with": {}
         },
         "request_entry_deadline_idx": {

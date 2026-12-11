@@ -411,10 +411,19 @@ describe('takeMail', () => {
   it.each<[string, () => Promise<Buffer>]>([
     ['an auto-reply', () => Promise.resolve(mail({ headers: ['Auto-Submitted: auto-replied'] }))],
     [
-      'a mail to no reply address',
-      () => Promise.resolve(mail({ to: 'support+0123456789abcdef0123456789abcdef@adiutor.test' })),
+      'a mail to no reply address from nobody who may raise requests',
+      () =>
+        Promise.resolve(
+          mail({
+            from: 'someone@adiutor.test',
+            to: 'support+0123456789abcdef0123456789abcdef@adiutor.test',
+          }),
+        ),
     ],
-    ['a mail to another address', () => Promise.resolve(mail({ to: 'casey@adiutor.test' }))],
+    [
+      'a mail to another address from nobody who may raise requests',
+      () => Promise.resolve(mail({ from: 'someone@adiutor.test', to: 'casey@adiutor.test' })),
+    ],
     [
       'a mail for a deactivated account',
       async () => {

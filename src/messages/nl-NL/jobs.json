@@ -17,6 +17,7 @@
       "smtp-changed": "Laat de beheerders van de medewerkers weten dat de mailserver is gewijzigd.",
       "incoming-mail-changed": "Laat de beheerders van de medewerkers weten dat de mailbox voor reacties per e-mail is gewijzigd.",
       "reply-notice": "Laat iemand weten dat diens reactie per e-mail niet aan het verzoek is toegevoegd, en waarom.",
+      "held-mail": "Vraagt iemand op het adres van diens account of diens mail aan het supportadres als verzoek moet worden ingediend.",
       "request-update": "Laat de mensen bij een verzoek, en de webhooks die het willen, weten wat ermee gebeurd is.",
       "webhook-delivery": "Probeert een levering aan een webhook opnieuw, als een eerdere poging mislukte.",
       "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken.",

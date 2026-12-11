@@ -1,6 +1,6 @@
 ---
 title: 'Incoming mail'
-description: 'The mailbox replies by email are read from, the address people reply to, and how a change is checked.'
+description: 'The mailbox replies by email and requests raised by email are read from, the address people reply to, and how a change is checked.'
 sidebar:
   order: 6
 ---
@@ -10,7 +10,7 @@ import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import incomingMailDark from '../../../assets/screens/settings/incoming-mail-dark.png';
 import incomingMailLight from '../../../assets/screens/settings/incoming-mail-light.png';
 
-This page is for staff Admins. The **Incoming mail** card, right after the **Mail server** card in **Settings** › **Integrations**, says which mailbox Adiutor reads replies by email from. People answer the emails about requests by replying to them, and their replies are added to the request. Until a mailbox is set up, the card says "Replies by email are off until a mailbox is set up."
+This page is for staff Admins. The **Incoming mail** card, right after the **Mail server** card in **Settings** › **Integrations**, says which mailbox Adiutor reads replies by email from. People answer the emails about requests by replying to them, and their replies are added to the request. People at a company can also write to the reply address to raise a request, which they confirm with a link. Until a mailbox is set up, the card says "Replies by email are off until a mailbox is set up."
 
 <GuideScreenshot
   light={incomingMailLight}
@@ -89,10 +89,12 @@ Only staff Admins open **Settings**. Everyone else gets the "This page doesn't e
 - You can test and save 20 times an hour. After that you read, for example, "Too many attempts. Try again in 12 minutes."
 - The mailbox is read at every tick of the background jobs, at most once a minute. Ask whoever runs Adiutor to tick every minute, so replies show within a minute. See [Background jobs](/self-hosting/background-jobs/).
 - Only a reply from the address of the account an email went to is added, as that person. Any other reply is refused, and the account's own address is told why. See [Replying by email](/using/replying-by-email/).
+- A mail to the reply address itself, from the address of someone at a company who may raise requests, is held until they confirm it with the link Adiutor emails them; its requests get the type chosen in **Settings** › **Requests**. Mail from anyone else is set aside without an answer. See [Raising a request by email](/using/raising-by-email/).
 
 ## Related
 
 - [Replying by email](/using/replying-by-email/): what people see when they reply.
+- [Raising a request by email](/using/raising-by-email/): what people see when they write to the reply address.
 - [Mail server](/settings/mail-server/): the server emails go out through.
 - [Environment variables](/reference/environment-variables/#email): `IMAP_URL` and `EMAIL_REPLY_ADDRESS`.
 - [Emails](/reference/emails/): every email Adiutor sends.

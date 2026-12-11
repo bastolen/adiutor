@@ -9,7 +9,7 @@ import { request } from '@/db/schema';
 import { getInternalRequestPermissions } from '@/lib/authz/permissions';
 import { firstRow } from '@/lib/defined';
 import { appUrl } from '@/lib/env';
-import { INTERNAL_CHOICE, requestSide, WRITTEN_TEXT_FORMAT } from '@/lib/requests';
+import { type EntryVia, INTERNAL_CHOICE, requestSide, WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import {
   requestCompanySchema,
   requestDescriptionSchema,
@@ -107,10 +107,11 @@ async function placeToRaise(
  * It starts with the values of the custom fields the company fills in
  * (decision 0078), checked past the rate limit and before anything is
  * stored (and again in the transaction): every required one must be filled
- * in ("Fill in {field}."), except on an internal request,
- * which no company fills in. Anything sent for another field (one only the
- * staff fill in, an archived one) is left out. Its values leave no entry in
- * the history: the request starts with them.
+ * in ("Fill in {field}."), except on an internal request, which no company
+ * fills in, and on one raised from a mail (`via`), which can't fill them in:
+ * its person or the staff fill them in on the request. Anything sent for
+ * another field (one only the staff fill in, an archived one) is left out.
+ * Its values leave no entry in the history: the request starts with them.
  *
  * The transaction first checks the actor's right and the company again as
  * they are by then (`assertStillMayChange`; for a request raised for
@@ -135,6 +136,14 @@ async function placeToRaise(
  *   (`listRaisableFor`), from the staff; empty when the actor raises it.
  * @param input.fields - What was filled in for the custom fields, by key: a text, or the keys of
  *   the options chosen; a field left out isn't filled in.
+ * @param options - How it came, and what to store with it.
+ * @param options.via - How it came, when it wasn't raised on the page: by email, a mail its
+ *   person confirmed.
+ * @param options.onStored - Runs in the request's transaction once it's stored, after its
+ *   files are claimed, e.g. to note the mail it came from as used.
+ * @param options.uploadFiles - Uploads its files once every check before the request is stored
+ *   has passed, its rate limit included, and gives their uploads in place of
+ *   `input.attachments`: a mail that's refused never costs its person their uploads.
  * @returns The new request's ID and number.
  * @throws {ServiceError} `not_found` when the actor may not see the company (or isn't on the
  *   staff and asks for an internal request), `forbidden` without `requests:contribute`, or
@@ -164,6 +173,11 @@ export default async function raiseRequest(
     attachments?: readonly string[];
     fields?: Readonly<Record<string, string | readonly string[] | null>>;
   },
+  options: {
+    via?: EntryVia;
+    onStored?: (tx: DatabaseTransaction, raised: { id: string; number: number }) => Promise<void>;
+    uploadFiles?: () => Promise<readonly string[]>;
+  } = {},
 ): Promise<{ id: string; number: number }> {
   // A company that wasn't chosen is a field to fill in, not a page that doesn't exist.
   const companyRef = requestCompanySchema.parse(input.companyId);
@@ -192,12 +206,13 @@ export default async function raiseRequest(
   await assertRateLimit(ctx, `request:user:${actingUserId(actor)}`, RATE_LIMITS.requestsPerUser);
   // Past the limit, as reading the fields and their options costs queries.
   const fieldValues = await checkRaisedFieldValues(ctx.db, input.fields ?? {}, {
-    internal: company === null,
+    required: company !== null && options.via === undefined,
   });
   // The company reads it: a link to one of the staff's pages is kept as its text. Past the limit,
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
   const description = company === null ? written : withoutStaffPageLinks(written, appUrl);
   const companyId = company?.id ?? null;
+  const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
 
   const work = signedInAsWork(actor);
 
@@ -232,6 +247,7 @@ export default async function raiseRequest(
           createdOnBehalfBy: raisedFor ? actor.id : null,
           createdSignedInAs: work.signedInAs,
           createdSignedInAsStaffId: work.signedInAsStaffId,
+          via: options.via ?? null,
           // Raised and last active at one moment: when its number was taken.
           createdAt: takenAt,
           lastActivityAt: takenAt,
@@ -242,12 +258,8 @@ export default async function raiseRequest(
     // Its custom fields' values: what it starts with, so no history.
     await storeRaisedFieldValues(tx, raised.id, fieldValues);
     // The files the actor uploaded for the description: theirs, when they raise it for someone.
-    await claimAttachments(
-      tx,
-      actor,
-      { requestId: raised.id, entryId: null },
-      input.attachments ?? [],
-    );
+    await claimAttachments(tx, actor, { requestId: raised.id, entryId: null }, attachments);
+    await options.onStored?.(tx, raised);
     // Whoever raises a request follows it, and so do whoever it's raised for and the people its
     // description mentions.
     await subscribeAutomatically(tx, raised.id, raisedFor ? [actor.id, raisedFor] : [actor.id]);

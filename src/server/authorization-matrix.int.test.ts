@@ -235,6 +235,7 @@ import {
   restoreRequestType,
   restoreTag,
   setActivityView,
+  setEmailRequestType,
   subscribe,
   unsubscribe,
   updateRequestDetails,
@@ -763,6 +764,10 @@ function listOperations(): Operation[] {
     ['remove the logo', (w) => removeBrandImage(ctx, w.actor, 'logo')],
     ['keep every page in dark mode', (w) => setForcedTheme(ctx, w.actor, 'dark')],
     ['set request prefix', (w) => setRequestPrefix(ctx, w.actor, 'HELP')],
+    [
+      'choose the type of requests raised by email',
+      (w) => setEmailRequestType(ctx, w.actor, 'bug'),
+    ],
     // Settings decide, whatever the checkout's environment says (`{}`); a new folder for each try.
     ['view attachment settings', (w) => getAttachmentSettings(ctx, w.actor, {})],
     [
@@ -1953,6 +1958,7 @@ const EXPECTED: Record<string, string> = {
   'remove the logo': 'FFFFFFA',
   'keep every page in dark mode': 'FFFFFFA',
   'set request prefix': 'FFFFFFA',
+  'choose the type of requests raised by email': 'FFFFFFA',
   // Where files are kept, and how large they may be: staff Admins only, like the other settings.
   'view attachment settings': 'FFFFFFA',
   'choose where attachments are kept': 'FFFFFFA',

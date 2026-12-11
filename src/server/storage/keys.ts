@@ -10,13 +10,14 @@
  * UUID as the database writes one (lowercase), which must end in them.
  */
 const KEY =
-  /^(attachments|previews|pages|checks)\/([0-9a-f]{2})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{10}\2$/;
+  /^(attachments|previews|pages|mails|checks)\/([0-9a-f]{2})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{10}\2$/;
 
 /**
  * The kinds of file: an attachment, its preview, a PDF's large first page,
- * and the file a storage test writes and deletes.
+ * a file of a mail held until its person confirms it, and the file a storage
+ * test writes and deletes.
  */
-type KeyKind = 'attachments' | 'previews' | 'pages' | 'checks';
+type KeyKind = 'attachments' | 'previews' | 'pages' | 'mails' | 'checks';
 
 /**
  * Makes a key.
@@ -63,6 +64,17 @@ export function previewKey(id: string): string {
  */
 export function pageKey(id: string): string {
   return keyOf('pages', id);
+}
+
+/**
+ * Where a file of a held mail is kept until its person confirms the mail
+ * (decision 0075): apart from the attachments, as nobody uploaded it yet.
+ *
+ * @param id - The held file's ID (`held_mail_file`).
+ * @returns Its key.
+ */
+export function heldFileKey(id: string): string {
+  return keyOf('mails', id);
 }
 
 /**

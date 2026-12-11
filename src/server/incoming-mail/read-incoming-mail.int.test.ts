@@ -87,15 +87,24 @@ describe('readIncomingMail', () => {
       '',
       'Away.',
     ]);
+    await deliver('4-plain.eml', [
+      `From: ${email}`,
+      'To: support@adiutor.test',
+      'Subject: The printer jams',
+      'Message-ID: <4@adiutor.test>',
+      '',
+      'Every second page.',
+    ]);
 
     await expect(readIncomingMail(ctx, later, { EMAIL_INBOX_DIR: inbox })).resolves.toEqual({
       added: 1,
       refused: 1,
+      held: 1,
       ignored: 1,
       unreadable: 0,
     });
     await expect(readdir(inbox)).resolves.toEqual(['Processed']);
-    await expect(readdir(join(inbox, 'Processed'))).resolves.toHaveLength(3);
+    await expect(readdir(join(inbox, 'Processed'))).resolves.toHaveLength(4);
     // Every mail was moved, so no count of tries is left.
     expect(await db.select().from(incomingMailAttempt)).toEqual([]);
   });
@@ -122,6 +131,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, later, { EMAIL_INBOX_DIR: inbox })).resolves.toEqual({
       added: 1,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 0,
     });
@@ -153,6 +163,7 @@ describe('readIncomingMail', () => {
     await expect(readIncomingMail(ctx, later, { EMAIL_INBOX_DIR: inbox })).resolves.toEqual({
       added: 1,
       refused: 0,
+      held: 0,
       ignored: 0,
       unreadable: 1,
     });
@@ -185,7 +196,13 @@ describe('readIncomingMail', () => {
 
     await expect(
       readIncomingMail(ctx, new Date(Date.now() - 1000), { EMAIL_INBOX_DIR: inbox }),
-    ).resolves.toEqual({ added: 0, refused: 0, ignored: 0, unreadable: 0 });
+    ).resolves.toEqual({
+      added: 0,
+      refused: 0,
+      held: 0,
+      ignored: 0,
+      unreadable: 0,
+    });
     await expect(readdir(inbox)).resolves.toContain('1.eml');
   });
 });

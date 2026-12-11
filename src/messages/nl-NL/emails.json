@@ -168,11 +168,24 @@
           "tooLarge": "{name}: het bestand is groter dan de {maximum, number} MB die een bestand mag zijn.",
           "empty": "{name}: het bestand is leeg.",
           "tooMany": "{name}: een reactie bevat hoogstens {maximum, number} bestanden.",
-          "limit": "{name}: je hebt de laatste tijd veel toegevoegd, dus het kan nu niet worden toegevoegd."
+          "limit": "{name}: je hebt de laatste tijd veel toegevoegd, dus het kan nu niet worden toegevoegd.",
+          "lost": "{name}: het bestand kon niet worden gelezen."
         },
         "more": "{count, plural, one {En nog # bestand.} other {En nog # bestanden.}}",
         "addThere": "{count, plural, one {Je kunt het toevoegen op de pagina van het verzoek.} other {Je kunt ze toevoegen op de pagina van het verzoek.}}"
       }
+    },
+    "heldMail": {
+      "subject": "Wil je je mail als verzoek indienen?",
+      "subjectReply": "Wil je je mail aan {reference} toevoegen?",
+      "reason": "Je ontvangt dit omdat {staff} een mail van je e-mailadres heeft ontvangen op {supportAddress}.",
+      "heading": "Wil je je mail als verzoek indienen?",
+      "headingReply": "Wil je je mail aan {reference} toevoegen?",
+      "body": "{staff} heeft op {when} een mail van je e-mailadres ontvangen op {supportAddress}. Er wordt niets ingediend voordat je de mail hebt bekeken en op de knop op de pagina hebt gedrukt.",
+      "bodyReply": "{staff} heeft op {when} een mail van je e-mailadres ontvangen op {supportAddress}, over {reference}. Er wordt niets aan het verzoek toegevoegd voordat je de mail hebt bekeken en op de knop op de pagina hebt gedrukt.",
+      "button": "De mail bekijken",
+      "note": "{days, plural, one {De link werkt # dag.} other {De link werkt # dagen.}} Heb je de mail niet verstuurd? Negeer dan deze e-mail: er wordt niets ingediend.",
+      "noteReply": "{days, plural, one {De link werkt # dag.} other {De link werkt # dagen.}} Heb je de mail niet verstuurd? Negeer dan deze e-mail: er wordt niets toegevoegd."
     },
     "smtpTest": {
       "subject": "{staff} kan e-mail versturen via deze mailserver",

@@ -66,11 +66,31 @@ describe('getRequest', () => {
         deactivated: false,
       },
       staffName: 'Adiutor Tests',
+      via: null,
       entries: [],
       earlierEntries: 0,
       earlierChunks: 0,
     });
     expect(detail.createdAt).toEqual(stored.createdAt);
+  });
+
+  it('says a request came by email to every reader', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    const raised = await raiseRequest(
+      ctx,
+      client,
+      { companyId: company.id, title: 'The printer is broken', description: 'Blank.', type: 'bug' },
+      { via: 'email' },
+    );
+
+    await expect(getRequest(ctx, client, String(raised.number))).resolves.toMatchObject({
+      via: 'email',
+    });
+    await expect(getRequest(ctx, support, String(raised.number))).resolves.toMatchObject({
+      via: 'email',
+    });
   });
 
   it('says who raised a request for someone to every reader, and nothing for one raised by its author', async () => {

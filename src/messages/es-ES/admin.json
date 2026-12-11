@@ -335,6 +335,13 @@
           "save": "Guardar prefijo",
           "saved": "Prefijo guardado."
         },
+        "emailRequests": {
+          "title": "Solicitudes creadas por correo",
+          "description": "Cuando alguien de una empresa escribe al correo de soporte y lo confirma con un enlace, su correo se convierte en una solicitud de este tipo.",
+          "label": "Tipo",
+          "save": "Guardar tipo",
+          "saved": "Tipo guardado."
+        },
         "requestTypes": {
           "title": "Tipos de solicitud",
           "description": "Entre qué elige la gente al abrir una solicitud, en este orden. Cada tipo fija la prioridad con la que empieza una solicitud nueva. Un tipo archivado se queda en las solicitudes que lo tienen.",

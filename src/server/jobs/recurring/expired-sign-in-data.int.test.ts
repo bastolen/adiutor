@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  heldMail,
   rateLimitBucket,
   requestReplyAddress,
   requestSignInLink,
@@ -63,9 +64,57 @@ describe('expired-sign-in-data', () => {
       .set({ expiresAt: past })
       .where(eq(requestReplyAddress.tokenHash, hashToken(late)));
 
-    await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
-      summary: { verifications: 1, requestLinks: 1, replyAddresses: 1, sessions: 1, rateLimits: 1 },
+    // Held mails: one used and one expired over 30 days ago, one that expired just now (kept, so
+    // its page still says so), one still waiting, one a stopped run left unfinished over an hour
+    // ago, and one being held right now.
+    /**
+     * A held mail of Jane's that expires at a time.
+     *
+     * @param date - When it expires.
+     * @returns Its row.
+     */
+    const ago = (date: Date) => ({
+      userId: jane,
+      kind: 'request' as const,
+      title: 'The printer jams',
+      body: 'Every second page.',
+      expiresAt: date,
+      heldAt: new Date(),
     });
+    await db
+      .insert(heldMail)
+      .values([
+        { ...ago(future), usedAt: longAgo },
+        ago(longAgo),
+        ago(past),
+        ago(future),
+        { ...ago(future), heldAt: null, createdAt: new Date(Date.now() - 61 * 60 * 1000) },
+        { ...ago(future), heldAt: null },
+      ]);
+
+    await expect(expiredSignInData.run(ctx, { deadline: later })).resolves.toEqual({
+      summary: {
+        verifications: 1,
+        requestLinks: 1,
+        replyAddresses: 1,
+        heldMails: 3,
+        clearedHeldMails: 1,
+        sessions: 1,
+        rateLimits: 1,
+      },
+    });
+    // The one that expired just now is kept without its title and text; those still waiting keep
+    // theirs.
+    const heldKept = await db
+      .select({ title: heldMail.title, body: heldMail.body, expiresAt: heldMail.expiresAt })
+      .from(heldMail);
+    expect(heldKept).toHaveLength(3);
+    for (const row of heldKept) {
+      const cleared = row.expiresAt.getTime() < Date.now();
+      expect(row.title === null && row.body === null).toBe(cleared);
+      expect(row.title !== null && row.body !== null).toBe(!cleared);
+    }
+    expect(heldKept.filter((row) => row.title === null)).toHaveLength(1);
     expect(await db.select().from(requestSignInLink)).toHaveLength(1);
     expect(await db.select().from(requestReplyAddress)).toHaveLength(2);
     expect((await db.select().from(session)).map(({ id }) => id)).toEqual([kept]);

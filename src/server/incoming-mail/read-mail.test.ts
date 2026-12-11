@@ -72,6 +72,7 @@ describe('readMail', () => {
       messageId: '<CAgmail0001@mail.adiutor.test>',
       answers: [`<reply.${TOKEN}@adiutor.test>`],
       from: 'casey@adiutor.test',
+      subject: 'Re: AD-142: The printer on the second floor prints blank pages',
       recipients: [`support+${TOKEN}@adiutor.test`],
     });
     expect(isAutomaticMail(mail.headers)).toBe(false);
