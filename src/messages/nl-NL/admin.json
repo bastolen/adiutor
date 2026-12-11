@@ -233,6 +233,20 @@
         "refused": {
           "needsMfa": "Voeg eerst een passkey of een authenticator-app toe op je <link>pagina Beveiliging</link> om als iemand anders in te loggen."
         }
+      },
+      "tokens": {
+        "title": "Toegangstokens",
+        "description": "De tokens die deze gebruiker voor eigen tools heeft gemaakt en die via de API lezen wat diegene mag lezen. Trek een token in dat niet meer gebruikt mag worden.",
+        "none": "Geen toegangstokens in gebruik.",
+        "expires": "Verloopt op {date}",
+        "lastUsed": "Laatst gebruikt op {date}",
+        "neverUsed": "Nog niet gebruikt",
+        "revoke": "Intrekken",
+        "revokeNamed": "{name} intrekken",
+        "revokeTitle": "{name} intrekken?",
+        "revokeDescription": "Tools die dit token gebruiken, kunnen het account van {user} dan niet meer bereiken. {user} krijgt een e-mail en kan een nieuw token maken.",
+        "revoked": "{name} is ingetrokken.",
+        "revokedPlain": "Toegangstoken ingetrokken."
       }
     },
     "addUser": {

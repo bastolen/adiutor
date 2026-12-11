@@ -233,6 +233,20 @@
         "refused": {
           "needsMfa": "Para iniciar sesión como otra persona, primero añade una llave de acceso o configura una app de autenticación en tu <link>página Seguridad</link>."
         }
+      },
+      "tokens": {
+        "title": "Tokens de acceso",
+        "description": "Los tokens que este usuario creó para sus propias herramientas, que leen a través de la API lo que puede leer. Revoca uno que ya no deba usarse.",
+        "none": "No hay tokens de acceso en uso.",
+        "expires": "Caduca el {date}",
+        "lastUsed": "Usado por última vez el {date}",
+        "neverUsed": "Aún sin usar",
+        "revoke": "Revocar",
+        "revokeNamed": "Revocar {name}",
+        "revokeTitle": "¿Revocar {name}?",
+        "revokeDescription": "Las herramientas que usan este token ya no podrán acceder a la cuenta de {user}. {user} recibe un correo y puede crear un token nuevo.",
+        "revoked": "{name} se ha revocado.",
+        "revokedPlain": "Token de acceso revocado."
       }
     },
     "addUser": {

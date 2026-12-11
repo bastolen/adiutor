@@ -5,19 +5,27 @@
  * its reactivation (sent to confirm when the service refuses for lack of a
  * recent confirmation), its sign-in as the user (the same, with a strong
  * second step) and its deletion (which refreshes before it goes to the users
- * list, so the pages Next kept alive are dropped).
+ * list, so the pages Next kept alive are dropped), and revoking a user's
+ * access token through the service.
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revokeApiToken } from '@/server/api';
 import { startImpersonation } from '@/server/auth/impersonation';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { deleteUser, reactivateUser, resetUserMfa } from '@/server/people/user-admin';
 
 import form from '../../../../../../tests/ui/form';
-import { deleteUserAction, reactivateUserAction, resetMfaAction, signInAsAction } from './actions';
+import {
+  deleteUserAction,
+  reactivateUserAction,
+  resetMfaAction,
+  revokeUserApiTokenAction,
+  signInAsAction,
+} from './actions';
 
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -32,6 +40,7 @@ vi.mock('@/server/authz', async () => ({
   assertNotSignedInAs: (await import('@/server/signed-in-as')).default,
 }));
 vi.mock('@/server/auth/impersonation', () => ({ startImpersonation: vi.fn() }));
+vi.mock('@/server/api', () => ({ revokeApiToken: vi.fn() }));
 vi.mock('@/server/people/user-admin', () => ({
   deactivateUser: vi.fn(),
   deleteUser: vi.fn(),
@@ -286,5 +295,16 @@ describe('signInAsAction', () => {
         'To sign in as someone, first add a passkey or set up an authenticator app on your Security page.',
     });
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe('revokeUserApiTokenAction', () => {
+  it('revokes the user’s token through the service, which checks the permission', async () => {
+    signedInAs(confirmedAdmin);
+
+    expect(await revokeUserApiTokenAction(null, form({ token: 'token-1' }))).toMatchObject({
+      ok: true,
+    });
+    expect(revokeApiToken).toHaveBeenCalledWith({ name: 'app context' }, confirmedAdmin, 'token-1');
   });
 });

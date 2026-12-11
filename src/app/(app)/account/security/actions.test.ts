@@ -4,7 +4,8 @@
  * a change through `changeOwnPassword` (which limits wrong current
  * passwords), never straight through Better Auth, and refusals are shown.
  * Deactivating the account sends the user to confirm it's them first when
- * that's needed.
+ * that's needed, and so does making an access token, which the action hands
+ * back once and makes for reading only.
  */
 import { APIError } from 'better-auth/api';
 import { redirect } from 'next/navigation';
@@ -12,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { auth } from '@/lib/auth';
 import confirmChangeUrl from '@/lib/sign-in/confirm-url';
+import { createApiToken, revokeApiToken } from '@/server/api';
 import { changeOwnPassword, hasPassword, setFirstPassword } from '@/server/auth/accounts';
 import { setStaffSignInAllowed } from '@/server/auth/impersonation';
 import { getActor } from '@/server/authz';
@@ -20,7 +22,13 @@ import { deactivateOwnAccount } from '@/server/people/user-admin';
 
 import { testLocale } from '../../../../../tests/i18n/next-intl-mocks';
 import form from '../../../../../tests/ui/form';
-import { deactivateAccountAction, passwordAction, staffSignInAction } from './actions';
+import {
+  createApiTokenAction,
+  deactivateAccountAction,
+  passwordAction,
+  revokeApiTokenAction,
+  staffSignInAction,
+} from './actions';
 
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
@@ -53,6 +61,7 @@ vi.mock('@/server/auth/accounts', () => ({
   setFirstPassword: vi.fn(),
 }));
 vi.mock('@/server/auth/impersonation', () => ({ setStaffSignInAllowed: vi.fn() }));
+vi.mock('@/server/api', () => ({ createApiToken: vi.fn(), revokeApiToken: vi.fn() }));
 vi.mock('@/server/people/user-admin', () => ({ deactivateOwnAccount: vi.fn() }));
 
 /** The signed-in user, without a second step. */
@@ -335,5 +344,49 @@ describe('staffSignInAction', () => {
       message: 'Sign-ins by staff turned on.',
     });
     expect(setStaffSignInAllowed).toHaveBeenLastCalledWith({ name: 'app context' }, actor, true);
+  });
+});
+
+describe('createApiTokenAction', () => {
+  it('makes a token for reading and hands it back once', async () => {
+    testLocale.current = 'en-US';
+    vi.mocked(createApiToken).mockResolvedValue({
+      token: 'ad_secret',
+      view: {} as Awaited<ReturnType<typeof createApiToken>>['view'],
+    });
+
+    expect(
+      await createApiTokenAction(null, form({ name: 'Weekly report', lifetimeDays: '30' })),
+    ).toEqual({ ok: true, message: 'Access token made.', data: { token: 'ad_secret' } });
+    expect(createApiToken).toHaveBeenCalledWith({ name: 'app context' }, actor, {
+      name: 'Weekly report',
+      scopes: ['read'],
+      lifetimeDays: '30',
+    });
+  });
+
+  it('sends the user to confirm it’s them when the service asks for it', async () => {
+    vi.mocked(createApiToken).mockRejectedValue(
+      new ServiceError('confirmation_required', 'errors.api.confirmationRequired'),
+    );
+
+    await expect(
+      createApiTokenAction(null, form({ name: 'Weekly report', lifetimeDays: '30' })),
+    ).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirect).toHaveBeenCalledWith(
+      expect.stringContaining(encodeURIComponent('/account/security#access-tokens')),
+    );
+  });
+});
+
+describe('revokeApiTokenAction', () => {
+  it('revokes the token through the service', async () => {
+    testLocale.current = 'en-US';
+
+    expect(await revokeApiTokenAction(null, form({ token: 'token-1' }))).toEqual({
+      ok: true,
+      message: 'Access token revoked.',
+    });
+    expect(revokeApiToken).toHaveBeenCalledWith({ name: 'app context' }, actor, 'token-1');
   });
 });
