@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { API_SCOPES } from '@/lib/api-tokens';
 import { COMPANY_ROLES, PLATFORM_ROLES } from '@/lib/authz/roles';
+import { HOURS_LEVELS } from '@/lib/hours';
 import {
   ENTRY_VIA,
   FIELD_KINDS,
@@ -214,3 +215,83 @@ export const entryJson = z
 
 /** A page of a request's history, oldest first. */
 export const entryListSchema = pageOf(entryJson);
+
+/** Time logged on a request, as its reader may see it. */
+export const requestTimeSchema = z.object({
+  data: z
+    .object({
+      audience: z.enum(['staff', 'company']).meta({
+        description: 'Whether the staff’s details are in it, or what the company sees.',
+      }),
+      entries: z.array(
+        z.object({
+          id: z.uuid(),
+          day: z.iso.date(),
+          worker: personJson,
+          minutes: z
+            .int()
+            .meta({ description: 'For the staff, as typed; for a company, as counted.' }),
+          roundedMinutes: z.int().optional().meta({ description: 'Only for the staff.' }),
+          counts: z.boolean().meta({ description: 'Whether it counts against reserved hours.' }),
+          shown: z.boolean().optional().meta({
+            description: 'Only for the staff: whether the company sees it.',
+          }),
+          description: z.string(),
+        }),
+      ),
+      countedMinutes: z.int(),
+      totalMinutes: z.int().optional().meta({ description: 'Only for the staff.' }),
+    })
+    .nullable()
+    .meta({
+      description:
+        'Null while logging time is turned off, for an internal request, or when a company sees no time on it.',
+    }),
+});
+
+/** A company. */
+export const companyJson = z
+  .object({ id: z.uuid(), name: z.string(), slug: z.string(), deactivated: z.boolean() })
+  .meta({ id: 'Company' });
+
+/** A page of companies. */
+export const companyListSchema = pageOf(companyJson);
+
+/** A company's reserved hours. */
+export const companyHoursSchema = z.object({
+  data: z.object({
+    audience: z.enum(['staff', 'company']),
+    today: z.iso.date(),
+    level: z.enum(HOURS_LEVELS),
+    lowMinutes: z.int().meta({ description: 'Below this many minutes left, the hours run low.' }),
+    balance: z.object({
+      started: z.boolean(),
+      leftMinutes: z.int(),
+      upcomingMinutes: z.int(),
+      usedMinutes: z.int(),
+    }),
+    bundles: z.array(
+      z.object({
+        id: z.uuid(),
+        minutes: z.int(),
+        startsOn: z.iso.date(),
+        endsOn: z.iso.date().nullable(),
+        reference: z.string().nullable(),
+        note: z.string().nullable().optional().meta({ description: 'Only for the staff.' }),
+        removed: z.boolean(),
+        state: z.enum(['upcoming', 'current', 'ended']).nullable(),
+        usedMinutes: z.int().nullable(),
+        leftMinutes: z.int().nullable(),
+        expiredMinutes: z.int().nullable(),
+      }),
+    ),
+    months: z.array(
+      z.object({
+        month: z.string().meta({ description: 'YYYY-MM.' }),
+        reservedMinutes: z.int(),
+        countedMinutes: z.int(),
+        notCountedMinutes: z.int().nullable().meta({ description: 'Only for the staff.' }),
+      }),
+    ),
+  }),
+});
