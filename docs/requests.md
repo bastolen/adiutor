@@ -414,7 +414,8 @@ written and sent is in [Email](email.md), and the jobs that send them in
   sent (`RequestUpdate.answerable`).
 - **Replies by email** ([decision 0072](decisions/0072-replies-by-email-act-as-their-person.md)):
   a reply from the account's own address is added as that person, through `replyToRequest` or
-  `addNote` like one written on the page, with every check of request work, and shows "by email"
+  `addNote` like one written on the page, with every check of request work, with the files of the
+  mail as the person's uploads (see [Attachments](#attachments)), and shows "by email"
   after its time to every reader (`request_entry.via`, `RequestEntryView.via`). It never sets a
   status, sends a solution or answers one (it moves a request that waited for the company back to in
   progress, as any reply from them does). A reply that can't be added is told to the person at
@@ -1506,6 +1507,12 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   `attachment` field; the file never rides along with the form. While a file uploads, the send
   buttons wait, still focusable, and say why. A text still needs its words: files don't replace
   them.
+- **By email:** a reply by email brings the files of its mail, each uploaded as its person through
+  `uploadAttachment`, with every check of an upload on the page, and claimed in the reply's
+  transaction, uploaded only once the reply's own checks pass (`uploadFiles`, so a refused reply
+  uploads nothing); a file it refuses is left out, and the reply added without it, and the uploads
+  of a reply that isn't added after all are discarded (`discardUploads`).
+  Which parts of a mail are its files is in [Incoming mail](email.md#incoming-mail).
 - **Sending** (`claimAttachments`, in the transaction that stores or edits the text, after the
   text's row):
   only the writer's own finished uploads that no text has claimed yet, from the last 24 hours, and
@@ -1931,7 +1938,7 @@ no Move menu.
   (the conversation, its internal notes and the history in one table, ordered by ID) and
   `request_mention` (who a text mentions). The counter is the `requests.last_number` setting.
 - `src/server/requests/` (a folder module): `attachmentsOn`, `uploadAttachment`,
-  `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
+  `discardUploads`, `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
   `claimAttachments`), `listRequestCompanies`, `listRequests` (built from
   `requestListCondition`, the WHERE every view of the requests shares, `requestListOrder`, its
   sort, and `loadRequestListItems`, which turns selected `requestListColumns` rows into

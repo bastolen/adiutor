@@ -147,6 +147,7 @@
         "expired": "El correo que respondiste tiene más de 30 días, o su dirección de respuesta ya no funciona, por ejemplo porque cerraste sesión o cambiaste cómo inicias sesión, así que ya no se leen las respuestas a él.",
         "tooBig": "El correo ocupa más de 25 MB.",
         "empty": "No se ha encontrado ninguna respuesta encima del correo que respondiste. Escribe tu respuesta encima de la línea que indica dónde responder.",
+        "onlyFiles": "Tu respuesta tenía archivos pero ningún texto, y una respuesta necesita unas palabras. Escríbelas encima de la línea que indica dónde responder, o añade los archivos en la página de la solicitud.",
         "tooLong": "Tu respuesta es más larga de lo que puede ser una respuesta.",
         "holdsEmail": "Tu respuesta contiene el correo que respondiste, con los enlaces que te inician sesión, así que no se ha añadido. Escribe tu respuesta encima de la línea que indica dónde responder.",
         "mfaRequired": "Tu cuenta necesita un segundo paso para iniciar sesión (MFA) antes de que puedas responder. Añade uno en la página Seguridad de tu cuenta y vuelve a enviar tu respuesta.",
@@ -155,7 +156,23 @@
         "tooMany": "Has respondido demasiadas veces en la última hora. Vuelve a intentarlo más tarde."
       },
       "replyThere": "En su lugar, puedes responder en la página de la solicitud.",
-      "button": "Abrir la solicitud"
+      "button": "Abrir la solicitud",
+      "filesLeftOut": {
+        "subject": "Tu respuesta sobre {reference} se ha añadido sin algunos archivos",
+        "heading": "Tu respuesta se ha añadido sin algunos archivos",
+        "added": "{count, plural, one {{staff} ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}, pero no este archivo:} other {{staff} ha añadido a la solicitud la respuesta que enviaste por correo sobre {reference}, pero no estos # archivos:}}",
+        "reasons": {
+          "off": "{name}: ahora mismo no se pueden adjuntar archivos a las solicitudes.",
+          "type": "{name}: ese tipo de archivo no se puede adjuntar. Sí se pueden imágenes, PDF, texto, archivos de Office u OpenDocument, archivos comprimidos y grabaciones de pantalla.",
+          "notItsType": "{name}: el archivo no es lo que dice su nombre.",
+          "tooLarge": "{name}: el archivo supera los {maximum, number} MB que puede tener un archivo.",
+          "empty": "{name}: el archivo está vacío.",
+          "tooMany": "{name}: una respuesta puede tener como máximo {maximum, number} archivos.",
+          "limit": "{name}: has adjuntado mucho últimamente, así que ahora no se puede adjuntar."
+        },
+        "more": "{count, plural, one {Y # archivo más.} other {Y # archivos más.}}",
+        "addThere": "{count, plural, one {Puedes adjuntarlo en la página de la solicitud.} other {Puedes adjuntarlos en la página de la solicitud.}}"
+      }
     },
     "smtpTest": {
       "subject": "{staff} puede enviar correo a través de este servidor",

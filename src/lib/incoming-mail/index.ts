@@ -12,6 +12,23 @@ export {
 } from './addresses';
 export { holdsEmailLinks } from './email-links';
 export {
+  FILE_LEFT_OUT_REASONS,
+  type FileLeftOutReason,
+  isReplyFile,
+  type LeftOutFile,
+  type LeftOutFiles,
+  leftOutFiles,
+  type LeftOutWhy,
+  MAX_LEFT_OUT_NAMES,
+  MAX_MAIL_FILES,
+  type ReplyNoticeNews,
+  mailFileName,
+  type MailHtmlImages,
+  mailHtmlImages,
+  type MailPart,
+  withoutImagePlaceholders,
+} from './mail-files';
+export {
   headerEndsWithin,
   isAutomaticMail,
   MAIL_HEAD_BYTES,

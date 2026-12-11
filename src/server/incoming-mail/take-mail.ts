@@ -7,7 +7,12 @@
  * person's own account address. One that can't be added is refused, and its
  * person told why at that address (`queueReplyNotice`); one a machine sent,
  * one that answers no reply address and one taken already are set aside
- * without a word. Nothing about a mail is logged.
+ * without a word. Its files are uploaded as the person (`uploadAttachment`,
+ * with every check of an upload on the page) once the reply's own checks
+ * pass, so a refused reply uploads nothing, and claimed with the reply; a
+ * file that can't be added is left out, and the uploads of a reply that
+ * isn't added after all are discarded (`discardUploads`). Nothing about a
+ * mail is logged.
  */
 import { createHash } from 'node:crypto';
 
@@ -17,30 +22,38 @@ import { ZodError } from 'zod';
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { company, incomingMail, request } from '@/db/schema';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
+import { firstRow } from '@/lib/defined';
 import {
   cutReply,
   holdsEmailLinks,
   type IncomingMailOutcome,
   isAutomaticMail,
+  type LeftOutFile,
+  type LeftOutFiles,
+  leftOutFiles,
+  type LeftOutWhy,
   literalMarkdown,
   type ReplyRefusal,
   replyTokenOf,
+  withoutImagePlaceholders,
 } from '@/lib/incoming-mail';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
-import { cleanMultilineText } from '@/lib/requests';
+import { cleanMultilineText, MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 
 import { type Actor, loadActor } from '../actor';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation, ServiceError } from '../errors';
 import {
   addNote,
+  discardUploads,
   findReplyAddress,
   type FoundReplyAddress,
   noteReplyAddressUsed,
   replyToRequest,
+  uploadAttachment,
 } from '../requests';
 import type { MailSource } from './mailbox';
-import readMail, { type ReadMail } from './read-mail';
+import readMail, { type MailFile, type ReadMail } from './read-mail';
 import { queueReplyNotice } from './reply-notices';
 
 /**
@@ -162,6 +175,100 @@ function refusalOf(error: unknown): ReplyRefusal | null {
 }
 
 /**
+ * Why an upload of a mail's file was refused, when it leaves only that file
+ * out: everything an upload on the page can be refused for but who may
+ * upload at all (`forbidden`, which refuses the mail) and a fault.
+ *
+ * @param error - What `uploadAttachment` threw.
+ * @returns Why the file is left out, or `null` when the error isn't about the file.
+ */
+function leftOutOf(error: unknown): LeftOutWhy | null {
+  if (!(error instanceof ServiceError)) {
+    return null;
+  }
+  switch (error.key) {
+    case 'errors.attachments.off':
+      return { reason: 'off' };
+    case 'errors.attachments.typeNotAllowed':
+      return { reason: 'type' };
+    case 'errors.attachments.notItsType':
+    case 'errors.attachments.incomplete':
+      return { reason: 'notItsType' };
+    case 'errors.attachments.tooLarge': {
+      // The service always names the largest a file may be; without it, it's a fault of ours.
+      const maximum = Number(error.values?.maximum);
+      return Number.isFinite(maximum) ? { reason: 'tooLarge', maximum } : null;
+    }
+    case 'errors.attachments.empty':
+      return { reason: 'empty' };
+    default:
+      // The hourly and daily limits, and uploads under way on the page at the same time.
+      return error.code === 'rate_limited' ? { reason: 'limit' } : null;
+  }
+}
+
+/**
+ * Uploads a mail's files as its person, one after another, through the
+ * service every upload goes through, until a reply holds as many files as a
+ * text may have; the rest, and every file it refuses, are left out.
+ *
+ * @param ctx - Service context.
+ * @param actor - The mail's person.
+ * @param mail - What was read of the mail.
+ * @param ids - Where each upload is noted as it's made, for the reply to claim: the caller's
+ *   own list, so the uploads made before a fault can be discarded too.
+ * @returns The files left out, and why.
+ * @throws {ServiceError} `forbidden` when they may write on no request at all.
+ * @throws {Error} A fault: the storage or the database.
+ */
+async function uploadMailFiles(
+  ctx: ServiceContext,
+  actor: Actor,
+  mail: Pick<ReadMail, 'files'>,
+  ids: string[],
+): Promise<LeftOutFile[]> {
+  const leftOut: LeftOutFile[] = [];
+  /**
+   * Uploads one file, or notes why it's left out.
+   *
+   * @param file - The file.
+   */
+  const upload = async (file: MailFile) => {
+    if (ids.length >= MAX_ATTACHMENTS_PER_TEXT) {
+      leftOut.push({ name: file.name, reason: 'tooMany' });
+      return;
+    }
+    const bytes = new Uint8Array(file.content);
+    /**
+     * Gives the upload the file's bytes, all of which were read with the mail.
+     *
+     * @returns The bytes.
+     */
+    const read = () => Promise.resolve(bytes);
+    try {
+      const uploaded = await uploadAttachment(ctx, actor, {
+        name: file.name,
+        size: bytes.byteLength,
+        read,
+      });
+      ids.push(uploaded.id);
+    } catch (error) {
+      const left = leftOutOf(error);
+      if (!left) {
+        throw error;
+      }
+      leftOut.push({ name: file.name, ...left });
+    }
+  };
+  for (const file of mail.files) {
+    // One after another: each is held in memory while it's checked, as on the page.
+    // eslint-disable-next-line no-await-in-loop -- See above.
+    await upload(file);
+  }
+  return leftOut;
+}
+
+/**
  * Refuses a mail: notes it, and tells its person why, in one transaction,
  * so a mail read again is never answered twice.
  *
@@ -265,9 +372,9 @@ export default async function takeMail(
   if (mail.text.length > MAIL_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
   }
-  const text = cleanMultilineText(cutReply(mail.text));
+  const text = cleanMultilineText(withoutImagePlaceholders(cutReply(mail.text), mail.files));
   if (text === '') {
-    return refuse(ctx, mailHash, address, 'empty');
+    return refuse(ctx, mailHash, address, mail.files.length > 0 ? 'onlyFiles' : 'empty');
   }
   if (text.length > REQUEST_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
@@ -279,33 +386,77 @@ export default async function takeMail(
   if (body.length > REQUEST_TEXT_MAX_LENGTH) {
     return refuse(ctx, mailHash, address, 'tooLong');
   }
-  const options = {
-    via: 'email' as const,
-    /**
-     * Notes the mail as added, and the reply address as used, with the reply.
-     *
-     * @param tx - The reply's transaction.
-     */
-    onStored: async (tx: DatabaseTransaction) => {
-      await tx.insert(incomingMail).values({ mailHash, outcome: 'added' });
-      await noteReplyAddressUsed(tx, address.id);
-    },
-  };
-  const input = { request: address.requestId, body };
+  // The uploads so far: discarded whenever the reply isn't stored, whatever stopped it.
+  const uploads: string[] = [];
+  let leftOut: LeftOutFiles | null = null;
+  let outcome: 'added' | 'takenMeanwhile' | null = null;
   try {
+    const options = {
+      via: 'email' as const,
+      /**
+       * Uploads the mail's files as its person, once the service has checked the reply is
+       * theirs to send: a refused one never costs their uploads, nor the app the work.
+       *
+       * @returns The uploads, for the reply to claim.
+       */
+      uploadFiles: async () => {
+        leftOut = leftOutFiles(await uploadMailFiles(ctx, actor, mail, uploads), mail.moreFiles);
+        return [...uploads];
+      },
+      /**
+       * Notes the mail as added, and the reply address as used, with the
+       * reply; when files were left out of it, keeps their names for the
+       * notice that tells its person, and queues it.
+       *
+       * @param tx - The reply's transaction.
+       */
+      onStored: async (tx: DatabaseTransaction) => {
+        const noted = firstRow(
+          await tx
+            .insert(incomingMail)
+            .values({ mailHash, outcome: 'added', leftOut })
+            .returning({ id: incomingMail.id }),
+          'the noted mail',
+        );
+        await noteReplyAddressUsed(tx, address.id);
+        if (
+          leftOut &&
+          !(await queueReplyNotice(tx, {
+            recipientId: address.userId,
+            requestId: address.requestId,
+            mailId: noted.id,
+          }))
+        ) {
+          // Past the notices an hour: nobody will read the names, so they aren't kept.
+          await tx.update(incomingMail).set({ leftOut: null }).where(eq(incomingMail.id, noted.id));
+        }
+      },
+    };
+    const input = { request: address.requestId, body };
     await (address.asNote
       ? addNote(ctx, actor, input, options)
       : replyToRequest(ctx, actor, input, options));
+    outcome = 'added';
     return 'added';
   } catch (error) {
     // Added meanwhile, by a run that read it too.
     if (isUniqueViolation(error)) {
+      outcome = 'takenMeanwhile';
       return 'ignored';
     }
     const reason = refusalOf(error);
     if (!reason) {
       throw error;
     }
-    return refuse(ctx, mailHash, address, reason);
+    return await refuse(ctx, mailHash, address, reason);
+  } finally {
+    // Refused after the checks, a fault, or added by another run: its files would wait unsent.
+    // Only another run's reply gives back the hits they counted, as that run counted its own; a
+    // refusal or a fault keeps them, as an upload the page never sent does.
+    if (outcome !== 'added') {
+      await discardUploads(ctx, actor, uploads, {
+        giveBackHits: outcome === 'takenMeanwhile',
+      });
+    }
   }
 }
