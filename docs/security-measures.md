@@ -730,7 +730,7 @@ add it to the request its subject names
 - **Nothing of the mail reaches its sender:** the email goes to the account's address, never the
   one the mail came from, and never quotes the mail: it names the support address and when the
   mail came. It's marked `Auto-Submitted: auto-replied`.
-- **A link like a reply address:** 128 bits, stored as a hash, made when the email is sent, for 7
+- **A link like a reply address:** 256 bits, stored as a hash, made when the email is sent, for 7
   days, ending with the person's sign-in links and when incoming mail is turned off. The page
   shows the mail only to whoever holds the link, and an unknown link counts against the visitor's
   IP address (`heldMailLinkMissesPerIp`).

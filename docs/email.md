@@ -471,7 +471,7 @@ the `held-mail` job. A step that fails deletes the files written so far and the 
 `incoming_mail` row taken, deletes its own the same way and ignores the mail. What a run that stops
 midway leaves, the hourly jobs delete after an hour (below). The `held-mail` job emails the
 account's own address (`heldMailEmail`): it makes the link's token only then (`heldMailEmailFor`:
-128 bits, only its hash stored, a later email replacing the link), names the support address and
+256 bits, only its hash stored, a later email replacing the link), names the support address and
 when the mail came, never the mail, links to `/mail/<token>` (`heldMailPath`), and is marked
 `Auto-Submitted: auto-replied`; it's skipped while incoming mail is off, for a mail that was never
 held, or once the mail was confirmed or expired or its person can no longer raise by email. Like a reply address, the link

@@ -27,7 +27,7 @@ choices behind it:
 - **Confirmed through the account's own address:** an email goes to the address the account has,
   never to the address the mail came from, asking whether to raise it. It names the support address
   and when the mail came, never the mail itself (its subject, text or files), so a faked `From` line
-  makes Adiutor say only that a mail came from that address. Its link holds a 128-bit token, stored
+  makes Adiutor say only that a mail came from that address. Its link holds a 256-bit token, stored
   only as a hash and made when the email is sent (a later email replaces it), that works for 7 days
   and ends with the person's sign-in links, as a reply address does. The email is marked as an
   automatic answer (`Auto-Submitted: auto-replied`).
@@ -55,7 +55,8 @@ choices behind it:
   reply by email (decision 0072). A number they can't reply to (another company's request, one
   they can't see, one that doesn't exist, or one with an old prefix) names nothing: the mail is
   held as a new request with its subject as the title, and nothing tells whether that request
-  exists. The page names the request only while they may reply there.
+  exists. The page names the request once the mail was added to it, and otherwise only while they
+  may reply there.
 - **The text as it was written:** the mail's text is read as a reply's is (decision 0072): cut
   above a quoted email, without a signature, stored as Markdown in which every character stays
   literal. A mail that can't become a request as it is (too big, without text, too long, or holding
