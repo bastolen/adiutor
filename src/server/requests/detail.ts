@@ -192,7 +192,11 @@ export interface RequestDetail {
   activity: ActivityView;
   /** The entries shown: the latest ones of the groups shown, in the reader's order. */
   entries: RequestEntryView[];
-  /** How many earlier entries of the groups shown there are that aren't shown. */
+  /**
+   * How many earlier entries of the groups shown there are that aren't shown; for a page of
+   * the API (`window`), the entries it doesn't hold, so it holds `entries.length` of
+   * `entries.length + earlierEntries`.
+   */
   earlierEntries: number;
   /**
    * How many earlier chunks of `THREAD_CHUNK` entries are shown besides
@@ -335,6 +339,10 @@ async function firstStaffReplyAt(ctx: ServiceContext, requestId: string): Promis
  * @param options.earlier - How many earlier chunks to add (at most `MAX_EARLIER_CHUNKS`).
  * @param options.entry - The ID of the entry a link points at, shown whatever groups the reader
  *   chose and with as many earlier chunks as reach it; anything that isn't an ID is left out.
+ * @param options.window - For the API (decision 0081): a page of every entry the reader may
+ *   see, oldest first, whatever their saved view (`earlier` and `entry` are then ignored).
+ * @param options.window.offset - How many entries to skip.
+ * @param options.window.limit - How many to load.
  * @returns The request.
  * @throws {ServiceError} `not_found` if it doesn't exist or isn't visible.
  */
@@ -342,11 +350,18 @@ export async function getRequest(
   ctx: ServiceContext,
   actor: Actor,
   ref: string,
-  options: { earlier?: number; entry?: string | null } = {},
+  options: {
+    earlier?: number;
+    entry?: string | null;
+    window?: { offset: number; limit: number };
+  } = {},
 ): Promise<RequestDetail> {
   const [{ request: found, company, permissions }, saved, hours] = await Promise.all([
     getRequestAccess(ctx.db, actor, ref),
-    readActivityView(ctx.db, actor.id),
+    // A page of the API shows every group, in the order entries happened.
+    options.window
+      ? { order: 'oldest' as const, groups: null }
+      : readActivityView(ctx.db, actor.id),
     readHoursSettings(ctx.db),
   ]);
   const reader: PageReader = {
@@ -458,9 +473,10 @@ export async function getRequest(
     }
     return null;
   };
-  // Loaded newest first; turned around for a reader who reads the oldest first.
+  // Loaded newest first, turned around for a reader who reads the oldest first; a page of the
+  // API is loaded oldest first.
   const entries = (
-    thread.activity.order === 'oldest' ? thread.latest.reverse() : thread.latest
+    thread.activity.order === 'oldest' && !options.window ? thread.latest.reverse() : thread.latest
   ).map((row) => entryView(page, row));
   // A staff member signed in as someone did the work of whoever raised it: for a request raised
   // for someone, the staff member who raised it for them.

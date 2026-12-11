@@ -6,7 +6,20 @@
  * each entry as they see it. Part of reading one request (`getRequest` in
  * `detail.ts`); the entries' texts are in `detail-texts.ts`.
  */
-import { and, count, desc, eq, gt, gte, inArray, notInArray, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { request, requestEntry, requestField, requestTimeVersion, tag, user } from '@/db/schema';
@@ -230,9 +243,15 @@ function choiceNames(keys: typeof requestEntry.fromValue | typeof requestEntry.t
  * @param ctx - Service context.
  * @param shown - The condition for the entries the reader is shown.
  * @param limit - How many to load.
+ * @param from - Where to start: newest first, or oldest first after skipping some.
  * @returns The entries' rows.
  */
-function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number) {
+function loadEntries(
+  ctx: ServiceContext,
+  shown: SQL | undefined,
+  limit: number,
+  from: { oldestFirst: false } | { oldestFirst: true; offset: number } = { oldestFirst: false },
+) {
   return ctx.db
     .select({
       id: requestEntry.id,
@@ -271,8 +290,9 @@ function loadEntries(ctx: ServiceContext, shown: SQL | undefined, limit: number)
     .leftJoin(requestField, eq(requestField.id, requestEntry.fieldId))
     .leftJoin(relatedRequest, eq(relatedRequest.id, requestEntry.relatedRequestId))
     .where(shown)
-    .orderBy(desc(requestEntry.id))
-    .limit(limit);
+    .orderBy(from.oldestFirst ? asc(requestEntry.id) : desc(requestEntry.id))
+    .limit(limit)
+    .offset(from.oldestFirst ? from.offset : 0);
 }
 
 /** An entry of a request's history, as {@link loadEntries} loads it. */
@@ -306,6 +326,10 @@ interface ShownThread {
  * @param options.entry - The ID of the entry a link points at.
  * @param options.withoutTime - Whether to leave out the changes of logged time: while logging
  *   time is turned off, nothing about it shows.
+ * @param options.window - For the API (decision 0081): a page of every entry the reader may see,
+ *   oldest first, whatever their saved view; `earlier` and `entry` are then ignored.
+ * @param options.window.offset - How many entries to skip.
+ * @param options.window.limit - How many to load.
  * @returns The entries shown, and how.
  */
 export async function loadThread(
@@ -313,7 +337,12 @@ export async function loadThread(
   requestId: string,
   reader: PageReader,
   saved: ActivityView,
-  options: { earlier?: number; entry?: string | null; withoutTime?: boolean },
+  options: {
+    earlier?: number;
+    entry?: string | null;
+    withoutTime?: boolean;
+    window?: { offset: number; limit: number };
+  },
 ): Promise<ShownThread> {
   const { permissions, internal } = reader;
   const earlier = Number.isSafeInteger(options.earlier)
@@ -325,7 +354,8 @@ export async function loadThread(
     groups: effectiveActivityGroups(saved.groups, permissions),
   };
   const kinds = activityKinds(activity.groups, permissions);
-  const linked = idSchema.safeParse(options.entry);
+  const { window } = options;
+  const linked = idSchema.safeParse(window ? null : options.entry);
   // What only the staff see (a change of priority, an internal note) is left out for everyone
   // else: of the entries, of the count of earlier ones, and of the texts' mentions and versions
   // (`ofShownText`). The reader's groups narrow the entries and the count further, never widen
@@ -344,6 +374,18 @@ export async function loadThread(
   // when it's further back, so the conversation shows it without a gap. An entry further back than
   // every chunk a reader can add leaves them as asked: loading them all wouldn't reach it either.
   // Counted with the rest, and only then are the entries loaded.
+  if (window) {
+    const [counted, latest] = await Promise.all([
+      ctx.db.select({ total: count() }).from(requestEntry).where(shown),
+      loadEntries(ctx, shown, window.limit, { oldestFirst: true, offset: window.offset }),
+    ]);
+    return {
+      activity,
+      latest,
+      total: firstRow(counted, 'the entry count').total,
+      earlierChunks: 0,
+    };
+  }
   const shownEarlier = linked.success
     ? chunksDownTo(ctx, shown, linked.data).then((needed) =>
         needed <= MAX_EARLIER_CHUNKS ? Math.max(earlier, needed) : earlier,

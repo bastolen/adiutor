@@ -275,7 +275,8 @@
       "mfaRequired": "Your role requires two-step verification. Set it up on this page first, then make a token.",
       "unauthorized": "Send a valid access token in the Authorization header: the word Bearer, a space and the token. Tokens are made on the Security page of an account, while access tokens are turned on.",
       "scope": "This access token may not do this.",
-      "rateLimited": "Too many calls with this access token. Wait a moment, then try again."
+      "rateLimited": "Too many calls with this access token. Wait a moment, then try again.",
+      "page": "Give page as a whole number of at least 1, and pageSize as 25, 50 or 100."
     }
   }
 }

@@ -275,7 +275,8 @@
       "mfaRequired": "Je rol vereist verificatie in twee stappen. Stel die eerst in op deze pagina en maak dan een token.",
       "unauthorized": "Stuur een geldig toegangstoken in de header Authorization: het woord Bearer, een spatie en het token. Tokens maak je op de pagina Beveiliging van een account, als toegangstokens aanstaan.",
       "scope": "Dit toegangstoken mag dit niet.",
-      "rateLimited": "Te veel aanroepen met dit toegangstoken. Wacht even en probeer het opnieuw."
+      "rateLimited": "Te veel aanroepen met dit toegangstoken. Wacht even en probeer het opnieuw.",
+      "page": "Geef page als een heel getal van minstens 1, en pageSize als 25, 50 of 100."
     }
   }
 }
