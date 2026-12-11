@@ -62,6 +62,22 @@ describe('sendEmail', () => {
     });
   });
 
+  it('names the email’s own ID and the thread it belongs to', async () => {
+    await sendEmail({
+      ...email,
+      messageId: '<0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test>',
+      thread: '<request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c@adiutor.test>',
+    });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageId: '<0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b@adiutor.test>',
+        inReplyTo: '<request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c@adiutor.test>',
+        references: '<request.0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c@adiutor.test>',
+      }),
+    );
+  });
+
   it('fails a send the mail server never finishes, 15 seconds after it started', async () => {
     vi.useFakeTimers();
     // A mail server that accepted the connection and then went silent.

@@ -52,6 +52,35 @@ export interface Email {
   text: string;
   /** HTML body. */
   html: string;
+  /** The email's own `Message-ID` (`<…@host>`); the mail server's transport makes one when it's left out. */
+  messageId?: string;
+  /**
+   * The thread the email belongs to, as a `Message-ID` (`<…@host>`): sent as
+   * its `In-Reply-To` and `References`, so mail apps show the emails of one
+   * thread (an email about a request: the request, `requestThreadId`) together.
+   */
+  thread?: string;
+}
+
+/**
+ * nodemailer's message for an email: what every email has, and the headers
+ * of its thread where it belongs to one.
+ *
+ * @param from - The sender, as one line.
+ * @param email - The email.
+ * @returns The message to send.
+ */
+function messageOf(from: string, email: Email) {
+  const { to, subject, text, html, messageId, thread } = email;
+  return {
+    from,
+    to,
+    subject,
+    text,
+    html,
+    ...(messageId ? { messageId } : {}),
+    ...(thread ? { inReplyTo: thread, references: thread } : {}),
+  };
 }
 
 /**
@@ -203,12 +232,20 @@ async function withinSendTimeout(sending: Promise<unknown>): Promise<void> {
  * @param email - The email.
  */
 async function toOutbox(outbox: string, email: Email): Promise<void> {
-  const { to, subject, text, html } = email;
+  const { to, subject, text, html, messageId, thread } = email;
   await mkdir(outbox, { recursive: true });
   const file = join(outbox, `${Date.now()}-${randomUUID()}.json`);
   await writeFile(
     file,
-    JSON.stringify({ to, subject, text, html, sentAt: new Date().toISOString() }),
+    JSON.stringify({
+      to,
+      subject,
+      text,
+      html,
+      ...(messageId ? { messageId } : {}),
+      ...(thread ? { thread } : {}),
+      sentAt: new Date().toISOString(),
+    }),
   );
 }
 
@@ -228,10 +265,7 @@ export async function sendEmail(email: Email): Promise<void> {
 
   const server = environmentServer ?? (await savedServer());
   if (server) {
-    const { to, subject, text, html } = email;
-    await withinSendTimeout(
-      server.transport.sendMail({ from: server.from, to, subject, text, html }),
-    );
+    await withinSendTimeout(server.transport.sendMail(messageOf(server.from, email)));
     return;
   }
 
@@ -264,10 +298,7 @@ export async function sendThrough(config: SmtpConfig, email: Email): Promise<voi
   }
   const transport = createTransport(transportSettings(config));
   try {
-    const { to, subject, text, html } = email;
-    await withinSendTimeout(
-      transport.sendMail({ from: senderFor(config), to, subject, text, html }),
-    );
+    await withinSendTimeout(transport.sendMail(messageOf(senderFor(config), email)));
   } finally {
     transport.close();
   }

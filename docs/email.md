@@ -283,6 +283,12 @@ connection of its own that it closes afterwards, with the same time limits: the 
 mail server with it before saving, and tells every staff Admin of a change through the server
 it replaced (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). With an outbox, it writes there too.
 
+An email can name its own `Message-ID` (`Email.messageId`) and the thread it belongs to
+(`Email.thread`), which goes out as its `In-Reply-To` and `References`, so mail apps show the emails
+of one thread together. Every email about a request does both (`newMessageId` and
+`requestThreadId` in `src/lib/email-ids.ts`): a new ID for each email, and one thread per request,
+`<request.<id>@host>` on the app's host, made from IDs only. The outbox's JSON carries both.
+
 A failed send is logged with `sendFailureOf` (also in `src/lib/email.ts`): only nodemailer's error code
 and the SMTP reply code, never the error itself, because a mail server's refusal can quote the
 address.

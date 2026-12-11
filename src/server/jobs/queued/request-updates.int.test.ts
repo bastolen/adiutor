@@ -237,6 +237,23 @@ describe('the emails about requests', () => {
     expect(await db.select().from(queuedJob).where(eq(queuedJob.status, 'queued'))).toEqual([]);
   });
 
+  it('belong to the request’s thread, each with an ID of its own', async () => {
+    await createStaffSettings(db);
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client', 'casey@adiutor.test');
+    const watcher = await memberActor(db, company.id, 'watcher', 'wim@adiutor.test');
+    const manager = await staffActor(db, 'manager', 'morgan@adiutor.test');
+    const raised = await storeWaitingRequest(company.id, [watcher, manager]);
+
+    await replyToRequest(ctx, client, { request: raised.id, body: 'It is the one upstairs.' });
+    await sendQueuedEmails(ctx);
+
+    expect(sent).toHaveLength(2);
+    const thread = `<request.${raised.id}@${new URL(ctx.baseUrl).hostname}>`;
+    expect(sent.map((email) => email.thread)).toEqual([thread, thread]);
+    expect(new Set(sent.map((email) => email.messageId)).size).toBe(2);
+  });
+
   it('are written in the recipient’s language', async () => {
     await createStaffSettings(db);
     const company = await createCompany(db);

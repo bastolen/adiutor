@@ -21,6 +21,10 @@ export interface OutboxEmail {
   text: string;
   /** HTML body. */
   html: string;
+  /** The email's own `Message-ID`, when it names one. */
+  messageId?: string;
+  /** The thread it belongs to (`In-Reply-To` and `References`), when it's in one. */
+  thread?: string;
 }
 
 /**

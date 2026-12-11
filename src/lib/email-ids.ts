@@ -1,0 +1,40 @@
+/**
+ * @file The IDs that tie emails together in mail apps: an email's own
+ * `Message-ID`, and the thread of the emails about one request, which they
+ * name as the message they answer (`In-Reply-To` and `References`, set by
+ * `sendEmail` from `Email.thread`). Both are `<local@host>` with the app's
+ * host, made from IDs only, never from a name or an address.
+ */
+import { randomUUID } from 'node:crypto';
+
+/**
+ * The host the IDs end in: the app's own.
+ *
+ * @param appUrl - The app's public URL.
+ * @returns Its host name.
+ */
+function hostOf(appUrl: string): string {
+  return new URL(appUrl).hostname;
+}
+
+/**
+ * A new email's own `Message-ID`, unique to it.
+ *
+ * @param appUrl - The app's public URL.
+ * @returns The ID, `<random@host>`.
+ */
+export function newMessageId(appUrl: string): string {
+  return `<${randomUUID()}@${hostOf(appUrl)}>`;
+}
+
+/**
+ * The thread of the emails about one request: the same for every email
+ * about it, to every reader, so mail apps show them together.
+ *
+ * @param requestId - The request's ID.
+ * @param appUrl - The app's public URL.
+ * @returns The thread, as a `Message-ID`: `<request.<id>@host>`.
+ */
+export function requestThreadId(requestId: string, appUrl: string): string {
+  return `<request.${requestId}@${hostOf(appUrl)}>`;
+}

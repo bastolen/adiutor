@@ -13,11 +13,14 @@
  * on in the query),
  * and an email that tells someone at the company of a solution they may
  * answer gets its own Approve and Deny links (`createAnswerLink`, decision
- * 0033), all made as it's sent. A mail problem throws, so the batch is tried
+ * 0033), all made as it's sent. Every email about a request belongs to the
+ * request's thread (`requestThreadId`), so mail apps show them together. A
+ * mail problem throws, so the batch is tried
  * again later with whatever was queued for it meanwhile (and new links: the
  * old ones were never sent, and expire).
  */
 import { requestUpdateEmail } from '@/emails/request-update';
+import { newMessageId, requestThreadId } from '@/lib/email-ids';
 import { answerLinkPath, entryIdOf } from '@/lib/requests';
 import { requestLinkPath } from '@/lib/sign-in/request-link';
 
@@ -84,30 +87,34 @@ export const requestUpdatesBatch = defineJobBatch({
           proposalEntryId: update.answerable.proposalEntryId,
         })
       : null;
-    await ctx.sendEmail(
-      await requestUpdateEmail(update.recipient.email, {
-        appUrl: ctx.baseUrl,
-        brand: await loadEmailBrand(ctx.db),
-        locale: await recipientLocale(ctx, update.recipient.locale),
-        reference: update.request.reference,
-        title: update.request.title,
-        companyName: update.request.companyName,
-        // The reader's own link that signs them in, opening the request at the first news the email
-        // tells of: the browser keeps the anchor through the link's redirect.
-        url: `${ctx.baseUrl}${requestLinkPath(linkToken, { entry: entryIdOf(update.anchor) })}${
-          update.anchor ? `#${update.anchor}` : ''
-        }`,
-        role: update.role,
-        audience: update.audience,
-        items: update.items,
-        ...(answerToken !== null && {
-          answerLinks: {
-            approve: `${ctx.baseUrl}${answerLinkPath(answerToken, 'approve')}`,
-            deny: `${ctx.baseUrl}${answerLinkPath(answerToken, 'deny')}`,
-          },
-        }),
+    const email = await requestUpdateEmail(update.recipient.email, {
+      appUrl: ctx.baseUrl,
+      brand: await loadEmailBrand(ctx.db),
+      locale: await recipientLocale(ctx, update.recipient.locale),
+      reference: update.request.reference,
+      title: update.request.title,
+      companyName: update.request.companyName,
+      // The reader's own link that signs them in, opening the request at the first news the email
+      // tells of: the browser keeps the anchor through the link's redirect.
+      url: `${ctx.baseUrl}${requestLinkPath(linkToken, { entry: entryIdOf(update.anchor) })}${
+        update.anchor ? `#${update.anchor}` : ''
+      }`,
+      role: update.role,
+      audience: update.audience,
+      items: update.items,
+      ...(answerToken !== null && {
+        answerLinks: {
+          approve: `${ctx.baseUrl}${answerLinkPath(answerToken, 'approve')}`,
+          deny: `${ctx.baseUrl}${answerLinkPath(answerToken, 'deny')}`,
+        },
       }),
-    );
+    });
+    // Every email about the request is in its thread, so mail apps show them together.
+    await ctx.sendEmail({
+      ...email,
+      messageId: newMessageId(ctx.baseUrl),
+      thread: requestThreadId(first.requestId, ctx.baseUrl),
+    });
     return { skipped: update.skipped };
   },
 });
