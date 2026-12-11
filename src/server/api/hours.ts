@@ -17,7 +17,7 @@ import { getCompanyHours } from '../hours';
 import { listCompanies } from '../people/companies';
 import { getRequest } from '../requests';
 import { personOf } from './present';
-import { pageAsked, pageLinks } from './requests';
+import { pageAsked, pageLinks, requestRefOf } from './requests';
 import type { companyHoursSchema, companyListSchema, requestTimeSchema } from './schemas';
 
 /**
@@ -113,7 +113,9 @@ export async function readRequestTime(
   actor: Actor,
   ref: string,
 ): Promise<z.input<typeof requestTimeSchema>> {
-  const { time } = await getRequest(ctx, actor, ref, { window: { offset: 0, limit: 0 } });
+  const { time } = await getRequest(ctx, actor, await requestRefOf(ctx, ref), {
+    window: { offset: 0, limit: 0 },
+  });
   if (time === null) {
     return { data: null };
   }

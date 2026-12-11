@@ -8,9 +8,10 @@
  */
 import type { z } from 'zod';
 
-import { parseTagFilter } from '@/lib/requests';
+import { parseRequestReference, parseTagFilter } from '@/lib/requests';
 import { PAGE_SIZES, type PageSize, type SortDirection } from '@/lib/tables/table-state';
 import type { StaffRequestSort } from '@/lib/tables/tables';
+import { idSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
@@ -181,6 +182,24 @@ export async function readRequestList(
 }
 
 /**
+ * Turns a request's reference as a call gives it into what the request
+ * services find a request by: an ID stays as it is, a number with or without
+ * the staff's current prefix (`AD-142`, `142`) becomes the number, and
+ * anything else stays as it is, which finds no request.
+ *
+ * @param ctx - Service context.
+ * @param ref - The reference.
+ * @returns The ID or the number.
+ */
+export async function requestRefOf(ctx: ServiceContext, ref: string): Promise<string> {
+  if (idSchema.safeParse(ref).success) {
+    return ref;
+  }
+  const number = parseRequestReference(ref.trim(), await getRequestPrefix(ctx.db));
+  return number === null ? ref : String(number);
+}
+
+/**
  * Reads one request.
  *
  * @param ctx - Service context.
@@ -195,7 +214,7 @@ export async function readRequest(
   ref: string,
 ): Promise<z.input<typeof requestSchema>> {
   const [found, context] = await Promise.all([
-    getRequest(ctx, actor, ref, { window: { offset: 0, limit: 0 } }),
+    getRequest(ctx, actor, await requestRefOf(ctx, ref), { window: { offset: 0, limit: 0 } }),
     presentContext(ctx),
   ]);
   return { data: requestOf(context, found) };
@@ -220,7 +239,7 @@ export async function readRequestEntries(
 ): Promise<z.input<typeof entryListSchema>> {
   const asked = pageAsked(url.searchParams, 50);
   const [found, context] = await Promise.all([
-    getRequest(ctx, actor, ref, {
+    getRequest(ctx, actor, await requestRefOf(ctx, ref), {
       window: { offset: (asked.page - 1) * asked.pageSize, limit: asked.pageSize },
     }),
     presentContext(ctx),

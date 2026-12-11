@@ -162,6 +162,24 @@ describe('the links of a page', () => {
 });
 
 describe('GET /api/v1/requests/{ref}', () => {
+  it('finds a request by its number with the prefix, in any case, or by its ID', async () => {
+    const { stored, clientToken } = await world();
+    const refs = [`AD-${stored.number}`, `ad-${stored.number}`, stored.id];
+
+    const answers = await Promise.all(
+      refs.map((ref) =>
+        getOne(call(`/api/v1/requests/${ref}`, clientToken), routeContext({ ref })),
+      ),
+    );
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
+    const other = `XY-${stored.number}`;
+    expect(
+      (await getOne(call(`/api/v1/requests/${other}`, clientToken), routeContext({ ref: other })))
+        .status,
+    ).toBe(404);
+  });
+
   it('reads a request by number, and hides another company’s', async () => {
     const { stored, elsewhere, clientToken, staffToken } = await world();
 
