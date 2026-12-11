@@ -66,6 +66,7 @@ function card(values: Partial<BoardCard> & { number: number; title: string }): B
     assignees: [],
     lastActivityAt: new Date(),
     deadlineLabels: [],
+    tags: [],
     audience: 'contributor',
     moves: ['done', 'cancelled'],
     ...values,
@@ -238,6 +239,34 @@ describe('the board of requests', () => {
 
     const slow = within(lane('Open')).getByText('Slow printer').closest('li');
     expect(slow).toHaveTextContent('Resolution paused');
+  });
+
+  it('shows every tag a card has, each able to wrap', async () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    boardOf([
+      card({
+        number: 5,
+        title: 'Tagged',
+        audience: 'staff',
+        tags: [
+          { key: 'billing', name: 'Billing', tone: 'blue' },
+          { key: 'onboarding', name: 'Onboarding', tone: 'green' },
+          { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+        ],
+      }),
+    ]);
+
+    await renderBoard();
+
+    const tagged = within(lane('Open')).getByText('Tagged').closest('li');
+    const names = ['Billing', 'Onboarding', 'Urgent fix'];
+    names.forEach((name) => {
+      const badge = within(tagged ?? document.body)
+        .getByText(name)
+        .closest('span:not(.wrap-anywhere)');
+      expect(badge).toHaveClass('max-w-full');
+      expect(badge).not.toHaveClass('whitespace-nowrap');
+    });
   });
 
   it('shows the staff each card’s priority and who it’s assigned to', async () => {

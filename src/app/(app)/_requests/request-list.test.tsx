@@ -299,6 +299,7 @@ describe('a request list for the staff', () => {
     })),
     lastActivityAt: new Date('2026-11-13T09:00:00Z'),
     deadlineLabels: [],
+    tags: [],
     audience: 'staff',
   });
 
@@ -393,6 +394,40 @@ describe('a request list for the staff', () => {
     expect(within(title ?? document.body).getByText('Resolution due soon')).toBeInTheDocument();
     expect(overdue.closest('.md\\:hidden')).toBeNull();
     expect(onTrack).not.toHaveTextContent('overdue');
+  });
+
+  it('shows a request’s tags under its title with its deadlines, at every width', async () => {
+    vi.mocked(listRequests).mockResolvedValue({
+      items: [
+        {
+          ...itemOf('Tagged', []),
+          deadlineLabels: [{ kind: 'response', status: 'overdue' }],
+          tags: [
+            { key: 'billing', name: 'Billing', tone: 'blue' },
+            { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+          ],
+        },
+        itemOf('Plain', []),
+      ],
+      total: 2,
+      page: 1,
+      size: 25,
+    });
+
+    await renderForStaff();
+
+    const [tagged, plain] = screen.getAllByRole('row').slice(1);
+    const title = within(tagged ?? document.body).getAllByRole('cell')[0];
+    const billing = within(title ?? document.body).getByText('Billing');
+    expect(within(title ?? document.body).getByText('Urgent fix')).toBeInTheDocument();
+    // In the same row as the deadline, which shows at every width.
+    expect(billing.closest('span.flex')).toBe(
+      within(title ?? document.body)
+        .getByText('Response overdue')
+        .closest('span.flex'),
+    );
+    expect(billing.closest('.md\\:hidden')).toBeNull();
+    expect(plain).not.toHaveTextContent('Billing');
   });
 
   describe('across companies', () => {

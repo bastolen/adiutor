@@ -20,6 +20,8 @@ import {
   inSequence,
   memberActor,
   staffActor,
+  storeRequestTags,
+  storeTag,
 } from '../../../tests/integration/helpers';
 import { type BoardLane, listBoard } from './board';
 import { ctx, db, storeAssignees, storeRequest, setActivity } from './test-helpers';
@@ -146,6 +148,30 @@ describe('listBoard: who sees what', () => {
       ['High', null],
       ['Low', null],
     ]);
+  });
+});
+
+describe('listBoard: tags', () => {
+  it('gives each card its tags, for the staff only', async () => {
+    const company = await createCompany(db);
+    const [billing, urgent] = [
+      await storeTag(db),
+      await storeTag(db, { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' }),
+    ];
+    const tagged = await storeRequest(company.id, { title: 'Tagged' });
+    await storeRequestTags(db, tagged.id, [urgent.id, billing.id]);
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, company.id, 'client'),
+    ];
+
+    expect(lane(await listBoard(ctx, support), 'open').items.map(({ tags }) => tags)).toEqual([
+      [
+        { key: 'billing', name: 'Billing', tone: 'blue' },
+        { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+      ],
+    ]);
+    expect(lane(await listBoard(ctx, client), 'open').items.map(({ tags }) => tags)).toEqual([[]]);
   });
 });
 

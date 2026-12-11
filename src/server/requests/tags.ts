@@ -4,7 +4,7 @@
  * Settings. Only the staff see tags. A tag has a key that never changes,
  * which the list's filter and webhooks hold, and is archived, never deleted.
  */
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { requestTag, tag } from '@/db/schema';
@@ -81,6 +81,40 @@ export async function tagsOnRequest(
     .where(eq(requestTag.requestId, requestId))
     .orderBy(sql`lower(${tag.name})`, asc(tag.id));
   return rows.map(({ archivedAt, ...found }) => ({ ...found, archived: archivedAt !== null }));
+}
+
+/** A tag as a list of requests and the board show it on a request. */
+export type TagLabel = Pick<TagView, 'key' | 'name' | 'tone'>;
+
+/**
+ * The tags on a page of requests, in one query: each request's sorted by
+ * name, archived ones too, like {@link tagsOnRequest}. Only for the staff:
+ * the caller checks that the reader has `requests:view-internal`.
+ *
+ * @param db - The database.
+ * @param requestIds - The requests.
+ * @returns Each request's tags; requests without any are left out.
+ */
+export async function tagsOnRequests(
+  db: DatabaseOrTransaction,
+  requestIds: readonly string[],
+): Promise<Map<string, TagLabel[]>> {
+  const tagged = new Map<string, TagLabel[]>();
+  if (requestIds.length === 0) {
+    return tagged;
+  }
+  const rows = await db
+    .select({ requestId: requestTag.requestId, key: tag.key, name: tag.name, tone: tag.tone })
+    .from(requestTag)
+    .innerJoin(tag, eq(tag.id, requestTag.tagId))
+    .where(inArray(requestTag.requestId, [...requestIds]))
+    .orderBy(sql`lower(${tag.name})`, asc(tag.id));
+  rows.forEach(({ requestId, ...label }) => {
+    const labels = tagged.get(requestId) ?? [];
+    labels.push(label);
+    tagged.set(requestId, labels);
+  });
+  return tagged;
 }
 
 /**

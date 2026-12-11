@@ -33,6 +33,7 @@ import loadRequestFilters from './load-request-filters';
 import { DeadlineBadge, PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
 import { RequestFilterBar, type RequestFilters } from './request-filters';
 import { PeopleAvatars, personName } from './request-person';
+import TagBadge from './tag-badge';
 
 /**
  * The link to the form that raises a request, as a button.
@@ -118,7 +119,8 @@ function emptyKindOf(status: RequestStatusFilter, narrowed: boolean): EmptyKind 
  * title or number, and menus for the company (when there's more than one to
  * choose from), the type and, for the staff, the priority, the assignee
  * (Me, for those who can be assigned, Not assigned, or one staff member) and
- * the deadline (Overdue), next to the Sort menu.
+ * the deadline (Overdue), next to the Sort menu. The staff also see each
+ * request's tags under its title, with its deadlines.
  *
  * Each row is one link to its request. From tablet width the status and the
  * last activity have columns of their own, and the staff get a Priority
@@ -302,11 +304,15 @@ export default async function RequestList({
                             </>
                           )}
                         </span>
-                        {/* Its deadlines that ask for attention or stand still, at every width. */}
-                        {request.deadlineLabels.length > 0 && (
+                        {/* Its deadlines that ask for attention or stand still, and its tags (the
+                            staff's only: the service gives no one else any), at every width. */}
+                        {(request.deadlineLabels.length > 0 || request.tags.length > 0) && (
                           <span className="mt-1 flex flex-wrap items-center gap-2">
                             {request.deadlineLabels.map((label) => (
                               <DeadlineBadge key={label.kind} label={label} />
+                            ))}
+                            {request.tags.map((tag) => (
+                              <TagBadge key={tag.key} name={tag.name} tone={tag.tone} wrap />
                             ))}
                           </span>
                         )}

@@ -5,7 +5,14 @@
 import { and, eq } from 'drizzle-orm';
 
 import type { Database } from '@/db';
-import { request, requestAttachment, requestEntry, requestParticipant, tag } from '@/db/schema';
+import {
+  request,
+  requestAttachment,
+  requestEntry,
+  requestParticipant,
+  requestTag,
+  tag,
+} from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { incrementSetting } from '@/server/settings';
 import { attachmentKey, type FileStorage, pageKey, previewKey } from '@/server/storage';
@@ -64,6 +71,24 @@ export async function storeTag(db: Database, values: Partial<typeof tag.$inferIn
       .returning(),
     'the stored tag',
   );
+}
+
+/**
+ * Puts tags on a request without going through the service, and without
+ * history entries.
+ *
+ * @param db - Test database.
+ * @param requestId - The request.
+ * @param tagIds - The tags.
+ */
+export async function storeRequestTags(
+  db: Database,
+  requestId: string,
+  tagIds: readonly string[],
+): Promise<void> {
+  if (tagIds.length > 0) {
+    await db.insert(requestTag).values(tagIds.map((tagId) => ({ requestId, tagId })));
+  }
 }
 
 /**

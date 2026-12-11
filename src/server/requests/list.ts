@@ -65,6 +65,7 @@ import {
 } from './access';
 import { loadRequestDeadlines } from './deadline-view';
 import { ASSIGNED } from './participants';
+import { type TagLabel, tagsOnRequests } from './tags';
 
 /** A company whose requests someone sees. */
 export interface RequestCompany {
@@ -181,6 +182,11 @@ export interface RequestListItem {
    * reader (decision 0061): the labels under its title.
    */
   deadlineLabels: DeadlineLabel[];
+  /**
+   * Its tags, sorted by name, for readers with `requests:view-internal` (the
+   * staff, decision 0073); always empty for everyone else.
+   */
+  tags: TagLabel[];
   /**
    * How to address the reader about it: as the staff, as someone who takes
    * part in its company, or as a follower there. The same as on the
@@ -479,7 +485,7 @@ export const requestListColumns = {
 /** A request as {@link requestListColumns} selects it. */
 export type RequestListRow = Omit<
   RequestListItem,
-  'assignees' | 'reopened' | 'audience' | 'deadlineLabels'
+  'assignees' | 'reopened' | 'audience' | 'deadlineLabels' | 'tags'
 > & {
   /** When it was reopened, or `null`. */
   reopenedAt: Date | null;
@@ -490,7 +496,8 @@ export type RequestListRow = Omit<
 /**
  * Turns selected request rows into what a list shows: who each is assigned
  * to (with pictures), how to address the reader per company, the labels of
- * its deadlines, and no priority for readers who don't see priorities.
+ * its deadlines, and no priority or tags for readers who don't see them
+ * (only the staff see tags, so nothing about them is read for anyone else).
  *
  * @param ctx - Service context.
  * @param actor - The reader.
@@ -504,9 +511,10 @@ export async function loadRequestListItems(
 ): Promise<RequestListItem[]> {
   const { internal } = requestScope(actor);
   const ids = rows.map(({ id }) => id);
-  const [assigned, deadlines] = await Promise.all([
+  const [assigned, deadlines, tagged] = await Promise.all([
     assigneesOf(ctx, actor, ids),
     loadRequestDeadlines(ctx.db, ids),
+    internal ? tagsOnRequests(ctx.db, ids) : new Map<string, TagLabel[]>(),
   ]);
   return rows.map(({ reopenedAt, companyDeactivatedAt, ...row }) => ({
     ...row,
@@ -514,6 +522,7 @@ export async function loadRequestListItems(
     deadlineLabels: deadlineLabels(deadlines.get(row.id)?.deadlines ?? []),
     reopened: reopenedAt !== null,
     priority: internal ? row.priority : null,
+    tags: tagged.get(row.id) ?? [],
     // Per company: someone can take part in one and only follow another.
     audience: requestAudienceIn(
       actor,

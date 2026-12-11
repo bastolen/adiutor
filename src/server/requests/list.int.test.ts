@@ -15,6 +15,8 @@ import {
   inSequence,
   memberActor,
   staffActor,
+  storeRequestTags,
+  storeTag,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { getRequest } from './detail';
@@ -454,6 +456,50 @@ describe('listRequests: what a request shows', () => {
         { userId: null, name: 'Sam Support' },
       ],
       [],
+    ]);
+  });
+
+  it('gives each request’s tags, sorted by name, to the staff only', async () => {
+    const company = await createCompany(db);
+    const [billing, urgent, archived] = [
+      await storeTag(db),
+      await storeTag(db, { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' }),
+      await storeTag(db, {
+        key: 'onboarding',
+        name: 'Onboarding',
+        tone: 'green',
+        archivedAt: new Date(),
+      }),
+    ];
+    const tagged = await storeRequest(company.id, { title: 'Tagged' });
+    await storeRequest(company.id, { title: 'Untagged' });
+    await storeRequestTags(db, tagged.id, [urgent.id, billing.id, archived.id]);
+    const internal = await storeRequest(null, { title: 'Internal' });
+    await storeRequestTags(db, internal.id, [billing.id]);
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, company.id, 'client'),
+    ];
+
+    const forStaff = await listRequests(ctx, support, { sort: 'raised', dir: 'asc' });
+    expect(forStaff.items.map(({ title, tags }) => [title, tags])).toEqual([
+      [
+        'Tagged',
+        [
+          { key: 'billing', name: 'Billing', tone: 'blue' },
+          // An archived tag stays on the requests it's on.
+          { key: 'onboarding', name: 'Onboarding', tone: 'green' },
+          { key: 'urgent_fix', name: 'Urgent fix', tone: 'red' },
+        ],
+      ],
+      ['Untagged', []],
+      ['Internal', [{ key: 'billing', name: 'Billing', tone: 'blue' }]],
+    ]);
+    // Only the staff see tags: a company user's list has none.
+    const forClient = await listRequests(ctx, client, { sort: 'raised', dir: 'asc' });
+    expect(forClient.items.map(({ title, tags }) => [title, tags])).toEqual([
+      ['Tagged', []],
+      ['Untagged', []],
     ]);
   });
 
