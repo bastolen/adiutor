@@ -15,9 +15,12 @@ import {
 import { PAGE_SIZES } from '@/lib/tables/table-state';
 
 import {
+  changeTimeBodySchema,
   companyHoursSchema,
   companyListSchema,
   entryListSchema,
+  loggedTimeSchema,
+  logTimeBodySchema,
   meSchema,
   noteBodySchema,
   problemJson,
@@ -151,6 +154,7 @@ export default function openApiDocument(baseUrl: string) {
     problem: problemJson,
     reply: replyAnswerSchema,
     status: statusAnswerSchema,
+    loggedTime: loggedTimeSchema,
   });
   // Bodies are described as the API takes them; their components never share a name with
   // an answer's.
@@ -161,6 +165,8 @@ export default function openApiDocument(baseUrl: string) {
       status: statusBodySchema,
       solution: solutionBodySchema,
       note: noteBodySchema,
+      logTime: logTimeBodySchema,
+      changeTime: changeTimeBodySchema,
     },
     'input',
   );
@@ -178,7 +184,7 @@ export default function openApiDocument(baseUrl: string) {
    * A route that changes something, with the `write` scope and a body in JSON.
    *
    * @param summary - What it does.
-   * @param body - The schema of its body.
+   * @param body - The schema of its body; `null` for a route that takes none.
    * @param answer - What it answers with: its status and schema, if it has one.
    * @param answer.status - The status of a success.
    * @param answer.schema - The schema of its body.
@@ -196,7 +202,9 @@ export default function openApiDocument(baseUrl: string) {
       'Needs a token that may change things (the write scope). Marked “via the API” in the request’s history.',
     security: [{ accessToken: [] }],
     parameters,
-    requestBody: { required: true, content: { 'application/json': { schema: body } } },
+    ...(body === null
+      ? {}
+      : { requestBody: { required: true, content: { 'application/json': { schema: body } } } }),
     responses: {
       [answer.status]: {
         description: answer.status === '201' ? 'Created' : 'OK',
@@ -227,13 +235,14 @@ export default function openApiDocument(baseUrl: string) {
     },
   });
   const ref = pathParam('ref', 'The request’s number (AD-142 or 142) or ID.');
+  const timeId = pathParam('id', 'The logged time’s ID, from /time.');
   return {
     openapi: '3.1.0',
     info: {
       title: 'Adiutor API',
       version: '1',
       description:
-        'Read requests, their history, companies, time and reserved hours as the access token’s owner, and, with a token that may change things, raise requests, reply, change statuses, answer solutions and add notes. Make a token on the Security page of your account, and send it as “Authorization: Bearer <token>”.',
+        'Read requests, their history, companies, time and reserved hours as the access token’s owner, and, with a token that may change things, raise requests, reply, change statuses, answer solutions, add notes and log time. Make a token on the Security page of your account, and send it as “Authorization: Bearer <token>”.',
     },
     servers: [{ url: `${baseUrl}/api/v1` }],
     paths: {
@@ -298,7 +307,34 @@ export default function openApiDocument(baseUrl: string) {
         built.entries,
         [ref, ...PAGE_PARAMS],
       ),
-      '/requests/{ref}/time': read('The time logged on a request', built.time, [ref]),
+      '/requests/{ref}/time': {
+        ...read('The time logged on a request', built.time, [ref]),
+        post: change(
+          'Log time worked on a request (the staff only)',
+          bodies.logTime,
+          { status: '201', schema: built.loggedTime },
+          [ref],
+        ),
+      },
+      '/requests/{ref}/time/{id}': {
+        patch: change(
+          'Correct logged time; what the body leaves out stays as it is',
+          bodies.changeTime,
+          { status: '200', schema: built.loggedTime },
+          [ref, timeId],
+        ),
+        delete: change('Remove logged time', null, { status: '204' }, [
+          ref,
+          timeId,
+          {
+            name: 'version',
+            in: 'query',
+            required: true,
+            description: 'The version the caller read, from /time.',
+            schema: { type: 'integer', minimum: 0 },
+          },
+        ]),
+      },
       '/companies': read('A page of companies', built.companies, [
         queryParam('search', 'Words of the name (the staff only).'),
         ...PAGE_PARAMS,

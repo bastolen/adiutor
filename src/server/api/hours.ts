@@ -146,6 +146,7 @@ export async function readRequestTime(
         roundedMinutes: entry.roundedMinutes,
         counts: entry.counts,
         shown: entry.shown,
+        version: entry.version,
         description: entry.description,
       })),
       countedMinutes: time.countedMinutes,

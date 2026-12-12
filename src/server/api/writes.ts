@@ -7,19 +7,27 @@
  */
 import type { z } from 'zod';
 
-import { INTERNAL_CHOICE } from '@/lib/requests';
+import { INTERNAL_CHOICE, KEEP_TIME_WORKER } from '@/lib/requests';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
+import { notFoundError } from '../errors';
 import {
   addNote,
   answerSolution,
   changeRequestStatus,
+  changeTime,
+  logTime,
   raiseRequest,
+  removeTime,
   replyToRequest,
 } from '../requests';
+import { readRequestTime } from './hours';
 import { readRequest, requestRefOf } from './requests';
 import type {
+  changeTimeBodySchema,
+  loggedTimeSchema,
+  logTimeBodySchema,
   noteBodySchema,
   raiseBodySchema,
   replyAnswerSchema,
@@ -167,4 +175,140 @@ export async function addNoteThroughApi(
   body: z.infer<typeof noteBodySchema>,
 ): Promise<void> {
   await addNote(ctx, actor, { request: await requestRefOf(ctx, ref), body: body.body }, VIA_API);
+}
+
+/**
+ * The time fields as the page's form sends them: whole hours and minutes.
+ *
+ * @param minutes - The time worked, in minutes.
+ * @returns The hours and minutes, as text.
+ */
+function timeFields(minutes: number): { hours: string; minutes: string } {
+  return { hours: String(Math.floor(minutes / 60)), minutes: String(minutes % 60) };
+}
+
+/**
+ * Reads logged time back as the staff read it on `/time`.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner.
+ * @param ref - The request's number or ID.
+ * @param id - The logged time's ID.
+ * @returns It, as `GET /requests/{ref}/time` gives it.
+ * @throws {ServiceError} `not_found` when it isn't there, or logging time was turned off.
+ */
+async function loggedTime(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  id: string,
+): Promise<z.input<typeof loggedTimeSchema>> {
+  const { data } = await readRequestTime(ctx, actor, ref);
+  const entry = data?.entries.find((logged) => logged.id === id);
+  if (!entry) {
+    throw notFoundError();
+  }
+  return { data: entry };
+}
+
+/**
+ * Logs time worked on a request, as the page's Log time form does: the
+ * owner's own, or, for staff Admins and Managers, a colleague's.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner.
+ * @param ref - The request's number or ID.
+ * @param body - What the call sent ({@link logTimeBodySchema}).
+ * @returns The logged time, as `/time` shows it.
+ * @throws {ServiceError} As `logTime` refuses.
+ */
+export async function logTimeThroughApi(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  body: z.infer<typeof logTimeBodySchema>,
+): Promise<z.input<typeof loggedTimeSchema>> {
+  const request = await requestRefOf(ctx, ref);
+  const { id } = await logTime(
+    ctx,
+    actor,
+    {
+      request,
+      worker: body.worker ?? '',
+      day: body.day,
+      ...timeFields(body.minutes),
+      description: body.description,
+      counts: body.counts,
+      shown: body.shown,
+    },
+    VIA_API,
+  );
+  return loggedTime(ctx, actor, request, id);
+}
+
+/**
+ * Corrects logged time, as the page's Change form does: what's left out
+ * stays as it is, and the version the caller read must still be the time's.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner.
+ * @param ref - The request's number or ID.
+ * @param id - The logged time's ID.
+ * @param body - What the call sent ({@link changeTimeBodySchema}).
+ * @returns The time as it is now, as `/time` shows it.
+ * @throws {ServiceError} As `changeTime` refuses: `conflict` when it changed meanwhile.
+ */
+export async function changeTimeThroughApi(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  id: string,
+  body: z.infer<typeof changeTimeBodySchema>,
+): Promise<z.input<typeof loggedTimeSchema>> {
+  const request = await requestRefOf(ctx, ref);
+  // What's left out is as the caller may read it now; the version decides whether that holds.
+  const { data: current } = await loggedTime(ctx, actor, request, id);
+  await changeTime(
+    ctx,
+    actor,
+    {
+      request,
+      time: id,
+      version: body.version,
+      worker: body.worker ?? KEEP_TIME_WORKER,
+      day: body.day ?? current.day,
+      ...timeFields(body.minutes ?? current.minutes),
+      description: body.description ?? current.description,
+      counts: body.counts ?? current.counts,
+      shown: body.shown ?? current.shown ?? false,
+    },
+    VIA_API,
+  );
+  return loggedTime(ctx, actor, request, id);
+}
+
+/**
+ * Removes logged time, as the page's Remove button does, while it still has
+ * the version the caller read.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner.
+ * @param ref - The request's number or ID.
+ * @param id - The logged time's ID.
+ * @param version - The version the caller read, from the call's `version` parameter.
+ * @throws {ServiceError} As `removeTime` refuses: `conflict` when it changed meanwhile.
+ */
+export async function removeTimeThroughApi(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  id: string,
+  version: number,
+): Promise<void> {
+  await removeTime(
+    ctx,
+    actor,
+    { request: await requestRefOf(ctx, ref), time: id, version },
+    VIA_API,
+  );
 }

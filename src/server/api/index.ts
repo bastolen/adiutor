@@ -25,10 +25,16 @@ export {
   addNoteThroughApi,
   answerSolutionThroughApi,
   changeStatusThroughApi,
+  changeTimeThroughApi,
+  logTimeThroughApi,
   raiseThroughApi,
+  removeTimeThroughApi,
   replyThroughApi,
 } from './writes';
 export {
+  changeTimeBodySchema,
+  loggedTimeSchema,
+  logTimeBodySchema,
   noteBodySchema,
   raiseBodySchema,
   replyAnswerSchema,

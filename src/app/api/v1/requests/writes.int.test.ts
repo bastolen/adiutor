@@ -8,7 +8,12 @@ import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { request, requestEntry } from '@/db/schema';
-import { replyAnswerSchema, requestSchema, statusAnswerSchema } from '@/server/api';
+import {
+  loggedTimeSchema,
+  replyAnswerSchema,
+  requestSchema,
+  statusAnswerSchema,
+} from '@/server/api';
 
 import {
   createCompany,
@@ -25,6 +30,8 @@ import { POST as note } from './[ref]/notes/route';
 import { POST as reply } from './[ref]/replies/route';
 import { POST as answer } from './[ref]/solution/route';
 import { POST as setStatus } from './[ref]/status/route';
+import { DELETE as removeLogged, PATCH as correct } from './[ref]/time/[id]/route';
+import { POST as log } from './[ref]/time/route';
 import { POST as raise } from './route';
 
 vi.mock('server-only', () => ({}));
@@ -187,6 +194,7 @@ describe('POST /api/v1/requests', () => {
       NONE,
     );
     expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ detail: expect.stringMatching(/^description: /) });
     const broken = await raise(send('/api/v1/requests', clientToken, '{"title":'), NONE);
     expect(broken.status).toBe(400);
     expect(await db.$count(request)).toBe(0);
@@ -413,5 +421,118 @@ describe('POST /api/v1/requests/{ref}/notes', () => {
     );
     expect(refused.status).toBe(403);
     expect(await entriesOf(stored.id)).toEqual([{ kind: 'note', to: null, via: 'api' }]);
+  });
+});
+
+/** A day that has passed wherever Adiutor's default zone is, as `YYYY-MM-DD`. */
+const WORKED_ON = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+
+describe('the time on a request', () => {
+  beforeEach(async () => {
+    await saveSettings(db, { 'hours.enabled': true });
+  });
+
+  it('logs, corrects and removes time as the owner, each marked via the API', async () => {
+    const { company, client, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = `AD-${stored.number}`;
+
+    const logged = await log(
+      send(`/api/v1/requests/${ref}/time`, supportToken, {
+        day: WORKED_ON,
+        minutes: 90,
+        description: 'Replaced the toner.',
+      }),
+      routeContext({ ref }),
+    );
+    expect(logged.status).toBe(201);
+    const { data } = loggedTimeSchema.parse(await logged.json());
+    expect(data).toMatchObject({ day: WORKED_ON, minutes: 90, counts: true, version: 1 });
+
+    const corrected = await correct(
+      send(
+        `/api/v1/requests/${ref}/time/${data.id}`,
+        supportToken,
+        { version: 1, minutes: 120 },
+        { method: 'PATCH' },
+      ),
+      routeContext({ ref, id: data.id }),
+    );
+    expect(corrected.status).toBe(200);
+    expect(loggedTimeSchema.parse(await corrected.json()).data).toMatchObject({
+      minutes: 120,
+      description: 'Replaced the toner.',
+      version: 2,
+    });
+
+    const removed = await removeLogged(
+      send(`/api/v1/requests/${ref}/time/${data.id}?version=2`, supportToken, '', {
+        method: 'DELETE',
+      }),
+      routeContext({ ref, id: data.id }),
+    );
+    expect(removed.status).toBe(204);
+    expect(await entriesOf(stored.id)).toEqual([
+      { kind: 'time', to: 'logged', via: 'api' },
+      { kind: 'time', to: 'changed', via: 'api' },
+      { kind: 'time', to: 'removed', via: 'api' },
+    ]);
+  });
+
+  it('refuses a stale version with 409, and a removal without one', async () => {
+    const { company, client, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+    const logged = await log(
+      send(`/api/v1/requests/${ref}/time`, supportToken, {
+        day: WORKED_ON,
+        minutes: 30,
+        description: 'Called the vendor.',
+      }),
+      routeContext({ ref }),
+    );
+    const { data } = loggedTimeSchema.parse(await logged.json());
+
+    const stale = await correct(
+      send(
+        `/api/v1/requests/${ref}/time/${data.id}`,
+        supportToken,
+        { version: 7, minutes: 45 },
+        { method: 'PATCH' },
+      ),
+      routeContext({ ref, id: data.id }),
+    );
+    expect(stale.status).toBe(409);
+    const unversioned = await removeLogged(
+      send(`/api/v1/requests/${ref}/time/${data.id}`, supportToken, '', { method: 'DELETE' }),
+      routeContext({ ref, id: data.id }),
+    );
+    expect(unversioned.status).toBe(400);
+    expect(await entriesOf(stored.id)).toEqual([{ kind: 'time', to: 'logged', via: 'api' }]);
+  });
+
+  it('refuses the company, and everyone while logging time is off', async () => {
+    const { company, client, clientToken, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+    const body = { day: WORKED_ON, minutes: 30, description: 'Called the vendor.' };
+
+    const companySide = await log(
+      send(`/api/v1/requests/${ref}/time`, clientToken, body),
+      routeContext({ ref }),
+    );
+    expect(companySide.status).toBe(403);
+    await saveSettings(db, { 'hours.enabled': false });
+    const off = await log(
+      send(`/api/v1/requests/${ref}/time`, supportToken, body),
+      routeContext({ ref }),
+    );
+    expect(off.status).toBe(400);
+    const tooLong = await log(
+      send(`/api/v1/requests/${ref}/time`, supportToken, { ...body, minutes: 0 }),
+      routeContext({ ref }),
+    );
+    expect(tooLong.status).toBe(400);
+    expect(await entriesOf(stored.id)).toEqual([]);
   });
 });

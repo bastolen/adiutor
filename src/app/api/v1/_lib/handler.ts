@@ -16,6 +16,7 @@ import { type ApiCaller, callerOf } from '@/server/api';
 import appContext from '@/server/app-context';
 import {
   type ErrorMessageKey,
+  isErrorMessageKey,
   ServiceError,
   serviceErrorMessage,
   validationErrorMessage,
@@ -112,6 +113,23 @@ export function noContent(): Response {
 }
 
 /**
+ * What a refused value says: the services' message when it has one, else,
+ * for a body or parameter the route itself checked, the field and Zod's own
+ * words (the API answers in English).
+ *
+ * @param error - The refusal.
+ * @returns The sentence.
+ */
+function validationDetail(error: ZodError): string {
+  const [issue] = error.issues;
+  if (!issue || isErrorMessageKey(issue.message)) {
+    return validationErrorMessage(error, DEFAULT_LOCALE);
+  }
+  const field = issue.path.join('.');
+  return field === '' ? issue.message : `${field}: ${issue.message}`;
+}
+
+/**
  * Turns what a route threw into its refusal; anything that isn't a refusal
  * is thrown again, for Next.js to record.
  *
@@ -120,7 +138,7 @@ export function noContent(): Response {
  */
 function refusalOf(error: unknown): Response {
   if (error instanceof ZodError) {
-    return problem('invalid', validationErrorMessage(error, DEFAULT_LOCALE));
+    return problem('invalid', validationDetail(error));
   }
   if (error instanceof ApiProblem) {
     return problem(

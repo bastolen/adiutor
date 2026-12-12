@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { API_SCOPES } from '@/lib/api-tokens';
 import { COMPANY_ROLES, PLATFORM_ROLES } from '@/lib/authz/roles';
-import { HOURS_LEVELS } from '@/lib/hours';
+import { HOURS_LEVELS, TIME_MAX_MINUTES } from '@/lib/hours';
 import {
   ENTRY_VIA,
   FIELD_KINDS,
@@ -237,6 +237,10 @@ export const requestTimeSchema = z.object({
           shown: z.boolean().optional().meta({
             description: 'Only for the staff: whether the company sees it.',
           }),
+          version: z.int().optional().meta({
+            description:
+              'Only for the staff: send it back to correct or remove the time, so a change made meanwhile isn’t lost.',
+          }),
           description: z.string(),
         }),
       ),
@@ -403,3 +407,50 @@ export const solutionBodySchema = z
 export const noteBodySchema = z
   .object({ body: z.string().meta({ description: 'The note, in Markdown.' }) })
   .meta({ id: 'Note' });
+
+/** The time worked, in minutes: from one minute up to a day. */
+const workedMinutesJson = z
+  .int()
+  .min(1)
+  .max(TIME_MAX_MINUTES)
+  .meta({ description: 'The time worked, in minutes, as typed; rounded up as Settings says.' });
+
+/** What logging time takes (decision 0082). */
+export const logTimeBodySchema = z
+  .object({
+    day: z.iso
+      .date()
+      .meta({ description: 'The day it was worked: today or a day that has passed.' }),
+    minutes: workedMinutesJson,
+    description: z.string().meta({ description: 'What was done, in one line.' }),
+    counts: z.boolean().default(true).meta({
+      description:
+        'Whether it counts against the company’s reserved hours; never on an internal request.',
+    }),
+    shown: z.boolean().default(false).meta({
+      description: 'Whether the company sees it although it doesn’t count.',
+    }),
+    worker: z.uuid().optional().meta({
+      description:
+        'Who worked it, by user ID, for staff Admins and Managers; the token’s owner when left out.',
+    }),
+  })
+  .meta({ id: 'LogTime' });
+
+/** What correcting logged time takes: its version, and what changes (decision 0082). */
+export const changeTimeBodySchema = z
+  .object({
+    version: z.int().meta({ description: 'The version the caller read, from /time.' }),
+    day: z.iso.date().optional(),
+    minutes: workedMinutesJson.optional(),
+    description: z.string().optional(),
+    counts: z.boolean().optional(),
+    shown: z.boolean().optional(),
+    worker: z.uuid().optional().meta({ description: 'Give it to another colleague.' }),
+  })
+  .meta({ id: 'ChangeTime' });
+
+/** Logged time, as the staff read it on /time. */
+export const loggedTimeSchema = z.object({
+  data: requestTimeSchema.shape.data.unwrap().shape.entries.element,
+});
