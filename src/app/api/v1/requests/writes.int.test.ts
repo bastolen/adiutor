@@ -1,0 +1,277 @@
+/**
+ * @file Integration tests for changing requests through the API (decision
+ * 0082): a token with the `write` scope raises and replies as its owner,
+ * through the same services as the pages, marked "via the API"; a token
+ * that only reads is refused, and the services' own rules decide the rest.
+ */
+import { and, eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { request, requestEntry } from '@/db/schema';
+import { replyAnswerSchema, requestSchema } from '@/server/api';
+
+import {
+  createCompany,
+  memberActor,
+  queuedJobKinds,
+  saveSettings,
+  staffActor,
+  storeField,
+  storeRequest,
+  storeWebhook,
+} from '../../../../../tests/integration/helpers';
+import { db, routeContext, send, tokenFor } from '../_lib/test-helpers';
+import { POST as reply } from './[ref]/replies/route';
+import { POST as raise } from './route';
+
+vi.mock('server-only', () => ({}));
+// The test database in place of the app's.
+vi.mock('@/server/app-context', async () => ({
+  default: (await import('../_lib/test-helpers')).ctx,
+}));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  /** Outside Next.js, there's no request to wait for. */
+  connection: vi.fn(async () => {}),
+}));
+
+/** A route without parameters. */
+const NONE = routeContext({});
+
+/** What raising a request takes, for a company to fill in. */
+const RAISE = {
+  title: 'The printer is broken',
+  description: 'It prints **blank** pages.',
+  type: 'bug',
+};
+
+/**
+ * What a token that may change things holds.
+ *
+ * @returns Its scopes.
+ */
+function write(): { scopes: ('read' | 'write')[] } {
+  return { scopes: ['read', 'write'] };
+}
+
+/**
+ * A company with someone at it who may raise requests, a support staff
+ * member, and a token for each that may change things.
+ *
+ * @returns What the tests use.
+ */
+async function world() {
+  const company = await createCompany(db, { name: 'Adiutor Tests' });
+  const client = await memberActor(db, company.id, 'client');
+  const support = await staffActor(db, 'support');
+  return {
+    company,
+    client,
+    support,
+    clientToken: await tokenFor(client.id, write()),
+    supportToken: await tokenFor(support.id, write()),
+  };
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await saveSettings(db, { 'api.enabled': true });
+});
+
+describe('POST /api/v1/requests', () => {
+  it('raises a request as the owner, marked via the API, and answers where it is', async () => {
+    const { company, client, clientToken } = await world();
+    await storeWebhook(db, { events: ['raised'] });
+
+    const response = await raise(
+      send('/api/v1/requests', clientToken, { ...RAISE, company: company.id }),
+      NONE,
+    );
+
+    expect(response.status).toBe(201);
+    const { data } = requestSchema.parse(await response.json());
+    expect(response.headers.get('Location')).toBe(`/api/v1/requests/${data.number}`);
+    expect(data).toMatchObject({
+      title: 'The printer is broken',
+      status: 'open',
+      company: { id: company.id },
+    });
+    const [stored] = await db
+      .select({ via: request.via, createdBy: request.createdBy })
+      .from(request)
+      .where(eq(request.id, data.id));
+    expect(stored).toEqual({ via: 'api', createdBy: client.id });
+    expect(await queuedJobKinds(db)).toContain('request-update');
+  });
+
+  it('raises a request by the company’s URL name, and an internal one for the staff', async () => {
+    const { company, clientToken, supportToken } = await world();
+
+    const byName = await raise(
+      send('/api/v1/requests', clientToken, { ...RAISE, company: company.slug }),
+      NONE,
+    );
+    expect(byName.status).toBe(201);
+    const internal = await raise(
+      send('/api/v1/requests', supportToken, { ...RAISE, company: null }),
+      NONE,
+    );
+    expect(internal.status).toBe(201);
+    expect(requestSchema.parse(await internal.json()).data.company).toBeNull();
+    const refused = await raise(
+      send('/api/v1/requests', clientToken, { ...RAISE, company: null }),
+      NONE,
+    );
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('asks for the required fields, as the page does', async () => {
+    const { company, clientToken } = await world();
+    await storeField(db, { required: true });
+
+    const refused = await raise(
+      send('/api/v1/requests', clientToken, { ...RAISE, company: company.id }),
+      NONE,
+    );
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      code: 'invalid',
+      detail: expect.stringContaining('Order number'),
+    });
+    const filled = await raise(
+      send('/api/v1/requests', clientToken, {
+        ...RAISE,
+        company: company.id,
+        fields: { order_number: 'AD-1001' },
+      }),
+      NONE,
+    );
+    expect(filled.status).toBe(201);
+  });
+
+  it('refuses a token that only reads, and another company', async () => {
+    const { company, client } = await world();
+    const other = await createCompany(db, { name: 'Adiutor Tests Other' });
+    const readOnly = await tokenFor(client.id);
+    const clientToken = await tokenFor(client.id, write());
+
+    const forbidden = await raise(
+      send('/api/v1/requests', readOnly, { ...RAISE, company: company.id }),
+      NONE,
+    );
+    expect(forbidden.status).toBe(403);
+    expect(await forbidden.json()).toMatchObject({ code: 'insufficient_scope' });
+    const elsewhere = await raise(
+      send('/api/v1/requests', clientToken, { ...RAISE, company: other.id }),
+      NONE,
+    );
+    expect([403, 404]).toContain(elsewhere.status);
+    expect(await db.$count(request)).toBe(0);
+  });
+
+  it('refuses a body that isn’t JSON, or is missing what it needs', async () => {
+    const { company, clientToken } = await world();
+
+    const plain = await raise(
+      send('/api/v1/requests', clientToken, 'title=Broken', {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      }),
+      NONE,
+    );
+    expect(plain.status).toBe(415);
+    const missing = await raise(
+      send('/api/v1/requests', clientToken, { company: company.id, title: 'Broken' }),
+      NONE,
+    );
+    expect(missing.status).toBe(400);
+    const broken = await raise(send('/api/v1/requests', clientToken, '{"title":'), NONE);
+    expect(broken.status).toBe(400);
+    expect(await db.$count(request)).toBe(0);
+  });
+});
+
+describe('POST /api/v1/requests/{ref}/replies', () => {
+  it('replies as the owner by the number with the prefix, marked via the API', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    await storeWebhook(db, { events: ['reply'] });
+
+    const response = await reply(
+      send(`/api/v1/requests/AD-${stored.number}/replies`, clientToken, {
+        body: 'It still prints blank pages.',
+      }),
+      routeContext({ ref: `AD-${stored.number}` }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(replyAnswerSchema.parse(await response.json())).toEqual({ data: { status: 'open' } });
+    const entries = await db
+      .select({ authorId: requestEntry.authorId, body: requestEntry.body, via: requestEntry.via })
+      .from(requestEntry)
+      .where(and(eq(requestEntry.requestId, stored.id), eq(requestEntry.kind, 'comment')));
+    expect(entries).toEqual([
+      { authorId: client.id, body: 'It still prints blank pages.', via: 'api' },
+    ]);
+    expect(await queuedJobKinds(db)).toContain('request-update');
+  });
+
+  it('sends the staff’s reply as the solution, which a company can’t', async () => {
+    const { company, client, clientToken, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, {
+      createdBy: client.id,
+      status: 'in_progress',
+    });
+    const ref = String(stored.number);
+
+    const solution = await reply(
+      send(`/api/v1/requests/${ref}/replies`, supportToken, {
+        body: 'Fixed in the latest release.',
+        solution: true,
+      }),
+      routeContext({ ref }),
+    );
+    expect(solution.status).toBe(201);
+    expect(await solution.json()).toEqual({ data: { status: 'proposed' } });
+    const statuses = await db
+      .select({ to: requestEntry.toValue, via: requestEntry.via })
+      .from(requestEntry)
+      .where(and(eq(requestEntry.requestId, stored.id), eq(requestEntry.kind, 'status')));
+    expect(statuses).toEqual([{ to: 'proposed', via: 'api' }]);
+
+    const refused = await reply(
+      send(`/api/v1/requests/${ref}/replies`, clientToken, { body: 'Solved?', solution: true }),
+      routeContext({ ref }),
+    );
+    expect(refused.status).toBe(403);
+  });
+
+  it('refuses a status with the solution, a token that only reads, and another company’s', async () => {
+    const { company, client, supportToken } = await world();
+    const other = await createCompany(db, { name: 'Adiutor Tests Other' });
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const elsewhere = await storeRequest(db, other.id);
+    const readOnly = await tokenFor(client.id);
+    const clientToken = await tokenFor(client.id, write());
+
+    const both = await reply(
+      send(`/api/v1/requests/${stored.number}/replies`, supportToken, {
+        body: 'Fixed.',
+        solution: true,
+        status: 'done',
+      }),
+      routeContext({ ref: String(stored.number) }),
+    );
+    expect(both.status).toBe(400);
+    const scoped = await reply(
+      send(`/api/v1/requests/${stored.number}/replies`, readOnly, { body: 'Hello' }),
+      routeContext({ ref: String(stored.number) }),
+    );
+    expect(scoped.status).toBe(403);
+    const hidden = await reply(
+      send(`/api/v1/requests/${elsewhere.number}/replies`, clientToken, { body: 'Hello' }),
+      routeContext({ ref: String(elsewhere.number) }),
+    );
+    expect(hidden.status).toBe(404);
+    expect(await db.$count(requestEntry, eq(requestEntry.kind, 'comment'))).toBe(0);
+  });
+});

@@ -59,6 +59,34 @@ export function call(path: string, token?: string): Request {
 }
 
 /**
+ * A call that changes something through the API, with a body in JSON.
+ *
+ * @param path - The path, e.g. `/api/v1/requests`.
+ * @param token - The token to send.
+ * @param body - What to send, as JSON; a string is sent as it is.
+ * @param options - Options.
+ * @param options.method - The method; `POST` when left out.
+ * @param options.headers - More headers, or ones in place of the defaults.
+ * @returns The request.
+ */
+export function send(
+  path: string,
+  token: string,
+  body: unknown,
+  options: { method?: string; headers?: Record<string, string> } = {},
+): Request {
+  return new Request(`https://adiutor.test${path}`, {
+    method: options.method ?? 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+/**
  * The parameters a route gets.
  *
  * @param params - Its parameters.

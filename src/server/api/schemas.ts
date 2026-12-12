@@ -315,3 +315,53 @@ export const problemJson = z
     detail: z.string(),
   })
   .meta({ id: 'Problem' });
+
+/** A request's status that a change may set: any but waiting for approval, which a solution sets. */
+const settableStatus = z.enum(REQUEST_STATUSES).exclude(['proposed']);
+
+/** What raising a request takes (decision 0082). */
+export const raiseBodySchema = z
+  .object({
+    company: z.string().min(1).nullable().meta({
+      description:
+        "The company's ID or URL name; `null` for an internal request, which only the staff raise.",
+    }),
+    title: z.string().meta({ description: 'What it is about, in one line.' }),
+    description: z.string().meta({ description: 'What is asked, in Markdown.' }),
+    type: z.string().meta({ description: "The request type's key, from /request-types." }),
+    priority: z
+      .enum(REQUEST_PRIORITIES)
+      .optional()
+      .meta({ description: "For the staff only; the type's starting priority when left out." }),
+    fields: z
+      .record(z.string(), z.union([z.string(), z.array(z.string()), z.null()]))
+      .optional()
+      .meta({
+        description:
+          'Custom fields by key: a text, or the keys of the options chosen. Required fields must be filled in.',
+      }),
+  })
+  .meta({ id: 'RaiseRequest' });
+
+/** What a reply takes (decision 0082). */
+export const replyBodySchema = z
+  .object({
+    body: z.string().meta({ description: 'The reply, in Markdown.' }),
+    status: settableStatus
+      .optional()
+      .meta({ description: 'A status to set with it, as far as the caller may set it.' }),
+    solution: z.boolean().optional().meta({
+      description:
+        'For the staff: send the reply as the solution, which asks the company to approve it.',
+    }),
+  })
+  .refine((reply) => !(reply.solution === true && reply.status !== undefined), {
+    message: 'Send either a status or the solution, not both.',
+    path: ['status'],
+  })
+  .meta({ id: 'Reply' });
+
+/** What a reply leaves the request with. */
+export const replyAnswerSchema = z.object({
+  data: z.object({ status: z.enum(REQUEST_STATUSES) }),
+});

@@ -20,6 +20,9 @@ import {
   entryListSchema,
   meSchema,
   problemJson,
+  raiseBodySchema,
+  replyAnswerSchema,
+  replyBodySchema,
   requestListSchema,
   requestSchema,
   requestTimeSchema,
@@ -67,13 +70,17 @@ function rewrite(value: Json): Json {
  * Turns the schemas into JSON Schema, collecting the shared components.
  *
  * @param schemas - The schemas, by name.
+ * @param io - `output` for what the API answers, `input` for a body it takes.
  * @returns Each schema and the components they share.
  */
-function jsonSchemas<K extends string>(schemas: Record<K, z.ZodType>) {
+function jsonSchemas<K extends string>(
+  schemas: Record<K, z.ZodType>,
+  io: 'input' | 'output' = 'output',
+) {
   const components: Record<string, Json> = {};
   const built = Object.fromEntries(
     Object.entries<z.ZodType>(schemas).map(([name, schema]) => {
-      const json = z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' }) as {
+      const json = z.toJSONSchema(schema, { io, unrepresentable: 'any' }) as {
         $defs?: Record<string, Json>;
         id?: string;
       };
@@ -118,6 +125,9 @@ const PAGE_PARAMS = [
 /** The refusals any route can answer with. */
 const REFUSALS = ['400', '401', '403', '404', '429'] as const;
 
+/** The refusals a change can answer with besides (decision 0082). */
+const CHANGE_REFUSALS = ['409', '413', '415'] as const;
+
 /**
  * Builds the description.
  *
@@ -135,6 +145,56 @@ export default function openApiDocument(baseUrl: string) {
     companies: companyListSchema,
     hours: companyHoursSchema,
     problem: problemJson,
+    reply: replyAnswerSchema,
+  });
+  // Bodies are described as the API takes them; their components never share a name with
+  // an answer's.
+  const { built: bodies, components: bodyComponents } = jsonSchemas(
+    { raise: raiseBodySchema, reply: replyBodySchema },
+    'input',
+  );
+  /**
+   * The refusals of a route, by status.
+   *
+   * @param statuses - Which.
+   * @returns Each as the shared problem answer.
+   */
+  const refusals = (statuses: readonly string[]) =>
+    Object.fromEntries(
+      statuses.map((status) => [status, { $ref: '#/components/responses/Problem' }]),
+    );
+  /**
+   * A route that changes something, with the `write` scope and a body in JSON.
+   *
+   * @param summary - What it does.
+   * @param body - The schema of its body.
+   * @param answer - What it answers with: its status and schema, if it has one.
+   * @param answer.status - The status of a success.
+   * @param answer.schema - The schema of its body.
+   * @param parameters - Its parameters.
+   * @returns The operation.
+   */
+  const change = (
+    summary: string,
+    body: Json,
+    answer: { status: '200' | '201' | '204'; schema?: Json },
+    parameters: Json[] = [],
+  ) => ({
+    summary,
+    description:
+      'Needs a token that may change things (the write scope). Marked “via the API” in the request’s history.',
+    security: [{ accessToken: [] }],
+    parameters,
+    requestBody: { required: true, content: { 'application/json': { schema: body } } },
+    responses: {
+      [answer.status]: {
+        description: answer.status === '201' ? 'Created' : 'OK',
+        ...(answer.schema === undefined
+          ? {}
+          : { content: { 'application/json': { schema: answer.schema } } }),
+      },
+      ...refusals([...REFUSALS, ...CHANGE_REFUSALS]),
+    },
   });
   /**
    * A route that reads.
@@ -151,9 +211,7 @@ export default function openApiDocument(baseUrl: string) {
       parameters,
       responses: {
         200: { description: 'OK', content: { 'application/json': { schema: answer } } },
-        ...Object.fromEntries(
-          REFUSALS.map((status) => [status, { $ref: '#/components/responses/Problem' }]),
-        ),
+        ...refusals(REFUSALS),
       },
     },
   });
@@ -164,31 +222,45 @@ export default function openApiDocument(baseUrl: string) {
       title: 'Adiutor API',
       version: '1',
       description:
-        'Read requests, their history, companies, time and reserved hours as the access token’s owner. Make a token on the Security page of your account, and send it as “Authorization: Bearer <token>”.',
+        'Read requests, their history, companies, time and reserved hours as the access token’s owner, and, with a token that may change things, raise requests and reply to them. Make a token on the Security page of your account, and send it as “Authorization: Bearer <token>”.',
     },
     servers: [{ url: `${baseUrl}/api/v1` }],
     paths: {
       '/me': read('Who the token acts as, and what it may do', built.me),
       '/request-types': read('Every request type, archived ones too', built.requestTypes),
-      '/requests': read('A page of the requests the owner may read', built.requests, [
-        queryParam('status', 'Which statuses, as the list’s filter.', {
-          type: 'string',
-          enum: REQUEST_STATUS_FILTERS,
-          default: DEFAULT_REQUEST_STATUS_FILTER,
-        }),
-        queryParam('only', 'One status only.', { type: 'string', enum: REQUEST_STATUSES }),
-        queryParam('company', 'A company’s ID or URL name.'),
-        queryParam('type', 'A request type’s key.'),
-        queryParam('priority', 'A priority (the staff only).'),
-        queryParam('assignee', 'Who it is assigned to.'),
-        queryParam('deadline', 'Which deadline it is up against (the staff only).'),
-        queryParam('tags', 'Tag keys, comma-separated; a request has every one (the staff only).'),
-        queryParam('search', 'Words of the title, or a number.'),
-        queryParam('sort', 'activity (default), raised, priority or due.'),
-        queryParam('dir', 'asc or desc.', { type: 'string', enum: ['asc', 'desc'] }),
-        ...PAGE_PARAMS,
-      ]),
+      '/requests': {
+        ...read('A page of the requests the owner may read', built.requests, [
+          queryParam('status', 'Which statuses, as the list’s filter.', {
+            type: 'string',
+            enum: REQUEST_STATUS_FILTERS,
+            default: DEFAULT_REQUEST_STATUS_FILTER,
+          }),
+          queryParam('only', 'One status only.', { type: 'string', enum: REQUEST_STATUSES }),
+          queryParam('company', 'A company’s ID or URL name.'),
+          queryParam('type', 'A request type’s key.'),
+          queryParam('priority', 'A priority (the staff only).'),
+          queryParam('assignee', 'Who it is assigned to.'),
+          queryParam('deadline', 'Which deadline it is up against (the staff only).'),
+          queryParam(
+            'tags',
+            'Tag keys, comma-separated; a request has every one (the staff only).',
+          ),
+          queryParam('search', 'Words of the title, or a number.'),
+          queryParam('sort', 'activity (default), raised, priority or due.'),
+          queryParam('dir', 'asc or desc.', { type: 'string', enum: ['asc', 'desc'] }),
+          ...PAGE_PARAMS,
+        ]),
+        post: change('Raise a request', bodies.raise, { status: '201', schema: built.request }),
+      },
       '/requests/{ref}': read('One request', built.request, [ref]),
+      '/requests/{ref}/replies': {
+        post: change(
+          'Reply to a request, with a status or as the solution',
+          bodies.reply,
+          { status: '201', schema: built.reply },
+          [ref],
+        ),
+      },
       '/requests/{ref}/entries': read(
         'A page of a request’s history, oldest first',
         built.entries,
@@ -204,7 +276,7 @@ export default function openApiDocument(baseUrl: string) {
       ]),
     },
     components: {
-      schemas: components,
+      schemas: { ...components, ...bodyComponents },
       securitySchemes: {
         accessToken: { type: 'http', scheme: 'bearer', description: 'An access token (ad_…).' },
       },
