@@ -11,9 +11,24 @@ import { INTERNAL_CHOICE } from '@/lib/requests';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
-import { raiseRequest, replyToRequest } from '../requests';
+import {
+  addNote,
+  answerSolution,
+  changeRequestStatus,
+  raiseRequest,
+  replyToRequest,
+} from '../requests';
 import { readRequest, requestRefOf } from './requests';
-import type { raiseBodySchema, replyAnswerSchema, replyBodySchema, requestSchema } from './schemas';
+import type {
+  noteBodySchema,
+  raiseBodySchema,
+  replyAnswerSchema,
+  replyBodySchema,
+  requestSchema,
+  solutionBodySchema,
+  statusAnswerSchema,
+  statusBodySchema,
+} from './schemas';
 
 /** How every change through the API is marked. */
 const VIA_API = { via: 'api' } as const;
@@ -81,4 +96,75 @@ export async function replyThroughApi(
     VIA_API,
   );
   return { data: { status } };
+}
+
+/**
+ * Changes a request's status, as the page's status menu does; with `from`,
+ * only while the request still has the status the caller saw.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner.
+ * @param ref - The request's number or ID.
+ * @param body - What the call sent ({@link statusBodySchema}).
+ * @returns Whether it changed, and the request's status.
+ * @throws {ServiceError} As `changeRequestStatus` refuses: `conflict` when it changed meanwhile.
+ */
+export async function changeStatusThroughApi(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  body: z.infer<typeof statusBodySchema>,
+): Promise<z.input<typeof statusAnswerSchema>> {
+  const { changed, status } = await changeRequestStatus(
+    ctx,
+    actor,
+    { request: await requestRefOf(ctx, ref), status: body.status, from: body.from },
+    VIA_API,
+  );
+  return { data: { changed, status } };
+}
+
+/**
+ * Approves or denies a solution, as the buttons on the request's page do:
+ * for someone at the company who may answer it.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner.
+ * @param ref - The request's number or ID.
+ * @param body - What the call sent ({@link solutionBodySchema}).
+ * @returns The request's status after the answer.
+ * @throws {ServiceError} As `answerSolution` refuses: `conflict` when it no longer waits for one.
+ */
+export async function answerSolutionThroughApi(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  body: z.infer<typeof solutionBodySchema>,
+): Promise<z.input<typeof replyAnswerSchema>> {
+  const { status } = await answerSolution(
+    ctx,
+    actor,
+    { request: await requestRefOf(ctx, ref), answer: body.answer, body: body.reason },
+    VIA_API,
+  );
+  return { data: { status } };
+}
+
+/**
+ * Adds an internal note, which only the staff read, as the page's note form
+ * does.
+ *
+ * @param ctx - Service context.
+ * @param actor - The token's owner: staff who work on requests.
+ * @param ref - The request's number or ID.
+ * @param body - What the call sent ({@link noteBodySchema}).
+ * @throws {ServiceError} As `addNote` refuses.
+ */
+export async function addNoteThroughApi(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  body: z.infer<typeof noteBodySchema>,
+): Promise<void> {
+  await addNote(ctx, actor, { request: await requestRefOf(ctx, ref), body: body.body }, VIA_API);
 }

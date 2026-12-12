@@ -8,7 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { request, requestEntry } from '@/db/schema';
-import { replyAnswerSchema, requestSchema } from '@/server/api';
+import { replyAnswerSchema, requestSchema, statusAnswerSchema } from '@/server/api';
 
 import {
   createCompany,
@@ -21,7 +21,10 @@ import {
   storeWebhook,
 } from '../../../../../tests/integration/helpers';
 import { db, routeContext, send, tokenFor } from '../_lib/test-helpers';
+import { POST as note } from './[ref]/notes/route';
 import { POST as reply } from './[ref]/replies/route';
+import { POST as answer } from './[ref]/solution/route';
+import { POST as setStatus } from './[ref]/status/route';
 import { POST as raise } from './route';
 
 vi.mock('server-only', () => ({}));
@@ -273,5 +276,142 @@ describe('POST /api/v1/requests/{ref}/replies', () => {
     );
     expect(hidden.status).toBe(404);
     expect(await db.$count(requestEntry, eq(requestEntry.kind, 'comment'))).toBe(0);
+  });
+});
+
+/**
+ * The kinds, authors' sides and marks of a request's entries, oldest first.
+ *
+ * @param requestId - The request.
+ * @returns Each entry's kind, `to` value and `via`.
+ */
+async function entriesOf(requestId: string) {
+  return db
+    .select({ kind: requestEntry.kind, to: requestEntry.toValue, via: requestEntry.via })
+    .from(requestEntry)
+    .where(eq(requestEntry.requestId, requestId))
+    .orderBy(requestEntry.id);
+}
+
+describe('POST /api/v1/requests/{ref}/status', () => {
+  it('changes the status as the owner, marked via the API, and leaves a same status alone', async () => {
+    const { company, client, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = `AD-${stored.number}`;
+
+    const changed = await setStatus(
+      send(`/api/v1/requests/${ref}/status`, supportToken, { status: 'in_progress' }),
+      routeContext({ ref }),
+    );
+    expect(changed.status).toBe(200);
+    expect(statusAnswerSchema.parse(await changed.json())).toEqual({
+      data: { changed: true, status: 'in_progress' },
+    });
+    const same = await setStatus(
+      send(`/api/v1/requests/${ref}/status`, supportToken, { status: 'in_progress' }),
+      routeContext({ ref }),
+    );
+    expect(await same.json()).toEqual({ data: { changed: false, status: 'in_progress' } });
+    expect(await entriesOf(stored.id)).toEqual([{ kind: 'status', to: 'in_progress', via: 'api' }]);
+  });
+
+  it('refuses a stale status with 409, waiting for approval, and a status not the owner’s', async () => {
+    const { company, client, clientToken, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, {
+      createdBy: client.id,
+      status: 'in_progress',
+    });
+    const ref = String(stored.number);
+
+    const stale = await setStatus(
+      send(`/api/v1/requests/${ref}/status`, supportToken, { status: 'done', from: 'open' }),
+      routeContext({ ref }),
+    );
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ code: 'conflict' });
+    const proposed = await setStatus(
+      send(`/api/v1/requests/${ref}/status`, supportToken, { status: 'proposed' }),
+      routeContext({ ref }),
+    );
+    expect(proposed.status).toBe(400);
+    const notTheirs = await setStatus(
+      send(`/api/v1/requests/${ref}/status`, clientToken, { status: 'todo' }),
+      routeContext({ ref }),
+    );
+    expect(notTheirs.status).toBe(403);
+    expect(await entriesOf(stored.id)).toEqual([]);
+  });
+});
+
+describe('POST /api/v1/requests/{ref}/solution', () => {
+  it('lets the company deny a solution with its reason, both marked via the API', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, {
+      createdBy: client.id,
+      status: 'proposed',
+    });
+    const ref = String(stored.number);
+
+    const denied = await answer(
+      send(`/api/v1/requests/${ref}/solution`, clientToken, {
+        answer: 'deny',
+        reason: 'It still prints blank pages.',
+      }),
+      routeContext({ ref }),
+    );
+
+    expect(denied.status).toBe(200);
+    expect(await denied.json()).toEqual({ data: { status: 'in_progress' } });
+    expect(await entriesOf(stored.id)).toEqual([
+      { kind: 'comment', to: null, via: 'api' },
+      { kind: 'status', to: 'in_progress', via: 'api' },
+    ]);
+    const again = await answer(
+      send(`/api/v1/requests/${ref}/solution`, clientToken, { answer: 'approve' }),
+      routeContext({ ref }),
+    );
+    expect(again.status).toBe(409);
+  });
+
+  it('refuses the staff and an answer that isn’t one', async () => {
+    const { company, client, clientToken, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, {
+      createdBy: client.id,
+      status: 'proposed',
+    });
+    const ref = String(stored.number);
+
+    const staff = await answer(
+      send(`/api/v1/requests/${ref}/solution`, supportToken, { answer: 'approve' }),
+      routeContext({ ref }),
+    );
+    expect(staff.status).toBe(403);
+    const unknown = await answer(
+      send(`/api/v1/requests/${ref}/solution`, clientToken, { answer: 'maybe' }),
+      routeContext({ ref }),
+    );
+    expect(unknown.status).toBe(400);
+    expect(await entriesOf(stored.id)).toEqual([]);
+  });
+});
+
+describe('POST /api/v1/requests/{ref}/notes', () => {
+  it('adds a note for the staff, marked via the API, and refuses the company', async () => {
+    const { company, client, clientToken, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = `ad-${stored.number}`;
+
+    const added = await note(
+      send(`/api/v1/requests/${ref}/notes`, supportToken, { body: 'Ask the vendor.' }),
+      routeContext({ ref }),
+    );
+    expect(added.status).toBe(201);
+    expect(await added.text()).toBe('');
+    const refused = await note(
+      send(`/api/v1/requests/${ref}/notes`, clientToken, { body: 'Can I see this?' }),
+      routeContext({ ref }),
+    );
+    expect(refused.status).toBe(403);
+    expect(await entriesOf(stored.id)).toEqual([{ kind: 'note', to: null, via: 'api' }]);
   });
 });

@@ -16,6 +16,7 @@ import {
   REQUEST_SIDES,
   MOST_STARS,
   REQUEST_STATUSES,
+  SOLUTION_ANSWERS,
 } from '@/lib/requests';
 
 /** A moment, as an ISO 8601 string in UTC. */
@@ -361,7 +362,44 @@ export const replyBodySchema = z
   })
   .meta({ id: 'Reply' });
 
-/** What a reply leaves the request with. */
+/** What a reply or an answer to a solution leaves the request with. */
 export const replyAnswerSchema = z.object({
   data: z.object({ status: z.enum(REQUEST_STATUSES) }),
 });
+
+/** What a change of status takes (decision 0082). */
+export const statusBodySchema = z
+  .object({
+    status: settableStatus.meta({ description: 'The new status.' }),
+    from: z.enum(REQUEST_STATUSES).optional().meta({
+      description:
+        'The status the caller saw: the change is refused with 409 when the request has another by then.',
+    }),
+  })
+  .meta({ id: 'StatusChange' });
+
+/** What a change of status leaves the request with. */
+export const statusAnswerSchema = z.object({
+  data: z.object({
+    changed: z
+      .boolean()
+      .meta({ description: 'Whether the status changed: not when it already had it.' }),
+    status: z.enum(REQUEST_STATUSES),
+  }),
+});
+
+/** What an answer to a solution takes (decision 0082). */
+export const solutionBodySchema = z
+  .object({
+    answer: z.enum(SOLUTION_ANSWERS).meta({ description: 'Approve or deny the solution.' }),
+    reason: z
+      .string()
+      .optional()
+      .meta({ description: 'Why it is not solved, for a denial, in Markdown; sent as a reply.' }),
+  })
+  .meta({ id: 'SolutionAnswer' });
+
+/** What an internal note takes (decision 0082). */
+export const noteBodySchema = z
+  .object({ body: z.string().meta({ description: 'The note, in Markdown.' }) })
+  .meta({ id: 'Note' });

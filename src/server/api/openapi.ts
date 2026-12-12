@@ -19,6 +19,7 @@ import {
   companyListSchema,
   entryListSchema,
   meSchema,
+  noteBodySchema,
   problemJson,
   raiseBodySchema,
   replyAnswerSchema,
@@ -27,6 +28,9 @@ import {
   requestSchema,
   requestTimeSchema,
   requestTypesSchema,
+  solutionBodySchema,
+  statusAnswerSchema,
+  statusBodySchema,
 } from './schemas';
 
 /** A JSON value of a schema. */
@@ -146,11 +150,18 @@ export default function openApiDocument(baseUrl: string) {
     hours: companyHoursSchema,
     problem: problemJson,
     reply: replyAnswerSchema,
+    status: statusAnswerSchema,
   });
   // Bodies are described as the API takes them; their components never share a name with
   // an answer's.
   const { built: bodies, components: bodyComponents } = jsonSchemas(
-    { raise: raiseBodySchema, reply: replyBodySchema },
+    {
+      raise: raiseBodySchema,
+      reply: replyBodySchema,
+      status: statusBodySchema,
+      solution: solutionBodySchema,
+      note: noteBodySchema,
+    },
     'input',
   );
   /**
@@ -222,7 +233,7 @@ export default function openApiDocument(baseUrl: string) {
       title: 'Adiutor API',
       version: '1',
       description:
-        'Read requests, their history, companies, time and reserved hours as the access token’s owner, and, with a token that may change things, raise requests and reply to them. Make a token on the Security page of your account, and send it as “Authorization: Bearer <token>”.',
+        'Read requests, their history, companies, time and reserved hours as the access token’s owner, and, with a token that may change things, raise requests, reply, change statuses, answer solutions and add notes. Make a token on the Security page of your account, and send it as “Authorization: Bearer <token>”.',
     },
     servers: [{ url: `${baseUrl}/api/v1` }],
     paths: {
@@ -260,6 +271,27 @@ export default function openApiDocument(baseUrl: string) {
           { status: '201', schema: built.reply },
           [ref],
         ),
+      },
+      '/requests/{ref}/status': {
+        post: change(
+          'Change a request’s status',
+          bodies.status,
+          { status: '200', schema: built.status },
+          [ref],
+        ),
+      },
+      '/requests/{ref}/solution': {
+        post: change(
+          'Approve or deny the solution a request waits for',
+          bodies.solution,
+          { status: '200', schema: built.reply },
+          [ref],
+        ),
+      },
+      '/requests/{ref}/notes': {
+        post: change('Add an internal note (the staff only)', bodies.note, { status: '201' }, [
+          ref,
+        ]),
       },
       '/requests/{ref}/entries': read(
         'A page of a request’s history, oldest first',

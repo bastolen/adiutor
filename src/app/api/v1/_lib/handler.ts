@@ -91,15 +91,15 @@ export function ok(body: unknown): Response {
  * An answer for something the call made (201 Created), in JSON that no
  * browser keeps.
  *
- * @param body - What it holds.
+ * @param body - What it holds; nothing when left out (a note, which the history shows).
  * @param location - The path of what was made, for the `Location` header.
  * @returns The answer.
  */
-export function created(body: unknown, location?: string): Response {
-  return Response.json(body, {
-    status: 201,
-    headers: { ...NO_STORE, ...(location === undefined ? {} : { Location: location }) },
-  });
+export function created(body?: unknown, location?: string): Response {
+  const headers = { ...NO_STORE, ...(location === undefined ? {} : { Location: location }) };
+  return body === undefined
+    ? new Response(null, { status: 201, headers })
+    : Response.json(body, { status: 201, headers });
 }
 
 /**
