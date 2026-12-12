@@ -365,6 +365,33 @@ describe('createApiTokenAction', () => {
     });
   });
 
+  it('makes a token that may change things only when "Read and change" is chosen', async () => {
+    testLocale.current = 'en-US';
+    vi.mocked(createApiToken).mockResolvedValue({
+      token: 'ad_secret',
+      view: {} as Awaited<ReturnType<typeof createApiToken>>['view'],
+    });
+
+    await createApiTokenAction(
+      null,
+      form({ name: 'Raise from the form', lifetimeDays: '30', access: 'write' }),
+    );
+    expect(createApiToken).toHaveBeenLastCalledWith(
+      { name: 'app context' },
+      actor,
+      expect.objectContaining({ scopes: ['read', 'write'] }),
+    );
+    await createApiTokenAction(
+      null,
+      form({ name: 'Raise from the form', lifetimeDays: '30', access: 'admin' }),
+    );
+    expect(createApiToken).toHaveBeenLastCalledWith(
+      { name: 'app context' },
+      actor,
+      expect.objectContaining({ scopes: ['read'] }),
+    );
+  });
+
   it('sends the user to confirm it’s them when the service asks for it', async () => {
     vi.mocked(createApiToken).mockRejectedValue(
       new ServiceError('confirmation_required', 'errors.api.confirmationRequired'),

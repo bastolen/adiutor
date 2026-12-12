@@ -185,12 +185,13 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
             requires: a token would be refused without it. */}
         {apiOn && !mustSetUp && (
           <AccessTokensCard
-            tokens={tokens.map(({ id, name, start, expiresAt, lastUsedAt }) => ({
+            tokens={tokens.map(({ id, name, start, expiresAt, lastUsedAt, scopes }) => ({
               id,
               name,
               start,
               expiresAt,
               lastUsedAt,
+              changes: scopes.includes('write'),
             }))}
           />
         )}

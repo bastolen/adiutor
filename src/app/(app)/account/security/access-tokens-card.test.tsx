@@ -26,6 +26,7 @@ const TOKEN = {
   start: 'ad_x7Kq1',
   expiresAt: new Date('2027-03-01T12:00:00Z'),
   lastUsedAt: null,
+  changes: false,
 };
 
 describe('AccessTokensCard', () => {
@@ -36,13 +37,17 @@ describe('AccessTokensCard', () => {
     expect(row).toHaveTextContent('ad_x7Kq1…');
     expect(row).toHaveTextContent('Expires');
     expect(row).toHaveTextContent('Not used yet');
+    expect(row).not.toHaveTextContent('Reads and changes');
     expect(within(row).getByRole('button', { name: 'Revoke Weekly report' })).toBeEnabled();
+
+    rerender(<AccessTokensCard tokens={[{ ...TOKEN, changes: true }]} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Reads and changes');
 
     rerender(<AccessTokensCard tokens={[]} />);
     expect(screen.getByText('No access tokens yet.')).toBeInTheDocument();
   });
 
-  it('makes a token with a name and a lifetime, and shows it once', async () => {
+  it('makes a token with a name, a lifetime and what it may do, and shows it once', async () => {
     vi.mocked(createApiTokenAction).mockResolvedValue({
       ok: true,
       message: 'Access token made.',
@@ -53,14 +58,17 @@ describe('AccessTokensCard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Make token' }));
     const dialog = screen.getByRole('dialog', { name: 'Make an access token' });
-    expect(dialog).toHaveTextContent('It can’t change anything.');
+    expect(within(dialog).getByRole('radio', { name: 'Read' })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Read and change' })).not.toBeChecked();
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Weekly report');
+    await user.click(within(dialog).getByRole('radio', { name: 'Read and change' }));
     await user.click(within(dialog).getByRole('button', { name: 'Make token' }));
 
     await waitFor(() => expect(createApiTokenAction).toHaveBeenCalledTimes(1));
     const formData = defined(vi.mocked(createApiTokenAction).mock.calls[0], 'the call')[1];
     expect(formData.get('name')).toBe('Weekly report');
     expect(formData.get('lifetimeDays')).toBe('90');
+    expect(formData.get('access')).toBe('write');
     expect(await screen.findByRole('textbox', { name: 'Access token' })).toHaveValue(
       'ad_secret-token',
     );

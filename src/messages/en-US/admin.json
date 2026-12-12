@@ -236,11 +236,12 @@
       },
       "tokens": {
         "title": "Access tokens",
-        "description": "The tokens this user made for their own tools, which read what they may read through the API. Revoke one that shouldn’t be used any more.",
+        "description": "The tokens this user made for their own tools, which read what they may read through the API, and change what they may change if the token was made for that. Revoke one that shouldn’t be used any more.",
         "none": "No access tokens in use.",
         "expires": "Expires {date}",
         "lastUsed": "Last used {date}",
         "neverUsed": "Not used yet",
+        "changes": "Reads and changes",
         "revoke": "Revoke",
         "revokeNamed": "Revoke {name}",
         "revokeTitle": "Revoke {name}?",
