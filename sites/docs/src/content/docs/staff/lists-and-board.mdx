@@ -10,6 +10,8 @@ import staffListDark from '../../../assets/screens/staff/staff-list-dark.png';
 import staffListLight from '../../../assets/screens/staff/staff-list-light.png';
 import staffBoardDark from '../../../assets/screens/staff/staff-board-dark.png';
 import staffBoardLight from '../../../assets/screens/staff/staff-board-light.png';
+import staffSearchDark from '../../../assets/screens/staff/staff-search-dark.png';
+import staffSearchLight from '../../../assets/screens/staff/staff-search-light.png';
 
 This page is for all four staff roles. It covers the list and the board of requests, across every company and on a company's own page, and how to search, filter, sort and move cards.
 
@@ -47,6 +49,12 @@ Across companies, the requests of a deactivated company drop out of **Active** a
 ### Search and filters
 
 Type in the search box ("Text or number") and press **Search** to find a request by its title, its number, or the words in its description, its replies and its internal notes. Words match from their start ("draw" finds "drawer"), accents don't matter ("informacion" finds "información"), and every word must be in one text. When a request was found outside its title, a line under the title says where, such as "In an internal note by Sam:", with the words found marked. Earlier versions of an edited text aren't searched. A number search ignores the prefix and matches the start of the number: `3` or `AD-3` finds AD-3, and AD-30 to AD-39 too. A search looks only within the status link you chose.
+
+<GuideScreenshot
+  light={staffSearchLight}
+  dark={staffSearchDark}
+  alt="The staff's list of requests after a search for “template”: Wrong address on invoices at Adiutor Alpha, with the line “In an internal note by Morgan Manager:” and the note's text under it, the word template marked."
+/>
 
 The filters are:
 

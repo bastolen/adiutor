@@ -120,6 +120,16 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       { width: WIDE, maxHeight: 760 },
     ),
     shotOf(
+      'staff-search',
+      async (current) => {
+        // A word only the seeded internal note has, which a company's search never finds.
+        await current.goto('/requests?q=template');
+        await expect(current.getByText(/^In an internal note by/).first()).toBeVisible();
+      },
+      wideContent,
+      { width: WIDE, maxHeight: 760 },
+    ),
+    shotOf(
       'staff-board',
       async (current) => {
         await current.goto('/requests/board');
