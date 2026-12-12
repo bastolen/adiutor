@@ -28,6 +28,7 @@ import {
 import { GET as getMe } from '../me/route';
 import { GET as getOpenApi } from '../openapi.json/route';
 import { GET as getRequestTypes } from '../request-types/route';
+import { apiRoute, created, noContent } from './handler';
 import { call, db, routeContext, tokenFor } from './test-helpers';
 
 vi.mock('server-only', () => ({}));
@@ -152,6 +153,63 @@ describe('the rate limits', () => {
     expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
     expect(await refused.json()).toMatchObject({ code: 'rate_limited' });
     expect((await getMe(call('/api/v1/me', second), NONE)).status).toBe(200);
+  });
+
+  it('answers a change with what it made, where it is, in JSON nobody keeps', async () => {
+    const found = await createCompany(db);
+    const client = await memberActor(db, found.id, 'client');
+    const token = await tokenFor(client.id, { scopes: ['read', 'write'] });
+
+    const made = await apiRoute('write', async () => created({ made: true }, '/api/v1/made'))(
+      call('/api/v1/made', token),
+      NONE,
+    );
+
+    expect(made.status).toBe(201);
+    expect(made.headers.get('Location')).toBe('/api/v1/made');
+    expect(made.headers.get('Cache-Control')).toBe('no-store');
+    expect(await made.json()).toEqual({ made: true });
+  });
+
+  it('counts changes per token on top of its calls, and leaves its reading alone', async () => {
+    const found = await createCompany(db);
+    const client = await memberActor(db, found.id, 'client');
+    const token = await tokenFor(client.id, { scopes: ['read', 'write'] });
+    const [stored] = await db
+      .select({ id: apiToken.id })
+      .from(apiToken)
+      .where(eq(apiToken.userId, client.id));
+    await fillRateLimitBucket(
+      db,
+      `api:write:${stored?.id ?? ''}`,
+      RATE_LIMITS.apiWritesPerToken.limit,
+    );
+
+    const refused = await apiRoute('write', async () => created({ made: true }))(
+      call('/api/v1/made', token),
+      NONE,
+    );
+
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      code: 'rate_limited',
+      detail: 'Too many changes with this access token. Wait a moment, then try again.',
+    });
+    expect((await getMe(call('/api/v1/me', token), NONE)).status).toBe(200);
+  });
+
+  it('answers nothing for a change that leaves nothing to show', async () => {
+    const found = await createCompany(db);
+    const client = await memberActor(db, found.id, 'client');
+    const token = await tokenFor(client.id, { scopes: ['read', 'write'] });
+
+    const removed = await apiRoute('write', async () => noContent())(
+      call('/api/v1/removed', token),
+      NONE,
+    );
+
+    expect(removed.status).toBe(204);
+    expect(await removed.text()).toBe('');
   });
 
   it('refuses every token of an owner past their limit across their tokens', async () => {

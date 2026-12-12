@@ -308,6 +308,8 @@ export const problemJson = z
       'insufficient_scope',
       'not_found',
       'conflict',
+      'payload_too_large',
+      'unsupported_media_type',
       'rate_limited',
     ]),
     detail: z.string(),

@@ -276,7 +276,11 @@
       "unauthorized": "Envía un token de acceso válido en la cabecera Authorization: la palabra Bearer, un espacio y el token. Los tokens se crean en la página Seguridad de una cuenta, mientras los tokens de acceso están activados.",
       "scope": "Este token de acceso no puede hacer esto.",
       "rateLimited": "Demasiadas llamadas con este token de acceso. Espera un momento y vuelve a intentarlo.",
-      "page": "Indica page como un número entero de al menos 1, y pageSize como 25, 50 o 100."
+      "page": "Indica page como un número entero de al menos 1, y pageSize como 25, 50 o 100.",
+      "mediaType": "Envía el cuerpo como JSON, con la cabecera Content-Type: application/json.",
+      "tooLarge": "El cuerpo es demasiado grande: envía como mucho {limit, number} KiB.",
+      "json": "El cuerpo no es JSON válido.",
+      "writesLimited": "Demasiados cambios con este token de acceso. Espera un momento y vuelve a intentarlo."
     }
   }
 }

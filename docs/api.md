@@ -49,7 +49,12 @@ Every route is made with `apiRoute(scope, run)` (`src/app/api/v1/_lib/handler.ts
    (300 a minute per owner across their tokens), then a 429 (`rate_limited`) with `Retry-After`.
    A call refused in step 1 counts against `apiMissesPerIp` (60 in 15 minutes per IP address), past
    which it gets the 429 instead of the 401.
-4. **The route,** which calls the same services the pages use, with the owner as the actor. They
+   A change (a route that needs `write`, decision 0082) also counts against `apiWritesPerToken` (30
+   a minute per token), which a token's reading doesn't share.
+4. **The body,** for a change: JSON only (`Content-Type: application/json`, else a 415,
+   `unsupported_media_type`), read up to 64 KiB before it's parsed (else a 413, `payload_too_large`;
+   `readJsonBody` in `src/app/api/v1/_lib/body.ts`), then checked with the route's schema.
+5. **The route,** which calls the same services the pages use, with the owner as the actor. They
    check permissions and leave out what the reader may not see, exactly as for a page.
 
 `/api/v1` is in the proxy's `PUBLIC_PATHS`, since each route checks its token itself.

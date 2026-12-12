@@ -142,6 +142,11 @@ export const RATE_LIMITS = {
    */
   apiCallsPerUser: { limit: 300, windowSeconds: 60 },
   /**
+   * Changes through the API by one access token (decision 0082), on top of its calls: each
+   * costs a transaction, and the services' own limits per person still apply.
+   */
+  apiWritesPerToken: { limit: 30, windowSeconds: 60 },
+  /**
    * Calls to the API from one IP address without an access token that counts: each still costs a
    * lookup, so a flood of them is refused.
    */
