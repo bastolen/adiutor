@@ -1,8 +1,10 @@
 # API
 
-People's own tools (a script, a dashboard, an assistant) read Adiutor through an HTTP API at
-`/api/v1`, with an access token that acts as its owner. Why it works this way is in
-[decision 0081](decisions/0081-access-tokens-for-the-api.md); what people see of it is in the guide
+People's own tools (a script, a dashboard, an assistant) read Adiutor, and with a token that may
+change things also work on requests, through an HTTP API at `/api/v1`, with an access token that
+acts as its owner. Why it works this way is in
+[decision 0081](decisions/0081-access-tokens-for-the-api.md) and, for changes,
+[decision 0082](decisions/0082-changes-through-the-api.md); what people see of it is in the guide
 (Reference › API). This page is for working on it.
 
 ## Turning it on
@@ -17,7 +19,7 @@ again brings back the ones that haven't expired.
 A token is `ad_` and 32 random bytes in base64url (`newApiToken` in `src/server/api/tokens.ts`;
 the prefix lets secret scanners find a leaked one). The `api_token` table keeps only its SHA-256
 hash (`hashApiToken`, unique), its first 8 characters to tell tokens apart, its name, its scopes
-(`read`, and `write` for changing, which no route takes yet), when it expires (30, 90 or 365 days,
+(`read`, and `write` for the changes below), when it expires (30, 90 or 365 days,
 `API_TOKEN_LIFETIMES` in `src/lib/api-tokens.ts`), when it was last used (written at most once a
 minute) and, once revoked, when and by whom. A revoked token keeps its row.
 
@@ -26,7 +28,8 @@ minute) and, once revoked, when and by whom. A revoked token keeps its row.
   role requires is set up, and it needs a confirmation from the last 15 minutes
   (`needsRecentConfirmation`) or a fresh sign-in, like changing sign-in methods. It's rate-limited
   (`apiTokensPerUser`), at most 25 are in use (`MAX_API_TOKENS_PER_USER`), it's audited
-  (`api_token_created`) and the owner gets a security email. The dialog makes `read` tokens only.
+  (`api_token_created`) and the owner gets a security email. The dialog's **What it may do** gives `read` (**Read**, the default) or `read` and `write`
+  (**Read and change**); the lists say "Reads and changes" for the latter.
 - **Revoking one** (`revokeApiToken`): the owner, without a confirmation, or a staff Admin
   (`users:manage`) from the **Access tokens** card on the user's Manage tab, in which case the owner
   gets a security email. Audited as `api_token_revoked`. A token someone can't revoke is
@@ -68,7 +71,8 @@ Every route is made with `apiRoute(scope, run)` (`src/app/api/v1/_lib/handler.ts
 - **Refusals** are RFC 9457 problem details (`application/problem+json`): `type`, `title`,
   `status`, `code` and `detail`. The code is the service's (`invalid` 400, `forbidden` 403,
   `not_found` 404, `conflict` 409) or the API's own (`unauthorized`, `insufficient_scope`,
-  `rate_limited`). The detail is the service's message in en-US, from the `errors` catalogue
+  `rate_limited`, `payload_too_large`, `unsupported_media_type`, `idempotency_key_reused`). A
+  refusal of a field the route's schema checks names the field (`"minutes: …"`). The detail is the service's message in en-US, from the `errors` catalogue
   (`errors.api.*` for the API's own). Anything else that goes wrong is thrown for Next.js to record.
 - **Requests** are described as webhooks describe them (`src/server/api/present.ts`): machine
   values (a status, a type's key), the request's reference and address, people by name and side
@@ -96,6 +100,41 @@ The history comes from `getRequest`'s `window` option: every entry the reader ma
 notes and other staff-only kinds only with `requests:view-internal`, logged time only while
 logging time is on), oldest first, whatever view the owner saved on the request's page.
 
+## Changes
+
+A route that needs `write` (decision 0082) does exactly what the owner could do on the request's
+page, through the same service, so every rule, email, webhook and rate limit of the page applies.
+Each passes `via: 'api'` (`VIA_API` in `src/server/api/writes.ts`), stored on the request and every
+entry it writes, so its history shows "via the API" and webhooks get `"via": "api"`.
+
+| Path                                      | What it does                                         | Service               |
+| ----------------------------------------- | ---------------------------------------------------- | --------------------- |
+| `POST /api/v1/requests`                   | Raises a request (201, `Location`)                   | `raiseRequest`        |
+| `POST /api/v1/requests/{ref}/replies`     | Replies; `solution: true` sends it as the solution   | `replyToRequest`      |
+| `POST /api/v1/requests/{ref}/status`      | Changes the status; `from` refuses a stale one (409) | `changeRequestStatus` |
+| `POST /api/v1/requests/{ref}/solution`    | Approves or denies a solution                        | `answerSolution`      |
+| `POST /api/v1/requests/{ref}/notes`       | Adds an internal note (201, no body)                 | `addNote`             |
+| `POST /api/v1/requests/{ref}/time`        | Logs time, in minutes (201)                          | `logTime`             |
+| `PATCH /api/v1/requests/{ref}/time/{id}`  | Corrects time from the `version` read (409 if stale) | `changeTime`          |
+| `DELETE /api/v1/requests/{ref}/time/{id}` | Removes time, `?version=` required (204)             | `removeTime`          |
+
+- **Texts** are Markdown as typed on the page. No mention is made: `storeMentions` only takes a
+  marker with a key the writer may mention, and the API gives out no keys, so an `@Name` stays text.
+  No files and no raising for someone else yet.
+- **A raise** must fill in required custom fields, like the page; only a raise from a mail
+  (`via: 'email'`) skips them.
+- **Sent again** (`withIdempotencyKey` in `handler.ts`, `src/server/api/idempotency.ts`): the
+  routes made with `{ idempotent: true }` (a raise, a reply, a note, logged time) take an
+  `Idempotency-Key` of 1 to 255 visible ASCII characters (else a 400). The first call claims the
+  key in the change's own transaction (the service's `onStored`, a row in `api_idempotency` with
+  status 0), so a refused change leaves no row and a row means the change was made; its answer is
+  noted on the row once given. The same key, method, path and body (`callHash`) gets that answer
+  again with `Idempotent-Replayed: true`; another call a 422 (`idempotency_key_reused`); two at once
+  meet at the unique index and the second's change is rolled back with a 409, as is a key whose
+  answer wasn't noted. Keys belong to a token, and the `retention` job deletes rows after 24 hours
+  (`IDEMPOTENCY_RETENTION_HOURS`). A status change, an answer, a correction or a removal takes no
+  key: sent again, it changes nothing or gets a 409.
+
 ## The OpenAPI description
 
 `openApiDocument` (`src/server/api/openapi.ts`) builds it from the zod schemas in
@@ -108,7 +147,9 @@ the description names every route folder under `src/app/api/v1` and that every r
 
 1. Write what it reads in `src/server/api/` through the existing services (never a query that
    decides access itself), and its answer's schema in `schemas.ts`.
-2. Add the route under `src/app/api/v1/` with `apiRoute('read', …)`.
+2. Add the route under `src/app/api/v1/` with `apiRoute('read', …)`, or `apiRoute('write', …)` for
+   a change, which reads its body with `readJsonBody`, passes `via: 'api'` and, if it makes
+   something new, takes `{ idempotent: true }` and passes the hooks' `onStored` to the service.
 3. Add it to `openApiDocument`, to the table above, and to the guide's API reference page.
 4. Test it in a `route.int.test.ts` next to the route, parsing each answer with its schema, for a
    reader at a company and one on the staff. The route tests mock `server-only`,

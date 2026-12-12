@@ -516,7 +516,10 @@ export default function Thread({
             names={names}
             at={entry.createdAt}
             afterTime={
-              <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
+              <>
+                <ViaMark via={entry.via} />
+                <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
+              </>
             }
           >
             <p className="text-sm wrap-anywhere text-muted-foreground">

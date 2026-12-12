@@ -608,8 +608,8 @@ written and sent is in [Email](email.md), and the jobs that send them in
   `addNote` like one written on the page, with every check of request work, with the files of the
   mail as the person's uploads (see [Attachments](#attachments)), and shows "by email"
   after its time to every reader (`request_entry.via`, `RequestEntryView.via`; a change made through
-  the API is `api` and shows "via the API", [decision 0082](decisions/0082-changes-through-the-api.md),
-  `ViaMark`). It never sets a
+  the API is `api` and shows "via the API", on a reply, a note, a status change or logged time,
+  [decision 0082](decisions/0082-changes-through-the-api.md), `ViaMark`). It never sets a
   status, sends a solution or answers one (it moves a request that waited for the company back to in
   progress, as any reply from them does). A reply that can't be added is told to the person at
   their account's address, with why (the `reply-notice` email). How a mail is read and cut is in
@@ -623,7 +623,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   held as a reply to it instead, added with `replyToRequest` as them once they press **Add the
   reply**. How it's held and confirmed is in [Raising by email](email.md#raising-by-email).
 - **A request that came by email** shows "by email" after its raised time too (`request.via`,
-  `RequestDetail.via`, `ViaEmailMark`): `raiseRequest` takes the same options as a reply (`via`,
+  `RequestDetail.via`, `ViaMark`; "via the API" for one raised through the API): `raiseRequest` takes the same options as a reply (`via`,
   and `onStored`, which runs in the request's transaction once it and its files are stored), and
   `uploadFiles`, which uploads a held mail's files once its own checks pass.
 - **Its links sign the reader in:** the request's number and the button are the reader's own link,
