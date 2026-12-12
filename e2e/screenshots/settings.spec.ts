@@ -189,6 +189,17 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       },
       (current) => [card(current, 'Incoming mail')],
     ),
+    shotOf(
+      'api',
+      async (current) => {
+        await openTab(current, '/admin/settings/integrations', 'API');
+        await card(current, 'API').getByRole('checkbox', { name: 'Allow access tokens' }).check();
+        await expect(
+          card(current, 'API').getByRole('button', { name: 'Save API setting' }),
+        ).toBeVisible();
+      },
+      (current) => [card(current, 'API')],
+    ),
   ]);
   await page.context().close();
 });

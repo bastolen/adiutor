@@ -4,8 +4,9 @@
  * sample requests, the SLAs, tags and custom fields: saved replies (decision 0074), a
  * link between two requests and duplicates merged and still to merge
  * (decision 0077), ratings of done requests (decision 0079, with the setting
- * turned on) and what came by email (decision 0072: a request raised, and a
- * reply sent, by email). Each row is stored as its service would have stored
+ * turned on), what came by email (decision 0072: a request raised, and a
+ * reply sent, by email) and an internal note, which the staff's search finds
+ * (decision 0080). Each row is stored as its service would have stored
  * it, with the history entries it leaves; the dates are relative to now, and
  * the names are those of the seed's own people. The requests it adds are
  * numbered after the others.
@@ -38,7 +39,7 @@ export interface ExtrasCompanies {
 export interface ExtrasPeople {
   /** Alex Admin, a staff Admin, who keeps a saved reply of their own. */
   admin: string;
-  /** Morgan Manager, who links and merges requests. */
+  /** Morgan Manager, who links and merges requests and writes the internal note. */
   manager: string;
   /** Sam Support, who cancels the duplicate it merged. */
   support: string;
@@ -168,6 +169,39 @@ async function storeLink(
       createdAt: at,
     })),
   );
+}
+
+/** The request the internal note is on, and what it says: a word only it has, for the search. */
+const NOTE = {
+  request: 'Wrong address on invoices',
+  text: 'The email that carries the invoice uses a template of its own. I asked finance for the template with the new address.',
+  hoursAgo: 20,
+} as const;
+
+/**
+ * Adds an internal note to a seeded request, as `addNote` does: a `note`
+ * entry in its place in the history, which only the staff read and which
+ * doesn't move the request's last activity.
+ *
+ * @param tx - The seed's transaction.
+ * @param staffId - Who wrote it.
+ */
+async function seedNote(tx: DatabaseTransaction, staffId: string): Promise<void> {
+  const requestId = (await requestsByTitle(tx, [NOTE.request])).get(NOTE.request);
+  if (requestId === undefined) {
+    return;
+  }
+  const at = new Date(Date.now() - NOTE.hoursAgo * 3_600_000);
+  await tx.insert(schema.requestEntry).values({
+    // An ID from the moment it was written: a request's entries are read in ID order.
+    id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`,
+    requestId,
+    kind: 'note',
+    authorId: staffId,
+    authorSide: 'staff',
+    body: NOTE.text,
+    createdAt: at,
+  });
 }
 
 /**
@@ -491,6 +525,7 @@ export default async function seedRequestExtras(
   const added = await seedLinks(tx, people, companies, firstNumber);
   await seedMail(tx, people, companies, firstNumber + added);
   await seedRatings(tx, people, companies);
+  await seedNote(tx, people.manager);
   // The deadlines of the requests added here, as the app works them out when a request is raised
   // or its status changes (the merged duplicate's end with it): the SLAs are seeded by now.
   const newRequests = await tx

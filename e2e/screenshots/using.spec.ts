@@ -126,6 +126,16 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       { ...CONTENT, maxHeight: 760 },
     ),
     shotOf(
+      'search-results',
+      async (current) => {
+        // A word in Morgan's reply, so the result says where it was found, and by whom.
+        await current.goto(`${ALPHA}?q=fixed`);
+        await expect(current.getByText(/^In a reply by/).first()).toBeVisible();
+      },
+      (current) => [current.locator('#main')],
+      { ...CONTENT, maxHeight: 760 },
+    ),
+    shotOf(
       'board-lanes',
       async (current) => {
         await current.goto('/requests/board');

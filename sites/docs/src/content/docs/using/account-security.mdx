@@ -9,6 +9,10 @@ import { Steps } from '@astrojs/starlight/components';
 import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import securityDark from '../../../assets/screens/using/security-dark.png';
 import securityLight from '../../../assets/screens/using/security-light.png';
+import tokenDialogDark from '../../../assets/screens/using/access-token-dialog-dark.png';
+import tokenDialogLight from '../../../assets/screens/using/access-token-dialog-light.png';
+import tokensDark from '../../../assets/screens/using/access-tokens-dark.png';
+import tokensLight from '../../../assets/screens/using/access-tokens-light.png';
 
 This page is for everyone at a company. It explains the **Security** tab of your account: how to protect it, and what Admins have to do. Your devices and recent activity are on the **Activity** tab, covered in [Your account](/using/your-account/#activity).
 
@@ -66,7 +70,19 @@ When the staff have allowed it, **Access tokens** lets you connect your own tool
 
 </Steps>
 
+<GuideScreenshot
+  light={tokenDialogLight}
+  dark={tokenDialogDark}
+  alt="The Make an access token dialog: Name filled in with Weekly report, Expires after 90 days, and under What it may do, Read and write chosen rather than Read."
+/>
+
 Each token in the list shows the start of the token, when it expires ("Expires …") and when it was last used ("Last used …", or "Not used yet"), and "Reads and writes" for a token that may change things. Press **Revoke** and confirm to stop a token working at once; this can't be undone, but you can make a new one. You can have 25 tokens in use at a time. You get an email when a token is made, and when a staff Admin revokes one of yours.
+
+<GuideScreenshot
+  light={tokensLight}
+  dark={tokensDark}
+  alt="The Access tokens card with one token, Weekly report: the start of the token, when it expires, Not used yet, Reads and writes, and a Revoke button."
+/>
 
 Treat a token like a password: anyone who has it acts as you until it expires or you revoke it. If the staff turn access tokens off, every token stops working, and they work again when it's turned back on. Deactivating your account revokes all your tokens, and they don't come back if it's reactivated. If you're given a role that needs two-step verification, tokens you made without a second step that counts for it are revoked; make new ones once it's set up. How to use a token is on [The API](/reference/api/).
 

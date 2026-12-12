@@ -57,6 +57,10 @@ solution the company approves. Your staff see every company's requests; each com
 - **Board and list.** All requests on a board with a lane per status, or as a list, with the same
   search and filters, across companies or on a company's page. See
   [The board](docs/requests.md#the-board).
+- **Search.** Find a request by its number or by the words in its title, description and replies
+  (from the start of a word, whatever its accents), with a line under each result saying where it
+  was found. The staff's internal notes are searched for the staff only. See
+  [Search](docs/requests.md#search).
 - **Tags.** Your staff label requests with tags of their own, in a few colours, and find the
   requests that have every tag they pick, on the list and the board. Companies never see them. See
   [Tags](docs/requests.md#tags).
@@ -102,8 +106,9 @@ solution the company approves. Your staff see every company's requests; each com
   channel as a message, per request type and event, retried when a receiver is down. See
   [Webhooks](docs/webhooks.md).
 - **An API.** Once the staff allow it, everyone can make access tokens for their own tools, which
-  read requests, their history, companies, time and reserved hours as they would. See
-  [API](docs/api.md).
+  read requests, their history, companies, time and reserved hours as they would, and, made with
+  Read and write, raise requests, reply, change statuses, add notes and log time as they may,
+  marked "via the API". See [API](docs/api.md).
 - **Companies, users and roles.** Staff add companies and invite each company's first Admin, who
   invites the rest. Users can belong to several companies, with a role in each (Admin, Client or
   Watcher), and the staff have roles of their own. There's no public sign-up. See
