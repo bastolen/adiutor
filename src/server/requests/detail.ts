@@ -343,6 +343,8 @@ async function firstStaffReplyAt(ctx: ServiceContext, requestId: string): Promis
  *   see, oldest first, whatever their saved view (`earlier` and `entry` are then ignored).
  * @param options.window.offset - How many entries to skip.
  * @param options.window.limit - How many to load.
+ * @param options.timeEntry - For the API: the logged time holds this entry only (if the reader
+ *   may see it), however many there are; its totals stay the request's.
  * @returns The request.
  * @throws {ServiceError} `not_found` if it doesn't exist or isn't visible.
  */
@@ -354,6 +356,7 @@ export async function getRequest(
     earlier?: number;
     entry?: string | null;
     window?: { offset: number; limit: number };
+    timeEntry?: string;
   } = {},
 ): Promise<RequestDetail> {
   const [{ request: found, company, permissions }, saved, hours] = await Promise.all([
@@ -403,10 +406,10 @@ export async function getRequest(
     firstStaffReplyAt(ctx, found.id),
     requestTypeNames(ctx.db),
     loadDeadlinesOf(ctx.db, found.id),
-    showsTime ? loadTimeRows(ctx.db, found.id, found.type) : null,
+    showsTime ? loadTimeRows(ctx.db, found.id, found.type, options.timeEntry) : null,
     showsTime ? readSettings(ctx.db, ['staff.default_time_zone']) : null,
     showsBalance ? readCompanyBalance(ctx.db, company.id) : null,
-    showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id) : null,
+    showsCompanyTime ? loadCompanyTimeRows(ctx.db, found.id, company.id, options.timeEntry) : null,
     reader.internal ? tagsOnRequest(ctx.db, found.id) : null,
     requestFieldValues(
       ctx.db,

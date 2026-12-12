@@ -129,10 +129,13 @@ entry it writes, so its history shows "via the API" and webhooks get `"via": "ap
   key in the change's own transaction (the service's `onStored`, a row in `api_idempotency` with
   status 0), so a refused change leaves no row and a row means the change was made; its answer is
   noted on the row once given. The same key, method, path and body (`callHash`) gets that answer
-  again with `Idempotent-Replayed: true`; another call a 422 (`idempotency_key_reused`); two at once
-  meet at the unique index and the second's change is rolled back with a 409, as is a key whose
-  answer wasn't noted. Keys belong to a token, and the `retention` job deletes rows after 24 hours
-  (`IDEMPOTENCY_RETENTION_HOURS`). A status change, an answer, a correction or a removal takes no
+  again, as it was kept, with `Idempotent-Replayed: true`; another call a 422
+  (`idempotency_key_reused`); two at once meet at the unique index and the second's change is
+  rolled back with a 409. A key claimed without an answer is a 409 too: "still being made" for a
+  minute (`ANSWER_GRACE_SECONDS`), then "its answer wasn't kept" (the change failed after it was
+  made, e.g. reading it back). Keys belong to a token and count for 24 hours
+  (`IDEMPOTENCY_RETENTION_HOURS`): `keyState` treats an older row as gone (and deletes it), and the
+  `retention` job deletes the rest. A status change, an answer, a correction or a removal takes no
   key: sent again, it changes nothing or gets a 409.
 
 ## The OpenAPI description

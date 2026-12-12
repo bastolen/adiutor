@@ -221,7 +221,7 @@ async function loggedTime(
   ref: string,
   id: string,
 ): Promise<z.input<typeof loggedTimeSchema>> {
-  const { data } = await readRequestTime(ctx, actor, ref);
+  const { data } = await readRequestTime(ctx, actor, ref, id);
   const entry = data?.entries.find((logged) => logged.id === id);
   if (!entry) {
     throw notFoundError();

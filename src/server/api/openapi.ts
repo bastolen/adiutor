@@ -132,8 +132,8 @@ const PAGE_PARAMS = [
 /** The refusals any route can answer with. */
 const REFUSALS = ['400', '401', '403', '404', '429'] as const;
 
-/** The refusals a change can answer with besides (decision 0082). */
-const CHANGE_REFUSALS = ['409', '413', '415'] as const;
+/** What each answer of a change is called. */
+const ANSWER_TITLES = { '200': 'OK', '201': 'Created', '204': 'No Content' } as const;
 
 /** The header that makes a change sent again count once, on the routes that take it. */
 const IDEMPOTENCY_KEY = {
@@ -219,12 +219,18 @@ export default function openApiDocument(baseUrl: string) {
       : { requestBody: { required: true, content: { 'application/json': { schema: body } } } }),
     responses: {
       [answer.status]: {
-        description: answer.status === '201' ? 'Created' : 'OK',
+        description: ANSWER_TITLES[answer.status],
         ...(answer.schema === undefined
           ? {}
           : { content: { 'application/json': { schema: answer.schema } } }),
       },
-      ...refusals([...REFUSALS, ...CHANGE_REFUSALS, ...(idempotent ? ['422'] : [])]),
+      ...refusals([
+        ...REFUSALS,
+        '409',
+        // Only a call with a body can send one too large or not in JSON.
+        ...(body === null ? [] : ['413', '415']),
+        ...(idempotent ? ['422'] : []),
+      ]),
     },
   });
   /**

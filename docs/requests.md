@@ -662,7 +662,11 @@ or taken off, a custom field filled in, changed or cleared, a link to another re
 
 People's own tools can also read requests, their history and the time on them through the API,
 with an access token that reads as its owner (see [API](api.md)): it goes through `listRequests`
-and `getRequest`, so it shows what the owner's pages show. A page of the API's history asks
+and `getRequest`, so it shows what the owner's pages show. A token that may change things raises
+requests, replies, changes statuses, answers solutions, adds notes and logs time through the same
+services as the pages, marked `via: 'api'` ([decision 0082](decisions/0082-changes-through-the-api.md)).
+To answer with one entry of logged time, `getRequest` takes a `timeEntry`, which reads that entry
+alone, however many the request has. A page of the API's history asks
 `getRequest` for a `window` (every entry the reader may see, oldest first, whatever view they
 saved on the page).
 

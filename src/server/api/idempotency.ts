@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { apiIdempotency } from '@/db/schema';
@@ -19,6 +19,12 @@ import type { ServiceContext } from '../context';
 
 /** How long a change's answer is kept for a call sent again. */
 export const IDEMPOTENCY_RETENTION_HOURS = 24;
+
+/**
+ * How long a call that claimed its key may take to note its answer: until
+ * then, the same call again is told it's still being made.
+ */
+const ANSWER_GRACE_SECONDS = 60;
 
 /** A key: 1 to 255 visible ASCII characters. */
 const KEY_PATTERN = /^[\x21-\x7e]{1,255}$/;
@@ -39,7 +45,9 @@ export type KeyState =
   | { kind: 'replay'; answer: KeptAnswer }
   /** The key was used for another call: another body, method or path. */
   | { kind: 'reused' }
-  /** The change was made, but its answer wasn't noted (the server stopped in between). */
+  /** The call that claimed the key is still being made (its answer is due within a minute). */
+  | { kind: 'inUse' }
+  /** The change was made, but its answer wasn't noted (it failed or stopped afterwards). */
   | { kind: 'unanswered' };
 
 /**
@@ -65,7 +73,9 @@ export function callHash(method: string, path: string, body: string): string {
 }
 
 /**
- * Looks up a key a token sent before.
+ * Looks up a key a token sent before. A key older than
+ * {@link IDEMPOTENCY_RETENTION_HOURS} is gone, whether or not the `retention`
+ * job has deleted it yet: it's deleted here, and the call counts as new.
  *
  * @param ctx - Service context.
  * @param tokenId - The token.
@@ -85,17 +95,25 @@ export async function keyState(
       status: apiIdempotency.status,
       response: apiIdempotency.response,
       location: apiIdempotency.location,
+      expired: sql<boolean>`${apiIdempotency.createdAt} < now() - make_interval(hours => ${IDEMPOTENCY_RETENTION_HOURS})`,
+      recent: sql<boolean>`${apiIdempotency.createdAt} > now() - make_interval(secs => ${ANSWER_GRACE_SECONDS})`,
     })
     .from(apiIdempotency)
     .where(and(eq(apiIdempotency.tokenId, tokenId), eq(apiIdempotency.key, key)));
   if (!kept) {
     return { kind: 'new' };
   }
+  if (kept.expired) {
+    await ctx.db
+      .delete(apiIdempotency)
+      .where(and(eq(apiIdempotency.tokenId, tokenId), eq(apiIdempotency.key, key)));
+    return { kind: 'new' };
+  }
   if (kept.requestHash !== hash) {
     return { kind: 'reused' };
   }
   if (kept.status === 0) {
-    return { kind: 'unanswered' };
+    return { kind: kept.recent ? 'inUse' : 'unanswered' };
   }
   return {
     kind: 'replay',

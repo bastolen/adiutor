@@ -160,11 +160,11 @@ What a list item holds, and also:
 
 ### A request's history: `GET /requests/{ref}/entries`
 
-The entries of the request's history, oldest first, 50 to a page by default. Each has an `id`, a `kind` (`comment`, `status`, `title`, `type`, `assignee`, `time`, `rating`, `merge` and so on), `at`, the `author`, `via` (`email` for a reply made by email, otherwise `null`), and the parts the kind uses: `text` (a reply or note in Markdown), `from` and `to`, `subject`, `field`, `tag`, `related` and `time`. The kinds only the staff see (`priority`, `note`, `time`, `tags`, `staff_field` and `link`) never reach a company user's token. `signedInAs` shows only to the author and to staff who may read the audit log.
+The entries of the request's history, oldest first, 50 to a page by default. Each has an `id`, a `kind` (`comment`, `status`, `title`, `type`, `assignee`, `time`, `rating`, `merge` and so on), `at`, the `author`, `via` (`email` for a reply made by email, `api` for a change made through the API, otherwise `null`), and the parts the kind uses: `text` (a reply or note in Markdown), `from` and `to`, `subject`, `field`, `tag`, `related` and `time`. The kinds only the staff see (`priority`, `note`, `time`, `tags`, `staff_field` and `link`) never reach a company user's token. `signedInAs` shows only to the author and to staff who may read the audit log.
 
 ### Logged time: `GET /requests/{ref}/time`
 
-`data` is `null` while logging time is off, or when a company sees no time on it. Otherwise it holds `audience` (`staff` or `company`), the `entries` (`id`, `day`, `worker`, `minutes`, `counts`, `description`; for the staff also `roundedMinutes` and `shown`), `countedMinutes`, and for the staff `totalMinutes`. A company sees only the time that counts, as counted.
+`data` is `null` while logging time is off, or when a company sees no time on it. Otherwise it holds `audience` (`staff` or `company`), the `entries` (`id`, `day`, `worker`, `minutes`, `counts`, `description`; for the staff also `roundedMinutes`, `shown` and `version`, which a correction or removal sends back), `countedMinutes`, and for the staff `totalMinutes`. A company sees only the time that counts, as counted.
 
 ### Companies: `GET /companies`
 
@@ -253,7 +253,9 @@ To correct it, `PATCH` with the `version` that `GET /requests/{ref}/time` gave a
 
 ### Sending a change again
 
-A raise, a reply, a note or logged time may be sent with an `Idempotency-Key` header: up to 255 visible characters, new for each change, such as a UUID. If the call fails or times out and you send it again with the same key and body within 24 hours, it counts once: you get the first answer again, with `Idempotent-Replayed: true`, and nothing changes twice. The same key with another body gets `422`. A key belongs to its token.
+A raise, a reply, a note or logged time may be sent with an `Idempotency-Key` header: up to 255 visible characters, new for each change, such as a UUID. If the call fails or times out and you send it again with the same key and body within 24 hours, it counts once: you get the first answer again, with `Idempotent-Replayed: true`, and nothing changes twice. The same key with another body gets `422`. A key belongs to its token. The answer you get again is the one kept from the first call, as it was then.
+
+If you send it again while the first call is still being made, you get `409`: wait a moment and try again. If the first call made its change but its answer couldn't be kept, you get `409` too, saying so: read the request to see what was made, and don't send the change again with a new key.
 
 ## Errors
 
@@ -269,17 +271,17 @@ A refusal is an `application/problem+json` answer ([RFC 9457](https://www.rfc-ed
 }
 ```
 
-| Status | `code`                            | When                                                                                                                    |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid`                         | A parameter or field isn't valid, for example a `pageSize` that isn't 25, 50 or 100; `detail` names the field           |
-| 401    | `unauthorized`                    | No token, or one that is wrong, expired, revoked, or while the API is turned off                                        |
-| 403    | `forbidden`, `insufficient_scope` | The owner may not read it, or the token's scopes don't cover it                                                         |
-| 404    | `not_found`                       | There is no such request or company, or the owner can't see it                                                          |
-| 409    | `conflict`                        | The request or the logged time changed since you read it, or a call with the same `Idempotency-Key` is still being made |
-| 413    | `payload_too_large`               | The body is larger than 64 KiB                                                                                          |
-| 415    | `unsupported_media_type`          | The body isn't sent as `application/json`                                                                               |
-| 422    | `idempotency_key_reused`          | The `Idempotency-Key` was used for another call                                                                         |
-| 429    | `rate_limited`                    | Too many calls. The `Retry-After` header says how many seconds to wait                                                  |
+| Status | `code`                            | When                                                                                                                                       |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 400    | `invalid`                         | A parameter or field isn't valid, for example a `pageSize` that isn't 25, 50 or 100; `detail` names the field                              |
+| 401    | `unauthorized`                    | No token, or one that is wrong, expired, revoked, or while the API is turned off                                                           |
+| 403    | `forbidden`, `insufficient_scope` | The owner may not read it, or the token's scopes don't cover it                                                                            |
+| 404    | `not_found`                       | There is no such request or company, or the owner can't see it                                                                             |
+| 409    | `conflict`                        | The request or the logged time changed since you read it, or a call with the same `Idempotency-Key` is still being made or lost its answer |
+| 413    | `payload_too_large`               | The body is larger than 64 KiB                                                                                                             |
+| 415    | `unsupported_media_type`          | The body isn't sent as `application/json`                                                                                                  |
+| 422    | `idempotency_key_reused`          | The `Idempotency-Key` was used for another call                                                                                            |
+| 429    | `rate_limited`                    | Too many calls. The `Retry-After` header says how many seconds to wait                                                                     |
 
 ## Limits
 

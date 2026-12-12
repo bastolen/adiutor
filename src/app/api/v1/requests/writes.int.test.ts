@@ -4,10 +4,10 @@
  * through the same services as the pages, marked "via the API"; a token
  * that only reads is refused, and the services' own rules decide the rest.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiIdempotency, request, requestEntry } from '@/db/schema';
+import { apiIdempotency, request, requestEntry, requestTime } from '@/db/schema';
 import {
   loggedTimeSchema,
   replyAnswerSchema,
@@ -537,6 +537,55 @@ describe('the time on a request', () => {
   });
 });
 
+describe('time on a request with more entries than its page lists', () => {
+  beforeEach(async () => {
+    await saveSettings(db, { 'hours.enabled': true });
+  });
+
+  it('answers with time logged for an older day, and corrects it', async () => {
+    const { company, client, support, supportToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+    // More than the 500 the page lists, all on later days than the one logged below.
+    await db.insert(requestTime).values(
+      Array.from({ length: 501 }, () => ({
+        requestId: stored.id,
+        userId: support.id,
+        workedOn: WORKED_ON,
+        minutes: 15,
+        rounding: 15,
+        roundedMinutes: 15,
+        counts: true,
+        description: 'Checked the queue.',
+      })),
+    );
+    const older = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+
+    const logged = await log(
+      send(`/api/v1/requests/${ref}/time`, supportToken, {
+        day: older,
+        minutes: 60,
+        description: 'Set up the printer.',
+      }),
+      routeContext({ ref }),
+    );
+    expect(logged.status).toBe(201);
+    const { data } = loggedTimeSchema.parse(await logged.json());
+    expect(data).toMatchObject({ day: older, minutes: 60 });
+    const corrected = await correct(
+      send(
+        `/api/v1/requests/${ref}/time/${data.id}`,
+        supportToken,
+        { version: 1, minutes: 90 },
+        { method: 'PATCH' },
+      ),
+      routeContext({ ref, id: data.id }),
+    );
+    expect(corrected.status).toBe(200);
+    expect(loggedTimeSchema.parse(await corrected.json()).data).toMatchObject({ minutes: 90 });
+  });
+});
+
 describe('a change sent again with its Idempotency-Key', () => {
   /**
    * A reply to send, with a key.
@@ -668,5 +717,41 @@ describe('a change sent again with its Idempotency-Key', () => {
       statuses.every((status) => status === 201 || status === 409),
     );
     expect(await replies(stored.id)).toBe(1);
+  });
+
+  it('says a call is still being made, then that its answer was lost', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+    const sent = await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+    expect(sent.status).toBe(201);
+    // As if the answer hadn't been noted yet.
+    await db.update(apiIdempotency).set({ status: 0, response: null });
+
+    const pending = await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+    expect(pending.status).toBe(409);
+    expect((await pending.json()).detail).toContain('still being made');
+    await db.update(apiIdempotency).set({ createdAt: sql`now() - interval '2 minutes'` });
+    const lost = await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+    expect(lost.status).toBe(409);
+    expect((await lost.json()).detail).toContain('wasn’t kept');
+    expect(await replies(stored.id)).toBe(1);
+  });
+
+  it('forgets a key after 24 hours, even before the retention job ran', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+    await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+    await db.update(apiIdempotency).set({ createdAt: sql`now() - interval '25 hours'` });
+
+    const later = await reply(
+      keyed(ref, clientToken, 'reply-1', 'Another day, another reply.'),
+      routeContext({ ref }),
+    );
+    expect(later.status).toBe(201);
+    expect(later.headers.get('Idempotent-Replayed')).toBeNull();
+    expect(await replies(stored.id)).toBe(2);
+    expect(await db.$count(apiIdempotency)).toBe(1);
   });
 });

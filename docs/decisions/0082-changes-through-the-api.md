@@ -24,10 +24,13 @@ session.
   fills in required custom fields as the page does; only a mail, which can't, skips them.
 - **Bodies are JSON, bounded before they're parsed** (64 KiB), and writes have a limit of their own
   per token, on top of the services' limits per person, which the pages share.
-- **A retried raise, reply, note or logged time counts once** with an `Idempotency-Key`: the first
-  answer is stored per token and key in the change's own transaction, so a stored answer always
-  means the change happened, and a repeat gets it back for 24 hours. A key sent again with another
-  body is refused. Status changes, answers, corrections and removals need no key: repeating one
+- **A retried raise, reply, note or logged time counts once** with an `Idempotency-Key`: the key is
+  claimed per token in the change's own transaction, so a claimed key always means the change
+  happened and a refused change claims none, and the first answer is kept on it once given. For 24
+  hours a repeat gets that answer back, as it was then (not read again for who the owner is now:
+  it's their own answer, to their own call, and the token's checks still run first). A repeat while
+  the first call is still being made, or after it made its change but lost its answer, is refused
+  as a conflict, never made twice. A key sent again with another body is refused. Status changes, answers, corrections and removals need no key: repeating one
   changes nothing or is refused as a conflict.
 - **Texts are Markdown only.** Mentions need a person's key, which the API doesn't give out yet, and
   files need an upload route for tokens; both come later.

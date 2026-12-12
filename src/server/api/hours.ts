@@ -105,6 +105,7 @@ export async function readCompanies(
  * @param ctx - Service context.
  * @param actor - The caller.
  * @param ref - The request's number or ID.
+ * @param only - One entry's ID, to read that entry alone, however many the request has.
  * @returns The time, or `null` as its schema says.
  * @throws {ServiceError} `not_found` if it doesn't exist or the caller may not read it.
  */
@@ -112,9 +113,11 @@ export async function readRequestTime(
   ctx: ServiceContext,
   actor: Actor,
   ref: string,
+  only?: string,
 ): Promise<z.input<typeof requestTimeSchema>> {
   const { time } = await getRequest(ctx, actor, await requestRefOf(ctx, ref), {
     window: { offset: 0, limit: 0 },
+    timeEntry: only,
   });
   if (time === null) {
     return { data: null };

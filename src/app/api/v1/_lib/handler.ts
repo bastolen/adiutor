@@ -242,6 +242,9 @@ async function withIdempotencyKey(
   if (state.kind === 'reused') {
     throw new ApiProblem('idempotency_key_reused', 'errors.api.keyReused');
   }
+  if (state.kind === 'inUse') {
+    throw new ApiProblem('conflict', 'errors.api.keyInUse');
+  }
   if (state.kind === 'unanswered') {
     throw new ApiProblem('conflict', 'errors.api.keyUnanswered');
   }
