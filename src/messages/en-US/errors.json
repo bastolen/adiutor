@@ -280,7 +280,11 @@
       "mediaType": "Send the body as JSON, with the header Content-Type: application/json.",
       "tooLarge": "The body is too large: send at most {limit, number} KiB.",
       "json": "The body isn’t valid JSON.",
-      "writesLimited": "Too many changes with this access token. Wait a moment, then try again."
+      "writesLimited": "Too many changes with this access token. Wait a moment, then try again.",
+      "idempotencyKey": "Give Idempotency-Key as 1 to 255 visible ASCII characters.",
+      "keyReused": "This Idempotency-Key was used for another call. Use a new key for each change.",
+      "keyUnanswered": "A change was made with this Idempotency-Key, but its answer wasn’t kept. Read the request to see it.",
+      "keyInUse": "A call with this Idempotency-Key is still being made. Wait a moment, then try again."
     }
   }
 }

@@ -9,8 +9,21 @@ import appContext from '@/server/app-context';
 import { readJsonBody } from '../../../_lib/body';
 import { apiRoute, created } from '../../../_lib/handler';
 
-/** Adds the note; the answer has no body, as the history shows it. */
-export const POST = apiRoute<{ ref: string }>('write', async ({ actor }, request, { ref }) => {
-  await addNoteThroughApi(appContext, actor, ref, await readJsonBody(request, noteBodySchema));
-  return created();
-});
+/**
+ * Adds the note; the answer has no body, as the history shows it. Sent again
+ * with its `Idempotency-Key`, it counts once.
+ */
+export const POST = apiRoute<{ ref: string }>(
+  'write',
+  async ({ actor }, request, { ref }, hooks) => {
+    await addNoteThroughApi(
+      appContext,
+      actor,
+      ref,
+      await readJsonBody(request, noteBodySchema),
+      hooks,
+    );
+    return created();
+  },
+  { idempotent: true },
+);

@@ -315,6 +315,7 @@ export const problemJson = z
       'conflict',
       'payload_too_large',
       'unsupported_media_type',
+      'idempotency_key_reused',
       'rate_limited',
     ]),
     detail: z.string(),

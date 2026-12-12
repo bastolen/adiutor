@@ -43,3 +43,13 @@ export {
   statusAnswerSchema,
   statusBodySchema,
 } from './schemas';
+export {
+  callHash,
+  claimKey,
+  IDEMPOTENCY_KEY_INDEX,
+  IDEMPOTENCY_RETENTION_HOURS,
+  isIdempotencyKey,
+  keepAnswer,
+  type KeptAnswer,
+  keyState,
+} from './idempotency';

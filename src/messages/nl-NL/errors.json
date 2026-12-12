@@ -280,7 +280,11 @@
       "mediaType": "Stuur de body als JSON, met de header Content-Type: application/json.",
       "tooLarge": "De body is te groot: stuur hoogstens {limit, number} KiB.",
       "json": "De body is geen geldige JSON.",
-      "writesLimited": "Te veel wijzigingen met dit toegangstoken. Wacht even en probeer het opnieuw."
+      "writesLimited": "Te veel wijzigingen met dit toegangstoken. Wacht even en probeer het opnieuw.",
+      "idempotencyKey": "Geef Idempotency-Key als 1 tot 255 zichtbare ASCII-tekens.",
+      "keyReused": "Deze Idempotency-Key is gebruikt voor een andere aanroep. Gebruik voor elke wijziging een nieuwe sleutel.",
+      "keyUnanswered": "Er is een wijziging gemaakt met deze Idempotency-Key, maar het antwoord is niet bewaard. Lees het verzoek om die te zien.",
+      "keyInUse": "Er loopt nog een aanroep met deze Idempotency-Key. Wacht even en probeer het opnieuw."
     }
   }
 }

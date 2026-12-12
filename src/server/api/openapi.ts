@@ -135,6 +135,16 @@ const REFUSALS = ['400', '401', '403', '404', '429'] as const;
 /** The refusals a change can answer with besides (decision 0082). */
 const CHANGE_REFUSALS = ['409', '413', '415'] as const;
 
+/** The header that makes a change sent again count once, on the routes that take it. */
+const IDEMPOTENCY_KEY = {
+  name: 'Idempotency-Key',
+  in: 'header',
+  required: false,
+  description:
+    'Up to 255 visible ASCII characters, new for each change. Sent again with the same body within 24 hours, the change counts once and its first answer comes again, with Idempotent-Replayed: true; with another body, a 422.',
+  schema: { type: 'string', minLength: 1, maxLength: 255 },
+};
+
 /**
  * Builds the description.
  *
@@ -189,6 +199,7 @@ export default function openApiDocument(baseUrl: string) {
    * @param answer.status - The status of a success.
    * @param answer.schema - The schema of its body.
    * @param parameters - Its parameters.
+   * @param idempotent - Whether it takes an `Idempotency-Key`.
    * @returns The operation.
    */
   const change = (
@@ -196,12 +207,13 @@ export default function openApiDocument(baseUrl: string) {
     body: Json,
     answer: { status: '200' | '201' | '204'; schema?: Json },
     parameters: Json[] = [],
+    idempotent = false,
   ) => ({
     summary,
     description:
       'Needs a token that may change things (the write scope). Marked “via the API” in the request’s history.',
     security: [{ accessToken: [] }],
-    parameters,
+    parameters: idempotent ? [...parameters, IDEMPOTENCY_KEY] : parameters,
     ...(body === null
       ? {}
       : { requestBody: { required: true, content: { 'application/json': { schema: body } } } }),
@@ -212,7 +224,7 @@ export default function openApiDocument(baseUrl: string) {
           ? {}
           : { content: { 'application/json': { schema: answer.schema } } }),
       },
-      ...refusals([...REFUSALS, ...CHANGE_REFUSALS]),
+      ...refusals([...REFUSALS, ...CHANGE_REFUSALS, ...(idempotent ? ['422'] : [])]),
     },
   });
   /**
@@ -270,7 +282,13 @@ export default function openApiDocument(baseUrl: string) {
           queryParam('dir', 'asc or desc.', { type: 'string', enum: ['asc', 'desc'] }),
           ...PAGE_PARAMS,
         ]),
-        post: change('Raise a request', bodies.raise, { status: '201', schema: built.request }),
+        post: change(
+          'Raise a request',
+          bodies.raise,
+          { status: '201', schema: built.request },
+          [],
+          true,
+        ),
       },
       '/requests/{ref}': read('One request', built.request, [ref]),
       '/requests/{ref}/replies': {
@@ -279,6 +297,7 @@ export default function openApiDocument(baseUrl: string) {
           bodies.reply,
           { status: '201', schema: built.reply },
           [ref],
+          true,
         ),
       },
       '/requests/{ref}/status': {
@@ -298,9 +317,13 @@ export default function openApiDocument(baseUrl: string) {
         ),
       },
       '/requests/{ref}/notes': {
-        post: change('Add an internal note (the staff only)', bodies.note, { status: '201' }, [
-          ref,
-        ]),
+        post: change(
+          'Add an internal note (the staff only)',
+          bodies.note,
+          { status: '201' },
+          [ref],
+          true,
+        ),
       },
       '/requests/{ref}/entries': read(
         'A page of a request’s history, oldest first',
@@ -314,6 +337,7 @@ export default function openApiDocument(baseUrl: string) {
           bodies.logTime,
           { status: '201', schema: built.loggedTime },
           [ref],
+          true,
         ),
       },
       '/requests/{ref}/time/{id}': {

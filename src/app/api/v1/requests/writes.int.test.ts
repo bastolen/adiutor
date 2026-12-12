@@ -7,7 +7,7 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { request, requestEntry } from '@/db/schema';
+import { apiIdempotency, request, requestEntry } from '@/db/schema';
 import {
   loggedTimeSchema,
   replyAnswerSchema,
@@ -534,5 +534,139 @@ describe('the time on a request', () => {
     );
     expect(tooLong.status).toBe(400);
     expect(await entriesOf(stored.id)).toEqual([]);
+  });
+});
+
+describe('a change sent again with its Idempotency-Key', () => {
+  /**
+   * A reply to send, with a key.
+   *
+   * @param ref - The request's number.
+   * @param token - The token.
+   * @param key - The key.
+   * @param body - What the reply says.
+   * @returns The call.
+   */
+  const keyed = (ref: string, token: string, key: string, body = 'It still prints blank pages.') =>
+    send(
+      `/api/v1/requests/${ref}/replies`,
+      token,
+      { body },
+      { headers: { 'Idempotency-Key': key } },
+    );
+
+  /**
+   * The replies on a request.
+   *
+   * @param requestId - The request.
+   * @returns How many there are.
+   */
+  const replies = (requestId: string) =>
+    db.$count(
+      requestEntry,
+      and(eq(requestEntry.requestId, requestId), eq(requestEntry.kind, 'comment')),
+    );
+
+  it('counts once, and answers again as the first time', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+
+    const first = await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+    const again = await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+
+    expect(first.status).toBe(201);
+    expect(first.headers.get('Idempotent-Replayed')).toBeNull();
+    expect(again.status).toBe(201);
+    expect(again.headers.get('Idempotent-Replayed')).toBe('true');
+    expect(await again.json()).toEqual(await first.json());
+    expect(await replies(stored.id)).toBe(1);
+  });
+
+  it('raises once, with the same Location, and keeps a note’s empty answer', async () => {
+    const { company, clientToken, supportToken } = await world();
+    const body = { ...RAISE, company: company.id };
+    const headers = { 'Idempotency-Key': 'raise-1' };
+
+    const first = await raise(send('/api/v1/requests', clientToken, body, { headers }), NONE);
+    const again = await raise(send('/api/v1/requests', clientToken, body, { headers }), NONE);
+    expect(again.status).toBe(201);
+    expect(again.headers.get('Location')).toBe(first.headers.get('Location'));
+    expect(await db.$count(request)).toBe(1);
+
+    const { data } = requestSchema.parse(await first.json());
+    const ref = String(data.number);
+    /**
+     * Adds the same note with the same key.
+     *
+     * @returns The answer.
+     */
+    const noted = () =>
+      note(
+        send(
+          `/api/v1/requests/${ref}/notes`,
+          supportToken,
+          { body: 'Ask the vendor.' },
+          {
+            headers: { 'Idempotency-Key': 'note-1' },
+          },
+        ),
+        routeContext({ ref }),
+      );
+    expect((await noted()).status).toBe(201);
+    const repeated = await noted();
+    expect(repeated.status).toBe(201);
+    expect(await repeated.text()).toBe('');
+    expect(await db.$count(requestEntry, eq(requestEntry.kind, 'note'))).toBe(1);
+  });
+
+  it('refuses the key for another call, and a key that isn’t one', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+    await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }));
+
+    const reused = await reply(
+      keyed(ref, clientToken, 'reply-1', 'Something else.'),
+      routeContext({ ref }),
+    );
+    expect(reused.status).toBe(422);
+    expect(await reused.json()).toMatchObject({ code: 'idempotency_key_reused' });
+    const bad = await reply(keyed(ref, clientToken, 'with space'), routeContext({ ref }));
+    expect(bad.status).toBe(400);
+    expect(await replies(stored.id)).toBe(1);
+  });
+
+  it('keeps nothing for a change that was refused, and counts a key per token', async () => {
+    const { company, client, clientToken } = await world();
+    const other = await tokenFor(client.id, write());
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+
+    const refused = await reply(keyed(ref, clientToken, 'reply-1', '   '), routeContext({ ref }));
+    expect(refused.status).toBe(400);
+    expect(await db.$count(apiIdempotency)).toBe(0);
+    expect((await reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref }))).status).toBe(
+      201,
+    );
+    const elsewhere = await reply(keyed(ref, other, 'reply-1'), routeContext({ ref }));
+    expect(elsewhere.headers.get('Idempotent-Replayed')).toBeNull();
+    expect(await replies(stored.id)).toBe(2);
+  });
+
+  it('makes one change when the same call comes twice at once', async () => {
+    const { company, client, clientToken } = await world();
+    const stored = await storeRequest(db, company.id, { createdBy: client.id });
+    const ref = String(stored.number);
+
+    const answers = await Promise.all([
+      reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref })),
+      reply(keyed(ref, clientToken, 'reply-1'), routeContext({ ref })),
+    ]);
+
+    expect(answers.map(({ status }) => status).sort()).toSatisfy((statuses: number[]) =>
+      statuses.every((status) => status === 201 || status === 409),
+    );
+    expect(await replies(stored.id)).toBe(1);
   });
 });

@@ -14,9 +14,21 @@ export const GET = apiRoute<{ ref: string }>('read', ({ actor }, _request, { ref
   readRequestTime(appContext, actor, ref),
 );
 
-/** Logs time worked on the request, marked "via the API". */
-export const POST = apiRoute<{ ref: string }>('write', async ({ actor }, request, { ref }) =>
-  created(
-    await logTimeThroughApi(appContext, actor, ref, await readJsonBody(request, logTimeBodySchema)),
-  ),
+/**
+ * Logs time worked on the request, marked "via the API"; sent again with its
+ * `Idempotency-Key`, it counts once.
+ */
+export const POST = apiRoute<{ ref: string }>(
+  'write',
+  async ({ actor }, request, { ref }, hooks) =>
+    created(
+      await logTimeThroughApi(
+        appContext,
+        actor,
+        ref,
+        await readJsonBody(request, logTimeBodySchema),
+        hooks,
+      ),
+    ),
+  { idempotent: true },
 );

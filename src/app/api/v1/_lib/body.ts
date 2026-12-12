@@ -32,7 +32,7 @@ function isJson(header: string | null): boolean {
  * @returns The body as text.
  * @throws {ApiProblem} `payload_too_large` past the limit.
  */
-async function boundedText(request: Request, limit: number): Promise<string> {
+export async function readBodyText(request: Request, limit = MAX_BODY_BYTES): Promise<string> {
   const tooLarge = new ApiProblem('payload_too_large', 'errors.api.tooLarge', {
     limit: limit / 1024,
   });
@@ -83,7 +83,7 @@ export async function readJsonBody<Schema extends z.ZodType>(
   if (!isJson(request.headers.get('content-type'))) {
     throw new ApiProblem('unsupported_media_type', 'errors.api.mediaType');
   }
-  const text = await boundedText(request, limit);
+  const text = await readBodyText(request, limit);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

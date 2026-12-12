@@ -280,7 +280,11 @@
       "mediaType": "Envía el cuerpo como JSON, con la cabecera Content-Type: application/json.",
       "tooLarge": "El cuerpo es demasiado grande: envía como mucho {limit, number} KiB.",
       "json": "El cuerpo no es JSON válido.",
-      "writesLimited": "Demasiados cambios con este token de acceso. Espera un momento y vuelve a intentarlo."
+      "writesLimited": "Demasiados cambios con este token de acceso. Espera un momento y vuelve a intentarlo.",
+      "idempotencyKey": "Indica Idempotency-Key con entre 1 y 255 caracteres ASCII visibles.",
+      "keyReused": "Esta Idempotency-Key se usó para otra llamada. Usa una clave nueva para cada cambio.",
+      "keyUnanswered": "Se hizo un cambio con esta Idempotency-Key, pero su respuesta no se guardó. Lee la solicitud para verlo.",
+      "keyInUse": "Todavía se está haciendo una llamada con esta Idempotency-Key. Espera un momento y vuelve a intentarlo."
     }
   }
 }

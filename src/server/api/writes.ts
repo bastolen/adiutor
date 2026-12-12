@@ -7,6 +7,7 @@
  */
 import type { z } from 'zod';
 
+import type { DatabaseTransaction } from '@/db';
 import { INTERNAL_CHOICE, KEEP_TIME_WORKER } from '@/lib/requests';
 
 import type { Actor } from '../actor';
@@ -41,6 +42,12 @@ import type {
 /** How every change through the API is marked. */
 const VIA_API = { via: 'api' } as const;
 
+/** What a change stores in its own transaction: the claim of the call's `Idempotency-Key`. */
+export interface StoredWith {
+  /** Runs in the change's transaction once it's stored. */
+  onStored?: (tx: DatabaseTransaction) => Promise<void>;
+}
+
 /**
  * Raises a request, as the page's form does, without files or a person to
  * raise it for: the API gives out neither files nor people's keys yet.
@@ -48,6 +55,7 @@ const VIA_API = { via: 'api' } as const;
  * @param ctx - Service context.
  * @param actor - The token's owner.
  * @param body - What the call sent ({@link raiseBodySchema}).
+ * @param stored - What to store with it ({@link StoredWith}).
  * @returns The request as `GET /requests/{ref}` reads it, and its path there.
  * @throws {ServiceError} As `raiseRequest` refuses.
  */
@@ -55,6 +63,7 @@ export async function raiseThroughApi(
   ctx: ServiceContext,
   actor: Actor,
   body: z.infer<typeof raiseBodySchema>,
+  stored: StoredWith = {},
 ): Promise<{ answer: z.input<typeof requestSchema>; location: string }> {
   const raised = await raiseRequest(
     ctx,
@@ -67,7 +76,7 @@ export async function raiseThroughApi(
       priority: body.priority,
       fields: body.fields,
     },
-    VIA_API,
+    { ...VIA_API, ...stored },
   );
   return {
     answer: await readRequest(ctx, actor, raised.id),
@@ -83,6 +92,7 @@ export async function raiseThroughApi(
  * @param actor - The token's owner.
  * @param ref - The request's number (`AD-142` or `142`) or ID.
  * @param body - What the call sent ({@link replyBodySchema}).
+ * @param stored - What to store with it ({@link StoredWith}).
  * @returns The request's status after the reply.
  * @throws {ServiceError} As `replyToRequest` refuses.
  */
@@ -91,6 +101,7 @@ export async function replyThroughApi(
   actor: Actor,
   ref: string,
   body: z.infer<typeof replyBodySchema>,
+  stored: StoredWith = {},
 ): Promise<z.input<typeof replyAnswerSchema>> {
   const { status } = await replyToRequest(
     ctx,
@@ -101,7 +112,7 @@ export async function replyThroughApi(
       // A solution is a reply that sets waiting for approval, for the staff alone.
       status: body.solution === true ? 'proposed' : body.status,
     },
-    VIA_API,
+    { ...VIA_API, ...stored },
   );
   return { data: { status } };
 }
@@ -166,6 +177,7 @@ export async function answerSolutionThroughApi(
  * @param actor - The token's owner: staff who work on requests.
  * @param ref - The request's number or ID.
  * @param body - What the call sent ({@link noteBodySchema}).
+ * @param stored - What to store with it ({@link StoredWith}).
  * @throws {ServiceError} As `addNote` refuses.
  */
 export async function addNoteThroughApi(
@@ -173,8 +185,14 @@ export async function addNoteThroughApi(
   actor: Actor,
   ref: string,
   body: z.infer<typeof noteBodySchema>,
+  stored: StoredWith = {},
 ): Promise<void> {
-  await addNote(ctx, actor, { request: await requestRefOf(ctx, ref), body: body.body }, VIA_API);
+  await addNote(
+    ctx,
+    actor,
+    { request: await requestRefOf(ctx, ref), body: body.body },
+    { ...VIA_API, ...stored },
+  );
 }
 
 /**
@@ -219,6 +237,7 @@ async function loggedTime(
  * @param actor - The token's owner.
  * @param ref - The request's number or ID.
  * @param body - What the call sent ({@link logTimeBodySchema}).
+ * @param stored - What to store with it ({@link StoredWith}).
  * @returns The logged time, as `/time` shows it.
  * @throws {ServiceError} As `logTime` refuses.
  */
@@ -227,6 +246,7 @@ export async function logTimeThroughApi(
   actor: Actor,
   ref: string,
   body: z.infer<typeof logTimeBodySchema>,
+  stored: StoredWith = {},
 ): Promise<z.input<typeof loggedTimeSchema>> {
   const request = await requestRefOf(ctx, ref);
   const { id } = await logTime(
@@ -241,7 +261,7 @@ export async function logTimeThroughApi(
       counts: body.counts,
       shown: body.shown,
     },
-    VIA_API,
+    { ...VIA_API, ...stored },
   );
   return loggedTime(ctx, actor, request, id);
 }

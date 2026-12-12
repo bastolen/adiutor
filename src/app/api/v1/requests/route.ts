@@ -14,12 +14,20 @@ export const GET = apiRoute('read', ({ actor }, request) =>
   readRequestList(appContext, actor, new URL(request.url)),
 );
 
-/** Raises a request as the token's owner, marked "via the API" (decision 0082). */
-export const POST = apiRoute('write', async ({ actor }, request) => {
-  const raised = await raiseThroughApi(
-    appContext,
-    actor,
-    await readJsonBody(request, raiseBodySchema),
-  );
-  return created(raised.answer, raised.location);
-});
+/**
+ * Raises a request as the token's owner, marked "via the API" (decision
+ * 0082); sent again with its `Idempotency-Key`, it counts once.
+ */
+export const POST = apiRoute(
+  'write',
+  async ({ actor }, request, _params, hooks) => {
+    const raised = await raiseThroughApi(
+      appContext,
+      actor,
+      await readJsonBody(request, raiseBodySchema),
+      hooks,
+    );
+    return created(raised.answer, raised.location);
+  },
+  { idempotent: true },
+);

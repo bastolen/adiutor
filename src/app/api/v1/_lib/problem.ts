@@ -11,7 +11,8 @@ export type ProblemCode =
   | 'unauthorized'
   | 'insufficient_scope'
   | 'payload_too_large'
-  | 'unsupported_media_type';
+  | 'unsupported_media_type'
+  | 'idempotency_key_reused';
 
 /**
  * A refusal a route throws for the API's own reasons (a body that isn't

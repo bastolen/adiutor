@@ -10,19 +10,32 @@
 import { connection } from 'next/server';
 import { ZodError } from 'zod';
 
+import type { DatabaseTransaction } from '@/db';
 import type { ApiScope } from '@/lib/api-tokens';
 import { DEFAULT_LOCALE } from '@/lib/i18n/locales';
-import { type ApiCaller, callerOf } from '@/server/api';
+import {
+  type ApiCaller,
+  callerOf,
+  callHash,
+  claimKey,
+  IDEMPOTENCY_KEY_INDEX,
+  isIdempotencyKey,
+  keepAnswer,
+  type KeptAnswer,
+  keyState,
+} from '@/server/api';
 import appContext from '@/server/app-context';
 import {
   type ErrorMessageKey,
   isErrorMessageKey,
+  isUniqueViolation,
   ServiceError,
   serviceErrorMessage,
   validationErrorMessage,
 } from '@/server/errors';
 import { hitRateLimit, ipRateLimitKey, RATE_LIMITS } from '@/server/rate-limit';
 
+import { readBodyText } from './body';
 import { ApiProblem, type ProblemCode } from './problem';
 
 export { ApiProblem, type ProblemCode } from './problem';
@@ -38,6 +51,7 @@ const PROBLEMS: Record<ProblemCode, { status: number; title: string }> = {
   insufficient_scope: { status: 403, title: 'Forbidden' },
   not_found: { status: 404, title: 'Not Found' },
   conflict: { status: 409, title: 'Conflict' },
+  idempotency_key_reused: { status: 422, title: 'Unprocessable Content' },
   payload_too_large: { status: 413, title: 'Content Too Large' },
   unsupported_media_type: { status: 415, title: 'Unsupported Media Type' },
   rate_limited: { status: 429, title: 'Too Many Requests' },
@@ -157,19 +171,131 @@ function refusalOf(error: unknown): Response {
   return problem(error.code, detail);
 }
 
+/** What a change stores in its own transaction, for the call that made it. */
+export interface ChangeHooks {
+  /** Claims the call's `Idempotency-Key`; pass it to the service's `onStored`. */
+  onStored?: (tx: DatabaseTransaction) => Promise<void>;
+}
+
+/**
+ * A route's answer as a response.
+ *
+ * @param answer - What the route gave.
+ * @returns It as it is if it's a response, else as JSON.
+ */
+function answerOf(answer: unknown): Response {
+  return answer instanceof Response ? answer : ok(answer);
+}
+
+/**
+ * A kept answer, sent again for a call sent again, marked as such.
+ *
+ * @param answer - The answer.
+ * @returns The response.
+ */
+function replayed(answer: KeptAnswer): Response {
+  const headers = {
+    ...NO_STORE,
+    'Idempotent-Replayed': 'true',
+    ...(answer.location === null ? {} : { Location: answer.location }),
+  };
+  return answer.body === null
+    ? new Response(null, { status: answer.status, headers })
+    : Response.json(answer.body, { status: answer.status, headers });
+}
+
+/**
+ * Runs a change sent with an `Idempotency-Key` once (decision 0082): a key
+ * seen before with the same call gets its answer again, with another call a
+ * 422; a new one is claimed in the change's transaction and gets the answer
+ * noted once the change has answered. Two calls with the key at once: the
+ * second's change is rolled back, and it gets a 409.
+ *
+ * @param caller - The caller.
+ * @param request - The call.
+ * @param key - Its `Idempotency-Key`.
+ * @param run - The change, given the call (its body read once) and the hooks to pass on.
+ * @returns The answer.
+ * @throws {ApiProblem} For a key that isn't one, used for another call, or in use.
+ */
+async function withIdempotencyKey(
+  caller: ApiCaller,
+  request: Request,
+  key: string,
+  run: (call: Request, hooks: ChangeHooks) => Promise<unknown>,
+): Promise<Response> {
+  if (!isIdempotencyKey(key)) {
+    throw new ApiProblem('invalid', 'errors.api.idempotencyKey');
+  }
+  const text = await readBodyText(request);
+  const call = new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: text === '' ? null : text,
+  });
+  const tokenId = caller.token.id;
+  const hash = callHash(request.method, new URL(request.url).pathname, text);
+  const state = await keyState(appContext, tokenId, key, hash);
+  if (state.kind === 'replay') {
+    return replayed(state.answer);
+  }
+  if (state.kind === 'reused') {
+    throw new ApiProblem('idempotency_key_reused', 'errors.api.keyReused');
+  }
+  if (state.kind === 'unanswered') {
+    throw new ApiProblem('conflict', 'errors.api.keyUnanswered');
+  }
+  let answer: Response;
+  try {
+    answer = answerOf(
+      await run(call, {
+        /**
+         * Claims the key in the change's transaction.
+         *
+         * @param tx - The change's transaction.
+         * @returns When it's claimed.
+         */
+        onStored: (tx) => claimKey(tx, tokenId, key, hash),
+      }),
+    );
+  } catch (error) {
+    if (isUniqueViolation(error, IDEMPOTENCY_KEY_INDEX)) {
+      throw new ApiProblem('conflict', 'errors.api.keyInUse');
+    }
+    throw error;
+  }
+  const body = await answer.clone().text();
+  await keepAnswer(appContext, tokenId, key, {
+    status: answer.status,
+    body: body === '' ? null : (JSON.parse(body) as unknown),
+    location: answer.headers.get('location'),
+  });
+  return answer;
+}
+
 /**
  * Makes a route of the API: it finds the caller, checks the token's scope
  * and the rate limit, runs the route and answers in JSON.
  *
  * @param scope - What the token must be allowed: `read`, or `write` for a change, which also
  *   counts against the token's limit of changes.
- * @param run - The route: what it answers with, given the caller, the request and its
- *   parameters; a `Response` (e.g. {@link created}) is sent as it is, anything else as JSON.
+ * @param run - The route: what it answers with, given the caller, the request, its parameters
+ *   and what to store with a change ({@link ChangeHooks}); a `Response` (e.g. {@link created})
+ *   is sent as it is, anything else as JSON.
+ * @param options - Options.
+ * @param options.idempotent - Whether a call sent again with its `Idempotency-Key` counts once
+ *   ({@link withIdempotencyKey}); the header is ignored by every other route.
  * @returns The route handler.
  */
 export function apiRoute<Params = Record<string, never>>(
   scope: ApiScope,
-  run: (caller: ApiCaller, request: Request, params: Params) => Promise<unknown>,
+  run: (
+    caller: ApiCaller,
+    request: Request,
+    params: Params,
+    hooks: ChangeHooks,
+  ) => Promise<unknown>,
+  options: { idempotent?: boolean } = {},
 ) {
   return async (request: Request, context: { params: Promise<Params> }): Promise<Response> => {
     await connection();
@@ -218,9 +344,15 @@ export function apiRoute<Params = Record<string, never>>(
         : 'errors.api.rateLimited';
       return problemFor('rate_limited', key, { 'Retry-After': String(wait) });
     }
+    const params = await context.params;
+    const key = options.idempotent ? request.headers.get('idempotency-key') : null;
     try {
-      const answer = await run(caller, request, await context.params);
-      return answer instanceof Response ? answer : ok(answer);
+      if (key !== null) {
+        return await withIdempotencyKey(caller, request, key, (call, hooks) =>
+          run(caller, call, params, hooks),
+        );
+      }
+      return answerOf(await run(caller, request, params, {}));
     } catch (error) {
       return refusalOf(error);
     }
