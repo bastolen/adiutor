@@ -241,7 +241,7 @@
         "expires": "Verloopt op {date}",
         "lastUsed": "Laatst gebruikt op {date}",
         "neverUsed": "Nog niet gebruikt",
-        "changes": "Leest en wijzigt",
+        "changes": "Leest en schrijft",
         "revoke": "Intrekken",
         "revokeNamed": "{name} intrekken",
         "revokeTitle": "{name} intrekken?",

@@ -265,7 +265,7 @@ export async function createApiTokenAction(
     const { token } = await confirmFirstIfNeeded(formData, `${SECURITY_PAGE}#access-tokens`, () =>
       createApiToken(appContext, actor, {
         name: field(formData, 'name'),
-        // "Read and change" adds `write` (decision 0082); anything else only reads.
+        // "Read and write" adds `write` (decision 0082); anything else only reads.
         scopes: field(formData, 'access') === 'write' ? ['read', 'write'] : ['read'],
         lifetimeDays: field(formData, 'lifetimeDays'),
       }),

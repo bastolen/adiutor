@@ -29,7 +29,7 @@ minute) and, once revoked, when and by whom. A revoked token keeps its row.
   (`needsRecentConfirmation`) or a fresh sign-in, like changing sign-in methods. It's rate-limited
   (`apiTokensPerUser`), at most 25 are in use (`MAX_API_TOKENS_PER_USER`), it's audited
   (`api_token_created`) and the owner gets a security email. The dialog's **What it may do** gives `read` (**Read**, the default) or `read` and `write`
-  (**Read and change**); the lists say "Reads and changes" for the latter.
+  (**Read and write**); the lists say "Reads and writes" for the latter.
 - **Revoking one** (`revokeApiToken`): the owner, without a confirmation, or a staff Admin
   (`users:manage`) from the **Access tokens** card on the user's Manage tab, in which case the owner
   gets a security email. Audited as `api_token_revoked`. A token someone can't revoke is

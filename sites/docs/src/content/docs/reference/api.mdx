@@ -10,7 +10,7 @@ This page is for people who write a script, a dashboard or another tool that wor
 ## Getting a token
 
 1. A staff Admin turns the API on: **Settings** › **Integrations**, the **API** card, **Allow access tokens**, then **Save API setting** ([API](/settings/api/)). It's off by default.
-2. Whoever will use the token opens the **Security** tab of their account, and on **Access tokens** presses **Make token**. They give it a **Name**, choose **Expires after** (30, 90 or 365 days), choose what it may do (**Read**, or **Read and change**) and copy the token when it's shown. It's shown once ([Account security](/using/account-security/#access-tokens)).
+2. Whoever will use the token opens the **Security** tab of their account, and on **Access tokens** presses **Make token**. They give it a **Name**, choose **Expires after** (30, 90 or 365 days), choose what it may do (**Read**, or **Read and write**) and copy the token when it's shown. It's shown once ([Account security](/using/account-security/#access-tokens)).
 
 A token starts with `ad_`. Keep it as you would a password: anyone who has it acts as its owner. At most 25 tokens can be in use per person.
 
@@ -67,7 +67,7 @@ Lists take `page` (from 1) and `pageSize` (25, 50 or 100; the requests and compa
 | `GET /companies/{company}/hours` | A company's reserved hours                                    |
 | `GET /openapi.json`              | The OpenAPI 3.1 description of all this, without a token      |
 
-With a token that may change things (**Read and change**):
+With a token that may change things (**Read and write**):
 
 | Endpoint                           | Does                                                      |
 | ---------------------------------- | --------------------------------------------------------- |
@@ -197,7 +197,7 @@ A page of `id`, `name`, `slug` and `deactivated`. The staff see every company an
 
 ## Changing things
 
-A change needs a token made with **Read and change**; a token that only reads gets `403` (`insufficient_scope`). It does exactly what the owner could do on the request's page, with the same rules: someone at a company can't set a priority, add a note or log time, and the staff can't answer a solution. Everyone on the request is told by email and webhooks hear of it, as for a change made on the page. In the request's history, a change made through the API shows "via the API" after its time, for every reader, and webhooks get `"via": "api"`.
+A change needs a token made with **Read and write**; a token that only reads gets `403` (`insufficient_scope`). It does exactly what the owner could do on the request's page, with the same rules: someone at a company can't set a priority, add a note or log time, and the staff can't answer a solution. Everyone on the request is told by email and webhooks hear of it, as for a change made on the page. In the request's history, a change made through the API shows "via the API" after its time, for every reader, and webhooks get `"via": "api"`.
 
 Send the body as JSON, with `Content-Type: application/json`, of at most 64 KiB. Texts are Markdown, as typed on the page. An `@Name` stays text, not a mention, and files can't be sent through the API yet.
 

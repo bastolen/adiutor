@@ -37,11 +37,11 @@ describe('AccessTokensCard', () => {
     expect(row).toHaveTextContent('ad_x7Kq1…');
     expect(row).toHaveTextContent('Expires');
     expect(row).toHaveTextContent('Not used yet');
-    expect(row).not.toHaveTextContent('Reads and changes');
+    expect(row).not.toHaveTextContent('Reads and writes');
     expect(within(row).getByRole('button', { name: 'Revoke Weekly report' })).toBeEnabled();
 
     rerender(<AccessTokensCard tokens={[{ ...TOKEN, changes: true }]} />);
-    expect(screen.getByRole('listitem')).toHaveTextContent('Reads and changes');
+    expect(screen.getByRole('listitem')).toHaveTextContent('Reads and writes');
 
     rerender(<AccessTokensCard tokens={[]} />);
     expect(screen.getByText('No access tokens yet.')).toBeInTheDocument();
@@ -59,9 +59,9 @@ describe('AccessTokensCard', () => {
     await user.click(screen.getByRole('button', { name: 'Make token' }));
     const dialog = screen.getByRole('dialog', { name: 'Make an access token' });
     expect(within(dialog).getByRole('radio', { name: 'Read' })).toBeChecked();
-    expect(within(dialog).getByRole('radio', { name: 'Read and change' })).not.toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Read and write' })).not.toBeChecked();
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Weekly report');
-    await user.click(within(dialog).getByRole('radio', { name: 'Read and change' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Read and write' }));
     await user.click(within(dialog).getByRole('button', { name: 'Make token' }));
 
     await waitFor(() => expect(createApiTokenAction).toHaveBeenCalledTimes(1));

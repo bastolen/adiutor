@@ -109,12 +109,12 @@ test('a token made to change things raises a request and replies, marked via the
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
   const read = dialog.getByRole('radio', { name: 'Read', exact: true });
   await expect(read).toBeChecked();
-  await dialog.getByRole('radio', { name: 'Read and change' }).check();
+  await dialog.getByRole('radio', { name: 'Read and write' }).check();
   await expectAccessible(page);
   await dialog.getByRole('button', { name: 'Make token' }).click();
   const token = await dialog.getByRole('textbox', { name: 'Access token' }).inputValue();
   await page.keyboard.press('Escape');
-  await expect(card).toContainText('Reads and changes');
+  await expect(card).toContainText('Reads and writes');
   const headers = { Authorization: `Bearer ${token}` };
 
   try {

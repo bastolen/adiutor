@@ -365,7 +365,7 @@ describe('createApiTokenAction', () => {
     });
   });
 
-  it('makes a token that may change things only when "Read and change" is chosen', async () => {
+  it('makes a token that may change things only when "Read and write" is chosen', async () => {
     testLocale.current = 'en-US';
     vi.mocked(createApiToken).mockResolvedValue({
       token: 'ad_secret',

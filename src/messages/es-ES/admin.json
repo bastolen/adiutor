@@ -241,7 +241,7 @@
         "expires": "Caduca el {date}",
         "lastUsed": "Usado por última vez el {date}",
         "neverUsed": "Aún sin usar",
-        "changes": "Lee y cambia",
+        "changes": "Lee y escribe",
         "revoke": "Revocar",
         "revokeNamed": "Revocar {name}",
         "revokeTitle": "¿Revocar {name}?",
