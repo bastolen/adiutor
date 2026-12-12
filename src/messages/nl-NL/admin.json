@@ -236,11 +236,12 @@
       },
       "tokens": {
         "title": "Toegangstokens",
-        "description": "De tokens die deze gebruiker voor eigen tools heeft gemaakt en die via de API lezen wat diegene mag lezen. Trek een token in dat niet meer gebruikt mag worden.",
+        "description": "De tokens die deze gebruiker voor eigen tools heeft gemaakt en die via de API lezen wat diegene mag lezen, en wijzigen wat diegene mag wijzigen als het token daarvoor is gemaakt. Trek een token in dat niet meer gebruikt mag worden.",
         "none": "Geen toegangstokens in gebruik.",
         "expires": "Verloopt op {date}",
         "lastUsed": "Laatst gebruikt op {date}",
         "neverUsed": "Nog niet gebruikt",
+        "changes": "Leest en schrijft",
         "revoke": "Intrekken",
         "revokeNamed": "{name} intrekken",
         "revokeTitle": "{name} intrekken?",

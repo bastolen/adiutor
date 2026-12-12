@@ -3,8 +3,9 @@
  * audit events after a year, sign-in errors and other recorded errors after
  * 7 days, and the history of job runs, the queued jobs that are done
  * (or given up, or discarded) and the deliveries to webhooks after 30 days,
- * the notes of mails taken from the mailbox for replies after 60, and the
- * counts of tries at mails no longer in the mailbox after 7. It
+ * the notes of mails taken from the mailbox for replies after 60, the
+ * counts of tries at mails no longer in the mailbox after 7, and the answers
+ * kept for changes through the API sent again after 24 hours. It
  * deletes in chunks until its deadline, so a large backlog is cleared over
  * several runs.
  */
@@ -13,6 +14,7 @@ import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 
 import type { Database } from '@/db';
 import {
+  apiIdempotency,
   appError,
   auditEvent,
   incomingMail,
@@ -24,6 +26,7 @@ import {
 } from '@/db/schema';
 import { EXPIRED_REPLY_ADDRESS_DAYS, REPLY_ADDRESS_DAYS } from '@/lib/incoming-mail';
 
+import { IDEMPOTENCY_RETENTION_HOURS } from '../../api';
 import { APP_ERROR_RETENTION_DAYS } from '../../app-errors';
 import { SIGN_IN_ERROR_RETENTION_DAYS } from '../../auth/sign-in-errors';
 import { defineRecurringJob } from '../define';
@@ -167,6 +170,15 @@ export default defineRecurringJob({
       incomingMailAttempt.id,
       lt(incomingMailAttempt.lastAttemptAt, daysAgo(MAIL_ATTEMPT_RETENTION_DAYS)),
     );
+    // Kept only for a change sent again soon after (decision 0082).
+    const idempotencyKeys = await clean(
+      apiIdempotency,
+      apiIdempotency.id,
+      lt(
+        apiIdempotency.createdAt,
+        sql`now() - make_interval(hours => ${IDEMPOTENCY_RETENTION_HOURS})`,
+      ),
+    );
     return {
       summary: {
         auditEvents,
@@ -177,6 +189,7 @@ export default defineRecurringJob({
         webhookDeliveries,
         incomingMails,
         mailAttempts,
+        idempotencyKeys,
       },
     };
   },

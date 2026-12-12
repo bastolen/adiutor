@@ -35,6 +35,7 @@ import {
   mayChangeTime,
   mayLogTimeForOthers,
   type TimeChange,
+  type EntryVia,
 } from '@/lib/requests';
 import { idSchema, timeDaySchema, timeDescriptionSchema } from '@/lib/validation';
 
@@ -257,12 +258,18 @@ async function lockTime(
  * @param change.request.type - Its type's key, for the webhooks that cover it.
  * @param change.actor - Who made it (a staff member signed in as them is recorded too).
  * @param change.kind - What happened to the time.
+ * @param change.via - How the change came, when it wasn't made on the request's page (`ENTRY_VIA`).
  * @param version - The time as it is after the change, with its version.
  * @returns The entry's ID.
  */
 async function recordTimeChange(
   tx: DatabaseTransaction,
-  change: { request: { id: string; type: string }; actor: Actor; kind: TimeChange },
+  change: {
+    request: { id: string; type: string };
+    actor: Actor;
+    kind: TimeChange;
+    via?: EntryVia | null;
+  },
   version: Omit<typeof requestTimeVersion.$inferInsert, 'id' | 'entryId' | 'createdAt'>,
 ): Promise<string> {
   const entry = firstRow(
@@ -275,6 +282,7 @@ async function recordTimeChange(
         authorSide: 'staff',
         ...signedInAsWork(change.actor),
         toValue: change.kind,
+        via: change.via ?? null,
         createdAt: CHANGE_MOMENT,
       })
       .returning({ id: requestEntry.id }),
@@ -288,6 +296,17 @@ async function recordTimeChange(
     { event: 'time', entryId: entry.id },
   ]);
   return entry.id;
+}
+
+/** How a change to logged time came, and what runs with it in its transaction. */
+export interface TimeChangeOptions {
+  /** How it came, when it wasn't made on the request's page (`ENTRY_VIA`). */
+  via?: EntryVia;
+  /**
+   * Runs in the change's transaction once it's stored, with the logged time's ID: what the
+   * change must leave with it (the API's answer to a retried call, decision 0082).
+   */
+  onStored?: (tx: DatabaseTransaction, stored: { id: string }) => Promise<void>;
 }
 
 /**
@@ -307,6 +326,7 @@ async function recordTimeChange(
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:manage` in the request's company.
  * @param input - The form's fields.
+ * @param options - How it came, and what runs with it ({@link TimeChangeOptions}).
  * @returns The logged time's ID.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request, `forbidden` without `requests:manage`
@@ -322,6 +342,7 @@ export async function logTime(
   ctx: ServiceContext,
   actor: Actor,
   input: LogTimeInput,
+  options: TimeChangeOptions = {},
 ): Promise<{ id: string }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:manage');
   const worker = input.worker === '' ? actor.id : idSchema.parse(input.worker);
@@ -372,9 +393,10 @@ export async function logTime(
       );
       await recordTimeChange(
         tx,
-        { request: locked, actor, kind: 'logged' },
+        { request: locked, actor, kind: 'logged', via: options.via },
         { timeId: logged.id, version: logged.version, ...values },
       );
+      await options.onStored?.(tx, { id: logged.id });
       return { id: logged.id };
     },
     { alsoLock: forSomeoneElse ? [worker] : [] },
@@ -401,6 +423,8 @@ export async function logTime(
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:manage` in the request's company.
  * @param input - The form's fields.
+ * @param options - Options.
+ * @param options.via - How the correction came, when it wasn't made on the request's page.
  * @returns Whether the time changed.
  * @throws {ServiceError} As {@link logTime}, and `not_found` when the request has no such time,
  *   `forbidden` for someone else's time without `requests:manage-time`, `conflict` when it was
@@ -411,6 +435,7 @@ export async function changeTime(
   ctx: ServiceContext,
   actor: Actor,
   input: ChangeTimeInput,
+  options: Pick<TimeChangeOptions, 'via'> = {},
 ): Promise<{ changed: boolean }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:manage');
   const found = await findTime(ctx, access.request.id, input.time);
@@ -476,7 +501,7 @@ export async function changeTime(
         .where(eq(requestTime.id, found.id));
       await recordTimeChange(
         tx,
-        { request: locked, actor, kind: 'changed' },
+        { request: locked, actor, kind: 'changed', via: options.via },
         { timeId: found.id, version, ...values },
       );
       return { changed: true };
@@ -495,6 +520,8 @@ export async function changeTime(
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:manage` in the request's company.
  * @param input - Which time, and its version.
+ * @param options - Options.
+ * @param options.via - How the removal came, when it wasn't made on the request's page.
  * @throws {ServiceError} `signed_in_as` when the sign-in as the actor ended meanwhile,
  *   `not_found` when the actor may not see the request or it has no such time, `forbidden`
  *   without `requests:manage` (or `requests:manage-time` for someone else's time), `invalid`
@@ -506,6 +533,7 @@ export async function removeTime(
   ctx: ServiceContext,
   actor: Actor,
   input: RemoveTimeInput,
+  options: Pick<TimeChangeOptions, 'via'> = {},
 ): Promise<void> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:manage');
   const found = await findTime(ctx, access.request.id, input.time);
@@ -533,7 +561,7 @@ export async function removeTime(
         .where(eq(requestTime.id, found.id));
       await recordTimeChange(
         tx,
-        { request: locked, actor, kind: 'removed' },
+        { request: locked, actor, kind: 'removed', via: options.via },
         { timeId: found.id, version, ...values },
       );
     },

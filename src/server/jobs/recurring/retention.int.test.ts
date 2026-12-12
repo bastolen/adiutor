@@ -7,6 +7,8 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  apiIdempotency,
+  apiToken,
   appError,
   auditEvent,
   incomingMail,
@@ -20,6 +22,7 @@ import {
 import {
   auditEvents,
   createCompany,
+  createUser,
   later,
   setupTestContext,
   storeRequest,
@@ -187,5 +190,44 @@ describe('retention', () => {
     expect(
       await db.select({ mailKey: incomingMailAttempt.mailKey }).from(incomingMailAttempt),
     ).toEqual([{ mailKey: 'b'.repeat(64) }]);
+  });
+
+  it('removes the answers kept for changes through the API after 24 hours', async () => {
+    const ownerId = await createUser(db, 'owner@adiutor.test');
+    const [token] = await db
+      .insert(apiToken)
+      .values({
+        userId: ownerId,
+        name: 'Tests',
+        tokenHash: 'c'.repeat(64),
+        tokenStart: 'ad_test',
+        scopes: ['read', 'write'],
+        expiresAt: sql`now() + interval '1 day'`,
+      })
+      .returning({ id: apiToken.id });
+    const tokenId = token?.id ?? '';
+    await db.insert(apiIdempotency).values([
+      {
+        tokenId,
+        key: 'old',
+        requestHash: 'd'.repeat(64),
+        status: 201,
+        createdAt: sql`now() - interval '25 hours'`,
+      },
+      {
+        tokenId,
+        key: 'new',
+        requestHash: 'e'.repeat(64),
+        status: 201,
+        createdAt: sql`now() - interval '23 hours'`,
+      },
+    ]);
+
+    await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({
+      summary: { idempotencyKeys: 1 },
+    });
+    expect(await db.select({ key: apiIdempotency.key }).from(apiIdempotency)).toEqual([
+      { key: 'new' },
+    ]);
   });
 });

@@ -252,7 +252,8 @@ export async function staffSignInAction(
  * it's them first and back to the card.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `name` and `lifetimeDays`, and `returnTo`.
+ * @param formData - Fields `name`, `lifetimeDays` and `access` (`read` or `write`), and
+ *   `returnTo`.
  * @returns The token, or why it failed.
  */
 export async function createApiTokenAction(
@@ -264,8 +265,8 @@ export async function createApiTokenAction(
     const { token } = await confirmFirstIfNeeded(formData, `${SECURITY_PAGE}#access-tokens`, () =>
       createApiToken(appContext, actor, {
         name: field(formData, 'name'),
-        // The API only reads so far; changing through it comes with its own choice.
-        scopes: ['read'],
+        // "Read and write" adds `write` (decision 0082); anything else only reads.
+        scopes: field(formData, 'access') === 'write' ? ['read', 'write'] : ['read'],
         lifetimeDays: field(formData, 'lifetimeDays'),
       }),
     );

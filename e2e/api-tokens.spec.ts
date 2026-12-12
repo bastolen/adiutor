@@ -2,8 +2,10 @@
  * @file End-to-end tests for access tokens and the API (decision 0081): a
  * staff Admin turns the API on in Settings; a Client makes a token with the
  * keyboard alone, copies it from where it's shown once, reads the API with
- * it, and revokes it, after which the API refuses it. The API is off again
- * after each test, as on a fresh install.
+ * it, and revokes it, after which the API refuses it; a token made to change
+ * things raises a request and replies to it, which its page shows as made
+ * "via the API" (decision 0082). The API is off again after each test, as on
+ * a fresh install.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -91,4 +93,65 @@ test('a Client makes a token with the keyboard, reads the API with it and revoke
   });
   expect(refused.status()).toBe(401);
   expect(refused.headers()['content-type']).toBe('application/problem+json');
+});
+
+test('a token made to change things raises a request and replies, marked via the API', async ({
+  page,
+  request,
+}) => {
+  await setApi(true);
+  const name = `Changes ${randomUUID().slice(0, 8)}`;
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto('/account/security');
+  const card = page.getByRole('region', { name: 'Access tokens' });
+  await card.getByRole('button', { name: 'Make token' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Make an access token' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  const read = dialog.getByRole('radio', { name: 'Read', exact: true });
+  await expect(read).toBeChecked();
+  await dialog.getByRole('radio', { name: 'Read and write' }).check();
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Make token' }).click();
+  const token = await dialog.getByRole('textbox', { name: 'Access token' }).inputValue();
+  await page.keyboard.press('Escape');
+  await expect(card).toContainText('Reads and writes');
+  const headers = { Authorization: `Bearer ${token}` };
+
+  try {
+    const me = (await (await request.get('/api/v1/me', { headers })).json()).data;
+    const types = (await (await request.get('/api/v1/request-types', { headers })).json()).data;
+    const type = types.find((item: { archived: boolean }) => !item.archived);
+    const raised = await request.post('/api/v1/requests', {
+      headers: { ...headers, 'Idempotency-Key': randomUUID() },
+      data: {
+        company: me.user.companies[0].id,
+        title: 'The monitor reports a full disk',
+        description: 'Raised by the **monitor**.',
+        type: type.key,
+      },
+    });
+    expect(raised.status()).toBe(201);
+    const { number } = (await raised.json()).data;
+    const replied = await request.post(`/api/v1/requests/${number}/replies`, {
+      headers,
+      data: { body: 'The disk is full again.' },
+    });
+    expect(replied.status()).toBe(201);
+
+    await page.goto(`/requests/${number}`);
+    await expect(
+      page.getByRole('heading', { name: 'The monitor reports a full disk' }),
+    ).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('The disk is full again.');
+    await expect(page.getByRole('main').getByText('via the API').first()).toBeVisible();
+    await expectAccessible(page);
+  } finally {
+    await page.goto('/account/security');
+    await card.getByRole('button', { name: `Revoke ${name}` }).click();
+    await page
+      .getByRole('alertdialog', { name: `Revoke ${name}?` })
+      .getByRole('button', { name: 'Revoke' })
+      .click();
+    await expect(card).not.toContainText(name);
+  }
 });

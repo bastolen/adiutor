@@ -827,4 +827,28 @@ describe('Thread', () => {
     expect(note).toContain('by email');
     expect(own).not.toContain('by email');
   });
+
+  it('says which reply and change came through the API', () => {
+    render(
+      <Thread
+        address={ADDRESS}
+        detail={detailOf({
+          entries: [
+            entryOf('1', {
+              body: { text: 'Raised from the monitor.', format: 'plain' },
+              via: 'api',
+            }),
+            entryOf('2', { kind: 'status', from: 'open', to: 'todo', body: null, via: 'api' }),
+            entryOf('3', { kind: 'status', from: 'todo', to: 'in_progress', body: null }),
+          ],
+        })}
+        earlierHref={null}
+      />,
+    );
+
+    const [reply, change, own] = entryTexts();
+    expect(reply).toContain('via the API');
+    expect(change).toContain('via the API');
+    expect(own).not.toContain('via the API');
+  });
 });

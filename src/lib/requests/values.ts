@@ -230,14 +230,15 @@ export function isWrittenEntryKind(value: unknown): value is WrittenEntryKind {
 }
 
 /**
- * How a request, a reply or a note came, when it wasn't written on Adiutor's
- * pages: by email, a reply to an email about the request (decision 0072) or
- * a mail that raised the request. Its page shows "by email" after its time,
- * to every reader.
+ * How a request or an entry of its history came, when it wasn't made on
+ * Adiutor's pages: by email, a reply to an email about the request (decision
+ * 0072) or a mail that raised the request, or through the API, by a token
+ * that may change things (decision 0082). Its page shows "by email" or "via
+ * the API" after its time, to every reader.
  */
-export const ENTRY_VIA = ['email'] as const;
+export const ENTRY_VIA = ['email', 'api'] as const;
 
-/** How a request, a reply or a note came, other than written on Adiutor's pages. */
+/** How a request or an entry came, other than made on Adiutor's pages. */
 export type EntryVia = (typeof ENTRY_VIA)[number];
 
 /**

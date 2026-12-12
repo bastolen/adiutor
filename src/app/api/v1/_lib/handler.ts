@@ -1,35 +1,47 @@
 /**
  * @file What every route of the API shares (decision 0081): the caller from
  * the access token in `Authorization: Bearer` (never a cookie), the token's
- * scope, the rate limits (per token, per person, and per IP address for calls
- * without a token that counts), and answers in JSON that no browser keeps,
+ * scope, the rate limits (per token, per person, per IP address for calls
+ * without a token that counts, and per token for changes, decision 0082),
+ * and answers in JSON that no browser keeps,
  * refusals as RFC 9457 problem details in English with a stable `code`.
  * Anything else that goes wrong is left to Next.js, which records it.
  */
 import { connection } from 'next/server';
 import { ZodError } from 'zod';
 
+import type { DatabaseTransaction } from '@/db';
 import type { ApiScope } from '@/lib/api-tokens';
 import { DEFAULT_LOCALE } from '@/lib/i18n/locales';
-import { type ApiCaller, callerOf } from '@/server/api';
+import {
+  type ApiCaller,
+  callerOf,
+  callHash,
+  claimKey,
+  IDEMPOTENCY_KEY_INDEX,
+  isIdempotencyKey,
+  keepAnswer,
+  type KeptAnswer,
+  keyState,
+} from '@/server/api';
 import appContext from '@/server/app-context';
 import {
   type ErrorMessageKey,
+  isErrorMessageKey,
+  isUniqueViolation,
   ServiceError,
-  type ServiceErrorCode,
   serviceErrorMessage,
   validationErrorMessage,
 } from '@/server/errors';
 import { hitRateLimit, ipRateLimitKey, RATE_LIMITS } from '@/server/rate-limit';
 
+import { readBodyText } from './body';
+import { ApiProblem, type ProblemCode } from './problem';
+
+export { ApiProblem, type ProblemCode } from './problem';
+
 /** What a browser or proxy keeps of an answer: nothing. */
 const NO_STORE = { 'Cache-Control': 'no-store' };
-
-/** A refusal's `code`: the services' codes and the API's own. */
-export type ProblemCode =
-  | Exclude<ServiceErrorCode, 'signed_in_as' | 'confirmation_required'>
-  | 'unauthorized'
-  | 'insufficient_scope';
 
 /** The HTTP status and title of each refusal. */
 const PROBLEMS: Record<ProblemCode, { status: number; title: string }> = {
@@ -39,6 +51,9 @@ const PROBLEMS: Record<ProblemCode, { status: number; title: string }> = {
   insufficient_scope: { status: 403, title: 'Forbidden' },
   not_found: { status: 404, title: 'Not Found' },
   conflict: { status: 409, title: 'Conflict' },
+  idempotency_key_reused: { status: 422, title: 'Unprocessable Content' },
+  payload_too_large: { status: 413, title: 'Content Too Large' },
+  unsupported_media_type: { status: 415, title: 'Unsupported Media Type' },
   rate_limited: { status: 429, title: 'Too Many Requests' },
 };
 
@@ -88,6 +103,47 @@ export function ok(body: unknown): Response {
 }
 
 /**
+ * An answer for something the call made (201 Created), in JSON that no
+ * browser keeps.
+ *
+ * @param body - What it holds; nothing when left out (a note, which the history shows).
+ * @param location - The path of what was made, for the `Location` header.
+ * @returns The answer.
+ */
+export function created(body?: unknown, location?: string): Response {
+  const headers = { ...NO_STORE, ...(location === undefined ? {} : { Location: location }) };
+  return body === undefined
+    ? new Response(null, { status: 201, headers })
+    : Response.json(body, { status: 201, headers });
+}
+
+/**
+ * An answer without a body (204 No Content), e.g. for something removed.
+ *
+ * @returns The answer.
+ */
+export function noContent(): Response {
+  return new Response(null, { status: 204, headers: NO_STORE });
+}
+
+/**
+ * What a refused value says: the services' message when it has one, else,
+ * for a body or parameter the route itself checked, the field and Zod's own
+ * words (the API answers in English).
+ *
+ * @param error - The refusal.
+ * @returns The sentence.
+ */
+function validationDetail(error: ZodError): string {
+  const [issue] = error.issues;
+  if (!issue || isErrorMessageKey(issue.message)) {
+    return validationErrorMessage(error, DEFAULT_LOCALE);
+  }
+  const field = issue.path.join('.');
+  return field === '' ? issue.message : `${field}: ${issue.message}`;
+}
+
+/**
  * Turns what a route threw into its refusal; anything that isn't a refusal
  * is thrown again, for Next.js to record.
  *
@@ -96,7 +152,13 @@ export function ok(body: unknown): Response {
  */
 function refusalOf(error: unknown): Response {
   if (error instanceof ZodError) {
-    return problem('invalid', validationErrorMessage(error, DEFAULT_LOCALE));
+    return problem('invalid', validationDetail(error));
+  }
+  if (error instanceof ApiProblem) {
+    return problem(
+      error.code,
+      serviceErrorMessage(new ServiceError('invalid', error.key, error.values), DEFAULT_LOCALE),
+    );
   }
   if (!(error instanceof ServiceError)) {
     throw error;
@@ -109,17 +171,134 @@ function refusalOf(error: unknown): Response {
   return problem(error.code, detail);
 }
 
+/** What a change stores in its own transaction, for the call that made it. */
+export interface ChangeHooks {
+  /** Claims the call's `Idempotency-Key`; pass it to the service's `onStored`. */
+  onStored?: (tx: DatabaseTransaction) => Promise<void>;
+}
+
+/**
+ * A route's answer as a response.
+ *
+ * @param answer - What the route gave.
+ * @returns It as it is if it's a response, else as JSON.
+ */
+function answerOf(answer: unknown): Response {
+  return answer instanceof Response ? answer : ok(answer);
+}
+
+/**
+ * A kept answer, sent again for a call sent again, marked as such.
+ *
+ * @param answer - The answer.
+ * @returns The response.
+ */
+function replayed(answer: KeptAnswer): Response {
+  const headers = {
+    ...NO_STORE,
+    'Idempotent-Replayed': 'true',
+    ...(answer.location === null ? {} : { Location: answer.location }),
+  };
+  return answer.body === null
+    ? new Response(null, { status: answer.status, headers })
+    : Response.json(answer.body, { status: answer.status, headers });
+}
+
+/**
+ * Runs a change sent with an `Idempotency-Key` once (decision 0082): a key
+ * seen before with the same call gets its answer again, with another call a
+ * 422; a new one is claimed in the change's transaction and gets the answer
+ * noted once the change has answered. Two calls with the key at once: the
+ * second's change is rolled back, and it gets a 409.
+ *
+ * @param caller - The caller.
+ * @param request - The call.
+ * @param key - Its `Idempotency-Key`.
+ * @param run - The change, given the call (its body read once) and the hooks to pass on.
+ * @returns The answer.
+ * @throws {ApiProblem} For a key that isn't one, used for another call, or in use.
+ */
+async function withIdempotencyKey(
+  caller: ApiCaller,
+  request: Request,
+  key: string,
+  run: (call: Request, hooks: ChangeHooks) => Promise<unknown>,
+): Promise<Response> {
+  if (!isIdempotencyKey(key)) {
+    throw new ApiProblem('invalid', 'errors.api.idempotencyKey');
+  }
+  const text = await readBodyText(request);
+  const call = new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: text === '' ? null : text,
+  });
+  const tokenId = caller.token.id;
+  const hash = callHash(request.method, new URL(request.url).pathname, text);
+  const state = await keyState(appContext, tokenId, key, hash);
+  if (state.kind === 'replay') {
+    return replayed(state.answer);
+  }
+  if (state.kind === 'reused') {
+    throw new ApiProblem('idempotency_key_reused', 'errors.api.keyReused');
+  }
+  if (state.kind === 'inUse') {
+    throw new ApiProblem('conflict', 'errors.api.keyInUse');
+  }
+  if (state.kind === 'unanswered') {
+    throw new ApiProblem('conflict', 'errors.api.keyUnanswered');
+  }
+  let answer: Response;
+  try {
+    answer = answerOf(
+      await run(call, {
+        /**
+         * Claims the key in the change's transaction.
+         *
+         * @param tx - The change's transaction.
+         * @returns When it's claimed.
+         */
+        onStored: (tx) => claimKey(tx, tokenId, key, hash),
+      }),
+    );
+  } catch (error) {
+    if (isUniqueViolation(error, IDEMPOTENCY_KEY_INDEX)) {
+      throw new ApiProblem('conflict', 'errors.api.keyInUse');
+    }
+    throw error;
+  }
+  const body = await answer.clone().text();
+  await keepAnswer(appContext, tokenId, key, {
+    status: answer.status,
+    body: body === '' ? null : (JSON.parse(body) as unknown),
+    location: answer.headers.get('location'),
+  });
+  return answer;
+}
+
 /**
  * Makes a route of the API: it finds the caller, checks the token's scope
  * and the rate limit, runs the route and answers in JSON.
  *
- * @param scope - What the token must be allowed (`read` for every route so far).
- * @param run - The route: what it answers with, given the caller, the request and its parameters.
+ * @param scope - What the token must be allowed: `read`, or `write` for a change, which also
+ *   counts against the token's limit of changes.
+ * @param run - The route: what it answers with, given the caller, the request, its parameters
+ *   and what to store with a change ({@link ChangeHooks}); a `Response` (e.g. {@link created})
+ *   is sent as it is, anything else as JSON.
+ * @param options - Options.
+ * @param options.idempotent - Whether a call sent again with its `Idempotency-Key` counts once
+ *   ({@link withIdempotencyKey}); the header is ignored by every other route.
  * @returns The route handler.
  */
 export function apiRoute<Params = Record<string, never>>(
   scope: ApiScope,
-  run: (caller: ApiCaller, request: Request, params: Params) => Promise<unknown>,
+  run: (
+    caller: ApiCaller,
+    request: Request,
+    params: Params,
+    hooks: ChangeHooks,
+  ) => Promise<unknown>,
+  options: { idempotent?: boolean } = {},
 ) {
   return async (request: Request, context: { params: Promise<Params> }): Promise<Response> => {
     await connection();
@@ -145,18 +324,38 @@ export function apiRoute<Params = Record<string, never>>(
         'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${scope}"`,
       });
     }
-    // Per token, and per person across their tokens.
-    const limits = [
+    // Per token, and per person across their tokens; a change also per token for changes.
+    const calls = [
       await hitRateLimit(appContext, `api:token:${caller.token.id}`, RATE_LIMITS.apiCallsPerToken),
       await hitRateLimit(appContext, `api:user:${caller.actor.id}`, RATE_LIMITS.apiCallsPerUser),
     ];
-    const refused = limits.filter(({ allowed }) => !allowed);
+    const writes =
+      scope === 'write'
+        ? [
+            await hitRateLimit(
+              appContext,
+              `api:write:${caller.token.id}`,
+              RATE_LIMITS.apiWritesPerToken,
+            ),
+          ]
+        : [];
+    const refused = [...calls, ...writes].filter(({ allowed }) => !allowed);
     if (refused.length > 0) {
       const wait = Math.max(...refused.map(({ retryAfterSeconds }) => retryAfterSeconds));
-      return problemFor('rate_limited', 'errors.api.rateLimited', { 'Retry-After': String(wait) });
+      const key = calls.every(({ allowed }) => allowed)
+        ? 'errors.api.writesLimited'
+        : 'errors.api.rateLimited';
+      return problemFor('rate_limited', key, { 'Retry-After': String(wait) });
     }
+    const params = await context.params;
+    const key = options.idempotent ? request.headers.get('idempotency-key') : null;
     try {
-      return ok(await run(caller, request, await context.params));
+      if (key !== null) {
+        return await withIdempotencyKey(caller, request, key, (call, hooks) =>
+          run(caller, call, params, hooks),
+        );
+      }
+      return answerOf(await run(caller, request, params, {}));
     } catch (error) {
       return refusalOf(error);
     }

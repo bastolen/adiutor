@@ -276,7 +276,15 @@
       "unauthorized": "Send a valid access token in the Authorization header: the word Bearer, a space and the token. Tokens are made on the Security page of an account, while access tokens are turned on.",
       "scope": "This access token may not do this.",
       "rateLimited": "Too many calls with this access token. Wait a moment, then try again.",
-      "page": "Give page as a whole number of at least 1, and pageSize as 25, 50 or 100."
+      "page": "Give page as a whole number of at least 1, and pageSize as 25, 50 or 100.",
+      "mediaType": "Send the body as JSON, with the header Content-Type: application/json.",
+      "tooLarge": "The body is too large: send at most {limit, number} KiB.",
+      "json": "The body isn’t valid JSON.",
+      "writesLimited": "Too many changes with this access token. Wait a moment, then try again.",
+      "idempotencyKey": "Give Idempotency-Key as 1 to 255 visible ASCII characters.",
+      "keyReused": "This Idempotency-Key was used for another call. Use a new key for each change.",
+      "keyUnanswered": "A change was made with this Idempotency-Key, but its answer wasn’t kept. Read the request to see it.",
+      "keyInUse": "A call with this Idempotency-Key is still being made. Wait a moment, then try again."
     }
   }
 }

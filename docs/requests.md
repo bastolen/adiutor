@@ -298,7 +298,7 @@ The staff can say a request is fixed without closing it, for the company to conf
 - **Raising:** the raise form asks the company's fields below the description, in order
   (`listRaiseFields`), the required ones marked; `raiseRequest` checks them past its rate limit and
   before the transaction (`checkRaisedFieldValues`, "Fill in {field}." for a missing required one,
-  except on an internal request and on one raised from a mail, `via`, which can't fill them in) and
+  except on an internal request and on one raised from a mail, `via: 'email'`, which can't fill them in; one raised through the API fills them in) and
   stores them in it (`storeRaisedFieldValues`), without lines in
   the history: the request starts with them. Raising for someone asks the same fields. The staff's
   own fields aren't on the form.
@@ -607,7 +607,9 @@ written and sent is in [Email](email.md), and the jobs that send them in
   a reply from the account's own address is added as that person, through `replyToRequest` or
   `addNote` like one written on the page, with every check of request work, with the files of the
   mail as the person's uploads (see [Attachments](#attachments)), and shows "by email"
-  after its time to every reader (`request_entry.via`, `RequestEntryView.via`). It never sets a
+  after its time to every reader (`request_entry.via`, `RequestEntryView.via`; a change made through
+  the API is `api` and shows "via the API", on a reply, a note, a status change or logged time,
+  [decision 0082](decisions/0082-changes-through-the-api.md), `ViaMark`). It never sets a
   status, sends a solution or answers one (it moves a request that waited for the company back to in
   progress, as any reply from them does). A reply that can't be added is told to the person at
   their account's address, with why (the `reply-notice` email). How a mail is read and cut is in
@@ -621,7 +623,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   held as a reply to it instead, added with `replyToRequest` as them once they press **Add the
   reply**. How it's held and confirmed is in [Raising by email](email.md#raising-by-email).
 - **A request that came by email** shows "by email" after its raised time too (`request.via`,
-  `RequestDetail.via`, `ViaEmailMark`): `raiseRequest` takes the same options as a reply (`via`,
+  `RequestDetail.via`, `ViaMark`; "via the API" for one raised through the API): `raiseRequest` takes the same options as a reply (`via`,
   and `onStored`, which runs in the request's transaction once it and its files are stored), and
   `uploadFiles`, which uploads a held mail's files once its own checks pass.
 - **Its links sign the reader in:** the request's number and the button are the reader's own link,
@@ -660,7 +662,11 @@ or taken off, a custom field filled in, changed or cleared, a link to another re
 
 People's own tools can also read requests, their history and the time on them through the API,
 with an access token that reads as its owner (see [API](api.md)): it goes through `listRequests`
-and `getRequest`, so it shows what the owner's pages show. A page of the API's history asks
+and `getRequest`, so it shows what the owner's pages show. A token that may change things raises
+requests, replies, changes statuses, answers solutions, adds notes and logs time through the same
+services as the pages, marked `via: 'api'` ([decision 0082](decisions/0082-changes-through-the-api.md)).
+To answer with one entry of logged time, `getRequest` takes a `timeEntry`, which reads that entry
+alone, however many the request has. A page of the API's history asks
 `getRequest` for a `window` (every entry the reader may see, oldest first, whatever view they
 saved on the page).
 

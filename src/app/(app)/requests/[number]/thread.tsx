@@ -79,7 +79,7 @@ import EditableText from './editable-text';
 import EditedNote from './edited-note';
 import EntryOnArrival from './entry-on-arrival';
 import ShowEarlierLink from './show-earlier-link';
-import ViaEmailMark from './via-email-mark';
+import ViaMark from './via-mark';
 
 /** The icon of each kind of change. */
 const CHANGE_ICONS: Record<Exclude<RequestEntryView['kind'], WrittenEntryKind>, LucideIcon> = {
@@ -464,7 +464,7 @@ export default function Thread({
                       {tNote('badge')}
                     </Badge>
                   )}
-                  {entry.via === 'email' && <ViaEmailMark />}
+                  <ViaMark via={entry.via} />
                   <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
                   {entry.body && (
                     <EditedNote
@@ -516,7 +516,10 @@ export default function Thread({
             names={names}
             at={entry.createdAt}
             afterTime={
-              <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
+              <>
+                <ViaMark via={entry.via} />
+                <SignedInAsMark mark={entry.signedInAs} author={entry.author} names={names} />
+              </>
             }
           >
             <p className="text-sm wrap-anywhere text-muted-foreground">
