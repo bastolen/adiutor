@@ -131,6 +131,7 @@
       "details": "Datos",
       "noReplies": "Aún no hay respuestas.",
       "viaEmail": "por correo",
+      "viaApi": "por la API",
       "status": "Estado",
       "type": "Tipo",
       "priority": "Prioridad",

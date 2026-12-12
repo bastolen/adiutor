@@ -854,6 +854,24 @@ describe('raiseRequest with custom fields', () => {
     expect(await counterRow()).toEqual([]);
   });
 
+  it('asks a request raised through the API for its required fields, and skips them only for a mail', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    await storeRaiseFields();
+
+    await expect(
+      raiseRequest(ctx, client, { ...INPUT, companyId: company.id }, { via: 'api' }),
+    ).rejects.toMatchObject({ code: 'invalid', key: 'errors.fields.required' });
+    const mailed = await raiseRequest(
+      ctx,
+      client,
+      { ...INPUT, companyId: company.id },
+      { via: 'email' },
+    );
+
+    expect(await storedRequest(mailed.id)).toMatchObject({ via: 'email' });
+  });
+
   it('leaves out a field only the staff fill in, and a key no field has', async () => {
     const company = await createCompany(db);
     const support = await staffActor(db, 'support');

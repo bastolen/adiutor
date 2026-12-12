@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { queuedJob } from '@/db/schema';
+import { queuedJob, requestEntry } from '@/db/schema';
 import { REQUEST_STATUSES } from '@/lib/requests';
 
 import {
@@ -62,6 +62,26 @@ describe('changeRequestStatus: the staff', () => {
     const after = await storedRequest(raised.id);
     expect(after).toMatchObject({ status: 'done', reopenedAt: null });
     expect(after?.lastActivityAt.getTime()).toBeGreaterThan(minutesAgo(1).getTime());
+  });
+
+  it('marks a change that came another way, e.g. through the API', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+
+    await changeRequestStatus(
+      ctx,
+      support,
+      { request: String(raised.number), status: 'todo' },
+      { via: 'api' },
+    );
+
+    expect(
+      await db
+        .select({ via: requestEntry.via })
+        .from(requestEntry)
+        .where(eq(requestEntry.requestId, raised.id)),
+    ).toEqual([{ via: 'api' }]);
   });
 
   it('can set any status from any other', async () => {

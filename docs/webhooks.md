@@ -160,7 +160,9 @@ then, and its events in the order they happened. People are named as the request
 their own name, or their side's (the company's name, the staff's name) once their account is gone.
 The people a text mentions are "@" and their name. Never an email address, a user ID, a link that
 signs anyone in, or who did something while signed in as someone else
-([decision 0028](decisions/0028-request-work-while-signed-in-as-a-user.md)).
+([decision 0028](decisions/0028-request-work-while-signed-in-as-a-user.md)). Every event says how it came,
+`via`: `email`, `api` (a token, [decision 0082](decisions/0082-changes-through-the-api.md)) or
+`null` for a change made on a page or by Adiutor itself.
 
 ### JSON
 
@@ -191,6 +193,7 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
         "id": "019abcdf-…",
         "at": "2026-11-25T10:00:00.000Z",
         "by": { "name": "Ann Admin", "side": "staff" },
+        "via": null,
         "text": { "format": "markdown", "text": "Fixed it, see @Sam Support's note." }
       },
       {
@@ -198,6 +201,7 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
         "id": "019abce0-…",
         "at": "2026-11-25T10:00:00.000Z",
         "by": { "name": "Ann Admin", "side": "staff" },
+        "via": null,
         "from": "in_progress",
         "to": "proposed"
       }

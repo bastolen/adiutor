@@ -131,6 +131,7 @@
       "details": "Gegevens",
       "noReplies": "Nog geen reacties.",
       "viaEmail": "per e-mail",
+      "viaApi": "via de API",
       "status": "Status",
       "type": "Type",
       "priority": "Prioriteit",

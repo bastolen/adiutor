@@ -171,10 +171,17 @@ export interface CompanyTimeView {
  * @param db - The database.
  * @param requestId - The request.
  * @param typeKey - Its type's key.
+ * @param only - One entry's ID: the entries are that one only (the totals stay the request's).
  * @returns The rows.
  */
-export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string, typeKey: string) {
+export async function loadTimeRows(
+  db: DatabaseOrTransaction,
+  requestId: string,
+  typeKey: string,
+  only?: string,
+) {
   const current = and(eq(requestTime.requestId, requestId), isNull(requestTime.removedAt));
+  const shown = only === undefined ? current : and(current, eq(requestTime.id, only));
   const [entries, versions, totals, types] = await Promise.all([
     db
       .select({
@@ -191,7 +198,7 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
       })
       .from(requestTime)
       .leftJoin(worker, eq(worker.id, requestTime.userId))
-      .where(current)
+      .where(shown)
       .orderBy(desc(requestTime.workedOn), desc(requestTime.id))
       .limit(TIME_ENTRIES_SHOWN),
     // Each version is tied to its line in the history, which says who made it, when and how.
@@ -217,7 +224,7 @@ export async function loadTimeRows(db: DatabaseOrTransaction, requestId: string,
       .leftJoin(changer, eq(changer.id, requestEntry.authorId))
       .leftJoin(signedInAsStaff, eq(signedInAsStaff.id, requestEntry.signedInAsStaffId))
       .leftJoin(worker, eq(worker.id, requestTimeVersion.userId))
-      .where(and(current, gt(requestTime.version, 1)))
+      .where(and(shown, gt(requestTime.version, 1)))
       .orderBy(asc(requestTimeVersion.timeId), desc(requestTimeVersion.version)),
     db
       .select({
@@ -251,14 +258,17 @@ export type TimeRows = Awaited<ReturnType<typeof loadTimeRows>>;
  * @param db - The database.
  * @param requestId - The request.
  * @param companyId - Its company.
+ * @param only - One entry's ID: the entries are that one only (the totals stay the request's).
  * @returns The rows.
  */
 export async function loadCompanyTimeRows(
   db: DatabaseOrTransaction,
   requestId: string,
   companyId: string,
+  only?: string,
 ) {
   const seen = and(eq(requestTime.requestId, requestId), seenByCompany(companyId));
+  const shown = only === undefined ? seen : and(seen, eq(requestTime.id, only));
   const [entries, totals] = await Promise.all([
     db
       .select({
@@ -275,7 +285,7 @@ export async function loadCompanyTimeRows(
       })
       .from(requestTime)
       .leftJoin(worker, eq(worker.id, requestTime.userId))
-      .where(seen)
+      .where(shown)
       .orderBy(desc(requestTime.workedOn), desc(requestTime.id))
       .limit(TIME_ENTRIES_SHOWN),
     db

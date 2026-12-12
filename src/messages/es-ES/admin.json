@@ -236,11 +236,12 @@
       },
       "tokens": {
         "title": "Tokens de acceso",
-        "description": "Los tokens que este usuario creó para sus propias herramientas, que leen a través de la API lo que puede leer. Revoca uno que ya no deba usarse.",
+        "description": "Los tokens que este usuario creó para sus propias herramientas, que leen a través de la API lo que puede leer y, si el token se creó para ello, cambian lo que puede cambiar. Revoca uno que ya no deba usarse.",
         "none": "No hay tokens de acceso en uso.",
         "expires": "Caduca el {date}",
         "lastUsed": "Usado por última vez el {date}",
         "neverUsed": "Aún sin usar",
+        "changes": "Lee y escribe",
         "revoke": "Revocar",
         "revokeNamed": "Revocar {name}",
         "revokeTitle": "¿Revocar {name}?",

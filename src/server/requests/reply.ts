@@ -194,7 +194,7 @@ export default async function replyToRequest(
       return { status };
     }
     // After the reply, so the history reads: the reply, then what it did to the status.
-    const changed = await recordStatusChange(tx, locked, status, actor, side);
+    const changed = await recordStatusChange(tx, locked, status, actor, side, options.via ?? null);
     // The people on the request hear of both, in one email.
     await tellPeopleOnRequest(
       tx,

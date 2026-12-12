@@ -71,6 +71,12 @@ export default function AccessTokensCard({
               {token.lastUsedAt
                 ? t('lastUsed', { date: formatDate(token.lastUsedAt, locale, timeZone) })
                 : t('neverUsed')}
+              {token.scopes.includes('write') && (
+                <>
+                  {' · '}
+                  {t('changes')}
+                </>
+              )}
             </IconRow>
           ))}
         </ul>

@@ -55,6 +55,7 @@ function timeEvent(
   const { time, ...rest } = change;
   return {
     type: 'time',
+    via: null,
     id: 'e5',
     at: AT,
     by: STAFF,
@@ -93,6 +94,7 @@ function fieldEvent(
 ): WebhookNewsEvent {
   return {
     type: 'fields',
+    via: null,
     id: 'e7',
     at: AT,
     by: STAFF,
@@ -119,12 +121,21 @@ describe('jsonBody', () => {
         newsWith(
           {
             type: 'reply',
+            via: null,
             id: 'e1',
             at: AT,
             by: STAFF,
             text: { format: 'markdown', text: 'Fixed it.' },
           },
-          { type: 'status', id: 'e2', at: AT, by: STAFF, from: 'in_progress', to: 'proposed' },
+          {
+            type: 'status',
+            via: null,
+            id: 'e2',
+            at: AT,
+            by: STAFF,
+            from: 'in_progress',
+            to: 'proposed',
+          },
         ),
         { baseUrl: 'https://adiutor.dev', now: NOW },
       ),
@@ -150,6 +161,7 @@ describe('jsonBody', () => {
         events: [
           {
             type: 'reply',
+            via: null,
             id: 'e1',
             at: '2026-11-25T10:00:00.000Z',
             by: STAFF,
@@ -157,6 +169,7 @@ describe('jsonBody', () => {
           },
           {
             type: 'status',
+            via: null,
             id: 'e2',
             at: '2026-11-25T10:00:00.000Z',
             by: STAFF,
@@ -170,14 +183,20 @@ describe('jsonBody', () => {
 
   it('tells of a deadline that passed by itself, without anyone', () => {
     const body = JSON.parse(
-      jsonBody(newsWith({ type: 'deadline', id: 'e3', at: AT, deadline: 'response' }), {
+      jsonBody(newsWith({ type: 'deadline', via: null, id: 'e3', at: AT, deadline: 'response' }), {
         baseUrl: 'https://adiutor.dev',
         now: NOW,
       }),
     ) as { data: { events: unknown[] } };
 
     expect(body.data.events).toEqual([
-      { type: 'deadline', id: 'e3', at: '2026-11-25T10:00:00.000Z', deadline: 'response' },
+      {
+        type: 'deadline',
+        via: null,
+        id: 'e3',
+        at: '2026-11-25T10:00:00.000Z',
+        deadline: 'response',
+      },
     ]);
   });
 
@@ -189,6 +208,7 @@ describe('jsonBody', () => {
     expect(body.data.events).toEqual([
       {
         type: 'time',
+        via: null,
         id: 'e5',
         at: '2026-11-25T10:00:00.000Z',
         by: { name: 'Ann Admin', side: 'staff' },
@@ -212,6 +232,7 @@ describe('jsonBody', () => {
   it('tells of a tag and the request’s tags, by key and name', () => {
     const news = newsWith({
       type: 'tags',
+      via: null,
       id: 'e6',
       at: AT,
       by: STAFF,
@@ -229,6 +250,7 @@ describe('jsonBody', () => {
     expect(body.data.events).toEqual([
       {
         type: 'tags',
+        via: null,
         id: 'e6',
         at: '2026-11-25T10:00:00.000Z',
         by: { name: 'Ann Admin', side: 'staff' },
@@ -243,6 +265,7 @@ describe('jsonBody', () => {
       fieldEvent({ name: 'Estimate', kind: 'number' }, '7.5', '123456789012345.1234'),
       {
         type: 'fields',
+        via: null,
         id: 'e8',
         at: AT,
         by: STAFF,
@@ -284,6 +307,7 @@ describe('jsonBody', () => {
     });
     expect(parsed.data.events[1]).toEqual({
       type: 'fields',
+      via: null,
       id: 'e8',
       at: '2026-11-25T10:00:00.000Z',
       by: { name: 'Ann Admin', side: 'staff' },
@@ -320,6 +344,7 @@ describe('chatBody', () => {
         newsWith(
           {
             type: 'reply',
+            via: null,
             id: 'e1',
             at: AT,
             by: STAFF,
@@ -328,9 +353,18 @@ describe('chatBody', () => {
               text: 'Fixed it, see the [manual](https://adiutor.dev/m).',
             },
           },
-          { type: 'status', id: 'e2', at: AT, by: STAFF, from: 'in_progress', to: 'proposed' },
+          {
+            type: 'status',
+            via: null,
+            id: 'e2',
+            at: AT,
+            by: STAFF,
+            from: 'in_progress',
+            to: 'proposed',
+          },
           {
             type: 'assignee',
+            via: null,
             id: 'e3',
             at: AT,
             by: STAFF,
@@ -339,6 +373,7 @@ describe('chatBody', () => {
           },
           {
             type: 'details',
+            via: null,
             id: 'e4',
             at: AT,
             by: STAFF,
@@ -364,7 +399,15 @@ describe('chatBody', () => {
   it('is written in the language it’s given', () => {
     const text = textOf(
       chatBody(
-        newsWith({ type: 'status', id: 'e1', at: AT, by: STAFF, from: 'todo', to: 'in_progress' }),
+        newsWith({
+          type: 'status',
+          via: null,
+          id: 'e1',
+          at: AT,
+          by: STAFF,
+          from: 'todo',
+          to: 'in_progress',
+        }),
         { baseUrl: 'https://adiutor.dev', locale: 'nl-NL' },
       ),
     );
@@ -373,7 +416,13 @@ describe('chatBody', () => {
   });
 
   it('says a deadline was missed without naming anyone, in each language', () => {
-    const news = newsWith({ type: 'deadline', id: 'e1', at: AT, deadline: 'resolution' });
+    const news = newsWith({
+      type: 'deadline',
+      via: null,
+      id: 'e1',
+      at: AT,
+      deadline: 'resolution',
+    });
 
     expect(textOf(chatBody(news, { baseUrl: 'https://adiutor.dev', locale: 'en-US' }))).toContain(
       'This request missed its resolution deadline.',
@@ -441,6 +490,7 @@ describe('chatBody', () => {
      */
     const tagEvent = (change: 'added' | 'removed', name: string): WebhookNewsEvent => ({
       type: 'tags',
+      via: null,
       id: 'e6',
       at: AT,
       by: STAFF,
@@ -508,6 +558,7 @@ describe('chatBody', () => {
      */
     const linkEvent = (change: 'linked' | 'unlinked', title: string | null): WebhookNewsEvent => ({
       type: 'links',
+      via: null,
       id: 'e7',
       at: AT,
       by: STAFF,
@@ -548,6 +599,7 @@ describe('chatBody', () => {
     const ratingEvent = (stars: 1 | 2 | 3 | 4 | 5, previous: 1 | 2 | 3 | 4 | 5 | null) =>
       ({
         type: 'ratings',
+        via: null,
         id: `e${String(stars)}`,
         at: AT,
         by: { name: 'Casey Client', side: 'company' },
@@ -587,6 +639,7 @@ describe('chatBody', () => {
       title: string | null,
     ): WebhookNewsEvent => ({
       type: 'links',
+      via: null,
       id: 'e8',
       at: AT,
       by: STAFF,
@@ -634,6 +687,7 @@ describe('chatBody', () => {
         {
           ...newsWith({
             type: 'reply',
+            via: null,
             id: 'e1',
             at: AT,
             by: { name: 'Pat <!channel>', side: 'company' },
@@ -661,6 +715,7 @@ describe('chatBody', () => {
         {
           ...newsWith({
             type: 'reply',
+            via: null,
             id: 'e1',
             at: AT,
             by: { name: 'Pat [support](https://evil.adiutor.test)', side: 'company' },
@@ -685,6 +740,7 @@ describe('chatBody', () => {
   it('says how many more changes there were when they don’t all fit', () => {
     const events = Array.from({ length: 200 }, (_, index) => ({
       type: 'assignee' as const,
+      via: null,
       id: `e${index}`,
       at: AT,
       by: STAFF,

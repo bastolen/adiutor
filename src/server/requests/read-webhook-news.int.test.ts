@@ -119,6 +119,7 @@ describe('readWebhookNews', () => {
       events: [
         {
           type: 'raised',
+          via: null,
           id: raised.id,
           at: raised.createdAt,
           by: { name: 'Pat Client', side: 'company' },
@@ -140,7 +141,11 @@ describe('readWebhookNews', () => {
 
     expect(news?.request.company).toBeNull();
     expect(news?.events).toEqual([
-      expect.objectContaining({ type: 'raised', by: { name: 'Sam Support', side: 'staff' } }),
+      expect.objectContaining({
+        type: 'raised',
+        via: null,
+        by: { name: 'Sam Support', side: 'staff' },
+      }),
     ]);
   });
 
@@ -227,6 +232,7 @@ describe('readWebhookNews', () => {
     expect(news?.events).toEqual([
       {
         type: 'status',
+        via: null,
         id: status.id,
         at: status.createdAt,
         by: staff,
@@ -235,6 +241,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'reply',
+        via: null,
         id: reply.id,
         at: reply.createdAt,
         by: staff,
@@ -242,6 +249,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'note',
+        via: null,
         id: note.id,
         at: note.createdAt,
         by: staff,
@@ -249,6 +257,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'assignee',
+        via: null,
         id: assigned.id,
         at: assigned.createdAt,
         by: staff,
@@ -257,6 +266,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'details',
+        via: null,
         id: title.id,
         at: title.createdAt,
         by: staff,
@@ -266,6 +276,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'details',
+        via: null,
         id: type.id,
         at: type.createdAt,
         by: staff,
@@ -275,6 +286,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'details',
+        via: null,
         id: priority.id,
         at: priority.createdAt,
         by: staff,
@@ -403,6 +415,7 @@ describe('readWebhookNews', () => {
     expect(news?.events).toEqual([
       {
         type: 'time',
+        via: null,
         id: first,
         at: expect.any(Date),
         by,
@@ -419,6 +432,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'time',
+        via: null,
         id: second,
         at: expect.any(Date),
         by,
@@ -435,6 +449,7 @@ describe('readWebhookNews', () => {
       },
       {
         type: 'time',
+        via: null,
         id: third,
         at: expect.any(Date),
         by,
@@ -496,7 +511,9 @@ describe('readWebhookNews', () => {
     );
 
     expect(timeOnly).toBeNull();
-    expect(withReply?.events).toEqual([expect.objectContaining({ type: 'reply', id: reply.id })]);
+    expect(withReply?.events).toEqual([
+      expect.objectContaining({ type: 'reply', via: null, id: reply.id }),
+    ]);
   });
 
   it('tells of tags put on and taken off by their names as they are now (decision 0073)', async () => {
@@ -519,24 +536,28 @@ describe('readWebhookNews', () => {
     expect(news?.events).toEqual([
       expect.objectContaining({
         type: 'tags',
+        via: null,
         by,
         change: 'added',
         tag: { key: 'billing', name: 'Invoices' },
       }),
       expect.objectContaining({
         type: 'tags',
+        via: null,
         by,
         change: 'added',
         tag: { key: 'urgent', name: 'Urgent fix' },
       }),
       expect.objectContaining({
         type: 'tags',
+        via: null,
         by,
         change: 'added',
         tag: { key: 'onboarding', name: 'Onboarding' },
       }),
       expect.objectContaining({
         type: 'tags',
+        via: null,
         by,
         change: 'removed',
         tag: { key: 'urgent', name: 'Urgent fix' },
@@ -625,6 +646,7 @@ describe('readWebhookNews', () => {
     expect(news?.events).toEqual([
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by: cleo,
         field: field('order_number', 'Order number', 'short_text'),
         from: null,
@@ -632,6 +654,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by: cleo,
         field: field('apps', 'Apps', 'choice'),
         from: null,
@@ -639,6 +662,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by,
         field: field('order_number', 'Order number', 'short_text'),
         from: 'PO-1001',
@@ -646,6 +670,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by,
         field: field('estimate', 'Estimate', 'number', true),
         from: null,
@@ -653,6 +678,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by,
         field: field('go_live', 'Go-live', 'date'),
         from: null,
@@ -660,6 +686,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by,
         field: field('urgent', 'Urgent', 'yes_no'),
         from: null,
@@ -667,6 +694,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'fields',
+        via: null,
         by,
         field: field('apps', 'Apps', 'choice'),
         from: [web],
@@ -735,8 +763,14 @@ describe('readWebhookNews', () => {
       title: 'Replace the office printers',
     };
     expect(news?.events).toEqual([
-      expect.objectContaining({ type: 'links', by, change: 'linked', request: linked }),
-      expect.objectContaining({ type: 'links', by, change: 'unlinked', request: linked }),
+      expect.objectContaining({ type: 'links', via: null, by, change: 'linked', request: linked }),
+      expect.objectContaining({
+        type: 'links',
+        via: null,
+        by,
+        change: 'unlinked',
+        request: linked,
+      }),
     ]);
   });
 
@@ -762,6 +796,7 @@ describe('readWebhookNews', () => {
     expect(await mergeNews(duplicate.id)).toEqual([
       expect.objectContaining({
         type: 'links',
+        via: null,
         by,
         change: 'merged_into',
         request: expect.objectContaining({ number: original.number }),
@@ -770,6 +805,7 @@ describe('readWebhookNews', () => {
     expect(await mergeNews(original.id)).toEqual([
       expect.objectContaining({
         type: 'links',
+        via: null,
         by,
         change: 'merged_from',
         request: expect.objectContaining({ title: 'The printer is broken' }),
@@ -792,6 +828,7 @@ describe('readWebhookNews', () => {
     expect((await readWebhookNews(db, id, queued, ['ratings']))?.events).toEqual([
       expect.objectContaining({
         type: 'ratings',
+        via: null,
         by,
         stars: 2,
         previous: null,
@@ -799,6 +836,7 @@ describe('readWebhookNews', () => {
       }),
       expect.objectContaining({
         type: 'ratings',
+        via: null,
         by,
         stars: 5,
         previous: 2,

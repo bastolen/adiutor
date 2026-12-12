@@ -17,6 +17,7 @@ import Card from '@/components/ui/card';
 import CopyButton from '@/components/ui/copy-button';
 import IconRow from '@/components/ui/icon-row';
 import Modal from '@/components/ui/modal';
+import RadioField from '@/components/ui/radio-field';
 import ResultAlert from '@/components/ui/result-alert';
 import RowAction from '@/components/ui/row-action';
 import SelectField from '@/components/ui/select-field';
@@ -50,6 +51,8 @@ export interface AccessTokenRow {
   expiresAt: Date;
   /** When it was last used, or `null` until it is. */
   lastUsedAt: Date | null;
+  /** Whether it may change things too (the `write` scope), not only read. */
+  changes: boolean;
 }
 
 /**
@@ -138,7 +141,24 @@ function NewTokenForm({ onMade, onClose }: { onMade: () => void; onClose: () => 
           defaultValue={DEFAULT_LIFETIME}
         />
       </div>
-      <p className="text-sm text-muted-foreground">{t('readOnly')}</p>
+      <fieldset>
+        <legend className="mb-3 text-sm font-medium text-foreground">{t('accessLegend')}</legend>
+        <div className="flex flex-col gap-3">
+          <RadioField
+            name="access"
+            value="read"
+            label={t('accessRead')}
+            description={t('accessReadHint')}
+            defaultChecked
+          />
+          <RadioField
+            name="access"
+            value="write"
+            label={t('accessWrite')}
+            description={t('accessWriteHint')}
+          />
+        </div>
+      </fieldset>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={pending}>
           {tActions('cancel')}
@@ -240,6 +260,12 @@ export default function AccessTokensCard({ tokens }: { tokens: readonly AccessTo
               {token.lastUsedAt
                 ? t('lastUsed', { date: formatDate(token.lastUsedAt, locale, timeZone) })
                 : t('neverUsed')}
+              {token.changes && (
+                <>
+                  {' · '}
+                  {t('changes')}
+                </>
+              )}
             </IconRow>
           ))}
         </ul>

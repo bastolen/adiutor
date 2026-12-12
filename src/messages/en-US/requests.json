@@ -131,6 +131,7 @@
       "details": "Details",
       "noReplies": "No replies yet.",
       "viaEmail": "by email",
+      "viaApi": "via the API",
       "status": "Status",
       "type": "Type",
       "priority": "Priority",

@@ -1,18 +1,18 @@
 ---
 title: 'The API'
-description: 'Reading requests, companies, logged time and reserved hours from your own tools with an access token: authentication, every endpoint, paging, errors and what each side sees.'
+description: 'Reading requests, companies, logged time and reserved hours from your own tools with an access token, and raising, replying, changing statuses, adding notes and logging time: authentication, every endpoint, paging, errors and what each side sees.'
 sidebar:
   order: 9
 ---
 
-This page is for people who write a script, a dashboard or another tool that reads from Adiutor. The API is read-only: with an access token, a tool reads what its owner can read, nothing more and nothing changed. To be told when something happens instead of asking, use [webhooks](/reference/webhook-events/).
+This page is for people who write a script, a dashboard or another tool that works with Adiutor. With an access token, a tool reads what its owner can read, and, with a token made to change things, does what its owner may do: raise requests, reply, change statuses, answer solutions, add internal notes and log time. Nothing more. To be told when something happens instead of asking, use [webhooks](/reference/webhook-events/).
 
 ## Getting a token
 
 1. A staff Admin turns the API on: **Settings** › **Integrations**, the **API** card, **Allow access tokens**, then **Save API setting** ([API](/settings/api/)). It's off by default.
-2. Whoever will use the token opens the **Security** tab of their account, and on **Access tokens** presses **Make token**. They give it a **Name**, choose **Expires after** (30, 90 or 365 days) and copy the token when it's shown. It's shown once ([Account security](/using/account-security/#access-tokens)).
+2. Whoever will use the token opens the **Security** tab of their account, and on **Access tokens** presses **Make token**. They give it a **Name**, choose **Expires after** (30, 90 or 365 days), choose what it may do (**Read**, or **Read and write**) and copy the token when it's shown. It's shown once ([Account security](/using/account-security/#access-tokens)).
 
-A token starts with `ad_`. Keep it as you would a password: anyone who has it reads as its owner. At most 25 tokens can be in use per person.
+A token starts with `ad_`. Keep it as you would a password: anyone who has it acts as its owner. At most 25 tokens can be in use per person.
 
 ## Calling the API
 
@@ -23,7 +23,7 @@ curl https://adiutor.dev/api/v1/me \
   -H "Authorization: Bearer ad_your_token_here"
 ```
 
-Everything is JSON, and only `GET` is answered. The API reads no cookie: a browser's session never counts, only a token does. A token reads as its owner **as they are now**: a role they lose is lost for the token, and a token of someone who is deactivated, or whose role requires two-step verification they no longer have, is refused.
+Everything is JSON. Reading is `GET`; changing is `POST`, `PATCH` or `DELETE`, with a token that may change things. The API reads no cookie: a browser's session never counts, only a token does. A token reads as its owner **as they are now**: a role they lose is lost for the token, and a token of someone who is deactivated, or whose role requires two-step verification they no longer have, is refused.
 
 ### What each side sees
 
@@ -66,6 +66,19 @@ Lists take `page` (from 1) and `pageSize` (25, 50 or 100; the requests and compa
 | `GET /companies`                 | A page of the companies the owner can see                     |
 | `GET /companies/{company}/hours` | A company's reserved hours                                    |
 | `GET /openapi.json`              | The OpenAPI 3.1 description of all this, without a token      |
+
+With a token that may change things (**Read and write**):
+
+| Endpoint                           | Does                                                      |
+| ---------------------------------- | --------------------------------------------------------- |
+| `POST /requests`                   | Raises a request                                          |
+| `POST /requests/{ref}/replies`     | Replies, with a status or, for the staff, as the solution |
+| `POST /requests/{ref}/status`      | Changes the status                                        |
+| `POST /requests/{ref}/solution`    | Approves or denies a solution, for the company            |
+| `POST /requests/{ref}/notes`       | Adds an internal note, for the staff                      |
+| `POST /requests/{ref}/time`        | Logs time worked, for the staff                           |
+| `PATCH /requests/{ref}/time/{id}`  | Corrects logged time                                      |
+| `DELETE /requests/{ref}/time/{id}` | Removes logged time                                       |
 
 `{ref}` is a request's number with or without its prefix (`AD-142` or `142`), or its ID. `{company}` is a company's ID or its URL name (`adiutor-alpha`).
 
@@ -147,11 +160,11 @@ What a list item holds, and also:
 
 ### A request's history: `GET /requests/{ref}/entries`
 
-The entries of the request's history, oldest first, 50 to a page by default. Each has an `id`, a `kind` (`comment`, `status`, `title`, `type`, `assignee`, `time`, `rating`, `merge` and so on), `at`, the `author`, `via` (`email` for a reply made by email, otherwise `null`), and the parts the kind uses: `text` (a reply or note in Markdown), `from` and `to`, `subject`, `field`, `tag`, `related` and `time`. The kinds only the staff see (`priority`, `note`, `time`, `tags`, `staff_field` and `link`) never reach a company user's token. `signedInAs` shows only to the author and to staff who may read the audit log.
+The entries of the request's history, oldest first, 50 to a page by default. Each has an `id`, a `kind` (`comment`, `status`, `title`, `type`, `assignee`, `time`, `rating`, `merge` and so on), `at`, the `author`, `via` (`email` for a reply made by email, `api` for a change made through the API, otherwise `null`), and the parts the kind uses: `text` (a reply or note in Markdown), `from` and `to`, `subject`, `field`, `tag`, `related` and `time`. The kinds only the staff see (`priority`, `note`, `time`, `tags`, `staff_field` and `link`) never reach a company user's token. `signedInAs` shows only to the author and to staff who may read the audit log.
 
 ### Logged time: `GET /requests/{ref}/time`
 
-`data` is `null` while logging time is off, or when a company sees no time on it. Otherwise it holds `audience` (`staff` or `company`), the `entries` (`id`, `day`, `worker`, `minutes`, `counts`, `description`; for the staff also `roundedMinutes` and `shown`), `countedMinutes`, and for the staff `totalMinutes`. A company sees only the time that counts, as counted.
+`data` is `null` while logging time is off, or when a company sees no time on it. Otherwise it holds `audience` (`staff` or `company`), the `entries` (`id`, `day`, `worker`, `minutes`, `counts`, `description`; for the staff also `roundedMinutes`, `shown` and `version`, which a correction or removal sends back), `countedMinutes`, and for the staff `totalMinutes`. A company sees only the time that counts, as counted.
 
 ### Companies: `GET /companies`
 
@@ -182,6 +195,68 @@ A page of `id`, `name`, `slug` and `deactivated`. The staff see every company an
 
 `level` is `none`, `usedUp`, `low` or `enough`. Each bundle has `minutes`, `startsOn`, `endsOn`, `reference`, `removed`, `state` (`upcoming`, `current` or `ended`) and what was used, left and expired; the staff also get a `note`. `notCountedMinutes` is for the staff. This is only for companies with reserved hours that the owner may see (see [Reserved hours](/staff/reserved-hours/)).
 
+## Changing things
+
+A change needs a token made with **Read and write**; a token that only reads gets `403` (`insufficient_scope`). It does exactly what the owner could do on the request's page, with the same rules: someone at a company can't set a priority, add a note or log time, and the staff can't answer a solution. Everyone on the request is told by email and webhooks hear of it, as for a change made on the page. In the request's history, a change made through the API shows "via the API" after its time, for every reader, and webhooks get `"via": "api"`.
+
+Send the body as JSON, with `Content-Type: application/json`, of at most 64 KiB. Texts are Markdown, as typed on the page. An `@Name` stays text, not a mention, and files can't be sent through the API yet.
+
+### Raising a request: `POST /requests`
+
+```bash
+curl https://adiutor.dev/api/v1/requests \
+  -H "Authorization: Bearer ad_your_token_here" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 3f1c2a9e-printer-report" \
+  -d '{"company": "adiutor-alpha", "title": "The printer is broken", "description": "It prints **blank** pages.", "type": "bug"}'
+```
+
+| Field         | Meaning                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `company`     | The company's ID or URL name; `null` for an internal request, which only the staff raise           |
+| `title`       | What it's about, in one line                                                                       |
+| `description` | What's asked, in Markdown                                                                          |
+| `type`        | A request type's key, from `GET /request-types`                                                    |
+| `priority`    | `low`, `normal` or `high`, for the staff only; left out, the type's starting priority              |
+| `fields`      | Custom fields by key: a text, or the keys of the options chosen. Required fields must be filled in |
+
+The answer is `201`, with the request as `GET /requests/{ref}` gives it and its address in the `Location` header. A request can't be raised for someone else through the API yet.
+
+### Replying: `POST /requests/{ref}/replies`
+
+```bash
+curl https://adiutor.dev/api/v1/requests/AD-142/replies \
+  -H "Authorization: Bearer ad_your_token_here" \
+  -H "Content-Type: application/json" \
+  -d '{"body": "Fixed in the latest release. Please try again.", "solution": true}'
+```
+
+Send `body`, and either a `status` to set with it or, from the staff, `"solution": true` to send it as the solution, which asks the company to approve it. The answer is `201` with the request's status after the reply.
+
+### Changing the status: `POST /requests/{ref}/status`
+
+Send `status` (any but `proposed`, which only a solution sets) and, to be sure nobody changed it meanwhile, `from`: the status you saw. With `from`, a request that has another status by then gets `409` and isn't changed. The answer says whether it `changed` and the status it has.
+
+### Answering a solution: `POST /requests/{ref}/solution`
+
+For an Admin or Client at the company. Send `answer`, `approve` or `deny`, and for a denial an optional `reason`, which is added as a reply. A request that no longer waits for an answer gets `409`.
+
+### Adding a note: `POST /requests/{ref}/notes`
+
+For the staff who work on requests. Send `body`. The answer is `201` without a body: the note is in the request's history.
+
+### Logged time: `POST /requests/{ref}/time`, `PATCH` and `DELETE /requests/{ref}/time/{id}`
+
+For the staff, while logging time is on. Log time with `day` (`2026-12-12`: today or a day that has passed), `minutes` (1 to 1440), `description`, and optionally `counts` (`true` when left out), `shown` and `worker` (a colleague's user ID, for Admins and Managers). The answer is `201` with the time as `GET /requests/{ref}/time` gives it.
+
+To correct it, `PATCH` with the `version` that `GET /requests/{ref}/time` gave and only the fields that change. To remove it, `DELETE …/time/{id}?version=3`, which answers `204`. Both get `409` when the time changed since you read its version.
+
+### Sending a change again
+
+A raise, a reply, a note or logged time may be sent with an `Idempotency-Key` header: up to 255 visible characters, new for each change, such as a UUID. If the call fails or times out and you send it again with the same key and body within 24 hours, it counts once: you get the first answer again, with `Idempotent-Replayed: true`, and nothing changes twice. The same key with another body gets `422`. A key belongs to its token. The answer you get again is the one kept from the first call, as it was then.
+
+If you send it again while the first call is still being made, you get `409`: wait a moment and try again. If the first call made its change but its answer couldn't be kept, you get `409` too, saying so: read the request to see what was made, and don't send the change again with a new key.
+
 ## Errors
 
 A refusal is an `application/problem+json` answer ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), in English, with a stable `code` to test for:
@@ -196,17 +271,21 @@ A refusal is an `application/problem+json` answer ([RFC 9457](https://www.rfc-ed
 }
 ```
 
-| Status | `code`                            | When                                                                             |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------- |
-| 400    | `invalid`                         | A parameter isn't valid, for example a `pageSize` that isn't 25, 50 or 100       |
-| 401    | `unauthorized`                    | No token, or one that is wrong, expired, revoked, or while the API is turned off |
-| 403    | `forbidden`, `insufficient_scope` | The owner may not read it, or the token's scopes don't cover it                  |
-| 404    | `not_found`                       | There is no such request or company, or the owner can't see it                   |
-| 429    | `rate_limited`                    | Too many calls. The `Retry-After` header says how many seconds to wait           |
+| Status | `code`                            | When                                                                                                                                       |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 400    | `invalid`                         | A parameter or field isn't valid, for example a `pageSize` that isn't 25, 50 or 100; `detail` names the field                              |
+| 401    | `unauthorized`                    | No token, or one that is wrong, expired, revoked, or while the API is turned off                                                           |
+| 403    | `forbidden`, `insufficient_scope` | The owner may not read it, or the token's scopes don't cover it                                                                            |
+| 404    | `not_found`                       | There is no such request or company, or the owner can't see it                                                                             |
+| 409    | `conflict`                        | The request or the logged time changed since you read it, or a call with the same `Idempotency-Key` is still being made or lost its answer |
+| 413    | `payload_too_large`               | The body is larger than 64 KiB                                                                                                             |
+| 415    | `unsupported_media_type`          | The body isn't sent as `application/json`                                                                                                  |
+| 422    | `idempotency_key_reused`          | The `Idempotency-Key` was used for another call                                                                                            |
+| 429    | `rate_limited`                    | Too many calls. The `Retry-After` header says how many seconds to wait                                                                     |
 
 ## Limits
 
-A token may make 120 calls a minute, and one person 300 a minute across all their tokens. Past that, calls get `429` until the minute is over. An address that sends more than 60 calls in 15 minutes without a working token gets `429` too.
+A token may make 120 calls a minute, 30 of them changes, and one person 300 a minute across all their tokens. Raising, replying and other changes also count against the same hourly limits as on the pages. Past that, calls get `429` until the minute is over. An address that sends more than 60 calls in 15 minutes without a working token gets `429` too.
 
 ## The OpenAPI description
 

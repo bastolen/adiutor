@@ -76,6 +76,7 @@ code is the source if they ever differ.
 | Access tokens made (`apiTokensPerUser`)                         | 10    | 1 hour      | user                  |
 | Calls to the API (`apiCallsPerToken`)                           | 120   | 1 minute    | access token          |
 | Calls to the API by one person (`apiCallsPerUser`)              | 300   | 1 minute    | user                  |
+| Changes through the API (`apiWritesPerToken`)                   | 30    | 1 minute    | access token          |
 | Calls to the API without a token that counts (`apiMissesPerIp`) | 60    | 15 minutes  | IP address            |
 | Sign-in errors stored (`signInErrorsPerIp`)                     | 20    | 1 hour      | IP address            |
 | App errors stored (`appErrorsPerIp`)                            | 20    | 1 hour      | IP address            |

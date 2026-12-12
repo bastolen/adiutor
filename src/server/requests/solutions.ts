@@ -17,6 +17,7 @@ import {
   type SolutionAnswer,
   statusAfterAnswer,
   WRITTEN_TEXT_FORMAT,
+  type EntryVia,
 } from '@/lib/requests';
 import { requestReplySchema } from '@/lib/validation';
 
@@ -59,6 +60,8 @@ import { tellWebhooks } from './tell-webhooks';
  * @param input.body - Why it isn't solved, for a denial; empty or left out for none.
  * @param options - Options.
  * @param options.onAnswered - Runs in the answer's transaction, once it's saved.
+ * @param options.via - How the answer came, when it wasn't given on the request's page
+ *   (`ENTRY_VIA`): stored on the reason and the status change.
  * @returns The status the request has now.
  * @throws {ServiceError} `not_found` when the actor may not see the request, `forbidden` when
  *   they may not answer (a Watcher, the staff) or the answer isn't one, `invalid` when the
@@ -72,7 +75,7 @@ export default async function answerSolution(
   ctx: ServiceContext,
   actor: Actor,
   input: { request: string; answer: string; body?: string },
-  options: { onAnswered?: (tx: DatabaseTransaction) => Promise<void> } = {},
+  options: { onAnswered?: (tx: DatabaseTransaction) => Promise<void>; via?: EntryVia } = {},
 ): Promise<{ status: RequestStatus }> {
   const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
   const { permissions } = access;
@@ -107,6 +110,7 @@ export default async function answerSolution(
             ...signedInAsWork(actor),
             body: reason,
             bodyFormat: WRITTEN_TEXT_FORMAT,
+            via: options.via ?? null,
             createdAt: CHANGE_MOMENT,
           })
           .returning({ id: requestEntry.id }),
@@ -122,7 +126,7 @@ export default async function answerSolution(
       news.push({ event: 'reply', entryId: reply.id });
     }
     const status = statusAfterAnswer(answer satisfies SolutionAnswer);
-    const changed = await recordStatusChange(tx, locked, status, actor, side);
+    const changed = await recordStatusChange(tx, locked, status, actor, side, options.via ?? null);
     news.push({ event: 'status', entryId: changed });
     await options.onAnswered?.(tx);
     // The people on the request hear of the answer, and the reason with it, in one email.

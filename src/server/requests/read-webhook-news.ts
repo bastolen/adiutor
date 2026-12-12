@@ -67,6 +67,7 @@ import {
   type RequestTextFormat,
   type TagChange,
   type TimeChange,
+  type EntryVia,
 } from '@/lib/requests';
 import { type DeadlineKind, isDeadlineKind } from '@/lib/slas';
 import { WEBHOOK_EVENT_OF_ENTRY, type WebhookEvent } from '@/lib/webhooks';
@@ -196,7 +197,16 @@ export interface WebhookTime {
 }
 
 /** What one event says, as of when it happened, in the order of the request's history. */
-export type WebhookNewsEvent =
+export type WebhookNewsEvent = WebhookEventDetails & {
+  /**
+   * How it came, when it wasn't made on Adiutor's pages (`ENTRY_VIA`): `email` or `api`
+   * (decision 0082); `null` for a change made on a page or by Adiutor itself.
+   */
+  via: EntryVia | null;
+};
+
+/** What each kind of event says, apart from how it came. */
+type WebhookEventDetails =
   | {
       /** The request was raised. */
       type: 'raised';
@@ -486,6 +496,7 @@ async function loadRequest(db: DatabaseOrTransaction, requestId: string) {
       lastActivityAt: request.lastActivityAt,
       createdByName: user.name,
       createdBySide: request.createdBySide,
+      via: request.via,
     })
     .from(request)
     .leftJoin(company, eq(request.companyId, company.id))
@@ -524,6 +535,7 @@ function loadEntries(db: DatabaseOrTransaction, requestId: string, entryIds: rea
           to: requestEntry.toValue,
           authorName: user.name,
           authorSide: requestEntry.authorSide,
+          via: requestEntry.via,
           subjectName: subject.name,
           tagKey: tag.key,
           tagName: tag.name,
@@ -761,6 +773,7 @@ export async function readWebhookNews(
               side: found.createdBySide,
             },
             text: named(found.description, found.descriptionFormat),
+            via: found.via,
           },
         ]
       : []),
@@ -772,6 +785,7 @@ export async function readWebhookNews(
           name: visibleName(entry.authorName) ?? sideNames[entry.authorSide],
           side: entry.authorSide,
         },
+        via: entry.via,
       };
       const { from, to } = entry;
       switch (entry.kind) {
@@ -811,7 +825,7 @@ export async function readWebhookNews(
             : [];
         case 'deadline':
           return isDeadlineKind(to)
-            ? [{ type: 'deadline', id: entry.id, at: entry.createdAt, deadline: to }]
+            ? [{ type: 'deadline', id: entry.id, at: entry.createdAt, deadline: to, via: null }]
             : [];
         case 'time': {
           const time = times.get(entry.id);

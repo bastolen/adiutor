@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { API_SCOPES } from '@/lib/api-tokens';
 import { COMPANY_ROLES, PLATFORM_ROLES } from '@/lib/authz/roles';
-import { HOURS_LEVELS } from '@/lib/hours';
+import { HOURS_LEVELS, TIME_MAX_MINUTES } from '@/lib/hours';
 import {
   ENTRY_VIA,
   FIELD_KINDS,
@@ -16,6 +16,7 @@ import {
   REQUEST_SIDES,
   MOST_STARS,
   REQUEST_STATUSES,
+  SOLUTION_ANSWERS,
 } from '@/lib/requests';
 
 /** A moment, as an ISO 8601 string in UTC. */
@@ -236,6 +237,10 @@ export const requestTimeSchema = z.object({
           shown: z.boolean().optional().meta({
             description: 'Only for the staff: whether the company sees it.',
           }),
+          version: z.int().optional().meta({
+            description:
+              'Only for the staff: send it back to correct or remove the time, so a change made meanwhile isn’t lost.',
+          }),
           description: z.string(),
         }),
       ),
@@ -308,8 +313,145 @@ export const problemJson = z
       'insufficient_scope',
       'not_found',
       'conflict',
+      'payload_too_large',
+      'unsupported_media_type',
+      'idempotency_key_reused',
       'rate_limited',
     ]),
     detail: z.string(),
   })
   .meta({ id: 'Problem' });
+
+/** A request's status that a change may set: any but waiting for approval, which a solution sets. */
+const settableStatus = z.enum(REQUEST_STATUSES).exclude(['proposed']);
+
+/** What raising a request takes (decision 0082). */
+export const raiseBodySchema = z
+  .object({
+    company: z.string().min(1).nullable().meta({
+      description:
+        "The company's ID or URL name; `null` for an internal request, which only the staff raise.",
+    }),
+    title: z.string().meta({ description: 'What it is about, in one line.' }),
+    description: z.string().meta({ description: 'What is asked, in Markdown.' }),
+    type: z.string().meta({ description: "The request type's key, from /request-types." }),
+    priority: z
+      .enum(REQUEST_PRIORITIES)
+      .optional()
+      .meta({ description: "For the staff only; the type's starting priority when left out." }),
+    fields: z
+      .record(z.string(), z.union([z.string(), z.array(z.string()), z.null()]))
+      .optional()
+      .meta({
+        description:
+          'Custom fields by key: a text, or the keys of the options chosen. Required fields must be filled in.',
+      }),
+  })
+  .meta({ id: 'RaiseRequest' });
+
+/** What a reply takes (decision 0082). */
+export const replyBodySchema = z
+  .object({
+    body: z.string().meta({ description: 'The reply, in Markdown.' }),
+    status: settableStatus
+      .optional()
+      .meta({ description: 'A status to set with it, as far as the caller may set it.' }),
+    solution: z.boolean().optional().meta({
+      description:
+        'For the staff: send the reply as the solution, which asks the company to approve it.',
+    }),
+  })
+  .refine((reply) => !(reply.solution === true && reply.status !== undefined), {
+    message: 'Send either a status or the solution, not both.',
+    path: ['status'],
+  })
+  .meta({ id: 'Reply' });
+
+/** What a reply or an answer to a solution leaves the request with. */
+export const replyAnswerSchema = z.object({
+  data: z.object({ status: z.enum(REQUEST_STATUSES) }),
+});
+
+/** What a change of status takes (decision 0082). */
+export const statusBodySchema = z
+  .object({
+    status: settableStatus.meta({ description: 'The new status.' }),
+    from: z.enum(REQUEST_STATUSES).optional().meta({
+      description:
+        'The status the caller saw: the change is refused with 409 when the request has another by then.',
+    }),
+  })
+  .meta({ id: 'StatusChange' });
+
+/** What a change of status leaves the request with. */
+export const statusAnswerSchema = z.object({
+  data: z.object({
+    changed: z
+      .boolean()
+      .meta({ description: 'Whether the status changed: not when it already had it.' }),
+    status: z.enum(REQUEST_STATUSES),
+  }),
+});
+
+/** What an answer to a solution takes (decision 0082). */
+export const solutionBodySchema = z
+  .object({
+    answer: z.enum(SOLUTION_ANSWERS).meta({ description: 'Approve or deny the solution.' }),
+    reason: z
+      .string()
+      .optional()
+      .meta({ description: 'Why it is not solved, for a denial, in Markdown; sent as a reply.' }),
+  })
+  .meta({ id: 'SolutionAnswer' });
+
+/** What an internal note takes (decision 0082). */
+export const noteBodySchema = z
+  .object({ body: z.string().meta({ description: 'The note, in Markdown.' }) })
+  .meta({ id: 'Note' });
+
+/** The time worked, in minutes: from one minute up to a day. */
+const workedMinutesJson = z
+  .int()
+  .min(1)
+  .max(TIME_MAX_MINUTES)
+  .meta({ description: 'The time worked, in minutes, as typed; rounded up as Settings says.' });
+
+/** What logging time takes (decision 0082). */
+export const logTimeBodySchema = z
+  .object({
+    day: z.iso
+      .date()
+      .meta({ description: 'The day it was worked: today or a day that has passed.' }),
+    minutes: workedMinutesJson,
+    description: z.string().meta({ description: 'What was done, in one line.' }),
+    counts: z.boolean().default(true).meta({
+      description:
+        'Whether it counts against the company’s reserved hours; never on an internal request.',
+    }),
+    shown: z.boolean().default(false).meta({
+      description: 'Whether the company sees it although it doesn’t count.',
+    }),
+    worker: z.uuid().optional().meta({
+      description:
+        'Who worked it, by user ID, for staff Admins and Managers; the token’s owner when left out.',
+    }),
+  })
+  .meta({ id: 'LogTime' });
+
+/** What correcting logged time takes: its version, and what changes (decision 0082). */
+export const changeTimeBodySchema = z
+  .object({
+    version: z.int().meta({ description: 'The version the caller read, from /time.' }),
+    day: z.iso.date().optional(),
+    minutes: workedMinutesJson.optional(),
+    description: z.string().optional(),
+    counts: z.boolean().optional(),
+    shown: z.boolean().optional(),
+    worker: z.uuid().optional().meta({ description: 'Give it to another colleague.' }),
+  })
+  .meta({ id: 'ChangeTime' });
+
+/** Logged time, as the staff read it on /time. */
+export const loggedTimeSchema = z.object({
+  data: requestTimeSchema.shape.data.unwrap().shape.entries.element,
+});

@@ -75,6 +75,7 @@ Every delivery is an HTTP `POST` of one JSON object with the Standard Webhooks s
         "id": "019a0000-0000-7000-8000-0000000000e1",
         "at": "2026-11-30T10:00:00.000Z",
         "by": { "name": "Morgan Manager", "side": "staff" },
+        "via": null,
         "text": {
           "format": "markdown",
           "text": "Fixed in the latest release. Please try paying again."
@@ -85,6 +86,7 @@ Every delivery is an HTTP `POST` of one JSON object with the Standard Webhooks s
         "id": "019a0000-0000-7000-8000-0000000000e2",
         "at": "2026-11-30T10:00:00.000Z",
         "by": { "name": "Morgan Manager", "side": "staff" },
+        "via": null,
         "from": "in_progress",
         "to": "proposed"
       }
@@ -129,12 +131,13 @@ The status values match the names in [Statuses](/reference/statuses/):
 
 `data.events` lists what happened, in the order of the request's history. Every event has these fields:
 
-| Field  | Value                                                                                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags`, `fields`, `links` or `ratings`. |
-| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                                              |
-| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                                                 |
-| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.                                   |
+| Field  | Value                                                                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type` | The event's key from the first table: `raised`, `reply`, `note`, `status`, `assignee`, `details`, `deadline`, `time`, `tags`, `fields`, `links` or `ratings`.      |
+| `id`   | The ID of the history entry. For `raised` it's the request's ID.                                                                                                   |
+| `at`   | When it happened, as an ISO 8601 time in UTC.                                                                                                                      |
+| `by`   | Who did it: an object with their `name` and their `side`, `company` or `staff`. A `deadline` event has none: nobody did it.                                        |
+| `via`  | How it came when it wasn't made on Adiutor's pages: `email` (a reply to an email, or a mail that raised the request) or `api` (through the API). `null` otherwise. |
 
 Then, by kind:
 
@@ -159,6 +162,7 @@ A solution is a `reply` followed by a `status` event to `proposed`. The other ki
   "id": "019a0000-0000-7000-8000-0000000000e3",
   "at": "2026-11-30T09:30:00.000Z",
   "by": { "name": "Alex Admin", "side": "staff" },
+  "via": null,
   "change": "assigned",
   "person": "Morgan Manager"
 }
@@ -179,6 +183,7 @@ A solution is a `reply` followed by a `status` event to `proposed`. The other ki
   "id": "019a0000-0000-7000-8000-0000000000e4",
   "at": "2026-11-30T09:31:00.000Z",
   "by": { "name": "Alex Admin", "side": "staff" },
+  "via": null,
   "field": "type",
   "from": { "key": "support", "name": "Support" },
   "to": { "key": "bug", "name": "Bug" }
@@ -195,6 +200,7 @@ A `time` event tells one change of logged time: who made it in `by`, what happen
   "id": "019a0000-0000-7000-8000-0000000000e6",
   "at": "2026-11-30T16:10:00.000Z",
   "by": { "name": "Morgan Manager", "side": "staff" },
+  "via": null,
   "change": "logged",
   "time": {
     "id": "019a0000-0000-7000-8000-0000000000f1",
@@ -234,6 +240,7 @@ A `tags` event tells one tag put on a request or taken off: who did it in `by`, 
   "id": "019a0000-0000-7000-8000-0000000000e7",
   "at": "2026-11-30T16:20:00.000Z",
   "by": { "name": "Morgan Manager", "side": "staff" },
+  "via": null,
   "change": "added",
   "tag": { "key": "billing", "name": "Billing" }
 }
@@ -265,6 +272,7 @@ A `fields` event tells one field filled in, changed or cleared: who did it in `b
   "id": "019a0000-0000-7000-8000-0000000000e8",
   "at": "2026-11-30T16:25:00.000Z",
   "by": { "name": "Morgan Manager", "side": "staff" },
+  "via": null,
   "field": { "key": "environment", "name": "Environment", "kind": "choice", "staffOnly": false },
   "from": [{ "key": "staging", "name": "Staging" }],
   "to": [{ "key": "production", "name": "Production" }]
@@ -283,6 +291,7 @@ A merge is told the same way, on both requests: `merged_into` on the duplicate, 
   "id": "019a0000-0000-7000-8000-0000000000e8",
   "at": "2026-11-30T16:30:00.000Z",
   "by": { "name": "Morgan Manager", "side": "staff" },
+  "via": null,
   "change": "linked",
   "request": {
     "id": "019a0000-0000-7000-8000-0000000000a9",
@@ -303,6 +312,7 @@ A `ratings` event tells that someone at the company rated a done request, or cha
   "id": "019a0000-0000-7000-8000-0000000000e9",
   "at": "2026-11-30T17:00:00.000Z",
   "by": { "name": "Avery Alpha", "side": "company" },
+  "via": null,
   "stars": 4,
   "previous": null,
   "comment": "Quick and clear."
