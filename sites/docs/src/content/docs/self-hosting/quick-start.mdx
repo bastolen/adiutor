@@ -81,7 +81,7 @@ This is the `compose.yaml` it writes for `http://localhost:3000`, the same file 
 
 Setting up works without one, and so does signing in with your password, and everything a staff Admin can do alone: settings, request types and internal requests.
 
-Anything that sends an email fails until a mail server is set up: invitations, sign-in links, password resets, security notices and the emails about requests. You set one up on Settings › **Integrations**, or with `SMTP_URL` in `.env`.
+Anything that sends an email fails until a mail server is set up: invitations, sign-in links, password resets, security notices and the emails about requests. You set one up on Settings › **General**, or with `SMTP_URL` in `.env`.
 
 In production Adiutor refuses a plain `smtp://` address to another computer, and a mail catcher running as another Compose service counts as another computer. So for a real try of the emails, use a mail provider with TLS: see [Email](/self-hosting/email/).
 

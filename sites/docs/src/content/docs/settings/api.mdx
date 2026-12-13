@@ -2,7 +2,7 @@
 title: 'API'
 description: 'Letting people connect their own tools: turning on access tokens, and what a token can and cannot do.'
 sidebar:
-  order: 10
+  order: 11
 ---
 
 import { Steps } from '@astrojs/starlight/components';
@@ -10,22 +10,22 @@ import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import apiDark from '../../../assets/screens/settings/api-dark.png';
 import apiLight from '../../../assets/screens/settings/api-light.png';
 
-This page is for staff Admins. The **API** card on **Settings** › **Integrations** decides whether people can make access tokens, which let their own tools (a script, a dashboard, an assistant) read what they can read in Adiutor. The people who write those tools are served by [The API](/reference/api/).
+This page is for staff Admins. The **API** card, below the webhooks on **Settings** › **Integrations**, decides whether people can make access tokens, which let their own tools (a script, a dashboard, an assistant) read what they can read in Adiutor. The people who write those tools are served by [The API](/reference/api/).
 
 ## Turning it on
 
 <Steps>
 
 1. Open **Settings** and choose the **Integrations** tab.
-2. On the **API** card, tick **Allow access tokens**.
-3. Press **Save API setting**. You see "API setting saved." (or "Nothing changed.").
+2. In the **API** card, find the **Access tokens** row. It shows **Off**: "Everyone with an account can make tokens on the Security page of their account. A token never does more than its owner may."
+3. Press **Turn on**. A toast says "The API is on."
 
 </Steps>
 
 <GuideScreenshot
   light={apiLight}
   dark={apiDark}
-  alt="The API card on Settings › Integrations, with Allow access tokens ticked and the Save API setting button."
+  alt="The API card on Settings › Integrations, with the Access tokens row showing Off and its Turn on button."
 />
 
 It's off by default. Once it's on, everyone with an account can make tokens on the **Security** tab of their account ([Account security](/using/account-security/#access-tokens)), and staff Admins see and revoke a user's tokens on the **Manage** tab of the user's page ([Users](/staff/users/#manage)).
@@ -39,7 +39,7 @@ It's off by default. Once it's on, everyone with an account can make tokens on t
 
 ## Turning it off
 
-Untick **Allow access tokens** and press **Save API setting**. Every token is refused from then on and nobody can make another, but no token is deleted: they work again when you turn the setting back on, until they expire.
+Press **Turn off** next to **Access tokens**. It asks "Turn off the API?" and says "Every access token is refused and none can be made until you turn it on again. The tokens are kept." Confirm with **Turn off**, and a toast says "The API is off." From then on nobody can make a token, but no token is deleted: they work again when you turn the setting back on, until they expire.
 
 ## Who can do this
 

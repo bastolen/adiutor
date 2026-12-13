@@ -1,0 +1,121 @@
+---
+title: 'SLAs'
+description: 'The response and resolution times you promise companies, per request type, and the business hours and closed days they are counted with.'
+sidebar:
+  order: 5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import slasDark from '../../../assets/screens/settings/slas-dark.png';
+import slasLight from '../../../assets/screens/settings/slas-light.png';
+import addSlaDark from '../../../assets/screens/settings/add-sla-dark.png';
+import addSlaLight from '../../../assets/screens/settings/add-sla-light.png';
+import businessHoursDark from '../../../assets/screens/settings/business-hours-and-closed-days-dark.png';
+import businessHoursLight from '../../../assets/screens/settings/business-hours-and-closed-days-light.png';
+
+This page is for staff Admins. The **SLAs** tab of **Settings** holds the SLAs, the response and resolution times you promise companies, and the **Working time** card with the business hours and closed days those times are counted with. The other request settings are on [Request settings](/settings/requests/).
+
+## The SLAs card
+
+An SLA writes down the times you promise companies, per request type: a **Response time** (to the first response) and a **Resolution time**. The **SLAs** card on **Settings** › **SLAs** lists each SLA with how many request types it has times for, for example "Times for 3 request types", and the buttons **Edit** and **Archive**.
+
+<GuideScreenshot
+  light={slasLight}
+  dark={slasDark}
+  alt="The SLAs card with its Add SLA button and two SLAs, Priority ('Given to 1 company') and Standard ('Given to 2 companies'), each with 'Times for 4 request types' and its Edit and Archive buttons."
+/>
+
+### Adding an SLA
+
+<Steps>
+
+1. On the **SLAs** card, press **Add SLA**. The **Add an SLA** dialog has the **Name** (at most 60 characters, for example Standard or Priority) and a group per request type.
+2. In each type's group, choose how its times are counted in **Counted on**:
+   - **All days**: every hour of every day.
+   - **Working days**: every hour of the working days.
+   - **Business hours**: only the business hours of the working days.
+3. Fill in the **Hours** and **Minutes** of the **Response time** and the **Resolution time**, from 1 minute up to 999 hours and 59 minutes. Leave both fields of a time empty for no deadline; one empty field counts as nothing, so 2 hours and no minutes is 2 hours.
+4. Press **Add SLA**. You see "SLA added."
+
+</Steps>
+
+<GuideScreenshot
+  light={addSlaLight}
+  dark={addSlaDark}
+  alt="The Add an SLA dialog filled in with the name Weekend cover and, for Hotfix, Counted on All days with a response time of 1 hour and a resolution time of 8 hours. Bug, Support and New feature are left empty. It isn't added yet."
+/>
+
+Two SLAs can't share a name, whatever their capitals: "Another SLA already has that name. Choose another one." A time that isn't one names its type, for example "Check the response time for Bug: use whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute in all, or leave both empty."
+
+### Editing, archiving and restoring
+
+**Edit** opens the same dialog with what was saved. Change the name or the times and press **Save SLA**: you see "SLA saved.", or "Nothing changed." A request type added later has no times in any SLA until you fill them in.
+
+Press **Archive**, then **Archive SLA** to confirm. An archived SLA can't be given to another company, and its times stay as they are: its dialog shows them with the fields off, and only its name can change. **Restore** makes it available again. SLAs are never deleted.
+
+### What an SLA drives
+
+An SLA does nothing until a company has it. Staff Admins and Managers choose a company's SLA on the company's **SLA** tab: see [Companies](/staff/companies/#a-companys-sla). Each SLA in the **SLAs** card says how many companies have it, such as "Given to 2 companies" or "Not given to any company". A company keeps an SLA that's archived later, with its times, until it's given another.
+
+Once a company has an SLA:
+
+- **Deadlines.** Each of its requests gets a **Response** deadline, until the staff first reply, and a **Resolution** deadline, until it's first closed, for the times its type has in the SLA. A request the staff raised themselves has only a resolution deadline, and internal requests have none. The request's **Details** show how each one stands. See [Deadlines](/using/following-a-request/#deadlines).
+- **The pause.** A deadline stands still while the request waits for the company (**Waiting for the company** or **Waiting for approval**) and while the company is deactivated. See [Statuses](/reference/statuses/#statuses-and-deadlines).
+- **Missed deadlines.** When a deadline is missed, a line in the request's conversation says so, and the webhooks that chose **Missed deadlines** hear of it. Nobody is emailed. See [Webhooks](/settings/webhooks/#events).
+- **The staff's views.** The lists and the board can sort by **Next deadline, soonest first** and show only the overdue requests with **Deadline**: **Overdue**, and the dashboard's **Overdue** tile counts the requests still worked on that are overdue. See [Lists and the board](/staff/lists-and-board/).
+- **Reports.** The staff's **Reports** page and each company's **SLA** tab count the deadlines met and missed per month and per request type. See [Reports](/staff/reports/).
+- **What the company sees.** Its people get the **SLA** tab, with the times, the business hours, the closed days to come and the company's report. See [Your company](/using/your-company/).
+
+A change to an SLA's times, the [business hours](#business-hours), the [closed days](#closed-days) or the default time zone moves the deadlines of the requests that are still open. Deadlines that are already decided stay as they were.
+
+## Working time
+
+The **Working time** card, below the **SLAs** card, holds the hours and days SLA times are counted with: the **Business hours** row and the **Closed days** list.
+
+<GuideScreenshot
+  light={businessHoursLight}
+  dark={businessHoursDark}
+  alt="The Working time card: the Business hours row, with the working days, 9:00 AM to 5:00 PM and the time zone, and its Edit button, and the Closed days list with New Year’s Day, Boxing Day and Christmas Day, latest first, each with a Remove button."
+/>
+
+### Business hours
+
+The **Business hours** row shows the working days and the hours, in the default time zone, such as "Monday, Tuesday, Wednesday, Thursday, and Friday, 9:00 AM to 5:00 PM (Europe/Amsterdam)." It starts as 09:00 to 17:00, Monday to Friday. Times counted in business hours count only these hours of the working days; times counted on working days count those days whole. Both follow the default time zone (see [General](/settings/general/)) and leave out the closed days.
+
+<Steps>
+
+1. Press **Edit** next to **Business hours**.
+2. Fill in **Opens at** and **Closes at**, and tick the **Working days**.
+3. Press **Save business hours**. The dialog closes and a toast says "Business hours saved." (or "Nothing changed.").
+
+</Steps>
+
+The closing time must be after the opening time, and at least one day must be a working day.
+
+### Closed days
+
+The **Closed days** list, in the **Working time** card, holds days such as public holidays, the latest first. Press **Add closed day**, fill in the **Date** and the **Name** (for example Christmas Day) and press **Add day**. A toast says "Closed day added." **Remove** asks first and then counts the day as a working day again. Past days stay in the list, since requests raised before them are counted without them. A day can be closed once: "That day is a closed day already."
+
+## Example
+
+Alex Admin writes down a promise for urgent fixes that covers the weekend. In the **SLAs** card on **Settings** › **SLAs**, Alex presses **Add SLA** and types the name "Weekend cover". For **Hotfix**, Alex leaves **Counted on** at **All days**, so Saturdays and Sundays count, and fills in 1 in the **Hours** of the **Response time** and 8 in the **Hours** of the **Resolution time**. The other types stay empty, so they have no deadline in this SLA. Alex presses **Add SLA**, and the card lists Weekend cover with "Times for 1 request type".
+
+Then Alex adds Easter Monday, which nobody works. In the **Closed days** list of the **Working time** card, Alex presses **Add closed day**, fills in the **Date** (March 29, 2027) and the **Name** "Easter Monday", and presses **Add day**. From then on, SLA times counted on working days or in business hours leave that day out. Weekend cover's Hotfix times are counted on all days, so they count it.
+
+## Who can do this
+
+Only staff Admins open **Settings**. Everyone else, whether staff in another role or someone at a company, gets the "This page doesn't exist or you don't have access to it." page. Staff Admins and Managers choose a company's SLA on the company's page ([Companies](/staff/companies/#a-companys-sla)).
+
+## Good to know
+
+- Nothing here asks you to confirm it's you, and saving sends no email.
+- Every change to an SLA, the business hours and the closed days is recorded in the audit log, which staff Admins and Managers can read.
+
+## Related
+
+- [Request settings](/settings/requests/): the request types the SLAs have times for.
+- [General](/settings/general/): the default time zone, which SLA times follow.
+- [Companies](/staff/companies/#a-companys-sla): giving a company its SLA.
+- [Following a request](/using/following-a-request/#deadlines): a request's deadlines, as everyone on it sees them.
+- [Reports](/staff/reports/): the deadlines met and missed.

@@ -1,19 +1,20 @@
 /**
  * @file The pictures in the guide's "Settings" section (`sites/docs`): the Settings tabs as the
  * docs seed's Alex Admin (a staff Admin, with an authenticator app) sees them. Each picture is a
- * crop of the part a page explains, at twice the screen's pixels, in light and dark, written to
- * `sites/docs/src/assets/screens/settings/<name>-<mode>.png` (`shots.ts`).
+ * crop of the part a page explains (a card, or a setting's dialog), at twice the screen's pixels,
+ * in light and dark, written to `sites/docs/src/assets/screens/settings/<name>-<mode>.png`
+ * (`shots.ts`).
  *
- * Nothing here is saved: forms that show an example (brand colours, a request type, an SLA, a
- * storage, a mailbox for replies) are filled in and left. The pictures that need something saved (a mail server, a
- * webhook) are in `settings.changes.spec.ts`, which runs after every other spec.
+ * Nothing here is saved: dialogs that show an example (brand colours, a request type, an SLA, a
+ * storage, a mailbox for replies) are filled in and left. The pictures that need something saved
+ * (a mail server, a webhook) are in `settings.changes.spec.ts`, which runs after every other spec.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { Page } from '@playwright/test';
 
-import { storageStateFor } from '../support/helpers';
+import { openSetting, storageStateFor } from '../support/helpers';
 import { expect, test } from '../support/test';
 import { GUIDE_SCREENS_DIR } from './settings';
 import { ALEX, card, DIALOG, newWindow, shotOf, take } from './shots';
@@ -45,28 +46,30 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
   await take(page, SECTION, [
     shotOf(
       'general-tab',
-      (current) => openTab(current, '/admin/settings', 'Default time zone'),
+      (current) => openTab(current, '/admin/settings', 'Basics'),
       (current) => [
         current.getByRole('heading', { level: 1, name: 'Settings' }),
-        card(current, 'Default time zone'),
+        card(current, 'Basics'),
       ],
     ),
     shotOf(
       'logo-icon',
-      (current) => openTab(current, '/admin/settings', 'Browser tab icon'),
-      (current) => [card(current, 'Logo'), card(current, 'Browser tab icon')],
+      (current) => openTab(current, '/admin/settings', 'Branding'),
+      (current) => [card(current, 'Branding')],
     ),
     shotOf(
       'brand-colours',
       async (current) => {
-        await openTab(current, '/admin/settings', 'Brand colours');
-        const colours = card(current, 'Brand colours');
+        await openTab(current, '/admin/settings', 'Branding');
+        const colours = await openSetting(current, 'Brand colours');
         // An orange too light for white text on it, which light mode makes darker, and a warm tint.
         await colours.getByRole('textbox', { name: 'Accent', exact: true }).fill('#e8590c');
         await colours.getByRole('textbox', { name: 'Tint', exact: true }).fill('#433422');
         await expect(colours.getByText(/^Made darker/)).toBeVisible();
       },
-      (current) => [card(current, 'Brand colours')],
+      (current) => [current.getByRole('dialog', { name: 'Brand colours', exact: true })],
+      // The dialog holds the preview too, so it is taller than the laptop's window.
+      { ...DIALOG, height: 1100 },
     ),
     shotOf(
       'staff-people',
@@ -75,13 +78,18 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
     ),
     shotOf(
       'staff-invite',
-      (current) => openTab(current, '/admin/settings/staff', 'Open invitations'),
-      (current) => [card(current, 'Invite by email'), card(current, 'Open invitations')],
+      async (current) => {
+        await openTab(current, '/admin/settings/staff', 'People');
+        await card(current, 'People').getByRole('button', { name: 'Invite', exact: true }).click();
+        await expect(current.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();
+      },
+      (current) => [current.getByRole('dialog', { name: 'Invite by email' })],
+      DIALOG,
     ),
     shotOf(
       'request-settings',
-      (current) => openTab(current, '/admin/settings/requests', 'Request types'),
-      (current) => [card(current, 'Request numbers'), card(current, 'Request types')],
+      (current) => openTab(current, '/admin/settings/requests', 'Basics'),
+      (current) => [card(current, 'Basics')],
     ),
     shotOf(
       'add-request-type',
@@ -104,14 +112,14 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
     ),
     shotOf(
       'slas',
-      (current) => openTab(current, '/admin/settings/requests', 'SLAs'),
+      (current) => openTab(current, '/admin/settings/slas', 'SLAs'),
       (current) => [card(current, 'SLAs')],
     ),
     shotOf(
       // One type's times filled in, the others left empty, as an Admin would before adding it.
       'add-sla',
       async (current) => {
-        await openTab(current, '/admin/settings/requests', 'SLAs');
+        await openTab(current, '/admin/settings/slas', 'SLAs');
         await card(current, 'SLAs').getByRole('button', { name: 'Add SLA' }).click();
         const dialog = current.getByRole('dialog', { name: 'Add an SLA' });
         await dialog.getByRole('textbox', { name: 'Name' }).fill('Weekend cover');
@@ -131,13 +139,18 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
     ),
     shotOf(
       'business-hours-and-closed-days',
-      (current) => openTab(current, '/admin/settings/requests', 'Closed days'),
-      (current) => [card(current, 'Business hours'), card(current, 'Closed days')],
+      (current) => openTab(current, '/admin/settings/slas', 'Working time'),
+      (current) => [card(current, 'Working time')],
     ),
     shotOf(
       'logged-time',
-      (current) => openTab(current, '/admin/settings/requests', 'Time and reserved hours'),
-      (current) => [card(current, 'Time and reserved hours'), card(current, 'Ratings')],
+      async (current) => {
+        await openTab(current, '/admin/settings/requests', 'Basics');
+        await openSetting(current, 'Time and reserved hours');
+      },
+      (current) => [current.getByRole('dialog', { name: 'Time and reserved hours', exact: true })],
+      // The dialog is taller than the laptop's window, which would cut it off.
+      { ...DIALOG, height: 1200 },
     ),
     shotOf(
       'tags-and-fields',
@@ -154,9 +167,8 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       // shows a bucket typed in instead, as an Admin would before testing and saving it.
       'attachments',
       async (current) => {
-        await openTab(current, '/admin/settings/integrations', 'Attachments');
-        const attachments = card(current, 'Attachments');
-        await attachments.getByRole('checkbox', { name: 'People can attach files' }).check();
+        await openTab(current, '/admin/settings/requests', 'Attachments');
+        const attachments = await openSetting(current, 'Where files are kept');
         await attachments.getByRole('combobox', { name: 'Storage' }).click();
         await current.getByRole('option', { name: /^An S3-compatible bucket/ }).click();
         await attachments
@@ -170,15 +182,16 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
         await attachments.getByLabel('Secret access key').fill('an-example-secret-access-key');
         await expect(attachments).not.toContainText('attachments-docs');
       },
-      (current) => [card(current, 'Attachments')],
+      (current) => [current.getByRole('dialog', { name: 'Where files are kept', exact: true })],
+      { ...DIALOG, height: 1200 },
     ),
     shotOf(
       // Saving would sign in to the mailbox, which needs a real one: the picture shows an example
       // mailbox typed in, as an Admin would before testing and saving it.
       'incoming-mail',
       async (current) => {
-        await openTab(current, '/admin/settings/integrations', 'Incoming mail');
-        const incoming = card(current, 'Incoming mail');
+        await openTab(current, '/admin/settings', 'Email');
+        const incoming = await openSetting(current, 'Incoming mail');
         await incoming.getByRole('textbox', { name: 'Server' }).fill('imap.adiutor.dev');
         await incoming.getByRole('textbox', { name: 'Username' }).fill('support@adiutor.dev');
         await incoming.getByLabel('Password').fill('an-example-password');
@@ -187,15 +200,16 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
           incoming.getByRole('button', { name: 'Test and save incoming mail' }),
         ).toBeVisible();
       },
-      (current) => [card(current, 'Incoming mail')],
+      (current) => [current.getByRole('dialog', { name: 'Incoming mail', exact: true })],
+      { ...DIALOG, height: 1100 },
     ),
     shotOf(
       'api',
       async (current) => {
+        // Nothing is turned on: the row, with its button, as it is until an Admin turns the API on.
         await openTab(current, '/admin/settings/integrations', 'API');
-        await card(current, 'API').getByRole('checkbox', { name: 'Allow access tokens' }).check();
         await expect(
-          card(current, 'API').getByRole('button', { name: 'Save API setting' }),
+          card(current, 'API').getByRole('button', { name: 'Turn on Access tokens' }),
         ).toBeVisible();
       },
       (current) => [card(current, 'API')],

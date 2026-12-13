@@ -43,7 +43,7 @@ What each part does:
 - **`db`** is PostgreSQL 18, with its data in the `database` volume. It publishes no port, so only the other two services reach it, on Compose's own network. Its health check makes the other services wait until it answers.
 - **`app`** is the web server. Its port is published on the loopback address only (`127.0.0.1:3000:3000`), for a reverse proxy on the same server. Docker's published ports bypass firewalls such as ufw, so a plain `3000:3000` would put the app on the internet without your proxy. See [Reverse proxy](/self-hosting/reverse-proxy/).
 - **`jobs`** runs the background jobs' tick every 5 minutes (a run, then a 5 minute pause). A tick that runs late or overlaps another does no harm. It needs the same settings as the app, and the same files volume, because some jobs touch files. Its health check is off because the image's one asks the web server, which this container doesn't run. See [Background jobs](/self-hosting/background-jobs/).
-- **`ATTACHMENTS_STORAGE` and `ATTACHMENTS_DIR`** keep attached files in the `attachments` volume. A staff Admin then presses **Set up this folder** once, on Settings › **Integrations**, to mark it as Adiutor's. Leave both lines out to choose the storage in Settings instead, for example S3 (see [File storage](/self-hosting/file-storage/)).
+- **`ATTACHMENTS_STORAGE` and `ATTACHMENTS_DIR`** keep attached files in the `attachments` volume. A staff Admin then presses **Set up this folder** once, on Settings › **Requests**, to mark it as Adiutor's. Leave both lines out to choose the storage in Settings instead, for example S3 (see [File storage](/self-hosting/file-storage/)).
 
 ### The settings file
 

@@ -13,7 +13,7 @@ Adiutor sends sign-in links and codes, password resets, invitations and reminder
 
 There are two places, and the environment wins:
 
-- **Settings.** A staff Admin sets the mail server on Settings › **Integrations**, in the **Mail server** card, and presses **Test and save mail server**. Adiutor sends a test email through it to the staff Admin who saves it, and only then keeps it. The card is described in [Mail server](/settings/mail-server/).
+- **Settings.** A staff Admin sets the mail server on Settings › **General**, on the **Mail server** row of the **Email** card, and presses **Set up** (or **Edit**), then **Test and save mail server**. Adiutor sends a test email through it to the staff Admin who saves it, and only then keeps it. The row is described in [Mail server](/settings/mail-server/).
 - **The environment.** `SMTP_URL` sets the mail server and `EMAIL_FROM` the sender. When `SMTP_URL` is set, Settings only shows the mail server, without its password. When `EMAIL_FROM` is set, it wins over the sender saved in Settings, even with the mail server saved there.
 
 Why you might set `SMTP_URL` yourself: a mail server saved in Settings lets staff Admins choose where every email goes, sign-in links included, and makes the server connect to any address it can reach. If you don't want your staff Admins to have that power, set `SMTP_URL` in the environment.
@@ -52,7 +52,7 @@ Adiutor keeps up to 3 connections to the mail server open and reuses them, so in
 Without a mail server, in the environment or in Settings, every email fails: nobody gets sign-in links, password resets or invitations. A production server still starts, and logs this warning when it does:
 
 ```text
-No mail server is set up (SMTP_URL, or the Integrations tab of Settings), so Adiutor can't send email: sign-in links, password resets, invitations and security notices fail until one is. See https://docs.adiutor.dev/self-hosting/email/
+No mail server is set up (SMTP_URL, or the General tab of Settings), so Adiutor can't send email: sign-in links, password resets, invitations and security notices fail until one is. See https://docs.adiutor.dev/self-hosting/email/
 ```
 
 Emails that were queued are tried again, and the ones that keep failing show up on Logs › **Jobs** (see [Logs and errors](/self-hosting/logs-and-errors/)).
@@ -63,7 +63,7 @@ Set the mail server right after [setting Adiutor up](/self-hosting/first-run/#se
 
 People can answer the emails about requests by replying to them, once Adiutor has a mailbox to read the replies from. It reads it over IMAP, and every mail in it is read and then moved to a folder named **Processed**, so use a mailbox that's only for these replies. Like the mail server, it is set in one of two places, and the environment wins:
 
-- **Settings.** A staff Admin sets it on Settings › **Integrations**, in the **Incoming mail** card. Adiutor signs in to the mailbox before it keeps it. The card is described in [Incoming mail](/settings/incoming-mail/).
+- **Settings.** A staff Admin sets it on Settings › **General**, on the **Incoming mail** row of the **Email** card, with **Set up** (or **Edit**). Adiutor signs in to the mailbox before it keeps it. The row is described in [Incoming mail](/settings/incoming-mail/).
 - **The environment.** `IMAP_URL` sets the mailbox and `EMAIL_REPLY_ADDRESS` the address people reply to, which must reach it. Set both or neither. Use TLS: `imaps://user:password@imap.adiutor.dev:993`, or `imap://…:143?requireTLS=true` for STARTTLS; in production the app refuses anything else, except to a server on the same computer.
 
 Each email about a request gets its own variant of the reply address, such as `support+…@adiutor.dev`, so the mailbox must take addresses with a plus. Most providers deliver those to the same mailbox.
