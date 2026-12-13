@@ -342,6 +342,7 @@
           "description": "They lose staff access. Their account stays (with any company memberships), and you can invite them again later."
         },
         "invite": {
+          "open": "Invite",
           "title": "Invite by email",
           "description": "They'll get an email with a link to join as staff. The link works once and expires in {days, plural, one {# day} other {# days}}."
         }
