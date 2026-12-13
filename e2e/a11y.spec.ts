@@ -67,6 +67,7 @@ import {
 import {
   freshAddress,
   markdownEditor,
+  openSetting,
   openSignInLink,
   searchSelect,
   signIn,
@@ -1461,9 +1462,32 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
+      test('the dialogs of the general settings', async ({ page }) => {
+        // Only opened: nothing is saved.
+        await page.goto('/admin/settings');
+        await inOrder(
+          [
+            'Name shown to users',
+            'Languages',
+            'Default time zone',
+            'Light and dark mode',
+            'Logo',
+            'Browser tab icon',
+            'Brand colours',
+          ],
+          async (name) => {
+            const dialog = await openSetting(page, name);
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(dialog).toHaveCount(0);
+          },
+        );
+      });
+
       test('a toast', async ({ page }) => {
         // Saving the staff name unchanged changes nothing, but shows its toast.
         await page.goto('/admin/settings');
+        await openSetting(page, 'Name shown to users');
         await page.getByRole('button', { name: 'Save name' }).click();
         await expect(toasts(page)).toContainText('Name saved.');
         await expectAccessible(page);

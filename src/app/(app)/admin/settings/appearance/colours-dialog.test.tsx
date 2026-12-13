@@ -1,5 +1,5 @@
 /**
- * @file Tests for the brand colours form: Adiutor's own colours in the
+ * @file Tests for the brand colours dialog: Adiutor's own colours in the
  * fields while none are saved, the saved colours in the fields and the
  * preview, the dark accent following the accent until it's changed, a dark
  * accent on its own, the preview following what's typed (and saying when
@@ -9,17 +9,36 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ADIUTOR_COLOURS, NO_BRAND_COLOURS, THEME_PALETTE } from '@/lib/branding';
+import {
+  ADIUTOR_COLOURS,
+  type BrandColours,
+  NO_BRAND_COLOURS,
+  THEME_PALETTE,
+} from '@/lib/branding';
 import { defined } from '@/lib/defined';
 
 import saveBrandColoursAction from './actions';
-import ColoursForm from './colours-form';
+import ColoursDialog from './colours-dialog';
 
-vi.mock('./actions', () => ({ default: vi.fn() }));
+vi.mock('./actions', () => ({ default: vi.fn().mockResolvedValue({ ok: true }) }));
 
 afterEach(() => {
-  vi.mocked(saveBrandColoursAction).mockReset();
+  vi.mocked(saveBrandColoursAction).mockReset().mockResolvedValue({ ok: true });
 });
+
+/**
+ * Renders the row's button and opens its dialog.
+ *
+ * @param saved - The saved colours.
+ * @param forced - The mode every page is kept in, if any.
+ * @returns The user typing and clicking.
+ */
+async function openDialog(saved: BrandColours, forced: 'light' | 'dark' | null = null) {
+  const user = userEvent.setup();
+  render(<ColoursDialog saved={saved} forced={forced} />);
+  await user.click(screen.getByRole('button', { name: 'Edit Brand colours' }));
+  return user;
+}
 
 /**
  * Reads a custom property a preview panel sets.
@@ -55,9 +74,9 @@ async function saveAndRead(user: ReturnType<typeof userEvent.setup>): Promise<un
   return [formData.get('accent'), formData.get('accentDark'), formData.get('tint')];
 }
 
-describe('ColoursForm', () => {
-  it('shows Adiutor’s own colours while none are saved, and previews the theme itself', () => {
-    render(<ColoursForm saved={NO_BRAND_COLOURS} />);
+describe('ColoursDialog', () => {
+  it('shows Adiutor’s own colours while none are saved, and previews the theme itself', async () => {
+    await openDialog(NO_BRAND_COLOURS);
 
     expect(field('Accent')).toHaveValue(ADIUTOR_COLOURS.accent);
     expect(field('Accent in dark mode')).toHaveValue(ADIUTOR_COLOURS.accentDark);
@@ -67,8 +86,8 @@ describe('ColoursForm', () => {
     expect(previewed('light', '--surface')).toBe(THEME_PALETTE.light.surface);
   });
 
-  it('shows the saved colours in the fields and the preview', () => {
-    render(<ColoursForm saved={{ accent: '#c2185b', accentDark: '#ff80ab', tint: null }} />);
+  it('shows the saved colours in the fields and the preview', async () => {
+    await openDialog({ accent: '#c2185b', accentDark: '#ff80ab', tint: null });
 
     expect(field('Accent')).toHaveValue('#c2185b');
     expect(field('Accent in dark mode')).toHaveValue('#ff80ab');
@@ -79,8 +98,7 @@ describe('ColoursForm', () => {
   });
 
   it('lets the dark accent follow the accent as it’s typed, until it’s changed', async () => {
-    const user = userEvent.setup();
-    render(<ColoursForm saved={NO_BRAND_COLOURS} />);
+    const user = await openDialog(NO_BRAND_COLOURS);
 
     await user.clear(field('Accent'));
     await user.type(field('Accent'), 'C2185B');
@@ -95,8 +113,7 @@ describe('ColoursForm', () => {
 
   it('previews a dark accent on its own in dark mode only, and sends what the fields show', async () => {
     vi.mocked(saveBrandColoursAction).mockResolvedValue({ ok: true, message: 'Colours saved.' });
-    const user = userEvent.setup();
-    render(<ColoursForm saved={NO_BRAND_COLOURS} />);
+    const user = await openDialog(NO_BRAND_COLOURS);
 
     await user.clear(field('Accent in dark mode'));
     await user.type(field('Accent in dark mode'), '#ff80ab');
@@ -112,8 +129,7 @@ describe('ColoursForm', () => {
   });
 
   it('previews what’s typed, and says when the accent had to be made darker', async () => {
-    const user = userEvent.setup();
-    render(<ColoursForm saved={NO_BRAND_COLOURS} />);
+    const user = await openDialog(NO_BRAND_COLOURS);
 
     await user.clear(field('Accent'));
     await user.type(field('Accent'), 'FFD400');
@@ -128,8 +144,7 @@ describe('ColoursForm', () => {
 
   it('puts Adiutor’s colours back in the fields, following again, and saves them like any change', async () => {
     vi.mocked(saveBrandColoursAction).mockResolvedValue({ ok: true, message: 'Colours saved.' });
-    const user = userEvent.setup();
-    render(<ColoursForm saved={{ accent: '#c2185b', accentDark: '#ff80ab', tint: '#2e7d32' }} />);
+    const user = await openDialog({ accent: '#c2185b', accentDark: '#ff80ab', tint: '#2e7d32' });
 
     await user.click(screen.getByRole('button', { name: 'Use Adiutor’s colours' }));
 
@@ -146,41 +161,23 @@ describe('ColoursForm', () => {
     expect(await screen.findByText('Colours saved.')).toBeInTheDocument();
   });
 
-  it('lets a dark accent stored as none follow the accent again, though the saved colours stay', async () => {
-    vi.mocked(saveBrandColoursAction).mockResolvedValue({ ok: true, message: 'Colours saved.' });
-    const user = userEvent.setup();
-    render(<ColoursForm saved={{ accent: '#c2185b', accentDark: null, tint: null }} />);
-
-    // The accent typed again as the dark accent: stored as none, so nothing saved changes.
-    await user.clear(field('Accent in dark mode'));
-    await user.type(field('Accent in dark mode'), '#c2185b');
-    expect(await saveAndRead(user)).toEqual(['#c2185b', '#c2185b', ADIUTOR_COLOURS.tint]);
-    await screen.findByText('Colours saved.');
+  it('starts from the saved colours each time it opens', async () => {
+    const user = await openDialog({ accent: '#c2185b', accentDark: null, tint: null });
     await user.clear(field('Accent'));
     await user.type(field('Accent'), '#1d63dc');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Brand colours' }));
 
-    expect(field('Accent in dark mode')).toHaveValue('#1d63dc');
-  });
-
-  it('shows the colours as saved once they change, the dark accent following again', () => {
-    const { rerender } = render(
-      <ColoursForm saved={{ accent: '#c2185b', accentDark: '#ff80ab', tint: null }} />,
-    );
-
-    rerender(<ColoursForm saved={{ accent: '#1d63dc', accentDark: null, tint: null }} />);
-
-    expect(field('Accent')).toHaveValue('#1d63dc');
-    expect(field('Accent in dark mode')).toHaveValue('#1d63dc');
+    expect(field('Accent')).toHaveValue('#c2185b');
+    expect(field('Accent in dark mode')).toHaveValue('#c2185b');
+    expect(saveBrandColoursAction).not.toHaveBeenCalled();
   });
 
   describe('while a staff Admin keeps every page in one mode', () => {
     it('in light mode, hides the dark accent but still sends it as saved, and previews light only', async () => {
-      const user = userEvent.setup();
-      render(
-        <ColoursForm
-          saved={{ accent: '#c2185b', accentDark: '#ff80ab', tint: null }}
-          forced="light"
-        />,
+      const user = await openDialog(
+        { accent: '#c2185b', accentDark: '#ff80ab', tint: null },
+        'light',
       );
 
       expect(
@@ -200,12 +197,9 @@ describe('ColoursForm', () => {
     });
 
     it('in light mode, leaves the dark accent alone when Adiutor’s colours are put back', async () => {
-      const user = userEvent.setup();
-      render(
-        <ColoursForm
-          saved={{ accent: '#c2185b', accentDark: '#ff80ab', tint: '#2e7d32' }}
-          forced="light"
-        />,
+      const user = await openDialog(
+        { accent: '#c2185b', accentDark: '#ff80ab', tint: '#2e7d32' },
+        'light',
       );
 
       await user.click(screen.getByRole('button', { name: 'Use Adiutor’s colours' }));
@@ -217,8 +211,8 @@ describe('ColoursForm', () => {
       ]);
     });
 
-    it('in dark mode, keeps both accents, says the accent is for emails and the icon, and previews dark only', () => {
-      render(<ColoursForm saved={NO_BRAND_COLOURS} forced="dark" />);
+    it('in dark mode, keeps both accents, says the accent is for emails and the icon, and previews dark only', async () => {
+      await openDialog(NO_BRAND_COLOURS, 'dark');
 
       expect(field('Accent in dark mode')).toBeInTheDocument();
       expect(

@@ -277,6 +277,10 @@
         "integrations": "Integraciones"
       },
       "general": {
+        "basics": {
+          "title": "Datos básicos",
+          "description": "Cómo ven las personas a {staff}, y el idioma y la zona horaria que reciben."
+        },
         "name": {
           "title": "Nombre que ven los usuarios",
           "description": "Aparece en lugar de Adiutor en cada página, en los títulos de las páginas y en los correos, y allí donde los usuarios ven quién les ayuda. Las nuevas entradas de apps de autenticación y las nuevas llaves de acceso también lo llevan, con Adiutor detrás. Cualquier nombre que no sea Adiutor añade un pequeño “Con la tecnología de Adiutor”.",
@@ -292,7 +296,8 @@
           "alwaysOn": "Siempre activo: es el idioma predeterminado.",
           "defaultHint": "Solo un idioma que se ofrece puede ser el predeterminado.",
           "save": "Guardar idiomas",
-          "saved": "Idiomas guardados."
+          "saved": "Idiomas guardados.",
+          "isDefault": "Predeterminado"
         },
         "timeZone": {
           "title": "Zona horaria predeterminada",
@@ -763,6 +768,10 @@
         "removedToast": "Webhook eliminado."
       },
       "appearance": {
+        "card": {
+          "title": "Marca",
+          "description": "El aspecto de cada página y correo."
+        },
         "chooseFirst": "Elige primero una imagen.",
         "choose": "Elegir imagen",
         "noneChosen": "Ninguna imagen elegida",
@@ -781,7 +790,9 @@
           "remove": "Quitar logotipo",
           "removeTitle": "¿Quitar el logotipo?",
           "removeDescription": "Todas las páginas y correos vuelven a mostrar el logotipo de Adiutor, y el icono de pestaña hecho con él también desaparece, salvo que se haya subido un icono propio.",
-          "removed": "Logotipo quitado."
+          "removed": "Logotipo quitado.",
+          "own": "Tu propio logotipo",
+          "adiutorsOwn": "El logotipo de Adiutor"
         },
         "icon": {
           "title": "Icono de la pestaña",
@@ -821,7 +832,8 @@
             "description": "Todas las páginas son oscuras, prefiera lo que prefiera el dispositivo, y no hay nada que elegir."
           },
           "save": "Guardar",
-          "saved": "Modo claro y oscuro guardado."
+          "saved": "Modo claro y oscuro guardado.",
+          "eachChooses": "Cada persona elige"
         },
         "colours": {
           "title": "Colores de marca",
@@ -861,7 +873,8 @@
               "light": "Oscurecido para que el texto sobre él se pueda leer: {colour}.",
               "dark": "Aclarado para que se pueda leer en el tema oscuro: {colour}."
             }
-          }
+          },
+          "adiutors": "Los colores de Adiutor"
         }
       },
       "attachments": {

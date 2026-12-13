@@ -1,7 +1,7 @@
 /**
- * @file Tests for the logo form: the preview (Adiutor's logo, the uploaded
+ * @file Tests for the logo dialog: the preview (Adiutor's logo, the uploaded
  * one, or the chosen file), the files the browser refuses before sending,
- * uploading, and removing only an uploaded logo.
+ * and uploading.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_BRAND_COLOURS } from '@/lib/branding';
 
 import { uploadBrandImageAction } from './actions';
-import LogoForm from './logo-form';
+import LogoDialog from './logo-dialog';
 
 vi.mock('./actions', () => ({
   default: vi.fn(),
@@ -53,27 +53,37 @@ function file(type = 'image/png', size = 2048): File {
   });
 }
 
-describe('LogoForm', () => {
-  it('previews Adiutor’s logo in each mode until one is uploaded, with nothing to remove', () => {
-    render(<LogoForm logo={null} colours={NO_BRAND_COLOURS} />);
+/**
+ * Renders the row's button and opens its dialog.
+ *
+ * @param logo - The uploaded logo, if any.
+ * @returns The user clicking; any file can be chosen, as by drag and drop.
+ */
+async function openDialog(logo: typeof LOGO | null) {
+  const user = userEvent.setup({ applyAccept: false });
+  render(<LogoDialog logo={logo} colours={NO_BRAND_COLOURS} />);
+  await user.click(screen.getByRole('button', { name: 'Edit Logo' }));
+  return user;
+}
+
+describe('LogoDialog', () => {
+  it('previews Adiutor’s logo in each mode until one is uploaded', async () => {
+    await openDialog(null);
 
     expect(previewed('light')).toBe('/brand/logo.svg');
     expect(previewed('dark')).toBe('/brand/logo-on-dark.svg');
     expect(screen.getByText('Adiutor’s logo shows until one is uploaded.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Remove logo' })).not.toBeInTheDocument();
   });
 
-  it('previews the uploaded logo in both modes, which can be removed', () => {
-    render(<LogoForm logo={LOGO} colours={NO_BRAND_COLOURS} />);
+  it('previews the uploaded logo in both modes', async () => {
+    await openDialog(LOGO);
 
     expect(previewed('light')).toBe(LOGO.src);
     expect(previewed('dark')).toBe(LOGO.src);
-    expect(screen.getByRole('button', { name: 'Remove logo' })).toBeInTheDocument();
   });
 
   it('opens the file chooser with a button named after the field, and names the chosen file', async () => {
-    const user = userEvent.setup();
-    render(<LogoForm logo={null} colours={NO_BRAND_COLOURS} />);
+    const user = await openDialog(null);
     const choose = screen.getByRole('button', { name: 'Choose image Logo image' });
     const input = screen.getByLabelText('Logo image', { selector: 'input' });
     const opened = vi.fn();
@@ -88,8 +98,7 @@ describe('LogoForm', () => {
   });
 
   it('previews a chosen file before it’s uploaded', async () => {
-    const user = userEvent.setup();
-    render(<LogoForm logo={LOGO} colours={NO_BRAND_COLOURS} />);
+    const user = await openDialog(LOGO);
 
     await user.upload(screen.getByLabelText('Logo image', { selector: 'input' }), file());
 
@@ -103,8 +112,7 @@ describe('LogoForm', () => {
     ['a file over 1 MB', file('image/png', 1024 * 1024 + 1), 'That image is too large'],
     ['an SVG', file('image/svg+xml'), 'Choose a PNG or JPEG image.'],
   ])('refuses %s without sending it', async (_, chosen, message) => {
-    const user = userEvent.setup({ applyAccept: false });
-    render(<LogoForm logo={null} colours={NO_BRAND_COLOURS} />);
+    const user = await openDialog(null);
     if (chosen) {
       await user.upload(screen.getByLabelText('Logo image', { selector: 'input' }), chosen);
     }
@@ -115,10 +123,9 @@ describe('LogoForm', () => {
     expect(uploadBrandImageAction).not.toHaveBeenCalled();
   });
 
-  it('uploads the chosen file as the logo, then empties the form', async () => {
+  it('uploads the chosen file as the logo, then closes', async () => {
     vi.mocked(uploadBrandImageAction).mockResolvedValue({ ok: true, message: 'Logo uploaded.' });
-    const user = userEvent.setup();
-    render(<LogoForm logo={null} colours={NO_BRAND_COLOURS} />);
+    const user = await openDialog(null);
     await user.upload(screen.getByLabelText('Logo image', { selector: 'input' }), file());
     await user.click(screen.getByRole('button', { name: 'Upload logo' }));
 
@@ -127,8 +134,6 @@ describe('LogoForm', () => {
     expect(sent?.get('kind')).toBe('logo');
     // jsdom's form data doesn't hold files set by user-event; the end-to-end test sends a real one.
     expect(sent?.has('file')).toBe(true);
-    // The form was reset: the preview shows the logo as saved again.
-    await waitFor(() => expect(previewed('light')).toBe('/brand/logo.svg'));
-    expect(screen.queryByText('The chosen image, not uploaded yet.')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

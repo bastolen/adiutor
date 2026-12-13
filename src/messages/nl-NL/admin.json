@@ -277,6 +277,10 @@
         "integrations": "Integraties"
       },
       "general": {
+        "basics": {
+          "title": "Basis",
+          "description": "Hoe mensen {staff} zien, en welke taal en tijdzone ze krijgen."
+        },
         "name": {
           "title": "Naam die gebruikers zien",
           "description": "Staat in plaats van Adiutor op elke pagina, in paginatitels en in e-mails, en overal waar gebruikers zien wie hen helpt. Nieuwe items in authenticator-apps en nieuwe passkeys krijgen hem ook, met Adiutor erachter. Elke naam behalve Adiutor voegt een klein “Mogelijk gemaakt door Adiutor” toe.",
@@ -292,7 +296,8 @@
           "alwaysOn": "Staat altijd aan: dit is de standaardtaal.",
           "defaultHint": "Alleen een taal die wordt aangeboden kan de standaardtaal zijn.",
           "save": "Talen opslaan",
-          "saved": "Talen opgeslagen."
+          "saved": "Talen opgeslagen.",
+          "isDefault": "Standaard"
         },
         "timeZone": {
           "title": "Standaardtijdzone",
@@ -763,6 +768,10 @@
         "removedToast": "Webhook verwijderd."
       },
       "appearance": {
+        "card": {
+          "title": "Huisstijl",
+          "description": "Hoe elke pagina en e-mail eruitziet."
+        },
         "chooseFirst": "Kies eerst een afbeelding.",
         "choose": "Afbeelding kiezen",
         "noneChosen": "Geen afbeelding gekozen",
@@ -781,7 +790,9 @@
           "remove": "Logo verwijderen",
           "removeTitle": "Het logo verwijderen?",
           "removeDescription": "Elke pagina en e-mail toont weer het logo van Adiutor, en het tabbladicoon dat ervan is gemaakt verdwijnt ook, tenzij er een eigen icoon is geüpload.",
-          "removed": "Logo verwijderd."
+          "removed": "Logo verwijderd.",
+          "own": "Je eigen logo",
+          "adiutorsOwn": "Het logo van Adiutor"
         },
         "icon": {
           "title": "Tabbladicoon",
@@ -821,7 +832,8 @@
             "description": "Elke pagina is donker, wat het apparaat ook wil, en er valt niets te kiezen."
           },
           "save": "Opslaan",
-          "saved": "Lichte en donkere modus opgeslagen."
+          "saved": "Lichte en donkere modus opgeslagen.",
+          "eachChooses": "Iedereen kiest zelf"
         },
         "colours": {
           "title": "Huisstijlkleuren",
@@ -861,7 +873,8 @@
               "light": "Donkerder gemaakt zodat tekst erop leesbaar blijft: {colour}.",
               "dark": "Lichter gemaakt zodat het leesbaar blijft in het donkere thema: {colour}."
             }
-          }
+          },
+          "adiutors": "De kleuren van Adiutor"
         }
       },
       "attachments": {

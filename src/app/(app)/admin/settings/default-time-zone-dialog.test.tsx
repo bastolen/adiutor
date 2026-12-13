@@ -1,5 +1,5 @@
 /**
- * @file Tests for the form that chooses Adiutor's default time zone.
+ * @file Tests for the dialog that chooses Adiutor's default time zone.
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +10,7 @@ import { timeZoneOptions } from '@/lib/i18n/time-zones';
 
 import renderInLocale from '../../../../../tests/i18n/render';
 import { saveDefaultTimeZoneAction } from './actions';
-import DefaultTimeZoneForm from './default-time-zone-form';
+import DefaultTimeZoneDialog from './default-time-zone-dialog';
 
 vi.mock('./actions', () => ({ saveDefaultTimeZoneAction: vi.fn() }));
 
@@ -21,14 +21,15 @@ afterEach(() => {
   vi.mocked(saveDefaultTimeZoneAction).mockReset();
 });
 
-describe('DefaultTimeZoneForm', () => {
+describe('DefaultTimeZoneDialog', () => {
   it('saves the chosen zone, and says so', async () => {
     vi.mocked(saveDefaultTimeZoneAction).mockResolvedValue({
       ok: true,
       message: 'Default time zone saved.',
     });
     const user = userEvent.setup();
-    renderInLocale('en-US', <DefaultTimeZoneForm defaultTimeZone="UTC" options={OPTIONS} />);
+    renderInLocale('en-US', <DefaultTimeZoneDialog defaultTimeZone="UTC" options={OPTIONS} />);
+    await user.click(screen.getByRole('button', { name: 'Edit Default time zone' }));
 
     const select = screen.getByRole('combobox', { name: 'Default time zone' });
     expect(select).toHaveTextContent(/^UTC$/);
@@ -40,7 +41,6 @@ describe('DefaultTimeZoneForm', () => {
     const formData = defined(vi.mocked(saveDefaultTimeZoneAction).mock.calls[0], 'the call')[1];
     expect(formData.get('defaultTimeZone')).toBe('Europe/Amsterdam');
     expect(await screen.findByText('Default time zone saved.')).toBeInTheDocument();
-    // It edits a saved setting: the select keeps the zone just saved.
-    expect(select).toHaveTextContent('Amsterdam (UTC+01:00)');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

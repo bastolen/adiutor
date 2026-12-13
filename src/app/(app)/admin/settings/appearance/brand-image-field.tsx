@@ -1,5 +1,5 @@
 /**
- * @file The file field of the logo and icon forms on the General tab
+ * @file The file field of the logo and icon dialogs on the General tab
  * (decision 0052), with the image chosen in it before it's uploaded and the
  * checks the browser can make first: a file is chosen, it's a PNG or JPEG
  * and it isn't too large. Its size and shape are the server's to check. Its
@@ -10,11 +10,14 @@
 
 import { ImageUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import Button from '@/components/ui/button';
+import type { ActionResult } from '@/lib/action-result';
 import { IMAGE_CONTENT_TYPES } from '@/lib/branding';
 import { BRAND_IMAGE_ACCEPT, BRAND_IMAGE_MAX_MB } from '@/lib/input-rules';
+
+import { uploadBrandImageAction } from './actions';
 
 /** The image chosen in a field, and an address for its preview. */
 export interface ChosenImage {
@@ -53,16 +56,26 @@ export function useChosenImage(): [ChosenImage | null, (file: File | null) => vo
 }
 
 /**
- * Why an image can't be uploaded, as far as the browser can tell, so a file
- * too large never reaches the server.
+ * The action that uploads a brand image, with what the browser can check
+ * first, so a file too large never reaches the server: a refusal is the
+ * action's result, and shows where the server's would.
  *
- * @returns A function giving the refusal's text for a file, or `null` when
- *   it may be sent.
+ * @returns The image field's ref, which the checks read the file from, and the action.
  */
-export function useImageRefusal(): (file: File | null | undefined) => string | null {
+export function useUploadBrandImage(): {
+  input: RefObject<HTMLInputElement | null>;
+  upload: (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>;
+} {
   const t = useTranslations('admin.settings.appearance');
   const tErrors = useTranslations('errors.branding');
-  return (file) => {
+  const input = useRef<HTMLInputElement>(null);
+  /**
+   * Why a file can't be uploaded, as far as the browser can tell.
+   *
+   * @param file - The file chosen, if any.
+   * @returns The refusal's text, or `null` when it may be sent.
+   */
+  const refusalOf = (file: File | undefined): string | null => {
     if (!file) {
       return t('chooseFirst');
     }
@@ -76,19 +89,20 @@ export function useImageRefusal(): (file: File | null | undefined) => string | n
       ? null
       : tErrors('typeNotAllowed');
   };
-}
-
-/**
- * The file a form's image field holds now: read from the field itself, not
- * from what the page remembers, so a file chosen before the page's script
- * ran (or kept by the browser on its way back) still counts.
- *
- * @param form - The form.
- * @returns The file, if one is chosen.
- */
-export function fileIn(form: HTMLFormElement): File | undefined {
-  const field = form.elements.namedItem('file');
-  return field instanceof HTMLInputElement ? field.files?.[0] : undefined;
+  return {
+    input,
+    /**
+     * Uploads the form's image, unless the browser refuses it.
+     *
+     * @param previous - The previous result.
+     * @param formData - Fields `kind` and `file`.
+     * @returns The refusal, or the server's result.
+     */
+    upload: async (previous, formData) => {
+      const refusal = refusalOf(input.current?.files?.[0]);
+      return refusal ? { ok: false, message: refusal } : uploadBrandImageAction(previous, formData);
+    },
+  };
 }
 
 /** Props for {@link BrandImageField}. */
@@ -97,10 +111,10 @@ interface BrandImageFieldProps {
   label: string;
   /** Help text under the field: what an image may be. */
   description: string;
+  /** The file input, for the checks before an upload (`useUploadBrandImage`). */
+  inputRef: RefObject<HTMLInputElement | null>;
   /** The name of the file chosen, if any, shown next to the button. */
   chosenName?: string;
-  /** Whether the field is turned off (signed in as a user). */
-  disabled?: boolean;
   /** Called with the file chosen, or `null` when the choice is emptied. */
   onChoose: (file: File | null) => void;
 }
@@ -115,20 +129,19 @@ interface BrandImageFieldProps {
  * @param props - Field props.
  * @param props.label - Visible label text.
  * @param props.description - Help text under the field.
+ * @param props.inputRef - The file input's ref.
  * @param props.chosenName - The chosen file's name, if any.
- * @param props.disabled - Whether the field is turned off.
  * @param props.onChoose - Called with the file chosen, or `null`.
  */
 export function BrandImageField({
   label,
   description,
+  inputRef,
   chosenName = undefined,
-  disabled = false,
   onChoose,
 }: BrandImageFieldProps) {
   const t = useTranslations('admin.settings.appearance');
   const id = useId();
-  const chooser = useRef<HTMLInputElement>(null);
   return (
     <div className="flex flex-col gap-1.5">
       <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium text-foreground">
@@ -139,10 +152,9 @@ export function BrandImageField({
           id={`${id}-choose`}
           variant="secondary"
           size="sm"
-          disabled={disabled}
           aria-labelledby={`${id}-choose ${id}-label`}
           aria-describedby={`${id}-description`}
-          onClick={() => chooser.current?.click()}
+          onClick={() => inputRef.current?.click()}
         >
           <ImageUp aria-hidden="true" />
           {t('choose')}
@@ -151,12 +163,11 @@ export function BrandImageField({
           {chosenName ?? t('noneChosen')}
         </span>
         <input
-          ref={chooser}
+          ref={inputRef}
           id={id}
           type="file"
           name="file"
           accept={BRAND_IMAGE_ACCEPT}
-          disabled={disabled}
           hidden
           onChange={(event) => onChoose(event.target.files?.[0] ?? null)}
         />

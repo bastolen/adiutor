@@ -1,5 +1,5 @@
 /**
- * @file Tests for the Languages form in Settings: a checkbox per language,
+ * @file Tests for the Languages dialog in Settings: a checkbox per language,
  * the default always on, and the default select offering only the languages
  * that are on.
  */
@@ -12,7 +12,7 @@ import { defined } from '@/lib/defined';
 
 import renderInLocale from '../../../../../tests/i18n/render';
 import { saveLanguagesAction } from './actions';
-import LanguagesForm from './languages-form';
+import LanguagesDialog from './languages-dialog';
 
 vi.mock('./actions', () => ({ saveLanguagesAction: vi.fn() }));
 
@@ -20,9 +20,11 @@ afterEach(() => {
   vi.mocked(saveLanguagesAction).mockReset();
 });
 
-describe('LanguagesForm', () => {
-  it('shows each language in itself, the default checked, always on and saying why', () => {
-    renderInLocale('en-US', <LanguagesForm defaultLocale="nl-NL" offered={['en-US', 'nl-NL']} />);
+describe('LanguagesDialog', () => {
+  it('shows each language in itself, the default checked, always on and saying why', async () => {
+    const user = userEvent.setup();
+    renderInLocale('en-US', <LanguagesDialog defaultLocale="nl-NL" offered={['en-US', 'nl-NL']} />);
+    await user.click(screen.getByRole('button', { name: 'Edit Languages' }));
 
     expect(screen.getByRole('checkbox', { name: 'English (US)' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Español' })).not.toBeChecked();
@@ -35,7 +37,8 @@ describe('LanguagesForm', () => {
 
   it('offers only the languages that are on as the default, and moves "always on" with it', async () => {
     const user = userEvent.setup();
-    renderInLocale('en-US', <LanguagesForm defaultLocale="en-US" offered={['en-US']} />);
+    renderInLocale('en-US', <LanguagesDialog defaultLocale="en-US" offered={['en-US']} />);
+    await user.click(screen.getByRole('button', { name: 'Edit Languages' }));
 
     const select = screen.getByRole('combobox', { name: 'Default language' });
     await user.click(select);
@@ -55,7 +58,8 @@ describe('LanguagesForm', () => {
   it('sends the default and the languages that are on', async () => {
     vi.mocked(saveLanguagesAction).mockResolvedValue({ ok: true, message: 'Languages saved.' });
     const user = userEvent.setup();
-    renderInLocale('en-US', <LanguagesForm defaultLocale="en-US" offered={['en-US', 'nl-NL']} />);
+    renderInLocale('en-US', <LanguagesDialog defaultLocale="en-US" offered={['en-US', 'nl-NL']} />);
+    await user.click(screen.getByRole('button', { name: 'Edit Languages' }));
 
     await user.click(screen.getByRole('checkbox', { name: 'Nederlands' }));
     await user.click(screen.getByRole('checkbox', { name: 'Español' }));
@@ -68,21 +72,35 @@ describe('LanguagesForm', () => {
     expect(formData.getAll('offered')).toEqual(['es-ES']);
   });
 
-  it('turns everything off while a staff member is signed in as the user', () => {
+  it('can’t be opened while a staff member is signed in as the user', () => {
     renderInLocale(
       'en-US',
       <>
-        <LanguagesForm defaultLocale="en-US" offered={['en-US', 'nl-NL']} />
+        <LanguagesDialog defaultLocale="en-US" offered={['en-US', 'nl-NL']} />
         <SignedInAsMarker />
       </>,
     );
 
-    expect(screen.getByRole('checkbox', { name: 'Nederlands' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save languages' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit Languages' })).toBeDisabled();
   });
 
-  it('reads in the page’s language', () => {
-    renderInLocale('nl-NL', <LanguagesForm defaultLocale="nl-NL" offered={['nl-NL']} />);
+  it('starts from what’s saved each time it opens', async () => {
+    const user = userEvent.setup();
+    renderInLocale('en-US', <LanguagesDialog defaultLocale="en-US" offered={['en-US']} />);
+    const edit = screen.getByRole('button', { name: 'Edit Languages' });
+    await user.click(edit);
+    await user.click(screen.getByRole('checkbox', { name: 'Español' }));
+    await user.keyboard('{Escape}');
+    await user.click(edit);
+
+    expect(screen.getByRole('checkbox', { name: 'Español' })).not.toBeChecked();
+    expect(saveLanguagesAction).not.toHaveBeenCalled();
+  });
+
+  it('reads in the page’s language', async () => {
+    const user = userEvent.setup();
+    renderInLocale('nl-NL', <LanguagesDialog defaultLocale="nl-NL" offered={['nl-NL']} />);
+    await user.click(screen.getByRole('button', { name: 'Talen bewerken' }));
 
     expect(screen.getByRole('group', { name: 'Aangeboden talen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Talen opslaan' })).toBeInTheDocument();

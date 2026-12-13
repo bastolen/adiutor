@@ -25,6 +25,9 @@ const KEEPS_ADIUTOR: Readonly<Record<string, string>> = {
   'admin.settings.appearance.colours.useAdiutor': 'the software’s own colours',
   'admin.settings.appearance.logo.description': 'the software’s own logo, which it replaces',
   'admin.settings.appearance.logo.adiutors': 'the software’s own logo, until one is uploaded',
+  'admin.settings.appearance.logo.adiutorsOwn': 'the software’s own logo, until one is uploaded',
+  'admin.settings.appearance.colours.adiutors':
+    'the software’s own colours, until others are chosen',
   'admin.settings.appearance.logo.removeDescription': 'the software’s own logo, which comes back',
   'admin.settings.appearance.icon.source.adiutor': 'the software’s own icon, until one is made',
   'admin.settings.appearance.icon.removeDescription': 'the software’s own icon, without a logo',

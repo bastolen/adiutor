@@ -86,6 +86,31 @@ export function toasts(page: Page): Locator {
   return page.getByRole('region', { name: /^(Notifications|Meldingen|Notificaciones) \(F8\)$/ });
 }
 
+/**
+ * Opens the dialog of a setting on one of Settings' tabs, from its row.
+ *
+ * @param page - The browser page, on the setting's tab.
+ * @param name - The setting's name, as its row has it.
+ * @returns The dialog.
+ */
+export async function openSetting(page: Page, name: string): Promise<Locator> {
+  await page.getByRole('button', { name: `Edit ${name}`, exact: true }).click();
+  const dialog = page.getByRole('dialog', { name, exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+/**
+ * The row of a setting on one of Settings' tabs, with its value.
+ *
+ * @param page - The browser page, on the setting's tab.
+ * @param name - The setting's name.
+ * @returns The row.
+ */
+export function settingRow(page: Page, name: string): Locator {
+  return page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
+}
+
 /** A transparent 1×1 PNG, for pictures the browser is answered with. */
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',

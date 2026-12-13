@@ -277,6 +277,10 @@
         "integrations": "Integrations"
       },
       "general": {
+        "basics": {
+          "title": "Basics",
+          "description": "How people see {staff}, and the language and time zone they get."
+        },
         "name": {
           "title": "Name shown to users",
           "description": "Shown instead of Adiutor on every page, in page titles and in emails, and wherever users see who's helping them. New authenticator entries and passkeys get it too, with Adiutor’s after it. Any name but Adiutor adds a small “Powered by Adiutor”.",
@@ -292,7 +296,8 @@
           "alwaysOn": "Always on: it's the default language.",
           "defaultHint": "Only a language that's offered can be the default.",
           "save": "Save languages",
-          "saved": "Languages saved."
+          "saved": "Languages saved.",
+          "isDefault": "Default"
         },
         "timeZone": {
           "title": "Default time zone",
@@ -763,6 +768,10 @@
         "removedToast": "Webhook removed."
       },
       "appearance": {
+        "card": {
+          "title": "Branding",
+          "description": "What every page and email looks like."
+        },
         "chooseFirst": "Choose an image first.",
         "choose": "Choose image",
         "noneChosen": "No image chosen",
@@ -781,7 +790,9 @@
           "remove": "Remove logo",
           "removeTitle": "Remove the logo?",
           "removeDescription": "Every page and email shows Adiutor’s logo again, and the browser tab icon made from it goes too, unless an own icon was uploaded.",
-          "removed": "Logo removed."
+          "removed": "Logo removed.",
+          "own": "Your own logo",
+          "adiutorsOwn": "Adiutor’s logo"
         },
         "icon": {
           "title": "Browser tab icon",
@@ -821,7 +832,8 @@
             "description": "Every page is dark, whatever the device prefers, and there’s nothing to choose."
           },
           "save": "Save",
-          "saved": "Light and dark mode saved."
+          "saved": "Light and dark mode saved.",
+          "eachChooses": "Each person chooses"
         },
         "colours": {
           "title": "Brand colours",
@@ -861,7 +873,8 @@
               "light": "Made darker so text on it stays readable: {colour}.",
               "dark": "Made lighter so it stays readable in dark mode: {colour}."
             }
-          }
+          },
+          "adiutors": "Adiutor’s colours"
         }
       },
       "attachments": {
