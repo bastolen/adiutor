@@ -183,8 +183,8 @@ the sort and page of its tables, and the anchor of the card where they clicked. 
   asks for it, e.g. **Resend** on a staff invitation goes to
   `/auth/verify?callbackURL=%2Fadmin%2Fstaff%3Finv-page%3D2%23invitations&for=change`;
 - connecting GitHub or Google from the Security page, which returns to `#connected-accounts`;
-- the email verification link, which returns to the Profile tab's Email card
-  (`/account?verified=1#email`);
+- the email verification link, which returns to the Profile tab's card
+  (`/account?verified=1#profile`);
 - signing in again, with every method (password and its code step, passkey, email link,
   provider).
 
@@ -487,26 +487,30 @@ does, to check what isn't working for them. The reasons are in
 
 ## Account pages
 
-Account pages, four tabs, each a page of its own under the account layout (`src/app/(app)/account/`):
+Account pages, four tabs, each a page of its own under the account layout (`src/app/(app)/account/`).
+What's set is shown in rows, each changed in a dialog or turned on or off on the row, like Settings
+([decision 0083](decisions/0083-settings-as-rows.md)). The cards links arrive at have their anchors
+in `account-sections.ts`, with the ones they had before (`formerIds`), since emails already sent
+link to those:
 
 ### Profile (`/account`)
 
-Change your name and picture, and verify your email with a link sent by email (registered
-accounts start unverified; the link comes back to the Email card, `#email`). A summary shows
-whether your sign-in is protected, with a link to the Security tab.
+One card: your name and picture, your email address, which you verify with a link sent by email
+(registered accounts start unverified; the link comes back to the card, `#profile`), and whether
+your sign-in is protected, with a link to the Security tab.
 
 ### Preferences (`/account/preferences`)
 
 Change your language (saved with the account, so emails reach you in it and every browser you sign
 in on shows it; see [Languages](i18n.md#how-the-language-is-chosen)) and your time zone (pick one,
 or this browser's, which set it the first time; see [Time zones](i18n.md#time-zones)); either
-reloads the page at its card, saying it's saved (`?language=saved#language`,
-`?timeZone=saved#time-zone`). Turn **Emails about requests** off or on (`#request-emails`, which
-those emails' footers link to; `setOwnRequestEmails` in `src/server/people/request-emails.ts`, see
+reloads the page at their card, saying it's saved (`?language=saved#language-and-time`,
+`?timeZone=saved#language-and-time`), in this tab only. The **Emails** card (`#emails`, which those emails' footers
+link to) has a row per kind, and turning one off asks first: **Emails about requests** (`setOwnRequestEmails` in `src/server/people/request-emails.ts`, see
 [Emails](requests.md#emails)), for the staff who work on requests, **Emails about new
-requests** (`#new-request-emails`, `setOwnNewRequestEmails`), and, while logging time is on, for
+requests** (`setOwnNewRequestEmails`), and, while logging time is on, for
 the staff who keep reserved hours and the Admins of a company with a bundle, **Emails about reserved
-hours** (`#hours-emails`, `setOwnHoursEmails` in `src/server/people/hours-emails.ts`, see
+hours** (`setOwnHoursEmails` in `src/server/people/hours-emails.ts`, see
 [Emails about reserved hours](hours.md#emails-about-reserved-hours)).
 
 ### Security (`/account/security`)
@@ -558,18 +562,19 @@ hours** (`#hours-emails`, `setOwnHoursEmails` in `src/server/people/hours-emails
   always remains as a way to sign in. Connecting returns to this tab. A connection
   made while signing in that isn't confirmed yet (see [Automatic linking](#automatic-linking)) shows **Confirm** next
   to Disconnect; confirming needs the same as disconnecting (`confirmConnectedProvider`).
-- **Password:** set or change it. Changing it needs the current one (`changeOwnPassword` in
+- **Sign-in:** a card (`#sign-in`) with a row for each of the next two.
+- **Password:** set or change it, in a dialog. Changing it needs the current one (`changeOwnPassword` in
   `src/server/auth/accounts.ts`): wrong ones are recorded (`password_check_failed`) and limited
   per user (`checkCurrentPassword` in `src/server/auth/current-password.ts`, see
   [Rate limits](security-measures.md#rate-limits)), since Better Auth's own limiter doesn't run
   for its calls from server actions. Setting a first one needs a recent confirmation next to a
   second step, or without one a sign-in from the last hour, like the changes above
-  (`setFirstPassword`).
+  (`setFirstPassword`); the confirmation is asked for before the dialog opens.
 - **Sign-ins by staff:** whether staff may sign in as you (see
-  [Signing in as a user](#signing-in-as-a-user)): on by default, with **Turn off** and **Turn on**
+  [Signing in as a user](#signing-in-as-a-user)): on by default, with **Turn off**, which asks first, and **Turn on**
   (`setStaffSignInAllowed`, recorded as `staff_sign_in_turned_off` or `staff_sign_in_turned_on`).
   Turning it off ends a sign-in as you that's under way. The email you get when someone signs in as
-  you links here (`#staff-sign-in`).
+  you links here (`#sign-in`).
 - **Deactivate account:** signs you out everywhere and blocks sign-in until an Admin reactivates
   it; nothing is deleted. Like the changes above, it needs a recent confirmation once the account
   has a second step (starting it without one sends you to the step-up page first). It also needs

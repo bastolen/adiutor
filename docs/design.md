@@ -186,7 +186,8 @@ A setting is a row that says what it is and what it's set to; its form opens in 
 `SettingList`, in a `flush` card:
 
 - **The row** has the setting's name, its value and a note under it, with its buttons at the end. On a
-  phone the buttons stay beside the name and the value goes below.
+  phone the buttons stay beside the name and the value goes below. Beside each other they share their
+  first line when there's a note, and are centred otherwise. Keep a note to two lines.
 - **Edit** (`SettingDialog`) opens the form with the long explanation. Saving closes it with a toast;
   a refusal stays in it with what was typed. With nothing set yet the button says **Set up**
   (`setUp`). `confirmFirst` asks for a recent confirmation before it opens.
