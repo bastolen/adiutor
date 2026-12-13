@@ -17,11 +17,13 @@ import {
   fillAndSubmitSignIn,
   openAccountSettings,
   openSignInLink,
+  settingRow,
   signIn,
   signOut,
   submitPassword,
   APP_HOME_URL,
 } from './support/helpers';
+import { inOrder } from './support/sequence';
 import { expect, test } from './support/test';
 import { codeForSecret } from './support/totp';
 
@@ -34,12 +36,34 @@ test('a signed-out visitor of the dashboard is sent to sign in', async ({ page }
 
 test('signing in goes on to the card the address named', async ({ page }) => {
   // The proxy can't see the anchor, but the browser keeps it on the sign-in page's address.
-  expect(await submitPassword(page, CLIENT_WATCHER, '/account/security#password')).toBe(
-    'signed-in',
-  );
+  expect(await submitPassword(page, CLIENT_WATCHER, '/account/security#sign-in')).toBe('signed-in');
 
-  await expect(page).toHaveURL('/account/security#password');
-  await expect(page.getByRole('heading', { name: 'Password', exact: true })).toBeFocused();
+  await expect(page).toHaveURL('/account/security#sign-in');
+  await expect(page.getByRole('heading', { name: 'Sign-in', exact: true })).toBeFocused();
+});
+
+test('links in emails sent before cards were joined still arrive at their card', async ({
+  page,
+}) => {
+  await signIn(page, CLIENT_WATCHER);
+  await inOrder(
+    [
+      ['/account/preferences#request-emails', 'Emails'],
+      ['/account/security#staff-sign-in', 'Sign-in'],
+      ['/account?verified=1#email', null],
+    ] as const,
+    async ([address, heading]) => {
+      await page.goto(address);
+      if (heading) {
+        await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused();
+      } else {
+        // What the verification link says takes focus itself.
+        await expect(
+          page.getByRole('status').filter({ hasText: 'Your email address is verified.' }),
+        ).toBeFocused();
+      }
+    },
+  );
 });
 
 test('the sign-in page links to password reset', async ({ page }) => {
@@ -94,18 +118,18 @@ test('the sign-in form is empty after signing out, for the next person to sign i
 test('the next person to sign in on this browser sees their own account, not the last one’s', async ({
   page,
 }) => {
-  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  const name = settingRow(page, 'Name');
   await signIn(page, CLIENT_WATCHER);
-  // Opened with a click, so Next would keep it alive with the Watcher's name in its field.
+  // Opened with a click, so Next would keep it alive with the Watcher's name.
   await openAccountSettings(page);
-  await expect(name).toHaveValue(CLIENT_WATCHER.name);
+  await expect(name).toContainText(CLIENT_WATCHER.name);
   await signOut(page);
 
   // Someone else signs in on the same page, without loading it again.
   await fillAndSubmitSignIn(page, SUPPORT_STAFF);
   await expect(page).toHaveURL('/dashboard');
   await openAccountSettings(page);
-  await expect(name).toHaveValue(SUPPORT_STAFF.name);
+  await expect(name).toContainText(SUPPORT_STAFF.name);
 });
 
 test("signing in or out in one tab loads the browser's other tabs afresh", async ({
@@ -122,9 +146,9 @@ test("signing in or out in one tab loads the browser's other tabs afresh", async
   await expect(other).toHaveURL(APP_HOME_URL);
 
   // The other tab's Profile page, opened with a click, so Next would keep it alive with the name.
-  const otherName = other.getByRole('textbox', { name: 'Name', exact: true });
+  const otherName = settingRow(other, 'Name');
   await openAccountSettings(other);
-  await expect(otherName).toHaveValue(CLIENT_WATCHER.name);
+  await expect(otherName).toContainText(CLIENT_WATCHER.name);
 
   // Signing out in the first tab sends the other one to the sign-in page, which comes back there.
   await signOut(page);

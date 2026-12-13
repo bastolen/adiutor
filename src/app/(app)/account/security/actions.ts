@@ -226,7 +226,7 @@ export async function deactivateAccountAction(
  * under way.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Field `allowed`: `true` to turn it on, `false` to turn it off.
+ * @param formData - Field `enabled`: `yes` or `no`.
  * @returns A confirmation.
  */
 export async function staffSignInAction(
@@ -235,7 +235,7 @@ export async function staffSignInAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor({ allowMissingMfa: true });
-    const allowed = field(formData, 'allowed') === 'true';
+    const allowed = field(formData, 'enabled') === 'yes';
     await setStaffSignInAllowed(appContext, actor, allowed);
     refresh();
     const t = await getTranslations('account');

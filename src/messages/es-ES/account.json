@@ -273,7 +273,9 @@
         "set": "Establecer contraseña",
         "mismatch": "Las contraseñas nuevas no coinciden.",
         "failed": "No se ha podido guardar la contraseña. Vuelve a intentarlo.",
-        "saved": "Contraseña guardada."
+        "saved": "Contraseña guardada.",
+        "isSet": "Establecida",
+        "notSet": "Sin establecer"
       },
       "sessions": {
         "title": "Dispositivos con sesión iniciada",
@@ -299,13 +301,11 @@
       },
       "staffSignIn": {
         "title": "Inicio de sesión del personal",
-        "description": "{minutes, plural, one {El personal puede iniciar sesión como tú durante # minuto como máximo, para ver lo que ves y comprobar qué no te funciona. Mientras tanto puede trabajar en tus solicitudes, y verás que fue el personal; no puede cambiar nada más. Recibes un correo cada vez.} other {El personal puede iniciar sesión como tú durante # minutos como máximo, para ver lo que ves y comprobar qué no te funciona. Mientras tanto puede trabajar en tus solicitudes, y verás que fue el personal; no puede cambiar nada más. Recibes un correo cada vez.}}",
-        "on": "Activado",
-        "off": "Desactivado",
-        "turnOff": "Desactivar",
-        "turnOn": "Activar",
+        "description": "{minutes, plural, one {El personal puede iniciar sesión como tú durante # minuto como máximo, para ver lo que ves y trabajar en tus solicitudes. No puede cambiar nada más, y recibes un correo cada vez.} other {El personal puede iniciar sesión como tú durante # minutos como máximo, para ver lo que ves y trabajar en tus solicitudes. No puede cambiar nada más, y recibes un correo cada vez.}}",
         "turnedOff": "Inicio de sesión del personal desactivado.",
-        "turnedOn": "Inicio de sesión del personal activado."
+        "turnedOn": "Inicio de sesión del personal activado.",
+        "turnOffTitle": "¿Desactivar el inicio de sesión del personal?",
+        "turnOffDescription": "El personal ya no podrá iniciar sesión como tú. Si alguien lo está haciendo ahora, su sesión como tú termina."
       },
       "tokens": {
         "title": "Tokens de acceso",
@@ -339,6 +339,10 @@
         "revokeDescription": "Las herramientas que usan este token ya no podrán acceder a tu cuenta. No se puede deshacer; puedes crear un token nuevo en su lugar.",
         "revoked": "{name} se ha revocado.",
         "revokedPlain": "Token de acceso revocado."
+      },
+      "signIn": {
+        "title": "Inicio de sesión",
+        "description": "Tu contraseña y si el personal puede iniciar sesión como tú."
       }
     },
     "activity": {

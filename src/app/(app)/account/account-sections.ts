@@ -29,6 +29,16 @@ export const FORMER_EMAILS_SECTIONS = [
   'hours-emails',
 ] as const;
 
+/**
+ * The anchor of the Security page's Sign-in card, which the security email
+ * after a staff member signed in as the user links to (`NOTICE_SECTIONS` in
+ * `src/emails/security-notice.tsx`).
+ */
+export const SIGN_IN_SECTION = 'sign-in';
+
+/** Former anchors of the Sign-in card: the password and sign-ins by staff each had a card of their own. */
+export const FORMER_SIGN_IN_SECTIONS = ['password', 'staff-sign-in'] as const;
+
 /** Where the page reloads after the language changed, to say so in it (`?language=saved`). */
 export const LANGUAGE_SAVED_PATH = withSection(
   '/account/preferences?language=saved',

@@ -273,7 +273,9 @@
         "set": "Set password",
         "mismatch": "The new passwords don't match.",
         "failed": "Saving the password failed. Please try again.",
-        "saved": "Password saved."
+        "saved": "Password saved.",
+        "isSet": "Set",
+        "notSet": "Not set"
       },
       "sessions": {
         "title": "Signed-in devices",
@@ -299,13 +301,11 @@
       },
       "staffSignIn": {
         "title": "Sign-ins by staff",
-        "description": "{minutes, plural, one {The staff can sign in as you for up to # minute, to see what you see and check what isn't working for you. They can work on your requests, and you'll see it was them; they can't change anything else. You get an email each time.} other {The staff can sign in as you for up to # minutes, to see what you see and check what isn't working for you. They can work on your requests, and you'll see it was them; they can't change anything else. You get an email each time.}}",
-        "on": "On",
-        "off": "Off",
-        "turnOff": "Turn off",
-        "turnOn": "Turn on",
+        "description": "{minutes, plural, one {The staff can sign in as you for up to # minute, to see what you see and work on your requests. They can't change anything else, and you get an email each time.} other {The staff can sign in as you for up to # minutes, to see what you see and work on your requests. They can't change anything else, and you get an email each time.}}",
         "turnedOff": "Sign-ins by staff turned off.",
-        "turnedOn": "Sign-ins by staff turned on."
+        "turnedOn": "Sign-ins by staff turned on.",
+        "turnOffTitle": "Turn off sign-ins by staff?",
+        "turnOffDescription": "The staff can no longer sign in as you. A sign-in as you that's under way ends."
       },
       "tokens": {
         "title": "Access tokens",
@@ -339,6 +339,10 @@
         "revokeDescription": "Tools that use this token can no longer reach your account. This can’t be undone; you can make a new token instead.",
         "revoked": "{name} is revoked.",
         "revokedPlain": "Access token revoked."
+      },
+      "signIn": {
+        "title": "Sign-in",
+        "description": "Your password, and whether the staff may sign in as you."
       }
     },
     "activity": {

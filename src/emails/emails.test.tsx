@@ -1520,7 +1520,7 @@ describe('security notices', () => {
     expect(email.text).toContain("If you didn't expect this, contact your administrator.");
     expect(email.text).not.toContain('From:');
     // Straight to the switch for sign-ins by staff.
-    expectBasics(email, `${appUrl}/account/security#staff-sign-in`, 'Adiutor Tests');
+    expectBasics(email, `${appUrl}/account/security#sign-in`, 'Adiutor Tests');
   });
 
   it('says "a staff member" when the notice is built without a name', async () => {

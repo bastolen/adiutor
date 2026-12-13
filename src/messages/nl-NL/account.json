@@ -273,7 +273,9 @@
         "set": "Wachtwoord instellen",
         "mismatch": "De nieuwe wachtwoorden komen niet overeen.",
         "failed": "Het opslaan van het wachtwoord is mislukt. Probeer het opnieuw.",
-        "saved": "Wachtwoord opgeslagen."
+        "saved": "Wachtwoord opgeslagen.",
+        "isSet": "Ingesteld",
+        "notSet": "Niet ingesteld"
       },
       "sessions": {
         "title": "Ingelogde apparaten",
@@ -299,13 +301,11 @@
       },
       "staffSignIn": {
         "title": "Inloggen door medewerkers",
-        "description": "{minutes, plural, one {De medewerkers kunnen hooguit # minuut als jou inloggen, om te zien wat jij ziet en te controleren wat er voor jou niet werkt. Ze kunnen dan aan je verzoeken werken, en je ziet dat zij het waren; verder kunnen ze niets wijzigen. Je krijgt elke keer een e-mail.} other {De medewerkers kunnen hooguit # minuten als jou inloggen, om te zien wat jij ziet en te controleren wat er voor jou niet werkt. Ze kunnen dan aan je verzoeken werken, en je ziet dat zij het waren; verder kunnen ze niets wijzigen. Je krijgt elke keer een e-mail.}}",
-        "on": "Aan",
-        "off": "Uit",
-        "turnOff": "Uitzetten",
-        "turnOn": "Aanzetten",
+        "description": "{minutes, plural, one {De medewerkers kunnen hooguit # minuut als jou inloggen, om te zien wat jij ziet en aan je verzoeken te werken. Verder kunnen ze niets wijzigen, en je krijgt elke keer een e-mail.} other {De medewerkers kunnen hooguit # minuten als jou inloggen, om te zien wat jij ziet en aan je verzoeken te werken. Verder kunnen ze niets wijzigen, en je krijgt elke keer een e-mail.}}",
         "turnedOff": "Inloggen door medewerkers staat uit.",
-        "turnedOn": "Inloggen door medewerkers staat aan."
+        "turnedOn": "Inloggen door medewerkers staat aan.",
+        "turnOffTitle": "Inloggen door medewerkers uitzetten?",
+        "turnOffDescription": "De medewerkers kunnen niet meer als jou inloggen. Is er nu iemand als jou ingelogd, dan eindigt dat."
       },
       "tokens": {
         "title": "Toegangstokens",
@@ -339,6 +339,10 @@
         "revokeDescription": "Tools die dit token gebruiken, kunnen je account dan niet meer bereiken. Dit kun je niet ongedaan maken; je kunt wel een nieuw token maken.",
         "revoked": "{name} is ingetrokken.",
         "revokedPlain": "Toegangstoken ingetrokken."
+      },
+      "signIn": {
+        "title": "Inloggen",
+        "description": "Je wachtwoord, en of de medewerkers als jou mogen inloggen."
       }
     },
     "activity": {
