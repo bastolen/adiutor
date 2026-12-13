@@ -187,8 +187,8 @@ export const WEBHOOK_DELIVERIES_TABLE: TableDefinition<WebhookDeliverySort> = {
 };
 
 /**
- * The closed days for SLAs, on the Requests tab of Settings (`/admin/settings/requests`), its
- * main table: the latest first, so the days still to come lead.
+ * The closed days for SLAs, on the SLAs tab of Settings (`/admin/settings/slas`), its only
+ * table: the latest first, so the days still to come lead.
  */
 export const SLA_CLOSED_DAYS_TABLE: TableDefinition<SlaClosedDaySort> = {
   prefix: '',

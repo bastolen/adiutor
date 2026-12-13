@@ -1,5 +1,5 @@
 /**
- * @file Tests for the card of closed days on the Requests tab of Settings,
+ * @file Tests for the closed days on the SLAs tab of Settings,
  * and the dialog that adds one.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -13,20 +13,20 @@ import { createPageUrl } from '@/lib/tables/page-url';
 import { SLA_CLOSED_DAYS_TABLE } from '@/lib/tables/tables';
 
 import { addClosedDayAction } from './actions';
-import ClosedDaysCard from './closed-days-card';
+import ClosedDays from './closed-days';
 
 vi.mock('./actions', () => ({ addClosedDayAction: vi.fn(), removeClosedDayAction: vi.fn() }));
 
 /** The table's links in its default state. */
-const TABLE = createPageUrl('/admin/settings/requests', {}, translator('en-US', 'tables')).table(
+const TABLE = createPageUrl('/admin/settings/slas', {}, translator('en-US', 'tables')).table(
   SLA_CLOSED_DAYS_TABLE,
   { sort: 'date', dir: 'desc', page: 1, size: 25 },
 );
 
-describe('ClosedDaysCard', () => {
+describe('ClosedDays', () => {
   it('lists each closed day with its weekday and name, and Remove', () => {
     render(
-      <ClosedDaysCard
+      <ClosedDays
         days={{
           items: [
             { id: '019abcde-0000-7000-8000-000000000002', day: '2026-12-26', name: 'Boxing Day' },
@@ -44,7 +44,7 @@ describe('ClosedDaysCard', () => {
       />,
     );
 
-    const card = screen.getByRole('region', { name: 'Closed days' });
+    const card = screen.getByRole('group', { name: 'Closed days' });
     const rows = within(card).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       'Sat, Dec 26, 2026Boxing DayRemove',
@@ -57,7 +57,7 @@ describe('ClosedDaysCard', () => {
   });
 
   it('says there are none, still offering to add one', () => {
-    render(<ClosedDaysCard days={{ items: [], total: 0, page: 1, size: 25 }} table={TABLE} />);
+    render(<ClosedDays days={{ items: [], total: 0, page: 1, size: 25 }} table={TABLE} />);
 
     expect(screen.getByText('No closed days')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -67,7 +67,7 @@ describe('ClosedDaysCard', () => {
   it('adds a closed day with its date and name', async () => {
     vi.mocked(addClosedDayAction).mockResolvedValue({ ok: true, message: 'Closed day added.' });
     const user = userEvent.setup();
-    render(<ClosedDaysCard days={{ items: [], total: 0, page: 1, size: 25 }} table={TABLE} />);
+    render(<ClosedDays days={{ items: [], total: 0, page: 1, size: 25 }} table={TABLE} />);
 
     await user.click(screen.getByRole('button', { name: 'Add closed day' }));
     const dialog = screen.getByRole('dialog', { name: 'Add a closed day' });

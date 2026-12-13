@@ -1,5 +1,5 @@
 /**
- * @file Tests for the card of SLAs on the Requests tab of Settings.
+ * @file Tests for the card of SLAs on the SLAs tab of Settings.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';

@@ -274,6 +274,7 @@
         "general": "Algemeen",
         "staff": "Medewerkers",
         "requests": "Verzoeken",
+        "slas": "SLA’s",
         "integrations": "Integraties"
       },
       "general": {
@@ -347,6 +348,10 @@
       },
       "requests": {
         "title": "Verzoeken · Instellingen",
+        "basics": {
+          "title": "Basis",
+          "description": "Hoe verzoeken worden genummerd, en wat jullie erbij gebruiken."
+        },
         "requestNumbers": {
           "title": "Verzoeknummers",
           "description": "Elk verzoek heeft een nummer waarnaar mensen kunnen verwijzen. Het staat achter een voorvoegsel dat jij kiest.",
@@ -360,11 +365,12 @@
           "description": "Als iemand van een bedrijf een e-mail naar het supportadres stuurt en dat met een link bevestigt, wordt die e-mail een verzoek van dit type.",
           "label": "Type",
           "save": "Type opslaan",
-          "saved": "Type opgeslagen."
+          "saved": "Type opgeslagen.",
+          "none": "Er kan geen type worden gekozen: voeg er hieronder een toe of herstel er een."
         },
         "requestTypes": {
           "title": "Verzoektypes",
-          "description": "Waaruit mensen kiezen als ze een verzoek indienen, in deze volgorde. Elk type bepaalt met welke prioriteit een nieuw verzoek begint. Een gearchiveerd type blijft bij de verzoeken die het hebben.",
+          "description": "Waaruit mensen kiezen als ze een verzoek indienen, in deze volgorde.",
           "listLabel": "Verzoektypes",
           "archived": "Gearchiveerd",
           "add": "Type toevoegen",
@@ -402,7 +408,7 @@
         },
         "tags": {
           "title": "Tags",
-          "description": "Labels die de medewerkers op verzoeken zetten om ze te ordenen en terug te vinden. Alleen de medewerkers zien ze. Een gearchiveerde tag blijft bij de verzoeken die hem hebben.",
+          "description": "Labels om verzoeken te ordenen en terug te vinden. Alleen de medewerkers zien ze.",
           "listLabel": "Tags",
           "archived": "Gearchiveerd",
           "emptyTitle": "Nog geen tags",
@@ -440,7 +446,7 @@
         },
         "fields": {
           "title": "Velden",
-          "description": "Gegevens die de medewerkers bij elk verzoek vragen en bijhouden, zoals een ordernummer of een versie, in deze volgorde. Bedrijven vullen hun velden in als ze een verzoek indienen; de eigen velden van de medewerkers zien bedrijven nooit. Een gearchiveerd veld verdwijnt van de verzoeken, die hun waarden houden.",
+          "description": "Gegevens om bij elk verzoek te vragen en bij te houden, in deze volgorde.",
           "listLabel": "Velden",
           "archived": "Gearchiveerd",
           "staffOnly": "Alleen medewerkers",
@@ -510,7 +516,46 @@
             "full": "Een veld biedt maximaal {maximum, number} keuzes tegelijk."
           }
         },
-        "slas": {
+        "time": {
+          "title": "Tijd en gereserveerde uren",
+          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden, en houd de uren bij die voor bedrijven zijn gereserveerd. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van tijd of gereserveerde uren te zien, en blijft wat er is opgeslagen bewaard.",
+          "enabledLabel": "Tijd registreren op verzoeken",
+          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek, en elk bedrijf krijgt een tabblad Uren voor zijn gereserveerde uren.",
+          "roundingLabel": "Tijd naar boven afronden op",
+          "roundingHint": "Elke registratie wordt naar boven afgerond als die wordt vastgelegd. Een nieuwe afronding geldt voor tijd die daarna wordt geregistreerd.",
+          "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
+          "lowLabel": "Gereserveerde uren zijn bijna op onder",
+          "lowHint": "Het saldo van een bedrijf zegt Bijna op zodra er minder dan dit over is. Eén grens voor elk bedrijf.",
+          "emailsLegend": "E-mails over gereserveerde uren",
+          "emailsHint": "Aan de beheerders van elk bedrijf, die ze in hun account kunnen uitzetten, en aan de medewerkers die gereserveerde uren bijhouden en ze voor zichzelf aanzetten. De saldi worden elk uur bekeken, dus een vergissing die binnen het uur is hersteld, meldt niemand.",
+          "emails": {
+            "low": "Bijna op",
+            "usedUp": "Op",
+            "expiring": "Verlopen binnenkort",
+            "added": "Uren toegevoegd"
+          },
+          "emailsHints": {
+            "low": "Als geregistreerde tijd het saldo van een bedrijf onder de grens voor bijna op brengt.",
+            "usedUp": "Als geregistreerde tijd opmaakt wat een bedrijf nog over heeft.",
+            "expiring": "30 dagen voor de laatste dag van een bundel, zolang er nog uren over zijn.",
+            "added": "Als er een bundel aan een bedrijf wordt toegevoegd."
+          },
+          "save": "Tijdinstellingen opslaan",
+          "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}",
+          "summary": "Naar boven afgerond op {rounding, plural, =1 {de minuut} other {# minuten}}. Gereserveerde uren zijn bijna op onder {low}."
+        },
+        "ratings": {
+          "title": "Beoordelingen",
+          "description": "Bedrijven beoordelen een afgerond verzoek met één tot vijf sterren.",
+          "savedOn": "Beoordelingen staan aan.",
+          "savedOff": "Beoordelingen staan uit.",
+          "turnOffTitle": "Beoordelingen uitzetten?",
+          "turnOffDescription": "Er is geen beoordeling te zien of te geven totdat je ze weer aanzet. De beoordelingen die bedrijven gaven, blijven bewaard."
+        }
+      },
+      "slas": {
+        "title": "SLA’s · Instellingen",
+        "list": {
           "title": "SLA’s",
           "description": "De reactie- en oplostijden die je bedrijven belooft, per verzoektype.",
           "listLabel": "SLA’s",
@@ -546,6 +591,10 @@
           "restoreLabel": "{name} terugzetten",
           "restored": "{name} teruggezet."
         },
+        "workingTime": {
+          "title": "Werktijd",
+          "description": "De uren en dagen waarmee SLA-tijden worden geteld."
+        },
         "businessHours": {
           "title": "Openingstijden",
           "description": "SLA-tijden die in openingstijden tellen, tellen alleen deze uren van de werkdagen, en tijden die op werkdagen tellen, tellen die dagen helemaal. Beide volgen de standaardtijdzone ({zone}) en slaan de sluitingsdagen over.",
@@ -558,7 +607,7 @@
         },
         "closedDays": {
           "title": "Sluitingsdagen",
-          "description": "Dagen zoals feestdagen, die niet tellen voor SLA-tijden die op werkdagen of in openingstijden tellen. Voorbije dagen blijven staan, omdat verzoeken van daarvoor zonder die dagen worden geteld.",
+          "description": "Feestdagen en andere dagen die niet tellen.",
           "rows": "Sluitingsdagen",
           "caption": "Sluitingsdagen",
           "date": "Datum",
@@ -580,41 +629,6 @@
           "removeDescription": "{date} telt dan weer als werkdag.",
           "removeConfirm": "Dag verwijderen",
           "removed": "{name} verwijderd."
-        },
-        "time": {
-          "title": "Tijd en gereserveerde uren",
-          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden, en houd de uren bij die voor bedrijven zijn gereserveerd. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van tijd of gereserveerde uren te zien, en blijft wat er is opgeslagen bewaard.",
-          "enabledLabel": "Tijd registreren op verzoeken",
-          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek, en elk bedrijf krijgt een tabblad Uren voor zijn gereserveerde uren.",
-          "roundingLabel": "Tijd naar boven afronden op",
-          "roundingHint": "Elke registratie wordt naar boven afgerond als die wordt vastgelegd. Een nieuwe afronding geldt voor tijd die daarna wordt geregistreerd.",
-          "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
-          "lowLabel": "Gereserveerde uren zijn bijna op onder",
-          "lowHint": "Het saldo van een bedrijf zegt Bijna op zodra er minder dan dit over is. Eén grens voor elk bedrijf.",
-          "emailsLegend": "E-mails over gereserveerde uren",
-          "emailsHint": "Aan de beheerders van elk bedrijf, die ze in hun account kunnen uitzetten, en aan de medewerkers die gereserveerde uren bijhouden en ze voor zichzelf aanzetten. De saldi worden elk uur bekeken, dus een vergissing die binnen het uur is hersteld, meldt niemand.",
-          "emails": {
-            "low": "Bijna op",
-            "usedUp": "Op",
-            "expiring": "Verlopen binnenkort",
-            "added": "Uren toegevoegd"
-          },
-          "emailsHints": {
-            "low": "Als geregistreerde tijd het saldo van een bedrijf onder de grens voor bijna op brengt.",
-            "usedUp": "Als geregistreerde tijd opmaakt wat een bedrijf nog over heeft.",
-            "expiring": "30 dagen voor de laatste dag van een bundel, zolang er nog uren over zijn.",
-            "added": "Als er een bundel aan een bedrijf wordt toegevoegd."
-          },
-          "save": "Tijdinstellingen opslaan",
-          "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
-        },
-        "ratings": {
-          "title": "Beoordelingen",
-          "description": "Vraag bedrijven hoe een verzoek ging zodra het afgerond is: een Admin of een Client beoordeelt het met één tot vijf sterren, met een opmerking als die wil. Zolang het uit staat, is er geen beoordeling te zien of te geven, en wat er bewaard is blijft.",
-          "enabledLabel": "Bedrijven vragen afgeronde verzoeken te beoordelen",
-          "enabledHint": "De details van een afgerond verzoek bieden Dit verzoek beoordelen, de e-mail die zegt dat het afgerond is vraagt om een beoordeling, en Rapporten tonen de beoordelingen.",
-          "save": "Instelling voor beoordelingen opslaan",
-          "saved": "{changed, select, yes {Instelling voor beoordelingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }
       },
       "webhooks": {

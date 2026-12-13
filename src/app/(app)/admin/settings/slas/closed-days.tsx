@@ -1,14 +1,14 @@
 /**
- * @file The card with the closed days for SLAs, on the Requests tab of
- * Settings: every closed day, the latest first, sorted and paginated
- * (`SLA_CLOSED_DAYS_TABLE`, the page's only table), with Remove for each
- * and the button to add one. Its text comes from
- * `admin.settings.requests.closedDays` (the dialog's through `ClientMessages`).
+ * @file The closed days for SLAs, the part below the business hours in the
+ * Working time card on the SLAs tab of Settings: every closed day, the
+ * latest first, sorted and paginated (`SLA_CLOSED_DAYS_TABLE`, the page's
+ * only table), with Remove for each and the button to add one. Its text comes from
+ * `admin.settings.slas.closedDays` (the dialog's through `ClientMessages`).
  */
 import { CalendarOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import Card from '@/components/ui/card';
+import CardSection from '@/components/ui/card-section';
 import EmptyState from '@/components/ui/empty-state';
 import { paginationFooter } from '@/components/ui/pagination';
 import RowAction from '@/components/ui/row-action';
@@ -23,8 +23,8 @@ import type { ClosedDayView } from '@/server/slas';
 import { removeClosedDayAction } from './actions';
 import AddClosedDayDialog from './add-closed-day-dialog';
 
-/** Props for {@link ClosedDaysCard}. */
-interface ClosedDaysCardProps {
+/** Props for {@link ClosedDays}. */
+interface ClosedDaysProps {
   /** The page of closed days to show. */
   days: Paged<ClosedDayView>;
   /** The table's links (sorts and pages). */
@@ -36,12 +36,11 @@ interface ClosedDaysCardProps {
  * passed, since requests raised before it are counted without it; removing
  * one asks first, and focus then goes to the card's heading (`RowAction`).
  */
-export default function ClosedDaysCard({ days, table }: ClosedDaysCardProps) {
-  const t = useTranslations('admin.settings.requests.closedDays');
+export default function ClosedDays({ days, table }: ClosedDaysProps) {
+  const t = useTranslations('admin.settings.slas.closedDays');
   const locale = useLocale();
   return (
-    <Card
-      id="closed-days"
+    <CardSection
       title={t('title')}
       description={t('description')}
       actions={
@@ -99,6 +98,6 @@ export default function ClosedDaysCard({ days, table }: ClosedDaysCardProps) {
           </tbody>
         </Table>
       )}
-    </Card>
+    </CardSection>
   );
 }

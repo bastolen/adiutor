@@ -953,7 +953,7 @@ test.describe('signed in', () => {
     const name = 'E2E SLA by keyboard';
     try {
       await storeSla(name);
-      await page.goto('/admin/settings/requests');
+      await page.goto('/admin/settings/slas');
       const edit = page.getByRole('button', { name: `Edit ${name}` });
       await edit.focus();
       await page.keyboard.press('Enter');
@@ -1167,6 +1167,9 @@ test.describe('signed in', () => {
     await chooseTab(page, 'Settings sections', 'Requests', 'Settings');
     await expect(page).toHaveURL('/admin/settings/requests');
     await expect(page).toHaveTitle(`Requests · Settings · ${STAFF_NAME}`);
+    await chooseTab(page, 'Settings sections', 'SLAs', 'Settings');
+    await expect(page).toHaveURL('/admin/settings/slas');
+    await expect(page).toHaveTitle(`SLAs · Settings · ${STAFF_NAME}`);
     await chooseTab(page, 'Settings sections', 'Integrations', 'Settings');
     await expect(page).toHaveURL('/admin/settings/integrations');
     await expect(page).toHaveTitle(`Integrations · Settings · ${STAFF_NAME}`);

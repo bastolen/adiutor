@@ -41,7 +41,9 @@ import { FINANCE_STAFF, PLATFORM_ADMIN, REQUESTS_CLIENT, SUPPORT_STAFF } from '.
 import {
   createFreshAccount,
   freshAddress,
+  openSetting,
   setUpAuthenticator,
+  settingRow,
   signIn,
   signOut,
   toasts,
@@ -86,15 +88,18 @@ async function logTime(
 test('a staff Admin turns logging time on and chooses how it’s rounded', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/requests');
-  const card = page.getByRole('region', { name: 'Time and reserved hours' });
+  const row = settingRow(page, 'Time and reserved hours');
+  await expect(row).toContainText('Off');
+  const dialog = await openSetting(page, 'Time and reserved hours');
   // Reserved hours are low below 2 hours to begin with.
-  const low = card.getByRole('group', { name: 'Reserved hours are low below' });
+  const low = dialog.getByRole('group', { name: 'Reserved hours are low below' });
   await expect(low.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('2');
-  await card.getByRole('checkbox', { name: 'Log time on requests' }).check();
-  await card.getByRole('combobox', { name: 'Round time up to' }).click();
+  await dialog.getByRole('checkbox', { name: 'Log time on requests' }).check();
+  await dialog.getByRole('combobox', { name: 'Round time up to' }).click();
   await page.getByRole('option', { name: '15 minutes' }).click();
-  await card.getByRole('button', { name: 'Save time settings' }).click();
+  await dialog.getByRole('button', { name: 'Save time settings' }).click();
   await expect(toasts(page)).toContainText('Time settings saved.');
+  await expect(row).toContainText('Rounded up to 15 minutes. Reserved hours are low below 2 h.');
 
   // Each request type now says whether its time counts.
   await page

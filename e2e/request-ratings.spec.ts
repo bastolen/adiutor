@@ -1,6 +1,6 @@
 /**
  * @file End-to-end tests for ratings of done requests (decision 0079): a
- * staff Admin turns them on in Settings; a Client rates a done request from
+ * staff Admin turns them on and off in Settings; a Client rates a done request from
  * its Details and changes the rating, which the history and the staff see,
  * and the Requests report counts; and the email that says a request is done
  * asks for a rating with links that open the dialog with their stars chosen.
@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 
 import { setRatings, storeOwnRequest } from './support/db';
 import { PLATFORM_ADMIN, REQUESTS_CLIENT, SUPPORT_STAFF } from './support/fixtures';
-import { clickLinkInEmail, signIn, signOut, toasts } from './support/helpers';
+import { clickLinkInEmail, settingRow, signIn, signOut, toasts } from './support/helpers';
 import { waitForEmailAbout } from './support/outbox';
 import { expect, test } from './support/test';
 
@@ -18,18 +18,26 @@ test.afterEach(async () => {
   await setRatings(false);
 });
 
-test('a staff Admin turns ratings on in Settings', async ({ page }) => {
+test('a staff Admin turns ratings on and off in Settings', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/requests');
-  const card = page.getByRole('region', { name: 'Ratings' });
-  const box = card.getByRole('checkbox', { name: 'Ask companies to rate done requests' });
-  await expect(box).not.toBeChecked();
+  const row = settingRow(page, 'Ratings');
+  await expect(row).toContainText('Off');
 
-  await box.check();
-  await card.getByRole('button', { name: 'Save ratings setting' }).click();
+  await row.getByRole('button', { name: 'Turn on Ratings' }).click();
+  await expect(toasts(page)).toContainText('Ratings are on.');
+  const turnOff = row.getByRole('button', { name: 'Turn off Ratings' });
+  await expect(turnOff).toBeFocused();
 
-  await expect(toasts(page)).toContainText('Ratings setting saved.');
-  await expect(box).toBeChecked();
+  // Turning them off asks first.
+  await turnOff.click();
+  const question = page.getByRole('alertdialog', { name: 'Turn off ratings?' });
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(turnOff).toBeFocused();
+  await turnOff.click();
+  await question.getByRole('button', { name: 'Turn off' }).click();
+  await expect(toasts(page)).toContainText('Ratings are off.');
+  await expect(row.getByRole('button', { name: 'Turn on Ratings' })).toBeFocused();
 });
 
 test('a Client rates a done request and changes it, which the staff see', async ({ page }) => {

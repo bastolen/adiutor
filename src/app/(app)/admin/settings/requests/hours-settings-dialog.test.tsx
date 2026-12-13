@@ -1,5 +1,5 @@
 /**
- * @file Tests for the form of the settings of logged time and reserved hours on the Requests tab of
+ * @file Tests for the dialog of the settings of logged time and reserved hours on the Requests tab of
  * Settings.
  */
 import { render, screen, waitFor } from '@testing-library/react';
@@ -10,7 +10,7 @@ import { defined } from '@/lib/defined';
 import { HOURS_NOTICES_ON } from '@/lib/hours';
 
 import { setHoursSettingsAction } from './actions';
-import HoursSettingsForm from './hours-settings-form';
+import HoursSettingsDialog from './hours-settings-dialog';
 
 vi.mock('./actions', () => ({ setHoursSettingsAction: vi.fn() }));
 
@@ -36,9 +36,13 @@ const sent = () => ({
   emails: sentForm().getAll('emails'),
 });
 
-describe('HoursSettingsForm', () => {
-  it('shows whether time is logged and what it is rounded up to', () => {
-    render(<HoursSettingsForm enabled rounding={15} lowMinutes={150} emails={HOURS_NOTICES_ON} />);
+describe('HoursSettingsDialog', () => {
+  it('shows whether time is logged and what it is rounded up to', async () => {
+    const user = userEvent.setup();
+    render(
+      <HoursSettingsDialog enabled rounding={15} lowMinutes={150} emails={HOURS_NOTICES_ON} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit Time and reserved hours' }));
 
     expect(screen.getByRole('checkbox', { name: 'Log time on requests' })).toBeChecked();
     expect(screen.getByRole('combobox', { name: 'Round time up to' })).toHaveTextContent(
@@ -56,13 +60,14 @@ describe('HoursSettingsForm', () => {
     vi.mocked(setHoursSettingsAction).mockResolvedValue({ ok: true, message: 'Saved.' });
     const user = userEvent.setup();
     render(
-      <HoursSettingsForm
+      <HoursSettingsDialog
         enabled
         rounding={1}
         lowMinutes={120}
         emails={{ low: true, usedUp: false, expiring: true, added: false }}
       />,
     );
+    await user.click(screen.getByRole('button', { name: 'Edit Time and reserved hours' }));
 
     const emails = screen.getByRole('group', { name: 'Emails about reserved hours' });
     expect(emails).toHaveAccessibleDescription(/To each company's Admins/);
@@ -82,10 +87,17 @@ describe('HoursSettingsForm', () => {
     expect(sentForm().getAll('emails')).toEqual(['expiring', 'added']);
   });
 
-  it('shows the checkbox unticked and the minute as no rounding when time is off', () => {
+  it('shows the checkbox unticked and the minute as no rounding when time is off', async () => {
+    const user = userEvent.setup();
     render(
-      <HoursSettingsForm enabled={false} rounding={1} lowMinutes={120} emails={HOURS_NOTICES_ON} />,
+      <HoursSettingsDialog
+        enabled={false}
+        rounding={1}
+        lowMinutes={120}
+        emails={HOURS_NOTICES_ON}
+      />,
     );
+    await user.click(screen.getByRole('button', { name: 'Edit Time and reserved hours' }));
 
     expect(screen.getByRole('checkbox', { name: 'Log time on requests' })).not.toBeChecked();
     expect(screen.getByRole('combobox', { name: 'Round time up to' })).toHaveTextContent(
@@ -97,13 +109,14 @@ describe('HoursSettingsForm', () => {
     vi.mocked(setHoursSettingsAction).mockResolvedValue({ ok: true, message: 'Saved.' });
     const user = userEvent.setup();
     render(
-      <HoursSettingsForm
+      <HoursSettingsDialog
         enabled={false}
         rounding={15}
         lowMinutes={120}
         emails={HOURS_NOTICES_ON}
       />,
     );
+    await user.click(screen.getByRole('button', { name: 'Edit Time and reserved hours' }));
 
     await user.click(screen.getByRole('checkbox', { name: 'Log time on requests' }));
     await user.click(screen.getByRole('combobox', { name: 'Round time up to' }));
@@ -127,13 +140,14 @@ describe('HoursSettingsForm', () => {
     vi.mocked(setHoursSettingsAction).mockResolvedValue({ ok: true, message: 'Saved.' });
     const user = userEvent.setup();
     render(
-      <HoursSettingsForm
+      <HoursSettingsDialog
         enabled
         rounding={5}
         lowMinutes={120}
         emails={{ low: false, usedUp: true, expiring: false, added: false }}
       />,
     );
+    await user.click(screen.getByRole('button', { name: 'Edit Time and reserved hours' }));
 
     await user.click(screen.getByRole('checkbox', { name: 'Log time on requests' }));
     await user.click(screen.getByRole('button', { name: 'Save time settings' }));
@@ -150,7 +164,8 @@ describe('HoursSettingsForm', () => {
   it('keeps a refusal in the form', async () => {
     vi.mocked(setHoursSettingsAction).mockResolvedValue({ ok: false, message: 'Not allowed.' });
     const user = userEvent.setup();
-    render(<HoursSettingsForm enabled rounding={5} lowMinutes={120} emails={HOURS_NOTICES_ON} />);
+    render(<HoursSettingsDialog enabled rounding={5} lowMinutes={120} emails={HOURS_NOTICES_ON} />);
+    await user.click(screen.getByRole('button', { name: 'Edit Time and reserved hours' }));
 
     await user.click(screen.getByRole('button', { name: 'Save time settings' }));
 

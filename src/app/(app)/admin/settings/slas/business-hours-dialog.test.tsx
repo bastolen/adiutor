@@ -1,5 +1,5 @@
 /**
- * @file Tests for the business hours form on the Requests tab of Settings.
+ * @file Tests for the business hours dialog on the SLAs tab of Settings.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,13 +8,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { defined } from '@/lib/defined';
 
 import { setBusinessHoursAction } from './actions';
-import BusinessHoursForm from './business-hours-form';
+import BusinessHoursDialog from './business-hours-dialog';
 
 vi.mock('./actions', () => ({ setBusinessHoursAction: vi.fn() }));
 
-describe('BusinessHoursForm', () => {
-  it('shows the times and a checkbox per day, Monday first, the working days ticked', () => {
-    render(<BusinessHoursForm hours={{ opensAt: 510, closesAt: 1020, workingDays: [1, 2, 6] }} />);
+describe('BusinessHoursDialog', () => {
+  it('shows the times and a checkbox per day, Monday first, the working days ticked', async () => {
+    const user = userEvent.setup();
+    render(
+      <BusinessHoursDialog
+        hours={{ opensAt: 510, closesAt: 1020, workingDays: [1, 2, 6] }}
+        timeZone="UTC"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit Business hours' }));
 
     expect(screen.getByLabelText('Opens at')).toHaveValue('08:30');
     expect(screen.getByLabelText('Closes at')).toHaveValue('17:00');
@@ -39,7 +46,13 @@ describe('BusinessHoursForm', () => {
   it('sends the times and the ticked days', async () => {
     vi.mocked(setBusinessHoursAction).mockResolvedValue({ ok: true, message: 'Saved.' });
     const user = userEvent.setup();
-    render(<BusinessHoursForm hours={{ opensAt: 540, closesAt: 1020, workingDays: [1, 2] }} />);
+    render(
+      <BusinessHoursDialog
+        hours={{ opensAt: 540, closesAt: 1020, workingDays: [1, 2] }}
+        timeZone="UTC"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit Business hours' }));
 
     await user.click(screen.getByRole('checkbox', { name: 'Tuesday' }));
     await user.click(screen.getByRole('checkbox', { name: 'Wednesday' }));

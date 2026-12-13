@@ -59,7 +59,7 @@ async function GeneralSettings() {
   return (
     <ClientMessages namespaces={['admin.settings.general', 'admin.settings.appearance.theme']}>
       <Card
-        id="basics"
+        id="general-basics"
         title={t('basics.title')}
         description={t('basics.description', { staff: settings.name })}
         flush

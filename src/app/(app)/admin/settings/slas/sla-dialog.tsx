@@ -1,8 +1,8 @@
 /**
- * @file The dialog that adds an SLA, or edits one, on the Requests tab of
+ * @file The dialog that adds an SLA, or edits one, on the SLAs tab of
  * Settings: its name and, for each request type, how its times are counted
  * and its response and resolution times in hours and minutes. Its text comes
- * from `admin.settings.requests.slas` and `slas`, which the page passes
+ * from `admin.settings.slas.list` and `slas`, which the page passes
  * through `ClientMessages`.
  */
 'use client';
@@ -70,7 +70,7 @@ interface SlaDialogProps {
  * with its type) stays in the dialog, with what was typed.
  */
 export default function SlaDialog({ sla = undefined, types }: SlaDialogProps) {
-  const t = useTranslations('admin.settings.requests.slas');
+  const t = useTranslations('admin.settings.slas.list');
   const tSlas = useTranslations('slas');
   const countings = SLA_COUNTINGS.map((value) => ({
     value,

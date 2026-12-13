@@ -439,32 +439,28 @@ test('an Admin chooses the prefix request numbers are shown with', async ({ page
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings/requests');
 
-    const prefix = page.getByRole('textbox', { name: 'Prefix' });
-    await expect(prefix).toHaveValue('AD');
-    await expect(prefix).toHaveAccessibleDescription('Requests are shown as AD-142.');
+    const row = settingRow(page, 'Request numbers');
+    await expect(row).toContainText('Requests are shown as AD-142.');
 
     // Anything but letters and digits is refused, and what was typed stays.
+    const dialog = await openSetting(page, 'Request numbers');
+    const prefix = dialog.getByRole('textbox', { name: 'Prefix' });
+    await expect(prefix).toHaveValue('AD');
     await prefix.fill('a-d');
-    await page.getByRole('button', { name: 'Save prefix' }).click();
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    await dialog.getByRole('button', { name: 'Save prefix' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
       'Use one to five letters or digits for the prefix',
     );
     await expect(prefix).toHaveValue('a-d');
 
     // Typed in lower case, saved in capitals.
     await prefix.fill('help');
-    await page.getByRole('button', { name: 'Save prefix' }).click();
+    await dialog.getByRole('button', { name: 'Save prefix' }).click();
     await expect(toasts(page)).toContainText('Prefix saved.');
-    await expect(prefix).toHaveValue('HELP');
-    await expect(prefix).toHaveAccessibleDescription('Requests are shown as HELP-142.');
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toContainText('Requests are shown as HELP-142.');
     await page.reload();
-    await expect(prefix).toHaveValue('HELP');
-
-    // Put it back for the other tests.
-    await prefix.fill('AD');
-    await page.getByRole('button', { name: 'Save prefix' }).click();
-    await expect(toasts(page)).toContainText('Prefix saved.');
-    await expect(prefix).toHaveValue('AD');
+    await expect(row).toContainText('Requests are shown as HELP-142.');
   } finally {
     await setRequestPrefix('AD');
   }
@@ -476,17 +472,17 @@ test('an Admin chooses the type requests raised by email get', async ({ page }) 
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings/requests');
 
-    const card = page.getByRole('region', { name: 'Requests raised by email' });
-    const type = card.getByRole('combobox', { name: 'Type' });
-    await type.click();
+    const dialog = await openSetting(page, 'Requests raised by email');
+    await dialog.getByRole('combobox', { name: 'Type' }).click();
     await page.getByRole('option', { name: 'Bug', exact: true }).click();
-    await card.getByRole('button', { name: 'Save type' }).click();
+    await dialog.getByRole('button', { name: 'Save type' }).click();
     await expect(toasts(page)).toContainText('Type saved.');
-    await expect(type).toContainText('Bug');
+    const row = settingRow(page, 'Requests raised by email');
+    await expect(row).toContainText('Bug');
 
     // It's kept.
     await page.reload();
-    await expect(type).toContainText('Bug');
+    await expect(row).toContainText('Bug');
   } finally {
     await withTestDatabase((db) => db.transaction((tx) => writeSettings(tx, chosenBefore)));
   }

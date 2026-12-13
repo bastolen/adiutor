@@ -274,6 +274,7 @@
         "general": "General",
         "staff": "Personal",
         "requests": "Solicitudes",
+        "slas": "SLA",
         "integrations": "Integraciones"
       },
       "general": {
@@ -347,6 +348,10 @@
       },
       "requests": {
         "title": "Solicitudes · Ajustes",
+        "basics": {
+          "title": "Lo básico",
+          "description": "Cómo se numeran las solicitudes y qué usáis con ellas."
+        },
         "requestNumbers": {
           "title": "Números de solicitud",
           "description": "Cada solicitud tiene un número que la gente puede citar. Se muestra tras el prefijo que elijas.",
@@ -360,11 +365,12 @@
           "description": "Cuando alguien de una empresa escribe al correo de soporte y lo confirma con un enlace, su correo se convierte en una solicitud de este tipo.",
           "label": "Tipo",
           "save": "Guardar tipo",
-          "saved": "Tipo guardado."
+          "saved": "Tipo guardado.",
+          "none": "No se puede elegir ningún tipo: añade o restaura uno abajo."
         },
         "requestTypes": {
           "title": "Tipos de solicitud",
-          "description": "Entre qué elige la gente al abrir una solicitud, en este orden. Cada tipo fija la prioridad con la que empieza una solicitud nueva. Un tipo archivado se queda en las solicitudes que lo tienen.",
+          "description": "Entre qué elige la gente al abrir una solicitud, en este orden.",
           "listLabel": "Tipos de solicitud",
           "archived": "Archivado",
           "add": "Añadir tipo",
@@ -402,7 +408,7 @@
         },
         "tags": {
           "title": "Etiquetas",
-          "description": "Etiquetas que el personal pone en las solicitudes para ordenarlas y encontrarlas. Solo las ve el personal. Una etiqueta archivada se queda en las solicitudes que la tienen.",
+          "description": "Para ordenar y encontrar las solicitudes. Solo las ve el personal.",
           "listLabel": "Etiquetas",
           "archived": "Archivada",
           "emptyTitle": "Aún no hay etiquetas",
@@ -440,7 +446,7 @@
         },
         "fields": {
           "title": "Campos",
-          "description": "Datos que el personal pide y guarda en cada solicitud, como un número de pedido o una versión, en este orden. Las empresas rellenan sus campos al crear una solicitud; los campos propios del personal nunca se muestran a las empresas. Un campo archivado desaparece de las solicitudes, que conservan sus valores.",
+          "description": "Datos que se piden y se guardan en cada solicitud, en este orden.",
           "listLabel": "Campos",
           "archived": "Archivado",
           "staffOnly": "Solo el personal",
@@ -510,7 +516,46 @@
             "full": "Un campo ofrece como máximo {maximum, number} opciones a la vez."
           }
         },
-        "slas": {
+        "time": {
+          "title": "Tiempo y horas reservadas",
+          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes y lleva la cuenta de las horas reservadas para las empresas. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo ni de las horas reservadas, y lo guardado se conserva.",
+          "enabledLabel": "Registrar tiempo en las solicitudes",
+          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud, y cada empresa tiene una pestaña Horas para sus horas reservadas.",
+          "roundingLabel": "Redondear el tiempo hacia arriba a",
+          "roundingHint": "Cada registro se redondea hacia arriba al guardarlo. Un nuevo redondeo vale para el tiempo que se registre a partir de entonces.",
+          "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
+          "lowLabel": "Quedan pocas horas reservadas por debajo de",
+          "lowHint": "El saldo de una empresa dice Pocas en cuanto queda menos que esto. Un mismo límite para todas las empresas.",
+          "emailsLegend": "Correos sobre las horas reservadas",
+          "emailsHint": "A los administradores de cada empresa, que pueden desactivarlos en su cuenta, y al personal que lleva las horas reservadas y los activa para sí mismo. Los saldos se revisan cada hora, así que un error corregido dentro de la hora no se avisa a nadie.",
+          "emails": {
+            "low": "Quedan pocas",
+            "usedUp": "Agotadas",
+            "expiring": "A punto de caducar",
+            "added": "Horas añadidas"
+          },
+          "emailsHints": {
+            "low": "Cuando el tiempo registrado deja el saldo de una empresa por debajo del límite de pocas horas.",
+            "usedUp": "Cuando el tiempo registrado agota lo que le queda a una empresa.",
+            "expiring": "30 días antes del último día de un paquete, mientras le queden horas.",
+            "added": "Cuando se añade un paquete a una empresa."
+          },
+          "save": "Guardar ajustes de tiempo",
+          "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}",
+          "summary": "Se redondea hacia arriba {rounding, plural, =1 {al minuto} other {a # minutos}}. Quedan pocas horas reservadas por debajo de {low}."
+        },
+        "ratings": {
+          "title": "Valoraciones",
+          "description": "Las empresas valoran una solicitud terminada de una a cinco estrellas.",
+          "savedOn": "Las valoraciones están activadas.",
+          "savedOff": "Las valoraciones están desactivadas.",
+          "turnOffTitle": "¿Desactivar las valoraciones?",
+          "turnOffDescription": "No se muestra ni se puede dar ninguna valoración hasta que las vuelvas a activar. Las que dieron las empresas se conservan."
+        }
+      },
+      "slas": {
+        "title": "SLA · Ajustes",
+        "list": {
           "title": "SLA",
           "description": "Los tiempos de respuesta y de resolución que prometes a las empresas, por tipo de solicitud.",
           "listLabel": "SLA",
@@ -546,6 +591,10 @@
           "restoreLabel": "Restaurar {name}",
           "restored": "{name} restaurado."
         },
+        "workingTime": {
+          "title": "Tiempo de trabajo",
+          "description": "Las horas y los días con los que se cuentan los tiempos de SLA."
+        },
         "businessHours": {
           "title": "Horario de atención",
           "description": "Los tiempos de SLA que cuentan en horario de atención cuentan solo estas horas de los días laborables, y los que cuentan en días laborables cuentan esos días enteros. Ambos siguen la zona horaria predeterminada ({zone}) y no cuentan los días de cierre.",
@@ -558,7 +607,7 @@
         },
         "closedDays": {
           "title": "Días de cierre",
-          "description": "Días como los festivos, que no cuentan para los tiempos de SLA que cuentan en días laborables o en horario de atención. Los días pasados se quedan, porque las solicitudes abiertas antes se cuentan sin ellos.",
+          "description": "Festivos y otros días que no cuentan.",
           "rows": "Días de cierre",
           "caption": "Días de cierre",
           "date": "Fecha",
@@ -580,41 +629,6 @@
           "removeDescription": "{date} volverá a contar como día laborable.",
           "removeConfirm": "Quitar día",
           "removed": "{name} quitado."
-        },
-        "time": {
-          "title": "Tiempo y horas reservadas",
-          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes y lleva la cuenta de las horas reservadas para las empresas. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo ni de las horas reservadas, y lo guardado se conserva.",
-          "enabledLabel": "Registrar tiempo en las solicitudes",
-          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud, y cada empresa tiene una pestaña Horas para sus horas reservadas.",
-          "roundingLabel": "Redondear el tiempo hacia arriba a",
-          "roundingHint": "Cada registro se redondea hacia arriba al guardarlo. Un nuevo redondeo vale para el tiempo que se registre a partir de entonces.",
-          "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
-          "lowLabel": "Quedan pocas horas reservadas por debajo de",
-          "lowHint": "El saldo de una empresa dice Pocas en cuanto queda menos que esto. Un mismo límite para todas las empresas.",
-          "emailsLegend": "Correos sobre las horas reservadas",
-          "emailsHint": "A los administradores de cada empresa, que pueden desactivarlos en su cuenta, y al personal que lleva las horas reservadas y los activa para sí mismo. Los saldos se revisan cada hora, así que un error corregido dentro de la hora no se avisa a nadie.",
-          "emails": {
-            "low": "Quedan pocas",
-            "usedUp": "Agotadas",
-            "expiring": "A punto de caducar",
-            "added": "Horas añadidas"
-          },
-          "emailsHints": {
-            "low": "Cuando el tiempo registrado deja el saldo de una empresa por debajo del límite de pocas horas.",
-            "usedUp": "Cuando el tiempo registrado agota lo que le queda a una empresa.",
-            "expiring": "30 días antes del último día de un paquete, mientras le queden horas.",
-            "added": "Cuando se añade un paquete a una empresa."
-          },
-          "save": "Guardar ajustes de tiempo",
-          "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
-        },
-        "ratings": {
-          "title": "Valoraciones",
-          "description": "Pregunta a las empresas qué tal fue una solicitud cuando esté terminada: un Admin o un Client la valora de una a cinco estrellas, con un comentario si quiere. Mientras esté desactivado, no se muestra ni se puede dar ninguna valoración, y lo guardado se conserva.",
-          "enabledLabel": "Pedir a las empresas que valoren las solicitudes terminadas",
-          "enabledHint": "Los detalles de una solicitud terminada ofrecen Valorar esta solicitud, el correo que dice que está terminada pide una valoración, e Informes muestra las valoraciones.",
-          "save": "Guardar el ajuste de valoraciones",
-          "saved": "{changed, select, yes {Ajuste de valoraciones guardado.} other {No ha cambiado nada.}}"
         }
       },
       "webhooks": {

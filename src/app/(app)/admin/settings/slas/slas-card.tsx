@@ -1,8 +1,8 @@
 /**
- * @file The card for SLAs on the Requests tab of Settings: each SLA, the
+ * @file The card for SLAs on the SLAs tab of Settings: each SLA, the
  * ones that can be given first, with how many request types it has times
  * for and how many companies have it, and Edit and Archive or Restore; and the button to add one. Its text
- * comes from `admin.settings.requests.slas` (the dialog's through
+ * comes from `admin.settings.slas.list` (the dialog's through
  * `ClientMessages`).
  */
 import { Timer } from 'lucide-react';
@@ -32,7 +32,7 @@ interface SlasCardProps {
  * focus goes to the card's heading (`RowAction`).
  */
 export default function SlasCard({ slas, types }: SlasCardProps) {
-  const t = useTranslations('admin.settings.requests.slas');
+  const t = useTranslations('admin.settings.slas.list');
   return (
     <Card
       id="slas"

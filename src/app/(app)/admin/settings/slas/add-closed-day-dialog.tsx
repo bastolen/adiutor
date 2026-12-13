@@ -1,6 +1,6 @@
 /**
- * @file The dialog that adds a closed day for SLAs, on the Requests tab of
- * Settings. Its text comes from `admin.settings.requests.closedDays`, which
+ * @file The dialog that adds a closed day for SLAs, on the SLAs tab of
+ * Settings. Its text comes from `admin.settings.slas.closedDays`, which
  * the page passes through `ClientMessages`.
  */
 'use client';
@@ -19,7 +19,7 @@ import { addClosedDayAction } from './actions';
  * dialog, with what was typed.
  */
 export default function AddClosedDayDialog() {
-  const t = useTranslations('admin.settings.requests.closedDays');
+  const t = useTranslations('admin.settings.slas.closedDays');
   return (
     <ActionDialog
       action={addClosedDayAction}

@@ -122,6 +122,7 @@ const APP_PATHS = [
   '/admin/settings',
   '/admin/settings/staff',
   '/admin/settings/requests',
+  '/admin/settings/slas',
   '/admin/settings/integrations',
   '/admin/logs',
   '/admin/logs?group=people&q=no-such-person',
@@ -1278,7 +1279,7 @@ test.describe('in forced-colours mode', () => {
         const name = 'E2E SLA looked at';
         try {
           await storeSla(name);
-          await page.goto('/admin/settings/requests');
+          await page.goto('/admin/settings/slas');
           await page.getByRole('button', { name: `Edit ${name}` }).click();
           const dialog = page.getByRole('dialog', { name: `Edit ${name}` });
           await expect(dialog.getByRole('group', { name: 'Hotfix' })).toBeVisible();
@@ -1412,19 +1413,17 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
-      test('the dialogs that add an SLA and a closed day', async ({ page }) => {
-        // Only opened and closed: nothing is added.
-        await page.goto('/admin/settings/requests');
+      test('the dialogs of the SLAs tab', async ({ page }) => {
+        // Only opened and closed: nothing is saved.
+        await page.goto('/admin/settings/slas');
         await inOrder(
           [
-            ['SLAs', 'Add SLA', 'Add an SLA'],
-            ['Closed days', 'Add closed day', 'Add a closed day'],
+            ['Add SLA', 'Add an SLA'],
+            ['Edit Business hours', 'Business hours'],
+            ['Add closed day', 'Add a closed day'],
           ] as const,
-          async ([card, button, title]) => {
-            await page
-              .getByRole('region', { name: card })
-              .getByRole('button', { name: button })
-              .click();
+          async ([button, title]) => {
+            await page.getByRole('button', { name: button }).click();
             const dialog = page.getByRole('dialog', { name: title });
             await expect(dialog).toBeVisible();
             await expectAccessible(page, '[role="dialog"]');
@@ -1432,6 +1431,32 @@ test.describe('in forced-colours mode', () => {
             await expect(dialog).toHaveCount(0);
           },
         );
+      });
+
+      test('the dialogs of the request settings, and the question before ratings go off', async ({
+        page,
+      }) => {
+        // Only opened and closed: nothing is saved.
+        await setRatings(true);
+        try {
+          await page.goto('/admin/settings/requests');
+          await inOrder(
+            ['Request numbers', 'Requests raised by email', 'Time and reserved hours'] as const,
+            async (name) => {
+              const dialog = await openSetting(page, name);
+              await expectAccessible(page, '[role="dialog"]');
+              await dialog.getByRole('button', { name: 'Cancel' }).click();
+              await expect(dialog).toHaveCount(0);
+            },
+          );
+          await page.getByRole('button', { name: 'Turn off Ratings' }).click();
+          const question = page.getByRole('alertdialog', { name: 'Turn off ratings?' });
+          await expect(question).toBeVisible();
+          await expectAccessible(page, '[role="alertdialog"]');
+          await question.getByRole('button', { name: 'Cancel' }).click();
+        } finally {
+          await setRatings(false);
+        }
       });
 
       test('a webhook’s page, turned off, with its deliveries', async ({ page }) => {

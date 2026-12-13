@@ -274,6 +274,7 @@
         "general": "General",
         "staff": "Staff",
         "requests": "Requests",
+        "slas": "SLAs",
         "integrations": "Integrations"
       },
       "general": {
@@ -347,6 +348,10 @@
       },
       "requests": {
         "title": "Requests · Settings",
+        "basics": {
+          "title": "Basics",
+          "description": "How requests are numbered, and what you use with them."
+        },
         "requestNumbers": {
           "title": "Request numbers",
           "description": "Every request has a number people can quote. It’s shown after a prefix you choose.",
@@ -360,11 +365,12 @@
           "description": "When someone at a company emails the support address and confirms it with a link, their email becomes a request of this type.",
           "label": "Type",
           "save": "Save type",
-          "saved": "Type saved."
+          "saved": "Type saved.",
+          "none": "No type can be chosen: add or restore one below."
         },
         "requestTypes": {
           "title": "Request types",
-          "description": "What people choose from when they raise a request, in this order. Each type sets the priority a new request starts with. An archived type stays on the requests that have it.",
+          "description": "What people choose from when they raise a request, in this order.",
           "listLabel": "Request types",
           "archived": "Archived",
           "add": "Add type",
@@ -402,7 +408,7 @@
         },
         "tags": {
           "title": "Tags",
-          "description": "Labels the staff put on requests to sort and find them by. Only the staff see them. An archived tag stays on the requests that have it.",
+          "description": "Labels to sort and find requests by. Only the staff see them.",
           "listLabel": "Tags",
           "archived": "Archived",
           "emptyTitle": "No tags yet",
@@ -440,7 +446,7 @@
         },
         "fields": {
           "title": "Fields",
-          "description": "Facts the staff ask for and keep on every request, such as an order number or a version, in this order. Companies fill in their fields when they raise a request; the staff’s own fields are never shown to companies. An archived field hides from requests, which keep their values.",
+          "description": "Facts to ask for and keep on every request, in this order.",
           "listLabel": "Fields",
           "archived": "Archived",
           "staffOnly": "Staff only",
@@ -510,7 +516,46 @@
             "full": "A field offers at most {maximum, number} options at a time."
           }
         },
-        "slas": {
+        "time": {
+          "title": "Time and reserved hours",
+          "description": "Let the staff log the time they spend on requests, and keep track of the hours reserved for companies. Only the staff see it. While it's off, nothing about time or reserved hours shows, and what's stored is kept.",
+          "enabledLabel": "Log time on requests",
+          "enabledHint": "The staff who work on requests log their time with Log time on a request's page, and each company gets an Hours tab for its reserved hours.",
+          "roundingLabel": "Round time up to",
+          "roundingHint": "Each entry is rounded up when it's logged. A new rounding is for time logged from then on.",
+          "roundingOption": "{minutes, plural, =1 {The minute (no rounding)} other {# minutes}}",
+          "lowLabel": "Reserved hours are low below",
+          "lowHint": "A company's balance says Low once less than this is left. One limit for every company.",
+          "emailsLegend": "Emails about reserved hours",
+          "emailsHint": "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves. Balances are checked every hour, so a mistake corrected within the hour tells nobody.",
+          "emails": {
+            "low": "Running low",
+            "usedUp": "Used up",
+            "expiring": "About to expire",
+            "added": "Hours added"
+          },
+          "emailsHints": {
+            "low": "When logged time brings a company's balance below the low limit.",
+            "usedUp": "When logged time uses up what a company has left.",
+            "expiring": "30 days before a bundle's last day, while it has hours left.",
+            "added": "When a bundle is added to a company."
+          },
+          "save": "Save time settings",
+          "saved": "{changed, select, yes {Time settings saved.} other {Nothing changed.}}",
+          "summary": "Rounded up to {rounding, plural, =1 {the minute} other {# minutes}}. Reserved hours are low below {low}."
+        },
+        "ratings": {
+          "title": "Ratings",
+          "description": "Companies rate a done request with one to five stars.",
+          "savedOn": "Ratings are on.",
+          "savedOff": "Ratings are off.",
+          "turnOffTitle": "Turn off ratings?",
+          "turnOffDescription": "No rating shows or can be given until you turn them on again. The ratings companies gave are kept."
+        }
+      },
+      "slas": {
+        "title": "SLAs · Settings",
+        "list": {
           "title": "SLAs",
           "description": "The response and resolution times you promise companies, per request type.",
           "listLabel": "SLAs",
@@ -546,6 +591,10 @@
           "restoreLabel": "Restore {name}",
           "restored": "{name} restored."
         },
+        "workingTime": {
+          "title": "Working time",
+          "description": "The hours and days SLA times are counted with."
+        },
         "businessHours": {
           "title": "Business hours",
           "description": "SLA times counted in business hours count only these hours of the working days, and times counted on working days count those days whole. Both follow the default time zone ({zone}) and leave out the closed days.",
@@ -558,7 +607,7 @@
         },
         "closedDays": {
           "title": "Closed days",
-          "description": "Days such as public holidays, which don’t count for SLA times counted on working days or in business hours. Past days stay, since requests raised before them are counted without them.",
+          "description": "Public holidays and other days that don’t count.",
           "rows": "Closed days",
           "caption": "Closed days",
           "date": "Date",
@@ -580,41 +629,6 @@
           "removeDescription": "{date} will count as a working day again.",
           "removeConfirm": "Remove day",
           "removed": "{name} removed."
-        },
-        "time": {
-          "title": "Time and reserved hours",
-          "description": "Let the staff log the time they spend on requests, and keep track of the hours reserved for companies. Only the staff see it. While it's off, nothing about time or reserved hours shows, and what's stored is kept.",
-          "enabledLabel": "Log time on requests",
-          "enabledHint": "The staff who work on requests log their time with Log time on a request's page, and each company gets an Hours tab for its reserved hours.",
-          "roundingLabel": "Round time up to",
-          "roundingHint": "Each entry is rounded up when it's logged. A new rounding is for time logged from then on.",
-          "roundingOption": "{minutes, plural, =1 {The minute (no rounding)} other {# minutes}}",
-          "lowLabel": "Reserved hours are low below",
-          "lowHint": "A company's balance says Low once less than this is left. One limit for every company.",
-          "emailsLegend": "Emails about reserved hours",
-          "emailsHint": "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves. Balances are checked every hour, so a mistake corrected within the hour tells nobody.",
-          "emails": {
-            "low": "Running low",
-            "usedUp": "Used up",
-            "expiring": "About to expire",
-            "added": "Hours added"
-          },
-          "emailsHints": {
-            "low": "When logged time brings a company's balance below the low limit.",
-            "usedUp": "When logged time uses up what a company has left.",
-            "expiring": "30 days before a bundle's last day, while it has hours left.",
-            "added": "When a bundle is added to a company."
-          },
-          "save": "Save time settings",
-          "saved": "{changed, select, yes {Time settings saved.} other {Nothing changed.}}"
-        },
-        "ratings": {
-          "title": "Ratings",
-          "description": "Ask companies how a request went once it’s done: an Admin or a Client rates it from one to five stars, with a comment if they like. While it’s off, no rating shows or can be given, and what’s stored is kept.",
-          "enabledLabel": "Ask companies to rate done requests",
-          "enabledHint": "A done request’s Details offer Rate this request, the email that says it’s done asks for a rating, and Reports show the ratings.",
-          "save": "Save ratings setting",
-          "saved": "{changed, select, yes {Ratings setting saved.} other {Nothing changed.}}"
         }
       },
       "webhooks": {
