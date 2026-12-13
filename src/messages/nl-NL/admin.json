@@ -268,7 +268,7 @@
     },
     "settings": {
       "title": "Instellingen",
-      "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, wat jullie SLA’s beloven, en waar e-mails, bijlagen en webhooks naartoe gaan.",
+      "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, wat jullie SLA’s beloven, hoe e-mails worden verstuurd en welke andere systemen jullie koppelen.",
       "sections": "Onderdelen van de instellingen",
       "tabs": {
         "general": "Algemeen",
@@ -546,7 +546,7 @@
         },
         "ratings": {
           "title": "Beoordelingen",
-          "description": "Bedrijven beoordelen een afgerond verzoek met één tot vijf sterren.",
+          "description": "Bedrijven beoordelen een afgerond verzoek met één tot vijf sterren, op de pagina van het verzoek of vanuit de e-mail die zegt dat het afgerond is.",
           "savedOn": "Beoordelingen staan aan.",
           "savedOff": "Beoordelingen staan uit.",
           "turnOffTitle": "Beoordelingen uitzetten?",
@@ -943,7 +943,6 @@
           "signsInWithKey": "Een privésleutel",
           "save": "Opslag testen en opslaan",
           "saved": "Opslag opgeslagen. Er is een testbestand geschreven, teruggelezen en verwijderd.",
-          "confirmFirst": "Om te kiezen waar bestanden worden bewaard, moet je eerst bevestigen dat jij het bent.",
           "offInEnvironment": "Bijlagen staan uit in de omgeving van de server (ATTACHMENTS_STORAGE=off).",
           "dirPlaceholder": "/data/attachments",
           "endpointPlaceholder": "https://",
@@ -959,11 +958,11 @@
         "attaching": {
           "title": "Bestanden toevoegen",
           "description": "Of mensen bestanden kunnen toevoegen. Zolang het uit staat, blijven bestanden die al zijn toegevoegd te downloaden.",
-          "label": "Mensen kunnen bestanden toevoegen",
           "storageFirst": "Kies eerst hieronder waar bestanden worden bewaard.",
-          "save": "Opslaan",
           "savedOn": "Mensen kunnen nu bestanden toevoegen.",
-          "savedOff": "Bestanden toevoegen staat uit."
+          "savedOff": "Bestanden toevoegen staat uit.",
+          "turnOffTitle": "Bestanden toevoegen uitzetten?",
+          "turnOffDescription": "Niemand kan bestanden toevoegen totdat je het weer aanzet. Bestanden die al zijn toegevoegd, kunnen nog worden gedownload."
         },
         "largestFile": {
           "title": "Grootste bestand",
@@ -971,14 +970,18 @@
           "label": "Megabyte",
           "hint": "Van 1 tot {ceiling, number}.",
           "save": "Grootte opslaan",
-          "saved": "Grootste bestand opgeslagen."
+          "saved": "Grootste bestand opgeslagen.",
+          "value": "{size, number} MB"
         }
       },
       "email": {
+        "card": {
+          "title": "E-mail",
+          "description": "Hoe e-mails worden verstuurd en reacties binnenkomen."
+        },
         "server": {
           "title": "Mailserver",
           "description": "Inloglinks, wachtwoordherstel, uitnodigingen, beveiligingsmeldingen en de e-mails over verzoeken worden via deze server verstuurd.",
-          "none": "Er is nog geen mailserver ingesteld.",
           "noneWarning": "Er is nog geen mailserver ingesteld: tot er een is, krijgt niemand inloglinks, links om een wachtwoord te herstellen of uitnodigingen.",
           "unreadable": "De omgeving van de server kiest de mailserver, maar het adres ervan is niet te lezen.",
           "host": "Server",
@@ -1010,7 +1013,7 @@
           "whoIsTold": "Bij het opslaan krijg je via deze server een test-e-mail, en daarna horen alle beheerders van de medewerkers het, jij ook.",
           "save": "Mailserver testen en opslaan",
           "saved": "Mailserver opgeslagen. Er kwam via deze server een test-e-mail bij je aan.",
-          "confirmFirst": "Om de mailserver te wijzigen, moet je eerst bevestigen dat jij het bent."
+          "goesOut": "E-mails worden verstuurd vanaf {sender}."
         },
         "incoming": {
           "title": "Inkomende mail",
@@ -1043,14 +1046,14 @@
           "whoIsTold": "Bij het opslaan wordt er bij de mailbox ingelogd om hem te proberen, en daarna horen alle beheerders van de medewerkers het, jij ook.",
           "save": "Inkomende mail testen en opslaan",
           "saved": "Inkomende mail opgeslagen. Reacties op de e-mails over verzoeken worden uit deze mailbox gelezen.",
-          "confirmFirst": "Om inkomende mail te wijzigen, moet je eerst bevestigen dat jij het bent.",
           "turnOff": {
             "label": "Uitzetten",
             "title": "Reageren per e-mail uitzetten?",
             "description": "E-mails over verzoeken krijgen geen antwoordadres meer, en reacties op de e-mails die al zijn verstuurd, worden niet meer gelezen. Alle beheerders van de medewerkers horen het.",
             "confirmLabel": "Reageren per e-mail uitzetten",
             "done": "Reageren per e-mail staat uit."
-          }
+          },
+          "repliesTo": "Reacties gaan naar {address}."
         }
       },
       "integrations": {
@@ -1058,11 +1061,13 @@
       },
       "api": {
         "title": "API",
-        "description": "Laat mensen hun eigen tools koppelen: iedereen kan op de accountpagina toegangstokens maken, die lezen wat diegene mag lezen. Een token kan nooit meer dan de eigenaar. Staat het uit, dan wordt elk token geweigerd en kan er geen worden gemaakt; de tokens blijven bewaard.",
-        "enabledLabel": "Toegangstokens toestaan",
-        "enabledHint": "Iedereen met een account kan tokens maken op de pagina Beveiliging van hun account. Beheerders van de medewerkers zien de tokens van een gebruiker op diens pagina en kunnen ze daar intrekken.",
-        "save": "API-instelling opslaan",
-        "saved": "{changed, select, yes {API-instelling opgeslagen.} other {Er is niets gewijzigd.}}"
+        "description": "Laat mensen hun eigen tools koppelen, zoals een script of een dashboard.",
+        "tokens": "Toegangstokens",
+        "tokensNote": "Iedereen met een account kan tokens maken op de pagina Beveiliging van hun account. Een token kan nooit meer dan de eigenaar mag.",
+        "savedOn": "De API staat aan.",
+        "savedOff": "De API staat uit.",
+        "turnOffTitle": "De API uitzetten?",
+        "turnOffDescription": "Elk toegangstoken wordt geweigerd en er kan geen worden gemaakt totdat je de API weer aanzet. De tokens blijven bewaard."
       }
     },
     "companies": {

@@ -268,7 +268,7 @@
     },
     "settings": {
       "title": "Settings",
-      "description": "How users see you, who’s on the staff, how requests are numbered and typed, what your SLAs promise, and where emails, attached files and webhooks go.",
+      "description": "How users see you, who’s on the staff, how requests are numbered and typed, what your SLAs promise, how emails go out, and which other systems you connect.",
       "sections": "Settings sections",
       "tabs": {
         "general": "General",
@@ -546,7 +546,7 @@
         },
         "ratings": {
           "title": "Ratings",
-          "description": "Companies rate a done request with one to five stars.",
+          "description": "Companies rate a done request with one to five stars, on its page or from the email that says it’s done.",
           "savedOn": "Ratings are on.",
           "savedOff": "Ratings are off.",
           "turnOffTitle": "Turn off ratings?",
@@ -943,7 +943,6 @@
           "signsInWithKey": "A private key",
           "save": "Test and save storage",
           "saved": "Storage saved. A test file was written, read back and deleted there.",
-          "confirmFirst": "Choosing where files are kept needs you to confirm it’s you first.",
           "offInEnvironment": "Attachments are turned off in the server's environment (ATTACHMENTS_STORAGE=off).",
           "dirPlaceholder": "/data/attachments",
           "endpointPlaceholder": "https://",
@@ -959,11 +958,11 @@
         "attaching": {
           "title": "Attaching files",
           "description": "Whether people can attach files. While it’s off, files already attached can still be downloaded.",
-          "label": "People can attach files",
           "storageFirst": "First choose where files are kept, below.",
-          "save": "Save",
           "savedOn": "People can attach files now.",
-          "savedOff": "Attaching files is turned off."
+          "savedOff": "Attaching files is turned off.",
+          "turnOffTitle": "Turn off attaching files?",
+          "turnOffDescription": "Nobody can attach files until you turn it on again. Files already attached can still be downloaded."
         },
         "largestFile": {
           "title": "Largest file",
@@ -971,14 +970,18 @@
           "label": "Megabytes",
           "hint": "From 1 to {ceiling, number}.",
           "save": "Save size",
-          "saved": "Largest file saved."
+          "saved": "Largest file saved.",
+          "value": "{size, number} MB"
         }
       },
       "email": {
+        "card": {
+          "title": "Email",
+          "description": "How emails go out, and how replies come in."
+        },
         "server": {
           "title": "Mail server",
           "description": "Sign-in links, password resets, invitations, security notices and the emails about requests are sent through this server.",
-          "none": "No mail server is set up yet.",
           "noneWarning": "No mail server is set up yet: until one is, nobody gets sign-in links, password resets or invitations.",
           "unreadable": "The server's environment chooses the mail server, but its address can't be read.",
           "host": "Server",
@@ -1010,7 +1013,7 @@
           "whoIsTold": "Saving sends a test email to you through this server, then tells every staff Admin, you included.",
           "save": "Test and save mail server",
           "saved": "Mail server saved. A test email reached you through it.",
-          "confirmFirst": "Changing the mail server needs you to confirm it’s you first."
+          "goesOut": "Emails go out from {sender}."
         },
         "incoming": {
           "title": "Incoming mail",
@@ -1043,14 +1046,14 @@
           "whoIsTold": "Saving signs in to the mailbox to try it, then tells every staff Admin, you included.",
           "save": "Test and save incoming mail",
           "saved": "Incoming mail saved. Replies to the emails about requests are read from this mailbox.",
-          "confirmFirst": "Changing incoming mail needs you to confirm it’s you first.",
           "turnOff": {
             "label": "Turn off",
             "title": "Turn off replies by email?",
             "description": "Emails about requests no longer get a reply address, and replies to the ones already sent are no longer read. Every staff Admin is told.",
             "confirmLabel": "Turn off replies by email",
             "done": "Replies by email turned off."
-          }
+          },
+          "repliesTo": "Replies go to {address}."
         }
       },
       "integrations": {
@@ -1058,11 +1061,13 @@
       },
       "api": {
         "title": "API",
-        "description": "Let people connect their own tools: each person can make access tokens on their account page, which read what they may read. A token never does more than its owner. While it’s off, every token is refused and none can be made, and the tokens are kept.",
-        "enabledLabel": "Allow access tokens",
-        "enabledHint": "Everyone with an account can make tokens on the Security page of their account. Admins of the staff see and revoke a user’s tokens on the user’s page.",
-        "save": "Save API setting",
-        "saved": "{changed, select, yes {API setting saved.} other {Nothing changed.}}"
+        "description": "Let people connect their own tools, such as a script or a dashboard.",
+        "tokens": "Access tokens",
+        "tokensNote": "Everyone with an account can make tokens on the Security page of their account. A token never does more than its owner may.",
+        "savedOn": "The API is on.",
+        "savedOff": "The API is off.",
+        "turnOffTitle": "Turn off the API?",
+        "turnOffDescription": "Every access token is refused and none can be made until you turn it on again. The tokens are kept."
       }
     },
     "companies": {

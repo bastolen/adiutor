@@ -1152,12 +1152,14 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
-      test('the fields of an SFTP server on the Integrations tab of Settings', async ({ page }) => {
-        // Only chosen in the select: nothing is saved.
-        await page.goto('/admin/settings/integrations');
-        await page.getByRole('combobox', { name: 'Storage' }).click();
+      test('the fields of an SFTP server on the Requests tab of Settings', async ({ page }) => {
+        // Only chosen in the select: nothing is saved. Opening it needs a recent second step.
+        await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+        await page.goto('/admin/settings/requests');
+        const dialog = await openSetting(page, 'Where files are kept');
+        await dialog.getByRole('combobox', { name: 'Storage' }).click();
         await page.getByRole('option', { name: /A folder on another server/ }).click();
-        await expect(page.getByRole('textbox', { name: 'Host key fingerprint' })).toBeVisible();
+        await expect(dialog.getByRole('textbox', { name: 'Host key fingerprint' })).toBeVisible();
         await expectAccessible(page);
       });
 
@@ -1256,6 +1258,26 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(dialog).toHaveCount(0);
+      });
+
+      test('the dialogs of the mail server, incoming mail and inviting staff', async ({ page }) => {
+        // Only opened and closed: nothing is saved. Opening them needs a recent second step.
+        await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+        await page.goto('/admin/settings');
+        for (const name of ['Mail server', 'Incoming mail']) {
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          const dialog = await openSetting(page, name);
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          await expectAccessible(page, '[role="dialog"]');
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          await page.keyboard.press('Escape');
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          await expect(dialog).toHaveCount(0);
+        }
+        await page.goto('/admin/settings/staff');
+        await page.getByRole('button', { name: 'Invite', exact: true }).click();
+        await expect(page.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
       });
 
       test('the dialog that adds a webhook', async ({ page }) => {

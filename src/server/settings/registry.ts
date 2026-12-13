@@ -93,7 +93,7 @@ export const SETTINGS = {
   'requests.email_type': defineSetting(requestTypeSchema.nullable(), null as string | null),
   /**
    * The staff's business hours and working days (decision 0061), set on the
-   * Requests tab of Settings: SLA times counted in business hours count only
+   * SLAs tab of Settings: SLA times counted in business hours count only
    * these hours of these days, and those counted on working days these days
    * whole, both in the default time zone and without closed days. 09:00 to
    * 17:00, Monday to Friday, until a staff Admin sets others.
@@ -108,14 +108,14 @@ export const SETTINGS = {
   'hours.enabled': defineSetting(z.boolean(), false),
   /**
    * Whether companies rate the requests that are done (decision 0079),
-   * "Ask companies to rate done requests" on the Requests tab of Settings:
+   * Ratings on the Requests tab of Settings:
    * off until a staff Admin turns it on. Off, no rating shows or can be
    * given, and what's stored stays.
    */
   'ratings.enabled': defineSetting(z.boolean(), false),
   /**
    * Whether people's own tools may use the API with access tokens (decision
-   * 0081), "Allow access tokens" on the Integrations tab of Settings: off
+   * 0081), API on the Integrations tab of Settings: off
    * until a staff Admin turns it on. Off, every token is refused and none can
    * be made, and the tokens stay.
    */
@@ -135,7 +135,7 @@ export const SETTINGS = {
   'hours.low_minutes': defineSetting(lowMinutesSchema, DEFAULT_LOW_MINUTES),
   /**
    * Whether the email that a company's reserved hours are running low goes
-   * out, set in the Time and reserved hours card on the Requests tab of
+   * out, set in Time and reserved hours on the Requests tab of
    * Settings, like the three after it: on until a staff Admin turns it off.
    */
   'hours.email_low': defineSetting(z.boolean(), true),
@@ -183,7 +183,7 @@ export const SETTINGS = {
    */
   'setup.completed_at': defineSetting(momentSchema, null),
   /**
-   * Where attached files are kept, chosen on the Integrations tab of Settings
+   * Where attached files are kept, chosen on the Requests tab of Settings
    * (decision 0044), with its secrets encrypted (`sealStorage`). The server's
    * environment wins over it when it chooses a storage (`ATTACHMENTS_STORAGE`).
    * `null` until a staff Admin chooses one.
@@ -196,22 +196,22 @@ export const SETTINGS = {
    */
   'attachments.max_file_mb': defineSetting(maxFileMbSchema(MAX_FILE_MB), DEFAULT_MAX_FILE_MB),
   /**
-   * Whether people can attach files ("People can attach files" on the
-   * Integrations tab of Settings): off until a staff Admin turns it on, and
+   * Whether people can attach files (Attaching files on the
+   * Requests tab of Settings): off until a staff Admin turns it on, and
    * it counts only while a storage is chosen. Off, files already attached
    * stay downloadable.
    */
   'attachments.enabled': defineSetting(z.boolean(), false),
   /**
    * The mail server emails go out through, and their sender, chosen on the
-   * Integrations tab of Settings, with its password encrypted (`sealSecret`). The
+   * General tab of Settings, with its password encrypted (`sealSecret`). The
    * server's environment wins over it: `SMTP_URL` for the server, and
    * `EMAIL_FROM` for the sender. `null` until a staff Admin saves one.
    */
   'email.smtp': defineSetting(storedSmtpSchema, null as SmtpConfig | null),
   /**
    * The mailbox emailed replies are read from, and the address they go to,
-   * chosen on the Incoming mail card of the Integrations tab of Settings, with
+   * chosen as Incoming mail on the General tab of Settings, with
    * its password encrypted (`sealSecret`). The server's environment wins over
    * it (`IMAP_URL` with `EMAIL_REPLY_ADDRESS`). `null` while there's none:
    * emails about requests then have no reply address.

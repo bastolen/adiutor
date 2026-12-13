@@ -1172,7 +1172,7 @@ function storageSecret(max: number) {
 }
 
 /**
- * The storage's form on the Integrations tab of Settings: a driver and its
+ * The storage's form on the Requests tab of Settings: a driver and its
  * fields, the secrets left empty to keep the saved ones. Only the chosen
  * driver's fields are sent.
  */
@@ -1341,7 +1341,7 @@ function optionalSmtpText(message: ValidationMessageKey) {
 }
 
 /**
- * The mail server's form on the Integrations tab of Settings. The port defaults to
+ * The mail server's form on the General tab of Settings. The port defaults to
  * the usual one for its security; the password is `undefined` when it was
  * left empty (to keep the saved one, `secretToSave`), and the sender's
  * address `undefined` when the form didn't send it (while `EMAIL_FROM`
@@ -1418,7 +1418,7 @@ const imapHostSchema = z
   );
 
 /**
- * The Incoming mail card's form on the Integrations tab of Settings. The port
+ * The Incoming mail card's form on the General tab of Settings. The port
  * defaults to the usual one for its security; the password is `undefined`
  * when it was left empty (to keep the saved one, `secretToSave`). A mailbox
  * always signs in, so the username is required.

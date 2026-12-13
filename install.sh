@@ -400,7 +400,7 @@ write_env() {
     fi
     printf '%s\n' \
       '' \
-      '# The mail server: set both, or leave them out and set it up in Settings > Integrations.' \
+      '# The mail server: set both, or leave them out and set it up in Settings > General.' \
       '# See https://docs.adiutor.dev/self-hosting/email/' \
       '#SMTP_URL=smtps://user:password@smtp.adiutor.dev:465' \
       '#EMAIL_FROM=Adiutor <no-reply@adiutor.dev>'

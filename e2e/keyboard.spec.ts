@@ -911,6 +911,24 @@ test.describe('signed in', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('the Invite dialog of the staff opens with Enter, and Escape returns focus', async ({
+    page,
+  }) => {
+    // Opening it needs a recent second step.
+    await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+    await page.goto('/admin/settings/staff');
+    const invite = page.getByRole('button', { name: 'Invite', exact: true });
+    await invite.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Invite by email' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('textbox', { name: 'Email addresses' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(invite).toBeFocused();
+  });
+
   test('the add-webhook dialog keeps focus inside, its choices move with the arrow keys, and Escape returns it', async ({
     page,
   }) => {
@@ -1238,7 +1256,7 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL('/admin/settings/staff');
     await expect(linksHeading).toBeVisible();
     // Both pages' invitation cards are in the document (Next keeps the company's page alive).
-    await expect(page.locator('#invite, #invitations, #invite-links')).toHaveCount(3);
+    await expect(page.locator('#people, #invitations, #invite-links')).toHaveCount(3);
     await expect(
       page.locator('#company-invite, #company-invitations, #company-invite-links'),
     ).toHaveCount(3);

@@ -1,5 +1,5 @@
 /**
- * @file Server actions for the Attachments card on Settings' Integrations
+ * @file Server actions for the Attachments card on Settings' Requests
  * tab: where attached files are kept (tried before it's saved, and only with
  * a recent confirmation), setting up the one the environment chooses, whether people
  * can attach files, and the largest file anyone may attach.
@@ -75,7 +75,7 @@ export async function saveStorageAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    await confirmFirstIfNeeded(formData, '/admin/settings/integrations#attachments', () =>
+    await confirmFirstIfNeeded(formData, '/admin/settings/requests#attachments', () =>
       saveAttachmentStorage(appContext, actor, storageFields(formData)),
     );
     refresh();
@@ -105,10 +105,10 @@ export async function saveLargestFileAction(
 }
 
 /**
- * Turns "People can attach files" on or off.
+ * Turns attaching files on or off.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Field `enabled`: the checkbox, sent only when it's ticked.
+ * @param formData - Field `enabled` (`yes` or `no`).
  * @returns A confirmation that says which it is now, or why it failed.
  */
 export async function saveAttachingAction(
@@ -117,7 +117,7 @@ export async function saveAttachingAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const on = formData.get('enabled') === 'on';
+    const on = field(formData, 'enabled') === 'yes';
     await saveAttachmentsEnabled(appContext, actor, on);
     refresh();
     const t = await getTranslations('admin.settings.attachments.attaching');
@@ -140,7 +140,7 @@ export async function setUpStorageAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    await confirmFirstIfNeeded(formData, '/admin/settings/integrations#attachments', () =>
+    await confirmFirstIfNeeded(formData, '/admin/settings/requests#attachments', () =>
       setUpStorage(appContext, actor),
     );
     refresh();

@@ -1,23 +1,18 @@
 /**
  * @file The Integrations tab of Settings, served at
- * `/admin/settings/integrations`: what Adiutor works with outside itself.
- * First the mail server emails go out through (`../email/`), then the
- * Attachments card: whether people can attach files, the largest one and
- * where they're kept (`../attachments/`), then the webhooks (`../webhooks/`,
- * whose pages keep their own address, with this tab current there), and
- * last the API card: whether people may use access tokens (`../api/`). Staff
- * Admins only (`staff:manage`). The heading and tabs come from the Settings layout;
- * decision 0055 says which settings go on this tab.
+ * `/admin/settings/integrations`: how other systems work with Adiutor. First
+ * the webhooks (`../webhooks/`, whose pages keep their own address, with this
+ * tab current there), then the API card: whether people may use access tokens
+ * (`../api/`). Staff Admins only (`staff:manage`). The heading and tabs come
+ * from the Settings layout; decision 0083 says which settings go on this tab.
  */
 import { Suspense } from 'react';
 
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 
-import ApiSettingsCard from '../api/api-card';
-import AttachmentSettingsCards from '../attachments/attachment-cards';
-import EmailSettingsCards from '../email/email-cards';
-import WebhookSettings from '../webhooks/webhook-cards';
+import ApiCard from '../api/api-card';
+import WebhooksCard from '../webhooks/webhooks-card';
 
 /**
  * Page metadata: "Integrations · Settings · Adiutor" for those who may see
@@ -31,27 +26,19 @@ export const generateMetadata = globalPermissionMetadata(
 );
 
 /**
- * The Integrations tab of Settings: the mail server, Attachments, webhook
- * and API cards, which load side by side. The mail server and webhook cards show
- * together; the Attachments card has a boundary of its own, since
- * checking an SFTP storage opens a connection to another server, which the
- * other cards shouldn't wait for. Each checks the permission itself.
+ * The Integrations tab of Settings: its two cards, which show together. Each checks the permission itself.
  *
  * @param props - Page props.
  * @param props.searchParams - Query parameters: `removed`, after a webhook
  *   was removed on its page.
  */
-export default function ConnectionsSettingsPage({
+export default function IntegrationsSettingsPage({
   searchParams,
 }: PageProps<'/admin/settings/integrations'>) {
   return (
     <Suspense fallback={<PageSkeleton header={false} />}>
-      <EmailSettingsCards />
-      <Suspense fallback={<PageSkeleton header={false} />}>
-        <AttachmentSettingsCards />
-      </Suspense>
-      <WebhookSettings searchParams={searchParams} />
-      <ApiSettingsCard />
+      <WebhooksCard searchParams={searchParams} />
+      <ApiCard />
     </Suspense>
   );
 }

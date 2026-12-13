@@ -13,8 +13,8 @@ import SegmentTabNav from '@/components/ui/segment-tab-nav';
  * their invitations and invite links), Requests (how they're numbered, and
  * the types, fields, tags and replies used with them), SLAs (with the
  * business hours and closed days they're counted with) and Integrations
- * (what Adiutor works with outside itself: email, where attached files are
- * kept, the webhooks, whose pages keep Integrations current, and the API).
+ * (how other systems work with Adiutor: the webhooks, whose pages keep
+ * Integrations current, and the API).
  * Every tab is for staff Admins, who are the only ones to see the settings,
  * so none is left out. Its text comes from `admin.settings`.
  */

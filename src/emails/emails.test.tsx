@@ -803,7 +803,7 @@ describe('staff-made changes', () => {
   });
 
   it('tries a mail server with a test email to the staff Admin saving it', async () => {
-    const url = `${appUrl}/admin/settings/integrations#mail-server`;
+    const url = `${appUrl}/admin/settings#email-settings`;
     const test = await smtpTestEmail('jane@adiutor.test', {
       ...english,
       server: 'smtp.adiutor.test:587',
@@ -811,12 +811,12 @@ describe('staff-made changes', () => {
     });
     expect(test.subject).toBe('Adiutor can send email through this mail server');
     expect(test.text).toContain('Adiutor sent this test email through smtp.adiutor.test:587');
-    expect(test.text).toContain('saving a mail server on the Integrations tab');
+    expect(test.text).toContain('saving a mail server on the General tab');
     expectBasics(test, url);
   });
 
   it('tells the other staff Admins who changed the mail server, and why it matters', async () => {
-    const url = `${appUrl}/admin/settings/integrations#mail-server`;
+    const url = `${appUrl}/admin/settings#email-settings`;
     const changed = await smtpChangedEmail('alex@adiutor.test', {
       ...english,
       server: 'smtp.adiutor.test:587',
@@ -843,7 +843,7 @@ describe('staff-made changes', () => {
   });
 
   it('tells the staff Admins which mailbox replies are read from, or that replies were turned off', async () => {
-    const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+    const url = `${appUrl}/admin/settings#email-settings`;
     const changed = await incomingMailChangedEmail('alex@adiutor.test', {
       ...english,
       mailbox: 'imap.adiutor.test:993',
@@ -2185,7 +2185,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
      * @returns The email and its main link.
      */
     'mail server test': async (locale, brand) => {
-      const url = `${appUrl}/admin/settings/integrations#mail-server`;
+      const url = `${appUrl}/admin/settings#email-settings`;
       const email = await smtpTestEmail('jane@adiutor.test', {
         appUrl,
         locale,
@@ -2203,7 +2203,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
      * @returns The email and its main link.
      */
     'mail server changed': async (locale, brand) => {
-      const url = `${appUrl}/admin/settings/integrations#mail-server`;
+      const url = `${appUrl}/admin/settings#email-settings`;
       const email = await smtpChangedEmail('alex@adiutor.test', {
         appUrl,
         locale,
@@ -2222,7 +2222,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
      * @returns The email and its main link.
      */
     'incoming mail changed': async (locale, brand) => {
-      const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+      const url = `${appUrl}/admin/settings#email-settings`;
       const email = await incomingMailChangedEmail('alex@adiutor.test', {
         appUrl,
         locale,
@@ -2243,7 +2243,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
      * @returns The email and its main link.
      */
     'incoming mail turned off': async (locale, brand) => {
-      const url = `${appUrl}/admin/settings/integrations#incoming-mail`;
+      const url = `${appUrl}/admin/settings#email-settings`;
       const email = await incomingMailChangedEmail('alex@adiutor.test', {
         appUrl,
         locale,

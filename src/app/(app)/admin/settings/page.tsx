@@ -2,7 +2,9 @@
  * @file The General tab of Settings, served at `/admin/settings`: how people
  * see the staff and what they read in. The Basics card has the name the
  * staff shows users, Adiutor's languages, its default time zone and light
- * and dark mode; the Branding card (`appearance/`) the logo, the browser tab
+ * and dark mode; the Email card (`email/`) the mail server and the mailbox
+ * replies come in, high on the first tab since nobody gets a sign-in link
+ * without a mail server; the Branding card (`appearance/`) the logo, the browser tab
  * icon and the brand colours. Each is a row with its value now and a dialog
  * that changes it. Platform Admins only (`staff:manage`). The heading and
  * tabs come from the Settings layout; decision 0083 says which settings go
@@ -32,6 +34,7 @@ import renameStaffAction from './actions';
 import BrandingCard from './appearance/branding-card';
 import ThemeDialog from './appearance/theme-dialog';
 import DefaultTimeZoneDialog from './default-time-zone-dialog';
+import EmailSettingsCard from './email/email-card';
 import LanguagesDialog from './languages-dialog';
 
 /**
@@ -116,8 +119,8 @@ async function GeneralSettings() {
             <ThemeDialog saved={forced} />
           </SettingRow>
         </SettingList>
-      </Card>
-
+      </Card>{' '}
+      <EmailSettingsCard />
       <BrandingCard actor={actor} forced={forced} staff={settings.name} />
     </ClientMessages>
   );

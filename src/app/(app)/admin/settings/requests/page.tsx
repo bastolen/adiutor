@@ -2,8 +2,9 @@
  * @file The Requests tab of Settings, served at `/admin/settings/requests`.
  * The Basics card has a row each for the prefix request numbers are shown
  * with, the type of requests raised by email (decision 0075), logged time
- * and reserved hours (decision 0066) and ratings (decision 0079); below it
- * are the lists the staff keep: the request types companies pick from, the
+ * and reserved hours (decision 0066) and ratings (decision 0079), and the
+ * Attachments card (`../attachments/`, decision 0044) those for the files on
+ * requests; below them are the lists the staff keep: the request types companies pick from, the
  * custom fields asked and kept on every request (decision 0078), the tags
  * the staff put on requests (decision 0073) and the shared replies they put
  * into their texts (decision 0074). Platform Admins only (`staff:manage`).
@@ -43,6 +44,7 @@ import {
 } from '@/server/requests';
 
 import SavedRepliesCard from '../../../_requests/saved-replies-card';
+import AttachmentSettingsCard from '../attachments/attachments-card';
 import {
   saveEmailRequestTypeAction,
   saveRequestPrefixAction,
@@ -182,14 +184,14 @@ async function RequestSettings({ searchParams }: { searchParams: Promise<SearchP
             />
           </SettingRow>
         </SettingList>
-      </Card>
-
+      </Card>{' '}
+      {/* Checking an SFTP storage opens a connection to another server: the rest doesn't wait for it. */}
+      <Suspense fallback={<PageSkeleton header={false} />}>
+        <AttachmentSettingsCard />
+      </Suspense>
       <RequestTypesCard types={types} timeOn={time.enabled} />
-
       <FieldsCard fields={fields} />
-
       <TagsCard tags={tags} />
-
       <SavedRepliesCard
         shared
         replies={replies}

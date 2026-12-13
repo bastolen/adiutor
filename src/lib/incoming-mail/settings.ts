@@ -1,7 +1,7 @@
 /**
  * @file The mailbox Adiutor reads emailed replies from, and its rules, shared
- * by reading (`src/server/incoming-mail/`), the services and the Incoming
- * mail card of Settings' Integrations tab: how a connection is secured, what a
+ * by reading (`src/server/incoming-mail/`), the services and Incoming
+ * mail on Settings' General tab: how a connection is secured, what a
  * page may show (never the password), what a production server refuses, the
  * mailbox `IMAP_URL` names, and the kinds of failure a test login names. Pure:
  * free of zod and server code, so client components may import it.

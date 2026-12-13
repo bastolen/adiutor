@@ -150,6 +150,8 @@ test('an Admin chooses the brand colours, which every page shows', async ({ page
   const chosen = { accent: '#c2185b', accentDark: null, tint: '#2e7d32' } as const;
   const palette = derivePalette(chosen);
   try {
+    // Without the dialog's fade-in, which axe would measure the contrast in.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings');
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
@@ -496,61 +498,54 @@ test('an Admin chooses a folder for attached files, which is tried first, turns 
   try {
     await restoreAttachmentSettings([]);
     await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/integrations');
-    // The mail server's card shares the tab: the storage's own controls are in its card.
-    const card = page.getByRole('group', { name: 'Where files are kept' });
-    await expect(
-      page.getByText('No storage is chosen yet, so nobody can attach files.'),
-    ).toBeVisible();
+    await page.goto('/admin/settings/requests');
+    const storage = settingRow(page, 'Where files are kept');
+    await expect(storage).toContainText('No storage is chosen yet, so nobody can attach files.');
     // Attaching can only be turned on once there's a storage.
-    const attaching = page.getByRole('checkbox', { name: 'People can attach files' });
-    await expect(attaching).toBeDisabled();
-    await expect(attaching).toHaveAccessibleDescription(
-      'First choose where files are kept, below.',
-    );
+    const attaching = settingRow(page, 'Attaching files');
+    await expect(attaching).toContainText('First choose where files are kept, below.');
+    await expect(attaching.getByRole('button')).toHaveCount(0);
 
-    await page.getByRole('combobox', { name: 'Storage' }).click();
+    const dialog = await openSetting(page, 'Where files are kept');
+    await dialog.getByRole('combobox', { name: 'Storage' }).click();
     await page.getByRole('option', { name: /A folder on this server/ }).click();
-    const dir = page.getByRole('textbox', { name: 'Folder' });
+    const dir = dialog.getByRole('textbox', { name: 'Folder' });
 
     // A folder that isn't there fails its test, and what was typed stays.
     await dir.fill(join(folder, 'missing'));
-    await card.getByRole('button', { name: 'Test and save storage' }).click();
-    await expect(card.getByRole('alert')).toContainText(
+    await dialog.getByRole('button', { name: 'Test and save storage' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
       "The bucket or the folder doesn't exist. Create it first.",
     );
     await expect(dir).toHaveValue(join(folder, 'missing'));
 
     await dir.fill(folder);
-    await card.getByRole('button', { name: 'Test and save storage' }).click();
+    await dialog.getByRole('button', { name: 'Test and save storage' }).click();
     await expect(toasts(page)).toContainText('Storage saved.');
-    await expect(page.getByText('No storage is chosen yet')).toBeHidden();
-    await expect(dir).toHaveValue(folder);
+    await expect(dialog).toHaveCount(0);
+    await expect(storage).toContainText(folder);
     // The test file is gone; the marker stays.
     expect(await readdir(folder)).toContain('.adiutor-attachments');
 
-    await attaching.check();
-    await page
-      .getByRole('group', { name: 'Attaching files' })
-      .getByRole('button', { name: 'Save' })
-      .click();
+    await page.getByRole('button', { name: 'Turn on Attaching files' }).click();
     await expect(toasts(page)).toContainText('People can attach files now.');
 
-    const megabytes = page.getByRole('spinbutton', { name: 'Megabytes' });
+    const size = await openSetting(page, 'Largest file');
+    const megabytes = size.getByRole('spinbutton', { name: 'Megabytes' });
     await expect(megabytes).toHaveAccessibleDescription('From 1 to 50.');
     await megabytes.fill('20');
-    await page.getByRole('button', { name: 'Save size' }).click();
+    await size.getByRole('button', { name: 'Save size' }).click();
     await expect(toasts(page)).toContainText('Largest file saved.');
     await page.reload();
-    await expect(megabytes).toHaveValue('20');
-    await expect(attaching).toBeChecked();
+    await expect(settingRow(page, 'Largest file')).toContainText('20 MB');
+    await expect(page.getByRole('button', { name: 'Turn off Attaching files' })).toBeVisible();
   } finally {
     await restoreAttachmentSettings(before);
     await rm(folder, { recursive: true, force: true });
   }
 });
 
-test('an Admin who confirmed long ago chooses a storage, confirms it’s them, and comes back to what they chose', async ({
+test('an Admin who confirmed long ago confirms it’s them before choosing a storage, and comes back to the card', async ({
   page,
 }) => {
   const before = await attachmentSettingRows();
@@ -559,37 +554,21 @@ test('an Admin who confirmed long ago chooses a storage, confirms it’s them, a
     await signIn(page, PLATFORM_ADMIN);
     // Signed in 20 minutes ago, as far as the confirmation window goes.
     await backdateMfaConfirmation(PLATFORM_ADMIN.email, 20);
-    await page.goto('/admin/settings/integrations');
+    await page.goto('/admin/settings/requests');
 
-    const storage = page.getByRole('combobox', { name: 'Storage' });
-    await storage.click();
-    await page.getByRole('option', { name: /An S3-compatible bucket/ }).click();
-    const endpoint = page.getByRole('textbox', { name: 'Service address' });
-    const bucket = page.getByRole('textbox', { name: 'Bucket' });
-    const accessKeyId = page.getByRole('textbox', { name: 'Access key ID' });
-    await endpoint.fill('https://files.adiutor.test');
-    await bucket.fill('adiutor-tests');
-    await accessKeyId.fill('e2e-key-id');
-
-    // Saving needs a recent confirmation: the step-up page comes back to the Attachments card.
-    const card = page.getByRole('group', { name: 'Where files are kept' });
-    const save = card.getByRole('button', { name: 'Test and save storage' });
-    await expect(save).toHaveCount(0);
-    const confirm = card.getByRole('link', { name: /^Confirm it.s you$/ });
-    await expect(confirm).toHaveAttribute(
-      'href',
-      '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Fintegrations%23attachments&for=change',
+    // Saving needs a recent confirmation, so it's asked before anything is typed.
+    const setUp = page.getByRole('button', { name: 'Set up Where files are kept' });
+    await setUp.click();
+    await expect(page).toHaveURL(
+      '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Frequests%23attachments&for=change',
     );
-    await confirm.click();
     await confirmWithAuthenticator(page, PLATFORM_ADMIN.totpSecret);
 
-    // Back with the bucket chosen and everything typed, ready to save.
-    await expect(page).toHaveURL('/admin/settings/integrations#attachments', { timeout: 15_000 });
-    await expect(save).toBeEnabled();
-    await expect(storage).toHaveText(/An S3-compatible bucket/);
-    await expect(endpoint).toHaveValue('https://files.adiutor.test');
-    await expect(bucket).toHaveValue('adiutor-tests');
-    await expect(accessKeyId).toHaveValue('e2e-key-id');
+    // Back on the Attachments card, where the dialog opens now.
+    await expect(page).toHaveURL('/admin/settings/requests#attachments', { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Attachments' })).toBeFocused();
+    const dialog = await openSetting(page, 'Where files are kept');
+    await expect(dialog.getByRole('button', { name: 'Test and save storage' })).toBeEnabled();
   } finally {
     await restoreAttachmentSettings(before);
   }
@@ -602,9 +581,7 @@ test('an Admin sets up the mail server, which is tried with a test email first',
   try {
     await restoreSmtpSetting(null);
     await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/integrations');
-    // The Attachments card shares the tab: the mail server's own controls are in its card.
-    const card = page.getByRole('region', { name: 'Mail server' });
+    await page.goto('/admin/settings');
     // The tests' server runs in production, where a missing mail server means no sign-in links.
     await expect(
       page.getByText(
@@ -612,26 +589,26 @@ test('an Admin sets up the mail server, which is tried with a test email first',
       ),
     ).toBeVisible();
 
-    const host = card.getByRole('textbox', { name: 'Server' });
+    const dialog = await openSetting(page, 'Mail server');
+    const host = dialog.getByRole('textbox', { name: 'Server' });
     await host.fill('smtp.adiutor.test');
-    await card.getByRole('combobox', { name: 'Security' }).click();
+    await dialog.getByRole('combobox', { name: 'Security' }).click();
     await page.getByRole('option', { name: /^None/ }).click();
-    await card.getByRole('textbox', { name: 'Username' }).fill('mailer@adiutor.test');
-    await card.getByLabel('Password').fill('e2e-mail-password');
-    await card.getByRole('textbox', { name: 'Sender name' }).fill('Adiutor Tests');
-    await card.getByRole('textbox', { name: 'Sender address' }).fill('no-reply@adiutor.test');
+    await dialog.getByRole('textbox', { name: 'Username' }).fill('mailer@adiutor.test');
+    await dialog.getByLabel('Password').fill('e2e-mail-password');
+    await dialog.getByRole('textbox', { name: 'Sender name' }).fill('Adiutor Tests');
+    await dialog.getByRole('textbox', { name: 'Sender address' }).fill('no-reply@adiutor.test');
 
     // Without TLS to another computer, production refuses it, and what was typed stays.
-    await card.getByRole('button', { name: 'Test and save mail server' }).click();
-    await expect(card.getByRole('alert')).toContainText(
+    await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
       'Use TLS or STARTTLS: without them, the emails and the sign-in links in them would travel unencrypted.',
     );
     await expect(host).toHaveValue('smtp.adiutor.test');
 
-    await card.getByRole('combobox', { name: 'Security' }).click();
+    await dialog.getByRole('combobox', { name: 'Security' }).click();
     await page.getByRole('option', { name: /^STARTTLS/ }).click();
-    await card.getByLabel('Password').fill('e2e-mail-password');
-    await card.getByRole('button', { name: 'Test and save mail server' }).click();
+    await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
     await expect(toasts(page)).toContainText(
       'Mail server saved. A test email reached you through it.',
     );
@@ -649,11 +626,13 @@ test('an Admin sets up the mail server, which is tried with a test email first',
     );
     expect(notice.text).toContain('smtp.adiutor.test:587');
 
-    // Saved without the password, which is emptied and never shown again.
+    // The row shows the server; the password is never shown again.
     await page.reload();
+    await expect(settingRow(page, 'Mail server')).toContainText('smtp.adiutor.test');
+    await openSetting(page, 'Mail server');
     await expect(host).toHaveValue('smtp.adiutor.test');
-    await expect(card.getByRole('spinbutton', { name: 'Port' })).toHaveValue('587');
-    const password = card.getByLabel('Password');
+    await expect(dialog.getByRole('spinbutton', { name: 'Port' })).toHaveValue('587');
+    const password = dialog.getByLabel('Password');
     await expect(password).toHaveValue('');
     await expect(password).toHaveAccessibleDescription(
       'A password is saved. Leave this empty to keep it while the server, port and username stay the same.',
@@ -1122,20 +1101,18 @@ test('an Admin who confirmed long ago confirms it’s them before giving staff o
   // Confirmed just now: invite someone to the staff, to resend once the confirmation is old.
   const email = freshAddress('resend.support');
   await page.goto('/admin/settings/staff');
-  const staffInvite = invitationForm(page);
   await sendInvitation(page, email, 'Support');
   await expect(toasts(page)).toContainText(`Invitation sent to ${email}.`);
 
   // Signed in 20 minutes ago, as far as the confirmation window goes.
   await backdateMfaConfirmation(PLATFORM_ADMIN.email, 20);
 
-  // Every staff role needs it: the invite form asks before anything is typed, and the step-up
-  // page comes back to the form's card.
+  // Every staff role needs it: Invite asks before its dialog opens, and the step-up page comes
+  // back to the card it's on.
   await page.goto('/admin/settings/staff');
-  await expect(staffInvite.getByRole('button', { name: 'Send invitations' })).toHaveCount(0);
-  await expect(staffInvite.getByRole('link', { name: confirm })).toHaveAttribute(
-    'href',
-    '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Fstaff%23invite&for=change',
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  await expect(page).toHaveURL(
+    '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Fstaff%23people&for=change',
   );
 
   // In a company only the Admin role does: Client and Watcher invitations can be sent.

@@ -94,7 +94,11 @@ export function toasts(page: Page): Locator {
  * @returns The dialog.
  */
 export async function openSetting(page: Page, name: string): Promise<Locator> {
-  await page.getByRole('button', { name: `Edit ${name}`, exact: true }).click();
+  // "Set up" while nothing is set yet.
+  await page
+    .getByRole('button', { name: `Edit ${name}`, exact: true })
+    .or(page.getByRole('button', { name: `Set up ${name}`, exact: true }))
+    .click();
   const dialog = page.getByRole('dialog', { name, exact: true });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -601,7 +605,7 @@ export function invitationForm(page: Page): Locator {
 
 /**
  * Sends an invitation with the form on the Members page of a company or in
- * the staff settings, without waiting for the result.
+ * the dialog on the staff settings (which it opens), without waiting for the result.
  *
  * @param page - The browser page, signed in and on the Members page or the staff settings.
  * @param email - The address to invite.
@@ -609,6 +613,12 @@ export function invitationForm(page: Page): Locator {
  */
 export async function sendInvitation(page: Page, email: string, role: string): Promise<void> {
   const inviteForm = invitationForm(page);
+  // On the staff settings the form is in a dialog.
+  const open = page.getByRole('button', { name: 'Invite', exact: true });
+  await expect(inviteForm.or(open)).toBeVisible();
+  if (await open.isVisible()) {
+    await open.click();
+  }
   await inviteForm.getByLabel('Email addresses').fill(email);
   await inviteForm.getByRole('combobox', { name: 'Role', exact: true }).click();
   // Each option's name also holds its description ("Client Raises requests …").

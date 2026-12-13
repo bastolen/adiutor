@@ -1,28 +1,26 @@
 /**
- * @file The Storage form on Settings' Integrations tab: a select of
- * the drivers, then the chosen driver's fields, and "Test and save storage". Its
- * text comes from `admin.settings.attachments.storage` (through
+ * @file The "Where files are kept" row of Settings' Attachments card
+ * (decision 0044): the storage, and the dialog that chooses it (a select of
+ * the drivers, then the chosen driver's fields), or, while the server's
+ * environment chooses it (`ATTACHMENTS_STORAGE`), the dialog that shows it.
+ * Its text comes from `admin.settings.attachments.storage` (through
  * `ClientMessages`).
  */
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-import {
-  ConfirmFirstNote,
-  ReturnToField,
-  useRecentConfirmation,
-} from '@/components/auth/recent-confirmation';
 import Alert from '@/components/ui/alert';
-import Button from '@/components/ui/button';
 import CheckboxField from '@/components/ui/checkbox-field';
-import ResultAlert from '@/components/ui/result-alert';
+import RowAction from '@/components/ui/row-action';
 import SelectField from '@/components/ui/select-field';
-import { ChangesFieldset, useSignedInAs } from '@/components/ui/signed-in-as';
+import useSetByEnvironment from '@/components/ui/set-by-environment';
+import SettingDialog from '@/components/ui/setting-dialog';
+import SettingRow from '@/components/ui/setting-row';
+import SettingView from '@/components/ui/setting-view';
 import TextField from '@/components/ui/text-field';
 import TextAreaField from '@/components/ui/textarea-field';
-import { useTransientActionState } from '@/components/ui/use-transient-state';
 import {
   DEFAULT_SFTP_PORT,
   PRIVATE_KEY_MAX_LENGTH,
@@ -32,7 +30,8 @@ import {
   type StorageView,
 } from '@/lib/storage';
 
-import { saveStorageAction } from './actions';
+import { saveStorageAction, setUpStorageAction } from './actions';
+import StorageDetails from './storage-details';
 
 /** What every text field of the form shares: not the user's own data, and never spell-checked. */
 const TEXT = {
@@ -42,14 +41,13 @@ const TEXT = {
 } as const;
 
 /**
- * What every secret field shares: hidden as it's typed, never filled with
- * the user's own password, and marked so a save can empty it.
+ * What every secret field shares: hidden as it's typed, and never filled
+ * with the user's own password.
  */
 const SECRET = {
   type: 'password',
   autoComplete: 'new-password',
   maxLength: STORAGE_FIELD_MAX_LENGTH,
-  'data-secret': true,
 } as const;
 
 /**
@@ -170,7 +168,6 @@ function SftpFields({ saved }: { saved: Extract<StorageView, { driver: 'sftp' }>
       />
       <TextField {...SECRET} label={t('password')} name="password" description={savedSecret} />
       <TextAreaField
-        data-secret
         label={t('privateKey')}
         name="privateKey"
         rows={4}
@@ -203,55 +200,17 @@ function SftpFields({ saved }: { saved: Extract<StorageView, { driver: 'sftp' }>
 }
 
 /**
- * The storage's form: the drivers to choose from (a folder on this server
- * only off Vercel), then the chosen one's fields, starting from the saved
- * storage when it's the same driver. Saving tries the storage first, and
- * needs a recent confirmation: until there is one, a note with a link to
- * confirm stands where the button would be, so nothing typed is lost.
+ * The drivers to choose from (a folder on this server only off Vercel),
+ * then the chosen one's fields, starting from the saved storage when it's
+ * the same driver.
  *
- * The form isn't cleared after a save (`resetOnSuccess: false`): it shows
- * what was saved, and only its secrets are emptied, which are never shown
- * again. The driver chosen stays, like what's typed in its fields, also on
- * the way back from confirming: saving always passes through that page
- * first, so a reset there would undo the choice before it's saved.
- *
- * @param props - Form props.
+ * @param props - Field props.
  * @param props.current - The saved storage, without its secrets, or `null`.
  * @param props.vercel - Whether Adiutor runs on Vercel.
- * @param props.setUp - Whether the saved storage is set up as Adiutor's; `null` when that
- *   couldn't be told, or there's none. A folder that isn't says so: testing and saving it again
- *   sets it up.
  */
-export default function StorageForm({
-  current,
-  vercel,
-  setUp = null,
-}: {
-  current: StorageView | null;
-  vercel: boolean;
-  setUp?: boolean | null;
-}) {
+function StorageFields({ current, vercel }: { current: StorageView | null; vercel: boolean }) {
   const t = useTranslations('admin.settings.attachments.storage');
-  // Changes are turned off while a staff member is signed in as the user.
-  const changesOff = useSignedInAs();
-  const { mustConfirm } = useRecentConfirmation();
-  const [result, formAction, pending, onSubmit] = useTransientActionState(saveStorageAction, null, {
-    resetOnSuccess: false,
-  });
   const [driver, setDriver] = useState<StorageDriver | ''>(current?.driver ?? '');
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (result?.ok) {
-      // Saved: the secrets typed go, as a saved one is never shown.
-      form.current
-        ?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-secret]')
-        .forEach((field) => {
-          // eslint-disable-next-line no-param-reassign -- emptying the field is the point
-          field.value = '';
-        });
-    }
-  }, [result]);
-
   const labels: Record<StorageDriver, string> = {
     local: t('drivers.local'),
     s3: t('drivers.s3'),
@@ -265,38 +224,134 @@ export default function StorageForm({
   const drivers = STORAGE_DRIVERS.filter((option) => !(vercel && option === 'local'));
 
   return (
-    <form ref={form} action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
-      <ChangesFieldset>
-        <ResultAlert result={result} />
-        <ReturnToField />
-        {current === null && <p className="text-sm text-muted-foreground">{t('none')}</p>}
-        {current !== null && setUp === false && <Alert tone="info">{t('notSetUpSettings')}</Alert>}
-        <SelectField
-          label={t('driver')}
-          name="driver"
-          value={driver}
-          onValueChange={(value) => setDriver(value as StorageDriver)}
-          placeholder={t('choose')}
-          options={drivers.map((option) => ({
-            value: option,
-            label: labels[option],
-            description: hints[option],
-          }))}
-          disabled={changesOff}
-        />
-        {driver === 'local' && <LocalFields saved={current?.driver === 'local' ? current : null} />}
-        {driver === 's3' && <BucketFields saved={current?.driver === 's3' ? current : null} />}
-        {driver === 'sftp' && <SftpFields saved={current?.driver === 'sftp' ? current : null} />}
-        {mustConfirm ? (
-          <ConfirmFirstNote>{t('confirmFirst')}</ConfirmFirstNote>
-        ) : (
-          <div>
-            <Button type="submit" loading={pending} disabled={changesOff || driver === ''}>
-              {t('save')}
-            </Button>
+    <>
+      <SelectField
+        label={t('driver')}
+        name="driver"
+        value={driver}
+        onValueChange={(value) => setDriver(value as StorageDriver)}
+        placeholder={t('choose')}
+        options={drivers.map((option) => ({
+          value: option,
+          label: labels[option],
+          description: hints[option],
+        }))}
+      />
+      {driver === 'local' && <LocalFields saved={current?.driver === 'local' ? current : null} />}
+      {driver === 's3' && <BucketFields saved={current?.driver === 's3' ? current : null} />}
+      {driver === 'sftp' && <SftpFields saved={current?.driver === 'sftp' ? current : null} />}
+    </>
+  );
+}
+
+/**
+ * Where a storage keeps the files, in one line.
+ *
+ * @param view - The storage.
+ * @returns The folder, the bucket and its service, or the server and its folder.
+ */
+function placeOf(view: StorageView): string {
+  switch (view.driver) {
+    case 'local':
+      return view.dir;
+    case 's3':
+      return `${view.bucket} (${view.endpoint})`;
+    default:
+      return `${view.host}:${view.dir}`;
+  }
+}
+
+/** Props for {@link StorageRow}. */
+interface StorageRowProps {
+  /**
+   * The storage Settings chose, `null` while there's none, or the
+   * environment's, `null` when it turned attachments off.
+   */
+  storage: { source: 'settings' | 'environment'; view: StorageView | null };
+  /** Whether Adiutor runs on Vercel. */
+  vercel: boolean;
+  /**
+   * Whether the storage is set up as Adiutor's; `null` when that couldn't be
+   * told, or there's none. A folder that isn't (local disk or SFTP without
+   * its marker: the volume isn't mounted, or nobody set it up yet) says so.
+   */
+  setUp: boolean | null;
+}
+
+/**
+ * The row. Saving tries the storage first and needs a recent confirmation,
+ * which the button asks for before its dialog opens. A folder that isn't
+ * set up as Adiutor's is set up by testing and saving it again, or, when
+ * the environment chose it, with **Set up this folder**, which asks first.
+ */
+export default function StorageRow({ storage, vercel, setUp }: StorageRowProps) {
+  const t = useTranslations('admin.settings.attachments.storage');
+  const tCommon = useTranslations('common');
+  const setByEnvironment = useSetByEnvironment();
+  const { source, view } = storage;
+  if (source === 'environment' && view === null) {
+    return <SettingRow name={t('title')} value={t('offInEnvironment')} />;
+  }
+  const driverNames: Record<StorageDriver, string> = {
+    local: t('drivers.local'),
+    s3: t('drivers.s3'),
+    sftp: t('drivers.sftp'),
+  };
+  const value = view === null ? tCommon('notSetUp') : driverNames[view.driver];
+  const note = view === null ? t('none') : placeOf(view);
+  if (source === 'environment' && view !== null) {
+    const reason = setByEnvironment('ATTACHMENTS_STORAGE');
+    return (
+      <SettingRow
+        name={t('title')}
+        value={value}
+        note={
+          <div className="flex flex-col gap-2">
+            <p>{note}</p>
+            <p>{reason}</p>
+            {setUp === false && <Alert tone="info">{t('notSetUp')}</Alert>}
           </div>
+        }
+      >
+        {setUp === false && (
+          <RowAction
+            action={setUpStorageAction}
+            label={t('setUp')}
+            confirm={{
+              title: t('setUpTitle'),
+              description: t('setUpDescription'),
+              confirmLabel: t('setUpConfirm'),
+            }}
+            confirmFirst
+          />
         )}
-      </ChangesFieldset>
-    </form>
+        <SettingView name={t('title')} description={reason}>
+          <StorageDetails view={view} />
+        </SettingView>
+      </SettingRow>
+    );
+  }
+  return (
+    <SettingRow
+      name={t('title')}
+      value={value}
+      note={
+        <div className="flex flex-col gap-2">
+          <p>{note}</p>
+          {view !== null && setUp === false && <Alert tone="info">{t('notSetUpSettings')}</Alert>}
+        </div>
+      }
+    >
+      <SettingDialog
+        name={t('title')}
+        description={t('description')}
+        action={saveStorageAction}
+        saveLabel={t('save')}
+        setUp={view === null}
+        confirmFirst
+      >
+        <StorageFields current={view} vercel={vercel} />
+      </SettingDialog>
+    </SettingRow>
   );
 }

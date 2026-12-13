@@ -1,5 +1,5 @@
 /**
- * @file Server actions of the Incoming mail card on Settings' Integrations
+ * @file Server actions of the Incoming mail row on Settings' General
  * tab: saving the mailbox emailed replies are read from, once it's tried,
  * which needs a recent confirmation first (to the step-up page and back to
  * the card), and turning replies by email off.
@@ -50,7 +50,7 @@ export async function saveIncomingMailAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    await confirmFirstIfNeeded(formData, '/admin/settings/integrations#incoming-mail', () =>
+    await confirmFirstIfNeeded(formData, '/admin/settings#email-settings', () =>
       saveIncomingMailSettings(appContext, actor, mailboxFields(formData)),
     );
     refresh();

@@ -1,5 +1,5 @@
 /**
- * @file SLAs as staff Admins manage them on the Requests tab of Settings
+ * @file SLAs as staff Admins manage them on the SLAs tab of Settings
  * (decision 0061): listing them with their times, adding one or editing one
  * (its name and its times per request type, in one dialog and one save), and
  * archiving and restoring it. An SLA is never deleted. Every change but a

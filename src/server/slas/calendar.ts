@@ -1,6 +1,6 @@
 /**
  * @file The staff's calendar for SLAs (decision 0061), as staff Admins set
- * it on the Requests tab of Settings: the business hours and working days
+ * it on the SLAs tab of Settings: the business hours and working days
  * (the `slas.business_hours` setting), counted in the default time zone, and
  * the closed days that don't count. Every change is in the audit log.
  */
