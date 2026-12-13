@@ -166,7 +166,7 @@ test('someone else signed in is asked before the link switches accounts', async 
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   // The browser is the link's person's now, not the Admin's.
   await page.goto('/account');
-  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(STEP_UP_CLIENT.name);
+  await expect(page.getByRole('region', { name: 'Profile' })).toContainText(STEP_UP_CLIENT.name);
 });
 
 test('a request link written in a reply never switches whoever clicks it', async ({
@@ -201,7 +201,7 @@ test('a request link written in a reply never switches whoever clicks it', async
   await expect(opened.getByText(`You're signed in as ${PLATFORM_ADMIN.name}`)).toBeVisible();
   // The browser is still the Admin's.
   await page.goto('/account');
-  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(PLATFORM_ADMIN.name);
+  await expect(page.getByRole('region', { name: 'Profile' })).toContainText(PLATFORM_ADMIN.name);
 });
 
 test("another site's form with someone's link never signs in whoever presses it", async ({
@@ -227,7 +227,7 @@ test("another site's form with someone's link never signs in whoever presses it"
   // Better Auth refuses another site's form, and nothing changes.
   expect(response.status()).toBe(403);
   await page.goto('/account');
-  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(PLATFORM_ADMIN.name);
+  await expect(page.getByRole('region', { name: 'Profile' })).toContainText(PLATFORM_ADMIN.name);
 });
 
 test('a link that no longer works says so, and signing in returns to the request', async ({

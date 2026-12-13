@@ -25,33 +25,6 @@ export interface AccountMessage {
   text: string;
 }
 
-/** The anchor of the Preferences tab's Language card, where the page reloads after a change. */
-export const LANGUAGE_SECTION = 'language';
-
-/** The anchor of the Preferences tab's Time zone card, where the page reloads after a change. */
-export const TIME_ZONE_SECTION = 'time-zone';
-
-/**
- * The anchor of the Preferences tab's card for emails about requests, which
- * those emails' footers link to (`REQUEST_EMAILS_PATH` in
- * `src/emails/request-update.tsx`).
- */
-export const REQUEST_EMAILS_SECTION = 'request-emails';
-
-/**
- * The anchor of the Preferences tab's card for emails about new requests,
- * which those emails' footers link to (`NEW_REQUEST_EMAILS_PATH` in
- * `src/emails/request-update.tsx`).
- */
-export const NEW_REQUEST_EMAILS_SECTION = 'new-request-emails';
-
-/**
- * The anchor of the Preferences tab's card for emails about reserved hours,
- * which those emails' footers link to (`HOURS_EMAILS_PATH` in
- * `src/emails/hours-notice.tsx`).
- */
-export const HOURS_EMAILS_SECTION = 'hours-emails';
-
 /** Query parameters the account page reads. */
 export interface AccountParams {
   /** Set by us after a successful email verification. */

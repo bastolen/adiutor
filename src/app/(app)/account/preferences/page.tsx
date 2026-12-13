@@ -1,26 +1,30 @@
 /**
- * @file The Preferences tab of the account, served at `/account/preferences`:
- * the user's language (one of the languages that are on, or Default; only
- * when there's more than one to choose from), their time zone, whether they
- * get emails about requests, for the staff who work on requests, emails
- * about new ones, and, while logging time is on, for the staff who keep
- * reserved hours and the Admins of a company with a bundle, emails about
- * reserved hours, and, for the staff who work on requests, their own saved
- * replies (decision 0074). Changing the language or the time zone reloads the page at
- * its card (`#language`, `#time-zone`), saying it's saved; the footers of
- * those emails link to their cards (`#request-emails`, `#new-request-emails`,
- * `#hours-emails`).
- * A staff member signed in as the user sees it read-only, with a note.
+ * @file The Preferences tab of the account, served at `/account/preferences`,
+ * as cards of rows (decision 0083): the user's language (one of the languages
+ * that are on, or Default; only when there's more than one to choose from)
+ * and their time zone, then an Emails card with whether they get emails about
+ * requests, for the staff who work on requests, emails about new ones, and,
+ * while logging time is on, for the staff who keep reserved hours and the
+ * Admins of a company with a bundle, emails about reserved hours, and, for
+ * the staff who work on requests, their own saved replies (decision 0074).
+ * Changing the language or the time zone loads the page afresh at its card
+ * (`#language-and-time`), saying it's saved; the footers of those emails link
+ * to the Emails card (`#emails`). A staff member signed in as the user sees it
+ * read-only, with a note.
  */
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import LanguageFlag from '@/components/language/language-flag';
+import { FollowDefaultIcon } from '@/components/language/language-options';
 import Card from '@/components/ui/card';
+import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
 import { personalDataShown } from '@/lib/authz/impersonation';
 import ClientMessages from '@/lib/i18n/client-messages';
+import { FOLLOW_DEFAULT, LOCALE_NAMES } from '@/lib/i18n/locales';
 import { timeZoneOptions } from '@/lib/i18n/time-zones';
 import { mayUseSavedReplies } from '@/lib/requests';
 import type { SearchParams } from '@/lib/search-params';
@@ -36,13 +40,12 @@ import { ownNewRequestEmails, ownRequestEmails } from '@/server/people/request-e
 import { listOwnSavedReplies } from '@/server/requests';
 
 import SavedRepliesCard from '../../_requests/saved-replies-card';
-import { type AccountParams, LANGUAGE_SECTION, TIME_ZONE_SECTION } from '../account-messages';
+import { type AccountParams } from '../account-messages';
+import { LANGUAGE_AND_TIME_SECTION } from '../account-sections';
 import SignedInAsNote from '../signed-in-as-note';
-import HoursEmailsCard from './hours-emails-card';
-import LanguageForm from './language-form';
-import NewRequestEmailsCard from './new-request-emails-card';
-import RequestEmailsCard from './request-emails-card';
-import TimeZoneForm from './time-zone-form';
+import EmailsCard from './emails-card';
+import LanguageDialog from './language-dialog';
+import TimeZoneDialog from './time-zone-dialog';
 
 /**
  * Page metadata: "Preferences · Account", in the request's language.
@@ -76,6 +79,9 @@ async function Preferences({
       getTranslations('account'),
     ]);
   const timeZone = zone.timeZone ?? zone.defaultTimeZone;
+  const zones = timeZoneOptions(new Date(), timeZone);
+  const zoneLabel = zones.find(({ value }) => value === timeZone)?.label ?? timeZone;
+  const oneLanguage = language.offered.length <= 1;
   // Only the staff member's own: a staff member signed in as them never sees their replies.
   const keepsReplies =
     !actor.signedInAs && mayUseSavedReplies(getStaffPermissionsInCompanies(actor));
@@ -90,44 +96,64 @@ async function Preferences({
   return (
     <>
       {actor.signedInAs && <SignedInAsNote actor={actor} shown={personalDataShown(actor)} />}
-      {/* With only one language offered there's nothing to choose. */}
-      {language.offered.length > 1 && (
-        <Card
-          // The page reloads here after the language changed.
-          id={LANGUAGE_SECTION}
-          title={t('profile.languageTitle')}
-          description={t('profile.languageDescription')}
-        >
-          {params.language === 'saved' && (
-            <ToastOnArrival message={t('profile.languageSaved')} param="language" />
-          )}
-          <ClientMessages namespaces={['account']}>
-            <LanguageForm
-              choice={language.choice}
-              defaultLocale={language.defaultLocale}
-              notOffered={language.notOffered}
-            />
-          </ClientMessages>
-        </Card>
-      )}
       <Card
-        // The page reloads here after the time zone changed.
-        id={TIME_ZONE_SECTION}
-        title={t('profile.timeZoneTitle')}
-        description={t('profile.timeZoneDescription')}
+        // The page loads afresh here after the language or the time zone changed.
+        id={LANGUAGE_AND_TIME_SECTION}
+        title={oneLanguage ? t('profile.timeZoneTitle') : t('profile.languageAndTimeTitle')}
+        description={t('profile.languageAndTimeDescription')}
+        flush
       >
+        {params.language === 'saved' && (
+          <ToastOnArrival message={t('profile.languageSaved')} param="language" />
+        )}
         {params.timeZone === 'saved' && (
           <ToastOnArrival message={t('profile.timeZoneSaved')} param="timeZone" />
         )}
-        <ClientMessages namespaces={['account']}>
-          <TimeZoneForm timeZone={timeZone} options={timeZoneOptions(new Date(), timeZone)} />
-        </ClientMessages>
+        <SettingList>
+          {/* With only one language offered there's nothing to choose. */}
+          {!oneLanguage && (
+            <SettingRow
+              name={t('profile.languageTitle')}
+              value={
+                language.choice === FOLLOW_DEFAULT ? (
+                  <span className="inline-flex items-center gap-2">
+                    <FollowDefaultIcon />
+                    <span>
+                      {t('profile.languageDefault', {
+                        language: LOCALE_NAMES[language.defaultLocale],
+                      })}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <LanguageFlag locale={language.choice} />
+                    <span lang={language.choice}>{LOCALE_NAMES[language.choice]}</span>
+                  </span>
+                )
+              }
+              note={
+                language.notOffered
+                  ? t('profile.languageNotOffered', { language: LOCALE_NAMES[language.notOffered] })
+                  : undefined
+              }
+            >
+              <ClientMessages namespaces={['account']}>
+                <LanguageDialog choice={language.choice} defaultLocale={language.defaultLocale} />
+              </ClientMessages>
+            </SettingRow>
+          )}
+          <SettingRow name={t('profile.timeZoneTitle')} value={zoneLabel}>
+            <ClientMessages namespaces={['account']}>
+              <TimeZoneDialog timeZone={timeZone} options={zones} />
+            </ClientMessages>
+          </SettingRow>
+        </SettingList>
       </Card>
-      <RequestEmailsCard on={requestEmails} />
-      {/* Only the staff who work on requests choose it (`null` for everyone else). */}
-      {newRequestEmails !== null && <NewRequestEmailsCard on={newRequestEmails} />}
-      {/* The staff who keep reserved hours, and the Admins of a company with a bundle. */}
-      {hoursEmails && <HoursEmailsCard audience={hoursEmails.audience} on={hoursEmails.on} />}
+      <EmailsCard
+        requestEmails={requestEmails}
+        newRequestEmails={newRequestEmails}
+        hoursEmails={hoursEmails}
+      />
       {replies && tTables && (
         <ClientMessages namespaces={['requests.savedReplies']}>
           <SavedRepliesCard

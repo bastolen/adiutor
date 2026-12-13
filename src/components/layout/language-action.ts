@@ -8,7 +8,7 @@
  * Signed in, on the pages with that menu a signed-in person reaches (the
  * step-up page, an invitation or invite link, the not-found and error
  * pages), the choice is saved with the account too, as the account page's
- * Language card does. Otherwise the screens would change while the card and
+ * Language row does. Otherwise the screens would change while the row and
  * the emails stayed as they were (docs/i18n.md, "How the language is
  * chosen").
  */
@@ -28,7 +28,7 @@ import setOwnLocale from '@/server/people/own-locale';
 /**
  * Sets the language cookie to the chosen language, or deletes it for Default.
  * With a session, the choice is saved with the account first (`setOwnLocale`;
- * Default saves none), by the rules of the Language card:
+ * Default saves none), by the rules of the Language row:
  *
  * - While a staff member is signed in as the user, it's refused, like every
  *   change (`assertNotSignedInAs`), and the cookie stays as it is too: the

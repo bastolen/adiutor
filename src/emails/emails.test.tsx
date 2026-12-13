@@ -445,8 +445,8 @@ describe('staff-made changes', () => {
     expect(email.text).toContain('Casey Client reopened this request.');
     expect(email.text).toContain('you’re subscribed to this request');
     // The footer says where to stop them all: the account's card for them.
-    expect(email.html).toContain(`href="${appUrl}/account/preferences#request-emails"`);
-    expect(email.text).toContain(`your account ${appUrl}/account/preferences#request-emails`);
+    expect(email.html).toContain(`href="${appUrl}/account/preferences#emails"`);
+    expect(email.text).toContain(`your account ${appUrl}/account/preferences#emails`);
     expect(email.text).toContain('Replies to this email aren’t read.');
     // Its links sign the reader in, so it says not to forward it.
     expect(email.text).toContain(
@@ -628,8 +628,7 @@ describe('staff-made changes', () => {
     expect(email.html).toContain('<strong>blank</strong>');
     expect(email.html).toContain('Casey Client raised a new request.');
     expect(email.text).toContain('you turned on emails about new requests');
-    expect(email.html).toContain(`${appUrl}/account/preferences#new-request-emails`);
-    expect(email.html).not.toContain(`${appUrl}/account/preferences#request-emails`);
+    expect(email.html).toContain(`${appUrl}/account/preferences#emails`);
     expectBasics(email, url);
   });
 

@@ -1,6 +1,6 @@
 /**
  * @file The zone the browser itself is set to, for client components that
- * offer it or send it (the Profile page's Time zone card, setup). Unknown
+ * offer it or send it (the account's Time zone row, setup). Unknown
  * until the page has hydrated, so the server's page and the browser's first
  * render agree.
  */

@@ -26,9 +26,9 @@ import renderEmail from './render';
 
 /**
  * Where someone turns the emails about reserved hours off: their card on the
- * Preferences page (`HOURS_EMAILS_SECTION` in `src/app/(app)/account/account-messages.ts`).
+ * Preferences page (`EMAILS_SECTION` in `src/app/(app)/account/account-sections.ts`).
  */
-export const HOURS_EMAILS_PATH = '/account/preferences#hours-emails';
+export const HOURS_EMAILS_PATH = '/account/preferences#emails';
 
 /** The bundle an email about one tells of: one about to expire, or one just added. */
 export interface HoursNoticeBundle {

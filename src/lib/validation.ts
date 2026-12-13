@@ -175,7 +175,7 @@ export const languageSettingsSchema = z.object({
 
 /**
  * A language choice: a language, or `FOLLOW_DEFAULT` to follow Adiutor's
- * default language, e.g. from the account's Language card.
+ * default language, e.g. from the account's Language row.
  */
 export const languageChoiceSchema = z.enum([FOLLOW_DEFAULT, ...LOCALES], {
   error: 'validation.locale' satisfies ValidationMessageKey,
@@ -183,7 +183,7 @@ export const languageChoiceSchema = z.enum([FOLLOW_DEFAULT, ...LOCALES], {
 
 /**
  * A time zone Adiutor accepts (`isTimeZone`: an IANA name the runtime knows,
- * or `UTC`), e.g. from the account's Time zone card or the default zone
+ * or `UTC`), e.g. from the account's Time zone row or the default zone
  * in Settings.
  */
 export const timeZoneSchema = z

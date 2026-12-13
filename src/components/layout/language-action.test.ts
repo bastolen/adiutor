@@ -1,7 +1,7 @@
 /**
  * @file Tests for the server action of the theme and language menu: signed
  * out it remembers the browser's language in the cookie only; with a session
- * it saves the choice with the account too, as the Language card does, except
+ * it saves the choice with the account too, as the Language row does, except
  * while a staff member is signed in as the user (refused, cookie untouched)
  * and for a session that still has to be confirmed (cookie only).
  */
@@ -120,7 +120,7 @@ describe('setLanguageAction', () => {
   });
 
   describe('signed in', () => {
-    it('saves the language with the account too, like the Language card', async () => {
+    it('saves the language with the account too, like the Language row', async () => {
       const actor = signedIn();
 
       await expect(setLanguageAction('nl-NL')).resolves.toBe(true);

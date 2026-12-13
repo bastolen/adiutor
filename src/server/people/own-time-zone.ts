@@ -4,7 +4,7 @@
  * sign in on (the time zone cookie mirrors it: set at sign-in,
  * `rememberLanguageAndTimeZone`, and whenever it's saved). Their browser saves the first
  * one, the first time they're signed in; after that they choose it on the
- * account's Time zone card. Not a security change: no audit event or notice.
+ * account's Time zone row. Not a security change: no audit event or notice.
  * See docs/i18n.md, "Time zones".
  */
 import { and, eq, isNull } from 'drizzle-orm';
@@ -52,7 +52,7 @@ export default async function saveFirstTimeZone(
 }
 
 /**
- * Saves the user's own time zone, from the account's Time zone card. Anyone
+ * Saves the user's own time zone, from the account's Time zone row. Anyone
  * signed in may choose theirs, and only theirs.
  *
  * @param ctx - Service context.
@@ -74,7 +74,7 @@ export async function setOwnTimeZone(
 }
 
 /**
- * The user's own time zone, for the account's Time zone card, with Adiutor's
+ * The user's own time zone, for the account's Time zone row, with Adiutor's
  * default zone, which pages use while the account has none.
  *
  * @param ctx - Service context.

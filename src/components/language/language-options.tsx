@@ -1,6 +1,6 @@
 /**
  * @file The languages as select options, each named in itself with its flag,
- * for the Language card, Email language and Default language selects, and the
+ * for the Language row, Email language and Default language selects, and the
  * Default choice that follows Adiutor's default language. The choices offer
  * only the languages Adiutor offers (`useOfferedLocales`).
  */

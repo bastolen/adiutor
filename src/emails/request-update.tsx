@@ -223,13 +223,10 @@ function requestLinkTag(href: string, colours: EmailColours) {
 }
 
 /**
- * Where someone turns emails about requests off: their account's Preferences
- * tab, at its card for them.
+ * Where someone turns emails about requests off, and a staff member those
+ * about new ones: the Emails card on their account's Preferences tab.
  */
-export const REQUEST_EMAILS_PATH = '/account/preferences#request-emails';
-
-/** Where a staff member turns off emails about new requests: their card on the Preferences page. */
-export const NEW_REQUEST_EMAILS_PATH = '/account/preferences#new-request-emails';
+export const REQUEST_EMAILS_PATH = '/account/preferences#emails';
 
 /** Why someone gets an email about a request: their part in it, or their choice of new requests. */
 export type RequestUpdateRole = RequestParticipantRole | 'new';
@@ -504,10 +501,7 @@ export default function RequestUpdateEmail({
       {...(replyAs && { replyMarker: replyMarkerLine(t('replyMarker', { kind: replyAs })) })}
       reason={t.rich('reason', {
         role,
-        account: accountLinkTag(
-          `${appUrl}${role === 'new' ? NEW_REQUEST_EMAILS_PATH : REQUEST_EMAILS_PATH}`,
-          colours,
-        ),
+        account: accountLinkTag(`${appUrl}${REQUEST_EMAILS_PATH}`, colours),
       })}
     >
       <EmailHeading colours={colours}>{title}</EmailHeading>

@@ -1,7 +1,7 @@
 /**
  * @file End-to-end tests for time zones: a new account takes its browser's
  * zone on its first visit, pages and copied code show times and days in it,
- * without naming the zone on the page, and the Preferences tab's Time zone card
+ * without naming the zone on the page, and the Preferences tab's Time zone row
  * changes it, found by typing its city.
  */
 import { TIME_ZONE_COOKIE } from '../src/lib/i18n/time-zones';
@@ -65,7 +65,7 @@ test("a new account takes its browser's zone, and pages show times in it", async
     .toContain('Written by Adelaide Tester on Nov 19, 2026');
 });
 
-test('the Time zone card changes the zone every page shows, and offers the browser’s', async ({
+test('the Time zone row changes the zone every page shows, and offers the browser’s', async ({
   page,
 }) => {
   const email = freshAddress('tokyo');
@@ -81,11 +81,15 @@ test('the Time zone card changes the zone every page shows, and offers the brows
   expect(await savedTimeZoneOf(email)).toBe('Australia/Adelaide');
 
   await page.goto('/account/preferences');
-  const card = page.getByRole('region', { name: 'Time zone' });
-  const select = card.getByRole('combobox', { name: 'Time zone' });
+  const card = page.getByRole('region', { name: 'Language and time zone' });
+  await expect(card).toContainText('Adelaide');
+  const edit = card.getByRole('button', { name: 'Edit Time zone' });
+  await edit.click();
+  const dialog = page.getByRole('dialog', { name: 'Time zone' });
+  const select = dialog.getByRole('combobox', { name: 'Time zone' });
   // Zones are named by their place, and the browser's by its full name.
   await expect(select).toContainText('Adelaide');
-  await expect(card).toContainText('This browser is set to Australia/Adelaide.');
+  await expect(dialog).toContainText('This browser is set to Australia/Adelaide.');
   // Typing on the field searches the zones by city; Enter picks the match.
   const panel = await searchSelect(select, 'tokyo');
   await expect(panel.getByRole('option')).toHaveText([/^Tokyo \(UTC\+09:00\)/]);
@@ -94,10 +98,11 @@ test('the Time zone card changes the zone every page shows, and offers the brows
   await expect(panel).toHaveCount(0);
   await expect(select).toBeFocused();
   await expect(select).toContainText('Tokyo');
-  await card.getByRole('button', { name: 'Save time zone' }).click();
+  await dialog.getByRole('button', { name: 'Save time zone' }).click();
   // The page loads afresh in the new zone, and says so.
   await expect(toasts(page)).toContainText('Time zone saved.');
-  await expect(page.getByRole('combobox', { name: 'Time zone' })).toContainText('Tokyo');
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toContainText('Tokyo');
   expect(await savedTimeZoneOf(email)).toBe('Asia/Tokyo');
 
   // 23:30 in UTC is 8:30 the next morning in Tokyo.
@@ -114,6 +119,7 @@ test('the Time zone card changes the zone every page shows, and offers the brows
 
   // Back to the browser's own zone in one press.
   await page.goto('/account/preferences');
+  await edit.click();
   const useBrowser = page.getByRole('button', { name: 'Use this browser’s zone' });
   await useBrowser.click();
   await expect(useBrowser).toHaveAttribute('aria-disabled', 'true');
