@@ -54,13 +54,13 @@ tick themselves: see [Background jobs](https://docs.adiutor.dev/self-hosting/bac
 
 ## Attachments
 
-Attaching files is off until there's a storage and **People can attach files** is on (see
+Attaching files is off until there's a storage and **Attaching files** is turned on (see
 [Attachments](requests.md#attachments)). To try it locally, make a folder (`mkdir -p
-.local/attachments`, which git ignores) and choose it on the Integrations tab of Settings as a
+.local/attachments`, which git ignores) and choose it on the Requests tab of Settings as a
 staff Admin, by its absolute path (`pwd` prints the start of it); saving asks for your second step
-when your account has one. Then turn on People can attach files on the same tab. Setting
+when your account has one. Then turn on Attaching files in the same card. Setting
 `ATTACHMENTS_STORAGE=local` and `ATTACHMENTS_DIR` in `.env` instead chooses the folder for the
-whole server and locks the storage part of the Attachments card. The S3 and SFTP servers that `pnpm services:up` starts
+whole server and locks the storage's row in the Attachments card. The S3 and SFTP servers that `pnpm services:up` starts
 work too: `.env.example` has the values to try them with.
 
 To see files without uploading any, `pnpm db:seed:attachments` attaches sample files to the

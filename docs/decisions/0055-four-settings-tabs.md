@@ -1,6 +1,6 @@
 # 0055. Four Settings tabs, grouped by what they're for
 
-- **Status:** Accepted
+- **Status:** Superseded by [0083](0083-settings-as-rows.md)
 - **Date:** 2026-11-27
 
 ## Context

@@ -17,8 +17,8 @@ is in [decision 0066](decisions/0066-time-logged-on-requests.md) (logged time),
 
 ## Turning it on
 
-Logging time is off until a staff Admin turns it on, on **Settings › Requests**, in the **Time and
-reserved hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `src/server/hours/`):
+Logging time is off until a staff Admin turns it on, on **Settings › Requests**, with **Edit** beside **Time and
+reserved hours** (`/admin/settings/requests#request-basics`; `setHoursSettings` in `src/server/hours/`):
 
 - **Log time on requests** (`hours.enabled`). While it's off, nothing about logged time or reserved
   hours shows anywhere (the Time card, the history lines, "Time counts" on the request types, the
@@ -34,7 +34,7 @@ reserved hours** card (`/admin/settings/requests#hours`; `setHoursSettings` in `
   (`hours.email_expiring`) and **Hours added** (`hours.email_added`), for the whole of Adiutor;
   all four are on to begin with (`HOURS_NOTICE_KINDS` in `src/lib/hours/`).
 
-Only staff Admins (`staff:manage`) see the card, and a staff member signed in as a user can't
+Only staff Admins (`staff:manage`) see the setting, and a staff member signed in as a user can't
 change it. A change is in the audit log (`hours_settings_changed`, with what it was and what it
 became); a save that changes nothing records nothing. The settings are read with
 `readHoursSettings`, and every change of time checks them first (`assertHoursOn`).
@@ -397,6 +397,6 @@ logged time again, wherever it sends by then.
   `read-webhook-news.ts`: what a webhook is told of a change of time.
 - `src/app/(app)/requests/[number]/request-time.tsx`, `log-time-dialog.tsx`,
   `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields;
-  `src/app/(app)/admin/settings/requests/hours-settings-form.tsx`: the settings;
+  `src/app/(app)/admin/settings/requests/hours-settings-dialog.tsx`: the settings;
   `src/app/(app)/companies/[companyId]/hours/`: the Hours tab and its bundle dialog;
   `src/app/(app)/admin/reports/hours/`: the hours report, its cards and the routes of its files.

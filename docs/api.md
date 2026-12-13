@@ -9,7 +9,7 @@ acts as its owner. Why it works this way is in
 
 ## Turning it on
 
-The API is off until a staff Admin turns on **Allow access tokens** on the **API** card of Settings ›
+The API is off until a staff Admin presses **Turn on** beside **Access tokens** on Settings ›
 Integrations (`api.enabled`, `src/server/api/setting.ts`, audited as `api_settings_changed`). While
 it's off, no token can be made and every call is refused, but no token is deleted: turning it on
 again brings back the ones that haven't expired.
