@@ -1,6 +1,7 @@
 /**
  * @file Tests for the parts of a card: each is a group named by its own
- * heading, a level below the card's, with its description and controls.
+ * heading, a level below the card's, with its description, controls, actions
+ * and footer.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -45,5 +46,30 @@ describe('CardSection', () => {
     expect(screen.getByRole('group', { name: 'Where files are kept' })).toHaveTextContent(
       /^Where files are keptFields$/,
     );
+  });
+
+  it('puts its actions and footer in its own group', () => {
+    render(
+      <CardSections>
+        <CardSection
+          title="Closed days"
+          actions={<button type="button">Add closed day</button>}
+          footer={<a href="#next">Next</a>}
+          flush
+        >
+          <span>Rows</span>
+        </CardSection>
+        <CardSection title="Business hours">
+          <span>Fields</span>
+        </CardSection>
+      </CardSections>,
+    );
+
+    const days = within(screen.getByRole('group', { name: 'Closed days' }));
+    expect(days.getByRole('button', { name: 'Add closed day' })).toBeInTheDocument();
+    expect(days.getByRole('link', { name: 'Next' })).toBeInTheDocument();
+    const hours = within(screen.getByRole('group', { name: 'Business hours' }));
+    expect(hours.queryByRole('button')).not.toBeInTheDocument();
+    expect(hours.queryByRole('link')).not.toBeInTheDocument();
   });
 });

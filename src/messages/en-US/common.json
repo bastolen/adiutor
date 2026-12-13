@@ -20,7 +20,22 @@
       "copied": "Copied",
       "copyFailed": "Couldn't copy",
       "tryAgain": "Try again",
-      "goToDashboard": "Go to your dashboard"
+      "goToDashboard": "Go to your dashboard",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "remove": "Remove",
+      "setUp": "Set up",
+      "setUpNamed": "Set up {name}",
+      "view": "View",
+      "viewNamed": "View {name}"
+    },
+    "onOff": {
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "turnOnNamed": "Turn on {name}",
+      "turnOffNamed": "Turn off {name}"
     },
     "notifications": {
       "label": "Notification",
@@ -243,6 +258,7 @@
     "signOutFailed": "Signing out failed. Please try again.",
     "poweredBy": "Powered by Adiutor",
     "poweredByBuild": "Powered by Adiutor {build}",
-    "adiutorBuild": "Adiutor {build}"
+    "adiutorBuild": "Adiutor {build}",
+    "notSetUp": "Not set up"
   }
 }
