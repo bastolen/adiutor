@@ -155,9 +155,7 @@ describe('sendEmail with a mail server saved in Settings', () => {
     mocks.saved.current = null;
     const { sendEmail } = await import('./email');
 
-    await expect(sendEmail(EMAIL)).rejects.toThrow(
-      /SMTP_URL, or set one up on the Integrations tab/,
-    );
+    await expect(sendEmail(EMAIL)).rejects.toThrow(/SMTP_URL, or set one up on the General tab/);
     expect(mocks.transports).toHaveLength(0);
   });
 

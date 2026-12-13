@@ -12,12 +12,12 @@ import staffInviteLight from '../../../assets/screens/settings/staff-invite-ligh
 import staffPeopleDark from '../../../assets/screens/settings/staff-people-dark.png';
 import staffPeopleLight from '../../../assets/screens/settings/staff-people-light.png';
 
-This page is for staff Admins. It covers the **Staff** tab of **Settings**: the people with staff access and their roles, and the invitations and invite links that bring in new staff. The tab has four cards: **People**, **Invite by email**, **Open invitations** and **Invite links**.
+This page is for staff Admins. It covers the **Staff** tab of **Settings**: the people with staff access and their roles, and the invitations and invite links that bring in new staff. The tab has three cards: **People**, with an **Invite** button, **Open invitations** and **Invite links**.
 
 <GuideScreenshot
   light={staffPeopleLight}
   dark={staffPeopleDark}
-  alt="The People card listing the seven staff with their roles and activity, Leave on Alex Admin's own row and Remove on the others."
+  alt="The People card with its sort menu and Invite button, listing the seven staff with their roles and activity, Leave on Alex Admin's own row and Remove on the others."
 />
 
 ## The four staff roles
@@ -33,7 +33,7 @@ The full list of what each role may do is in [Roles and permissions](/reference/
 
 ## People
 
-The **People** card says how many people have staff access ("7 people have staff access."). The sort menu orders the table by name, email, last active or joined. Each row shows the person's name (a link to their page, see [Users](/staff/users/)), their email, a **You** badge on your own row, a **Deactivated** badge for someone whose account is deactivated, their **Role** and their activity: when they were last active (such as "3 days ago") and "Joined …". On narrower screens the role and activity move under the name.
+The **People** card says how many people have staff access ("7 people have staff access."). Its **Invite** button invites new staff (see [Inviting staff](#inviting-staff)). The sort menu orders the table by name, email, last active or joined. Each row shows the person's name (a link to their page, see [Users](/staff/users/)), their email, a **You** badge on your own row, a **Deactivated** badge for someone whose account is deactivated, their **Role** and their activity: when they were last active (such as "3 days ago") and "Joined …". On narrower screens the role and activity move under the name.
 
 ### Changing a role
 
@@ -63,25 +63,25 @@ There must always be at least one active staff Admin. Leaving, being removed or 
 <GuideScreenshot
   light={staffInviteLight}
   dark={staffInviteDark}
-  alt="The Invite by email card with Email addresses, Role, Email language and Send invitations, and the Open invitations card with the invitation to newstaff@adiutor.dev as Support."
+  alt="The Invite by email dialog with Email addresses, Role, Email language and Send invitations."
 />
 
-An invitation or invite link on this tab always gives a staff role. How they work from the invitee's side is on [Invitations](/staff/invitations/). Someone who already has an account can also be made staff from their page, with **Make staff** in its **Staff access** card (see [Users](/staff/users/)).
+Inviting is an action, not a setting, so it's a button on the **People** card and not a row. An invitation or invite link on this tab always gives a staff role. How they work from the invitee's side is on [Invitations](/staff/invitations/). Someone who already has an account can also be made staff from their page, with **Make staff** in its **Staff access** card (see [Users](/staff/users/)).
 
 ### Invite by email
 
-"They'll get an email with a link to join as staff. The link works once and expires in 7 days."
+Press **Invite** on the **People** card. If you haven't confirmed it's you with your second step in the last 15 minutes, you go to the **Confirm it's you** page first, and after confirming you come back to the **People** card; press **Invite** again. Otherwise the **Invite by email** dialog opens: "They'll get an email with a link to join as staff. The link works once and expires in 7 days."
 
 <Steps>
 
 1. In **Email addresses**, type one address per line, or separated by commas, up to 20.
 2. Pick the **Role**. It starts on Support.
 3. Pick the **Email language**: the invitation and its reminder are sent in this language. It starts on your own language, and isn't shown when only one language is offered.
-4. Press **Send invitations**. If you haven't confirmed it's you in the last 15 minutes, the button is replaced by "Giving this role needs you to confirm it’s you first (at most once every 15 minutes)." and a **Confirm it's you** button; after confirming you come back to the same card.
+4. Press **Send invitations**.
 
 </Steps>
 
-One address gives a toast such as "Invitation sent to newstaff@adiutor.dev." Several addresses give a summary ("Sent 3 invitations.") and a line for each address that wasn't sent. As staff you see the real result for every address, including "They already have an account." and "… is already a member. We've emailed them to let them know." The unsent addresses stay in the box.
+One address gives a toast such as "Invitation sent to newstaff@adiutor.dev." and the dialog closes. Several addresses give a summary ("Sent 3 invitations.") and a line for each address that wasn't sent. As staff you see the real result for every address, including "They already have an account." and "… is already a member. We've emailed them to let them know." The unsent addresses stay in the box, and the dialog stays open until every address is sent.
 
 Inviting an address that already has an open invitation revokes the old one, so only the newest link works. A reminder is emailed 48 hours before an invitation expires. You can send 30 invitations an hour, and the staff as a whole 60.
 
@@ -128,7 +128,7 @@ What someone sent stops working once they can no longer manage what it was for. 
 
 ## Example
 
-Alex Admin invites newstaff@adiutor.dev as Support. They press **Send invitations**, and since they confirmed with their authenticator app a few minutes ago, the invitation goes straight out and appears under **Open invitations**. An hour later Alex picks Admin in Morgan Manager's **Role** select. Alex's last confirmation is now too old, so the app first sends Alex to **Confirm it's you**; back on the card, Alex picks Admin again. Morgan gets "Your staff role on Adiutor changed", and Gita GitHub, the other staff Admin, gets "Morgan Manager is now a staff Admin on Adiutor".
+Alex Admin presses **Invite** on the **People** card and invites newstaff@adiutor.dev as Support. They press **Send invitations**, and since they confirmed with their authenticator app a few minutes ago, the invitation goes straight out, the dialog closes and it appears under **Open invitations**. An hour later Alex picks Admin in Morgan Manager's **Role** select. Alex's last confirmation is now too old, so the app first sends Alex to **Confirm it's you**; back on the card, Alex picks Admin again. Morgan gets "Your staff role on Adiutor changed", and Gita GitHub, the other staff Admin, gets "Morgan Manager is now a staff Admin on Adiutor".
 
 ## Who can do this
 

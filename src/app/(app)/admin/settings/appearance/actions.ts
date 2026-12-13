@@ -1,5 +1,5 @@
 /**
- * @file Server actions for the appearance cards on Settings' General tab:
+ * @file Server actions for how Adiutor looks, on Settings' General tab:
  * the brand colours, the logo and browser tab icon (decision 0052), and
  * light and dark mode (decision 0053).
  */

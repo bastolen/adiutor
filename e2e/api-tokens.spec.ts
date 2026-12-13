@@ -22,15 +22,10 @@ test.afterEach(async () => {
 test('a staff Admin turns access tokens on in Settings', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/integrations');
-  const card = page.getByRole('region', { name: 'API' });
-  const box = card.getByRole('checkbox', { name: 'Allow access tokens' });
-  await expect(box).not.toBeChecked();
+  await page.getByRole('button', { name: 'Turn on Access tokens' }).click();
 
-  await box.check();
-  await card.getByRole('button', { name: 'Save API setting' }).click();
-
-  await expect(toasts(page)).toContainText('API setting saved.');
-  await expect(box).toBeChecked();
+  await expect(toasts(page)).toContainText('The API is on.');
+  await expect(page.getByRole('button', { name: 'Turn off Access tokens' })).toBeFocused();
 });
 
 test('a Client makes a token with the keyboard, reads the API with it and revokes it', async ({

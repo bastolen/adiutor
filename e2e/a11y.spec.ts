@@ -67,6 +67,7 @@ import {
 import {
   freshAddress,
   markdownEditor,
+  openSetting,
   openSignInLink,
   searchSelect,
   signIn,
@@ -121,6 +122,7 @@ const APP_PATHS = [
   '/admin/settings',
   '/admin/settings/staff',
   '/admin/settings/requests',
+  '/admin/settings/slas',
   '/admin/settings/integrations',
   '/admin/logs',
   '/admin/logs?group=people&q=no-such-person',
@@ -1150,12 +1152,14 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
-      test('the fields of an SFTP server on the Integrations tab of Settings', async ({ page }) => {
-        // Only chosen in the select: nothing is saved.
-        await page.goto('/admin/settings/integrations');
-        await page.getByRole('combobox', { name: 'Storage' }).click();
+      test('the fields of an SFTP server on the Requests tab of Settings', async ({ page }) => {
+        // Only chosen in the select: nothing is saved. Opening it needs a recent second step.
+        await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+        await page.goto('/admin/settings/requests');
+        const dialog = await openSetting(page, 'Where files are kept');
+        await dialog.getByRole('combobox', { name: 'Storage' }).click();
         await page.getByRole('option', { name: /A folder on another server/ }).click();
-        await expect(page.getByRole('textbox', { name: 'Host key fingerprint' })).toBeVisible();
+        await expect(dialog.getByRole('textbox', { name: 'Host key fingerprint' })).toBeVisible();
         await expectAccessible(page);
       });
 
@@ -1256,6 +1260,26 @@ test.describe('in forced-colours mode', () => {
         await expect(dialog).toHaveCount(0);
       });
 
+      test('the dialogs of the mail server, incoming mail and inviting staff', async ({ page }) => {
+        // Only opened and closed: nothing is saved. Opening them needs a recent second step.
+        await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+        await page.goto('/admin/settings');
+        for (const name of ['Mail server', 'Incoming mail']) {
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          const dialog = await openSetting(page, name);
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          await expectAccessible(page, '[role="dialog"]');
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          await page.keyboard.press('Escape');
+          // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
+          await expect(dialog).toHaveCount(0);
+        }
+        await page.goto('/admin/settings/staff');
+        await page.getByRole('button', { name: 'Invite', exact: true }).click();
+        await expect(page.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+      });
+
       test('the dialog that adds a webhook', async ({ page }) => {
         // Only opened and closed: nothing is added. Opening it needs a recent second step.
         await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
@@ -1277,7 +1301,7 @@ test.describe('in forced-colours mode', () => {
         const name = 'E2E SLA looked at';
         try {
           await storeSla(name);
-          await page.goto('/admin/settings/requests');
+          await page.goto('/admin/settings/slas');
           await page.getByRole('button', { name: `Edit ${name}` }).click();
           const dialog = page.getByRole('dialog', { name: `Edit ${name}` });
           await expect(dialog.getByRole('group', { name: 'Hotfix' })).toBeVisible();
@@ -1411,19 +1435,17 @@ test.describe('in forced-colours mode', () => {
         }
       });
 
-      test('the dialogs that add an SLA and a closed day', async ({ page }) => {
-        // Only opened and closed: nothing is added.
-        await page.goto('/admin/settings/requests');
+      test('the dialogs of the SLAs tab', async ({ page }) => {
+        // Only opened and closed: nothing is saved.
+        await page.goto('/admin/settings/slas');
         await inOrder(
           [
-            ['SLAs', 'Add SLA', 'Add an SLA'],
-            ['Closed days', 'Add closed day', 'Add a closed day'],
+            ['Add SLA', 'Add an SLA'],
+            ['Edit Business hours', 'Business hours'],
+            ['Add closed day', 'Add a closed day'],
           ] as const,
-          async ([card, button, title]) => {
-            await page
-              .getByRole('region', { name: card })
-              .getByRole('button', { name: button })
-              .click();
+          async ([button, title]) => {
+            await page.getByRole('button', { name: button }).click();
             const dialog = page.getByRole('dialog', { name: title });
             await expect(dialog).toBeVisible();
             await expectAccessible(page, '[role="dialog"]');
@@ -1431,6 +1453,32 @@ test.describe('in forced-colours mode', () => {
             await expect(dialog).toHaveCount(0);
           },
         );
+      });
+
+      test('the dialogs of the request settings, and the question before ratings go off', async ({
+        page,
+      }) => {
+        // Only opened and closed: nothing is saved.
+        await setRatings(true);
+        try {
+          await page.goto('/admin/settings/requests');
+          await inOrder(
+            ['Request numbers', 'Requests raised by email', 'Time and reserved hours'] as const,
+            async (name) => {
+              const dialog = await openSetting(page, name);
+              await expectAccessible(page, '[role="dialog"]');
+              await dialog.getByRole('button', { name: 'Cancel' }).click();
+              await expect(dialog).toHaveCount(0);
+            },
+          );
+          await page.getByRole('button', { name: 'Turn off Ratings' }).click();
+          const question = page.getByRole('alertdialog', { name: 'Turn off ratings?' });
+          await expect(question).toBeVisible();
+          await expectAccessible(page, '[role="alertdialog"]');
+          await question.getByRole('button', { name: 'Cancel' }).click();
+        } finally {
+          await setRatings(false);
+        }
       });
 
       test('a webhook’s page, turned off, with its deliveries', async ({ page }) => {
@@ -1461,9 +1509,32 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
+      test('the dialogs of the general settings', async ({ page }) => {
+        // Only opened: nothing is saved.
+        await page.goto('/admin/settings');
+        await inOrder(
+          [
+            'Name shown to users',
+            'Languages',
+            'Default time zone',
+            'Light and dark mode',
+            'Logo',
+            'Browser tab icon',
+            'Brand colours',
+          ],
+          async (name) => {
+            const dialog = await openSetting(page, name);
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(dialog).toHaveCount(0);
+          },
+        );
+      });
+
       test('a toast', async ({ page }) => {
         // Saving the staff name unchanged changes nothing, but shows its toast.
         await page.goto('/admin/settings');
+        await openSetting(page, 'Name shown to users');
         await page.getByRole('button', { name: 'Save name' }).click();
         await expect(toasts(page)).toContainText('Name saved.');
         await expectAccessible(page);

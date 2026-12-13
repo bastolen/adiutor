@@ -17,7 +17,7 @@ import type { ActionResult } from '@/lib/action-result';
 
 import Button, { type ButtonProps } from './button';
 import loadFresh from './load-fresh';
-import Modal from './modal';
+import Modal, { useStaysOpenWhile } from './modal';
 import ResultAlert from './result-alert';
 import { useChangeButtonState } from './signed-in-as';
 import { showToastAfterLoad, useToast } from './toast';
@@ -158,6 +158,8 @@ function ActionDialogForm({
     }
   }, [result, onDone]);
 
+  useStaysOpenWhile(pending);
+
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
       {Object.entries(fields).map(([name, value]) => (
@@ -186,7 +188,8 @@ function ActionDialogForm({
  * alert each time, so the same refusal twice is announced and takes focus
  * twice. A successful one closes it, and its message is a toast in
  * the signed-in app (shown as soon as the action returns) or else shown next
- * to the button. Escape or Cancel closes it without submitting, and focus
+ * to the button. Escape or Cancel closes it without submitting (not while the
+ * action runs, whose result would be missed), and focus
  * returns to the button; if the action removed the button (e.g. "Make staff"
  * becoming "Remove staff access"), focus moves to its card's heading. With
  * `loadOnSuccess`, a successful result loads that page afresh instead.

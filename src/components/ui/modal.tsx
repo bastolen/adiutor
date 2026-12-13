@@ -9,7 +9,14 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 
 import cn from '@/lib/cn';
 
@@ -71,6 +78,26 @@ interface ModalProps {
   children: ReactNode;
 }
 
+/** Tells the dialog something is in whether its action is running; `null` outside a dialog. */
+const NoteRunning = createContext<((running: boolean) => void) | null>(null);
+
+/**
+ * Keeps the dialog a form is in open while its action runs: Escape, the
+ * close button and clicking outside do nothing then, so nobody misses how it
+ * ended, such as a refusal that only shows in the dialog. Does nothing for a
+ * form outside a dialog.
+ *
+ * @param running - Whether the action is running.
+ */
+export function useStaysOpenWhile(running: boolean): void {
+  const noteRunning = useContext(NoteRunning);
+  useLayoutEffect(() => {
+    noteRunning?.(running);
+    // Closed after a success, or hidden with its page: nothing runs in it any more.
+    return () => noteRunning?.(false);
+  }, [noteRunning, running]);
+}
+
 /**
  * A dialog following the WAI-ARIA dialog pattern: focus moves into it and
  * stays there, Escape or the close button closes it, and focus returns to
@@ -96,9 +123,21 @@ export default function Modal({
   const t = useTranslations('common.actions');
   /** What had focus when the dialog opened, to return focus to on close. */
   const opener = useRef<HTMLElement | null>(null);
+  // A ref, not state: what runs in the dialog is never rendered again because of it.
+  const running = useRef(false);
+  const noteRunning = useCallback((now: boolean) => {
+    running.current = now;
+  }, []);
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !running.current) {
+          onOpenChange(next);
+        }
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
         <Dialog.Content
@@ -141,7 +180,9 @@ export default function Modal({
               </Button>
             </Dialog.Close>
           </div>
-          <InsideDialog>{children}</InsideDialog>
+          <NoteRunning value={noteRunning}>
+            <InsideDialog>{children}</InsideDialog>
+          </NoteRunning>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

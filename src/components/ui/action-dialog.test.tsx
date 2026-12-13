@@ -9,6 +9,8 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ActionResult } from '@/lib/action-result';
+
 import ActionDialog from './action-dialog';
 import { SignedInAsMarker } from './signed-in-as';
 import { Toaster } from './toast';
@@ -142,6 +144,39 @@ describe('ActionDialog', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Reset two-step verification' })).toBeDisabled();
+  });
+
+  it('can’t be closed while its action runs, so a refusal is never missed', async () => {
+    const user = userEvent.setup();
+    /** Answers the action with a refusal. */
+    let refuse: (result: ActionResult) => void = () => undefined;
+    const action = vi.fn(
+      () =>
+        new Promise<ActionResult>((resolve) => {
+          refuse = resolve;
+        }),
+    );
+    render(
+      <ActionDialog
+        action={action}
+        triggerLabel="Edit"
+        title="Mail server"
+        description="Tried first."
+        confirmLabel="Save"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: 'Mail server' })).toBeVisible();
+
+    await act(async () => refuse({ ok: false, message: 'The server refused the login.' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server refused the login.');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows a refusal in the dialog only, anew each time, and closes with one Escape', async () => {

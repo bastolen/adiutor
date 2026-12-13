@@ -257,9 +257,9 @@ In `src/lib/email.ts`, in order:
 
 - `EMAIL_OUTBOX_DIR` set: written there as JSON (the end-to-end tests read them)
 - `SMTP_URL` set: sent through the mail server the server's environment names (Mailpit in
-  development, your provider in production), which the Mail server card of Settings then only
+  development, your provider in production), which the Mail server row of Settings then only
   shows
-- otherwise the mail server saved on the Mail server card of Settings › Integrations
+- otherwise the mail server saved as the Mail server on Settings › General
   (`email.smtp`, its password encrypted with the auth secret and decrypted here; see
   [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). It's read on each send, and its transport is kept
   while the setting stays the same, so a save takes effect at once, also in the background jobs.
@@ -286,7 +286,7 @@ nodemailer's minutes), which closes the connection of a send that was given up; 
 - `EMAIL_OUTBOX_DIR` is refused in production unless `E2E_TESTS=1` (the end-to-end tests)
 
 `sendThrough` sends one email through a given mail server rather than the one in use, on a
-connection of its own that it closes afterwards, with the same time limits: the Mail server card tries a
+connection of its own that it closes afterwards, with the same time limits: the Mail server's dialog tries a
 mail server with it before saving, and tells every staff Admin of a change through the server
 it replaced (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). With an outbox, it writes there too.
 
@@ -310,14 +310,14 @@ address.
 
 People can answer the emails about requests by replying to them, and raise a request by writing to
 the support address, once they confirm it ([raising by email](#raising-by-email)). The mails are
-read from one mailbox over IMAP, which a staff Admin sets on the Incoming mail card of Settings › Integrations
+read from one mailbox over IMAP, which a staff Admin sets as Incoming mail on Settings › General
 (`email.imap`, `src/server/incoming-mail/settings.ts`), unless the server's environment names it:
 `IMAP_URL` (`imaps://user:password@host:993`, or `imap://…?requireTLS=true` for STARTTLS) together
 with `EMAIL_REPLY_ADDRESS`, the address the replies go to. Either one alone is refused when the
 server starts, and so is an `IMAP_URL` without a user and password; in production it must use TLS,
 except to a server on this computer (`isProductionImapUrl` in `src/lib/env-schema.ts`).
 
-The card works like the Mail server card: staff Admins only, with their second step from the last
+It works like the mail server: staff Admins only, with their second step from the last
 15 minutes, the password sealed (`sealSecret`) and kept only for the server, port, security and
 username it was saved for (`secretToSave`), and a test before saving (`tryImapMailbox` in
 `src/server/incoming-mail/imap-mailbox.ts`, through `checkBeforeSaving`): a login that also creates
@@ -344,8 +344,7 @@ the person, the request and whether a reply becomes an internal note, for 30 day
 whenever the person's request links do (`forgetSecondStepSkips`: signing out everywhere or one
 device, a password change or reset, an MFA change, a staff Admin's sign-out, MFA reset or
 deactivation), and every reply address ends when incoming mail is turned off
-(`endAllReplyAddresses`), so turning it on again brings none back. That's turning it off on the Incoming
-mail card: removing `IMAP_URL` from the environment ends none, and the addresses younger than 30 days
+(`endAllReplyAddresses`), so turning it on again brings none back. That's turning it off in Settings: removing `IMAP_URL` from the environment ends none, and the addresses younger than 30 days
 work again once it's back. What a reply becomes is `emailReplyAs` in
 `src/lib/requests/rules.ts`: a reply for whoever may contribute, or, for an email that shows an
 internal note (or a mention in one), a note for the staff who write notes, and nothing (no reply

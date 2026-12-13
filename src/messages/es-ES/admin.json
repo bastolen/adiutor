@@ -268,15 +268,20 @@
     },
     "settings": {
       "title": "Ajustes",
-      "description": "Cómo os ven los usuarios, quién forma parte del personal, cómo se numeran y clasifican las solicitudes, qué prometen vuestros SLA, y adónde van los correos, los archivos adjuntos y los webhooks.",
+      "description": "Cómo os ven los usuarios, quién forma parte del personal, cómo se numeran y clasifican las solicitudes, qué prometen vuestros SLA, cómo salen los correos y qué otros sistemas conectáis.",
       "sections": "Secciones de los ajustes",
       "tabs": {
         "general": "General",
         "staff": "Personal",
         "requests": "Solicitudes",
+        "slas": "SLA",
         "integrations": "Integraciones"
       },
       "general": {
+        "basics": {
+          "title": "Datos básicos",
+          "description": "Cómo ven las personas a {staff}, y el idioma y la zona horaria que reciben."
+        },
         "name": {
           "title": "Nombre que ven los usuarios",
           "description": "Aparece en lugar de Adiutor en cada página, en los títulos de las páginas y en los correos, y allí donde los usuarios ven quién les ayuda. Las nuevas entradas de apps de autenticación y las nuevas llaves de acceso también lo llevan, con Adiutor detrás. Cualquier nombre que no sea Adiutor añade un pequeño “Con la tecnología de Adiutor”.",
@@ -292,7 +297,8 @@
           "alwaysOn": "Siempre activo: es el idioma predeterminado.",
           "defaultHint": "Solo un idioma que se ofrece puede ser el predeterminado.",
           "save": "Guardar idiomas",
-          "saved": "Idiomas guardados."
+          "saved": "Idiomas guardados.",
+          "isDefault": "Predeterminado"
         },
         "timeZone": {
           "title": "Zona horaria predeterminada",
@@ -336,12 +342,17 @@
           "description": "Pierde el acceso como personal. Su cuenta se mantiene (con sus membresías en empresas) y podrás invitarle de nuevo más adelante."
         },
         "invite": {
+          "open": "Invitar",
           "title": "Invitar por correo",
           "description": "Recibirá un correo con un enlace para unirse como personal. El enlace funciona una vez y caduca en {days, plural, one {# día} other {# días}}."
         }
       },
       "requests": {
         "title": "Solicitudes · Ajustes",
+        "basics": {
+          "title": "Datos básicos",
+          "description": "Cómo se numeran las solicitudes y qué usáis con ellas."
+        },
         "requestNumbers": {
           "title": "Números de solicitud",
           "description": "Cada solicitud tiene un número que la gente puede citar. Se muestra tras el prefijo que elijas.",
@@ -355,11 +366,12 @@
           "description": "Cuando alguien de una empresa escribe al correo de soporte y lo confirma con un enlace, su correo se convierte en una solicitud de este tipo.",
           "label": "Tipo",
           "save": "Guardar tipo",
-          "saved": "Tipo guardado."
+          "saved": "Tipo guardado.",
+          "none": "No se puede elegir ningún tipo: añade o restaura uno abajo."
         },
         "requestTypes": {
           "title": "Tipos de solicitud",
-          "description": "Entre qué elige la gente al abrir una solicitud, en este orden. Cada tipo fija la prioridad con la que empieza una solicitud nueva. Un tipo archivado se queda en las solicitudes que lo tienen.",
+          "description": "Entre qué elige la gente al abrir una solicitud, en este orden.",
           "listLabel": "Tipos de solicitud",
           "archived": "Archivado",
           "add": "Añadir tipo",
@@ -397,7 +409,7 @@
         },
         "tags": {
           "title": "Etiquetas",
-          "description": "Etiquetas que el personal pone en las solicitudes para ordenarlas y encontrarlas. Solo las ve el personal. Una etiqueta archivada se queda en las solicitudes que la tienen.",
+          "description": "Para ordenar y encontrar las solicitudes. Solo las ve el personal.",
           "listLabel": "Etiquetas",
           "archived": "Archivada",
           "emptyTitle": "Aún no hay etiquetas",
@@ -435,7 +447,7 @@
         },
         "fields": {
           "title": "Campos",
-          "description": "Datos que el personal pide y guarda en cada solicitud, como un número de pedido o una versión, en este orden. Las empresas rellenan sus campos al crear una solicitud; los campos propios del personal nunca se muestran a las empresas. Un campo archivado desaparece de las solicitudes, que conservan sus valores.",
+          "description": "Datos que se piden y se guardan en cada solicitud, en este orden.",
           "listLabel": "Campos",
           "archived": "Archivado",
           "staffOnly": "Solo el personal",
@@ -505,7 +517,46 @@
             "full": "Un campo ofrece como máximo {maximum, number} opciones a la vez."
           }
         },
-        "slas": {
+        "time": {
+          "title": "Tiempo y horas reservadas",
+          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes y lleva la cuenta de las horas reservadas para las empresas. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo ni de las horas reservadas, y lo guardado se conserva.",
+          "enabledLabel": "Registrar tiempo en las solicitudes",
+          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud, y cada empresa tiene una pestaña Horas para sus horas reservadas.",
+          "roundingLabel": "Redondear el tiempo hacia arriba a",
+          "roundingHint": "Cada registro se redondea hacia arriba al guardarlo. Un nuevo redondeo vale para el tiempo que se registre a partir de entonces.",
+          "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
+          "lowLabel": "Quedan pocas horas reservadas por debajo de",
+          "lowHint": "El saldo de una empresa dice Pocas en cuanto queda menos que esto. Un mismo límite para todas las empresas.",
+          "emailsLegend": "Correos sobre las horas reservadas",
+          "emailsHint": "A los administradores de cada empresa, que pueden desactivarlos en su cuenta, y al personal que lleva las horas reservadas y los activa para sí mismo. Los saldos se revisan cada hora, así que un error corregido dentro de la hora no se avisa a nadie.",
+          "emails": {
+            "low": "Quedan pocas",
+            "usedUp": "Agotadas",
+            "expiring": "A punto de caducar",
+            "added": "Horas añadidas"
+          },
+          "emailsHints": {
+            "low": "Cuando el tiempo registrado deja el saldo de una empresa por debajo del límite de pocas horas.",
+            "usedUp": "Cuando el tiempo registrado agota lo que le queda a una empresa.",
+            "expiring": "30 días antes del último día de un paquete, mientras le queden horas.",
+            "added": "Cuando se añade un paquete a una empresa."
+          },
+          "save": "Guardar ajustes de tiempo",
+          "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}",
+          "summary": "Se redondea hacia arriba {rounding, plural, =1 {al minuto} other {a # minutos}}. Quedan pocas horas reservadas por debajo de {low}."
+        },
+        "ratings": {
+          "title": "Valoraciones",
+          "description": "Las empresas valoran una solicitud terminada de una a cinco estrellas, en su página o desde el correo que dice que está terminada.",
+          "savedOn": "Las valoraciones están activadas.",
+          "savedOff": "Las valoraciones están desactivadas.",
+          "turnOffTitle": "¿Desactivar las valoraciones?",
+          "turnOffDescription": "No se muestra ni se puede dar ninguna valoración hasta que las vuelvas a activar. Las que dieron las empresas se conservan."
+        }
+      },
+      "slas": {
+        "title": "SLA · Ajustes",
+        "list": {
           "title": "SLA",
           "description": "Los tiempos de respuesta y de resolución que prometes a las empresas, por tipo de solicitud.",
           "listLabel": "SLA",
@@ -541,6 +592,10 @@
           "restoreLabel": "Restaurar {name}",
           "restored": "{name} restaurado."
         },
+        "workingTime": {
+          "title": "Tiempo de trabajo",
+          "description": "Las horas y los días con los que se cuentan los tiempos de SLA."
+        },
         "businessHours": {
           "title": "Horario de atención",
           "description": "Los tiempos de SLA que cuentan en horario de atención cuentan solo estas horas de los días laborables, y los que cuentan en días laborables cuentan esos días enteros. Ambos siguen la zona horaria predeterminada ({zone}) y no cuentan los días de cierre.",
@@ -553,7 +608,7 @@
         },
         "closedDays": {
           "title": "Días de cierre",
-          "description": "Días como los festivos, que no cuentan para los tiempos de SLA que cuentan en días laborables o en horario de atención. Los días pasados se quedan, porque las solicitudes abiertas antes se cuentan sin ellos.",
+          "description": "Festivos y otros días que no cuentan.",
           "rows": "Días de cierre",
           "caption": "Días de cierre",
           "date": "Fecha",
@@ -575,41 +630,6 @@
           "removeDescription": "{date} volverá a contar como día laborable.",
           "removeConfirm": "Quitar día",
           "removed": "{name} quitado."
-        },
-        "time": {
-          "title": "Tiempo y horas reservadas",
-          "description": "Deja que el personal registre el tiempo que dedica a las solicitudes y lleva la cuenta de las horas reservadas para las empresas. Solo lo ve el personal. Mientras esté desactivado, no se muestra nada del tiempo ni de las horas reservadas, y lo guardado se conserva.",
-          "enabledLabel": "Registrar tiempo en las solicitudes",
-          "enabledHint": "El personal que trabaja en solicitudes registra su tiempo con Registrar tiempo en la página de una solicitud, y cada empresa tiene una pestaña Horas para sus horas reservadas.",
-          "roundingLabel": "Redondear el tiempo hacia arriba a",
-          "roundingHint": "Cada registro se redondea hacia arriba al guardarlo. Un nuevo redondeo vale para el tiempo que se registre a partir de entonces.",
-          "roundingOption": "{minutes, plural, =1 {El minuto (sin redondear)} other {# minutos}}",
-          "lowLabel": "Quedan pocas horas reservadas por debajo de",
-          "lowHint": "El saldo de una empresa dice Pocas en cuanto queda menos que esto. Un mismo límite para todas las empresas.",
-          "emailsLegend": "Correos sobre las horas reservadas",
-          "emailsHint": "A los administradores de cada empresa, que pueden desactivarlos en su cuenta, y al personal que lleva las horas reservadas y los activa para sí mismo. Los saldos se revisan cada hora, así que un error corregido dentro de la hora no se avisa a nadie.",
-          "emails": {
-            "low": "Quedan pocas",
-            "usedUp": "Agotadas",
-            "expiring": "A punto de caducar",
-            "added": "Horas añadidas"
-          },
-          "emailsHints": {
-            "low": "Cuando el tiempo registrado deja el saldo de una empresa por debajo del límite de pocas horas.",
-            "usedUp": "Cuando el tiempo registrado agota lo que le queda a una empresa.",
-            "expiring": "30 días antes del último día de un paquete, mientras le queden horas.",
-            "added": "Cuando se añade un paquete a una empresa."
-          },
-          "save": "Guardar ajustes de tiempo",
-          "saved": "{changed, select, yes {Ajustes de tiempo guardados.} other {No ha cambiado nada.}}"
-        },
-        "ratings": {
-          "title": "Valoraciones",
-          "description": "Pregunta a las empresas qué tal fue una solicitud cuando esté terminada: un Admin o un Client la valora de una a cinco estrellas, con un comentario si quiere. Mientras esté desactivado, no se muestra ni se puede dar ninguna valoración, y lo guardado se conserva.",
-          "enabledLabel": "Pedir a las empresas que valoren las solicitudes terminadas",
-          "enabledHint": "Los detalles de una solicitud terminada ofrecen Valorar esta solicitud, el correo que dice que está terminada pide una valoración, e Informes muestra las valoraciones.",
-          "save": "Guardar el ajuste de valoraciones",
-          "saved": "{changed, select, yes {Ajuste de valoraciones guardado.} other {No ha cambiado nada.}}"
         }
       },
       "webhooks": {
@@ -763,6 +783,10 @@
         "removedToast": "Webhook eliminado."
       },
       "appearance": {
+        "card": {
+          "title": "Marca",
+          "description": "El aspecto de cada página y correo."
+        },
         "chooseFirst": "Elige primero una imagen.",
         "choose": "Elegir imagen",
         "noneChosen": "Ninguna imagen elegida",
@@ -781,7 +805,9 @@
           "remove": "Quitar logotipo",
           "removeTitle": "¿Quitar el logotipo?",
           "removeDescription": "Todas las páginas y correos vuelven a mostrar el logotipo de Adiutor, y el icono de pestaña hecho con él también desaparece, salvo que se haya subido un icono propio.",
-          "removed": "Logotipo quitado."
+          "removed": "Logotipo quitado.",
+          "own": "Tu propio logotipo",
+          "adiutorsOwn": "El logotipo de Adiutor"
         },
         "icon": {
           "title": "Icono de la pestaña",
@@ -821,7 +847,8 @@
             "description": "Todas las páginas son oscuras, prefiera lo que prefiera el dispositivo, y no hay nada que elegir."
           },
           "save": "Guardar",
-          "saved": "Modo claro y oscuro guardado."
+          "saved": "Modo claro y oscuro guardado.",
+          "eachChooses": "Cada persona elige"
         },
         "colours": {
           "title": "Colores de marca",
@@ -861,7 +888,8 @@
               "light": "Oscurecido para que el texto sobre él se pueda leer: {colour}.",
               "dark": "Aclarado para que se pueda leer en el tema oscuro: {colour}."
             }
-          }
+          },
+          "adiutors": "Los colores de Adiutor"
         }
       },
       "attachments": {
@@ -916,7 +944,6 @@
           "signsInWithKey": "Una clave privada",
           "save": "Probar y guardar el almacenamiento",
           "saved": "Almacenamiento guardado. Se escribió, se leyó y se borró un archivo de prueba ahí.",
-          "confirmFirst": "Para elegir dónde se guardan los archivos, primero confirma que eres tú.",
           "offInEnvironment": "Los archivos adjuntos están desactivados en el entorno del servidor (ATTACHMENTS_STORAGE=off).",
           "dirPlaceholder": "/data/attachments",
           "endpointPlaceholder": "https://",
@@ -932,11 +959,11 @@
         "attaching": {
           "title": "Adjuntar archivos",
           "description": "Si las personas pueden adjuntar archivos. Mientras está desactivado, los archivos ya adjuntos se pueden seguir descargando.",
-          "label": "Las personas pueden adjuntar archivos",
           "storageFirst": "Primero elige abajo dónde se guardan los archivos.",
-          "save": "Guardar",
           "savedOn": "Ahora las personas pueden adjuntar archivos.",
-          "savedOff": "Adjuntar archivos está desactivado."
+          "savedOff": "Adjuntar archivos está desactivado.",
+          "turnOffTitle": "¿Desactivar los archivos adjuntos?",
+          "turnOffDescription": "Nadie podrá adjuntar archivos hasta que lo vuelvas a activar. Los archivos ya adjuntos se pueden seguir descargando."
         },
         "largestFile": {
           "title": "Archivo más grande",
@@ -944,14 +971,18 @@
           "label": "Megabytes",
           "hint": "Del 1 al {ceiling, number}.",
           "save": "Guardar tamaño",
-          "saved": "Archivo más grande guardado."
+          "saved": "Archivo más grande guardado.",
+          "value": "{size, number} MB"
         }
       },
       "email": {
+        "card": {
+          "title": "Correo",
+          "description": "Cómo salen los correos y cómo entran las respuestas."
+        },
         "server": {
           "title": "Servidor de correo",
           "description": "Los enlaces de inicio de sesión, los restablecimientos de contraseña, las invitaciones, los avisos de seguridad y los correos sobre solicitudes se envían a través de este servidor.",
-          "none": "Aún no hay ningún servidor de correo configurado.",
           "noneWarning": "Aún no hay ningún servidor de correo configurado: hasta que lo haya, nadie recibe enlaces de inicio de sesión, enlaces para restablecer la contraseña ni invitaciones.",
           "unreadable": "El entorno del servidor elige el servidor de correo, pero no se puede leer su dirección.",
           "host": "Servidor",
@@ -983,7 +1014,7 @@
           "whoIsTold": "Al guardar, te llega un correo de prueba a través de este servidor y después se avisa a todos los administradores del personal, también a ti.",
           "save": "Probar y guardar el servidor de correo",
           "saved": "Servidor de correo guardado. Te ha llegado un correo de prueba a través de él.",
-          "confirmFirst": "Para cambiar el servidor de correo, primero confirma que eres tú."
+          "goesOut": "Los correos salen de {sender}."
         },
         "incoming": {
           "title": "Correo entrante",
@@ -1016,14 +1047,14 @@
           "whoIsTold": "Al guardar se inicia sesión en el buzón para probarlo y luego se avisa a todos los administradores del personal, también a ti.",
           "save": "Probar y guardar el correo entrante",
           "saved": "Correo entrante guardado. Las respuestas a los correos sobre solicitudes se leen de este buzón.",
-          "confirmFirst": "Para cambiar el correo entrante, primero tienes que confirmar que eres tú.",
           "turnOff": {
             "label": "Desactivar",
             "title": "¿Desactivar las respuestas por correo?",
             "description": "Los correos sobre solicitudes dejan de tener dirección de respuesta, y las respuestas a los que ya se enviaron dejan de leerse. Se avisa a todos los administradores del personal.",
             "confirmLabel": "Desactivar las respuestas por correo",
             "done": "Respuestas por correo desactivadas."
-          }
+          },
+          "repliesTo": "Las respuestas van a {address}."
         }
       },
       "integrations": {
@@ -1031,11 +1062,13 @@
       },
       "api": {
         "title": "API",
-        "description": "Deja que las personas conecten sus propias herramientas: cada una puede crear tokens de acceso en la página de su cuenta, que leen lo que ella puede leer. Un token nunca hace más que su dueño. Mientras está desactivado, se rechaza todo token y no se puede crear ninguno, y los tokens se conservan.",
-        "enabledLabel": "Permitir tokens de acceso",
-        "enabledHint": "Todas las personas con cuenta pueden crear tokens en la página Seguridad de su cuenta. Los administradores del personal ven y revocan los tokens de un usuario en su página.",
-        "save": "Guardar ajuste de la API",
-        "saved": "{changed, select, yes {Ajuste de la API guardado.} other {No ha cambiado nada.}}"
+        "description": "Deja que las personas conecten sus propias herramientas, como un script o un panel.",
+        "tokens": "Tokens de acceso",
+        "tokensNote": "Todas las personas con cuenta pueden crear tokens en la página Seguridad de su cuenta. Un token nunca hace más de lo que puede su dueño.",
+        "savedOn": "La API está activada.",
+        "savedOff": "La API está desactivada.",
+        "turnOffTitle": "¿Desactivar la API?",
+        "turnOffDescription": "Se rechaza todo token de acceso y no se puede crear ninguno hasta que la vuelvas a activar. Los tokens se conservan."
       }
     },
     "companies": {

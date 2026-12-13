@@ -1,0 +1,70 @@
+/**
+ * @file The Edit button of a `SettingRow` and the dialog it opens, with the
+ * setting's explanation and form (decision 0083).
+ */
+'use client';
+
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+
+import type { ActionResult } from '@/lib/action-result';
+
+import ActionDialog from './action-dialog';
+
+/**
+ * Props for {@link SettingDialog}.
+ */
+interface SettingDialogProps {
+  /** The setting's name, as its row has it: the dialog's title, and the button's name with "Edit". */
+  name: string;
+  /** What the setting does, in the dialog. */
+  description: ReactNode;
+  /** The server action that saves it. */
+  action: (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>;
+  /** Text of the button that saves, e.g. "Save name". */
+  saveLabel: string;
+  /** Whether the setting has nothing yet: the button then says "Set up" instead of "Edit". */
+  setUp?: boolean;
+  /** `wide` for a form with fields side by side. Defaults to `md`. */
+  size?: 'md' | 'wide';
+  /**
+   * Send the user to confirm it's them before the dialog opens, when they
+   * haven't lately, for a setting whose action needs it.
+   */
+  confirmFirst?: boolean;
+  /** The form's fields. They're mounted as the dialog opens, so each time starts from what's saved. */
+  children: ReactNode;
+}
+
+/**
+ * An `ActionDialog` for a setting: "Edit" (or "Set up"), named with the
+ * setting for screen readers. Saving closes it, with a toast; a refusal stays in it with
+ * what was typed; Cancel and Escape change nothing.
+ */
+export default function SettingDialog({
+  name,
+  description,
+  action,
+  saveLabel,
+  setUp = false,
+  size = 'md',
+  confirmFirst = false,
+  children,
+}: SettingDialogProps) {
+  const t = useTranslations('common.actions');
+  return (
+    <ActionDialog
+      action={action}
+      triggerLabel={setUp ? t('setUp') : t('edit')}
+      triggerAriaLabel={setUp ? t('setUpNamed', { name }) : t('editNamed', { name })}
+      title={name}
+      description={description}
+      confirmLabel={saveLabel}
+      tone="primary"
+      size={size}
+      confirmFirst={confirmFirst}
+    >
+      {children}
+    </ActionDialog>
+  );
+}

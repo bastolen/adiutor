@@ -62,6 +62,7 @@ import {
   storageStateFor,
   toasts,
   whenHydrated,
+  openSetting,
   boardLane,
 } from './support/helpers';
 import { inOrder, repeatInOrder } from './support/sequence';
@@ -622,7 +623,7 @@ test.describe('signed in', () => {
   });
 
   test('a button keeps focus while its form saves, and after', async ({ page }) => {
-    await page.goto('/admin/settings');
+    await page.goto('/account');
     const save = page.getByRole('button', { name: 'Save name' });
 
     // Saving the name unchanged changes nothing, but runs the action.
@@ -634,11 +635,35 @@ test.describe('signed in', () => {
     await expect(save).toBeEnabled();
   });
 
+  test('a setting’s dialog opens, saves and cancels from the keyboard, and gives focus back', async ({
+    page,
+  }) => {
+    await page.goto('/admin/settings');
+    await whenHydrated(page);
+    const edit = page.getByRole('button', { name: 'Edit Name shown to users' });
+    const dialog = page.getByRole('dialog', { name: 'Name shown to users' });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(edit).toBeFocused();
+
+    // Saving the name unchanged changes nothing, but runs the action.
+    await page.keyboard.press('Enter');
+    await pressUntilFocused(page, 'Tab', dialog.getByRole('textbox', { name: 'Name' }));
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Name saved.');
+    await expect(dialog).toHaveCount(0);
+    await expect(edit).toBeFocused();
+  });
+
   test('a colour field’s swatch and text are reached in turn, the swatch with a visible ring', async ({
     page,
   }) => {
     // Only browsed with Tab: nothing is saved.
     await page.goto('/admin/settings');
+    await openSetting(page, 'Brand colours');
     const text = page.getByRole('textbox', { name: 'Accent', exact: true });
     const swatch = page.getByLabel('Pick the accent', { exact: true });
     // The swatch is an invisible colour input; the square after it shows its focus ring.
@@ -661,13 +686,12 @@ test.describe('signed in', () => {
   }) => {
     // Only browsed with Tab: nothing is chosen or uploaded.
     await page.goto('/admin/settings');
+    await openSetting(page, 'Logo');
     const choose = page.getByRole('button', { name: 'Choose image Logo image' });
-    // Clicking the help text under the field starts the keyboard from there.
-    await page.getByText(/^A PNG or JPEG of at most 1 MB, at least 32 pixels high/).click();
-
-    await page.keyboard.press('Shift+Tab');
-    await expect(choose).toBeFocused();
+    await pressUntilFocused(page, 'Tab', choose);
     await expect(choose).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Upload logo' })).toBeFocused();
   });
@@ -887,6 +911,24 @@ test.describe('signed in', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('the Invite dialog of the staff opens with Enter, and Escape returns focus', async ({
+    page,
+  }) => {
+    // Opening it needs a recent second step.
+    await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+    await page.goto('/admin/settings/staff');
+    const invite = page.getByRole('button', { name: 'Invite', exact: true });
+    await invite.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Invite by email' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('textbox', { name: 'Email addresses' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(invite).toBeFocused();
+  });
+
   test('the add-webhook dialog keeps focus inside, its choices move with the arrow keys, and Escape returns it', async ({
     page,
   }) => {
@@ -929,7 +971,7 @@ test.describe('signed in', () => {
     const name = 'E2E SLA by keyboard';
     try {
       await storeSla(name);
-      await page.goto('/admin/settings/requests');
+      await page.goto('/admin/settings/slas');
       const edit = page.getByRole('button', { name: `Edit ${name}` });
       await edit.focus();
       await page.keyboard.press('Enter');
@@ -1143,6 +1185,9 @@ test.describe('signed in', () => {
     await chooseTab(page, 'Settings sections', 'Requests', 'Settings');
     await expect(page).toHaveURL('/admin/settings/requests');
     await expect(page).toHaveTitle(`Requests · Settings · ${STAFF_NAME}`);
+    await chooseTab(page, 'Settings sections', 'SLAs', 'Settings');
+    await expect(page).toHaveURL('/admin/settings/slas');
+    await expect(page).toHaveTitle(`SLAs · Settings · ${STAFF_NAME}`);
     await chooseTab(page, 'Settings sections', 'Integrations', 'Settings');
     await expect(page).toHaveURL('/admin/settings/integrations');
     await expect(page).toHaveTitle(`Integrations · Settings · ${STAFF_NAME}`);
@@ -1211,7 +1256,7 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL('/admin/settings/staff');
     await expect(linksHeading).toBeVisible();
     // Both pages' invitation cards are in the document (Next keeps the company's page alive).
-    await expect(page.locator('#invite, #invitations, #invite-links')).toHaveCount(3);
+    await expect(page.locator('#people, #invitations, #invite-links')).toHaveCount(3);
     await expect(
       page.locator('#company-invite, #company-invitations, #company-invite-links'),
     ).toHaveCount(3);

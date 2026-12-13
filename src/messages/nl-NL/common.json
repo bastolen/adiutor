@@ -20,7 +20,22 @@
       "copied": "Gekopieerd",
       "copyFailed": "Kopiëren mislukt",
       "tryAgain": "Opnieuw proberen",
-      "goToDashboard": "Naar je dashboard"
+      "goToDashboard": "Naar je dashboard",
+      "edit": "Bewerken",
+      "editNamed": "{name} bewerken",
+      "remove": "Verwijderen",
+      "setUp": "Instellen",
+      "setUpNamed": "{name} instellen",
+      "view": "Bekijken",
+      "viewNamed": "{name} bekijken"
+    },
+    "onOff": {
+      "on": "Aan",
+      "off": "Uit",
+      "turnOn": "Aanzetten",
+      "turnOff": "Uitzetten",
+      "turnOnNamed": "{name} aanzetten",
+      "turnOffNamed": "{name} uitzetten"
     },
     "notifications": {
       "label": "Melding",
@@ -243,6 +258,7 @@
     "signOutFailed": "Uitloggen is mislukt. Probeer het opnieuw.",
     "poweredBy": "Mogelijk gemaakt door Adiutor",
     "poweredByBuild": "Mogelijk gemaakt door Adiutor {build}",
-    "adiutorBuild": "Adiutor {build}"
+    "adiutorBuild": "Adiutor {build}",
+    "notSetUp": "Niet ingesteld"
   }
 }

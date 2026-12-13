@@ -9,13 +9,14 @@
  */
 'use client';
 
-import { type MouseEvent, useCallback, useRef } from 'react';
+import { type MouseEvent, useCallback, useLayoutEffect, useRef } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import type { ActionResult } from '@/lib/action-result';
 
 import Button, { type ButtonProps } from './button';
 import ConfirmDialog from './confirm-dialog';
+import { focusIsLost } from './focus-fallback';
 import { useChangeButtonState } from './signed-in-as';
 import { useToast } from './toast';
 import useFocusAfterSuccess from './use-focus-after-success';
@@ -89,7 +90,8 @@ interface RowActionProps {
  * toast, shown as soon as the action returns, before a refresh can remove the
  * row; an error is shown next to the button and as a toast. If the action
  * removed the button while it had focus, focus moves to its card's heading
- * (`restoreFocusIfLost`). Elsewhere, the result is shown next to the button.
+ * (`restoreFocusIfLost`); if it only turned into its opposite, focus stays on
+ * it. Elsewhere, the result is shown next to the button.
  */
 export default function RowAction({
   action,
@@ -116,6 +118,16 @@ export default function RowAction({
   const formRef = useRef<HTMLFormElement>(null);
   // Set once the action worked, so the row going away afterwards can move focus.
   const succeededRef = useFocusAfterSuccess(formRef);
+
+  // With its question or without, the button is another element, so one that starts or stops asking
+  // once its action worked ("Turn on" becoming "Turn off") would lose the focus it had.
+  const asks = confirm !== undefined;
+  useLayoutEffect(() => {
+    if (succeededRef.current && focusIsLost()) {
+      succeededRef.current = false;
+      formRef.current?.querySelector('button')?.focus();
+    }
+  }, [asks, succeededRef]);
 
   // Toasts as soon as the action returns: the refresh that comes with it may remove this row.
   const run = useCallback(

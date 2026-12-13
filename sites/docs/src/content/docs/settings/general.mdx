@@ -1,6 +1,6 @@
 ---
 title: 'General'
-description: 'The name users see, the languages offered, and the default language and time zone.'
+description: 'How Settings works, its five tabs, and the name users see, the languages offered, and the default language and time zone.'
 sidebar:
   order: 1
 ---
@@ -10,26 +10,36 @@ import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import generalTabDark from '../../../assets/screens/settings/general-tab-dark.png';
 import generalTabLight from '../../../assets/screens/settings/general-tab-light.png';
 
-This page is for staff Admins. It covers **Settings**, the four tabs it is made of, and the three cards at the top of the **General** tab: the name users see, the languages offered, and the default time zone. Open **Settings** in the sidebar.
+This page is for staff Admins. It covers **Settings**, how its rows and dialogs work, the five tabs it is made of, and the first three rows of the **Basics** card on the **General** tab: the name users see, the languages offered, and the default time zone. Open **Settings** in the sidebar.
 
 <GuideScreenshot
   light={generalTabLight}
   dark={generalTabDark}
-  alt="The Settings page with its four tabs, General selected, and the Name shown to users, Languages and Default time zone cards."
+  alt="The Settings page with its five tabs, General selected, and the Basics card with the rows Name shown to users, Languages, Default time zone and Light and dark mode, each with its value and an Edit button."
 />
 
-## The four tabs
+## The five tabs
 
-**Settings** describes itself as "How users see you, who’s on the staff, how requests are numbered and typed, what your SLAs promise, and where emails, attached files and webhooks go." Its tabs:
+**Settings** describes itself as "How users see you, who’s on the staff, how requests are numbered and typed, what your SLAs promise, how emails go out, and which other systems you connect." Its tabs:
 
-| Tab              | What's on it                                                                                                                                                                           | Page                                                                                                                                                                            |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **General**      | The name, languages and default time zone (this page), then the look of every page and email.                                                                                          | This page, and [Appearance](/settings/appearance/)                                                                                                                              |
-| **Staff**        | Who is on the staff, their roles, and invitations.                                                                                                                                     | [Staff](/settings/staff/)                                                                                                                                                       |
-| **Requests**     | How requests are numbered and typed, the tags and fields, shared replies, the SLAs with the business hours and closed days they're counted with, time and reserved hours, and ratings. | [Request settings](/settings/requests/)                                                                                                                                         |
-| **Integrations** | Where emails, replies by email, attached files, webhooks and the API go: the mail server, incoming mail, attachments, webhooks and the API.                                            | [Mail server](/settings/mail-server/), [Incoming mail](/settings/incoming-mail/), [Attachments](/settings/attachments/), [Webhooks](/settings/webhooks/), [API](/settings/api/) |
+| Tab              | What's on it                                                                                                                                                                                                                    | Page                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **General**      | The **Basics** card (the name, languages, default time zone, and light and dark mode), the **Email** card (the mail server and incoming mail) and the **Branding** card (the logo, the browser tab icon and the brand colours). | This page, [Mail server](/settings/mail-server/), [Incoming mail](/settings/incoming-mail/) and [Appearance](/settings/appearance/) |
+| **Staff**        | Who is on the staff, their roles, and invitations.                                                                                                                                                                              | [Staff](/settings/staff/)                                                                                                           |
+| **Requests**     | How requests are numbered and typed, requests raised by email, time and reserved hours, and ratings, then the **Attachments** card, the request types, fields, tags and shared replies.                                         | [Request settings](/settings/requests/), [Attachments](/settings/attachments/)                                                      |
+| **SLAs**         | The SLAs you promise companies, and the business hours and closed days they're counted with.                                                                                                                                    | [SLAs](/settings/slas/)                                                                                                             |
+| **Integrations** | How other systems work with Adiutor: the **Webhooks** and **API** cards.                                                                                                                                                        | [Webhooks](/settings/webhooks/), [API](/settings/api/)                                                                              |
 
-The appearance cards (**Logo**, **Browser tab icon**, **Light and dark mode** and **Brand colours**) sit on the **General** tab too, below the three cards on this page.
+## How a setting works
+
+Every setting is a row with its name, what it is set to now and, under them, a short note. The buttons are at the end of the row.
+
+- **Edit** opens a dialog with the form and a longer explanation. Save in the dialog, and it closes with a toast. If something is wrong, the dialog stays open with what you typed and says what. While nothing is set yet, the button says **Set up** instead, and the row says **Not set up**.
+- **Turn on** and **Turn off** are on the rows that are only on or off, such as **Ratings**, **Attaching files** and **Access tokens**. **Turn on** works at once. **Turn off** asks first, and says what it does.
+- **View** is on a row that the server's environment chooses, such as the mail server when `SMTP_URL` is set. The row says "Chosen in the server's environment (SMTP_URL), so it can't be changed here." and **View** shows the details.
+- A few settings need your second step from the last 15 minutes: the mail server, incoming mail, where files are kept and inviting staff. If yours is older, pressing the button sends you to the **Confirm it's you** page first, before the dialog opens, so nothing you typed is lost. Afterwards you come back to the same card.
+
+Each button is named after its row for screen readers, such as "Edit Languages".
 
 ## Name shown to users
 
@@ -37,8 +47,9 @@ The name replaces "Adiutor" on every page, in page titles and in emails, and whe
 
 <Steps>
 
-1. In **Name**, type the name, for example "Adiutor Support".
-2. Press **Save name**. A toast says "Name saved."
+1. Press **Edit** next to **Name shown to users**.
+2. In **Name**, type the name, for example "Adiutor Support".
+3. Press **Save name**. The dialog closes and a toast says "Name saved."
 
 </Steps>
 
@@ -48,11 +59,14 @@ The name has 2 to 100 characters, at least one letter, digit or symbol, no line 
 
 Choose which languages the app offers, and which one is the default for everyone who hasn't chosen their own.
 
+The row shows each language that's offered, with its flag, and a **Default** badge on the default one.
+
 <Steps>
 
-1. Under **Offered languages**, tick each language to offer: English (US), Nederlands and Español.
-2. Pick the **Default language**. Only a language that's offered can be the default, and its box stays ticked: "Always on: it's the default language."
-3. Press **Save languages**. A toast says "Languages saved."
+1. Press **Edit** next to **Languages**.
+2. Under **Offered languages**, tick each language to offer: English (US), Nederlands and Español.
+3. Pick the **Default language**. Only a language that's offered can be the default, and its box stays ticked: "Always on: it's the default language."
+4. Press **Save languages**. The dialog closes and a toast says "Languages saved."
 
 </Steps>
 
@@ -60,11 +74,11 @@ The default applies to people who haven't chosen a language, to signed-out visit
 
 ## Default time zone
 
-Pick a zone in **Default time zone** (you can search the list) and press **Save default time zone**. A toast says "Default time zone saved." The zone is used on pages for people who aren’t signed in, for emails to people without a zone, and for everyone until their browser sets their own. It has no effect on anyone whose own zone is already known, you included. Until you choose one it is UTC.
+Press **Edit** next to **Default time zone**, pick a zone in **Default time zone** (you can search the list) and press **Save default time zone**. The dialog closes and a toast says "Default time zone saved." The zone is used on pages for people who aren’t signed in, for emails to people without a zone, and for everyone until their browser sets their own. It has no effect on anyone whose own zone is already known, you included. Until you choose one it is UTC.
 
 ## Example
 
-The staff go by "Adiutor". All three languages are offered, English (US) is the default and the default time zone is Amsterdam. Alex Admin renames the staff "Adiutor Support" and presses **Save name**. From then on pages, page titles and emails say "Adiutor Support", and the small "Powered by Adiutor" appears in the sidebar, on the sign-in pages and in emails.
+The staff go by "Adiutor". All three languages are offered, English (US) is the default and the default time zone is Amsterdam. Alex Admin presses **Edit** next to **Name shown to users**, renames the staff "Adiutor Support" and presses **Save name**. From then on pages, page titles and emails say "Adiutor Support", and the small "Powered by Adiutor" appears in the sidebar, on the sign-in pages and in emails.
 
 ## Who can do this
 
@@ -72,12 +86,13 @@ Only staff Admins see **Settings**. Managers, Finance, Support and everyone at a
 
 ## Good to know
 
-- None of these three cards asks you to confirm it's you, and none sends an email.
+- None of these three rows asks you to confirm it's you, and none sends an email.
 - Changing the name is recorded in the audit log as "Changed the name shown to users". Languages and the default time zone aren't recorded. Staff Admins and Managers can read the audit log, see [Logs](/staff/logs/).
 - Other open tabs and windows pick up a change the next time they load a page afresh.
 
 ## Related
 
-- [Appearance](/settings/appearance/): the logo, icon, mode and colours
+- [Appearance](/settings/appearance/): light and dark mode, the logo, the icon and the colours
+- [SLAs](/settings/slas/)
 - [Staff](/settings/staff/)
 - [Account language and time zone](/using/your-account/)

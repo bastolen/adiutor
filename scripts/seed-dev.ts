@@ -62,8 +62,8 @@
  * The files go to `.local/attachments` in the main checkout
  * ({@link seedAttachmentsDir}; `.local/attachments-docs` with `--docs`), which the seed chooses as the attachments'
  * storage, unless `ATTACHMENTS_STORAGE` in `.env` chooses one (or `off`: then
- * no files). "People can attach files" stays off, as on a
- * new install; turn it on in Settings › Integrations to try uploading.
+ * no files). Attaching files stays off, as on a
+ * new install; turn it on in Settings › Requests to try uploading.
  * Two SLAs, Standard and Priority, have times for the built-in request types;
  * Alpha and Gamma have Standard, Beta Priority and Delta none, and three
  * closed days around the new year are added (`seedSlas`); the business hours
@@ -754,7 +754,7 @@ async function seedHistory(
 
 /**
  * Chooses the seed's folder ({@link seedAttachmentsDir}) as the attachments' storage, as a
- * staff Admin would on the Integrations tab: the folder made and marked as
+ * staff Admin would on the Requests tab: the folder made and marked as
  * Adiutor's, and saved in Settings. Nothing when the server's environment
  * chooses the storage, or turns attachments off.
  *

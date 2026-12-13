@@ -77,7 +77,7 @@ Staff Admins, Managers and company Admins who rely on GitHub as their only secon
 
 ## Email
 
-Adiutor sends sign-in links, invitations, security notices and the emails about requests. Set the mail server here, or leave both values out and let a staff Admin set it up on the **Integrations** tab of Settings. Without either, every email fails (development prints them instead), and a production server logs a warning when it starts. See [Email](/self-hosting/email/) and [Mail server](/settings/mail-server/).
+Adiutor sends sign-in links, invitations, security notices and the emails about requests. Set the mail server here, or leave both values out and let a staff Admin set it up on the **General** tab of Settings. Without either, every email fails (development prints them instead), and a production server logs a warning when it starts. See [Email](/self-hosting/email/) and [Mail server](/settings/mail-server/).
 
 | Variable              | Default                                                             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,7 +106,7 @@ Background work, such as sending queued emails and clearing out old data, runs a
 
 ## Attachments
 
-Where the files people attach are kept. Set `ATTACHMENTS_STORAGE` here, or leave the whole group out and let a staff Admin choose on the **Integrations** tab of Settings. Without a storage, attachments are off. See [File storage](/self-hosting/file-storage/) and [Attachments](/settings/attachments/).
+Where the files people attach are kept. Set `ATTACHMENTS_STORAGE` here, or leave the whole group out and let a staff Admin choose on the **Requests** tab of Settings. Without a storage, attachments are off. See [File storage](/self-hosting/file-storage/) and [Attachments](/settings/attachments/).
 
 When `ATTACHMENTS_STORAGE` is set, the environment wins, and Settings only shows the storage, without its secrets. `off` turns attachments off and keeps staff Admins from choosing a storage. A driver missing something it needs is reported by name when the app starts.
 

@@ -1,6 +1,6 @@
 /**
  * @file The Staff tab of Settings, served at `/admin/settings/staff`: the
- * people on the staff, with invitations and invite links to join it, each
+ * people on the staff, with Invite for more, and the invitations and invite links to join it, each
  * sortable and paginated. Platform Admins only (`staff:manage`). The heading
  * and tabs come from the Settings layout.
  */
@@ -17,7 +17,6 @@ import SortMenu from '@/components/ui/sort-menu';
 import { PLATFORM_ROLES, roleOptions } from '@/lib/authz/roles';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
-import { INVITATION_VALID_DAYS } from '@/lib/invitation-lifetimes';
 import type { SearchParams } from '@/lib/search-params';
 import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import { createPageUrl } from '@/lib/tables/page-url';
@@ -31,11 +30,11 @@ import { listInviteLinks } from '@/server/people/invite-links';
 import { listStaff } from '@/server/people/staff';
 
 import InvitationsCard from '../../../_people/invitations-card';
-import InviteForm from '../../../_people/invite-form';
 import InviteLinksCard from '../../../_people/invite-links-card';
 import PeopleTable from '../../../_people/people-table';
 import RoleSelect from '../../../_people/role-select';
 import { changeStaffRoleAction, removeFromStaffAction } from '../../../_people/staff-actions';
+import InviteStaffDialog from './invite-staff-dialog';
 
 /**
  * Page metadata: "Staff · Settings · Adiutor" for those who may see the page
@@ -49,7 +48,7 @@ export const generateMetadata = globalPermissionMetadata(
 
 /**
  * Loads and shows the staff. Its text comes from `admin.settings.staff`; the
- * client components below (`InviteForm`, `InviteLinksCard`'s form and
+ * client components below (`InviteStaffDialog`, `InviteLinksCard`'s form and
  * `RoleSelect`) get `people` through `ClientMessages`.
  *
  * @param props - Component props.
@@ -79,7 +78,7 @@ async function Staff({ searchParams }: { searchParams: Promise<SearchParams> }) 
   const linksTable = url.table(INVITE_LINKS_TABLE, { ...linksRequested, page: links.page });
 
   return (
-    <ClientMessages namespaces={['people']}>
+    <ClientMessages namespaces={['people', 'admin.settings.staff.invite']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
         // The page with its tables; each control adds its card's anchor.
@@ -90,7 +89,12 @@ async function Staff({ searchParams }: { searchParams: Promise<SearchParams> }) 
           id="people"
           title={t('people.title')}
           description={t('people.description', { count: members.total })}
-          actions={<SortMenu label={t('people.rows')} options={table.sortOptions()} />}
+          actions={
+            <>
+              <SortMenu label={t('people.rows')} options={table.sortOptions()} />
+              <InviteStaffDialog roles={roles} />
+            </>
+          }
           flush
           footer={paginationFooter(table, members, t('people.rows'))}
         >
@@ -177,14 +181,6 @@ async function Staff({ searchParams }: { searchParams: Promise<SearchParams> }) 
               };
             })}
           />
-        </Card>
-
-        <Card
-          id="invite"
-          title={t('invite.title')}
-          description={t('invite.description', { days: INVITATION_VALID_DAYS })}
-        >
-          <InviteForm companyId={null} roles={roles} />
         </Card>
 
         <InvitationsCard

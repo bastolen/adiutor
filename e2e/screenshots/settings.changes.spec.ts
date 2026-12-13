@@ -1,8 +1,8 @@
 /**
  * @file The Settings pictures that need something saved first (`shots.ts`), as the docs seed's
- * Alex Admin: an example mail server, tested and saved (its test email and notices go to the
- * screenshots' outbox), and a webhook, from the dialog that adds it to its own page with a few
- * deliveries.
+ * Alex Admin: an example mail server, tested and saved from its dialog (its test email and
+ * notices go to the screenshots' outbox) and shown in its dialog again, and a webhook, from the
+ * dialog that adds it to its own page with a few deliveries.
  *
  * Both change the seeded data, so this file runs after every other spec (`*.changes.spec.ts`, the
  * last project in `playwright.screenshots.config.ts`). The deliveries are stored straight in the
@@ -16,7 +16,7 @@ import { Client } from 'pg';
 
 import * as schema from '../../src/db/schema';
 import { firstRow } from '../../src/lib/defined';
-import { storageStateFor } from '../support/helpers';
+import { openSetting, storageStateFor } from '../support/helpers';
 import { expect, test } from '../support/test';
 import { docsDatabaseUrl } from './settings';
 import { ALEX, card, DIALOG, newWindow, shotOf, take } from './shots';
@@ -126,18 +126,19 @@ async function storeExampleDeliveries(webhookName: string): Promise<void> {
 test('a mail server, tested and saved', async ({ browser }) => {
   const page = await newWindow(browser, await storageStateFor(browser, ALEX));
   /**
-   * The Mail server card.
+   * The Mail server dialog, once it's open.
    *
    * @param current - The page.
-   * @returns The card.
+   * @returns The dialog.
    */
-  const mailServer = (current: Page): Locator => card(current, 'Mail server');
+  const mailServer = (current: Page): Locator =>
+    current.getByRole('dialog', { name: 'Mail server', exact: true });
   await take(page, SECTION, [
     shotOf(
       'mail-server',
       async (current) => {
-        await current.goto('/admin/settings/integrations');
-        const form = mailServer(current);
+        await current.goto('/admin/settings');
+        const form = await openSetting(current, 'Mail server');
         await form.getByRole('textbox', { name: 'Server' }).fill('smtp.adiutor.dev');
         await form.getByRole('combobox', { name: 'Security' }).click();
         await current.getByRole('option', { name: /^STARTTLS/ }).click();
@@ -151,13 +152,17 @@ test('a mail server, tested and saved', async ({ browser }) => {
             exact: true,
           }),
         ).toBeVisible();
-        // As the card shows it from then on: the port filled in, the password kept but not shown.
+        await expect(mailServer(current)).toHaveCount(0);
+        // As the dialog shows it from then on: the port filled in, the password kept but not shown.
         await current.reload();
+        await openSetting(current, 'Mail server');
         await expect(mailServer(current).getByRole('spinbutton', { name: 'Port' })).toHaveValue(
           '587',
         );
       },
       (current) => [mailServer(current)],
+      // The dialog is taller than the laptop's window, which would cut it off.
+      { ...DIALOG, height: 1200 },
     ),
   ]);
   await page.context().close();
@@ -165,6 +170,13 @@ test('a mail server, tested and saved', async ({ browser }) => {
 
 test('a webhook, from adding it to its deliveries', async ({ browser }) => {
   const page = await newWindow(browser, await storageStateFor(browser, ALEX));
+  /**
+   * The Webhooks card.
+   *
+   * @param current - The page.
+   * @returns The part.
+   */
+  const webhooks = (current: Page): Locator => current.getByRole('region', { name: 'Webhooks' });
   /**
    * The dialog that adds a webhook, and then shows its secret.
    *
@@ -177,7 +189,7 @@ test('a webhook, from adding it to its deliveries', async ({ browser }) => {
       'add-webhook',
       async (current) => {
         await current.goto('/admin/settings/integrations');
-        await card(current, 'Webhooks').getByRole('button', { name: 'Add webhook' }).click();
+        await webhooks(current).getByRole('button', { name: 'Add webhook' }).click();
         await dialog(current).getByRole('textbox', { name: 'Name' }).fill(WEBHOOK);
         await dialog(current)
           .getByRole('textbox', { name: 'Address' })
@@ -205,7 +217,7 @@ test('a webhook, from adding it to its deliveries', async ({ browser }) => {
         await expect(dialog(current)).toHaveCount(0);
         await storeExampleDeliveries(WEBHOOK);
         // By its address rather than a click, so the pointer doesn't rest on the page it opens.
-        const href = await card(current, 'Webhooks')
+        const href = await webhooks(current)
           .getByRole('link', { name: WEBHOOK })
           .getAttribute('href');
         expect(href).not.toBeNull();

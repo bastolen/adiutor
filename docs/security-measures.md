@@ -608,7 +608,7 @@ or not, so only what Adiutor made itself is ever served:
 
 ## Where email goes
 
-A staff Admin sets the mail server on the Integrations tab of Settings, unless the server's environment
+A staff Admin sets the mail server on the General tab of Settings, unless the server's environment
 names it (see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide and
 [decision 0045](decisions/0045-mail-server-in-settings.md)). Whoever controls the mail server can
 read every sign-in link, password reset link and emailed code Adiutor sends, so:
@@ -637,7 +637,7 @@ read every sign-in link, password reset link and emailed code Adiutor sends, so:
 
 ## Where replies by email are read
 
-A staff Admin sets the mailbox replies by email are read from on the Integrations tab of Settings,
+A staff Admin sets the mailbox replies by email are read from on the General tab of Settings,
 unless the server's environment names it (`IMAP_URL` with `EMAIL_REPLY_ADDRESS`; see
 [Email](email.md#incoming-mail)). Whoever controls that mailbox reads every reply, and holds the
 address people reply to, so it's guarded like the mail server:
@@ -661,7 +661,7 @@ address people reply to, so it's guarded like the mail server:
 - **Nothing about the mailbox is logged:** imapflow's logger is off, and a failure is logged by its
   kind alone.
 - **A staff Admin can make the server connect to any host it reaches**, as with the mail server. An
-  operator who doesn't want that sets `IMAP_URL`, which the card then only shows, without its
+  operator who doesn't want that sets `IMAP_URL`, which Settings then only shows, without its
   password.
 
 A mail in that mailbox is taken only within these limits
@@ -758,7 +758,7 @@ add it to the request its subject names
 
 ## Where attached files are kept
 
-A staff Admin chooses the storage on the Integrations tab of Settings, unless the server's
+A staff Admin chooses the storage on the Requests tab of Settings, unless the server's
 environment does (see [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide and
 [decision 0044](decisions/0044-attachments.md)):
 

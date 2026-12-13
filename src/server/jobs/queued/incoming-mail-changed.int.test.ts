@@ -56,7 +56,7 @@ describe('the incoming-mail-changed job', () => {
       'The reply address changed too: replies by email now go to replies@adiutor.test.',
     );
     expect(sent[0]?.text).not.toContain('later@adiutor.test');
-    expect(sent[0]?.text).toContain('/admin/settings/integrations#incoming-mail');
+    expect(sent[0]?.text).toContain('/admin/settings#email-settings');
   });
 
   it('says that replies by email were turned off, without a name once the account is gone', async () => {

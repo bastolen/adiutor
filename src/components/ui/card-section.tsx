@@ -12,6 +12,8 @@
 
 import { type ReactNode, useId } from 'react';
 
+import cn from '@/lib/cn';
+
 /**
  * The divided list of a card's parts, edge to edge: give the `Card` `flush`,
  * so each part brings the card's 24px padding itself.
@@ -31,25 +33,50 @@ interface CardSectionProps {
   title: string;
   /** Short explanation below the heading. */
   description?: string;
+  /** Controls shown next to the heading, e.g. a button; vertically centred against it. */
+  actions?: ReactNode;
+  /** Content shown in a separated area at the part's bottom, e.g. a table's pagination. */
+  footer?: ReactNode;
+  /** Leaves out the padding around the content, e.g. for an edge-to-edge table. */
+  flush?: boolean;
   /** The part's controls. */
   children: ReactNode;
 }
 
 /**
- * One part of a card: its heading and description, then its controls, with
- * the card's 24px padding on every side.
+ * One part of a card: its heading and description, with any actions beside
+ * them, then its content, with the card's 24px padding on every side, and
+ * any footer. The actions, the footer and `flush` work as `Card`'s own.
  */
-export default function CardSection({ title, description = '', children }: CardSectionProps) {
+export default function CardSection({
+  title,
+  description = '',
+  actions = null,
+  footer = null,
+  flush = false,
+  children,
+}: CardSectionProps) {
   const headingId = useId();
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col gap-1">
-        <h3 id={headingId} className="text-sm font-semibold text-foreground">
-          {title}
-        </h3>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    <div role="group" aria-labelledby={headingId}>
+      <div className={cn('flex flex-col gap-4 pt-6', !flush && 'pb-6')}>
+        <div className="flex flex-wrap items-center justify-between gap-4 px-6">
+          <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+            <h3 id={headingId} className="text-sm font-semibold text-foreground">
+              {title}
+            </h3>
+            {description && <p className="text-sm text-muted-foreground">{description}</p>}
+          </div>
+          {/* Wraps onto more lines rather than running past the card's edge on a narrow screen. */}
+          {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+        <div className={cn(!flush && 'px-6')}>{children}</div>
       </div>
-      {children}
+      {footer && (
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border bg-muted/60 px-6 py-3">
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

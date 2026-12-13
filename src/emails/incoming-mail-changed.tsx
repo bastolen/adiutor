@@ -126,7 +126,7 @@ IncomingMailChangedEmail.PreviewProps = {
   replyAddress: 'support@adiutor.dev',
   replyAddressChanged: true,
   byName: 'Alex Doe',
-  url: 'https://adiutor.dev/admin/settings/integrations#incoming-mail',
+  url: 'https://adiutor.dev/admin/settings#email-settings',
 } satisfies IncomingMailChangedEmailProps;
 
 /**

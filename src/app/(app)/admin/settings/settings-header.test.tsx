@@ -1,6 +1,6 @@
 /**
  * @file Tests for the heading and tabs of the Settings pages: General, Staff,
- * Requests and Integrations, in that order, the open one marked as current,
+ * Requests, SLAs and Integrations, in that order, the open one marked as current,
  * with Integrations current on a webhook's page too.
  */
 import { render, screen, within } from '@testing-library/react';
@@ -32,6 +32,7 @@ describe('SettingsHeader', () => {
       ['General', '/admin/settings'],
       ['Staff', '/admin/settings/staff'],
       ['Requests', '/admin/settings/requests'],
+      ['SLAs', '/admin/settings/slas'],
       ['Integrations', '/admin/settings/integrations'],
     ]);
   });
@@ -47,6 +48,7 @@ describe('SettingsHeader', () => {
   it.each([
     ['staff', 'Staff'],
     ['requests', 'Requests'],
+    ['slas', 'SLAs'],
     ['integrations', 'Integrations'],
   ])('marks the tab of the %s page as current', (segment, name) => {
     useSelectedLayoutSegment.mockReturnValue(segment);

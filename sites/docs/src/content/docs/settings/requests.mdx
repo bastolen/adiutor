@@ -1,6 +1,6 @@
 ---
 title: 'Request settings'
-description: 'The prefix of request numbers, the type of requests raised by email, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, the replies shared by the staff, the SLAs with their business hours and closed days, time and reserved hours, and ratings.'
+description: 'The prefix of request numbers, the type of requests raised by email, time and reserved hours, ratings, the request types companies choose from, the tags the staff put on requests, the fields asked on every request, and the replies shared by the staff.'
 sidebar:
   order: 4
 ---
@@ -11,12 +11,6 @@ import requestSettingsDark from '../../../assets/screens/settings/request-settin
 import requestSettingsLight from '../../../assets/screens/settings/request-settings-light.png';
 import addRequestTypeDark from '../../../assets/screens/settings/add-request-type-dark.png';
 import addRequestTypeLight from '../../../assets/screens/settings/add-request-type-light.png';
-import slasDark from '../../../assets/screens/settings/slas-dark.png';
-import slasLight from '../../../assets/screens/settings/slas-light.png';
-import addSlaDark from '../../../assets/screens/settings/add-sla-dark.png';
-import addSlaLight from '../../../assets/screens/settings/add-sla-light.png';
-import businessHoursDark from '../../../assets/screens/settings/business-hours-and-closed-days-dark.png';
-import businessHoursLight from '../../../assets/screens/settings/business-hours-and-closed-days-light.png';
 import loggedTimeDark from '../../../assets/screens/settings/logged-time-dark.png';
 import loggedTimeLight from '../../../assets/screens/settings/logged-time-light.png';
 import tagsAndFieldsDark from '../../../assets/screens/settings/tags-and-fields-dark.png';
@@ -24,12 +18,12 @@ import tagsAndFieldsLight from '../../../assets/screens/settings/tags-and-fields
 import sharedRepliesDark from '../../../assets/screens/settings/shared-replies-dark.png';
 import sharedRepliesLight from '../../../assets/screens/settings/shared-replies-light.png';
 
-This page is for staff Admins. In **Settings** › **Requests** you choose the prefix in front of every request number, the type of requests raised by email, the types people choose from when they raise a request, the tags the staff sort requests by, the fields asked and kept on every request, the replies shared by every staff member, the SLAs: the response and resolution times you promise companies, with the business hours and closed days they're counted with, whether the staff log their time on requests, and whether companies rate done requests.
+This page is for staff Admins. The **Requests** tab of **Settings** has a **Basics** card with four rows: the prefix in front of every request number, the type of requests raised by email, whether the staff log their time on requests and keep reserved hours, and whether companies rate done requests. Next is the **Attachments** card, which has [its own page](/settings/attachments/). Below it are the lists the staff keep: the types people choose from when they raise a request, the fields asked and kept on every request, the tags the staff sort requests by, and the replies shared by every staff member. The SLAs, with their business hours and closed days, are on [their own tab](/settings/slas/).
 
 <GuideScreenshot
   light={requestSettingsLight}
   dark={requestSettingsDark}
-  alt="The Requests tab of Settings: the Request numbers card with the prefix AD and the line 'Requests are shown as AD-142.', the Requests raised by email card with the type Hotfix, and the Request types card with Hotfix, Bug, Support and New feature, each with its priority and its Edit, Up, Down and Archive buttons."
+  alt="The Basics card on the Requests tab of Settings, with the rows Request numbers (AD, 'Requests are shown as AD-142.'), Requests raised by email (Hotfix), Time and reserved hours and Ratings, each with its button."
 />
 
 ## Request numbers
@@ -38,30 +32,70 @@ Every request has a number people can quote. It's shown after a prefix you choos
 
 <Steps>
 
-1. Open **Settings** › **Requests**.
-2. In the **Request numbers** card, type the **Prefix**: one to five letters or digits, starting with a letter. Small letters become capitals, so "help" is saved as "HELP".
-3. Press **Save prefix**. You see "Prefix saved."
-4. The line under the field shows the saved prefix, for example "Requests are shown as AD-142." It changes once you save, not while you type.
+1. Open **Settings** › **Requests**, and press **Edit** next to **Request numbers** in the **Basics** card.
+2. Type the **Prefix**: one to five letters or digits, starting with a letter. Small letters become capitals, so "help" is saved as "HELP".
+3. Press **Save prefix**. The dialog closes and a toast says "Prefix saved."
+4. The row shows the saved prefix with the line "Requests are shown as AD-142." The line under the field in the dialog changes once you save, not while you type.
 
 </Steps>
 
-If the prefix isn't allowed, you read "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD."
+If the prefix isn't allowed, the dialog stays open with what you typed and you read "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD."
 
 The prefix changes only how numbers are shown. Requests keep their numbers, and the numbers run on as one series across Adiutor, internal requests included. A search ignores the prefix, so people still find a request by an older prefix. The links Adiutor sends hold the number alone (/requests/142), so links in earlier emails keep working. Only an address someone typed with the prefix, such as /requests/AD-142, needs the current one: with an older prefix it leads to the "This page doesn't exist or you don't have access to it." page. A request's browser tab shows its number with the prefix, never its title.
 
 ## Requests raised by email
 
-Once [incoming mail](/settings/incoming-mail/) is set up, people at a company can raise a request by writing to the support address and confirming it with a link (see [Raising a request by email](/using/raising-by-email/)). The **Requests raised by email** card chooses the type those requests get.
+Once [incoming mail](/settings/incoming-mail/) is set up, people at a company can raise a request by writing to the support address and confirming it with a link (see [Raising a request by email](/using/raising-by-email/)). The **Requests raised by email** row in the **Basics** card shows the type those requests get.
 
 <Steps>
 
-1. Open **Settings** › **Requests**.
-2. In the **Requests raised by email** card, choose the **Type**.
-3. Press **Save type**. You see "Type saved."
+1. Open **Settings** › **Requests**, and press **Edit** next to **Requests raised by email**.
+2. Choose the **Type**.
+3. Press **Save type**. The dialog closes and a toast says "Type saved."
 
 </Steps>
 
 Until you choose one, they get the first type in the list. If you archive the type you chose, they get the first type in the list again, until you choose another.
+
+## Time and reserved hours
+
+The **Time and reserved hours** row turns on logging time and reserved hours. It shows **On** or **Off** and, while it's on, a note such as "Rounded up to 15 minutes. Reserved hours are low below 2 h." While it's on, the staff log the time they spend on requests with **Log time** on a request's page ([Logging time](/staff/logging-time/)), and each company gets an **Hours** tab for the hours reserved for it ([Reserved hours](/staff/reserved-hours/)). **Reports** gets an **Hours** tab that adds them up ([The hours report](/staff/reports/#the-hours-report)). Once a company has hours, its people see the time on its requests that counts or is shown to them, and its Admins its **Hours** tab ([Reserved hours for companies](/using/reserved-hours/)).
+
+<Steps>
+
+1. Press **Edit** next to **Time and reserved hours**.
+2. Tick **Log time on requests**.
+3. Choose what to **Round time up to**: **The minute (no rounding)**, or 5, 10, 15 or 30 minutes. "Each entry is rounded up when it's logged. A new rounding is for time logged from then on."
+4. Fill in when **Reserved hours are low below**, in **Hours** and **Minutes**: 2 hours to begin with. "A company's balance says Low once less than this is left. One limit for every company."
+5. Under **Emails about reserved hours**, untick any of the four emails that shouldn't go out: **Running low**, **Used up**, **About to expire** and **Hours added**. All four are ticked to begin with.
+6. Press **Save time settings**. The dialog closes and a toast says "Time settings saved."
+
+</Steps>
+
+<GuideScreenshot
+  light={loggedTimeLight}
+  dark={loggedTimeDark}
+  alt="The Time and reserved hours dialog with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, the four Emails about reserved hours ticked, and its Save time settings button."
+/>
+
+The emails about reserved hours go "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves." An untick stops that email for every company, and ticking it again never sends news from the time it was off. Who gets which email, and when, is in [Emails about reserved hours](/staff/reserved-hours/#emails-about-reserved-hours).
+
+To turn it off again, press **Edit**, untick **Log time on requests** and save. Then nothing about logged time or reserved hours shows anywhere, not even **Time counts** on the request types, **Logged time** among a webhook's events, a company's **Hours** tab or the **Hours** tab of **Reports**, and nobody can log, correct or remove time, or change bundles. No webhook is told about time. What was logged, the bundles and the webhooks' choices are kept, and show again once you turn it back on: a webhook that chose **Logged time** then hears of it again.
+
+## Ratings
+
+The **Ratings** row asks companies how a request went once it's done: an Admin or a Client then rates it from one to five stars, with a comment if they like ([Rate a done request](/using/following-a-request/#rate-a-done-request)). It's off until you turn it on. It has no dialog: it shows **On** or **Off**, and a button.
+
+<Steps>
+
+1. Press **Turn on** next to **Ratings**. A toast says "Ratings are on."
+2. To stop asking, press **Turn off**. It asks "Turn off ratings?" and says "No rating shows or can be given until you turn them on again. The ratings companies gave are kept." Press **Turn off** again to confirm. A toast says "Ratings are off."
+
+</Steps>
+
+A done request's **Details** then offer **Rate this request**, the email that says a request is done asks for a rating, the staff on a request get an email about its rating, and **Reports** shows the ratings ([The requests report](/staff/reports/#the-requests-report)). **Ratings** joins a webhook's events ([Webhooks](/settings/webhooks/#events)).
+
+While it's off, no rating shows or can be given, no email or webhook tells of one, and **Ratings** leaves the webhooks' events. The ratings, the lines in each request's conversation and the webhooks' choices are kept, and show again once you turn it back on.
 
 ## Request types
 
@@ -113,12 +147,12 @@ Types are never deleted, so a request never loses its type. You can't archive th
 
 ## Tags
 
-The **Tags** card holds the labels the staff put on requests to sort and find them by: "Labels the staff put on requests to sort and find them by. Only the staff see them. An archived tag stays on the requests that have it." Each row shows the tag in its colour, with **Edit** and **Archive**. Tags are sorted by name, and archived ones come last. A new install has none: "No tags yet".
+The **Tags** card holds the labels the staff put on requests to sort and find them by: "Labels to sort and find requests by. Only the staff see them." An archived tag stays on the requests that have it. Each row shows the tag in its colour, with **Edit** and **Archive**. Tags are sorted by name, and archived ones come last. A new install has none: "No tags yet".
 
 <GuideScreenshot
   light={tagsAndFieldsLight}
   dark={tagsAndFieldsDark}
-  alt="The Tags card with its Add tag button and the tags Billing, Onboarding and Urgent fix, each with Edit and Archive; below it, the Fields card with its Add field button and the fields Order number (Short text, Required), Environment (Choice) and Root cause (Long text, Staff only), each with Edit, Up, Down and Archive."
+  alt="The Fields card with its Add field button and the fields Order number (Short text, Required), Environment (Choice) and Root cause (Long text, Staff only), each with Edit, Up, Down and Archive; below it, the Tags card with its Add tag button and the tags Billing, Onboarding and Urgent fix, each with Edit and Archive."
 />
 
 ### Adding a tag
@@ -145,7 +179,7 @@ How the staff put tags on requests is in [Handling a request](/staff/handling-a-
 
 ## Fields
 
-The **Fields** card holds the facts the staff ask for and keep on every request: "Facts the staff ask for and keep on every request, such as an order number or a version, in this order. Companies fill in their fields when they raise a request; the staff’s own fields are never shown to companies. An archived field hides from requests, which keep their values." Each row shows the field's name and kind, with a **Required** or **Staff only** badge where it applies, and **Up**, **Down**, **Edit** and **Archive**. A new install has none: "No fields yet".
+The **Fields** card holds the facts the staff ask for and keep on every request: "Facts to ask for and keep on every request, in this order." Each row shows the field's name and kind, with a **Required** or **Staff only** badge where it applies, and **Up**, **Down**, **Edit** and **Archive**. A new install has none: "No fields yet".
 
 ### Adding a field
 
@@ -199,123 +233,17 @@ The **Shared replies** card lists the replies every staff member who works on re
 
 A word in double braces that isn't one of the three stays as it's written, and the confirmation says so. A mention in the text becomes plain text. **Edit** and **Remove** change or remove a reply; texts it was put into already stay as they are. Up to 500 shared replies can be kept.
 
-## SLAs
-
-An SLA writes down the times you promise companies, per request type: a **Response time** (to the first response) and a **Resolution time**. The **SLAs** card lists each SLA with how many request types it has times for, for example "Times for 3 request types", and the buttons **Edit** and **Archive**.
-
-<GuideScreenshot
-  light={slasLight}
-  dark={slasDark}
-  alt="The SLAs card with its Add SLA button and two SLAs, Priority ('Given to 1 company') and Standard ('Given to 2 companies'), each with 'Times for 4 request types' and its Edit and Archive buttons."
-/>
-
-### Adding an SLA
-
-<Steps>
-
-1. Press **Add SLA**. The **Add an SLA** dialog has the **Name** (at most 60 characters, for example Standard or Priority) and a group per request type.
-2. In each type's group, choose how its times are counted in **Counted on**:
-   - **All days**: every hour of every day.
-   - **Working days**: every hour of the working days.
-   - **Business hours**: only the business hours of the working days.
-3. Fill in the **Hours** and **Minutes** of the **Response time** and the **Resolution time**, from 1 minute up to 999 hours and 59 minutes. Leave both fields of a time empty for no deadline; one empty field counts as nothing, so 2 hours and no minutes is 2 hours.
-4. Press **Add SLA**. You see "SLA added."
-
-</Steps>
-
-<GuideScreenshot
-  light={addSlaLight}
-  dark={addSlaDark}
-  alt="The Add an SLA dialog filled in with the name Weekend cover and, for Hotfix, Counted on All days with a response time of 1 hour and a resolution time of 8 hours. Bug, Support and New feature are left empty. It isn't added yet."
-/>
-
-Two SLAs can't share a name, whatever their capitals: "Another SLA already has that name. Choose another one." A time that isn't one names its type, for example "Check the response time for Bug: use whole hours from 0 to 999 and minutes from 0 to 59, at least 1 minute in all, or leave both empty."
-
-### Editing, archiving and restoring
-
-**Edit** opens the same dialog with what was saved. Change the name or the times and press **Save SLA**: you see "SLA saved.", or "Nothing changed." A request type added later has no times in any SLA until you fill them in.
-
-Press **Archive**, then **Archive SLA** to confirm. An archived SLA can't be given to another company, and its times stay as they are: its dialog shows them with the fields off, and only its name can change. **Restore** makes it available again. SLAs are never deleted.
-
-### What an SLA drives
-
-An SLA does nothing until a company has it. Staff Admins and Managers choose a company's SLA on the company's **SLA** tab: see [Companies](/staff/companies/#a-companys-sla). Each SLA in the **SLAs** card says how many companies have it, such as "Given to 2 companies" or "Not given to any company". A company keeps an SLA that's archived later, with its times, until it's given another.
-
-Once a company has an SLA:
-
-- **Deadlines.** Each of its requests gets a **Response** deadline, until the staff first reply, and a **Resolution** deadline, until it's first closed, for the times its type has in the SLA. A request the staff raised themselves has only a resolution deadline, and internal requests have none. The request's **Details** show how each one stands. See [Deadlines](/using/following-a-request/#deadlines).
-- **The pause.** A deadline stands still while the request waits for the company (**Waiting for the company** or **Waiting for approval**) and while the company is deactivated. See [Statuses](/reference/statuses/#statuses-and-deadlines).
-- **Missed deadlines.** When a deadline is missed, a line in the request's conversation says so, and the webhooks that chose **Missed deadlines** hear of it. Nobody is emailed. See [Webhooks](/settings/webhooks/#events).
-- **The staff's views.** The lists and the board can sort by **Next deadline, soonest first** and show only the overdue requests with **Deadline**: **Overdue**, and the dashboard's **Overdue** tile counts the requests still worked on that are overdue. See [Lists and the board](/staff/lists-and-board/).
-- **Reports.** The staff's **Reports** page and each company's **SLA** tab count the deadlines met and missed per month and per request type. See [Reports](/staff/reports/).
-- **What the company sees.** Its people get the **SLA** tab, with the times, the business hours, the closed days to come and the company's report. See [Your company](/using/your-company/).
-
-A change to an SLA's times, the business hours, the closed days or the default time zone moves the deadlines of the requests that are still open. Deadlines that are already decided stay as they were.
-
-### Business hours
-
-The **Business hours** card holds one **Opens at** and one **Closes at** time, and the **Working days** (Monday to Friday unless you change them). It starts as 09:00 to 17:00. Times counted in business hours count only these hours of the working days; times counted on working days count those days whole. Both follow the default time zone (see [General](/settings/general/)) and leave out the closed days. Press **Save business hours** to save. The closing time must be after the opening time, and at least one day must be a working day.
-
-<GuideScreenshot
-  light={businessHoursLight}
-  dark={businessHoursDark}
-  alt="The Business hours card, open 09:00 to 17:00 on Monday to Friday, with its Save business hours button, and the Closed days card listing New Year’s Day, Boxing Day and Christmas Day, latest first, each with a Remove button."
-/>
-
-### Closed days
-
-The **Closed days** card lists days such as public holidays, the latest first. Press **Add closed day**, fill in the **Date** and the **Name** (for example Christmas Day) and press **Add day**. **Remove** asks first and then counts the day as a working day again. Past days stay in the list, since requests raised before them are counted without them. A day can be closed once: "That day is a closed day already."
-
-## Time and reserved hours
-
-The **Time and reserved hours** card turns on logging time and reserved hours: the staff then log the time they spend on requests with **Log time** on a request's page ([Logging time](/staff/logging-time/)), and each company gets an **Hours** tab for the hours reserved for it ([Reserved hours](/staff/reserved-hours/)). **Reports** gets an **Hours** tab that adds them up ([The hours report](/staff/reports/#the-hours-report)). Once a company has hours, its people see the time on its requests that counts or is shown to them, and its Admins its **Hours** tab ([Reserved hours for companies](/using/reserved-hours/)).
-
-<Steps>
-
-1. Tick **Log time on requests**.
-2. Choose what to **Round time up to**: **The minute (no rounding)**, or 5, 10, 15 or 30 minutes. "Each entry is rounded up when it's logged. A new rounding is for time logged from then on."
-3. Fill in when **Reserved hours are low below**, in **Hours** and **Minutes**: 2 hours to begin with. "A company's balance says Low once less than this is left. One limit for every company."
-4. Under **Emails about reserved hours**, untick any of the four emails that shouldn't go out: **Running low**, **Used up**, **About to expire** and **Hours added**. All four are ticked to begin with.
-5. Press **Save time settings**. You see "Time settings saved."
-
-</Steps>
-
-<GuideScreenshot
-  light={loggedTimeLight}
-  dark={loggedTimeDark}
-  alt="The Time and reserved hours card with Log time on requests ticked, Round time up to set to 15 minutes, Reserved hours are low below set to 2 hours, the four Emails about reserved hours ticked, and its Save time settings button; below it, the Ratings card with Ask companies to rate done requests ticked and its Save ratings setting button."
-/>
-
-The emails about reserved hours go "To each company's Admins, who can turn them off in their account, and to the staff who keep reserved hours and turn them on for themselves." An untick stops that email for every company, and ticking it again never sends news from the time it was off. Who gets which email, and when, is in [Emails about reserved hours](/staff/reserved-hours/#emails-about-reserved-hours).
-
-When you turn it off again, nothing about logged time or reserved hours shows anywhere, not even **Time counts** on the request types, **Logged time** among a webhook's events, a company's **Hours** tab or the **Hours** tab of **Reports**, and nobody can log, correct or remove time, or change bundles. No webhook is told about time. What was logged, the bundles and the webhooks' choices are kept, and show again once you turn it back on: a webhook that chose **Logged time** then hears of it again.
-
-## Ratings
-
-The **Ratings** card asks companies how a request went once it's done: an Admin or a Client then rates it from one to five stars, with a comment if they like ([Rate a done request](/using/following-a-request/#rate-a-done-request)). It's off until you turn it on.
-
-<Steps>
-
-1. Tick **Ask companies to rate done requests**.
-2. Press **Save ratings setting**. You see "Ratings setting saved."
-
-</Steps>
-
-A done request's **Details** then offer **Rate this request**, the email that says a request is done asks for a rating, the staff on a request get an email about its rating, and **Reports** shows the ratings ([The requests report](/staff/reports/#the-requests-report)). **Ratings** joins a webhook's events ([Webhooks](/settings/webhooks/#events)).
-
-When you turn it off again, no rating shows or can be given, no email or webhook tells of one, and **Ratings** leaves the webhooks' events. The ratings, the lines in each request's conversation and the webhooks' choices are kept, and show again once you turn it back on.
-
 ## Example
 
-Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type**, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
+Alex Admin finds that Adiutor Alpha's people keep asking about sign-in problems under **Support**. Alex opens **Settings** › **Requests**, presses **Add type** on the **Request types** card, and enters the name "Account access", what it's for ("Signing in, passwords and two-step verification.") and the starting priority High. The new type comes last, so Alex presses **Up** three times to move it to the second place. From then on, anyone who [raises a request](/using/raising-a-request/) can choose it, and the staff [handling it](/staff/handling-a-request/) see it as High priority.
 
 Then Alex adds three tags for the staff: "Billing" in Blue, "Onboarding" in Green and "Urgent fix" in Red. Sam Support can put them on requests straight away.
 
 Alex also wants the order number on every request about an order. In the **Fields** card, Alex presses **Add field**, names it "Order number", leaves **Kind** at **Short text** and **Filled in by** at **The company**, and ticks **Required when raising**. Then Alex adds "Environment", a **Choice** with the options Production and Staging, and "Root cause", a **Long text** filled in by **The staff only**, shown **In the Fields card**. From then on, Avery Alpha is asked the order number and the environment when raising a request, and only the staff see the root cause.
 
-Next, Alex writes down a promise for urgent fixes that covers the weekend. In the **SLAs** card, Alex presses **Add SLA** and types the name "Weekend cover". For **Hotfix**, Alex leaves **Counted on** at **All days**, so Saturdays and Sundays count, and fills in 1 in the **Hours** of the **Response time** and 8 in the **Hours** of the **Resolution time**. The other types stay empty, so they have no deadline in this SLA. Alex presses **Add SLA**, and the card lists Weekend cover with "Times for 1 request type".
+Last, Alex wants to hear how requests went. Alex presses **Turn on** next to **Ratings**, and a toast says "Ratings are on." From then on, Avery Alpha can rate a done request.
 
-Last, Alex adds Easter Monday, which nobody works. In the **Closed days** card, Alex presses **Add closed day**, fills in the **Date** (March 29, 2027) and the **Name** "Easter Monday", and presses **Add day**. From then on, SLA times counted on working days or in business hours leave that day out. Weekend cover's Hotfix times are counted on all days, so they count it.
+The SLAs and the closed days are on [their own tab](/settings/slas/).
 
 ## Who can do this
 
@@ -325,7 +253,7 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - Nothing here asks you to confirm it's you, and saving sends no email.
 - Adding, editing, archiving and restoring a type, a tag or a field are recorded in the audit log, which staff Admins and Managers can read, and so are adding, editing and removing a shared reply. Changing the prefix, the type of requests raised by email and the order isn't recorded.
-- Every change to an SLA, the business hours and the closed days is recorded in the audit log too, and so is every change to the settings of time and reserved hours and to ratings.
+- Every change to the settings of time and reserved hours and to ratings is recorded in the audit log too.
 - The list's type filter and a request's history still name an archived type.
 - A type's name and what it's for show as you typed them, whatever language someone reads in. The four types of a new install are named in the language Adiutor was set up in.
 
@@ -333,8 +261,5 @@ Only staff Admins open **Settings**. Everyone else, whether staff in another rol
 
 - [Raising a request](/using/raising-a-request/): what people at a company choose from.
 - [Handling a request](/staff/handling-a-request/): where the staff see the priority.
-- [General](/settings/general/): the name shown to users, the languages and the default time zone, which SLA times follow.
-- [Companies](/staff/companies/#a-companys-sla): giving a company its SLA.
-- [Following a request](/using/following-a-request/#deadlines): a request's deadlines, as everyone on it sees them.
-- [Reports](/staff/reports/): the deadlines met and missed.
+- [SLAs](/settings/slas/): the response and resolution times, the business hours and the closed days.
 - [Logging time](/staff/logging-time/): the Time card, the Log time dialog, and correcting or removing time.

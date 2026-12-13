@@ -12,7 +12,8 @@ keyboard support.
 ### Components
 
 - **Components:** build UI from `src/components/ui/` (`Button`, `TextField`, `SelectField`,
-  `Card`, `CardSection` (the parts of a card that holds several settings), `PageHeader`,
+  `Card`, `CardSection` (the parts of a card that holds several things), `SettingList` with `SettingRow`,
+  `SettingDialog`, `SettingSwitch` and `SettingView` (see [Settings](#settings)), `PageHeader`,
   `AuthHeading`, `AuthDivider`, `Table`, `Badge`, `Alert` (optionally dismissible), `Banner` (a notice with an icon, title and actions, e.g. on the dashboard),
   `ResultAlert`, `ConfirmDialog`, `DropdownMenu`, `Sheet` (a slide-over panel), `Popover` (a small
   panel to read that opens from a button, such as the names behind a row of avatars), `EmptyState`,
@@ -178,15 +179,39 @@ keyboard support.
     cards in light mode, `surface` behind `raised` ones in dark mode, where `surface` is the darker
     of the two); the count, the empty lane and the card's details use `muted-foreground`.
 
+### Settings
+
+A setting is a row that says what it is and what it's set to; its form opens in a dialog
+([decision 0083](decisions/0083-settings-as-rows.md)). The rows are `SettingRow`s in a
+`SettingList`, in a `flush` card:
+
+- **The row** has the setting's name, its value and a note under it, with its buttons at the end. On a
+  phone the buttons stay beside the name and the value goes below.
+- **Edit** (`SettingDialog`) opens the form with the long explanation. Saving closes it with a toast;
+  a refusal stays in it with what was typed. With nothing set yet the button says **Set up**
+  (`setUp`). `confirmFirst` asks for a recent confirmation before it opens.
+- **On or off** (`SettingSwitch`, with `OnOffBadge` as the value): **Turn on** works at once, **Turn
+  off** asks first and says what it does. Keyboard focus stays on the button as it turns into the
+  other.
+- **Set by the server's environment:** the row says so with the variable's name and has no Edit.
+  **View** (`SettingView`) shows the details where there are more than fit.
+- **While it saves** the dialog can't be closed (`useStaysOpenWhile` in `modal.tsx`, which every
+  `ActionDialog` uses), so the answer of a slow test isn't missed.
+- **Second actions,** such as Remove for the logo, are buttons on the row (`RowAction`), never in the
+  dialog.
+- **Names:** each button is named for its row ("Edit Languages", `common.actions.editNamed`),
+  starting with the text it shows.
+
 ### Cards and pages kept alive
 
 - **Cards** have 24px padding on every side. Settings with actions use full-width rows (what it does
   on the left, the button on the right). Destructive settings that can't be undone, like deleting or
   deactivating an account, get their own `Card` with `tone="danger"`.
-- **A card that holds several settings,** each with a form and a button of its own, splits into
+- **A card that holds several things,** each with a heading of its own, splits into
   parts: `CardSection`s in `CardSections`, inside a `flush` card. Each part has a heading a level
-  below the card's, names its group with it (so a screen reader says which part a "Save" is in)
-  and keeps the card's 24px padding, like Settings' Attachments card.
+  below the card's, names its group with it (so a screen reader says which part a button is in)
+  and keeps the card's 24px padding, like the closed days on Settings' SLAs tab. A part takes actions beside
+  its heading, a footer and `flush` content as a card does, so a table can be one.
 - **Ids stay unique across pages kept alive:** components that make ids with `useId` (`Card`,
   `CardSection`, `TextField`, `TextAreaField`, `CheckboxField`, `RadioField`) are client
   components. In a server component `useId` starts again in every request, so a page kept alive
@@ -772,8 +797,8 @@ keeps it. The tests (`src/lib/branding/palette.test.ts`) work out palettes for t
 every hue, greys, black, white and yellow, and check that each keeps every rule in `PALETTE_RULES`,
 and that the theme's own ink as a tint gives the theme's greys back.
 
-Staff Admins choose them on the **Brand colours** card of Settings' General tab
-(`/admin/settings#colours`, `setBrandColours` in `src/server/branding/`, recorded in the audit log
+Staff Admins choose them with **Edit** beside **Brand colours** on Settings' General tab
+(`/admin/settings#branding`, `setBrandColours` in `src/server/branding/`, recorded in the audit log
 as `brand_colours_changed`):
 three `ColourField`s (`src/components/ui/colour-field.tsx`: a text field for the hex digits, with a
 swatch before it that is the browser's own colour picker, an invisible `<input type="color">` over

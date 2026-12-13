@@ -7,13 +7,13 @@ sidebar:
 
 This page is for operators who choose where the files people attach to requests are kept. It covers the three kinds of storage, the largest file, backups and the previews.
 
-Without a storage, attachments are off. Once there is one, a staff Admin turns on **People can attach files** on Settings › **Integrations** (see [Attachments](/settings/attachments/)). While that is off, nobody can attach files, and files already attached can still be downloaded.
+Without a storage, attachments are off. Once there is one, a staff Admin presses **Turn on** next to **Attaching files** on Settings › **Requests** (see [Attachments](/settings/attachments/)). While that is off, nobody can attach files, and files already attached can still be downloaded.
 
 ## Choosing a storage
 
 There are three storages: a folder on the server, an S3-compatible bucket and a folder on another server over SFTP. As with email, there are two places to choose one, and the environment wins:
 
-- **Settings.** A staff Admin picks one in the **Attachments** card and presses **Test and save storage**. Adiutor writes a small file there, reads it back and deletes it, and says what went wrong if a step fails (unreachable, keys refused, folder missing), never the server's own reply. Saving needs the staff Admin's second step from the last 15 minutes and is in the audit log. Its secrets (the S3 secret key, the SFTP password or private key) are encrypted with the auth secret, never shown again, and kept only for the place they were saved for: another S3 service or key, or another SFTP server, port, user or host key, has to be given them again.
+- **Settings.** A staff Admin presses **Set up** next to **Where files are kept** in the **Attachments** card, picks one and presses **Test and save storage**. Adiutor writes a small file there, reads it back and deletes it, and says what went wrong if a step fails (unreachable, keys refused, folder missing), never the server's own reply. Saving needs the staff Admin's second step from the last 15 minutes and is in the audit log. Its secrets (the S3 secret key, the SFTP password or private key) are encrypted with the auth secret, never shown again, and kept only for the place they were saved for: another S3 service or key, or another SFTP server, port, user or host key, has to be given them again.
 - **The environment.** `ATTACHMENTS_STORAGE` is `local`, `s3` or `sftp`, with the variables below. Then Settings only shows the storage, without its secrets. `ATTACHMENTS_STORAGE=off` turns attachments off and keeps staff Admins from choosing a storage.
 
 Why set it yourself: a storage chosen in Settings lets staff Admins make the server connect to any address it can reach (which a server of your own on the local network needs). If you don't want that, set the storage yourself, or `off`.
@@ -25,7 +25,7 @@ Why set it yourself: a storage chosen in Settings lets staff Admins make the ser
 Adiutor puts a marker file, `.adiutor-attachments`, in the folder. Without it, Adiutor refuses to store, read or delete files there. That way a server started without its folder, or a container without its volume, fails instead of keeping files on a disk that goes away, or taking every file for gone. Only setting the folder up writes the marker, never an upload:
 
 - When you save the storage in Settings, its test writes it.
-- When the environment chooses the folder, a staff Admin presses **Set up this folder** on Settings › **Integrations**, once the folder is the right one. The tab says when a folder isn't set up.
+- When the environment chooses the folder, a staff Admin presses **Set up this folder** on Settings › **Requests**, once the folder is the right one. The row says when a folder isn't set up.
 
 Keep the marker with the files.
 
@@ -82,7 +82,7 @@ How it connects:
 
 ## The largest file
 
-A staff Admin chooses the largest file on Settings › **Integrations** (10 MB until it is changed). `ATTACHMENTS_MAX_FILE_MB` wins over it. Either way it is 1 to 50 megabytes, and at most 4 on Vercel, which refuses a larger request body.
+A staff Admin chooses the **Largest file** on Settings › **Requests** (10 MB until it is changed). `ATTACHMENTS_MAX_FILE_MB` wins over it. Either way it is 1 to 50 megabytes, and at most 4 on Vercel, which refuses a larger request body.
 
 Behind a reverse proxy, let it pass request bodies that large to `/api/attachments`, or the proxy refuses larger uploads before Adiutor sees them. nginx defaults to 1 MB: set `client_max_body_size 51m;` (see [Reverse proxy](/self-hosting/reverse-proxy/#nginx)).
 
@@ -111,7 +111,7 @@ ATTACHMENTS_STORAGE=local
 ATTACHMENTS_DIR=/var/lib/adiutor/attachments
 ```
 
-Create the folder for that user (`sudo install -d -o adiutor -g adiutor -m 750 /var/lib/adiutor/attachments`), restart Adiutor (`sudo systemctl restart adiutor`), and as Alex Admin press **Set up this folder** on Settings › **Integrations**. Then turn on **People can attach files**.
+Create the folder for that user (`sudo install -d -o adiutor -g adiutor -m 750 /var/lib/adiutor/attachments`), restart Adiutor (`sudo systemctl restart adiutor`), and as Alex Admin press **Set up this folder** on Settings › **Requests**. Then press **Turn on** next to **Attaching files**.
 
 ## Good to know
 

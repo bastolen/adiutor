@@ -268,15 +268,20 @@
     },
     "settings": {
       "title": "Instellingen",
-      "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, wat jullie SLA’s beloven, en waar e-mails, bijlagen en webhooks naartoe gaan.",
+      "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, wat jullie SLA’s beloven, hoe e-mails worden verstuurd en welke andere systemen jullie koppelen.",
       "sections": "Onderdelen van de instellingen",
       "tabs": {
         "general": "Algemeen",
         "staff": "Medewerkers",
         "requests": "Verzoeken",
+        "slas": "SLA’s",
         "integrations": "Integraties"
       },
       "general": {
+        "basics": {
+          "title": "Basis",
+          "description": "Hoe mensen {staff} zien, en welke taal en tijdzone ze krijgen."
+        },
         "name": {
           "title": "Naam die gebruikers zien",
           "description": "Staat in plaats van Adiutor op elke pagina, in paginatitels en in e-mails, en overal waar gebruikers zien wie hen helpt. Nieuwe items in authenticator-apps en nieuwe passkeys krijgen hem ook, met Adiutor erachter. Elke naam behalve Adiutor voegt een klein “Mogelijk gemaakt door Adiutor” toe.",
@@ -292,7 +297,8 @@
           "alwaysOn": "Staat altijd aan: dit is de standaardtaal.",
           "defaultHint": "Alleen een taal die wordt aangeboden kan de standaardtaal zijn.",
           "save": "Talen opslaan",
-          "saved": "Talen opgeslagen."
+          "saved": "Talen opgeslagen.",
+          "isDefault": "Standaard"
         },
         "timeZone": {
           "title": "Standaardtijdzone",
@@ -336,12 +342,17 @@
           "description": "Diegene verliest de toegang als medewerker. Het account blijft bestaan (met eventuele lidmaatschappen van bedrijven), en je kunt diegene later opnieuw uitnodigen."
         },
         "invite": {
+          "open": "Uitnodigen",
           "title": "Uitnodigen per e-mail",
           "description": "Diegene krijgt een e-mail met een link om als medewerker mee te doen. De link werkt één keer en verloopt na {days, plural, one {# dag} other {# dagen}}."
         }
       },
       "requests": {
         "title": "Verzoeken · Instellingen",
+        "basics": {
+          "title": "Basis",
+          "description": "Hoe verzoeken worden genummerd, en wat jullie erbij gebruiken."
+        },
         "requestNumbers": {
           "title": "Verzoeknummers",
           "description": "Elk verzoek heeft een nummer waarnaar mensen kunnen verwijzen. Het staat achter een voorvoegsel dat jij kiest.",
@@ -355,11 +366,12 @@
           "description": "Als iemand van een bedrijf een e-mail naar het supportadres stuurt en dat met een link bevestigt, wordt die e-mail een verzoek van dit type.",
           "label": "Type",
           "save": "Type opslaan",
-          "saved": "Type opgeslagen."
+          "saved": "Type opgeslagen.",
+          "none": "Er kan geen type worden gekozen: voeg er hieronder een toe of herstel er een."
         },
         "requestTypes": {
           "title": "Verzoektypes",
-          "description": "Waaruit mensen kiezen als ze een verzoek indienen, in deze volgorde. Elk type bepaalt met welke prioriteit een nieuw verzoek begint. Een gearchiveerd type blijft bij de verzoeken die het hebben.",
+          "description": "Waaruit mensen kiezen als ze een verzoek indienen, in deze volgorde.",
           "listLabel": "Verzoektypes",
           "archived": "Gearchiveerd",
           "add": "Type toevoegen",
@@ -397,7 +409,7 @@
         },
         "tags": {
           "title": "Tags",
-          "description": "Labels die de medewerkers op verzoeken zetten om ze te ordenen en terug te vinden. Alleen de medewerkers zien ze. Een gearchiveerde tag blijft bij de verzoeken die hem hebben.",
+          "description": "Labels om verzoeken te ordenen en terug te vinden. Alleen de medewerkers zien ze.",
           "listLabel": "Tags",
           "archived": "Gearchiveerd",
           "emptyTitle": "Nog geen tags",
@@ -435,7 +447,7 @@
         },
         "fields": {
           "title": "Velden",
-          "description": "Gegevens die de medewerkers bij elk verzoek vragen en bijhouden, zoals een ordernummer of een versie, in deze volgorde. Bedrijven vullen hun velden in als ze een verzoek indienen; de eigen velden van de medewerkers zien bedrijven nooit. Een gearchiveerd veld verdwijnt van de verzoeken, die hun waarden houden.",
+          "description": "Gegevens om bij elk verzoek te vragen en bij te houden, in deze volgorde.",
           "listLabel": "Velden",
           "archived": "Gearchiveerd",
           "staffOnly": "Alleen medewerkers",
@@ -505,7 +517,46 @@
             "full": "Een veld biedt maximaal {maximum, number} keuzes tegelijk."
           }
         },
-        "slas": {
+        "time": {
+          "title": "Tijd en gereserveerde uren",
+          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden, en houd de uren bij die voor bedrijven zijn gereserveerd. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van tijd of gereserveerde uren te zien, en blijft wat er is opgeslagen bewaard.",
+          "enabledLabel": "Tijd registreren op verzoeken",
+          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek, en elk bedrijf krijgt een tabblad Uren voor zijn gereserveerde uren.",
+          "roundingLabel": "Tijd naar boven afronden op",
+          "roundingHint": "Elke registratie wordt naar boven afgerond als die wordt vastgelegd. Een nieuwe afronding geldt voor tijd die daarna wordt geregistreerd.",
+          "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
+          "lowLabel": "Gereserveerde uren zijn bijna op onder",
+          "lowHint": "Het saldo van een bedrijf zegt Bijna op zodra er minder dan dit over is. Eén grens voor elk bedrijf.",
+          "emailsLegend": "E-mails over gereserveerde uren",
+          "emailsHint": "Aan de beheerders van elk bedrijf, die ze in hun account kunnen uitzetten, en aan de medewerkers die gereserveerde uren bijhouden en ze voor zichzelf aanzetten. De saldi worden elk uur bekeken, dus een vergissing die binnen het uur is hersteld, meldt niemand.",
+          "emails": {
+            "low": "Bijna op",
+            "usedUp": "Op",
+            "expiring": "Verlopen binnenkort",
+            "added": "Uren toegevoegd"
+          },
+          "emailsHints": {
+            "low": "Als geregistreerde tijd het saldo van een bedrijf onder de grens voor bijna op brengt.",
+            "usedUp": "Als geregistreerde tijd opmaakt wat een bedrijf nog over heeft.",
+            "expiring": "30 dagen voor de laatste dag van een bundel, zolang er nog uren over zijn.",
+            "added": "Als er een bundel aan een bedrijf wordt toegevoegd."
+          },
+          "save": "Tijdinstellingen opslaan",
+          "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}",
+          "summary": "Naar boven afgerond op {rounding, plural, =1 {de minuut} other {# minuten}}. Gereserveerde uren zijn bijna op onder {low}."
+        },
+        "ratings": {
+          "title": "Beoordelingen",
+          "description": "Bedrijven beoordelen een afgerond verzoek met één tot vijf sterren, op de pagina van het verzoek of vanuit de e-mail die zegt dat het afgerond is.",
+          "savedOn": "Beoordelingen staan aan.",
+          "savedOff": "Beoordelingen staan uit.",
+          "turnOffTitle": "Beoordelingen uitzetten?",
+          "turnOffDescription": "Er is geen beoordeling te zien of te geven totdat je ze weer aanzet. De beoordelingen die bedrijven gaven, blijven bewaard."
+        }
+      },
+      "slas": {
+        "title": "SLA’s · Instellingen",
+        "list": {
           "title": "SLA’s",
           "description": "De reactie- en oplostijden die je bedrijven belooft, per verzoektype.",
           "listLabel": "SLA’s",
@@ -541,6 +592,10 @@
           "restoreLabel": "{name} terugzetten",
           "restored": "{name} teruggezet."
         },
+        "workingTime": {
+          "title": "Werktijd",
+          "description": "De uren en dagen waarmee SLA-tijden worden geteld."
+        },
         "businessHours": {
           "title": "Openingstijden",
           "description": "SLA-tijden die in openingstijden tellen, tellen alleen deze uren van de werkdagen, en tijden die op werkdagen tellen, tellen die dagen helemaal. Beide volgen de standaardtijdzone ({zone}) en slaan de sluitingsdagen over.",
@@ -553,7 +608,7 @@
         },
         "closedDays": {
           "title": "Sluitingsdagen",
-          "description": "Dagen zoals feestdagen, die niet tellen voor SLA-tijden die op werkdagen of in openingstijden tellen. Voorbije dagen blijven staan, omdat verzoeken van daarvoor zonder die dagen worden geteld.",
+          "description": "Feestdagen en andere dagen die niet tellen.",
           "rows": "Sluitingsdagen",
           "caption": "Sluitingsdagen",
           "date": "Datum",
@@ -575,41 +630,6 @@
           "removeDescription": "{date} telt dan weer als werkdag.",
           "removeConfirm": "Dag verwijderen",
           "removed": "{name} verwijderd."
-        },
-        "time": {
-          "title": "Tijd en gereserveerde uren",
-          "description": "Laat de medewerkers de tijd registreren die ze aan verzoeken besteden, en houd de uren bij die voor bedrijven zijn gereserveerd. Alleen de medewerkers zien die. Zolang het uit staat, is er niets van tijd of gereserveerde uren te zien, en blijft wat er is opgeslagen bewaard.",
-          "enabledLabel": "Tijd registreren op verzoeken",
-          "enabledHint": "De medewerkers die aan verzoeken werken, registreren hun tijd met Tijd registreren op de pagina van een verzoek, en elk bedrijf krijgt een tabblad Uren voor zijn gereserveerde uren.",
-          "roundingLabel": "Tijd naar boven afronden op",
-          "roundingHint": "Elke registratie wordt naar boven afgerond als die wordt vastgelegd. Een nieuwe afronding geldt voor tijd die daarna wordt geregistreerd.",
-          "roundingOption": "{minutes, plural, =1 {De minuut (niet afronden)} other {# minuten}}",
-          "lowLabel": "Gereserveerde uren zijn bijna op onder",
-          "lowHint": "Het saldo van een bedrijf zegt Bijna op zodra er minder dan dit over is. Eén grens voor elk bedrijf.",
-          "emailsLegend": "E-mails over gereserveerde uren",
-          "emailsHint": "Aan de beheerders van elk bedrijf, die ze in hun account kunnen uitzetten, en aan de medewerkers die gereserveerde uren bijhouden en ze voor zichzelf aanzetten. De saldi worden elk uur bekeken, dus een vergissing die binnen het uur is hersteld, meldt niemand.",
-          "emails": {
-            "low": "Bijna op",
-            "usedUp": "Op",
-            "expiring": "Verlopen binnenkort",
-            "added": "Uren toegevoegd"
-          },
-          "emailsHints": {
-            "low": "Als geregistreerde tijd het saldo van een bedrijf onder de grens voor bijna op brengt.",
-            "usedUp": "Als geregistreerde tijd opmaakt wat een bedrijf nog over heeft.",
-            "expiring": "30 dagen voor de laatste dag van een bundel, zolang er nog uren over zijn.",
-            "added": "Als er een bundel aan een bedrijf wordt toegevoegd."
-          },
-          "save": "Tijdinstellingen opslaan",
-          "saved": "{changed, select, yes {Tijdinstellingen opgeslagen.} other {Er is niets gewijzigd.}}"
-        },
-        "ratings": {
-          "title": "Beoordelingen",
-          "description": "Vraag bedrijven hoe een verzoek ging zodra het afgerond is: een Admin of een Client beoordeelt het met één tot vijf sterren, met een opmerking als die wil. Zolang het uit staat, is er geen beoordeling te zien of te geven, en wat er bewaard is blijft.",
-          "enabledLabel": "Bedrijven vragen afgeronde verzoeken te beoordelen",
-          "enabledHint": "De details van een afgerond verzoek bieden Dit verzoek beoordelen, de e-mail die zegt dat het afgerond is vraagt om een beoordeling, en Rapporten tonen de beoordelingen.",
-          "save": "Instelling voor beoordelingen opslaan",
-          "saved": "{changed, select, yes {Instelling voor beoordelingen opgeslagen.} other {Er is niets gewijzigd.}}"
         }
       },
       "webhooks": {
@@ -763,6 +783,10 @@
         "removedToast": "Webhook verwijderd."
       },
       "appearance": {
+        "card": {
+          "title": "Huisstijl",
+          "description": "Hoe elke pagina en e-mail eruitziet."
+        },
         "chooseFirst": "Kies eerst een afbeelding.",
         "choose": "Afbeelding kiezen",
         "noneChosen": "Geen afbeelding gekozen",
@@ -781,7 +805,9 @@
           "remove": "Logo verwijderen",
           "removeTitle": "Het logo verwijderen?",
           "removeDescription": "Elke pagina en e-mail toont weer het logo van Adiutor, en het tabbladicoon dat ervan is gemaakt verdwijnt ook, tenzij er een eigen icoon is geüpload.",
-          "removed": "Logo verwijderd."
+          "removed": "Logo verwijderd.",
+          "own": "Je eigen logo",
+          "adiutorsOwn": "Het logo van Adiutor"
         },
         "icon": {
           "title": "Tabbladicoon",
@@ -821,7 +847,8 @@
             "description": "Elke pagina is donker, wat het apparaat ook wil, en er valt niets te kiezen."
           },
           "save": "Opslaan",
-          "saved": "Lichte en donkere modus opgeslagen."
+          "saved": "Lichte en donkere modus opgeslagen.",
+          "eachChooses": "Iedereen kiest zelf"
         },
         "colours": {
           "title": "Huisstijlkleuren",
@@ -861,7 +888,8 @@
               "light": "Donkerder gemaakt zodat tekst erop leesbaar blijft: {colour}.",
               "dark": "Lichter gemaakt zodat het leesbaar blijft in het donkere thema: {colour}."
             }
-          }
+          },
+          "adiutors": "De kleuren van Adiutor"
         }
       },
       "attachments": {
@@ -916,7 +944,6 @@
           "signsInWithKey": "Een privésleutel",
           "save": "Opslag testen en opslaan",
           "saved": "Opslag opgeslagen. Er is een testbestand geschreven, teruggelezen en verwijderd.",
-          "confirmFirst": "Om te kiezen waar bestanden worden bewaard, moet je eerst bevestigen dat jij het bent.",
           "offInEnvironment": "Bijlagen staan uit in de omgeving van de server (ATTACHMENTS_STORAGE=off).",
           "dirPlaceholder": "/data/attachments",
           "endpointPlaceholder": "https://",
@@ -932,11 +959,11 @@
         "attaching": {
           "title": "Bestanden toevoegen",
           "description": "Of mensen bestanden kunnen toevoegen. Zolang het uit staat, blijven bestanden die al zijn toegevoegd te downloaden.",
-          "label": "Mensen kunnen bestanden toevoegen",
           "storageFirst": "Kies eerst hieronder waar bestanden worden bewaard.",
-          "save": "Opslaan",
           "savedOn": "Mensen kunnen nu bestanden toevoegen.",
-          "savedOff": "Bestanden toevoegen staat uit."
+          "savedOff": "Bestanden toevoegen staat uit.",
+          "turnOffTitle": "Bestanden toevoegen uitzetten?",
+          "turnOffDescription": "Niemand kan bestanden toevoegen totdat je het weer aanzet. Bestanden die al zijn toegevoegd, kunnen nog worden gedownload."
         },
         "largestFile": {
           "title": "Grootste bestand",
@@ -944,14 +971,18 @@
           "label": "Megabyte",
           "hint": "Van 1 tot {ceiling, number}.",
           "save": "Grootte opslaan",
-          "saved": "Grootste bestand opgeslagen."
+          "saved": "Grootste bestand opgeslagen.",
+          "value": "{size, number} MB"
         }
       },
       "email": {
+        "card": {
+          "title": "E-mail",
+          "description": "Hoe e-mails worden verstuurd en reacties binnenkomen."
+        },
         "server": {
           "title": "Mailserver",
           "description": "Inloglinks, wachtwoordherstel, uitnodigingen, beveiligingsmeldingen en de e-mails over verzoeken worden via deze server verstuurd.",
-          "none": "Er is nog geen mailserver ingesteld.",
           "noneWarning": "Er is nog geen mailserver ingesteld: tot er een is, krijgt niemand inloglinks, links om een wachtwoord te herstellen of uitnodigingen.",
           "unreadable": "De omgeving van de server kiest de mailserver, maar het adres ervan is niet te lezen.",
           "host": "Server",
@@ -983,7 +1014,7 @@
           "whoIsTold": "Bij het opslaan krijg je via deze server een test-e-mail, en daarna horen alle beheerders van de medewerkers het, jij ook.",
           "save": "Mailserver testen en opslaan",
           "saved": "Mailserver opgeslagen. Er kwam via deze server een test-e-mail bij je aan.",
-          "confirmFirst": "Om de mailserver te wijzigen, moet je eerst bevestigen dat jij het bent."
+          "goesOut": "E-mails worden verstuurd vanaf {sender}."
         },
         "incoming": {
           "title": "Inkomende mail",
@@ -1016,14 +1047,14 @@
           "whoIsTold": "Bij het opslaan wordt er bij de mailbox ingelogd om hem te proberen, en daarna horen alle beheerders van de medewerkers het, jij ook.",
           "save": "Inkomende mail testen en opslaan",
           "saved": "Inkomende mail opgeslagen. Reacties op de e-mails over verzoeken worden uit deze mailbox gelezen.",
-          "confirmFirst": "Om inkomende mail te wijzigen, moet je eerst bevestigen dat jij het bent.",
           "turnOff": {
             "label": "Uitzetten",
             "title": "Reageren per e-mail uitzetten?",
             "description": "E-mails over verzoeken krijgen geen antwoordadres meer, en reacties op de e-mails die al zijn verstuurd, worden niet meer gelezen. Alle beheerders van de medewerkers horen het.",
             "confirmLabel": "Reageren per e-mail uitzetten",
             "done": "Reageren per e-mail staat uit."
-          }
+          },
+          "repliesTo": "Reacties gaan naar {address}."
         }
       },
       "integrations": {
@@ -1031,11 +1062,13 @@
       },
       "api": {
         "title": "API",
-        "description": "Laat mensen hun eigen tools koppelen: iedereen kan op de accountpagina toegangstokens maken, die lezen wat diegene mag lezen. Een token kan nooit meer dan de eigenaar. Staat het uit, dan wordt elk token geweigerd en kan er geen worden gemaakt; de tokens blijven bewaard.",
-        "enabledLabel": "Toegangstokens toestaan",
-        "enabledHint": "Iedereen met een account kan tokens maken op de pagina Beveiliging van hun account. Beheerders van de medewerkers zien de tokens van een gebruiker op diens pagina en kunnen ze daar intrekken.",
-        "save": "API-instelling opslaan",
-        "saved": "{changed, select, yes {API-instelling opgeslagen.} other {Er is niets gewijzigd.}}"
+        "description": "Laat mensen hun eigen tools koppelen, zoals een script of een dashboard.",
+        "tokens": "Toegangstokens",
+        "tokensNote": "Iedereen met een account kan tokens maken op de pagina Beveiliging van hun account. Een token kan nooit meer dan de eigenaar mag.",
+        "savedOn": "De API staat aan.",
+        "savedOff": "De API staat uit.",
+        "turnOffTitle": "De API uitzetten?",
+        "turnOffDescription": "Elk toegangstoken wordt geweigerd en er kan geen worden gemaakt totdat je de API weer aanzet. De tokens blijven bewaard."
       }
     },
     "companies": {

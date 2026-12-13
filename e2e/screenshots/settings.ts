@@ -81,11 +81,11 @@ export function screenshotsEnvironment(): Record<string, string> {
     // Files go where the seed puts the docs flavour's (`.local/attachments-docs`), even if .env
     // chooses a storage for the development data.
     ATTACHMENTS_STORAGE: '',
-    // The Mail server card shows the form a staff Admin fills in, whatever mail server .env
+    // The Mail server row has the button a staff Admin sets it up with, whatever mail server .env
     // chooses; every email still goes to the outbox, which comes first.
     SMTP_URL: '',
     EMAIL_FROM: '',
-    // The Incoming mail card shows the form a staff Admin fills in, whatever mailbox .env
+    // The Incoming mail row has the button a staff Admin sets it up with, whatever mailbox .env
     // names, and no mailbox of the development data is ever read.
     IMAP_URL: '',
     EMAIL_REPLY_ADDRESS: '',

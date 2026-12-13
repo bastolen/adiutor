@@ -20,7 +20,22 @@
       "copied": "Copiado",
       "copyFailed": "No se pudo copiar",
       "tryAgain": "Volver a intentarlo",
-      "goToDashboard": "Ir a tu panel"
+      "goToDashboard": "Ir a tu panel",
+      "edit": "Editar",
+      "editNamed": "Editar {name}",
+      "remove": "Quitar",
+      "setUp": "Configurar",
+      "setUpNamed": "Configurar {name}",
+      "view": "Ver",
+      "viewNamed": "Ver {name}"
+    },
+    "onOff": {
+      "on": "Activado",
+      "off": "Desactivado",
+      "turnOn": "Activar",
+      "turnOff": "Desactivar",
+      "turnOnNamed": "Activar {name}",
+      "turnOffNamed": "Desactivar {name}"
     },
     "notifications": {
       "label": "Notificación",
@@ -243,6 +258,7 @@
     "signOutFailed": "No se ha podido cerrar sesión. Vuelve a intentarlo.",
     "poweredBy": "Con la tecnología de Adiutor",
     "poweredByBuild": "Con la tecnología de Adiutor {build}",
-    "adiutorBuild": "Adiutor {build}"
+    "adiutorBuild": "Adiutor {build}",
+    "notSetUp": "Sin configurar"
   }
 }

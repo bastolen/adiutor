@@ -118,7 +118,7 @@ export async function incomingMailChangedEmailFor(
     replyAddress: reply?.replyAddress ?? null,
     replyAddressChanged: reply?.replyAddressChanged ?? false,
     byName: by ? displayName(by) : null,
-    url: `${ctx.baseUrl}/admin/settings/integrations#incoming-mail`,
+    url: `${ctx.baseUrl}/admin/settings#email-settings`,
     brand: await loadEmailBrand(ctx.db),
   });
 }

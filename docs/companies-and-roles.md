@@ -147,43 +147,44 @@ Admins and Managers who aren't members can still add themselves with any role, a
 
 ## Staff screens
 
-- **Settings** (`/admin/settings`, `staff:manage`, Admins): a heading with four tabs, each a page
-  of its own under one layout (`src/app/(app)/admin/settings/`), like the account and Logs pages,
-  grouped by what they're for ([decision 0055](decisions/0055-four-settings-tabs.md)). Every tab
-  is for staff Admins, so none is left out. The address before it had tabs, `/admin/staff`, is
-  gone (no redirect); the addresses of the tabs merged into General and Integrations lead to the
-  card that took their place.
-  - **General** (`/admin/settings`): change the name shown to users (in invitations and wherever
-    users see who's helping them), the languages Adiutor offers and its default language (for
-    everyone who hasn't chosen one; see [Offered languages](i18n.md#offered-languages)), and its
-    time zone (for signed-out pages and everyone whose zone isn't known yet; see
-    [Time zones](i18n.md#time-zones)); then the logo, the browser tab icon, light and dark mode
-    and the brand colours (see [Brand colours](design.md#brand-colours)). The old Appearance
-    tab's address leads to the logo (`#logo`).
+- **Settings** (`/admin/settings`, `staff:manage`, Admins): a heading with five tabs, each a page
+  of its own under one layout (`src/app/(app)/admin/settings/`), like the account and Logs pages.
+  Each setting is a row with its value, whose form opens in a dialog, and what staff Admins add and
+  remove is a list ([decision 0083](decisions/0083-settings-as-rows.md); how a row works is in
+  [Design](design.md#settings)). Every tab is for staff Admins, so none is left out.
+  - **General** (`/admin/settings`): **Basics** (`#general-basics`) has the name shown to users (in
+    invitations and wherever users see who's helping them), the languages Adiutor offers and its
+    default language (for everyone who hasn't chosen one; see
+    [Offered languages](i18n.md#offered-languages)), its time zone (for signed-out pages and everyone
+    whose zone isn't known yet; see [Time zones](i18n.md#time-zones)), and light and dark mode.
+    **Email** (`#email-settings`) is on this first tab since nobody gets a sign-in link or an
+    invitation without it: the mail server emails go out through with their sender, tried with a
+    test email to the staff Admin before it's saved, and the mailbox replies by email come from (see
+    [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). A change is in the audit
+    log, and every staff Admin is emailed about it. **Branding** (`#branding`) has the logo, the browser tab icon and the brand colours (see
+    [Brand colours](design.md#brand-colours)).
   - **Staff** (`/admin/settings/staff`): see the staff with their role, when they were last active
     and when their account was created ("Joined"), change roles, remove people from staff (their
-    account stays), and invite staff by email or single-use invite link. Staff invitations and
-    links have no company (`company_id` is null) and give a platform role; a database check keeps
-    staff rows on platform roles and company rows on company roles.
-  - **Requests** (`/admin/settings/requests`): the prefix of request numbers and the request types
-    (see [Requests](requests.md#types-and-priorities)), then the SLAs, the business hours and the
-    closed days (see [SLAs](slas.md)).
-  - **Integrations** (`/admin/settings/integrations`): what Adiutor works with outside itself.
-    First the mail server emails go out through and their sender (`#mail-server`), tried with a
-    test email to the staff Admin before it's saved; only shown when the server's environment
-    names it (`SMTP_URL`, `EMAIL_FROM`; see [Email](https://docs.adiutor.dev/self-hosting/email/) in the guide). A change
-    is in the audit log, and every staff Admin is emailed about it. Then the Attachments card
-    (`#attachments`), in three parts with a button each: whether people can attach files (only
-    once there's a storage), the largest file anyone may attach, and where attached files are
-    kept, tried before it's saved; each only shown when the server's environment chooses it (see
-    [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide). Changing the storage is
-    in the audit log. Saving the mail server or the storage needs the staff Admin's second step
-    from the last 15 minutes. Last, the webhooks that send what happens to requests to the
-    staff's own systems and chat channels (`#webhooks`), each with whether it's on, its format,
-    the host it sends to, its types and events, and adding one; each webhook's page
-    (`/admin/settings/webhooks/[webhookId]`, with Integrations current) has its controls and its
-    deliveries (see [Webhooks](webhooks.md)). The old Email, Attachments and Webhooks tabs'
-    addresses lead to these three cards.
+    account stays), and invite staff by email (**Invite**, on the People card) or single-use invite
+    link. Staff invitations and links have no company (`company_id` is null) and give a platform
+    role; a database check keeps staff rows on platform roles and company rows on company roles.
+  - **Requests** (`/admin/settings/requests`): **Basics** (`#request-basics`) has the prefix of request
+    numbers, the type of requests raised by email, [time and reserved hours](hours.md#turning-it-on)
+    and ratings. **Attachments** (`#attachments`) has whether people can attach files (only once
+    there's a storage), the largest file anyone may attach, and where attached files are kept, tried
+    before it's saved (see [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the
+    guide); changing the storage is in the audit log. Then come the request types, fields, tags and shared replies (see
+    [Requests](requests.md)).
+  - **SLAs** (`/admin/settings/slas`): the SLAs, then the **Working time** they count in, the
+    business hours and the closed days (see [SLAs](slas.md)).
+  - **Integrations** (`/admin/settings/integrations`): how other systems work with
+    Adiutor. **Webhooks** (`#webhooks`) send what happens to requests to the staff's own systems and
+    chat channels, each with whether it's on, its format, the host it sends to, its types and events,
+    and adding one; **API** (`#api`) turns [access tokens](api.md) on or off.
+    Each webhook's page (`/admin/settings/webhooks/[webhookId]`, with Integrations current) has its
+    controls and its deliveries (see [Webhooks](webhooks.md)).
+  - What the server's environment chooses is only shown. Saving the mail server, incoming mail or the
+    storage needs the staff Admin's second step from the last 15 minutes.
 - **Logs** (`/admin/logs`, `audit:view`, Admins and Managers): the whole audit log, newest first
   until the Sort menu says otherwise, in pages. Each event says what happened, who did it, whom it
   was about and which company (each a link), when, and the browser and IP address it came from. It

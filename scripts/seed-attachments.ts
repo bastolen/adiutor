@@ -3,7 +3,7 @@
  * development database as it is, without seeding it again
  * (`scripts/sample-attachments/`): for data seeded before the samples had
  * files, or a storage chosen after seeding. It stores them in the storage
- * attachments go to now (the server's environment, else the Integrations tab
+ * attachments go to now (the server's environment, else the Requests tab
  * of Settings) and changes no settings, so attaching stays as it was.
  *
  * Usage: `pnpm db:seed:attachments`, or `pnpm db:seed:attachments --docs` for
@@ -46,7 +46,7 @@ async function attachOrExplain(
       throw error;
     }
     console.error(
-      `The storage refused the sample files (${error.failure}). A folder that was deleted, or never set up, needs setting up again on the Integrations tab of Settings, or a new seed.`,
+      `The storage refused the sample files (${error.failure}). A folder that was deleted, or never set up, needs setting up again on the Requests tab of Settings, or a new seed.`,
     );
     return null;
   }

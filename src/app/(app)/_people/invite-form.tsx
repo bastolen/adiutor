@@ -7,11 +7,12 @@
 
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { ConfirmFirstNote, ReturnToField } from '@/components/auth/recent-confirmation';
 import EmailLanguageField from '@/components/language/email-language-field';
 import Button from '@/components/ui/button';
+import { useStaysOpenWhile } from '@/components/ui/modal';
 import ResultAlert from '@/components/ui/result-alert';
 import SelectField, { type SelectOption } from '@/components/ui/select-field';
 import { ChangesFieldset, useSignedInAs } from '@/components/ui/signed-in-as';
@@ -31,6 +32,11 @@ interface InviteFormProps {
   companyId: string | null;
   /** Roles that can be given, named in the reader's language. */
   roles: readonly SelectOption[];
+  /**
+   * Closes the dialog the form is in, if it's in one: on Cancel, which only
+   * shows then, and once every invitation went out.
+   */
+  onClose?: () => void;
 }
 
 /**
@@ -45,10 +51,12 @@ interface InviteFormProps {
  *
  * A refused send keeps the list as typed (one bad address refuses them all).
  * When some invitations went out and others didn't, the list is refilled
- * with just the addresses that weren't sent; when all went out, it clears.
+ * with just the addresses that weren't sent; when all went out, it clears,
+ * and a dialog it's in closes.
  */
-export default function InviteForm({ companyId, roles }: InviteFormProps) {
+export default function InviteForm({ companyId, roles, onClose = undefined }: InviteFormProps) {
   const t = useTranslations('people');
+  const tActions = useTranslations('common.actions');
   // Changes are turned off while a staff member is signed in as the user.
   const changesOff = useSignedInAs();
   const [result, formAction, pending, onSubmit] = useTransientActionState(inviteAction, null);
@@ -64,6 +72,15 @@ export default function InviteForm({ companyId, roles }: InviteFormProps) {
       emailsRef.current.value = unsent.map((line) => line.email).join('\n');
     }
   }, [result]);
+
+  useStaysOpenWhile(pending);
+
+  // After the result's toast, which `ResultAlert` shows in its own, earlier effect.
+  useEffect(() => {
+    if (result?.ok && (result.data?.lines ?? []).every((line) => line.ok)) {
+      onClose?.();
+    }
+  }, [result, onClose]);
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -125,7 +142,12 @@ export default function InviteForm({ companyId, roles }: InviteFormProps) {
         {confirmFirst ? (
           <ConfirmFirstNote>{t('confirmBeforeGrant')}</ConfirmFirstNote>
         ) : (
-          <div>
+          <div className={onClose && 'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'}>
+            {onClose && (
+              <Button variant="secondary" onClick={onClose} disabled={pending}>
+                {tActions('cancel')}
+              </Button>
+            )}
             <Button type="submit" loading={pending} disabled={changesOff}>
               {t('inviteForm.submit')}
             </Button>

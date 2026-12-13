@@ -28,7 +28,14 @@ import {
   REQUESTS_CLIENT,
   SUPPORT_STAFF,
 } from './support/fixtures';
-import { markdownEditor, signIn, signOut, toasts } from './support/helpers';
+import {
+  markdownEditor,
+  openSetting,
+  settingRow,
+  signIn,
+  signOut,
+  toasts,
+} from './support/helpers';
 import { expect, test } from './support/test';
 
 /** The name of the SLA these tests add. */
@@ -58,7 +65,7 @@ test('a staff Admin adds an SLA with times per type, edits it, and archives and 
   page,
 }) => {
   await signIn(page, PLATFORM_ADMIN);
-  await page.goto('/admin/settings/requests');
+  await page.goto('/admin/settings/slas');
   const card = page.getByRole('region', { name: 'SLAs' });
   await card.getByRole('button', { name: 'Add SLA' }).click();
   const add = page.getByRole('dialog', { name: 'Add an SLA' });
@@ -128,27 +135,32 @@ test('a staff Admin sets the business hours and adds and removes a closed day', 
   page,
 }) => {
   await signIn(page, PLATFORM_ADMIN);
-  await page.goto('/admin/settings/requests');
-  const hours = page.getByRole('region', { name: 'Business hours' });
+  await page.goto('/admin/settings/slas');
+  const hours = await openSetting(page, 'Business hours');
   await hours.getByLabel('Opens at').fill('08:30');
   await hours.getByRole('checkbox', { name: 'Friday' }).uncheck();
   await hours.getByRole('button', { name: 'Save business hours' }).click();
   await expect(toasts(page)).toContainText('Business hours saved.');
+  const row = settingRow(page, 'Business hours');
+  await expect(row).toContainText('Thursday, 8:30 AM to');
   await page.reload();
+  await expect(row).toContainText('Thursday, 8:30 AM to');
+  await openSetting(page, 'Business hours');
   await expect(hours.getByLabel('Opens at')).toHaveValue('08:30');
   await expect(hours.getByRole('checkbox', { name: 'Friday' })).not.toBeChecked();
+  await page.keyboard.press('Escape');
 
-  const days = page.getByRole('region', { name: 'Closed days' });
+  const days = page.getByRole('group', { name: 'Closed days' });
   await days.getByRole('button', { name: 'Add closed day' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a closed day' });
   await dialog.getByLabel('Date').fill(CLOSED_DAY);
   await dialog.getByRole('textbox', { name: 'Name' }).fill('E2E Christmas');
   await dialog.getByRole('button', { name: 'Add day' }).click();
   await expect(toasts(page)).toContainText('Closed day added.');
-  const row = days.getByRole('row').filter({ hasText: 'E2E Christmas' });
-  await expect(row).toContainText('Thu, Dec 25, 2031');
+  const day = days.getByRole('row').filter({ hasText: 'E2E Christmas' });
+  await expect(day).toContainText('Thu, Dec 25, 2031');
 
-  await row.getByRole('button', { name: 'Remove' }).click();
+  await day.getByRole('button', { name: 'Remove' }).click();
   await page
     .getByRole('alertdialog', { name: 'Remove E2E Christmas?' })
     .getByRole('button', { name: 'Remove day' })

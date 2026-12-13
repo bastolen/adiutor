@@ -1,25 +1,34 @@
 /**
- * @file The Requests tab of Settings, served at `/admin/settings/requests`:
- * the prefix request numbers are shown with, the type of requests raised by
- * email (decision 0075), the request types companies pick from, the tags the
- * staff put on requests (decision 0073), the custom fields asked and kept on
- * every request (decision 0078), the shared
- * replies the staff put into their texts (decision 0074), SLAs (decision
- * 0061) with the business hours and closed days
- * their times are counted with, and the settings of logged time (decision
- * 0066). Platform Admins only (`staff:manage`).
- * The heading and tabs come from the Settings layout.
+ * @file The Requests tab of Settings, served at `/admin/settings/requests`.
+ * The Basics card has a row each for the prefix request numbers are shown
+ * with, the type of requests raised by email (decision 0075), logged time
+ * and reserved hours (decision 0066) and ratings (decision 0079), and the
+ * Attachments card (`../attachments/`, decision 0044) those for the files on
+ * requests; below them are the lists the staff keep: the request types companies pick from, the
+ * custom fields asked and kept on every request (decision 0078), the tags
+ * the staff put on requests (decision 0073) and the shared replies they put
+ * into their texts (decision 0074). Platform Admins only (`staff:manage`).
+ * The heading and tabs come from the Settings layout; decision 0083 says
+ * what's a row and what's a list.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import Card from '@/components/ui/card';
+import SelectField from '@/components/ui/select-field';
+import SettingDialog from '@/components/ui/setting-dialog';
+import SettingRow, { SettingList } from '@/components/ui/setting-row';
+import SettingSwitch, { OnOffBadge } from '@/components/ui/setting-switch';
 import { PageSkeleton } from '@/components/ui/skeleton';
+import TextField from '@/components/ui/text-field';
+import { hoursAndMinutes } from '@/lib/calendar';
 import ClientMessages from '@/lib/i18n/client-messages';
+import { REQUEST_PREFIX_MAX_LENGTH } from '@/lib/input-rules';
+import { formatRequestNumber } from '@/lib/requests';
 import type { SearchParams } from '@/lib/search-params';
 import { createPageUrl } from '@/lib/tables/page-url';
 import { parseTableState } from '@/lib/tables/table-state';
-import { SHARED_REPLIES_TABLE, SLA_CLOSED_DAYS_TABLE } from '@/lib/tables/tables';
+import { SHARED_REPLIES_TABLE } from '@/lib/tables/tables';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { getHoursSettings } from '@/server/hours';
@@ -33,19 +42,21 @@ import {
   listSharedSavedReplies,
   listTags,
 } from '@/server/requests';
-import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 
 import SavedRepliesCard from '../../../_requests/saved-replies-card';
-import BusinessHoursForm from './business-hours-form';
-import ClosedDaysCard from './closed-days-card';
-import EmailRequestTypeForm from './email-request-type-form';
+import AttachmentSettingsCard from '../attachments/attachments-card';
+import {
+  saveEmailRequestTypeAction,
+  saveRequestPrefixAction,
+  setRatingsEnabledAction,
+} from './actions';
 import FieldsCard from './fields-card';
-import HoursSettingsForm from './hours-settings-form';
-import RatingsSettingsForm from './ratings-settings-form';
-import RequestPrefixForm from './request-prefix-form';
+import HoursSettingsDialog from './hours-settings-dialog';
 import RequestTypesCard from './request-types-card';
-import SlasCard from './slas-card';
 import TagsCard from './tags-card';
+
+/** The number of the example request, as on the sign-in pages. */
+const EXAMPLE_NUMBER = 142;
 
 /**
  * Page metadata: "Requests · Settings · Adiutor" for those who may see the
@@ -59,95 +70,133 @@ export const generateMetadata = globalPermissionMetadata(
 
 /**
  * Loads and shows the request settings. Its text comes from
- * `admin.settings.requests`, which the forms and dialogs also get through
+ * `admin.settings.requests`, which the dialogs also get through
  * `ClientMessages`.
  *
  * @param props - Component props.
- * @param props.searchParams - Query parameters: the state of the shared replies' and the closed
- *   days' tables.
+ * @param props.searchParams - Query parameters: the state of the shared replies' table.
  */
 async function RequestSettings({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const t = await getTranslations('admin.settings.requests');
+  const tDuration = await getTranslations('common.duration');
   const actor = await requireGlobalPermission('staff:manage');
-  const query = await searchParams;
-  const requested = parseTableState(SLA_CLOSED_DAYS_TABLE, query);
-  const repliesRequested = parseTableState(SHARED_REPLIES_TABLE, query);
-  const [settings, types, emailType, tags, fields, replies, slas, hours, days, time, ratingsOn] =
-    await Promise.all([
-      getStaffSettings(appContext, actor),
-      listRequestTypes(appContext, actor),
-      emailRequestType(appContext.db),
-      listTags(appContext, actor),
-      listRequestFields(appContext, actor),
-      listSharedSavedReplies(appContext, actor, repliesRequested),
-      listSlas(appContext, actor),
-      getBusinessHours(appContext, actor),
-      listClosedDays(appContext, actor, requested),
-      getHoursSettings(appContext, actor),
-      getRatingsEnabled(appContext, actor),
-    ]);
+  const requested = parseTableState(SHARED_REPLIES_TABLE, await searchParams);
+  const [settings, types, emailType, tags, fields, replies, time, ratingsOn] = await Promise.all([
+    getStaffSettings(appContext, actor),
+    listRequestTypes(appContext, actor),
+    emailRequestType(appContext.db),
+    listTags(appContext, actor),
+    listRequestFields(appContext, actor),
+    listSharedSavedReplies(appContext, actor, requested),
+    getHoursSettings(appContext, actor),
+    getRatingsEnabled(appContext, actor),
+  ]);
+  const activeTypes = types.filter(({ archived }) => !archived);
+  const example = t('requestNumbers.example', {
+    example: formatRequestNumber(settings.requestPrefix, EXAMPLE_NUMBER),
+  });
   const url = createPageUrl('/admin/settings/requests', {}, await getTranslations('tables'));
   return (
-    <ClientMessages namespaces={['admin.settings.requests', 'slas', 'requests.savedReplies']}>
-      <Card title={t('requestNumbers.title')} description={t('requestNumbers.description')}>
-        <RequestPrefixForm prefix={settings.requestPrefix} />
-      </Card>
-
+    <ClientMessages namespaces={['admin.settings.requests', 'requests.savedReplies']}>
       <Card
-        id="email-requests"
-        title={t('emailRequests.title')}
-        description={t('emailRequests.description')}
+        id="request-basics"
+        title={t('basics.title')}
+        description={t('basics.description')}
+        flush
       >
-        <EmailRequestTypeForm
-          type={emailType}
-          types={types
-            .filter(({ archived }) => !archived)
-            .map(({ key, name }) => ({ value: key, label: name }))}
-        />
-      </Card>
-
+        <SettingList>
+          <SettingRow
+            name={t('requestNumbers.title')}
+            value={settings.requestPrefix}
+            note={example}
+          >
+            <SettingDialog
+              name={t('requestNumbers.title')}
+              description={t('requestNumbers.description')}
+              action={saveRequestPrefixAction}
+              saveLabel={t('requestNumbers.save')}
+            >
+              <TextField
+                label={t('requestNumbers.label')}
+                name="prefix"
+                maxLength={REQUEST_PREFIX_MAX_LENGTH}
+                defaultValue={settings.requestPrefix}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                description={example}
+                className="max-w-40 uppercase"
+                required
+              />
+            </SettingDialog>
+          </SettingRow>
+          <SettingRow
+            name={t('emailRequests.title')}
+            value={
+              activeTypes.find(({ key }) => key === emailType)?.name ?? t('emailRequests.none')
+            }
+          >
+            <SettingDialog
+              name={t('emailRequests.title')}
+              description={t('emailRequests.description')}
+              action={saveEmailRequestTypeAction}
+              saveLabel={t('emailRequests.save')}
+            >
+              <SelectField
+                label={t('emailRequests.label')}
+                name="type"
+                options={activeTypes.map(({ key, name }) => ({ value: key, label: name }))}
+                defaultValue={emailType ?? undefined}
+              />
+            </SettingDialog>
+          </SettingRow>
+          <SettingRow
+            name={t('time.title')}
+            value={<OnOffBadge on={time.enabled} />}
+            note={
+              time.enabled &&
+              t('time.summary', {
+                rounding: time.rounding,
+                low: tDuration('text', hoursAndMinutes(time.lowMinutes)),
+              })
+            }
+          >
+            <HoursSettingsDialog
+              enabled={time.enabled}
+              rounding={time.rounding}
+              lowMinutes={time.lowMinutes}
+              emails={time.emails}
+            />
+          </SettingRow>
+          <SettingRow
+            name={t('ratings.title')}
+            value={<OnOffBadge on={ratingsOn} />}
+            note={t('ratings.description')}
+          >
+            <SettingSwitch
+              name={t('ratings.title')}
+              on={ratingsOn}
+              action={setRatingsEnabledAction}
+              turnOff={{
+                title: t('ratings.turnOffTitle'),
+                description: t('ratings.turnOffDescription'),
+              }}
+            />
+          </SettingRow>
+        </SettingList>
+      </Card>{' '}
+      {/* Checking an SFTP storage opens a connection to another server: the rest doesn't wait for it. */}
+      <Suspense fallback={<PageSkeleton header={false} />}>
+        <AttachmentSettingsCard />
+      </Suspense>
       <RequestTypesCard types={types} timeOn={time.enabled} />
-
-      <TagsCard tags={tags} />
-
       <FieldsCard fields={fields} />
-
+      <TagsCard tags={tags} />
       <SavedRepliesCard
         shared
         replies={replies}
-        table={url.table(SHARED_REPLIES_TABLE, { ...repliesRequested, page: replies.page })}
+        table={url.table(SHARED_REPLIES_TABLE, { ...requested, page: replies.page })}
       />
-
-      <SlasCard
-        slas={slas}
-        types={types.map(({ key, name, archived }) => ({ key, name, archived }))}
-      />
-
-      <Card
-        id="business-hours"
-        title={t('businessHours.title')}
-        description={t('businessHours.description', { zone: hours.timeZone })}
-      >
-        <BusinessHoursForm hours={hours} />
-      </Card>
-
-      <ClosedDaysCard
-        days={days}
-        table={url.table(SLA_CLOSED_DAYS_TABLE, { ...requested, page: days.page })}
-      />
-
-      <Card id="hours" title={t('time.title')} description={t('time.description')}>
-        <HoursSettingsForm
-          enabled={time.enabled}
-          rounding={time.rounding}
-          lowMinutes={time.lowMinutes}
-          emails={time.emails}
-        />
-      </Card>
-
-      <Card id="ratings" title={t('ratings.title')} description={t('ratings.description')}>
-        <RatingsSettingsForm enabled={ratingsOn} />
-      </Card>
     </ClientMessages>
   );
 }

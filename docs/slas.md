@@ -9,8 +9,8 @@ it works this way is in [decision 0061](decisions/0061-slas-per-request-type.md)
 ## Who manages them
 
 The staff who manage request types (`staff:manage`: staff Admins) add, rename, archive and restore
-SLAs and set their times, and set the business hours and closed days, on **Settings › Requests**,
-after the request types (`/admin/settings/requests#slas`; the services in `src/server/slas/`).
+SLAs and set their times, and set the business hours and closed days, on **Settings › SLAs**
+(`/admin/settings/slas`; the services in `src/server/slas/`).
 Nobody else sees them there, and a staff member signed in as a user can't change them
 ([decision 0028](decisions/0028-request-work-while-signed-in-as-a-user.md)). Every change is in
 the audit log (`sla_added`, `sla_changed`, `sla_archived`, `sla_restored`,
@@ -210,8 +210,8 @@ without a line: an upgrade doesn't add lines for misses from before it.
 
 ## The business hours
 
-One setting for all the staff, `slas.business_hours` (`src/server/settings/registry.ts`), set in
-the **Business hours** card: an opening and a closing time, the same on every working day, and the
+One setting for all the staff, `slas.business_hours` (`src/server/settings/registry.ts`), set with **Edit**
+beside **Business hours** in the **Working time** card: an opening and a closing time, the same on every working day, and the
 working days (Monday to Friday unless changed; 09:00 to 17:00 until a staff Admin sets others).
 Times counted in business hours count only those hours of the working days, and times counted on
 working days count those days whole. Both follow the default time zone (`staff.default_time_zone`,
@@ -222,7 +222,7 @@ past midnight), and at least one day must be a working day (`businessHoursProble
 
 Days such as public holidays (`sla_closed_day`): a date and a name, at most 60 characters, which
 companies read with their SLA. A closed day doesn't count for times counted on working days or in
-business hours; times counted on all days ignore it. The **Closed days** card lists them in a
+business hours; times counted on all days ignore it. **Closed days**, below the business hours, lists them in a
 table, the latest first (`SLA_CLOSED_DAYS_TABLE`), with **Add closed day** and **Remove** (which
 asks first). A day can be closed once (`errors.slas.closedDayTaken`). Days stay after they've
 passed: requests raised before a closed day are counted without it.
@@ -243,8 +243,8 @@ passed: requests raised before a closed day are counted without it.
   them) and `missed-deadlines.ts` (noting them); the `request-deadlines` job in
   `src/server/jobs/queued/` (queued through `src/server/queue/request-deadlines.ts`) and the
   `missed-deadlines` job in `src/server/jobs/recurring/`.
-- `src/app/(app)/admin/settings/requests/`: the SLAs card and its dialog (`sla-dialog.tsx`), the
-  Business hours card and the Closed days card; `src/app/(app)/companies/[companyId]/sla/`: a
+- `src/app/(app)/admin/settings/slas/`: the SLAs card and its dialog (`sla-dialog.tsx`), and the
+  Working time card with the business hours and the closed days; `src/app/(app)/companies/[companyId]/sla/`: a
   company's SLA tab; `src/app/(app)/requests/[number]/deadline-value.tsx`: a deadline's row in a
   request's Details, and `DeadlineBadge` in `src/app/(app)/_requests/request-badges.tsx`.
 - The validation of names, days and business hours is in `src/lib/validation.ts`

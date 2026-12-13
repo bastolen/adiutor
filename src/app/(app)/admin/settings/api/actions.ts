@@ -18,7 +18,7 @@ import { getActor } from '@/server/authz';
  * Turns access tokens for the API on or off.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Field `enabled` (`yes` when ticked).
+ * @param formData - Field `enabled` (`yes` or `no`).
  * @returns A confirmation, or why it failed.
  */
 export async function setApiEnabledAction(
@@ -27,13 +27,10 @@ export async function setApiEnabledAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const { changed } = await setApiEnabled(
-      appContext,
-      actor,
-      field(formData, 'enabled') === 'yes',
-    );
+    const enabled = field(formData, 'enabled') === 'yes';
+    await setApiEnabled(appContext, actor, enabled);
     refresh();
     const t = await getTranslations('admin.settings.api');
-    return { ok: true, message: t('saved', { changed: changed ? 'yes' : 'no' }) };
+    return { ok: true, message: enabled ? t('savedOn') : t('savedOff') };
   });
 }

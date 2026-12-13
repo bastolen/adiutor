@@ -618,7 +618,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   a mail to the support address from the address of someone who may raise requests is held, and
   becomes a request only once they press **Raise the request** on the page that the email sent to
   their account's own address links to (`confirmHeldMail`), raised with `raiseRequest` as them, in
-  the type a staff Admin chose on the Requests raised by email card of Settings › Requests
+  the type a staff Admin chose as Requests raised by email on Settings › Requests
   (`emailRequestType`). A mail whose subject names a request they may reply to (`AD-1234`) is
   held as a reply to it instead, added with `replyToRequest` as them once they press **Add the
   reply**. How it's held and confirmed is in [Raising by email](email.md#raising-by-email).
