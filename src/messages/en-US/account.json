@@ -12,15 +12,14 @@
     },
     "profile": {
       "securityTitle": "Sign-in security",
-      "securityProtected": "Protected with MFA: a passkey, two-step verification or a connected account with two-factor authentication. Your password and connected accounts are on the Security page too.",
-      "securityUnprotected": "Add a passkey or two-step verification so a stolen password isn't enough to get in. Your password and connected accounts are on the Security page.",
+      "securityProtected": "A passkey, two-step verification or a connected account protects your sign-in.",
+      "securityUnprotected": "Add a passkey or two-step verification, so a stolen password isn't enough.",
       "manage": "Manage",
+      "manageNamed": "Manage {name}",
       "setUp": "Set up",
       "protected": "Protected",
       "passwordOnly": "Password only",
       "emailTitle": "Email",
-      "emailVerifiedDescription": "The address you sign in with and get emails on.",
-      "emailUnverifiedDescription": "The address you sign in with and get emails on. Verify it, so we know it reaches you.",
       "sendVerification": "Send verification email",
       "verified": "Verified",
       "notVerified": "Not verified",
@@ -75,7 +74,11 @@
       "hoursEmailsTitle": "Emails about reserved hours",
       "hoursEmailsDescription": "{audience, select, staff {An email about every company’s reserved hours: when they run low or are used up because of logged time, when a bundle is about to expire with hours left, and when someone else adds hours.} other {An email when your company’s reserved hours run low or are used up, when a bundle is about to expire with hours left, and when hours are added.}}",
       "hoursEmailsTurnedOff": "Emails about reserved hours turned off.",
-      "hoursEmailsTurnedOn": "Emails about reserved hours turned on."
+      "hoursEmailsTurnedOn": "Emails about reserved hours turned on.",
+      "title": "Profile",
+      "description": "How you're shown to others, and the address you sign in with.",
+      "notSet": "Not set",
+      "emailUnverified": "Verify it, so we know it reaches you."
     },
     "preferences": {
       "title": "Preferences · Account"

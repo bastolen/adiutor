@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import translator from '@/lib/i18n/translator';
 
-import accountMessage, { disconnectFailureMessage, VERIFIED_RETURN_PATH } from './account-messages';
+import accountMessage, { disconnectFailureMessage } from './account-messages';
+import { VERIFIED_RETURN_PATH } from './account-sections';
 
 /** The account pages' messages in English (US). */
 const t = translator('en-US', 'account');
@@ -14,8 +15,8 @@ const t = translator('en-US', 'account');
 const tAuth = translator('en-US', 'auth');
 
 describe('VERIFIED_RETURN_PATH', () => {
-  it('comes back to the Email card on the Profile page, saying it worked', () => {
-    expect(VERIFIED_RETURN_PATH).toBe('/account?verified=1#email');
+  it('comes back to the card on the Profile tab, saying it worked', () => {
+    expect(VERIFIED_RETURN_PATH).toBe('/account?verified=1#profile');
   });
 });
 

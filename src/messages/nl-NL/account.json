@@ -12,15 +12,14 @@
     },
     "profile": {
       "securityTitle": "Beveiliging van het inloggen",
-      "securityProtected": "Beveiligd met MFA: een passkey, verificatie in twee stappen of een gekoppeld account met tweefactorauthenticatie. Je wachtwoord en gekoppelde accounts vind je ook op de pagina Beveiliging.",
-      "securityUnprotected": "Voeg een passkey of verificatie in twee stappen toe, zodat een gestolen wachtwoord niet genoeg is om binnen te komen. Je wachtwoord en gekoppelde accounts vind je op de pagina Beveiliging.",
+      "securityProtected": "Een passkey, verificatie in twee stappen of een gekoppeld account beveiligt het inloggen.",
+      "securityUnprotected": "Voeg een passkey of verificatie in twee stappen toe, zodat een gestolen wachtwoord niet genoeg is.",
       "manage": "Beheren",
+      "manageNamed": "{name} beheren",
       "setUp": "Instellen",
       "protected": "Beveiligd",
       "passwordOnly": "Alleen wachtwoord",
       "emailTitle": "E-mailadres",
-      "emailVerifiedDescription": "Het adres waarmee je inlogt en waarop je e-mails ontvangt.",
-      "emailUnverifiedDescription": "Het adres waarmee je inlogt en waarop je e-mails ontvangt. Bevestig het, zodat we weten dat het aankomt.",
       "sendVerification": "Bevestigingsmail sturen",
       "verified": "Bevestigd",
       "notVerified": "Niet bevestigd",
@@ -75,7 +74,11 @@
       "hoursEmailsTitle": "E-mails over gereserveerde uren",
       "hoursEmailsDescription": "{audience, select, staff {Een e-mail over de gereserveerde uren van elk bedrijf: als ze door geregistreerde tijd bijna op of op zijn, als een bundel met uren over bijna verloopt en als iemand anders uren toevoegt.} other {Een e-mail als de gereserveerde uren van je bedrijf bijna op of op zijn, als een bundel met uren over bijna verloopt en als er uren bij komen.}}",
       "hoursEmailsTurnedOff": "E-mails over gereserveerde uren uitgezet.",
-      "hoursEmailsTurnedOn": "E-mails over gereserveerde uren aangezet."
+      "hoursEmailsTurnedOn": "E-mails over gereserveerde uren aangezet.",
+      "title": "Profiel",
+      "description": "Hoe anderen je zien, en het adres waarmee je inlogt.",
+      "notSet": "Niet ingesteld",
+      "emailUnverified": "Bevestig het, zodat we weten dat e-mails aankomen."
     },
     "preferences": {
       "title": "Voorkeuren · Account"

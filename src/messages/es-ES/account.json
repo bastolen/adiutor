@@ -12,15 +12,14 @@
     },
     "profile": {
       "securityTitle": "Seguridad del inicio de sesión",
-      "securityProtected": "Protegida con MFA: una llave de acceso, la verificación en dos pasos o una cuenta conectada con autenticación en dos factores. Tu contraseña y tus cuentas conectadas también están en la página Seguridad.",
-      "securityUnprotected": "Añade una llave de acceso o la verificación en dos pasos para que una contraseña robada no baste para entrar. Tu contraseña y tus cuentas conectadas están en la página Seguridad.",
+      "securityProtected": "Una llave de acceso, la verificación en dos pasos o una cuenta conectada protege tu inicio de sesión.",
+      "securityUnprotected": "Añade una llave de acceso o la verificación en dos pasos para que una contraseña robada no baste.",
       "manage": "Gestionar",
+      "manageNamed": "Gestionar {name}",
       "setUp": "Configurar",
       "protected": "Protegida",
       "passwordOnly": "Solo contraseña",
       "emailTitle": "Correo electrónico",
-      "emailVerifiedDescription": "La dirección con la que inicias sesión y en la que recibes los correos.",
-      "emailUnverifiedDescription": "La dirección con la que inicias sesión y en la que recibes los correos. Verifícala para que sepamos que te llegan.",
       "sendVerification": "Enviar correo de verificación",
       "verified": "Verificada",
       "notVerified": "Sin verificar",
@@ -75,7 +74,11 @@
       "hoursEmailsTitle": "Correos sobre las horas reservadas",
       "hoursEmailsDescription": "{audience, select, staff {Un correo sobre las horas reservadas de cada empresa: cuando quedan pocas o se agotan por el tiempo registrado, cuando un paquete con horas restantes está a punto de caducar y cuando otra persona añade horas.} other {Un correo cuando a tu empresa le quedan pocas horas reservadas o se le agotan, cuando un paquete con horas restantes está a punto de caducar y cuando se añaden horas.}}",
       "hoursEmailsTurnedOff": "Correos sobre las horas reservadas desactivados.",
-      "hoursEmailsTurnedOn": "Correos sobre las horas reservadas activados."
+      "hoursEmailsTurnedOn": "Correos sobre las horas reservadas activados.",
+      "title": "Perfil",
+      "description": "Cómo te ven los demás y la dirección con la que inicias sesión.",
+      "notSet": "Sin indicar",
+      "emailUnverified": "Verifica la dirección para que sepamos que te llegan los correos."
     },
     "preferences": {
       "title": "Preferencias · Cuenta"

@@ -1,12 +1,11 @@
 /**
  * @file Messages of the account pages: after coming back from an email
- * verification link (shown in the Profile tab's Email card) or from
+ * verification link (shown in the Profile tab's card) or from
  * connecting GitHub/Google (in the Security page's Connected accounts card),
  * and for a refused disconnect, in the reader's language (`account.messages`).
  */
 import type { useTranslations } from 'next-intl';
 
-import { withSection } from '@/lib/redirect';
 import { searchParam } from '@/lib/search-params';
 import { type AuthTranslator, signInErrorText } from '@/lib/sign-in/auth-error-messages';
 import { isOAuthProvider, PROVIDER_LABELS } from '@/lib/sign-in/oauth-providers';
@@ -25,9 +24,6 @@ export interface AccountMessage {
   /** The text to show. */
   text: string;
 }
-
-/** The anchor of the Profile page's Email card, where verifying the address starts and ends. */
-export const EMAIL_SECTION = 'email';
 
 /** The anchor of the Preferences tab's Language card, where the page reloads after a change. */
 export const LANGUAGE_SECTION = 'language';
@@ -55,13 +51,6 @@ export const NEW_REQUEST_EMAILS_SECTION = 'new-request-emails';
  * `src/emails/hours-notice.tsx`).
  */
 export const HOURS_EMAILS_SECTION = 'hours-emails';
-
-/**
- * Where the email verification link comes back to: the Email card on the
- * Profile page, saying it worked (Better Auth adds `error=<code>` before the
- * anchor when it didn't).
- */
-export const VERIFIED_RETURN_PATH = withSection('/account?verified=1', EMAIL_SECTION);
 
 /** Query parameters the account page reads. */
 export interface AccountParams {

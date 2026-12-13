@@ -31,7 +31,8 @@ import { setOwnPicture } from '@/server/people/pictures';
 import { setOwnNewRequestEmails, setOwnRequestEmails } from '@/server/people/request-emails';
 import { assertRateLimit, RATE_LIMITS } from '@/server/rate-limit';
 
-import { LANGUAGE_SECTION, TIME_ZONE_SECTION, VERIFIED_RETURN_PATH } from './account-messages';
+import { LANGUAGE_SECTION, TIME_ZONE_SECTION } from './account-messages';
+import { VERIFIED_RETURN_PATH } from './account-sections';
 
 /** Where the page reloads after the language changed, to say so in it (`?language=saved`). */
 const LANGUAGE_SAVED_PATH = withSection('/account/preferences?language=saved', LANGUAGE_SECTION);
@@ -159,7 +160,7 @@ export async function updateNameAction(
 
 /**
  * Emails the signed-in user a link that verifies their address, which comes
- * back to the Email card (`VERIFIED_RETURN_PATH`). Better Auth only sends it
+ * back to the Profile card (`VERIFIED_RETURN_PATH`). Better Auth only sends it
  * for the signed-in user's own, unverified address.
  *
  * @returns A confirmation, or why it failed.
