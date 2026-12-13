@@ -33,6 +33,12 @@ export function useSectionId(): string | null {
 interface AnchoredSectionProps {
   /** The anchor, a section ID (`isSectionId` in `src/lib/redirect.ts`), e.g. `invitations`. */
   id: string;
+  /**
+   * Anchors the card, or a card it took over, had before: links to them, such
+   * as those in emails already sent, still arrive here. Nothing else on the
+   * page may use them as its `id`.
+   */
+  formerIds?: readonly string[];
   /** The ID of the card's heading, when it has one. */
   labelledBy?: string;
   /** The card's classes. */
@@ -45,7 +51,7 @@ interface AnchoredSectionProps {
  * A card's `<section>` with an anchor. On arrival (when it mounts, or when
  * the page is shown again from `<Activity>`, which runs effects again), one
  * frame after the page has settled, and only while the URL's fragment names
- * it:
+ * it, by its anchor or a former one:
  * - with focus nowhere in particular, it scrolls into view (below the sticky
  *   header and banner, by the page's `scroll-padding-top` and its own
  *   `scroll-margin-top`) and focuses the card's heading;
@@ -56,16 +62,20 @@ interface AnchoredSectionProps {
  */
 export default function AnchoredSection({
   id,
+  formerIds = [],
   labelledBy = undefined,
   className,
   children,
 }: AnchoredSectionProps) {
   const ref = useRef<HTMLElement>(null);
+  // One string, so a new array with the same anchors doesn't run the effect again. Section IDs have no spaces.
+  const anchors = [id, ...formerIds].join(' ');
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const section = ref.current;
-      if (!section || sectionFromHash(window.location.hash) !== id || !isShown(section)) {
+      const anchor = sectionFromHash(window.location.hash);
+      if (!section || !anchor || !anchors.split(' ').includes(anchor) || !isShown(section)) {
         return;
       }
       if (focusIsLost()) {
@@ -76,7 +86,7 @@ export default function AnchoredSection({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [id]);
+  }, [anchors]);
 
   return (
     <SectionContext value={id}>

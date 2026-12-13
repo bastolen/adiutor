@@ -29,6 +29,11 @@ interface CardProps {
    * card; it also makes `/page#id` a link to it.
    */
   id?: string;
+  /**
+   * Anchors this card, or a card it took over, had before, so links already
+   * sent (an email's) still land here. Only with an `id`.
+   */
+  formerIds?: readonly string[];
   /** Heading text. */
   title?: string;
   /** Short explanation below the heading. */
@@ -56,6 +61,7 @@ interface CardProps {
  */
 export default function Card({
   id = undefined,
+  formerIds = undefined,
   title = '',
   description = '',
   actions = null,
@@ -127,7 +133,7 @@ export default function Card({
 
   if (id) {
     return (
-      <AnchoredSection id={id} labelledBy={labelledBy} className={className}>
+      <AnchoredSection id={id} formerIds={formerIds} labelledBy={labelledBy} className={className}>
         {content}
       </AnchoredSection>
     );

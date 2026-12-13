@@ -5,7 +5,8 @@
  * success is a toast, so it's seen even when the action removes the button.
  * An action after which every page must start over (starting a sign-in as a
  * user) loads a page afresh instead, and the browser's other tabs load
- * theirs (`loadOnSuccess`).
+ * theirs (`loadOnSuccess`); one that only changes how pages read for this
+ * person (their language) loads this tab alone (`loadEveryTab={false}`).
  */
 'use client';
 
@@ -103,6 +104,12 @@ interface ActionDialogProps {
    * the next page.
    */
   loadOnSuccess?: string;
+  /**
+   * Whether `loadOnSuccess` has the browser's other tabs load their page
+   * afresh too. Defaults to `true`, which every change of who the browser
+   * acts as needs; `false` for one that only changes how pages read.
+   */
+  loadEveryTab?: boolean;
   /**
    * Opens the dialog once when the page arrives, as if its button had been
    * pressed, e.g. for a link from an email that asks for a rating
@@ -212,6 +219,7 @@ export default function ActionDialog({
   confirmFirst = false,
   allowedWhileSignedInAs = false,
   loadOnSuccess = undefined,
+  loadEveryTab = true,
   size = 'md',
   openOnArrival = false,
   onArrival = undefined,
@@ -255,7 +263,7 @@ export default function ActionDialog({
           showToastAfterLoad(next.message);
         }
         setLeaving(true);
-        loadFresh(loadOnSuccess, { everyTab: true });
+        loadFresh(loadOnSuccess, { everyTab: loadEveryTab });
         return next;
       }
       if (showToast && next.ok) {
@@ -266,7 +274,7 @@ export default function ActionDialog({
       }
       return next;
     },
-    [action, showToast, loadOnSuccess, setLeaving, succeededRef],
+    [action, showToast, loadOnSuccess, loadEveryTab, setLeaving, succeededRef],
   );
 
   return (

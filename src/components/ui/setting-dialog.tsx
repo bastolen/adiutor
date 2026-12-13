@@ -32,6 +32,13 @@ interface SettingDialogProps {
    * haven't lately, for a setting whose action needs it.
    */
   confirmFirst?: boolean;
+  /**
+   * A page to load afresh once it's saved, in this tab only, for a setting
+   * every page kept alive must show (the user's language, their time zone).
+   * The dialog stays open and busy until the page goes, and that page says
+   * it's saved.
+   */
+  loadOnSuccess?: string;
   /** The form's fields. They're mounted as the dialog opens, so each time starts from what's saved. */
   children: ReactNode;
 }
@@ -49,6 +56,7 @@ export default function SettingDialog({
   setUp = false,
   size = 'md',
   confirmFirst = false,
+  loadOnSuccess = undefined,
   children,
 }: SettingDialogProps) {
   const t = useTranslations('common.actions');
@@ -63,6 +71,8 @@ export default function SettingDialog({
       tone="primary"
       size={size}
       confirmFirst={confirmFirst}
+      loadOnSuccess={loadOnSuccess}
+      loadEveryTab={false}
     >
       {children}
     </ActionDialog>
