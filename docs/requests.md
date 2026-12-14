@@ -2007,8 +2007,8 @@ says so with a "Show everything" button.
   assignee and see who each request is assigned to (see [Assigning](#assigning)). From tablet
   width the status, the priority, the assignees and the last activity have columns of their own;
   a long status ("Waiting for the company"), a long row of avatars and the last activity wrap in
-  their columns, as on the board, so the table fits a tablet. On a wide screen the list is as
-  wide as the board (`WidePage`), so they stop wrapping, and from 1536px of screen the company has
+  their columns, as on the board, so the table fits a tablet. On a wide screen they stop
+  wrapping, and from 1536px of screen the company has
   a column of its own rather than a place under the title. Under each title, at every width, are
   the labels of its deadlines that are due soon, overdue, missed or paused (see
   [SLAs](slas.md#a-requests-deadlines)).
@@ -2026,7 +2026,7 @@ says so with a "Show everything" button.
   list's search, filter menus and sort, and a Move menu on each card the reader may move, or from
   tablet width a drag (see [The board](#the-board)).
 - **`/companies/<URL name>`**: the same list for one company, the company's first page, with a
-  List | Board toggle above it. Like every tab of a company's pages, it's wide on a wide screen.
+  List | Board toggle above it.
 - **`/companies/<URL name>/board`**: that company's requests as a board, for everyone who may see
   them (its people and the staff), under the company's header with its Requests tab still current
   (see [The board](#the-board)).
@@ -2050,8 +2050,7 @@ says so with a "Show everything" button.
   [Related and merged requests](#related-and-merged-requests)) and the Files card (every file on the request, see
   [Attachments](#attachments)). The bar is on
   the right on wide screens, and between the description and the conversation on narrower ones.
-  On a screen wider than 1280px the page grows past the width other pages have, up to 1200px of
-  content (`WidePage`), so the conversation and the reply's editor get the room.
+  On a wide screen the conversation and the reply's editor get the extra room.
   The conversation loads its latest 50 entries of the groups the reader shows (`THREAD_CHUNK`),
   with a link for earlier ones a chunk of 50 at a time (`?earlier=`, up to 19 more,
   `MAX_EARLIER_CHUNKS`): above them with the oldest first, below them with the newest first.
@@ -2166,9 +2165,7 @@ no Move menu.
   moves the focus to its heading. The row shows by CSS, not by measuring: the board is a
   container, and the row is hidden once the board is 73rem wide (five columns of 14rem and their
   gaps), so it's in the page from the first paint and the lanes don't move down once the page
-  runs. If it hides while it has focus (a wider window), focus moves to the main content. On a
-  wide screen the board gets the room a request's page gets (`WidePage`; a company's board
-  through the company's layout, whose header and tabs widen with it on every tab), so from about
+  runs. If it hides while it has focus (a wider window), focus moves to the main content. From about
   1500px of screen all five columns fit side by side, the row doesn't scroll and the buttons
   aren't there. Below tablet width
   the columns are stacked, each folding away from its heading with its count (a grouped column
