@@ -305,7 +305,7 @@ test('the staff find overdue requests from the dashboard, and sort by the next d
 
   await page.goto('/dashboard');
   const tile = page.getByRole('link', { name: /^Overdue/ });
-  await expect(tile).toContainText(/deadline that has passed\.$/);
+  await expect(tile).toHaveAccessibleName(/deadline that has passed\.$/);
   await tile.click();
   await expect(page).toHaveURL('/requests?deadline=overdue');
   const rows = page.getByRole('main').getByRole('table').locator('tbody tr');

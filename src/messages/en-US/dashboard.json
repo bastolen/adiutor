@@ -40,7 +40,7 @@
       },
       "reports": {
         "title": "Reports",
-        "description": "See how the SLAs' deadlines are met, per month and per request type."
+        "description": "How requests come in and are closed, month by month."
       },
       "settings": {
         "title": "Settings",
@@ -49,7 +49,8 @@
       "logs": {
         "title": "Logs",
         "description": "The audit log, the errors people ran into and the background jobs."
-      }
+      },
+      "figure": "{count, number}"
     },
     "yourCompanies": {
       "title": "{count, plural, one {Your company} other {Your companies}}",

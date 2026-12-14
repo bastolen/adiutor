@@ -40,7 +40,7 @@
       },
       "reports": {
         "title": "Rapporten",
-        "description": "Bekijk hoe de deadlines van de SLA’s worden gehaald, per maand en per type verzoek."
+        "description": "Hoe verzoeken binnenkomen en worden gesloten, maand voor maand."
       },
       "settings": {
         "title": "Instellingen",
@@ -49,7 +49,8 @@
       "logs": {
         "title": "Logs",
         "description": "Het auditlog, de fouten waar mensen tegenaan liepen en de achtergrondtaken."
-      }
+      },
+      "figure": "{count, number}"
     },
     "yourCompanies": {
       "title": "{count, plural, one {Je bedrijf} other {Je bedrijven}}",

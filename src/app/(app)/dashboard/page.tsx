@@ -102,7 +102,7 @@ async function Dashboard() {
         />
         <AccessNotice />
         {recommendation}
-        <Shortcuts sections={[]} />
+        <Shortcuts sections={[]} layout="rows" />
         {ownCompanies.length > 0 && <YourCompanies companies={ownCompanies} />}
       </>
     );
