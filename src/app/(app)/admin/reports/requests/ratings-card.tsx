@@ -152,7 +152,7 @@ export default async function RequestsRatingsCard({
             <ul className="flex flex-col divide-y divide-border">
               {ratings.latest.map((rating) => (
                 <li
-                  key={`${String(rating.number)}-${rating.ratedAt.toISOString()}`}
+                  key={`${rating.reference}-${rating.ratedAt.toISOString()}`}
                   className="flex flex-col gap-1 py-3"
                 >
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -161,7 +161,7 @@ export default async function RequestsRatingsCard({
                       label={t('ratingStars', { stars: rating.stars, most: MOST_STARS })}
                       size="sm"
                     />
-                    <TextLink href={requestPath(rating.number)} standalone>
+                    <TextLink href={requestPath(rating.reference)} standalone>
                       {t('ratedRequest', { reference: rating.reference, title: rating.title })}
                     </TextLink>
                   </span>

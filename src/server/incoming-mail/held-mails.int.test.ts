@@ -457,7 +457,6 @@ describe('a held reply’s link', () => {
       state: 'usable',
       kind: 'reply',
       request: {
-        number: named.number,
         reference: `AD-${named.number}`,
         title: 'The printer is broken',
       },
@@ -490,7 +489,7 @@ describe('a held reply’s link', () => {
     expect(view).toEqual({
       state: 'used',
       kind: 'reply',
-      target: { number: named.number, reference: `AD-${named.number}` },
+      target: { reference: `AD-${named.number}` },
       leftOut: null,
     });
     // It raised nothing: the request it went to is its target, not a request it raised.
@@ -558,7 +557,7 @@ describe('a held reply’s link', () => {
     await expect(readHeldMail(ctx, token)).resolves.toEqual({
       state: 'expired',
       kind: 'reply',
-      target: { number: named.number, reference: `AD-${named.number}` },
+      target: { reference: `AD-${named.number}` },
     });
     await db
       .update(membership)
@@ -578,7 +577,7 @@ describe('a held reply’s link', () => {
       state: 'problem',
       kind: 'reply',
       problem: 'empty',
-      target: { number: named.number, reference: `AD-${named.number}` },
+      target: { reference: `AD-${named.number}` },
     });
     expect(await replies()).toEqual([]);
   });

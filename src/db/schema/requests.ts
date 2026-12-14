@@ -186,8 +186,9 @@ export const request = pgTable(
     id: id(),
     /**
      * The number people see and quote ("AD-142" with the staff's prefix), and
-     * the request's address (`/requests/142`). One series across Adiutor,
-     * taken from the `requests.last_number` setting when the request is raised.
+     * what the request's address ends in (`/requests/AD-142`). One series
+     * across Adiutor, taken from the `requests.last_number` setting when the
+     * request is raised.
      */
     number: integer('number').notNull(),
     /**

@@ -118,7 +118,7 @@ test('Support logs time on a request, rounded up, which a company without reserv
   await setLoggingTime(true, 15);
   const number = await storeOwnRequest({ title: 'E2E The scanner jams' });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
   await expect(card).toContainText('No time logged yet.');
 
@@ -143,7 +143,7 @@ test('Support logs time on a request, rounded up, which a company without reserv
 
   await signOut(page);
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(page.getByRole('heading', { level: 1, name: 'E2E The scanner jams' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Time', exact: true })).toHaveCount(0);
   await expect(page.getByText('Cleaned the rollers.')).toHaveCount(0);
@@ -154,7 +154,7 @@ test('a staff Admin logs time that doesn’t count for a colleague', async ({ pa
   await setLoggingTime(true, 15);
   const number = await storeOwnRequest({ title: 'E2E Show the new printer' });
   await signIn(page, PLATFORM_ADMIN);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
 
   // The dialog opens from the keyboard, and Escape gives the focus back to its button.
@@ -184,7 +184,7 @@ test('Support corrects their time, sees how it changed, and removes it', async (
   await setLoggingTime(true, 15);
   const number = await storeOwnRequest({ title: 'E2E The label printer smudges' });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
   await card.getByRole('button', { name: 'Log time' }).click();
   await logTime(page, { hours: '1', minutes: '10', description: 'Cleaned the print head.' });
@@ -277,7 +277,7 @@ test('Finance keeps a company’s reserved hours, and Support reads them', async
   await expect(bundles).toContainText('2 h used, 1 h left.');
 
   // A request's Time card says what's left, with a link back to the tab.
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
   await expect(card).toContainText(
     'Adiutor Tests Hours has 1 h of reserved hours left, which is low.',
@@ -491,7 +491,7 @@ test('a company with reserved hours sees the time shown to it, its Admin also it
   const staff = await staffContext.newPage();
   try {
     await signIn(staff, SUPPORT_STAFF);
-    await staff.goto(`/requests/${number}`);
+    await staff.goto(`/requests/AD-${number}`);
     const staffCard = staff.getByRole('region', { name: 'Time', exact: true });
     await staffCard.getByRole('button', { name: 'Log time' }).click();
     const dialog = staff.getByRole('dialog', { name: 'Log time' });
@@ -512,7 +512,7 @@ test('a company with reserved hours sees the time shown to it, its Admin also it
   }
 
   // Its Admin reads the time that counts or is shown to it, as typed when it doesn't count.
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const card = page.getByRole('region', { name: 'Time', exact: true });
   await expect(card).toContainText(
     "2 h of it is taken off Adiutor Tests Reserved's reserved hours.",
@@ -554,7 +554,7 @@ test('a company with reserved hours sees the time shown to it, its Admin also it
   await page.reload();
   await expect(balance).toContainText('8 h left');
   await expectAccessible(page);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(card).toContainText('Replaced the badge reader.');
   await expectAccessible(page);
   await signOut(page);
@@ -567,7 +567,7 @@ test('a company with reserved hours sees the time shown to it, its Admin also it
     password: 'reserved-watcher-password',
     role: 'watcher',
   });
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(card).toContainText('Replaced the badge reader.');
   await page.goto(`/companies/${slug}`);
   await expect(

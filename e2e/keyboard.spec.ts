@@ -91,7 +91,7 @@ test.beforeAll(async ({ browser }) => {
  */
 async function ownRequestPath(title: string): Promise<string> {
   const number = await storeOwnRequest({ title });
-  return `/requests/${number}`;
+  return `/requests/AD-${number}`;
 }
 
 /**
@@ -506,7 +506,7 @@ test.describe('signed in', () => {
     // request keeps no tag.
     const keys = await storeTags('E2E keys');
     try {
-      await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+      await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
       await whenHydrated(page);
       const change = page.getByRole('button', { name: 'Change tags' });
       await change.focus();
@@ -1123,7 +1123,7 @@ test.describe('signed in', () => {
     // Stored for this check and removed after it: the dialog is never saved.
     const keys = await storeFields('E2E field keys', { everyKind: true });
     try {
-      await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+      await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
       await whenHydrated(page);
       const edit = page
         .getByRole('region', { name: 'Details' })
@@ -1744,7 +1744,7 @@ test.describe('requests', () => {
       page,
     }) => {
       const number = await storeOwnRequest({ title: 'A file attached with the keyboard' });
-      await page.goto(`/requests/${number}`);
+      await page.goto(`/requests/AD-${number}`);
       // The editor loads once the page's scripts run, so the button answers by then.
       await markdownEditor(page, 'Your reply');
       const attach = page.getByRole('button', { name: 'Attach files' });
@@ -1771,7 +1771,7 @@ test.describe('requests', () => {
       context,
     }) => {
       await context.grantPermissions(['clipboard-write']);
-      await page.goto(`/requests/${SEEDED_REQUESTS.formatted.number}`);
+      await page.goto(`/requests/AD-${SEEDED_REQUESTS.formatted.number}`);
 
       // A table sits in a box that scrolls on a narrow screen, so the box takes focus.
       const table = page.getByRole('group', { name: 'Table' });
@@ -2231,7 +2231,7 @@ test.describe('requests', () => {
           title: 'A request rated with the keyboard',
           status: 'done',
         });
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         const rate = page
           .getByRole('region', { name: 'Details' })
           .getByRole('button', { name: 'Rate this request' });
@@ -2505,7 +2505,7 @@ test('a request’s activity view is chosen with the keyboard, focus staying on 
     { kind: 'status', by: SUPPORT_STAFF.email, side: 'staff', from: 'open', to: 'in_progress' },
   ]);
   await signIn(page, ACTIVITY_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const entries = page.getByRole('region', { name: 'Conversation' }).locator('ol > li');
   await expect(entries).toHaveCount(2);
 
@@ -2557,7 +2557,7 @@ test('the attachment viewer opens, steps and closes with the keyboard alone', as
     });
   }
   await context.addCookies(adminCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await whenHydrated(page);
 
   const description = page.getByRole('region', { name: 'Description' });
@@ -2597,7 +2597,7 @@ test('the Files card shows all, opens a file and goes to its text with the keybo
     });
   }
   await context.addCookies(adminCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await whenHydrated(page);
   const card = page.getByRole('region', { name: 'Files (7)' });
 

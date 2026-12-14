@@ -53,7 +53,7 @@ test("a new account takes its browser's zone, and pages show times in it", async
     description: 'Run this:\n\n```bash\nnpm test\n```',
     at: new Date('2026-11-18T23:30:00Z'),
   });
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const dates = page.getByRole('region', { name: 'Dates and deadlines' });
   await expect(dates).toContainText('Nov 19, 2026, 10:00 AM');
   await expect(dates).not.toContainText('UTC');
@@ -112,7 +112,7 @@ test('the Time zone row changes the zone every page shows, and offers the browse
     title: 'Times in my chosen zone',
     at: new Date('2026-11-18T23:30:00Z'),
   });
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(page.getByRole('region', { name: 'Dates and deadlines' })).toContainText(
     'Nov 19, 2026, 8:30 AM',
   );

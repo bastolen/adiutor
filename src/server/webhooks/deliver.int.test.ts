@@ -206,7 +206,7 @@ describe('delivering news to a webhook', () => {
     expect(text.split('\n')).toEqual([
       expect.stringMatching(/^AD-\d+: The printer is broken$/),
       `${support.name} replied: Is it the one on floor 2?`,
-      expect.stringMatching(/^https:\/\/adiutor\.test\/requests\/\d+\?entry=/),
+      expect.stringMatching(/^https:\/\/adiutor\.test\/requests\/AD-\d+\?entry=/),
     ]);
   });
 

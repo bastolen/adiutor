@@ -102,10 +102,11 @@ export async function getStaffSettings(
 }
 
 /**
- * Sets the prefix request numbers are shown with ("AD" in "AD-142"). Only
- * how numbers look changes: a request keeps its number and its address, and
- * a number written with the earlier prefix still finds it. Not a security
- * change, so no audit event, like the default language.
+ * Sets the prefix request numbers are shown with ("AD" in "AD-142"). A
+ * request keeps its number, and a search for it with the earlier prefix still
+ * finds it, but its address has the new prefix and the one with the earlier
+ * prefix stops working (decision 0085). Not a security change, so no audit
+ * event, like the default language.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.

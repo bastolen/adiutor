@@ -238,7 +238,7 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       'rate-request',
       async (current) => {
         // By its number (the seed's second request): it's far down Alpha's list, behind a year of history.
-        await current.goto('/requests/2');
+        await current.goto('/requests/AD-2');
         await expect(current.getByRole('heading', { level: 1, name: DONE_REQUEST })).toBeVisible();
         await card(current, 'Details').getByRole('button', { name: 'Rate this request' }).click();
         const dialog = current.getByRole('dialog', { name: 'Rate this request' });

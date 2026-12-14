@@ -130,14 +130,15 @@ export async function readReplyNotice(
   } else {
     news = { kind: 'refused', reason: payload.reason };
   }
+  const reference = formatRequestNumber(await getRequestPrefix(ctx.db), found.number);
   return {
     email: recipient.email,
     locale: recipient.locale,
-    reference: formatRequestNumber(await getRequestPrefix(ctx.db), found.number),
+    reference,
     // The reply was added, so its page is where the files can be added instead.
     path:
       news.kind === 'filesLeftOut' || refusalLinksToRequest(news.reason)
-        ? requestPath(found.number)
+        ? requestPath(reference)
         : null,
     news,
   };

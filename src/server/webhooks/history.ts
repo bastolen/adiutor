@@ -41,8 +41,8 @@ export interface DeliveryView {
   test: boolean;
   /** What it told of, in order (none for a test). */
   events: WebhookEvent[];
-  /** The request it told of: its number as people see it, and its number for the link. */
-  request: { number: number; reference: string } | null;
+  /** The request it told of: its number as people see it, which its address holds too. */
+  request: { reference: string } | null;
   /** Where it stands. */
   status: WebhookDeliveryStatus;
   /** How many attempts it had. */
@@ -153,7 +153,7 @@ export async function listDeliveries(
     items: page.items.map(({ news, number, ...row }) => ({
       ...row,
       events: news.map(({ event }) => event),
-      request: number === null ? null : { number, reference: formatRequestNumber(prefix, number) },
+      request: number === null ? null : { reference: formatRequestNumber(prefix, number) },
     })),
   };
 }

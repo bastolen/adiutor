@@ -341,7 +341,7 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
    * @returns Where the button goes, and what it says.
    */
   const toRequest = (target: HeldMailTarget | null): WayOn =>
-    target ? { href: requestPath(target.number), label: t('openRequest') } : home;
+    target ? { href: requestPath(target.reference), label: t('openRequest') } : home;
 
   switch (view.state) {
     case 'unknown':
@@ -433,7 +433,7 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
                 ? t('usedReplyDescription', { staff })
                 : t('usedDescription', { staff })
             }
-            href={requestPath(target.number)}
+            href={requestPath(target.reference)}
             label={t('openRequest')}
           >
             {files}

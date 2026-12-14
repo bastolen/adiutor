@@ -431,7 +431,7 @@ describe('Thread', () => {
       />,
     );
 
-    expect(screen.getByRole('link', { name: 'AD-12' })).toHaveAttribute('href', '/requests/12');
+    expect(screen.getByRole('link', { name: 'AD-12' })).toHaveAttribute('href', '/requests/AD-12');
   });
 
   it.each<[string, Partial<RequestEntryView>, string]>([

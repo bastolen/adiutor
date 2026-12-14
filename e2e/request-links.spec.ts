@@ -62,7 +62,7 @@ test('the link in an email about a request signs its reader in and opens the req
   // Whoever raised it follows it; a reply from the staff emails them.
   const { title, number } = await ownRequest(STEP_UP_CLIENT.email);
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Is it plugged in?');
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(toasts(page)).toContainText('Reply sent.');
@@ -76,7 +76,7 @@ test('the link in an email about a request signs its reader in and opens the req
   // step-up page.
   await clickLinkInEmail(page, linkIn(email));
   await expect(page).toHaveURL(
-    new RegExp(`/requests/${number}\\?entry=([0-9a-f-]{36})#entry-\\1$`),
+    new RegExp(`/requests/AD-${number}\\?entry=([0-9a-f-]{36})#entry-\\1$`),
   );
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
@@ -93,7 +93,7 @@ test('the link in an email about a request signs its reader in and opens the req
   // Clicked again, it opens the request in the session it started.
   await clickLinkInEmail(page, linkIn(email));
   await expect(page).toHaveURL(
-    new RegExp(`/requests/${number}\\?entry=([0-9a-f-]{36})#entry-\\1$`),
+    new RegExp(`/requests/AD-${number}\\?entry=([0-9a-f-]{36})#entry-\\1$`),
   );
 });
 
@@ -122,6 +122,13 @@ test('a link to a reply further back than the latest shows the conversation down
   await page.getByRole('link', { name: 'Show earlier activity (20 more)' }).click();
   await expect(page.getByText('Earlier reply 1, to make the conversation long.')).toBeVisible();
   await expect(page.getByRole('link', { name: /^Show earlier activity/ })).toHaveCount(0);
+
+  // So does a link from when a request's address was its number alone (a webhook's message).
+  await page.goto('/dashboard');
+  await page.goto(`/requests/${number}?entry=${reply}#${entryAnchor(reply)}`);
+  await expect(page).toHaveURL(`/requests/AD-${number}?entry=${reply}#${entryAnchor(reply)}`);
+  await expect(entry).toBeInViewport();
+  await expect(entry).toBeFocused();
 });
 
 test('a Manager is signed in without the second step, which a grant still asks for', async ({
@@ -162,7 +169,7 @@ test('someone else signed in is asked before the link switches accounts', async 
   ]);
   expect(posted.method()).toBe('POST');
   expect(await posted.headerValue('origin')).toBe(new URL(E2E_BASE_URL).origin);
-  await expect(page).toHaveURL(`/requests/${number}`);
+  await expect(page).toHaveURL(`/requests/AD-${number}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   // The browser is the link's person's now, not the Admin's.
   await page.goto('/account');
@@ -186,7 +193,7 @@ test('a request link written in a reply never switches whoever clicks it', async
     },
   ]);
   await signIn(page, PLATFORM_ADMIN);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   // A click on it is a same-origin click, but no Continue: the confirmation page asks.
   const [opened, request] = await Promise.all([
@@ -242,7 +249,7 @@ test('a link that no longer works says so, and signing in returns to the request
   await expect(page.getByRole('heading', { name: "This link can't be used" })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute(
     'href',
-    `/auth?callbackURL=%2Frequests%2F${number}`,
+    `/auth?callbackURL=%2Frequests%2FAD-${number}`,
   );
   // Nothing signed in.
   await page.goto('/dashboard');
@@ -290,7 +297,7 @@ test('a link opened without a click goes on from its confirmation page by itself
     }
   });
   await openLinkWithoutClick(page, link);
-  await expect(page).toHaveURL(`/requests/${number}`);
+  await expect(page).toHaveURL(`/requests/AD-${number}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   expect(pages).toContain('/auth/request-link');
   await page.goto('/account/activity');
@@ -368,8 +375,8 @@ test('a Continue from a browser that never says where it came from counts by its
   const continued = await postContinue({ origin });
   expect(continued.status()).toBe(303);
   expect(new URL(continued.headers().location ?? '', E2E_BASE_URL).pathname).toBe(
-    `/requests/${number}`,
+    `/requests/AD-${number}`,
   );
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 });

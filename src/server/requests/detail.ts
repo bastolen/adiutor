@@ -17,6 +17,7 @@ import { getGlobalPermissions, type Permission } from '@/lib/authz/permissions';
 import {
   type ActivityView,
   type EntryVia,
+  formatRequestNumber,
   mayEditDescription,
   parseRequestReference,
   type RatingStars,
@@ -212,20 +213,35 @@ export interface RequestDetail {
   time: RequestTimeView | CompanyTimeView | null;
 }
 
+/** The request an address names ({@link findRequestAddress}). */
+export interface RequestAddress {
+  /** Its number, e.g. 142. */
+  number: number;
+  /** How its page's address names it: its number with the current prefix, e.g. "AD-142". */
+  reference: string;
+}
+
 /**
- * Reads the request an address names: its number, or its number after the
- * staff's current prefix (`AD-142`), for the addresses that redirect to a
- * request's page (`/requests/AD-142`, `/r/142`, `/r/AD-142`). It checks no
- * access: it only turns an address into a number. The redirect goes there
- * whether or not the request exists or the reader may see it, and the
- * request's page decides that, so a redirect reveals nothing.
+ * Reads the request an address names: its number after the staff's current
+ * prefix, in any case (`/requests/AD-142`, `/r/ad-142`), or its number alone
+ * (`/requests/142`, `/r/142`). Only the reference it returns is the address
+ * of the request's page (decision 0085): the others redirect there. It
+ * checks no access: it only reads the address. A redirect goes there whether
+ * or not the request exists or the reader may see it, and the request's page
+ * decides that, so a redirect reveals nothing.
  *
  * @param ctx - Service context.
  * @param ref - The part of the address that names the request.
- * @returns The request's number, or `null` when the address names none.
+ * @returns The request it names, or `null` when it names none (another prefix, an earlier one
+ *   too, or no number).
  */
-export async function findRequestNumber(ctx: ServiceContext, ref: string): Promise<number | null> {
-  return parseRequestReference(ref.trim(), await getRequestPrefix(ctx.db));
+export async function findRequestAddress(
+  ctx: ServiceContext,
+  ref: string,
+): Promise<RequestAddress | null> {
+  const prefix = await getRequestPrefix(ctx.db);
+  const number = parseRequestReference(ref.trim(), prefix);
+  return number === null ? null : { number, reference: formatRequestNumber(prefix, number) };
 }
 
 /**

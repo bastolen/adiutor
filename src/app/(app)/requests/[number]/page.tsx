@@ -5,9 +5,10 @@
  * staff) priority, company, who raised it and when, the staff's first
  * response and its last activity; and under those, every file on it the
  * reader may open (the Files card), which the viewer steps through.
- * The number as people see it, with the staff's current prefix
- * (`/requests/AD-142`), redirects here, as do the short links `/r/142` and
- * `/r/AD-142`.
+ * Its address names it the way people see it, with the staff's current
+ * prefix (`/requests/AD-142`, decision 0085). The digits alone
+ * (`/requests/142`) and the prefix in other capitals redirect there, as do
+ * the short links `/r/142` and `/r/AD-142`.
  * Everyone who may see the request may open it: the staff, and the members
  * of its company while it's active. Anyone else gets the 404 page, as for a
  * number no request has.
@@ -49,7 +50,10 @@ import cn from '@/lib/cn';
 import ClientMessages from '@/lib/i18n/client-messages';
 import {
   DESCRIPTION_ANCHOR,
+  ENTRY_PARAM,
+  entryAnchor,
   formatRequestNumber,
+  isEntryId,
   mayAnswerSolution,
   mayRate,
   mayBeMerged,
@@ -62,7 +66,6 @@ import {
   mayWriteNote,
   offeredActivityGroups,
   parseRatingStars,
-  parseRequestNumber,
   RATE_PARAM,
   REQUEST_STATUSES,
   requestPath,
@@ -77,7 +80,7 @@ import { checkedPageMetadata } from '@/server/page-metadata';
 import {
   attachmentsOn,
   findRequest,
-  findRequestNumber,
+  findRequestAddress,
   getRequest,
   listAssignableStaff,
   listRequestTypes,
@@ -140,7 +143,11 @@ export const generateMetadata = checkedPageMetadata(
   'requests.detail.title',
   async (actor, { params }: PageProps<'/requests/[number]'>) => {
     try {
-      const { number, prefix } = await findRequest(appContext, actor, (await params).number);
+      const address = await findRequestAddress(appContext, (await params).number);
+      if (address === null) {
+        return null;
+      }
+      const { number, prefix } = await findRequest(appContext, actor, String(address.number));
       return { reference: formatRequestNumber(prefix, number) };
     } catch (error) {
       if (error instanceof ServiceError) {
@@ -159,25 +166,52 @@ const EARLIER_PATTERN = /^[1-9]\d?$/;
  * the original's number, as a link to its page. Defined outside the
  * component, so React keeps one component per render.
  *
- * @param number - The original's number.
+ * @param reference - The original's number as people see it, e.g. "AD-142".
  * @returns The renderer.
  */
-function originalLink(number: number) {
+function originalLink(reference: string) {
   return function OriginalLink(chunks: ReactNode) {
-    return <TextLink href={requestPath(number)}>{chunks}</TextLink>;
+    return <TextLink href={requestPath(reference)}>{chunks}</TextLink>;
   };
+}
+
+/** What a request's address may ask of its page, kept when an address redirects to the current one. */
+const KEPT_PARAMS = [ENTRY_PARAM, RATE_PARAM, 'earlier', 'raised'] as const;
+
+/**
+ * The current address of a request someone opened at another one, such as a
+ * link sent while addresses held the number alone (`/requests/142?entry=…`).
+ * It asks the same of the page, and opens at the entry the link points at:
+ * the browser keeps an address's anchor to itself, so it's added again.
+ *
+ * @param reference - The request's number with the current prefix, e.g. "AD-142".
+ * @param query - The query of the address that was opened.
+ * @returns The path, e.g. `/requests/AD-142?entry=<ID>#entry-<ID>`.
+ */
+function currentAddress(reference: string, query: SearchParams): string {
+  const kept = new URLSearchParams();
+  for (const name of KEPT_PARAMS) {
+    const value = searchParam(query[name]);
+    if (value) {
+      kept.set(name, value);
+    }
+  }
+  const entry = searchParam(query[ENTRY_PARAM]);
+  const search = kept.size > 0 ? `?${kept}` : '';
+  const anchor = isEntryId(entry) ? `#${entryAnchor(entry)}` : '';
+  return `${requestPath(reference)}${search}${anchor}`;
 }
 
 /**
  * Loads and shows a request, with the controls its viewer may use. An
- * address with the number as people see it (`AD-142`, the current prefix)
- * redirects to the digits first. The client components below (`ReplyForm`,
+ * address that names it another way than its page's own (`142`, `ad-142`)
+ * redirects there first. The client components below (`ReplyForm`,
  * `StatusSelect`, `EditDetails`, `EditFields`, `ChangeAssignees`,
  * `ChangeSubscribers`, `ChangeTags`) get
  * `requests` through `ClientMessages`.
  *
  * @param props - Component props.
- * @param props.params - Route parameters: the request's number.
+ * @param props.params - Route parameters: the request's number, with the current prefix.
  * @param props.searchParams - Query parameters: `earlier`, how many earlier chunks of the
  *   conversation to show besides the latest, and `entry`, the entry a link (from an email)
  *   points at, which the conversation shows whatever groups the reader chose, with everything
@@ -194,13 +228,16 @@ async function RequestContent({
   const t = await getTranslations('requests.detail');
   const tRequests = await getTranslations('requests');
   const actor = await getActor();
-  const [{ number }, query] = await Promise.all([params, searchParams]);
-  // The number as people see it, with the current prefix (`AD-142`): the page is at the digits.
-  if (parseRequestNumber(number) === null) {
-    const digits = await findRequestNumber(appContext, number);
-    if (digits !== null) {
-      redirect(requestPath(digits));
-    }
+  const [{ number: segment }, query] = await Promise.all([params, searchParams]);
+  const named = await findRequestAddress(appContext, segment);
+  // Another prefix than the current one, an earlier one too, or no number at all.
+  if (named === null) {
+    notFound();
+  }
+  const { number, reference } = named;
+  // The digits alone, or the prefix in other capitals: the page is at the number as people see it.
+  if (segment !== reference) {
+    redirect(currentAddress(reference, query));
   }
   const asked = searchParam(query.earlier);
   const earlier =
@@ -210,7 +247,7 @@ async function RequestContent({
   const entry = searchParam(query.entry);
   let detail: RequestDetail;
   try {
-    detail = await getRequest(appContext, actor, number, { earlier, entry });
+    detail = await getRequest(appContext, actor, String(number), { earlier, entry });
   } catch (error) {
     // A request the viewer may not see ends on the 404 page, like one that doesn't exist.
     if (error instanceof ServiceError) {
@@ -222,7 +259,7 @@ async function RequestContent({
   // further back, since the conversation then shows everything down to it.
   const earlierHref =
     detail.earlierEntries > 0 && detail.earlierChunks < MAX_EARLIER_CHUNKS
-      ? `${requestPath(detail.number)}?${new URLSearchParams({
+      ? `${requestPath(reference)}?${new URLSearchParams({
           earlier: String(detail.earlierChunks + 1),
           ...(entry && { entry }),
         })}`
@@ -334,7 +371,7 @@ async function RequestContent({
 
   const names = requestSideNames(detail);
   // The request's whole address, for the note above code copied from its texts.
-  const address = `${appContext.baseUrl}${requestPath(detail.number)}`;
+  const address = `${appContext.baseUrl}${requestPath(reference)}`;
 
   // What the reader writes: at the end of the activity, or before it with the newest first, set
   // apart from it by a line. Both are keyed, so a change of order moves them rather than starting
@@ -417,7 +454,7 @@ async function RequestContent({
           title={<span className="wrap-anywhere">{detail.title}</span>}
           description={
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-mono">{formatRequestNumber(detail.prefix, detail.number)}</span>
+              <span className="font-mono">{reference}</span>
               <span aria-hidden="true">·</span>
               {detail.company ? (
                 <TextLink standalone href={`/companies/${detail.company.slug}`}>
@@ -444,7 +481,7 @@ async function RequestContent({
             {t.rich('merged', {
               reference: formatRequestNumber(detail.prefix, detail.mergedInto.number),
               title: detail.mergedInto.title,
-              link: originalLink(detail.mergedInto.number),
+              link: originalLink(formatRequestNumber(detail.prefix, detail.mergedInto.number)),
             })}
           </Alert>
         )}

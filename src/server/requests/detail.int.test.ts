@@ -18,7 +18,7 @@ import {
   saveSettings,
   staffActor,
 } from '../../../tests/integration/helpers';
-import { findRequest, findRequestNumber, getRequest } from './detail';
+import { findRequest, findRequestAddress, getRequest } from './detail';
 import mentionKey from './mention-key';
 import raiseRequest from './raise';
 import {
@@ -353,21 +353,22 @@ describe('getRequest: when things happened', () => {
   });
 });
 
-describe('findRequestNumber', () => {
+describe('findRequestAddress', () => {
   it('reads the number, or the number after the prefix the staff chose, and nothing else', async () => {
     await createStaffSettings(db);
     await saveSettings(db, { 'requests.prefix': 'HELP' });
+    const named = { number: 12, reference: 'HELP-12' };
 
-    expect(await findRequestNumber(ctx, '12')).toBe(12);
-    expect(await findRequestNumber(ctx, 'HELP-12')).toBe(12);
-    expect(await findRequestNumber(ctx, 'help-12')).toBe(12);
+    expect(await findRequestAddress(ctx, '12')).toEqual(named);
+    expect(await findRequestAddress(ctx, 'HELP-12')).toEqual(named);
+    expect(await findRequestAddress(ctx, 'help-12')).toEqual(named);
     // The prefix before the change no longer counts.
-    expect(await findRequestNumber(ctx, 'AD-12')).toBeNull();
-    expect(await findRequestNumber(ctx, 'abc')).toBeNull();
+    expect(await findRequestAddress(ctx, 'AD-12')).toBeNull();
+    expect(await findRequestAddress(ctx, 'abc')).toBeNull();
   });
 
   it('reads "AD" before Adiutor is set up', async () => {
-    expect(await findRequestNumber(ctx, 'AD-3')).toBe(3);
+    expect(await findRequestAddress(ctx, 'AD-3')).toEqual({ number: 3, reference: 'AD-3' });
   });
 });
 

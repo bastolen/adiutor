@@ -161,7 +161,7 @@ test('a webhook gets a signed test and a signed delivery of a request’s news, 
 
     // A change to a request goes out at the next tick, signed, without anyone's address.
     const number = await storeOwnRequest({ title: 'E2E The webhook’s printer' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     const status = page.getByRole('combobox', { name: 'Status' });
     await status.click();
     await page.getByRole('option', { name: 'To do' }).click();
@@ -246,7 +246,7 @@ test('a webhook that chose logged time hears of time logged on a request, by nam
     );
 
     const number = await storeOwnRequest({ title: 'E2E The webhook’s scanner' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await page
       .getByRole('region', { name: 'Time', exact: true })
       .getByRole('button', { name: 'Log time' })
@@ -322,7 +322,7 @@ test('a webhook that chose tags hears of a tag put on a request, with the reques
     await expect(card.getByRole('listitem').filter({ hasText: 'E2E Tags' })).toContainText('Tags');
 
     const number = await storeOwnRequest({ title: 'E2E The webhook’s tags' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await page.getByRole('button', { name: 'Change tags' }).click();
     const change = page.getByRole('dialog', { name: 'Change this request’s tags' });
     await searchSelect(change.getByRole('combobox', { name: 'Tags' }), `${prefix} blu`);
@@ -390,7 +390,7 @@ test('a webhook that chose fields hears of fields filled in, with typed values a
     );
 
     const number = await storeOwnRequest({ title: 'E2E The webhook’s fields' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await page
       .getByRole('region', { name: 'Details' })
       .getByRole('button', { name: 'Edit fields' })

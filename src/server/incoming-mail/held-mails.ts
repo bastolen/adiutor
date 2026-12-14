@@ -55,9 +55,7 @@ export interface HeldMailCompany {
 
 /** The request a held mail is added to as a reply. */
 export interface HeldMailTarget {
-  /** Its number, for the link to its page. */
-  number: number;
-  /** The number as people read it, e.g. `AD-12`. */
+  /** Its number as people read it, e.g. `AD-12`, which its page's address holds too. */
   reference: string;
 }
 
@@ -193,10 +191,10 @@ async function noteMiss(ctx: ServiceContext): Promise<void> {
  *
  * @param prefix - The staff's prefix.
  * @param number - The request's number; `null` when there's none.
- * @returns The request's number with its reference, or `null`.
+ * @returns The request's reference, or `null`.
  */
 function targetOf(prefix: string, number: number | null): HeldMailTarget | null {
-  return number === null ? null : { number, reference: formatRequestNumber(prefix, number) };
+  return number === null ? null : { reference: formatRequestNumber(prefix, number) };
 }
 
 /**
@@ -319,7 +317,6 @@ async function inspect(ctx: ServiceContext, token: string): Promise<Inspected> {
       ...base,
       kind,
       request: {
-        number: replyable.number,
         reference: formatRequestNumber(prefix, replyable.number),
         title: replyable.title,
       },

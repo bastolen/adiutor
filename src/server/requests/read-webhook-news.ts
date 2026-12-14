@@ -436,7 +436,7 @@ export interface WebhookNews {
     company: { id: string; name: string } | null;
     /**
      * The path of its page, opened at the first event that has a place
-     * there (`/requests/142?entry=<ID>#entry-<ID>`); never a link that signs
+     * there (`/requests/AD-142?entry=<ID>#entry-<ID>`); never a link that signs
      * anyone in.
      */
     path: string;
@@ -919,11 +919,12 @@ export async function readWebhookNews(
     return null;
   }
   const [firstEntry] = told;
+  const reference = formatRequestNumber(prefix, found.number);
   return {
     request: {
       id: found.id,
       number: found.number,
-      reference: formatRequestNumber(prefix, found.number),
+      reference,
       title: found.title,
       status: found.status,
       type: typeOf(found.type),
@@ -944,7 +945,7 @@ export async function readWebhookNews(
         found.companyId === null || found.companyName === null
           ? null
           : { id: found.companyId, name: found.companyName },
-      path: requestPathAt(found.number, firstEntry ? entryAnchor(firstEntry.id) : null),
+      path: requestPathAt(reference, firstEntry ? entryAnchor(firstEntry.id) : null),
       raisedAt: found.createdAt,
       lastActivityAt: found.lastActivityAt,
     },

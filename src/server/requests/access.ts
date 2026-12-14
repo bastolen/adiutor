@@ -115,8 +115,7 @@ export interface RequestAccess {
  * exist. An internal request has no company: only the actor's staff role
  * counts for it (`getInternalRequestPermissions`), never a membership.
  *
- * The request can be named by its number (as in its address,
- * `/requests/142`) or by its ID.
+ * The request can be named by its number (`142`) or by its ID.
  *
  * @param db - Database client.
  * @param actor - The acting user.

@@ -48,7 +48,7 @@ test('the staff link two requests and remove the link, which the company never s
    */
   const related = () => page.getByRole('region', { name: 'Related requests' });
 
-  await page.goto(`/requests/${one}`);
+  await page.goto(`/requests/AD-${one}`);
   await expect(related()).toContainText('No related requests yet.');
   await related().getByRole('button', { name: 'Link a request' }).click();
   const dialog = page.getByRole('dialog', { name: 'Link a related request' });
@@ -66,7 +66,7 @@ test('the staff link two requests and remove the link, which the company never s
   await related()
     .getByRole('link', { name: new RegExp(`-${String(other)}$`) })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/requests/${String(other)}$`));
+  await expect(page).toHaveURL(new RegExp(`/requests/AD-${String(other)}$`));
   await expect(related().getByRole('listitem')).toContainText('E2E related: the printer is broken');
 
   // Removed from there, it's gone from both.
@@ -75,7 +75,7 @@ test('the staff link two requests and remove the link, which the company never s
     .click();
   await expect(toasts(page)).toContainText(/Link to [A-Z]+-\d+ removed\./);
   await expect(related()).toContainText('No related requests yet.');
-  await page.goto(`/requests/${one}`);
+  await page.goto(`/requests/AD-${one}`);
   await expect(related()).toContainText('No related requests yet.');
   await expect(conversation(page)).toContainText(/Removed the link to [A-Z]+-\d+/);
 
@@ -83,7 +83,7 @@ test('the staff link two requests and remove the link, which the company never s
   const client = await browser.newContext();
   await client.addCookies(clientCookies());
   const theirs = await client.newPage();
-  await theirs.goto(`/requests/${one}`);
+  await theirs.goto(`/requests/AD-${one}`);
   await expect(
     theirs.getByRole('heading', { level: 1, name: 'E2E related: the printer is broken' }),
   ).toBeVisible();
@@ -96,7 +96,7 @@ test('the staff are told when the number names no request they can link', async 
   const one = await storeOwnRequest({ title: 'E2E related: a number that isn’t there' });
   await page.context().addCookies(staffCookies());
 
-  await page.goto(`/requests/${one}`);
+  await page.goto(`/requests/AD-${one}`);
   const related = page.getByRole('region', { name: 'Related requests' });
   await related.getByRole('button', { name: 'Link a request' }).click();
   const dialog = page.getByRole('dialog', { name: 'Link a related request' });
@@ -121,7 +121,7 @@ test('the staff merge a duplicate, which the company sees until it reopens it', 
   const duplicate = await storeOwnRequest({ title: 'E2E merge: the printer is broken' });
   await page.context().addCookies(staffCookies());
 
-  await page.goto(`/requests/${String(duplicate)}`);
+  await page.goto(`/requests/AD-${String(duplicate)}`);
   const details = page.getByRole('region', { name: 'Details' });
   await details.getByRole('button', { name: 'Merge into another request…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Merge into another request' });
@@ -144,7 +144,7 @@ test('the staff merge a duplicate, which the company sees until it reopens it', 
     .filter({ hasText: 'This request was merged into' })
     .getByRole('link', { name: new RegExp(`-${String(original)}$`) })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/requests/${String(original)}$`));
+  await expect(page).toHaveURL(new RegExp(`/requests/AD-${String(original)}$`));
   await expect(conversation(page)).toContainText(
     /Merged [A-Z]+-\d+: E2E merge: the printer is broken into this request\./,
   );
@@ -153,7 +153,7 @@ test('the staff merge a duplicate, which the company sees until it reopens it', 
   const client = await browser.newContext();
   await client.addCookies(clientCookies());
   const theirs = await client.newPage();
-  await theirs.goto(`/requests/${String(duplicate)}`);
+  await theirs.goto(`/requests/AD-${String(duplicate)}`);
   await expect(main(theirs)).toContainText('This request was merged into');
   await theirs.getByRole('button', { name: 'Reopen' }).click();
   await expect(main(theirs)).not.toContainText('This request was merged into');

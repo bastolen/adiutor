@@ -237,7 +237,7 @@ function sessionsOf(userId: string) {
 }
 
 /** Where every link of these tests opens: the first request's page. */
-const REQUEST_PAGE = '/requests/1';
+const REQUEST_PAGE = '/requests/AD-1';
 
 describe('the link in an email about a request', () => {
   it('stores only the hash of its token', async () => {
@@ -718,7 +718,6 @@ describe('looking a request link up for its page', () => {
     expect(await getRequestLinkView(ctx, token)).toEqual({
       state: 'usable',
       linkId: expect.any(String),
-      number: 1,
       reference: 'AD-1',
       account: { userId: client, name: 'casey', email: 'casey@adiutor.test' },
     });
@@ -731,10 +730,13 @@ describe('looking a request link up for its page', () => {
     await db
       .delete(membership)
       .where(and(eq(membership.userId, client), eq(membership.role, 'client')));
-    expect(await getRequestLinkView(ctx, token)).toEqual({ state: 'unavailable', number: 1 });
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'unavailable',
+      reference: 'AD-1',
+    });
 
     await endSessionsOf(db, client);
-    expect(await getRequestLinkView(ctx, token)).toEqual({ state: 'ended', number: 1 });
+    expect(await getRequestLinkView(ctx, token)).toEqual({ state: 'ended', reference: 'AD-1' });
     expect(await getRequestLinkView(ctx, 'not-a-link')).toEqual({ state: 'unknown' });
   });
   it('signs the staff in to an internal request, while their staff role still reads it', async () => {
@@ -742,10 +744,16 @@ describe('looking a request link up for its page', () => {
     const { id: requestId } = await storeRequest(db, null);
     const token = await createRequestLink(db, { userId: support.id, requestId });
 
-    expect(await getRequestLinkView(ctx, token)).toMatchObject({ state: 'usable', number: 1 });
+    expect(await getRequestLinkView(ctx, token)).toMatchObject({
+      state: 'usable',
+      reference: 'AD-1',
+    });
 
     // Someone off the staff can't read it, whatever company they're in.
     await db.update(user).set({ platformRole: null }).where(eq(user.id, support.id));
-    expect(await getRequestLinkView(ctx, token)).toEqual({ state: 'unavailable', number: 1 });
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'unavailable',
+      reference: 'AD-1',
+    });
   });
 });

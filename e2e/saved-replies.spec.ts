@@ -41,7 +41,7 @@ test.describe('as the staff', () => {
     await expect(card.getByRole('row', { name: /E2E shared welcome/ })).toBeVisible();
 
     const number = await storeOwnRequest({ title: 'A shared reply put in' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     const reply = await markdownEditor(page, 'Your reply');
     await page.getByRole('button', { name: 'Saved replies' }).click();
     const picker = page.getByRole('dialog', { name: 'Saved replies' });
@@ -69,7 +69,7 @@ test.describe('as the staff', () => {
     page,
   }) => {
     const number = await storeOwnRequest({ title: 'A note saved as a reply' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await page.getByRole('tab', { name: 'Internal note' }).click();
     const note = await markdownEditor(page, 'Your note');
     await note.click();
@@ -98,7 +98,7 @@ test.describe('as the staff', () => {
 
     // Put into a note on another request, with that request's number.
     const other = await storeOwnRequest({ title: 'A saved reply in a note' });
-    await page.goto(`/requests/${other}`);
+    await page.goto(`/requests/AD-${other}`);
     await page.getByRole('tab', { name: 'Internal note' }).click();
     const otherNote = await markdownEditor(page, 'Your note');
     await page.getByRole('button', { name: 'Saved replies' }).click();
@@ -116,7 +116,7 @@ test.describe('as the staff', () => {
       owner: SUPPORT_STAFF.email,
     });
     const number = await storeOwnRequest({ title: 'Someone else’s reply' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await markdownEditor(page, 'Your reply');
     await page.getByRole('button', { name: 'Saved replies' }).click();
     await page
@@ -135,7 +135,7 @@ test.describe('as a company user', () => {
 
   test('a reply has no Saved replies button, and the account no card', async ({ page }) => {
     const number = await storeOwnRequest({ title: 'No saved replies for the company' });
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await markdownEditor(page, 'Your reply');
     await expect(page.getByRole('button', { name: 'Bold' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Saved replies' })).toHaveCount(0);

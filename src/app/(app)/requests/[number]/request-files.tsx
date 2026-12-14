@@ -14,7 +14,12 @@ import { createElement } from 'react';
 import Card from '@/components/ui/card';
 import ShowMoreList from '@/components/ui/show-more-list';
 import formatDate, { formatFileSize } from '@/lib/format';
-import { DESCRIPTION_ANCHOR, entryAnchor, requestPathAt } from '@/lib/requests';
+import {
+  DESCRIPTION_ANCHOR,
+  entryAnchor,
+  formatRequestNumber,
+  requestPathAt,
+} from '@/lib/requests';
 import type { RequestDetail, RequestFileView } from '@/server/requests';
 
 import attachmentIcon, { previewLook } from '../../_requests/attachment-icon';
@@ -43,6 +48,7 @@ export default async function RequestFiles({ detail }: { detail: RequestDetail }
     getTimeZone(),
   ]);
   const names = requestSideNames(detail);
+  const reference = formatRequestNumber(detail.prefix, detail.number);
 
   /**
    * Where a file was sent, as the link to that text says it.
@@ -82,7 +88,7 @@ export default async function RequestFiles({ detail }: { detail: RequestDetail }
                 detail={
                   <span className="flex flex-col items-start">
                     <span>{size}</span>
-                    <TextSourceLink href={requestPathAt(detail.number, anchor)} anchor={anchor}>
+                    <TextSourceLink href={requestPathAt(reference, anchor)} anchor={anchor}>
                       {sentWith(file.entry)}
                     </TextSourceLink>
                   </span>

@@ -174,7 +174,7 @@ ReplyNoticeEmail.PreviewProps = {
       more: 0,
     },
   },
-  url: 'https://adiutor.dev/requests/142',
+  url: 'https://adiutor.dev/requests/AD-142',
 } satisfies ReplyNoticeEmailProps;
 
 /**

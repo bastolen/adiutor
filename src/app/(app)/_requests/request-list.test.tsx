@@ -346,7 +346,7 @@ describe('a request list for the staff', () => {
     ).toEqual(['Morgan Manager', 'Sam Support']);
     // The avatars open the request too, but stay out of the keyboard's and screen readers' way.
     const avatarLink = cell?.querySelector('a');
-    expect(avatarLink).toHaveAttribute('href', '/requests/1');
+    expect(avatarLink).toHaveAttribute('href', '/requests/AD-1');
     expect(avatarLink).toHaveAttribute('tabindex', '-1');
     expect(avatarLink).toHaveAttribute('aria-hidden', 'true');
     // Screen readers get the names as text.

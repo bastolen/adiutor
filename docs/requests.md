@@ -693,12 +693,15 @@ saved on the page).
 - Numbers are shown with a **prefix** the staff Admins choose on the Requests tab of Settings (`AD` by default:
   `AD-142`; one to five letters or digits, starting with a letter, saved in capitals;
   the `requests.prefix` setting).
-- A request's address is `/requests/142`, without the prefix, so it doesn't change with it. The
-  number as people see it, `/requests/AD-142`, redirects there, and so do the short links
-  `/r/142` and `/r/AD-142`. Only the current prefix counts, in any case (`ad-142`): another prefix,
-  or anything that isn't a request number, gives the 404 page (`parseRequestReference`,
-  `findRequestNumber`). A redirect goes to the number whether or not the request exists or the
-  reader may see it, so it reveals nothing: the request's page decides that.
+- A request's address has its number as people see it, `/requests/AD-142` (`requestPath`,
+  [decision 0085](decisions/0085-the-prefix-in-a-requests-address.md)). The number alone,
+  `/requests/142`, which was the address before, redirects there and keeps what the link asks of
+  the page (`?entry=`, with its anchor, `?rate=`, `?earlier=`). So do the short links `/r/142` and
+  `/r/AD-142`, which have nothing to keep. Only the current prefix counts, in any case (`ad-142`
+  redirects too): another prefix, an earlier one included, or anything that isn't a request number
+  gives the 404 page (`parseRequestReference`, `findRequestAddress`). A redirect goes there whether
+  or not the request exists or the reader may see it, so it reveals nothing: the request's page
+  decides that.
 - Searching by number ignores the prefix: "AD-142", "ad-142", an older prefix and "142" all find
   request 142. A number finds every request whose number starts with the digits typed ("AD-1"
   finds 1, 10 to 19, 100 and up), so it narrows the list as it's typed, like a title does
@@ -2052,7 +2055,7 @@ says so with a "Show everything" button.
   people (`raiseForChoicesAction`, busy meanwhile) and puts the choice back to "Yourself". It opens
   the new request. A company that wasn't chosen is asked for like any other
   field (`requestCompanySchema`); "not found" is for a company the reader may not see.
-- **`/requests/<number>`**: what was asked (Description), the Conversation with every reply and
+- **`/requests/<prefix>-<number>`**: what was asked (Description), the Conversation with every reply and
   change (and, for the staff, every internal note), oldest first unless the reader chose otherwise
   (see [Reading the activity](#reading-the-activity)), and a Details bar: status, who
   it's assigned to, who is subscribed, type, priority (staff),

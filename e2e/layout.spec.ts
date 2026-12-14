@@ -50,7 +50,7 @@ test('every page has the same column on a wide screen', async ({ context, page }
     [
       '/dashboard',
       '/requests/board',
-      `/requests/${SEEDED_REQUESTS.open.number}`,
+      `/requests/AD-${SEEDED_REQUESTS.open.number}`,
       '/admin/users',
       `/admin/users/${userId}`,
       '/admin/companies',

@@ -80,8 +80,8 @@ export const SETTINGS = {
   'staff.default_time_zone': defineSetting(timeZoneSchema, DEFAULT_TIME_ZONE as string),
   /**
    * What request numbers are shown with ("AD" in "AD-142"), changeable on the
-   * Requests tab of Settings. Only for display: a request's number and address don't change
-   * with it.
+   * Requests tab of Settings. A request's number doesn't change with it, but its address
+   * does (`/requests/AD-142`), and one with an earlier prefix stops working (decision 0085).
    */
   'requests.prefix': defineSetting(requestPrefixSchema, DEFAULT_REQUEST_PREFIX as string),
   /**

@@ -66,7 +66,7 @@ function signInHref(
   if (view === null || view.state === 'unknown') {
     return '/auth';
   }
-  return signInPath(requestPathWithEntry(view.number, entry, rate));
+  return signInPath(requestPathWithEntry(view.reference, entry, rate));
 }
 
 /**
@@ -130,7 +130,7 @@ export default async function RequestLinkStep({
       account={{ name: view.account.name, email: view.account.email }}
       continueByItself={!actor && !retry}
       reference={view.reference}
-      requestHref={requestPathWithEntry(view.number, entry, rate)}
+      requestHref={requestPathWithEntry(view.reference, entry, rate)}
       signedIn={
         actor && {
           name: actor.name,

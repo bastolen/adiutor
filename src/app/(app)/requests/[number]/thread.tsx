@@ -214,12 +214,12 @@ function FieldChangeText({ field }: { field: EntryFieldView }) {
  * request's number, as a link to its page. Defined outside the component, so
  * React never sees a new component type on a render.
  *
- * @param number - The other request's number.
+ * @param reference - The other request's number as people see it, e.g. "AD-142".
  * @returns The renderer `t.rich` takes for the tag.
  */
-function requestLink(number: number) {
+function requestLink(reference: string) {
   return function RequestLink(chunks: ReactNode) {
-    return <TextLink href={requestPath(number)}>{chunks}</TextLink>;
+    return <TextLink href={requestPath(reference)}>{chunks}</TextLink>;
   };
 }
 
@@ -326,27 +326,31 @@ function ChangeText({
       // A change of links this version doesn't know is told as linked.
       const change = isLinkChange(to) ? to : 'linked';
       const { related } = entry;
-      return related
-        ? t.rich('entry.link', {
-            change,
-            reference: formatRequestNumber(prefix, related.number),
-            title: related.title,
-            link: requestLink(related.number),
-          })
-        : t('entry.linkGone', { change });
+      if (!related) {
+        return t('entry.linkGone', { change });
+      }
+      const reference = formatRequestNumber(prefix, related.number);
+      return t.rich('entry.link', {
+        change,
+        reference,
+        title: related.title,
+        link: requestLink(reference),
+      });
     }
     case 'merge': {
       // A side this version doesn't know is told as merged into the other.
       const side = isMergeSide(to) ? to : 'into';
       const { related } = entry;
-      return related
-        ? t.rich('entry.merge', {
-            side,
-            reference: formatRequestNumber(prefix, related.number),
-            title: related.title,
-            link: requestLink(related.number),
-          })
-        : t('entry.mergeGone', { side });
+      if (!related) {
+        return t('entry.mergeGone', { side });
+      }
+      const reference = formatRequestNumber(prefix, related.number);
+      return t.rich('entry.merge', {
+        side,
+        reference,
+        title: related.title,
+        link: requestLink(reference),
+      });
     }
     case 'rating': {
       // Stars this version doesn't know are told as the request rated, with what's stored.

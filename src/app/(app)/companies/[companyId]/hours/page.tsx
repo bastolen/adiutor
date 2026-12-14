@@ -412,7 +412,10 @@ async function CompanyHours({
                   <Td className="wrap-anywhere">
                     <span className="flex flex-col gap-0.5">
                       <span>
-                        <TextLink href={requestPath(row.requestNumber)} standalone>
+                        <TextLink
+                          href={requestPath(formatRequestNumber(prefix, row.requestNumber))}
+                          standalone
+                        >
                           <span className="font-mono">
                             {formatRequestNumber(prefix, row.requestNumber)}
                           </span>

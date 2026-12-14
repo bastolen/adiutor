@@ -26,7 +26,7 @@ export {
 export { listBoard } from './board';
 export type { BoardCard, BoardLane, ListBoardOptions } from './board';
 export type { ListRequestsOptions, RequestCompany, RequestListItem, SearchFound } from './list';
-export { findRequest, findRequestNumber, getRequest } from './detail';
+export { findRequest, findRequestAddress, getRequest } from './detail';
 export type { RatingView, RequestDetail } from './detail';
 export type { RequestDeadlines, RequestDeadlineView } from './deadline-view';
 export type { RequestFileView } from './detail-files';

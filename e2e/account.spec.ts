@@ -87,7 +87,7 @@ test('a user shows the picture of an account they connected, or their initials',
     await google.check();
     await page.getByRole('button', { name: 'Save picture' }).click();
     await expect(accountMenu.locator('img')).toHaveCount(1);
-    await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+    await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
     await expect(
       page.getByRole('region', { name: 'Conversation' }).locator('img[src^="/avatars/"]').first(),
     ).toBeVisible();

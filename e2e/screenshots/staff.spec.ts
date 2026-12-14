@@ -197,7 +197,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       'merge-request',
       async (current) => {
         await openCheckoutRequest(current);
-        const number = /\/requests\/(\d+)/.exec(current.url())?.[1];
+        const number = /\/requests\/AD-(\d+)/.exec(current.url())?.[1];
         expect(number).toBeDefined();
         await current.goto('/requests');
         await openRequest(current, DUPLICATE_REQUEST);

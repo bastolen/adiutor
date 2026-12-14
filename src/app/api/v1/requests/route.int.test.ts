@@ -204,7 +204,11 @@ describe('GET /api/v1/requests/{ref}', () => {
       routeContext({ ref: elsewhere.id }),
     );
 
-    expect(forClient.data).toMatchObject({ id: stored.id, description: 'It prints blank pages.' });
+    expect(forClient.data).toMatchObject({
+      id: stored.id,
+      url: `https://adiutor.test/requests/AD-${stored.number}`,
+      description: 'It prints blank pages.',
+    });
     expect(forClient.data.raisedBy).not.toHaveProperty('userId');
     expect(forClient.data).not.toHaveProperty('priority');
     expect(forClient.data).not.toHaveProperty('links');

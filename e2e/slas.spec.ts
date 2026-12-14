@@ -230,7 +230,7 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
   await page.getByRole('option', { name: /^Hotfix/ }).click();
   await page.getByRole('button', { name: 'Raise request' }).click();
   await expect(toasts(page)).toContainText('Request raised.');
-  const number = Number(new URL(page.url()).pathname.split('/').pop());
+  const number = Number(new URL(page.url()).pathname.split('-').pop());
   await expect(detail(page, 'SLA')).toHaveText(DEADLINES);
   await expect(detail(page, 'Response')).toContainText('Due ');
   await expect(detail(page, 'Resolution')).toContainText('Due ');
@@ -249,7 +249,7 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
 
   // The staff's late reply decides it: missed, by the counted time over.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(detail(page, 'Response')).toContainText('Overdue');
   // It asks for attention, so Details shows it too.
   await expect(page.getByRole('region', { name: 'Details' })).toContainText('Overdue');
@@ -280,7 +280,7 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
   await expect(toasts(page).getByText('missed-deadlines ran.')).toBeVisible();
   await signOut(page);
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const line = page
     .getByRole('region', { name: 'Conversation' })
     .getByRole('listitem')

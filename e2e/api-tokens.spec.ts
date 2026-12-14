@@ -133,7 +133,7 @@ test('a token made to change things raises a request and replies, marked via the
     });
     expect(replied.status()).toBe(201);
 
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await expect(
       page.getByRole('heading', { name: 'The monitor reports a full disk' }),
     ).toBeVisible();
