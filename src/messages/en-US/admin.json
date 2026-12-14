@@ -700,10 +700,13 @@
           "types": "Request types",
           "events": "Sends",
           "added": "Added",
-          "secretRenewed": "Secret renewed",
-          "failingSince": "Failing since",
-          "never": "Never",
-          "offNote": "{reason, select, failing {It was turned off automatically because every delivery failed for 3 days. Once its receiver works, turn it on again.} gone {It was turned off automatically because its receiver answered that it’s gone for good (410 Gone).} unreadable {It was turned off automatically because its address or secret can’t be read any more. Enter its address again and renew its secret, then turn it on.} other {It’s off: nothing is sent to it, and what happens meanwhile isn’t sent later.}}"
+          "secretRenewed": "Renewed <when></when>",
+          "offNote": "{reason, select, failing {It was turned off automatically because every delivery failed for 3 days. Once its receiver works, turn it on again.} gone {It was turned off automatically because its receiver answered that it’s gone for good (410 Gone).} unreadable {It was turned off automatically because its address or secret can’t be read any more. Enter its address again and renew its secret, then turn it on.} other {It’s off: nothing is sent to it, and what happens meanwhile isn’t sent later.}}",
+          "status": "Status",
+          "secretNeverRenewed": "Never renewed",
+          "failingSince": "Deliveries have failed since {time}.",
+          "dangerTitle": "Danger zone",
+          "secret": "Signing secret"
         },
         "edit": {
           "button": "Edit",
@@ -722,7 +725,9 @@
           "turnOff": "Turn off",
           "turnOn": "Turn on",
           "turnedOff": "Webhook turned off.",
-          "turnedOn": "Webhook turned on."
+          "turnedOn": "Webhook turned on.",
+          "turnOffTitle": "Turn off {name}?",
+          "turnOffDescription": "Nothing is sent to it until you turn it on again, and what happens meanwhile isn’t sent later."
         },
         "renew": {
           "button": "Renew secret",

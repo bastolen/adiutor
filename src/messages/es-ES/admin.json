@@ -700,10 +700,13 @@
           "types": "Tipos de solicitud",
           "events": "Envía",
           "added": "Añadido",
-          "secretRenewed": "Secreto renovado",
-          "failingSince": "Falla desde",
-          "never": "Nunca",
-          "offNote": "{reason, select, failing {Se desactivó automáticamente porque todos los envíos fallaron durante 3 días. Cuando su receptor funcione, vuelve a activarlo.} gone {Se desactivó automáticamente porque su receptor respondió que ya no existe (410 Gone).} unreadable {Se desactivó automáticamente porque su dirección o su secreto ya no se pueden leer. Escribe de nuevo su dirección y renueva su secreto, y después actívalo.} other {Está desactivado: no se le envía nada, y lo que pase mientras tanto no se envía después.}}"
+          "secretRenewed": "Renovado: <when></when>",
+          "offNote": "{reason, select, failing {Se desactivó automáticamente porque todos los envíos fallaron durante 3 días. Cuando su receptor funcione, vuelve a activarlo.} gone {Se desactivó automáticamente porque su receptor respondió que ya no existe (410 Gone).} unreadable {Se desactivó automáticamente porque su dirección o su secreto ya no se pueden leer. Escribe de nuevo su dirección y renueva su secreto, y después actívalo.} other {Está desactivado: no se le envía nada, y lo que pase mientras tanto no se envía después.}}",
+          "status": "Estado",
+          "secretNeverRenewed": "Nunca se ha renovado",
+          "failingSince": "Los envíos fallan desde el {time}.",
+          "dangerTitle": "Zona de peligro",
+          "secret": "Secreto de firma"
         },
         "edit": {
           "button": "Editar",
@@ -722,7 +725,9 @@
           "turnOff": "Desactivar",
           "turnOn": "Activar",
           "turnedOff": "Webhook desactivado.",
-          "turnedOn": "Webhook activado."
+          "turnedOn": "Webhook activado.",
+          "turnOffTitle": "¿Desactivar {name}?",
+          "turnOffDescription": "No se le envía nada hasta que lo vuelvas a activar, y lo que pase mientras tanto no se envía después."
         },
         "renew": {
           "button": "Renovar secreto",

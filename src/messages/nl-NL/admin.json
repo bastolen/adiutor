@@ -700,10 +700,13 @@
           "types": "Verzoektypen",
           "events": "Verstuurt",
           "added": "Toegevoegd",
-          "secretRenewed": "Geheim vernieuwd",
-          "failingSince": "Mislukt sinds",
-          "never": "Nooit",
-          "offNote": "{reason, select, failing {Hij is automatisch uitgezet omdat elke levering 3 dagen lang mislukte. Zet hem weer aan zodra de ontvanger werkt.} gone {Hij is automatisch uitgezet omdat de ontvanger antwoordde dat hij voorgoed weg is (410 Gone).} unreadable {Hij is automatisch uitgezet omdat het adres of geheim niet meer te lezen is. Vul het adres opnieuw in en vernieuw het geheim, en zet hem daarna aan.} other {Hij staat uit: er wordt niets naartoe gestuurd, en wat er intussen gebeurt wordt later niet verstuurd.}}"
+          "secretRenewed": "Vernieuwd: <when></when>",
+          "offNote": "{reason, select, failing {Hij is automatisch uitgezet omdat elke levering 3 dagen lang mislukte. Zet hem weer aan zodra de ontvanger werkt.} gone {Hij is automatisch uitgezet omdat de ontvanger antwoordde dat hij voorgoed weg is (410 Gone).} unreadable {Hij is automatisch uitgezet omdat het adres of geheim niet meer te lezen is. Vul het adres opnieuw in en vernieuw het geheim, en zet hem daarna aan.} other {Hij staat uit: er wordt niets naartoe gestuurd, en wat er intussen gebeurt wordt later niet verstuurd.}}",
+          "status": "Status",
+          "secretNeverRenewed": "Nooit vernieuwd",
+          "failingSince": "Leveringen mislukken sinds {time}.",
+          "dangerTitle": "Gevarenzone",
+          "secret": "Geheim"
         },
         "edit": {
           "button": "Bewerken",
@@ -722,7 +725,9 @@
           "turnOff": "Uitzetten",
           "turnOn": "Aanzetten",
           "turnedOff": "Webhook uitgezet.",
-          "turnedOn": "Webhook aangezet."
+          "turnedOn": "Webhook aangezet.",
+          "turnOffTitle": "{name} uitzetten?",
+          "turnOffDescription": "Er wordt niets naartoe gestuurd totdat je hem weer aanzet, en wat er intussen gebeurt, wordt later niet verstuurd."
         },
         "renew": {
           "button": "Geheim vernieuwen",
