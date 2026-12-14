@@ -286,6 +286,8 @@ export default function StepUpForm({
   };
 
   const showCodeForm = mode === 'totp' || mode === 'backup' || (mode === 'otp' && codeSent);
+  // A passkey and providers confirm with one press.
+  const oneClick = methods.passkey || methods.providers.length > 0;
   // Providers left out because they can't confirm a change next to a passkey or an authenticator
   // app (`windowOpeningMethods`).
   const heldBack = methods.providersHeldBack?.length ? methods.providersHeldBack : null;
@@ -314,71 +316,73 @@ export default function StepUpForm({
         {error}
       </Alert>
 
-      {(methods.passkey || methods.providers.length > 0) && (
-        <div className="flex flex-col gap-3">
-          {methods.passkey && (
-            <Button
-              variant="secondary"
-              fullWidth
-              {...whileRunning(running, 'passkey')}
-              onClick={confirmWithPasskey}
-            >
-              <KeyRound aria-hidden="true" />
-              {t('stepUp.passkey')}
-            </Button>
-          )}
-          {methods.providers.map((provider) => {
-            const Icon = PROVIDER_ICONS[provider];
-            return (
+      <div className="flex flex-col gap-6">
+        {oneClick && (
+          <div className="flex flex-col gap-3">
+            {methods.passkey && (
               <Button
-                key={provider}
                 variant="secondary"
                 fullWidth
-                {...whileRunning(running, provider)}
-                onClick={() => confirmWithProvider(provider)}
+                {...whileRunning(running, 'passkey')}
+                onClick={confirmWithPasskey}
               >
-                <Icon />
-                {t('stepUp.provider', { provider: PROVIDER_LABELS[provider] })}
+                <KeyRound aria-hidden="true" />
+                {t('stepUp.passkey')}
               </Button>
-            );
-          })}
-          {mode && <AuthDivider>{t('stepUp.orCode')}</AuthDivider>}
-        </div>
-      )}
-
-      {mode && (
-        <div className="flex flex-col gap-5">
-          {mode === 'otp' && <Alert tone="info">{emailCode.notice}</Alert>}
-          {showCodeForm ? (
-            <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-              <CodeField
-                key={mode}
-                kind={mode}
-                autoFocus={codeSent || mode !== 'otp'}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
-              <Button type="submit" fullWidth {...whileRunning(running, 'code')}>
-                {t('stepUp.submit')}
+            )}
+            {methods.providers.map((provider) => {
+              const Icon = PROVIDER_ICONS[provider];
+              return (
+                <Button
+                  key={provider}
+                  variant="secondary"
+                  fullWidth
+                  {...whileRunning(running, provider)}
+                  onClick={() => confirmWithProvider(provider)}
+                >
+                  <Icon />
+                  {t('stepUp.provider', { provider: PROVIDER_LABELS[provider] })}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        {oneClick && mode && <AuthDivider>{t('stepUp.orCode')}</AuthDivider>}
+        {mode && (
+          <div className="flex flex-col gap-5">
+            {mode === 'otp' && <Alert tone="info">{emailCode.notice}</Alert>}
+            {showCodeForm ? (
+              <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+                <CodeField
+                  key={mode}
+                  kind={mode}
+                  autoFocus={codeSent || mode !== 'otp'}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                />
+                <Button type="submit" fullWidth {...whileRunning(running, 'code')}>
+                  {t('stepUp.submit')}
+                </Button>
+              </form>
+            ) : (
+              <Button
+                variant="secondary"
+                fullWidth
+                disabled={running !== null}
+                loading={emailCode.sending}
+                onClick={() => emailCode.send()}
+              >
+                {t('stepUp.emailMe')}
               </Button>
-            </form>
-          ) : (
-            <Button
-              variant="secondary"
-              fullWidth
-              disabled={running !== null}
-              loading={emailCode.sending}
-              onClick={() => emailCode.send()}
-            >
-              {t('stepUp.emailMe')}
-            </Button>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
-      <div className="flex flex-col items-center gap-3 text-sm">
+      <div className="flex flex-col gap-1">
         {mode === 'otp' && codeSent && (
           <ResendCodeButton
+            fullWidth
             onClick={() => emailCode.send(true)}
             sending={emailCode.sending}
             waitSeconds={emailCode.cooldown.waitSeconds}
@@ -387,13 +391,13 @@ export default function StepUpForm({
         {methods.authenticator && (
           <Button
             variant="ghost"
-            size="sm"
+            fullWidth
             onClick={() => choose(mode === 'backup' ? 'totp' : 'backup')}
           >
             {mode === 'backup' ? t('actions.useCode') : t('actions.useBackupCode')}
           </Button>
         )}
-        <Button variant="ghost" size="sm" onClick={signOut}>
+        <Button variant="ghost" fullWidth onClick={signOut}>
           {t('actions.signOut')}
         </Button>
       </div>

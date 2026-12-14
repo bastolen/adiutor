@@ -3,6 +3,8 @@
  */
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { FormEvent } from 'react';
@@ -164,9 +166,10 @@ export default function TwoFactorForm() {
         </Button>
       </form>
 
-      <div className="flex flex-col items-center gap-3 text-sm">
+      <div className="flex flex-col gap-1">
         {mode === 'otp' && (
           <ResendCodeButton
+            fullWidth
             onClick={() => emailCode.send(true)}
             sending={emailCode.sending}
             waitSeconds={emailCode.cooldown.waitSeconds}
@@ -175,15 +178,18 @@ export default function TwoFactorForm() {
         {method === 'totp' && (
           <Button
             variant="ghost"
-            size="sm"
+            fullWidth
             onClick={() => choose(mode === 'backup' ? 'totp' : 'backup')}
           >
             {mode === 'backup' ? t('actions.useCode') : t('actions.useBackupCode')}
           </Button>
         )}
-        <TextLink standalone href="/auth">
-          {t('actions.backToSignIn')}
-        </TextLink>
+        <Button variant="ghost" fullWidth asChild>
+          <Link href="/auth">
+            <ArrowLeft aria-hidden="true" />
+            {t('actions.backToSignIn')}
+          </Link>
+        </Button>
       </div>
     </div>
   );

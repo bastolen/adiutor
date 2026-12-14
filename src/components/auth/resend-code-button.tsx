@@ -21,6 +21,11 @@ interface ResendCodeButtonProps {
   sending: boolean;
   /** Seconds until a new code may be asked for (`useResendCooldown`). */
   waitSeconds: number;
+  /**
+   * Stretch to the container's width, at the usual size: for the actions under a form on the
+   * sign-in pages. Otherwise it's a small button.
+   */
+  fullWidth?: boolean;
 }
 
 /**
@@ -39,12 +44,18 @@ export function formatCountdown(seconds: number): string {
  * pressing it doesn't drop keyboard focus to the top of the page once the
  * new code is sent.
  */
-export default function ResendCodeButton({ onClick, sending, waitSeconds }: ResendCodeButtonProps) {
+export default function ResendCodeButton({
+  onClick,
+  sending,
+  waitSeconds,
+  fullWidth = false,
+}: ResendCodeButtonProps) {
   const t = useTranslations('common');
   return (
     <Button
       variant="ghost"
-      size="sm"
+      size={fullWidth ? 'md' : 'sm'}
+      fullWidth={fullWidth}
       loading={sending}
       disabled={waitSeconds > 0}
       focusableWhenDisabled
