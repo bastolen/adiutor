@@ -134,9 +134,13 @@
       },
       "form": {
         "name": "Naam",
+        "nameDescription": "De naam die iedereen ziet.",
+        "saveName": "Naam opslaan",
         "slug": "URL-naam",
-        "slugDescription": "Kleine letters, cijfers en streepjes. De pagina's van het bedrijf staan op /companies/{slug}; als je dit wijzigt, verandert dat adres en werken links met het oude adres niet meer.",
-        "save": "Wijzigingen opslaan"
+        "slugDescription": "Het adres van de pagina's van het bedrijf. Als je dit wijzigt, krijgen ze een nieuw adres en werken links met het oude adres niet meer.",
+        "slugHint": "Kleine letters, cijfers en streepjes.",
+        "slugNote": "De pagina's staan op /companies/{slug}.",
+        "saveSlug": "URL-naam opslaan"
       },
       "danger": {
         "title": "Gevarenzone",

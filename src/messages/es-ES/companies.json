@@ -134,9 +134,13 @@
       },
       "form": {
         "name": "Nombre",
+        "nameDescription": "El nombre que ve todo el mundo.",
+        "saveName": "Guardar nombre",
         "slug": "Nombre en la URL",
-        "slugDescription": "Letras minúsculas, números y guiones. Las páginas de la empresa están en /companies/{slug}; si lo cambias, cambia esa dirección y los enlaces con la anterior dejan de funcionar.",
-        "save": "Guardar cambios"
+        "slugDescription": "La dirección de las páginas de la empresa. Si la cambias, pasan a una dirección nueva y los enlaces con la anterior dejan de funcionar.",
+        "slugHint": "Letras minúsculas, números y guiones.",
+        "slugNote": "Sus páginas están en /companies/{slug}.",
+        "saveSlug": "Guardar nombre en la URL"
       },
       "danger": {
         "title": "Zona de peligro",

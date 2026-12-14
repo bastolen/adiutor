@@ -8,6 +8,7 @@
       "archived": "Archivado",
       "none": "{company} aún no tiene SLA, así que sus solicitudes no tienen plazos.",
       "choose": "SLA",
+      "current": "SLA actual",
       "noSla": "Sin SLA",
       "save": "Guardar SLA",
       "saved": "{changed, select, yes {SLA guardado.} other {No ha cambiado nada.}}",

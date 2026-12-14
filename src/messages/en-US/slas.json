@@ -8,6 +8,7 @@
       "archived": "Archived",
       "none": "{company} has no SLA yet, so its requests have no deadlines.",
       "choose": "SLA",
+      "current": "Current SLA",
       "noSla": "No SLA",
       "save": "Save SLA",
       "saved": "{changed, select, yes {SLA saved.} other {Nothing changed.}}",

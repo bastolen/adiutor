@@ -626,17 +626,70 @@ test.describe('signed in', () => {
     await expect(page.getByRole('heading', { name: 'Invite links' })).toBeFocused();
   });
 
-  test('a button keeps focus while its form saves, and after', async ({ page }) => {
+  test('a button keeps focus while its dialog saves, and the Edit button gets it back', async ({
+    page,
+  }) => {
+    // Every form that saves a setting is a dialog now, and the pages' other forms clear or leave
+    // the page when they save, so this uses a dialog's button, held busy by a delayed response.
     await page.goto(`/companies/${COMPANY_SLUG}/settings`);
-    const save = page.getByRole('button', { name: 'Save changes' });
+    await whenHydrated(page);
+    await page.route(`**/companies/${COMPANY_SLUG}/settings`, async (route) => {
+      if (route.request().method() === 'POST') {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 1500);
+        });
+      }
+      await route.continue();
+    });
+    const edit = page.getByRole('button', { name: 'Edit Name' });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Name', exact: true });
+    const save = dialog.getByRole('button', { name: 'Save name' });
 
-    // Saving the company unchanged changes nothing, but runs the action.
+    // Saving the name unchanged changes nothing, but runs the action.
     await save.focus();
     await page.keyboard.press('Enter');
-    await expect(toasts(page)).toContainText('Saved.');
-    // Busy, not disabled, while it saved: a disabled button drops focus to the top of the page.
+    // Busy, not disabled, while it saves: a disabled button drops focus to the top of the page.
+    await expect(save).toHaveAttribute('aria-busy', 'true');
     await expect(save).toBeFocused();
-    await expect(save).toBeEnabled();
+    await expect(toasts(page)).toContainText('Saved.');
+    await expect(dialog).toHaveCount(0);
+    await expect(edit).toBeFocused();
+  });
+
+  test('Invite opens its dialog with the keyboard, and Escape gives the focus back to it', async ({
+    page,
+  }) => {
+    await page.goto(`/companies/${COMPANY_SLUG}/members`);
+    await whenHydrated(page);
+    const invite = page.getByRole('button', { name: 'Invite', exact: true });
+    await invite.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Invite by email' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(invite).toBeFocused();
+  });
+
+  test('a created invite link is shown in its dialog, and Escape gives the focus back to Create invite link', async ({
+    page,
+  }) => {
+    await page.goto(`/companies/${COMPANY_SLUG}/members`);
+    await whenHydrated(page);
+    const create = page.getByRole('button', { name: 'Create invite link' });
+    await create.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Create invite link' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Create invite link' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    // Closing it toasts the success, and the button that opened it has the focus.
+    await expect(toasts(page)).toContainText('Invite link created.');
+    await expect(create).toBeFocused();
   });
 
   test('the account’s dialogs open from the keyboard, and give focus back to their row', async ({

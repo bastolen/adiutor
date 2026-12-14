@@ -13,10 +13,12 @@ import { Suspense } from 'react';
 
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
+import SelectField from '@/components/ui/select-field';
+import SettingDialog from '@/components/ui/setting-dialog';
+import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { hoursAndMinutes } from '@/lib/calendar';
 import { formatCalendarDay, formatClockTime, formatList, formatWeekday } from '@/lib/format';
-import ClientMessages from '@/lib/i18n/client-messages';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import appContext from '@/server/app-context';
 import { requireCompanyAccess } from '@/server/authz';
@@ -27,7 +29,7 @@ import { type CompanySlaView, getCompanySla, getSlaReport } from '@/server/slas'
 
 import ReportTypeMenu from '../../../_slas/report-type-menu';
 import SlaReportCard from '../../../_slas/sla-report';
-import SlaChoiceForm from './sla-choice-form';
+import { setCompanySlaAction } from './actions';
 
 /**
  * Page metadata: "SLA" in the company's title template for those who may
@@ -101,26 +103,44 @@ async function CompanySla({
         id="company-sla"
         title={t('title')}
         description={staff ? t('descriptionStaff', { company: company.name }) : t('description')}
+        flush
       >
-        <div className="flex flex-col gap-4">
-          {view.sla ? (
-            <p className="flex flex-wrap items-center gap-2 text-base font-semibold wrap-anywhere text-foreground">
-              {view.sla.name}
-              {staff && view.sla.archived && <Badge>{t('archived')}</Badge>}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('none', { company: company.name })}</p>
-          )}
-          {view.choices && (
-            <ClientMessages namespaces={['slas.company']}>
-              <SlaChoiceForm
-                companyId={company.id}
-                current={view.sla?.id ?? null}
-                choices={view.choices}
-              />
-            </ClientMessages>
-          )}
-        </div>
+        <SettingList>
+          <SettingRow
+            name={t('current')}
+            value={
+              view.sla ? (
+                <span className="flex flex-wrap items-center gap-2">
+                  {view.sla.name}
+                  {staff && view.sla.archived && <Badge>{t('archived')}</Badge>}
+                </span>
+              ) : (
+                t('noSla')
+              )
+            }
+            note={view.sla ? null : t('none', { company: company.name })}
+          >
+            {view.choices && (
+              <SettingDialog
+                name={t('current')}
+                description={t('descriptionStaff', { company: company.name })}
+                action={setCompanySlaAction}
+                saveLabel={t('save')}
+              >
+                <input type="hidden" name="company" value={company.id} />
+                <SelectField
+                  label={t('choose')}
+                  name="sla"
+                  options={[
+                    { value: 'none', label: t('noSla') },
+                    ...view.choices.map(({ id, name }) => ({ value: id, label: name })),
+                  ]}
+                  defaultValue={view.sla?.id ?? 'none'}
+                />
+              </SettingDialog>
+            )}
+          </SettingRow>
+        </SettingList>
       </Card>
 
       {view.sla && (

@@ -239,25 +239,36 @@ test('a company opens by its URL name or its ID, and moves with a new URL name',
   await page.goto(`/companies/${slug}/settings`);
   await expect(page).toHaveTitle(`Settings · ${name} · ${STAFF_NAME}`);
   const renamed = `${name} Renamed`;
-  await page.getByLabel('Name', { exact: true }).fill(renamed);
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  const editName = page.getByRole('button', { name: 'Edit Name' });
+  await editName.click();
+  const nameDialog = page.getByRole('dialog', { name: 'Name', exact: true });
+  await nameDialog.getByLabel('Name', { exact: true }).fill(renamed);
+  await nameDialog.getByRole('button', { name: 'Save name' }).click();
   await expect(toasts(page)).toContainText('Saved.');
+  await expect(nameDialog).toHaveCount(0);
+  // The button that opened the dialog gets the focus back.
+  await expect(editName).toBeFocused();
   await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
   await expect(page).toHaveTitle(`Settings · ${renamed} · ${STAFF_NAME}`);
 
-  // Another company's URL name is refused, keeping the page and what was typed.
-  await page.getByLabel('URL name').fill(COMPANY_SLUG);
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  // Another company's URL name is refused, keeping the dialog and what was typed.
+  await page.getByRole('button', { name: 'Edit URL name' }).click();
+  const slugDialog = page.getByRole('dialog', { name: 'URL name', exact: true });
+  await slugDialog.getByLabel('URL name').fill(COMPANY_SLUG);
+  await slugDialog.getByRole('button', { name: 'Save URL name' }).click();
   const taken = 'That URL name is already in use. Choose another one.';
-  await expect(page.getByRole('alert').filter({ hasText: taken })).toBeVisible();
-  await expect(toasts(page)).toContainText(taken);
+  // An error an open dialog shows stays inline, without a toast.
+  await expect(slugDialog.getByRole('alert').filter({ hasText: taken })).toBeVisible();
   await expect(page).toHaveURL(`/companies/${slug}/settings`);
-  await expect(page.getByLabel('URL name')).toHaveValue(COMPANY_SLUG);
+  await expect(slugDialog.getByLabel('URL name')).toHaveValue(COMPANY_SLUG);
 
-  // A new URL name moves the page to its new address, and the old one no longer opens it.
-  await page.getByLabel('URL name').fill(`${slug}-moved`);
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  // A new URL name moves the page to its new address, with the toast, and the dialog is gone there.
+  await slugDialog.getByLabel('URL name').fill(`${slug}-moved`);
+  await slugDialog.getByRole('button', { name: 'Save URL name' }).click();
+  await expect(page).toHaveURL(new RegExp(`/companies/${slug}-moved/settings`));
   await expect(toasts(page)).toContainText('Saved.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('main')).toContainText(`/companies/${slug}-moved.`);
   // Said once: what asked for it leaves the address.
   await expect(page).toHaveURL(new RegExp(`/companies/${slug}-moved/settings$`));
   await page.goto(`/companies/${slug}`);

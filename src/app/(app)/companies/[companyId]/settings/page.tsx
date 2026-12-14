@@ -1,21 +1,23 @@
 /**
  * @file Company settings, served at `/companies/[companyId]/settings`:
- * rename, and deactivate or reactivate (staff only).
+ * its name and URL name, each a row with its dialog (decision 0083), and deactivate or reactivate (staff only).
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import Card from '@/components/ui/card';
 import RowAction from '@/components/ui/row-action';
+import SettingDialog from '@/components/ui/setting-dialog';
+import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
+import TextField from '@/components/ui/text-field';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
-import ClientMessages from '@/lib/i18n/client-messages';
+import { NAME_MAX_LENGTH, SLUG_MAX_LENGTH } from '@/lib/input-rules';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import { requireCompanyAccess } from '@/server/authz';
 import { companyPermissionMetadata } from '@/server/page-metadata';
 
-import { setActiveAction } from './actions';
-import CompanyForm from './company-form';
+import { setActiveAction, updateCompanyAction } from './actions';
 
 /**
  * Page metadata: "Settings · <company> · Adiutor" (the company layout adds the
@@ -30,8 +32,8 @@ export const generateMetadata = companyPermissionMetadata(
 
 /**
  * Shows the settings the user may change. Its text comes from the
- * `companies` namespace (the form, a client component, gets it through
- * `ClientMessages`).
+ * `companies` namespace. The action saves the name and the URL name
+ * together, so each dialog sends the other as it is.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the company's ID or URL name.
@@ -57,10 +59,53 @@ async function Settings({
   return (
     <>
       {saved && <ToastOnArrival message={t('saved')} param="saved" />}
-      <Card title={t('details.title')} description={t('details.description')}>
-        <ClientMessages namespaces={['companies.settings.form']}>
-          <CompanyForm companyId={company.id} name={company.name} slug={company.slug} />
-        </ClientMessages>
+      <Card title={t('details.title')} description={t('details.description')} flush>
+        <SettingList>
+          <SettingRow name={t('form.name')} value={company.name}>
+            <SettingDialog
+              name={t('form.name')}
+              description={t('form.nameDescription')}
+              action={updateCompanyAction}
+              saveLabel={t('form.saveName')}
+            >
+              <input type="hidden" name="companyId" value={company.id} />
+              <input type="hidden" name="slug" value={company.slug} />
+              <TextField
+                label={t('form.name')}
+                name="name"
+                maxLength={NAME_MAX_LENGTH}
+                defaultValue={company.name}
+                autoComplete="organization"
+                required
+              />
+            </SettingDialog>
+          </SettingRow>
+          <SettingRow
+            name={t('form.slug')}
+            value={company.slug}
+            note={t('form.slugNote', { slug: company.slug })}
+          >
+            <SettingDialog
+              name={t('form.slug')}
+              description={t('form.slugDescription')}
+              action={updateCompanyAction}
+              saveLabel={t('form.saveSlug')}
+            >
+              <input type="hidden" name="companyId" value={company.id} />
+              <input type="hidden" name="name" value={company.name} />
+              <TextField
+                label={t('form.slug')}
+                name="slug"
+                maxLength={SLUG_MAX_LENGTH}
+                defaultValue={company.slug}
+                description={t('form.slugHint')}
+                autoComplete="off"
+                spellCheck={false}
+                required
+              />
+            </SettingDialog>
+          </SettingRow>
+        </SettingList>
       </Card>
       {permissions.has('company:deactivate') && (
         <Card

@@ -1347,9 +1347,16 @@ test.describe('in forced-colours mode', () => {
         try {
           await giveCompanySla(COMPANY_SLUG, await storeSla(name));
           await page.goto(`/companies/${COMPANY_SLUG}/sla`);
-          await expect(page.getByRole('combobox', { name: 'SLA' })).toHaveText(name);
+          await expect(page.getByRole('region', { name: 'SLA' })).toContainText(name);
           await expect(page.getByRole('list', { name: 'Times by request type' })).toBeVisible();
           await expectAccessible(page);
+          // The dialog that chooses it, opened with what's saved and closed again.
+          await page.getByRole('button', { name: 'Edit Current SLA' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Current SLA' });
+          await expect(dialog.getByRole('combobox', { name: 'SLA' })).toHaveText(name);
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
         } finally {
           await removeSlas([name]);
         }

@@ -66,7 +66,7 @@ SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **
   report (see [Reports](#reports)). The staff also
   see whether the SLA is archived.
 - **Choosing it:** the staff who edit companies (`company:update`: staff Admins and Managers) get
-  a select with **No SLA** and the SLAs that aren't archived (and the company's own, even if it
+  a **Current SLA** row with **Edit**, which opens a dialog with a select of **No SLA** and the SLAs that aren't archived (and the company's own, even if it
   is), and **Save SLA**. Nobody else is given the names of other SLAs. An archived SLA is never
   given (`errors.slas.archivedChoice`); a company that has one keeps it until it's given another.
   The change locks the company's row, then the SLA's (see

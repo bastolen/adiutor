@@ -8,6 +8,7 @@
       "archived": "Gearchiveerd",
       "none": "{company} heeft nog geen SLA, dus de verzoeken hebben geen deadlines.",
       "choose": "SLA",
+      "current": "Huidige SLA",
       "noSla": "Geen SLA",
       "save": "SLA opslaan",
       "saved": "{changed, select, yes {SLA opgeslagen.} other {Er is niets gewijzigd.}}",

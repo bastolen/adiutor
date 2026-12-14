@@ -200,6 +200,12 @@ A setting is a row that says what it is and what it's set to; its form opens in 
   While it shows, a click beside the dialog doesn't close it (`useIgnoresClicksBeside` in
   `modal.tsx`, which `ShownOnce` calls), so the value isn't lost by accident; Escape, the close
   button and **Done** do close it.
+- **Company pages follow the same rule.** A company's Settings has rows **Name** and **URL name**, each
+  with **Edit** and its own dialog; its SLA tab has a **Current SLA** row (**Edit** only for who may
+  choose); the Members card has an **Invite** button (`InviteDialog`, shared with the staff
+  settings) and the Invite links card a **Create invite link** button (`InviteLinkDialog`), neither
+  with a form always open. An action that is not a setting, like inviting, is a button on its card,
+  not a row. Hours bundles are compact rows, with their **Change** and **Remove** buttons.
 - **Second actions,** such as Remove for the logo, are buttons on the row (`RowAction`), never in the
   dialog.
 - **Names:** each button is named for its row ("Edit Languages", `common.actions.editNamed`),
