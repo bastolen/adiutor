@@ -277,24 +277,26 @@ function BundleFields({
         maxHours={BUNDLE_MAX_HOURS}
         minutes={values?.minutes ?? null}
       />
-      <TextField
-        label={t('startsLabel')}
-        name="startsOn"
-        type="date"
-        min={TIME_EARLIEST_DAY}
-        max={BUNDLE_LATEST_DAY}
-        defaultValue={values?.startsOn ?? today}
-        required
-      />
-      <TextField
-        label={t('endsLabel')}
-        name="endsOn"
-        type="date"
-        min={TIME_EARLIEST_DAY}
-        max={BUNDLE_LATEST_DAY}
-        defaultValue={values?.endsOn ?? ''}
-        description={t('endsHint')}
-      />
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <TextField
+          label={t('startsLabel')}
+          name="startsOn"
+          type="date"
+          min={TIME_EARLIEST_DAY}
+          max={BUNDLE_LATEST_DAY}
+          defaultValue={values?.startsOn ?? today}
+          required
+        />
+        <TextField
+          label={t('endsLabel')}
+          name="endsOn"
+          type="date"
+          min={TIME_EARLIEST_DAY}
+          max={BUNDLE_LATEST_DAY}
+          defaultValue={values?.endsOn ?? ''}
+          description={t('endsHint')}
+        />
+      </div>
       <TextField
         label={t('referenceLabel')}
         name="reference"

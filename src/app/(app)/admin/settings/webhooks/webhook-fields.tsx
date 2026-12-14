@@ -145,15 +145,17 @@ export default function WebhookFields({ types, events, webhook = undefined }: We
         <legend className="mb-3 text-sm font-medium text-foreground">
           {t('fields.eventsLegend')}
         </legend>
-        {events.map((event) => (
-          <CheckboxField
-            key={event}
-            name="events"
-            value={event}
-            label={t(`events.${event}`)}
-            defaultChecked={chosenEvents.has(event)}
-          />
-        ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {events.map((event) => (
+            <CheckboxField
+              key={event}
+              name="events"
+              value={event}
+              label={t(`events.${event}`)}
+              defaultChecked={chosenEvents.has(event)}
+            />
+          ))}
+        </div>
         <p className="text-xs text-muted-foreground">
           {t('fields.staffOnly', { time: events.includes('time') ? 'yes' : 'no' })}
         </p>
