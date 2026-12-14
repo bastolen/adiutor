@@ -99,7 +99,9 @@ function SignInOrCreateAccount({ token }: { token: string }) {
       <AuthDivider>{t('invite.or')}</AuthDivider>
 
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">{t('invite.haveAccount', { staff })}</p>
+        <p className="text-sm wrap-anywhere text-muted-foreground">
+          {t('invite.haveAccount', { staff })}
+        </p>
         <Button variant="secondary" fullWidth asChild>
           <Link href={signInHref}>{t('invite.signInToAccept')}</Link>
         </Button>

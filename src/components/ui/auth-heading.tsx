@@ -16,13 +16,15 @@ interface AuthHeadingProps {
 
 /**
  * The screen's only `h1`, with a short explanation below it. Pages with
- * actions, a back link or an avatar use {@link PageHeader} instead.
+ * actions, a back link or an avatar use {@link PageHeader} instead. A long
+ * name without spaces (the staff's, a company's) breaks instead of making a
+ * narrow screen scroll sideways.
  */
 export default function AuthHeading({ title, description }: AuthHeadingProps) {
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-      <p className="text-sm text-muted-foreground">{description}</p>
+      <h1 className="text-2xl font-semibold wrap-anywhere text-foreground">{title}</h1>
+      <p className="text-sm wrap-anywhere text-muted-foreground">{description}</p>
     </div>
   );
 }

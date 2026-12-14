@@ -43,7 +43,7 @@ function SignedInAsSomeone({ staff }: { staff: string }) {
         title={t('requestLink.signedInAsHeading')}
         description={t('requestLink.signedInAsDescription')}
       />
-      <Button variant="secondary" fullWidth asChild>
+      <Button variant="secondary" fullWidth asChild className="wrap-anywhere">
         <Link href="/dashboard">{t('requestLink.goHome', { staff })}</Link>
       </Button>
     </div>

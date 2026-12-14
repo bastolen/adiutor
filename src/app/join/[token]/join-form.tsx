@@ -57,7 +57,7 @@ export default function JoinForm({ token, signedInEmail }: JoinFormProps) {
       <input type="hidden" name="token" value={token} />
       <ResultAlert result={result} errorsOnly />
       {signedInEmail ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm wrap-anywhere text-muted-foreground">
           {t.rich('join.joinAs', { email: signedInEmail, account: accountTag })}
         </p>
       ) : (
