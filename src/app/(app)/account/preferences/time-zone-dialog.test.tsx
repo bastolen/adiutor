@@ -1,5 +1,5 @@
 /**
- * @file Tests for the account's time zone form. How the page loads afresh is
+ * @file Tests for the account's time zone dialog. How the page loads afresh is
  * `loadFresh`'s own concern (`load-fresh.test.ts`), so it's mocked here, and
  * so is the browser's zone.
  */
@@ -11,8 +11,9 @@ import { SignedInAsMarker } from '@/components/ui/signed-in-as';
 import { timeZoneOptions } from '@/lib/i18n/time-zones';
 
 import renderInLocale from '../../../../../tests/i18n/render';
+import { TIME_ZONE_SAVED_PATH } from '../account-sections';
 import { saveTimeZoneAction } from '../actions';
-import TimeZoneForm from './time-zone-form';
+import TimeZoneDialog from './time-zone-dialog';
 
 /** The full page load and the browser's zone, mocked. */
 const { loadFresh, useBrowserTimeZone } = vi.hoisted(() => ({
@@ -24,9 +25,6 @@ vi.mock('../actions', () => ({ saveTimeZoneAction: vi.fn() }));
 vi.mock('@/components/ui/load-fresh', () => ({ default: loadFresh }));
 vi.mock('@/lib/i18n/use-browser-time-zone', () => ({ default: useBrowserTimeZone }));
 
-/** Where the action sends the page once the zone is saved. */
-const SAVED_PATH = '/account/preferences?timeZone=saved#time-zone';
-
 /** The zones to pick from, as the page makes them. */
 const OPTIONS = timeZoneOptions(new Date('2026-12-01T12:00:00Z'), 'Europe/Amsterdam');
 
@@ -36,9 +34,12 @@ afterEach(() => {
   vi.mocked(saveTimeZoneAction).mockReset();
 });
 
-describe('TimeZoneForm', () => {
-  it('starts on the account’s zone, each zone with its offset', () => {
-    renderInLocale('en-US', <TimeZoneForm timeZone="Europe/Amsterdam" options={OPTIONS} />);
+describe('TimeZoneDialog', () => {
+  it('starts on the account’s zone, each zone with its offset', async () => {
+    const user = userEvent.setup();
+    renderInLocale('en-US', <TimeZoneDialog timeZone="Europe/Amsterdam" options={OPTIONS} />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
 
     expect(screen.getByRole('combobox', { name: 'Time zone' })).toHaveTextContent(
       'Amsterdam (UTC+01:00)',
@@ -47,8 +48,9 @@ describe('TimeZoneForm', () => {
 
   it('lists the zones under their regions, in the reader’s language, and finds a city', async () => {
     const user = userEvent.setup();
-    renderInLocale('nl-NL', <TimeZoneForm timeZone="Europe/Amsterdam" options={OPTIONS} />);
+    renderInLocale('nl-NL', <TimeZoneDialog timeZone="Europe/Amsterdam" options={OPTIONS} />);
 
+    await user.click(screen.getByRole('button', { name: 'Tijdzone bewerken' }));
     await user.click(screen.getByRole('combobox', { name: 'Tijdzone' }));
     expect(screen.getByRole('group', { name: 'Europa' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Stille Oceaan' })).toBeInTheDocument();
@@ -59,25 +61,31 @@ describe('TimeZoneForm', () => {
     expect(screen.getByRole('group', { name: 'Azië' })).toBeInTheDocument();
   });
 
-  it('saves the chosen zone and loads the page afresh where the action says', async () => {
-    vi.mocked(saveTimeZoneAction).mockResolvedValue({ ok: true, data: SAVED_PATH });
+  it('saves the chosen zone and loads the page afresh, staying open and busy', async () => {
+    vi.mocked(saveTimeZoneAction).mockResolvedValue({ ok: true });
     const user = userEvent.setup();
-    renderInLocale('en-US', <TimeZoneForm timeZone="Europe/Amsterdam" options={OPTIONS} />);
+    renderInLocale('en-US', <TimeZoneDialog timeZone="Europe/Amsterdam" options={OPTIONS} />);
 
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
     await user.click(screen.getByRole('combobox', { name: 'Time zone' }));
     await user.keyboard('new york{Enter}');
     await user.click(screen.getByRole('button', { name: 'Save time zone' }));
 
-    await waitFor(() => expect(loadFresh).toHaveBeenCalledExactlyOnceWith(SAVED_PATH));
-    const formData = vi.mocked(saveTimeZoneAction).mock.calls[0]?.[1];
-    expect(formData?.get('timeZone')).toBe('America/New_York');
+    await waitFor(() =>
+      expect(loadFresh).toHaveBeenCalledExactlyOnceWith(TIME_ZONE_SAVED_PATH, { everyTab: false }),
+    );
+    expect(vi.mocked(saveTimeZoneAction).mock.calls[0]?.[1].get('timeZone')).toBe(
+      'America/New_York',
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('offers the browser’s zone, and keeps the button where focus is once it’s chosen', async () => {
     useBrowserTimeZone.mockReturnValue('Asia/Tokyo');
     const user = userEvent.setup();
-    renderInLocale('en-US', <TimeZoneForm timeZone="Europe/Amsterdam" options={OPTIONS} />);
+    renderInLocale('en-US', <TimeZoneDialog timeZone="Europe/Amsterdam" options={OPTIONS} />);
 
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
     expect(screen.getByText('This browser is set to Asia/Tokyo.')).toBeInTheDocument();
     const useBrowser = screen.getByRole('button', { name: 'Use this browser’s zone' });
     await user.click(useBrowser);
@@ -91,8 +99,9 @@ describe('TimeZoneForm', () => {
     const options = OPTIONS.filter(({ value }) => value !== 'Asia/Kolkata');
     useBrowserTimeZone.mockReturnValue('Asia/Kolkata');
     const user = userEvent.setup();
-    renderInLocale('en-US', <TimeZoneForm timeZone="Europe/Amsterdam" options={options} />);
+    renderInLocale('en-US', <TimeZoneDialog timeZone="Europe/Amsterdam" options={options} />);
 
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
     await user.click(screen.getByRole('button', { name: 'Use this browser’s zone' }));
 
     expect(screen.getByRole('combobox', { name: 'Time zone' })).toHaveTextContent(
@@ -100,35 +109,47 @@ describe('TimeZoneForm', () => {
     );
   });
 
-  it('shows why saving failed, and stays', async () => {
+  it('shows why saving failed, stays open and loads nothing', async () => {
     vi.mocked(saveTimeZoneAction).mockResolvedValue({
       ok: false,
       message: 'Choose one of the time zones.',
     });
     const user = userEvent.setup();
-    renderInLocale('en-US', <TimeZoneForm timeZone="UTC" options={OPTIONS} />);
+    renderInLocale('en-US', <TimeZoneDialog timeZone="UTC" options={OPTIONS} />);
 
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
     await user.click(screen.getByRole('button', { name: 'Save time zone' }));
 
     expect(await screen.findByText('Choose one of the time zones.')).toBeInTheDocument();
     expect(loadFresh).not.toHaveBeenCalled();
   });
 
-  it('turns the select and the buttons off while a staff member is signed in as the user', () => {
+  it('starts on the saved zone again after the dialog was cancelled', async () => {
     useBrowserTimeZone.mockReturnValue('Asia/Tokyo');
+    const user = userEvent.setup();
+    renderInLocale('en-US', <TimeZoneDialog timeZone="Europe/Amsterdam" options={OPTIONS} />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
+    await user.click(screen.getByRole('button', { name: 'Use this browser’s zone' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Time zone' }));
+
+    expect(screen.getByRole('combobox', { name: 'Time zone' })).toHaveTextContent('Amsterdam');
+    expect(screen.getByRole('button', { name: 'Use this browser’s zone' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('turns the button off while a staff member is signed in as the user', () => {
     renderInLocale(
       'nl-NL',
       <>
-        <TimeZoneForm timeZone="UTC" options={OPTIONS} />
+        <TimeZoneDialog timeZone="UTC" options={OPTIONS} />
         <SignedInAsMarker />
       </>,
     );
 
-    expect(screen.getByRole('combobox', { name: 'Tijdzone' })).toHaveAttribute('disabled');
-    expect(screen.getByRole('button', { name: 'Tijdzone opslaan' })).toHaveAttribute('disabled');
-    expect(screen.getByRole('button', { name: 'Zone van deze browser gebruiken' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Tijdzone bewerken' })).toHaveAttribute('disabled');
   });
 });

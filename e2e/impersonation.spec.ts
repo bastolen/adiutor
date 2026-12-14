@@ -16,6 +16,7 @@ import {
 import {
   openAccountSettings,
   openUserTab,
+  settingRow,
   signIn,
   signInAsUser,
   toasts,
@@ -65,14 +66,9 @@ test('a staff Admin signs in as a Manager, changes nothing, and goes back', asyn
   await page.goto('/account/activity');
   await expect(page.getByRole('heading', { name: 'Signed-in devices' })).toBeVisible();
   await page.goto('/account/preferences');
-  await expect(page.getByRole('combobox', { name: 'Language' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Edit Time zone' })).toBeDisabled();
   await page.goto('/account');
-  await expect(page.getByRole('button', { name: 'Save name' })).toBeDisabled();
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeDisabled();
-  // A click on the disabled field leaves focus where it was: if it went to the main content,
-  // Chrome would draw a text cursor in the field.
-  await page.getByRole('textbox', { name: 'Name', exact: true }).click({ force: true });
-  await expect(page.locator('main#main')).not.toBeFocused();
+  await expect(page.getByRole('button', { name: 'Edit Name' })).toBeDisabled();
 
   // Back to the Admin's own account, on the card they started from.
   await banner.getByRole('button', { name: 'Back to my account' }).click();
@@ -94,12 +90,12 @@ test('the account pages show whoever the Admin is signed in as, also when Next k
 }) => {
   const managerId = await findUserId(STEP_UP_MANAGER.email);
   const banner = page.getByRole('region', { name: 'Signed in as someone else' });
-  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  const name = settingRow(page, 'Name');
   await signIn(page, PLATFORM_ADMIN);
   await openUserTab(page, STEP_UP_MANAGER.name, 'Manage');
-  // The Admin's own Profile page, opened with a click, so Next keeps it alive with its fields.
+  // The Admin's own Profile page, opened with a click, so Next keeps it alive with their name.
   await openAccountSettings(page);
-  await expect(name).toHaveValue(PLATFORM_ADMIN.name);
+  await expect(name).toContainText(PLATFORM_ADMIN.name);
   await page.goBack();
 
   await page.getByRole('button', { name: 'Sign in as user' }).click();
@@ -110,14 +106,14 @@ test('the account pages show whoever the Admin is signed in as, also when Next k
 
   // Signed in as the Manager, the Profile page shows the Manager, not what the Admin's held.
   await openAccountSettings(page);
-  await expect(name).toHaveValue(STEP_UP_MANAGER.name);
+  await expect(name).toContainText(STEP_UP_MANAGER.name);
 
   // Back in their own account, the Admin's Profile page shows the Admin again, not the Manager.
   await banner.getByRole('button', { name: 'Back to my account' }).click();
   await expect(page).toHaveURL(`/admin/users/${managerId}/manage#sign-in-as`);
   await expect(toasts(page)).toContainText("You're back in your own account.");
   await openAccountSettings(page);
-  await expect(name).toHaveValue(PLATFORM_ADMIN.name);
+  await expect(name).toContainText(PLATFORM_ADMIN.name);
 });
 
 test("the Admin's other tabs load afresh as the user, and back, without a click", async ({
@@ -131,9 +127,9 @@ test("the Admin's other tabs load afresh as the user, and back, without a click"
   await useOwnClientIp(other);
   await other.goto('/dashboard');
   await openAccountSettings(other);
-  const otherName = other.getByRole('textbox', { name: 'Name', exact: true });
+  const otherName = settingRow(other, 'Name');
   const otherBanner = other.getByRole('region', { name: 'Signed in as someone else' });
-  await expect(otherName).toHaveValue(PLATFORM_ADMIN.name);
+  await expect(otherName).toContainText(PLATFORM_ADMIN.name);
 
   await signInAsUser(page, STEP_UP_MANAGER.name);
 
@@ -141,8 +137,8 @@ test("the Admin's other tabs load afresh as the user, and back, without a click"
   // and changes turned off outside requests.
   await expect(otherBanner).toBeVisible();
   await expect(other).toHaveURL('/account');
-  await expect(otherName).toHaveValue(STEP_UP_MANAGER.name);
-  await expect(otherName).toBeDisabled();
+  await expect(otherName).toContainText(STEP_UP_MANAGER.name);
+  await expect(otherName.getByRole('button')).toBeDisabled();
 
   // Back to the Admin's own account in the first tab: the other tab loads afresh as the Admin.
   await page
@@ -151,15 +147,15 @@ test("the Admin's other tabs load afresh as the user, and back, without a click"
     .click();
   await expect(otherBanner).toHaveCount(0);
   await expect(other).toHaveURL('/account');
-  await expect(otherName).toHaveValue(PLATFORM_ADMIN.name);
-  await expect(otherName).toBeEnabled();
+  await expect(otherName).toContainText(PLATFORM_ADMIN.name);
+  await expect(otherName.getByRole('button')).toBeEnabled();
 });
 
 test('the tab loads afresh as the Admin once the sign-in as a user has ended by itself', async ({
   page,
 }) => {
   const banner = page.getByRole('region', { name: 'Signed in as someone else' });
-  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  const name = settingRow(page, 'Name');
   await signIn(page, PLATFORM_ADMIN);
   await signInAsUser(page, STEP_UP_MANAGER.name);
   // It ends in a few seconds instead of 30 minutes; the page counts down from when it loads.
@@ -169,7 +165,7 @@ test('the tab loads afresh as the Admin once the sign-in as a user has ended by 
 
   // The Manager's Profile page, opened with a click, so Next keeps it alive with their name.
   await openAccountSettings(page);
-  await expect(name).toHaveValue(STEP_UP_MANAGER.name);
+  await expect(name).toContainText(STEP_UP_MANAGER.name);
 
   // Without a click, the same page loads afresh as the Admin once it has ended.
   await expect(banner).toHaveCount(0, { timeout: 15_000 });
@@ -177,7 +173,7 @@ test('the tab loads afresh as the Admin once the sign-in as a user has ended by 
     "Signing in as the user has ended. You're back in your own account.",
   );
   await expect(page).toHaveURL('/account');
-  await expect(name).toHaveValue(PLATFORM_ADMIN.name);
+  await expect(name).toContainText(PLATFORM_ADMIN.name);
 });
 
 test('a Manager signed in as a Watcher sees their account pages without devices', async ({
@@ -236,7 +232,7 @@ test('a user turns sign-ins by staff off, which ends one under way and keeps sta
   browser,
 }) => {
   try {
-    const card = page.locator('#staff-sign-in');
+    const card = page.locator('#sign-in');
     const adminContext = await browser.newContext();
     try {
       // A staff Admin is signed in as the Watcher when the Watcher turns it off.
@@ -247,8 +243,11 @@ test('a user turns sign-ins by staff off, which ends one under way and keeps sta
 
       await signIn(page, CLIENT_WATCHER);
       await page.goto('/account/security');
-      await expect(card.getByRole('heading', { name: 'Sign-ins by staff' })).toBeVisible();
-      await card.getByRole('button', { name: 'Turn off' }).click();
+      await card.getByRole('button', { name: 'Turn off Sign-ins by staff' }).click();
+      await page
+        .getByRole('alertdialog', { name: 'Turn off sign-ins by staff?' })
+        .getByRole('button', { name: 'Turn off' })
+        .click();
       await expect(toasts(page)).toContainText('Sign-ins by staff turned off.');
       await expect(card).toContainText('Off');
 
@@ -258,7 +257,7 @@ test('a user turns sign-ins by staff off, which ends one under way and keeps sta
       await expect(toasts(admin)).toContainText(
         "Signing in as the user has ended. You're back in your own account.",
       );
-      await expect(admin.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
+      await expect(admin.getByRole('region', { name: 'Profile' })).toContainText(
         PLATFORM_ADMIN.name,
       );
 
@@ -269,7 +268,7 @@ test('a user turns sign-ins by staff off, which ends one under way and keeps sta
       await adminContext.close();
     }
 
-    await card.getByRole('button', { name: 'Turn on' }).click();
+    await card.getByRole('button', { name: 'Turn on Sign-ins by staff' }).click();
     await expect(toasts(page)).toContainText('Sign-ins by staff turned on.');
     await expect(card).toContainText('On');
   } finally {

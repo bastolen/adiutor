@@ -1,6 +1,7 @@
 /**
  * @file Tests for a setting's Edit button and dialog: its names, closing
- * once saved, and keeping what was typed when refused.
+ * once saved, keeping what was typed when refused, and loading a page
+ * afresh in this tab only for a setting every page must show.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,13 +12,22 @@ import type { ActionResult } from '@/lib/action-result';
 import SettingDialog from './setting-dialog';
 import TextField from './text-field';
 
+/** The mocked fresh page load, which jsdom can't do. */
+const { loadFresh } = vi.hoisted(() => ({ loadFresh: vi.fn() }));
+
+vi.mock('./load-fresh', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./load-fresh')>()),
+  default: loadFresh,
+}));
+
 /**
  * Renders a setting's button, opens its dialog and types a name.
  *
  * @param result - What the action returns.
+ * @param loadOnSuccess - The page to load afresh once it's saved, if any.
  * @returns The user, the action and the Edit button.
  */
-async function typeName(result: ActionResult) {
+async function typeName(result: ActionResult, loadOnSuccess?: string) {
   const user = userEvent.setup();
   const action = vi.fn().mockResolvedValue(result);
   render(
@@ -26,6 +36,7 @@ async function typeName(result: ActionResult) {
       description="Shown on every page."
       action={action}
       saveLabel="Save name"
+      loadOnSuccess={loadOnSuccess}
     >
       <TextField label="Name" name="name" />
     </SettingDialog>,
@@ -61,5 +72,27 @@ describe('SettingDialog', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('That name is taken.');
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Adiutor Tests');
+  });
+
+  it('loads the page afresh in this tab only, staying open and busy until it goes', async () => {
+    const { user } = await typeName({ ok: true }, '/account/preferences?language=saved');
+    await user.click(screen.getByRole('button', { name: 'Save name' }));
+
+    await waitFor(() =>
+      expect(loadFresh).toHaveBeenCalledExactlyOnceWith('/account/preferences?language=saved', {
+        everyTab: false,
+      }),
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save name' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('doesn’t load the page when it’s refused', async () => {
+    loadFresh.mockClear();
+    const { user } = await typeName({ ok: false, message: 'No.' }, '/account/preferences');
+    await user.click(screen.getByRole('button', { name: 'Save name' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No.');
+    expect(loadFresh).not.toHaveBeenCalled();
   });
 });

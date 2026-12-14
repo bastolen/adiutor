@@ -4,7 +4,7 @@
  * cookie is set at sign-in from it, `rememberLanguageAndTimeZone`), or Default, which
  * saves none and follows Adiutor's default language. A person's own choice
  * is only saved here, when they make it signed in: on the account page's
- * Language card, or in the theme and language menu of a page they reach
+ * Language row, or in the theme and language menu of a page they reach
  * signed in. A language cookie at sign-in never is (decision 0020). Not a
  * security change: no audit event or notice.
  */
@@ -53,7 +53,7 @@ export default async function setOwnLocale(
 }
 
 /**
- * The user's own language choice, for the account's Language card, with
+ * The user's own language choice, for the account's Language row, with
  * Adiutor's default language so the card can name it. A saved language
  * that's turned off counts as Default, which is what they get meanwhile;
  * it's named apart so the card can say so (decision 0029).

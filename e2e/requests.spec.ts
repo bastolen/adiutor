@@ -61,6 +61,7 @@ import {
   openBoard,
   createFreshAccount,
   searchSelect,
+  settingRow,
 } from './support/helpers';
 import { emailsAbout, linkIn, waitForEmailAbout } from './support/outbox';
 import { inOrder, repeatInOrder } from './support/sequence';
@@ -618,7 +619,7 @@ test('a staff member who turns on emails about new requests hears of one a compa
   try {
     await context.addCookies(supportCookies());
     await page.goto('/account/preferences');
-    const card = page.getByRole('region', { name: 'Emails about new requests' });
+    const card = settingRow(page, 'Emails about new requests');
     await card.getByRole('button', { name: 'Turn on' }).click();
     await expect(toasts(page)).toContainText('Emails about new requests turned on.');
     await expect(card.getByRole('button', { name: 'Turn off' })).toBeVisible();
@@ -646,6 +647,10 @@ test('a staff member who turns on emails about new requests hears of one a compa
     await context.addCookies(supportCookies());
     await page.goto('/account/preferences');
     await card.getByRole('button', { name: 'Turn off' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Turn off emails about new requests?' })
+      .getByRole('button', { name: 'Turn off' })
+      .click();
     await expect(toasts(page)).toContainText('Emails about new requests turned off.');
   } finally {
     // Off again, also when something above failed.
@@ -1635,9 +1640,13 @@ test('turning emails about requests off stops them, and turning them on brings t
   await detail(page, 'Subscribers').getByRole('button', { name: 'Subscribe', exact: true }).click();
   await expect(toasts(page)).toContainText('You’re subscribed to this request.');
   await page.goto('/account/preferences');
-  const card = page.getByRole('region', { name: 'Emails about requests' });
+  const card = settingRow(page, 'Emails about requests');
   await expect(card).toContainText('On');
   await card.getByRole('button', { name: 'Turn off' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Turn off emails about requests?' })
+    .getByRole('button', { name: 'Turn off' })
+    .click();
   await expect(toasts(page)).toContainText('Emails about requests turned off.');
   await expect(card).toContainText('Off');
   // The button says what it does now, and keeps the keyboard's place.
@@ -1659,7 +1668,7 @@ test('turning emails about requests off stops them, and turning them on brings t
   expect(email.text).toContain('Does the light come on?');
   expect(email.text).not.toContain('Is it plugged in?');
   // Its footer says where they turned it off.
-  expect(email.text).toContain('/account/preferences#request-emails');
+  expect(email.text).toContain('/account/preferences#emails');
 });
 
 test('a company’s Admin subscribes a colleague, and is offered nobody from the staff', async ({

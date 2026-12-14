@@ -180,7 +180,7 @@ in as someone lasts (`IMPERSONATION_MINUTES`). Both build the email the same way
 and IP address only for changes the recipient made themselves (see
 [Security emails](authentication.md#security-emails)). Every kind
 links to the Security page except `account_deactivated` and `account_deleted`, whose recipients
-can't use it. `impersonation_started` links to its "Sign-ins by staff" card (`#staff-sign-in`,
+can't use it. `impersonation_started` links to its Sign-in card (`#sign-in`,
 `NOTICE_SECTIONS`), where the user can turn it off, as the email says, and the access tokens'
 kinds to the "Access tokens" card (`#access-tokens`).
 

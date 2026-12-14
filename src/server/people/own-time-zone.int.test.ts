@@ -1,7 +1,7 @@
 /**
  * @file Integration tests for a person's own time zone: the first visit saves
  * the browser's zone only while the account has none, a zone Adiutor doesn't
- * accept is never saved, the Time zone card saves another, and nothing is
+ * accept is never saved, the Time zone row saves another, and nothing is
  * saved while a staff member is signed in as the user.
  */
 import { eq } from 'drizzle-orm';

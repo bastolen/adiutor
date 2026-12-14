@@ -33,7 +33,7 @@ function Page() {
       <Card id="invite" title="Invite by email">
         <SectionName />
       </Card>
-      <Card id="invitations" title="Open invitations">
+      <Card id="invitations" formerIds={['sent', 'open']} title="Open invitations">
         <button type="button">Resend</button>
         <SectionName />
       </Card>
@@ -94,6 +94,29 @@ describe('Card with an anchor', () => {
 
     expect(scrolled).toEqual([sectionOf('Open invitations')]);
     expect(screen.getByRole('heading', { name: 'Open invitations' })).toHaveFocus();
+  });
+
+  it.each(['sent', 'open'])('lands on the card by its former anchor #%s', async (former) => {
+    window.history.replaceState(null, '', `/admin/settings/staff#${former}`);
+    render(<Page />);
+    await nextFrames();
+
+    expect(scrolled).toEqual([sectionOf('Open invitations')]);
+    expect(screen.getByRole('heading', { name: 'Open invitations' })).toHaveFocus();
+    // Return addresses made in the card still end in its own anchor.
+    expect(sectionOf('Open invitations')).toHaveTextContent('Section: invitations');
+  });
+
+  it('leaves the page alone when it renders again after arriving', async () => {
+    window.history.replaceState(null, '', '/admin/settings/staff#sent');
+    const { rerender } = render(<Page />);
+    await nextFrames();
+    (document.activeElement as HTMLElement).blur();
+    rerender(<Page />);
+    await nextFrames();
+
+    expect(scrolled).toHaveLength(1);
+    expect(document.body).toHaveFocus();
   });
 
   it.each(['', '#name', '#:~:text=Open', '#Invitations'])(

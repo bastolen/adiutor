@@ -1,6 +1,6 @@
 /**
  * @file The languages Adiutor offers, for the language choices in the
- * browser: the corner menu, the account's Language card and the Email
+ * browser: the corner menu, the account's Language row and the Email
  * language field (decision 0029). The root layout reads them with the
  * request's language (`requestLanguageSettings`) and hands them down here, so
  * no choice offers a language that's turned off.

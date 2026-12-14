@@ -334,12 +334,12 @@ describe('staffSignInAction', () => {
   it('turns sign-ins by staff off and on through the service, saying which', async () => {
     testLocale.current = 'en-US';
 
-    expect(await staffSignInAction(null, form({ allowed: 'false' }))).toEqual({
+    expect(await staffSignInAction(null, form({ enabled: 'no' }))).toEqual({
       ok: true,
       message: 'Sign-ins by staff turned off.',
     });
     expect(setStaffSignInAllowed).toHaveBeenLastCalledWith({ name: 'app context' }, actor, false);
-    expect(await staffSignInAction(null, form({ allowed: 'true' }))).toEqual({
+    expect(await staffSignInAction(null, form({ enabled: 'yes' }))).toEqual({
       ok: true,
       message: 'Sign-ins by staff turned on.',
     });

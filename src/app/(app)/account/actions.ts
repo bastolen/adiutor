@@ -19,7 +19,6 @@ import localeCookieOptions from '@/lib/i18n/locale-cookie';
 import { LOCALE_COOKIE } from '@/lib/i18n/locales';
 import timeZoneCookieOptions from '@/lib/i18n/time-zone-cookie';
 import { TIME_ZONE_COOKIE } from '@/lib/i18n/time-zones';
-import { withSection } from '@/lib/redirect';
 import { nameSchema } from '@/lib/validation';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
@@ -31,30 +30,24 @@ import { setOwnPicture } from '@/server/people/pictures';
 import { setOwnNewRequestEmails, setOwnRequestEmails } from '@/server/people/request-emails';
 import { assertRateLimit, RATE_LIMITS } from '@/server/rate-limit';
 
-import { LANGUAGE_SECTION, TIME_ZONE_SECTION, VERIFIED_RETURN_PATH } from './account-messages';
-
-/** Where the page reloads after the language changed, to say so in it (`?language=saved`). */
-const LANGUAGE_SAVED_PATH = withSection('/account/preferences?language=saved', LANGUAGE_SECTION);
-
-/** Where the page reloads after the time zone changed, to say so in it (`?timeZone=saved`). */
-const TIME_ZONE_SAVED_PATH = withSection('/account/preferences?timeZone=saved', TIME_ZONE_SECTION);
+import { VERIFIED_RETURN_PATH } from './account-sections';
 
 /**
  * Saves the signed-in user's language choice with their account, so emails
  * reach them in it, and in this browser's language cookie. Default saves no
  * language and deletes the cookie, so both follow Adiutor's default language.
- * The form then reloads the page (the path it gets back), so every part of
- * it, and every page kept alive, shows the new language at once; the page
- * says it's saved.
+ * The dialog then loads the page afresh (`LANGUAGE_SAVED_PATH`), so every part
+ * of it, and every page kept alive, shows the new language at once; that
+ * page says it's saved, so the result has no message.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Field `locale`: a language, or `FOLLOW_DEFAULT`.
- * @returns Where to reload to, or why it failed.
+ * @returns Success, or why it failed.
  */
 export async function saveLanguageAction(
-  _previous: ActionResult<string> | null,
+  _previous: ActionResult | null,
   formData: FormData,
-): Promise<ActionResult<string>> {
+): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor({ allowMissingMfa: true });
     const locale = await setOwnLocale(appContext, actor, field(formData, 'locale'));
@@ -64,29 +57,30 @@ export async function saveLanguageAction(
     } else {
       cookieStore.delete(LOCALE_COOKIE);
     }
-    return { ok: true, data: LANGUAGE_SAVED_PATH };
+    return { ok: true };
   });
 }
 
 /**
  * Saves the signed-in user's time zone with their account, so every page and
- * email shows times in it, and in this browser's time zone cookie. The form
- * then reloads the page (the path it gets back), so every page kept alive
- * shows the new times at once; the page says it's saved.
+ * email shows times in it, and in this browser's time zone cookie. The dialog
+ * then loads the page afresh (`TIME_ZONE_SAVED_PATH`), so every page kept
+ * alive shows the new times at once; that page says it's saved, so the result
+ * has no message.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Field `timeZone`: an IANA zone, e.g. `Europe/Amsterdam`.
- * @returns Where to reload to, or why it failed.
+ * @returns Success, or why it failed.
  */
 export async function saveTimeZoneAction(
-  _previous: ActionResult<string> | null,
+  _previous: ActionResult | null,
   formData: FormData,
-): Promise<ActionResult<string>> {
+): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor({ allowMissingMfa: true });
     const timeZone = await setOwnTimeZone(appContext, actor, field(formData, 'timeZone'));
     (await cookies()).set(TIME_ZONE_COOKIE, timeZone, timeZoneCookieOptions());
-    return { ok: true, data: TIME_ZONE_SAVED_PATH };
+    return { ok: true };
   });
 }
 
@@ -159,7 +153,7 @@ export async function updateNameAction(
 
 /**
  * Emails the signed-in user a link that verifies their address, which comes
- * back to the Email card (`VERIFIED_RETURN_PATH`). Better Auth only sends it
+ * back to the Profile card (`VERIFIED_RETURN_PATH`). Better Auth only sends it
  * for the signed-in user's own, unverified address.
  *
  * @returns A confirmation, or why it failed.
@@ -194,11 +188,11 @@ export async function sendVerificationAction(): Promise<ActionResult> {
 
 /**
  * Turns emails about requests on or off for the signed-in user
- * (`setOwnRequestEmails`). The page is refreshed, so the card shows what's
+ * (`setOwnRequestEmails`). The page is refreshed, so the row shows what's
  * set.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Field `on`: `true` to turn them on, `false` to turn them off.
+ * @param formData - Field `enabled`: `yes` to turn them on, `no` to turn them off.
  * @returns A confirmation, or why it failed.
  */
 export async function requestEmailsAction(
@@ -207,7 +201,7 @@ export async function requestEmailsAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor({ allowMissingMfa: true });
-    const on = field(formData, 'on') === 'true';
+    const on = field(formData, 'enabled') === 'yes';
     await setOwnRequestEmails(appContext, actor, on);
     refresh();
     const t = await getTranslations('account');
@@ -221,10 +215,10 @@ export async function requestEmailsAction(
 /**
  * Turns emails about new requests on or off for the signed-in staff member
  * (`setOwnNewRequestEmails`, the staff who work on requests only). The page
- * is refreshed, so the card shows what's set.
+ * is refreshed, so the row shows what's set.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Field `on`: `true` to turn them on, `false` to turn them off.
+ * @param formData - Field `enabled`: `yes` to turn them on, `no` to turn them off.
  * @returns A confirmation, or why it failed.
  */
 export async function newRequestEmailsAction(
@@ -233,7 +227,7 @@ export async function newRequestEmailsAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor({ allowMissingMfa: true });
-    const on = field(formData, 'on') === 'true';
+    const on = field(formData, 'enabled') === 'yes';
     await setOwnNewRequestEmails(appContext, actor, on);
     refresh();
     const t = await getTranslations('account');
@@ -248,10 +242,10 @@ export async function newRequestEmailsAction(
  * Turns the emails about reserved hours on or off for the signed-in user
  * (`setOwnHoursEmails`: the staff who keep reserved hours, and the Admins of a
  * company with a bundle, while logging time is on). The page is refreshed,
- * so the card shows what's set.
+ * so the row shows what's set.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Field `on`: `true` to turn them on, `false` to turn them off.
+ * @param formData - Field `enabled`: `yes` to turn them on, `no` to turn them off.
  * @returns A confirmation, or why it failed.
  */
 export async function hoursEmailsAction(
@@ -260,7 +254,7 @@ export async function hoursEmailsAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor({ allowMissingMfa: true });
-    const on = field(formData, 'on') === 'true';
+    const on = field(formData, 'enabled') === 'yes';
     await setOwnHoursEmails(appContext, actor, on);
     refresh();
     const t = await getTranslations('account');

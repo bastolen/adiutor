@@ -1,8 +1,8 @@
 /**
  * @file The Security page of the account, served at `/account/security`:
- * passkeys, two-step verification, connected provider accounts,
- * password, whether staff may sign in as the user, and deactivating the
- * account (signed-in devices are on the Activity tab). Users whose role
+ * passkeys, two-step verification, connected provider accounts, the
+ * password and whether staff may sign in as the user (rows of one card),
+ * access tokens, and deactivating the account (signed-in devices are on the Activity tab). Users whose role
  * requires MFA are sent here until they've set it up (a passkey or an
  * authenticator app; email codes don't count for them). Changing how they
  * sign in, and deactivating the account, needs a confirmation with their
@@ -20,7 +20,6 @@ import { Suspense } from 'react';
 
 import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
 import Alert from '@/components/ui/alert';
-import Card from '@/components/ui/card';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { personalDataShown } from '@/lib/authz/impersonation';
 import {
@@ -48,8 +47,7 @@ import AccessTokensCard from './access-tokens-card';
 import ConnectedAccountsCard from './connected-accounts-card';
 import DeactivateCard from './deactivate-card';
 import PasskeysCard from './passkeys-card';
-import PasswordForm from './password-form';
-import StaffSignInCard from './staff-sign-in-card';
+import SignInCard from './sign-in-card';
 import TwoFactorCard from './two-factor-card';
 
 /**
@@ -166,21 +164,11 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
             connectBlockedReason={providerMfaOnly}
           />
         )}
-        <Card
-          id="password"
-          title={t('security.password.title')}
-          description={
-            overview.mfaState.hasPassword
-              ? t('security.password.descriptionChange')
-              : t('security.password.descriptionSet')
-          }
-        >
-          <PasswordForm
-            hasPassword={overview.mfaState.hasPassword}
-            blockedReason={blocked.setPassword ? providerMfaOnly : null}
-          />
-        </Card>
-        <StaffSignInCard allowed={actor.allowStaffSignIn} />
+        <SignInCard
+          hasPassword={overview.mfaState.hasPassword}
+          passwordBlockedReason={blocked.setPassword ? providerMfaOnly : null}
+          staffAllowed={actor.allowStaffSignIn}
+        />
         {/* Only while a staff Admin allows access tokens, and once the user has the MFA their role
             requires: a token would be refused without it. */}
         {apiOn && !mustSetUp && (

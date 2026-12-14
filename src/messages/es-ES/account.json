@@ -12,15 +12,14 @@
     },
     "profile": {
       "securityTitle": "Seguridad del inicio de sesión",
-      "securityProtected": "Protegida con MFA: una llave de acceso, la verificación en dos pasos o una cuenta conectada con autenticación en dos factores. Tu contraseña y tus cuentas conectadas también están en la página Seguridad.",
-      "securityUnprotected": "Añade una llave de acceso o la verificación en dos pasos para que una contraseña robada no baste para entrar. Tu contraseña y tus cuentas conectadas están en la página Seguridad.",
+      "securityProtected": "Una llave de acceso, la verificación en dos pasos o una cuenta conectada protege tu inicio de sesión.",
+      "securityUnprotected": "Añade una llave de acceso o la verificación en dos pasos para que una contraseña robada no baste.",
       "manage": "Gestionar",
+      "manageNamed": "Gestionar {name}",
       "setUp": "Configurar",
       "protected": "Protegida",
       "passwordOnly": "Solo contraseña",
       "emailTitle": "Correo electrónico",
-      "emailVerifiedDescription": "La dirección con la que inicias sesión y en la que recibes los correos.",
-      "emailUnverifiedDescription": "La dirección con la que inicias sesión y en la que recibes los correos. Verifícala para que sepamos que te llegan.",
       "sendVerification": "Enviar correo de verificación",
       "verified": "Verificada",
       "notVerified": "Sin verificar",
@@ -61,21 +60,32 @@
       "saveTimeZone": "Guardar zona horaria",
       "timeZoneSaved": "Zona horaria guardada.",
       "requestEmailsTitle": "Correos sobre solicitudes",
-      "requestEmailsDescription": "Un correo cuando alguien responde a una solicitud en la que participas o cambia su estado, y cuando alguien te añade a una. Cancelar la suscripción a una solicitud detiene sus correos; desactivarlos aquí los detiene todos, también los de las solicitudes asignadas a ti.",
-      "requestEmailsOn": "Activados",
-      "requestEmailsOff": "Desactivados",
-      "requestEmailsTurnOff": "Desactivar",
-      "requestEmailsTurnOn": "Activar",
+      "requestEmailsDescription": "Cuando alguien responde a una solicitud en la que participas, cambia su estado o te añade a una. Al desactivarlos se detienen todos, también los de las solicitudes asignadas a ti.",
       "requestEmailsTurnedOff": "Correos sobre solicitudes desactivados.",
       "requestEmailsTurnedOn": "Correos sobre solicitudes activados.",
       "newRequestEmailsTitle": "Correos sobre solicitudes nuevas",
-      "newRequestEmailsDescription": "Un correo por cada solicitud nueva que cree otra persona, en cualquier empresa o interna, para que puedas encargarte de ella. Si desactivas los correos sobre solicitudes, también dejarás de recibir estos.",
+      "newRequestEmailsDescription": "Cada solicitud nueva que crea otra persona, para que puedas encargarte de ella. Solo se envían si los correos sobre solicitudes están activados.",
       "newRequestEmailsTurnedOff": "Correos sobre solicitudes nuevas desactivados.",
       "newRequestEmailsTurnedOn": "Correos sobre solicitudes nuevas activados.",
       "hoursEmailsTitle": "Correos sobre las horas reservadas",
-      "hoursEmailsDescription": "{audience, select, staff {Un correo sobre las horas reservadas de cada empresa: cuando quedan pocas o se agotan por el tiempo registrado, cuando un paquete con horas restantes está a punto de caducar y cuando otra persona añade horas.} other {Un correo cuando a tu empresa le quedan pocas horas reservadas o se le agotan, cuando un paquete con horas restantes está a punto de caducar y cuando se añaden horas.}}",
+      "hoursEmailsDescription": "{audience, select, staff {Cuando a una empresa le quedan pocas horas reservadas, se le agotan o están a punto de caducar, o cuando otra persona añade horas.} other {Cuando a tu empresa le quedan pocas horas reservadas, se le agotan o están a punto de caducar, o cuando se añaden horas.}}",
       "hoursEmailsTurnedOff": "Correos sobre las horas reservadas desactivados.",
-      "hoursEmailsTurnedOn": "Correos sobre las horas reservadas activados."
+      "hoursEmailsTurnedOn": "Correos sobre las horas reservadas activados.",
+      "title": "Perfil",
+      "description": "Cómo te ven los demás y la dirección con la que inicias sesión.",
+      "notSet": "Sin indicar",
+      "emailUnverified": "Verifica la dirección para que sepamos que te llegan los correos.",
+      "languageAndTimeTitle": "Idioma y zona horaria",
+      "languageAndTimeDescription": "Para las páginas que ves y los correos que recibes.",
+      "emailsTitle": "Correos",
+      "emailsDescription": "Qué correos recibes. Los correos sobre la seguridad de tu cuenta te llegan siempre.",
+      "requestEmailsTurnOffTitle": "¿Desactivar los correos sobre solicitudes?",
+      "requestEmailsTurnOffDescription": "Dejarás de recibir correos sobre solicitudes, también los de las asignadas a ti.",
+      "newRequestEmailsTurnOffTitle": "¿Desactivar los correos sobre solicitudes nuevas?",
+      "newRequestEmailsTurnOffDescription": "Dejarás de recibir un correo cuando haya solicitudes nuevas.",
+      "hoursEmailsTurnOffTitle": "¿Desactivar los correos sobre las horas reservadas?",
+      "hoursEmailsTurnOffDescription": "Dejarás de recibir correos sobre las horas reservadas.",
+      "languageDefault": "Predeterminado, ahora {language}"
     },
     "preferences": {
       "title": "Preferencias · Cuenta"
@@ -263,7 +273,9 @@
         "set": "Establecer contraseña",
         "mismatch": "Las contraseñas nuevas no coinciden.",
         "failed": "No se ha podido guardar la contraseña. Vuelve a intentarlo.",
-        "saved": "Contraseña guardada."
+        "saved": "Contraseña guardada.",
+        "isSet": "Establecida",
+        "notSet": "Sin establecer"
       },
       "sessions": {
         "title": "Dispositivos con sesión iniciada",
@@ -289,13 +301,11 @@
       },
       "staffSignIn": {
         "title": "Inicio de sesión del personal",
-        "description": "{minutes, plural, one {El personal puede iniciar sesión como tú durante # minuto como máximo, para ver lo que ves y comprobar qué no te funciona. Mientras tanto puede trabajar en tus solicitudes, y verás que fue el personal; no puede cambiar nada más. Recibes un correo cada vez.} other {El personal puede iniciar sesión como tú durante # minutos como máximo, para ver lo que ves y comprobar qué no te funciona. Mientras tanto puede trabajar en tus solicitudes, y verás que fue el personal; no puede cambiar nada más. Recibes un correo cada vez.}}",
-        "on": "Activado",
-        "off": "Desactivado",
-        "turnOff": "Desactivar",
-        "turnOn": "Activar",
+        "description": "{minutes, plural, one {El personal puede iniciar sesión como tú durante # minuto como máximo, para ver lo que ves y trabajar en tus solicitudes. No puede cambiar nada más, y recibes un correo cada vez.} other {El personal puede iniciar sesión como tú durante # minutos como máximo, para ver lo que ves y trabajar en tus solicitudes. No puede cambiar nada más, y recibes un correo cada vez.}}",
         "turnedOff": "Inicio de sesión del personal desactivado.",
-        "turnedOn": "Inicio de sesión del personal activado."
+        "turnedOn": "Inicio de sesión del personal activado.",
+        "turnOffTitle": "¿Desactivar el inicio de sesión del personal?",
+        "turnOffDescription": "El personal ya no podrá iniciar sesión como tú. Si alguien lo está haciendo ahora, su sesión como tú termina."
       },
       "tokens": {
         "title": "Tokens de acceso",
@@ -329,6 +339,10 @@
         "revokeDescription": "Las herramientas que usan este token ya no podrán acceder a tu cuenta. No se puede deshacer; puedes crear un token nuevo en su lugar.",
         "revoked": "{name} se ha revocado.",
         "revokedPlain": "Token de acceso revocado."
+      },
+      "signIn": {
+        "title": "Inicio de sesión",
+        "description": "Tu contraseña y si el personal puede iniciar sesión como tú."
       }
     },
     "activity": {

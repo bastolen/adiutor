@@ -38,6 +38,10 @@ how a row works in [Design](../design.md#settings).
   kept stays with them, since attaching needs it.
 - **Inviting staff is a button on the People card,** since it's an action and not a setting. The open
   invitations and invite links stay cards: a company's Members page shows the same ones.
+- **The account's pages follow it too** (Profile, Preferences and Security): what has a value is a row,
+  and passkeys, two-step verification, connected accounts and access tokens, which are lists or
+  take several steps, stay cards, as does deactivating the account, which can't be undone lightly. Emails already sent link to
+  its cards, so those keep their former anchors (`Card`'s `formerIds`).
 - **The old addresses aren't redirected,** as 0055's no longer are. Links in emails, and the returns
   from confirming it's you, point at a card's anchor: `#email-settings` for both the mail server and incoming
   mail.

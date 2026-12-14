@@ -59,11 +59,11 @@ test('a user shows the picture of an account they connected, or their initials',
     await signIn(page, SUPPORT_STAFF);
     await page.goto('/account');
     const accountMenu = page.getByRole('button', { name: /^Account menu/ });
+    const edit = page.getByRole('button', { name: 'Edit Picture' });
     const choice = page.getByRole('group', { name: 'Show' });
     const google = choice.getByRole('radio', { name: `Google · ${SUPPORT_STAFF.email}` });
 
     // Until they choose: the first connected account with a picture, from Adiutor's address.
-    await expect(google).toBeChecked();
     await expect(
       page.getByText(
         'Until you choose, the picture of the first account you connected that has one is shown.',
@@ -74,6 +74,8 @@ test('a user shows the picture of an account they connected, or their initials',
       /^\/avatars\/[0-9a-f-]+\?v=[0-9a-f]{16}$/,
     );
 
+    await edit.click();
+    await expect(google).toBeChecked();
     await choice.getByRole('radio', { name: 'Initials' }).check();
     await page.getByRole('button', { name: 'Save picture' }).click();
     await expect(toasts(page)).toContainText('Picture saved.');
@@ -81,6 +83,7 @@ test('a user shows the picture of an account they connected, or their initials',
     await expect(page.getByText(/^Until you choose/)).toHaveCount(0);
 
     // Back to the picture, which also shows on the requests they work on.
+    await edit.click();
     await google.check();
     await page.getByRole('button', { name: 'Save picture' }).click();
     await expect(accountMenu.locator('img')).toHaveCount(1);
@@ -114,11 +117,11 @@ test('verify your email from the account page, keeping your password', async ({
   expect(email.subject).toBe(`Verify your email address for ${STAFF_NAME}`);
   await page.goto(linkIn(email));
 
-  // Back on the Email card, which says it worked (the message takes focus).
-  await expect(page).toHaveURL('/account?verified=1#email');
-  const emailCard = page.getByRole('region', { name: 'Email' });
+  // Back on the Profile card, which says it worked (the message takes focus).
+  await expect(page).toHaveURL('/account?verified=1#profile');
+  const profileCard = page.getByRole('region', { name: 'Profile' });
   await expect(
-    emailCard.getByRole('status').filter({ hasText: 'Your email address is verified.' }),
+    profileCard.getByRole('status').filter({ hasText: 'Your email address is verified.' }),
   ).toBeFocused();
   await expect(page.getByText('Verified', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send verification email' })).toHaveCount(0);

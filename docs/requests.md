@@ -557,7 +557,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   by default; `setOwnNewRequestEmails`). Every request someone else raises then emails them: a
   company's, one raised for someone, and an internal one (`tellStaffOfNewRequest`). Someone who
   isn't on the request is told only that, and only while they still choose it and their role works
-  on requests (`newsReader`); its footer links to their switch (`#new-request-emails`).
+  on requests (`newsReader`); its footer links to the card with their switch (`#emails`).
 - **Who is told** (`src/server/requests/tell-people.ts`, the one place that decides it): a reply and
   a status change go to everyone on the request, its assignees and its subscribers
   (`tellPeopleOnRequest`, from `loadPeopleOn`), except whoever did it. Being put on a request goes
@@ -643,7 +643,7 @@ written and sent is in [Email](email.md), and the jobs that send them in
   `setOwnRequestEmails`) stops all of them, also for the requests assigned to someone; it's
   checked when an email is sent, so it also stops what's on its way. The footer says why the
   reader gets the email (the request is assigned to them, or they're subscribed) and links to
-  both: Unsubscribe for a subscriber, and the account's card (`/account/preferences#request-emails`).
+  both: Unsubscribe for a subscriber, and the account's card (`/account/preferences#emails`).
 - **In the reader's language** (`recipientLocale`), like every email.
 - **Nothing meant for the staff reaches a company:** replies, status changes and assignments are
   what everyone on a request sees anyway; a change of priority is never queued. An internal note,

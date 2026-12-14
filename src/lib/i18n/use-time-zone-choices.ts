@@ -1,6 +1,6 @@
 /**
  * @file The time zones as a select lists them: each under the heading of its
- * region, in the reader's language, for the Time zone cards (the account's
+ * region, in the reader's language, for the Time zone rows (the account's
  * and the staff's default). See docs/i18n.md, "Time zones".
  */
 'use client';

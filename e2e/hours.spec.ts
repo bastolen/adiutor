@@ -615,15 +615,19 @@ test('a company’s Admin hears that hours were added, and turns these emails of
   expect(email.text).toContain('A bundle of 20 h was added for Adiutor Tests Mail');
   expect(email.text).toContain('RES-E2E-MAIL');
   expect(email.text).toContain(`/companies/${slug}/hours`);
-  expect(email.html).toContain('/account/preferences#hours-emails');
+  expect(email.html).toContain('/account/preferences#emails');
 
   // The footer's link leads to the card, where the Admin turns them off.
-  await page.goto('/account/preferences#hours-emails');
-  const card = page.getByRole('region', { name: 'Emails about reserved hours' });
+  await page.goto('/account/preferences#emails');
+  const card = settingRow(page, 'Emails about reserved hours');
   await expect(card).toContainText('On');
   await expect(card).toContainText('your company’s reserved hours');
   await expectAccessible(page);
   await card.getByRole('button', { name: 'Turn off' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Turn off emails about reserved hours?' })
+    .getByRole('button', { name: 'Turn off' })
+    .click();
   await expect(toasts(page)).toContainText('Emails about reserved hours turned off.');
   await expect(card).toContainText('Off');
   await expect(card.getByRole('button', { name: 'Turn on' })).toBeVisible();

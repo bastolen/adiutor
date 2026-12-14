@@ -335,7 +335,7 @@ Who gets them (`hoursNoticeRecipients` in `src/server/hours/notice-recipients.ts
 Admins (`hours:view` in it) unless they turned them off (`user.hours_emails`, on to begin with),
 and the staff who keep reserved hours (`hours:manage`) once they turned them on for themselves
 (`user.staff_hours_emails`, off to begin with). Each chooses on their account's Preferences page,
-in the **Emails about reserved hours** card (`#hours-emails`, which the emails' footers link to;
+in the **Emails about reserved hours** row (`#emails`, which the emails' footers link to;
 `ownHoursEmails` and `setOwnHoursEmails` in `src/server/people/hours-emails.ts`), shown while
 logging time is on to the staff who keep reserved hours and the Admins of an active company with a
 bundle; a staff member signed in as a user can't change it. Deactivated accounts get none, and someone who is

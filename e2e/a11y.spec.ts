@@ -1367,7 +1367,7 @@ test.describe('in forced-colours mode', () => {
           await setLoggingTime(true, 15);
           await page.goto('/account/preferences');
           await expect(
-            page.getByRole('region', { name: 'Emails about reserved hours' }),
+            page.getByRole('button', { name: 'Turn on Emails about reserved hours' }),
           ).toBeVisible();
           await expectAccessible(page);
         } finally {
@@ -1496,8 +1496,9 @@ test.describe('in forced-colours mode', () => {
       test('the time zone select, open, searched and with nothing found', async ({ page }) => {
         // Only opened and searched: nothing is saved.
         await page.goto('/account/preferences');
+        await page.getByRole('button', { name: 'Edit Time zone' }).click();
         const field = page
-          .getByRole('region', { name: 'Time zone' })
+          .getByRole('dialog', { name: 'Time zone' })
           .getByRole('combobox', { name: 'Time zone' });
         const panel = await searchSelect(field, 'am');
         await expect(panel.getByRole('group', { name: 'Americas' })).toBeVisible();

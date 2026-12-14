@@ -437,8 +437,9 @@ test.describe('signed in', () => {
   test('a long select is searched by typing, and only Enter picks', async ({ page }) => {
     // Nothing is saved: the zone is picked, never submitted.
     await page.goto('/account/preferences');
+    await page.getByRole('button', { name: 'Edit Time zone' }).click();
     const field = page
-      .getByRole('region', { name: 'Time zone' })
+      .getByRole('dialog', { name: 'Time zone' })
       .getByRole('combobox', { name: 'Time zone' });
     const before = (await field.textContent()) ?? '';
 
@@ -623,16 +624,56 @@ test.describe('signed in', () => {
   });
 
   test('a button keeps focus while its form saves, and after', async ({ page }) => {
-    await page.goto('/account');
-    const save = page.getByRole('button', { name: 'Save name' });
+    await page.goto(`/companies/${COMPANY_SLUG}/settings`);
+    const save = page.getByRole('button', { name: 'Save changes' });
 
-    // Saving the name unchanged changes nothing, but runs the action.
+    // Saving the company unchanged changes nothing, but runs the action.
     await save.focus();
     await page.keyboard.press('Enter');
-    await expect(toasts(page)).toContainText('Name saved.');
+    await expect(toasts(page)).toContainText('Saved.');
     // Busy, not disabled, while it saved: a disabled button drops focus to the top of the page.
     await expect(save).toBeFocused();
     await expect(save).toBeEnabled();
+  });
+
+  test('the account’s dialogs open from the keyboard, and give focus back to their row', async ({
+    page,
+  }) => {
+    await page.goto('/account');
+    await whenHydrated(page);
+    const editName = page.getByRole('button', { name: 'Edit Name' });
+    await editName.focus();
+    await page.keyboard.press('Enter');
+    await pressUntilFocused(
+      page,
+      'Tab',
+      page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true }),
+    );
+    // Saving the name unchanged changes nothing, but runs the action.
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Name saved.');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(editName).toBeFocused();
+
+    await page.goto('/account/security');
+    await whenHydrated(page);
+    const editPassword = page.getByRole('button', { name: 'Edit Password' });
+    await editPassword.focus();
+    await page.keyboard.press('Enter');
+    await pressUntilFocused(page, 'Tab', page.getByRole('dialog').getByLabel('Current password'));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(editPassword).toBeFocused();
+
+    await page.goto('/account/preferences');
+    await whenHydrated(page);
+    const turnOff = page.getByRole('button', { name: 'Turn off Emails about requests' });
+    await turnOff.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(turnOff).toBeFocused();
   });
 
   test('a setting’s dialog opens, saves and cancels from the keyboard, and gives focus back', async ({
@@ -1469,13 +1510,20 @@ test.describe('the picture choice', () => {
       const google = page.getByRole('radio', { name: `Google · ${SUPPORT_STAFF.email}` });
       const initials = page.getByRole('radio', { name: 'Initials' });
 
+      await whenHydrated(page);
+      const edit = page.getByRole('button', { name: 'Edit Picture' });
+      await edit.focus();
+      await page.keyboard.press('Enter');
       await google.focus();
       await page.keyboard.press('ArrowDown');
       await expect(initials).toBeFocused();
       await expect(initials).toBeChecked();
       await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
       // Nothing is saved: the choice only changes with Save picture.
-      await expect(page.getByRole('button', { name: 'Save picture' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(edit).toBeFocused();
     } finally {
       await choosePictureOf(SUPPORT_STAFF.email, 'initials');
     }

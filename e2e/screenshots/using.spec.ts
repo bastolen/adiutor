@@ -217,7 +217,7 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       'preferences',
       async (current) => {
         await current.goto('/account/preferences');
-        await expect(card(current, 'Emails about requests')).toBeVisible();
+        await expect(card(current, 'Emails')).toBeVisible();
       },
       (current) => [current.locator('#main')],
       CONTENT,
@@ -226,9 +226,9 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       'security',
       async (current) => {
         await current.goto('/account/security');
-        await expect(card(current, 'Sign-ins by staff')).toBeVisible();
+        await expect(card(current, 'Sign-in')).toBeVisible();
       },
-      (current) => [card(current, 'Passkeys'), card(current, 'Sign-ins by staff')],
+      (current) => [card(current, 'Passkeys'), card(current, 'Sign-in')],
     ),
     shotOf(
       // Nothing is sent: the dialog shows 4 stars chosen.

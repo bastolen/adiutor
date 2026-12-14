@@ -7,6 +7,8 @@
  */
 import type { ReactNode } from 'react';
 
+import cn from '@/lib/cn';
+
 /**
  * The divided list of a card's settings, edge to edge: give the `Card`
  * `flush`, so each row brings the card's 24px padding itself.
@@ -35,12 +37,19 @@ interface SettingRowProps {
 /**
  * One setting: its name, its value beside it and its buttons on the right.
  * On a phone the buttons stay beside the name and the value goes below them,
- * so a long value keeps the whole width. Long values (an address, a folder)
+ * so a long value keeps the whole width. Beside each other, the name, the value
+ * and the buttons share their first line when there's a note below the value,
+ * and are centred otherwise. Long values (an address, a folder)
  * wrap anywhere.
  */
 export default function SettingRow({ name, value, note = null, children = null }: SettingRowProps) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-6 py-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+    <li
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-6 py-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto]',
+        note && 'sm:items-baseline',
+      )}
+    >
       <span className="col-start-1 row-start-1 text-sm font-medium text-foreground">{name}</span>
       <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
         <div className="text-sm wrap-anywhere text-foreground">{value}</div>
