@@ -1,7 +1,7 @@
 /**
  * @file A company's SLA tab, served at `/companies/[companyId]/sla`
- * (decision 0061): the SLA's name, its times per request type, the business
- * hours and closed days they're counted with, and its report (deadlines met
+ * (decision 0061): the SLA's name, its times per request type (with the business
+ * hours or working days and the closed days, when a time is counted with them), and its report (deadlines met
  * and missed per month and per type, `?type=` narrowing it). The staff always see
  * it, and those who edit companies (`company:update`) choose the SLA here;
  * the company's people see it once the company has an SLA (`getCompanySla`
@@ -17,6 +17,7 @@ import SelectField from '@/components/ui/select-field';
 import SettingDialog from '@/components/ui/setting-dialog';
 import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
+import { readableWidth } from '@/components/ui/styles';
 import { hoursAndMinutes } from '@/lib/calendar';
 import { formatCalendarDay, formatClockTime, formatList, formatWeekday } from '@/lib/format';
 import { type SearchParams, searchParam } from '@/lib/search-params';
@@ -97,6 +98,12 @@ async function CompanySla({
   const targets = new Map(view.sla?.targets.map((target) => [target.type, target]));
   const listed = types.filter(({ key }) => targets.has(key));
   const hours = view.businessHours;
+  // The calendar is only worth telling when a listed time is counted with it: the business hours,
+  // or else the working days alone.
+  const countings = listed.map(({ key }) => targets.get(key)?.counting);
+  const calendarFor = (['business_hours', 'working_days'] as const).find((counting) =>
+    countings.includes(counting),
+  );
   return (
     <>
       <Card
@@ -148,7 +155,7 @@ async function CompanySla({
           {listed.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('noTimes')}</p>
           ) : (
-            <ul aria-label={t('timesTitle')} className="-my-3 divide-y divide-border">
+            <ul aria-label={t('timesTitle')} className="-mt-3 divide-y divide-border">
               {listed.map((type) => {
                 const target = targets.get(type.key);
                 if (!target) {
@@ -175,38 +182,36 @@ async function CompanySla({
               })}
             </ul>
           )}
+          {calendarFor && (
+            <div className="flex flex-col gap-2 border-t border-border pt-4 text-sm text-muted-foreground">
+              <p className={readableWidth}>
+                {t('calendar', {
+                  counting: calendarFor,
+                  days: formatList(
+                    hours.workingDays.map((day) => formatWeekday(day, locale)),
+                    locale,
+                  ),
+                  opens: formatClockTime(hours.opensAt, locale),
+                  closes: formatClockTime(hours.closesAt, locale),
+                  zone: view.timeZone,
+                })}
+              </p>
+              {view.closedDays.length > 0 && (
+                <>
+                  <p id="sla-closed-days">{t('closedDays')}</p>
+                  <ul aria-labelledby="sla-closed-days" className="flex flex-wrap gap-x-6 gap-y-1">
+                    {view.closedDays.map(({ day, name }) => (
+                      <li key={day} className="wrap-anywhere">
+                        {t('closedDay', { date: formatCalendarDay(day, locale), name })}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
         </Card>
       )}
-
-      <Card id="sla-calendar" title={t('calendarTitle')} description={t('calendarHint')}>
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-foreground">
-            {t('hours', {
-              days: formatList(
-                hours.workingDays.map((day) => formatWeekday(day, locale)),
-                locale,
-              ),
-              opens: formatClockTime(hours.opensAt, locale),
-              closes: formatClockTime(hours.closesAt, locale),
-              zone: view.timeZone,
-            })}
-          </p>
-          <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium text-foreground">{t('closedDaysTitle')}</h3>
-            {view.closedDays.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('noClosedDays')}</p>
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {view.closedDays.map(({ day, name }) => (
-                  <li key={day} className="wrap-anywhere">
-                    {t('closedDay', { date: formatCalendarDay(day, locale), name })}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </Card>
 
       <SlaReportCard
         id="sla-report"

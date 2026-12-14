@@ -62,9 +62,11 @@ SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **
   page, and the tab isn't in the header.
 - **What it shows:** the SLA's name, each request type it has times for, with how they're counted
   and its response and resolution times ("Response within 4 h"), a note that the types not listed
-  have no deadlines, the business hours, the closed days to come (at most ten), and the company's
+  have no deadlines, and the company's
   report (see [Reports](#reports)). The staff also
-  see whether the SLA is archived.
+  see whether the SLA is archived. Below the times, only when one of them is counted in business hours
+  or on working days, it says which hours or days those are, with the closed days to come (at most
+  ten).
 - **Choosing it:** the staff who edit companies (`company:update`: staff Admins and Managers) get
   a **Current SLA** row with **Edit**, which opens a dialog with a select of **No SLA** and the SLAs that aren't archived (and the company's own, even if it
   is), and **Save SLA**. Nobody else is given the names of other SLAs. An archived SLA is never

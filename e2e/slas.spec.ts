@@ -200,6 +200,10 @@ test('a staff Admin gives a company an SLA, whose people then find it on its SLA
     await expect(times.getByRole('listitem').filter({ hasText: 'Bug' })).toContainText(
       'No resolution deadline',
     );
+    // Bug's time is counted in business hours, so the card says which those are.
+    await expect(watcher.getByRole('region', { name: 'Times by request type' })).toContainText(
+      /Business hours are .+ to .+\./,
+    );
     // The people at the company never learn the names of other SLAs.
     await expect(watcher.getByRole('combobox', { name: 'SLA' })).toHaveCount(0);
   } finally {

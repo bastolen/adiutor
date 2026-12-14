@@ -19,12 +19,10 @@
       "resolution": "Resolución en {time}",
       "noResponse": "Sin plazo de respuesta",
       "noResolution": "Sin plazo de resolución",
-      "calendarTitle": "Horario de atención",
-      "calendarHint": "Los tiempos que cuentan en días laborables cuentan esos días enteros, y los que cuentan en horario de atención solo estas horas. Los días de cierre no cuentan para ninguno.",
       "hours": "{days}, de {opens} a {closes} ({zone}).",
-      "closedDaysTitle": "Próximos días de cierre",
-      "closedDay": "{date}: {name}",
-      "noClosedDays": "No hay próximos días de cierre."
+      "calendar": "{counting, select, business_hours {El horario de atención es {days}, de {opens} a {closes} ({zone}).} other {Los días laborables son {days} ({zone}).}}",
+      "closedDays": "Próximos días de cierre, que no cuentan:",
+      "closedDay": "{date}: {name}"
     },
     "report": {
       "title": "Informe",
