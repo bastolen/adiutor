@@ -1,10 +1,10 @@
 /**
  * @file Tests for the reset-password form: it saves a new password with the
- * link's token, refuses passwords that differ, and starts over when its page
- * is hidden, so the next person on the browser finds neither the passwords
- * nor the confirmation.
+ * link's token, refuses passwords that differ, offers a new link when the
+ * link can't be used, and starts over when its page is hidden, so the next
+ * person on the browser finds neither the passwords nor the confirmation.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,6 +49,24 @@ describe('ResetPasswordForm', () => {
     expect(resetPassword).toHaveBeenCalledWith({ newPassword: PASSWORD, token: 'reset-token' });
     expect(await screen.findByRole('heading', { name: 'Password changed' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/auth');
+    // The button that had focus is gone: focus is on the confirmation, not on <body>.
+    await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());
+  });
+
+  it.each([
+    ['expired or used', { error: 'INVALID_TOKEN' }, /^This link is invalid or has already been/],
+    ['incomplete', {}, 'This reset link is incomplete.'],
+  ])('offers a new link when the link is %s', (_, query: Record<string, string>, reason) => {
+    searchParams = new URLSearchParams(query);
+    render(<ResetPasswordForm />);
+
+    expect(screen.getByRole('heading', { name: "This link can't be used" })).toBeInTheDocument();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Request a new link' })).toHaveAttribute(
+      'href',
+      '/auth/forgot-password',
+    );
+    expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
   });
 
   it('refuses passwords that differ, keeping what was typed', async () => {
