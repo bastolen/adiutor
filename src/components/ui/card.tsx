@@ -15,7 +15,7 @@ import { type ReactNode, useId } from 'react';
 import cn from '@/lib/cn';
 
 import AnchoredSection from './anchored-section';
-import { focusRing } from './styles';
+import { focusRing, readableWidth } from './styles';
 
 /**
  * Props for {@link Card}.
@@ -107,7 +107,9 @@ export default function Card({
                 {title}
               </h2>
             )}
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
+            {description && (
+              <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
+            )}
           </div>
           {/* Wraps onto more lines rather than running past the card's edge on a narrow screen. */}
           {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}

@@ -51,6 +51,16 @@ export const fieldControl =
   'w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-base leading-5 text-foreground shadow-xs transition-colors placeholder:text-muted-foreground hover:border-foreground/60 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring/40 disabled:bg-muted disabled:text-muted-foreground';
 
 /**
+ * The widest a running text gets, so a line never runs across a whole card or
+ * page (decision 0084): 75 times the width of a "0", which is about 95
+ * characters of text in our font. For descriptions, notes and messages; what
+ * someone wrote (a request's text) has the room of its column. It's in `ch`,
+ * so it follows the text's size. `text-pretty` keeps a single word from ending
+ * up alone on the last line, in browsers that know it.
+ */
+export const readableWidth = 'max-w-[75ch] text-pretty';
+
+/**
  * The page's side gutter on a phone (16px, `px-4`), in pixels. Menus and
  * select lists keep at least this far from the screen's edges when they would
  * otherwise run off it (Radix's `collisionPadding`).

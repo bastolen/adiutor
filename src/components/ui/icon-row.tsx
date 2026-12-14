@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 
+import { readableWidth } from './styles';
+
 /**
  * Props for {@link IconRow}.
  */
@@ -68,7 +70,7 @@ export default function IconRow({
       <div className="flex min-w-0 flex-1 basis-40 flex-col">
         <span className={cn(truncateTitle && 'truncate', 'text-sm font-medium')}>{title}</span>
         {subtitle && <span className="text-sm break-all text-foreground">{subtitle}</span>}
-        <span className="text-xs text-muted-foreground">{children}</span>
+        <span className={cn('text-xs text-muted-foreground', readableWidth)}>{children}</span>
       </div>
       <div className="ml-auto">{control}</div>
     </li>

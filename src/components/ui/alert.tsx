@@ -13,6 +13,7 @@ import cn from '@/lib/cn';
 import Button from './button';
 import restoreFocusIfLost from './focus-fallback';
 import { useInsideDialog } from './inside-dialog';
+import { readableWidth } from './styles';
 import { useToast } from './toast';
 
 /** Icon and classes per tone. */
@@ -116,7 +117,9 @@ export default function Alert({
       )}
     >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        <div className={readableWidth}>{children}</div>
+      </div>
       {onDismiss && (
         <Button
           variant="ghost"

@@ -11,6 +11,7 @@ import cn from '@/lib/cn';
 
 import Button from './button';
 import restoreFocusIfLost from './focus-fallback';
+import { readableWidth } from './styles';
 
 /** Classes of the icon's tinted square, per tone. */
 const toneClasses = {
@@ -81,7 +82,7 @@ export default function Banner({
       </span>
       <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
         <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
       </div>
       {(actions || onDismiss) && (
         <div className="ml-auto flex shrink-0 items-center gap-2">

@@ -20,8 +20,10 @@ import { RecentConfirmationProvider } from '@/components/auth/recent-confirmatio
 import { passkeysLink } from '@/components/auth/security-links';
 import ActionDialog from '@/components/ui/action-dialog';
 import Card from '@/components/ui/card';
+import { readableWidth } from '@/components/ui/styles';
 import TextField from '@/components/ui/text-field';
 import { IMPERSONATION_MINUTES, type ImpersonationVerdict } from '@/lib/authz/impersonation';
+import cn from '@/lib/cn';
 import { IMPERSONATION_REASON_MAX_LENGTH } from '@/lib/input-rules';
 import { DEFAULT_SIGNED_IN_PATH } from '@/lib/redirect';
 import { confirmationWindow } from '@/lib/sign-in/confirm-url';
@@ -78,7 +80,7 @@ export default function SignInAsCard({
     >
       <Card id="sign-in-as" title={t('title')} description={t('description', values)}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <p className="text-sm text-muted-foreground">
+          <p className={cn('text-sm text-muted-foreground', readableWidth)}>
             {verdict === 'allowed' ? t('allowed', values) : refusals[verdict]}
           </p>
           <div className="shrink-0 self-start sm:self-auto">

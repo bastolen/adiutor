@@ -23,10 +23,12 @@ import { paginationFooter } from '@/components/ui/pagination';
 import RowAction from '@/components/ui/row-action';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import SortMenu from '@/components/ui/sort-menu';
+import { readableWidth } from '@/components/ui/styles';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import VersionsMark from '@/components/ui/versions-mark';
 import { hoursAndMinutes } from '@/lib/calendar';
+import cn from '@/lib/cn';
 import { formatCalendarDay, formatDateTime } from '@/lib/format';
 import type { BundleTerms } from '@/lib/hours';
 import ClientMessages from '@/lib/i18n/client-messages';
@@ -140,7 +142,7 @@ async function CompanyHours({
         </p>
       )}
       {values.note !== null && (
-        <p className="text-sm wrap-anywhere text-muted-foreground">
+        <p className={cn('text-sm wrap-anywhere text-muted-foreground', readableWidth)}>
           {t('note', { note: values.note })}
         </p>
       )}

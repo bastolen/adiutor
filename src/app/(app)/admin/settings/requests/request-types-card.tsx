@@ -9,6 +9,8 @@ import { useTranslations } from 'next-intl';
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import RowAction from '@/components/ui/row-action';
+import { readableWidth } from '@/components/ui/styles';
+import cn from '@/lib/cn';
 import { REQUEST_PRIORITIES } from '@/lib/requests';
 import type { RequestTypeView } from '@/server/requests';
 
@@ -71,7 +73,9 @@ export default function RequestTypesCard({
                   {timeOn && type.timeCounts === false && <Badge>{t('timeDoesNotCount')}</Badge>}
                   {type.archived && <Badge>{t('archived')}</Badge>}
                 </p>
-                <p className="text-sm wrap-anywhere text-muted-foreground">{type.description}</p>
+                <p className={cn('text-sm wrap-anywhere text-muted-foreground', readableWidth)}>
+                  {type.description}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {type.startingPriority && (

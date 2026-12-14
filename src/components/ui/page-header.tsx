@@ -5,7 +5,9 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { focusRing } from './styles';
+import cn from '@/lib/cn';
+
+import { focusRing, readableWidth } from './styles';
 
 /**
  * Props for {@link PageHeader}.
@@ -55,7 +57,9 @@ export default function PageHeader({
         {/* At least 10rem wide before it shrinks: with less room than that, the actions move below instead of squeezing the title into a column. */}
         <div className="flex min-w-0 grow basis-40 flex-col gap-1">
           <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+          {description && (
+            <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
+          )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>

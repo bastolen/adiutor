@@ -15,6 +15,8 @@ import Alert from '@/components/ui/alert';
 import Card from '@/components/ui/card';
 import IconRow from '@/components/ui/icon-row';
 import RowAction from '@/components/ui/row-action';
+import { readableWidth } from '@/components/ui/styles';
+import cn from '@/lib/cn';
 import formatDate from '@/lib/format';
 import { type Locale } from '@/lib/i18n/locales';
 import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
@@ -299,7 +301,11 @@ export default function ConnectedAccountsCard({
       {notes.length > 0 && (
         <div className="flex flex-col gap-1 border-t border-border px-6 py-3">
           {notes.map((note) => (
-            <p key={note.id} id={note.id} className="text-xs text-muted-foreground">
+            <p
+              key={note.id}
+              id={note.id}
+              className={cn('text-xs text-muted-foreground', readableWidth)}
+            >
               {note.text}
             </p>
           ))}

@@ -16,9 +16,11 @@ import restoreFocusIfLost from '@/components/ui/focus-fallback';
 import IconRow from '@/components/ui/icon-row';
 import Modal from '@/components/ui/modal';
 import { useSignedInAs } from '@/components/ui/signed-in-as';
+import { readableWidth } from '@/components/ui/styles';
 import { useToast } from '@/components/ui/toast';
 import { useTransientState } from '@/components/ui/use-transient-state';
 import type { EmailCodeStatus } from '@/lib/authz/mfa';
+import cn from '@/lib/cn';
 import loadAuthClient from '@/lib/sign-in/load-auth-client';
 
 import AuthenticatorSetup from './authenticator-setup';
@@ -123,7 +125,10 @@ export default function TwoFactorCard({
             ref={turnOffRef}
             className="flex w-full flex-wrap items-center justify-between gap-3"
           >
-            <span id={turnOffNoteId} className="text-xs text-muted-foreground">
+            <span
+              id={turnOffNoteId}
+              className={cn('min-w-0 flex-1 basis-64 text-xs text-muted-foreground', readableWidth)}
+            >
               {turnOffBlockedReason ?? t('security.twoFactor.turnOffNote')}
             </span>
             <Button
@@ -132,6 +137,7 @@ export default function TwoFactorCard({
               disabled={turnOffBlockedReason !== null || changesOff}
               aria-describedby={turnOffNoteId}
               onClick={() => start('turn-off')}
+              className="shrink-0"
             >
               {t('security.twoFactor.turnOff')}
             </Button>

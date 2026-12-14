@@ -15,6 +15,8 @@ import ActionDialog from '@/components/ui/action-dialog';
 import Card from '@/components/ui/card';
 import CheckboxField from '@/components/ui/checkbox-field';
 import RowAction from '@/components/ui/row-action';
+import { readableWidth } from '@/components/ui/styles';
+import cn from '@/lib/cn';
 import type { UserDetail } from '@/server/people/user-admin';
 
 import { deactivateUserAction, reactivateUserAction, resetMfaAction } from '../actions';
@@ -41,7 +43,7 @@ function ManageRow({
     <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-medium text-foreground">{title}</h3>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
       </div>
       <div className="shrink-0 self-start sm:self-auto">{children}</div>
     </div>
