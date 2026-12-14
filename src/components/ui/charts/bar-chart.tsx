@@ -127,12 +127,17 @@ export default function BarChart({
   const height = lying ? points.length * ROW_HEIGHT + AXIS_HEIGHT : UPRIGHT_HEIGHT;
   const numbers = numberFormat(locale, unit);
   const shared = max === undefined ? undefined : evenScale(max);
+  const values = points.flatMap((point) => Object.values(point.values));
+  const below = values.some((value) => value < 0);
+  const onlyBelow = below && !values.some((value) => value > 0);
+  // A bar's length is its number, so the axis always reaches zero: left to itself, Recharts would
+  // start it above zero when no bar comes near it.
+  const domain: [number | 'auto', number | 'auto'] = shared
+    ? [0, shared.top]
+    : [below ? 'auto' : 0, onlyBelow ? 0 : 'auto'];
   const valueAxis = {
     type: 'number' as const,
-    domain: [shared === undefined ? 'auto' : 0, shared?.top ?? 'auto'] as [
-      number | 'auto',
-      number | 'auto',
-    ],
+    domain,
     ticks: shared?.ticks,
     allowDecimals: unit === 'hour',
     tickFormatter: numbers.format,
@@ -147,7 +152,6 @@ export default function BarChart({
     tickLine: false,
     axisLine: false,
   };
-  const below = points.some((point) => Object.values(point.values).some((value) => value < 0));
 
   return (
     <div
