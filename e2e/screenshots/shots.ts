@@ -104,17 +104,6 @@ export const DIALOG: ShotOptions = { margin: 0 };
 export const CONTENT: ShotOptions = { margin: 0 };
 
 /**
- * A wide page's content (`WidePage`: the staff's lists): it grows past the content column, so the
- * picture frames the page's own block, which holds its heading, rather than the column.
- *
- * @param page - The page.
- * @returns The page's content.
- */
-export function wideContent(page: Page): Locator[] {
-  return [page.locator('#main > div').filter({ has: page.getByRole('heading', { level: 1 }) })];
-}
-
-/**
  * The area of the page that holds every given element, with a margin, in the page's coordinates
  * (for a screenshot of the whole page, so parts taller than the window fit).
  *

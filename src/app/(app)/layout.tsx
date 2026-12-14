@@ -33,22 +33,21 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
       >
         <Navigation />
       </Suspense>
-      {/* The room next to the menu, which a page that may be wider measures (`WidePage`). */}
-      <div className="@container">
-        <main
-          id="main"
-          className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 outline-none sm:px-6 lg:px-10 lg:py-10"
-        >
-          {/* First in the content, so it's what the skip link and a screen reader reach first. */}
-          <Suspense fallback={null}>
-            <SignedInAsBanner />
-          </Suspense>
-          {/* After "Confirm with GitHub" didn't count, also on the Security page's MFA setup. */}
-          <ProviderStepUpNotice />
-          <ProviderLinkedNotice />
-          {children}
-        </main>
-      </div>
+      {/* Every page has the same width (decision 0084): it grows up to 1200px of content, which it
+          has from 1536px of screen. */}
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 outline-none sm:px-6 lg:px-10 lg:py-10"
+      >
+        {/* First in the content, so it's what the skip link and a screen reader reach first. */}
+        <Suspense fallback={null}>
+          <SignedInAsBanner />
+        </Suspense>
+        {/* After "Confirm with GitHub" didn't count, also on the Security page's MFA setup. */}
+        <ProviderStepUpNotice />
+        <ProviderLinkedNotice />
+        {children}
+      </main>
       {/* Beside the content, not around it: the layout stays a server component. */}
       <Toaster />
     </div>

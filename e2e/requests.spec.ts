@@ -1855,7 +1855,7 @@ test('a request uses the room of a wide screen, with its details still beside it
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
 
-  // At 1280px, where the app's content stops growing, a request is as wide as every page.
+  // At 1280px the details beside the conversation leave the reply the least room.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/requests/${SEEDED_REQUESTS.open.number}`);
   const reply = await markdownEditor(page, 'Your reply');

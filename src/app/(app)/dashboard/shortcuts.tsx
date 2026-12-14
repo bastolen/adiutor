@@ -63,9 +63,10 @@ interface ShortcutsProps {
 
 /**
  * A grid of shortcut tiles, each a link with an icon, title and description.
- * One column on phones, and never more than two from 640px, however many
- * tiles there are: an odd last tile keeps the others' width, and so does the
- * single Requests tile of a company user. Its text comes from the `dashboard`
+ * One column on phones, two from 640px and four from 1536px, where a page has
+ * its full width, however many tiles there are: the tiles of a last row that
+ * isn't full keep the others' width, and so does the single Requests tile of a
+ * company user. Its text comes from the `dashboard`
  * namespace.
  */
 export default function Shortcuts({ sections, assigned = null, overdue = null }: ShortcutsProps) {
@@ -100,7 +101,7 @@ export default function Shortcuts({ sections, assigned = null, overdue = null }:
   };
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
       {[
         REQUESTS_SECTION,
         ...(assigned === null ? [] : [ASSIGNED_TILE]),

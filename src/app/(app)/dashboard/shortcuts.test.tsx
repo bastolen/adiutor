@@ -111,11 +111,13 @@ describe('Shortcuts', () => {
     expect(screen.getByRole('link')).not.toHaveTextContent(/users|companies|settings|staff|logs/i);
   });
 
-  it('never uses more than two columns', () => {
+  it('uses two columns, and four once the page has its full width', () => {
     render(<Shortcuts sections={['users', 'companies', 'settings', 'logs']} />);
 
     const list = screen.getByRole('list');
     expect(list).toHaveClass('sm:grid-cols-2');
-    expect(list.className).not.toMatch(/grid-cols-([3-9]|\d{2})/);
+    expect(list).toHaveClass('2xl:grid-cols-4');
+    // However many tiles there are.
+    expect(list.className.match(/grid-cols-/g)).toHaveLength(2);
   });
 });

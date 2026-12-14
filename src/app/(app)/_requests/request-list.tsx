@@ -248,7 +248,7 @@ export default async function RequestList({
             <thead>
               <tr>
                 <Th aria-sort={table.ariaSort('raised')}>{t('columns.request')}</Th>
-                {/* Across companies, the company has a column of its own on a wide page, from the
+                {/* Across companies, the company has a column of its own on a wide screen, from the
                     width at which it has its full 1200px; below that it's under the title. */}
                 {showsCompany && <Th className="hidden 2xl:table-cell">{t('columns.company')}</Th>}
                 {/* Below tablet width the status, priority and activity go under the title. */}

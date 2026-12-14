@@ -4,7 +4,7 @@
  * sizes, sorting from the Sort menu (with `aria-sort` on the headers), each
  * table keeping its own state in the address, and query parameters it doesn't
  * know. Also checks that no table scrolls sideways from tablet to desktop
- * widths, and that a wide page's tables have more columns from 1536px.
+ * widths, and that tables have more columns from 1536px.
  */
 import { type Page } from '@playwright/test';
 
@@ -210,20 +210,18 @@ test.describe('on a phone', () => {
   });
 });
 
-test('a wide page gives what sits under the name a column of its own from 1536px', async ({
-  page,
-}) => {
+test('what sits under the name gets a column of its own from 1536px', async ({ page }) => {
   const table = page.getByRole('main').getByRole('table');
   const firstRow = table.locator('tbody tr').first();
   const company = table.getByRole('columnheader', { name: 'Company', exact: true });
 
-  // At 1280px a wide page is as wide as every page, so the company sits under the title.
+  // At 1280px there's no room for the company but under the title.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/requests?status=all');
   await expect(firstRow).toBeVisible();
   await expect(company).toBeHidden();
 
-  // From 1536px it has its full 1200px, and the company has a column of its own instead.
+  // From 1536px a page has its full 1200px, and the company has a column of its own instead.
   await page.setViewportSize({ width: 1536, height: 900 });
   await expect(company).toBeVisible();
   const name = await firstRow.getByRole('cell').nth(1).innerText();
@@ -279,8 +277,7 @@ test('no table scrolls sideways from tablet to desktop widths', async ({ page })
     `/companies/${COMPANY_SLUG}`,
   ];
 
-  // From 1280px the content stops getting wider, so wider screens must fit the same columns, and
-  // a wide page (the requests, the users, a company's pages) its more columns from 1536px.
+  // From 1536px a page has its full width, which the requests and the users use for more columns.
   await inOrder([640, 768, 1024, 1280, 1536, 1920], async (width) => {
     await page.setViewportSize({ width, height: 900 });
     await inOrder(paths, async (path) => {
