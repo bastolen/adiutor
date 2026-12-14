@@ -156,7 +156,7 @@ async function AccountSettings({ searchParams }: { searchParams: Promise<Account
               actor.mfaEnabled ? (
                 <Badge tone="success">{t('profile.protected')}</Badge>
               ) : (
-                <Badge tone="warning">{t('profile.passwordOnly')}</Badge>
+                <Badge tone="warning">{t('profile.noSecondStep')}</Badge>
               )
             }
             note={

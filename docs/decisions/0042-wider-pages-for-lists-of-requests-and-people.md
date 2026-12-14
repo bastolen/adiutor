@@ -1,6 +1,6 @@
 # 0042. Wider pages for the lists of requests and people
 
-- **Status:** Accepted
+- **Status:** Superseded by [0084](0084-one-width-for-every-page.md)
 - **Date:** 2026-11-24
 
 ## Context

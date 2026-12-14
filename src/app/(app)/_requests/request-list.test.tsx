@@ -486,10 +486,10 @@ describe('a request list for the staff', () => {
       });
     });
 
-    it('gives the company a column of its own on a wide page, and keeps it under the title until then', async () => {
+    it('gives the company a column of its own on a wide screen, and keeps it under the title until then', async () => {
       await renderForStaff();
 
-      // From 1536px of screen, where a wide page has its full 1200px.
+      // From 1536px of screen, where a page has its full 1200px.
       expect(screen.getByRole('columnheader', { name: 'Company' })).toHaveClass(
         'hidden',
         '2xl:table-cell',

@@ -28,7 +28,6 @@ import {
   shotOf,
   take,
   WIDE,
-  wideContent,
   write,
 } from './shots';
 
@@ -116,8 +115,8 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         await current.goto('/requests');
         await expect(current.getByRole('link', { name: CHECKOUT_REQUEST })).toBeVisible();
       },
-      wideContent,
-      { width: WIDE, maxHeight: 760 },
+      content,
+      { ...CONTENT, width: WIDE, maxHeight: 760 },
     ),
     shotOf(
       'staff-search',
@@ -126,8 +125,8 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         await current.goto('/requests?q=template');
         await expect(current.getByText(/^In an internal note by/).first()).toBeVisible();
       },
-      wideContent,
-      { width: WIDE, maxHeight: 760 },
+      content,
+      { ...CONTENT, width: WIDE, maxHeight: 760 },
     ),
     shotOf(
       'staff-board',
@@ -364,8 +363,8 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
         await current.goto('/admin/users');
         await expect(current.getByRole('link', { name: 'Casey Client' })).toBeVisible();
       },
-      wideContent,
-      { width: WIDE, maxHeight: 800 },
+      content,
+      { ...CONTENT, width: WIDE, maxHeight: 800 },
     ),
     shotOf('user-overview', (current) => openUserPage(current, 'Casey Client'), content, {
       ...CONTENT,

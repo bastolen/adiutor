@@ -37,7 +37,6 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 
-import WidePage from '@/components/layout/wide-page';
 import Alert from '@/components/ui/alert';
 import Card from '@/components/ui/card';
 import PageHeader from '@/components/ui/page-header';
@@ -690,12 +689,9 @@ async function RequestContent({
  * The request page.
  */
 export default function RequestPage({ params, searchParams }: PageProps<'/requests/[number]'>) {
-  // A request is text to read and write: on a wide screen it gets more room than other pages.
   return (
-    <WidePage>
-      <Suspense fallback={<PageSkeleton />}>
-        <RequestContent params={params} searchParams={searchParams} />
-      </Suspense>
-    </WidePage>
+    <Suspense fallback={<PageSkeleton />}>
+      <RequestContent params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }

@@ -14,6 +14,8 @@ import { type ReactNode, useId } from 'react';
 
 import cn from '@/lib/cn';
 
+import { readableWidth } from './styles';
+
 /**
  * The divided list of a card's parts, edge to edge: give the `Card` `flush`,
  * so each part brings the card's 24px padding itself.
@@ -65,7 +67,9 @@ export default function CardSection({
             <h3 id={headingId} className="text-sm font-semibold text-foreground">
               {title}
             </h3>
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
+            {description && (
+              <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
+            )}
           </div>
           {/* Wraps onto more lines rather than running past the card's edge on a narrow screen. */}
           {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}

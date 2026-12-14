@@ -9,6 +9,8 @@ import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 
+import { readableWidth } from './styles';
+
 /**
  * The divided list of a card's settings, edge to edge: give the `Card`
  * `flush`, so each row brings the card's 24px padding itself.
@@ -53,7 +55,11 @@ export default function SettingRow({ name, value, note = null, children = null }
       <span className="col-start-1 row-start-1 text-sm font-medium text-foreground">{name}</span>
       <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
         <div className="text-sm wrap-anywhere text-foreground">{value}</div>
-        {note && <div className="text-xs wrap-anywhere text-muted-foreground">{note}</div>}
+        {note && (
+          <div className={cn('text-xs wrap-anywhere text-muted-foreground', readableWidth)}>
+            {note}
+          </div>
+        )}
       </div>
       {children && (
         <div className="col-start-2 row-start-1 flex flex-wrap items-center justify-end gap-2 sm:col-start-3">

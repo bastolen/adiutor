@@ -2,9 +2,8 @@
  * @file The users list, served at `/admin/users`: every account, with your
  * staff marked, their MFA status and when they were last active; searchable,
  * filterable, sortable and paginated. Each name links to the user's detail
- * page. Staff only (`users:view`). On a wide screen it's as wide as the lists
- * of requests (`WidePage`), and from 1536px a user's companies and MFA status
- * have columns of their own rather than a place under the name.
+ * page. Staff only (`users:view`). From 1536px a user's companies and MFA
+ * status have columns of their own rather than a place under the name.
  */
 import { Plus, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -12,7 +11,6 @@ import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Fragment, Suspense } from 'react';
 
-import WidePage from '@/components/layout/wide-page';
 import Avatar from '@/components/ui/avatar';
 import Button from '@/components/ui/button';
 import Card from '@/components/ui/card';
@@ -194,8 +192,8 @@ async function UserList({ searchParams }: { searchParams: Promise<SearchParams> 
             <thead>
               <tr>
                 <Th aria-sort={table.ariaSort('name')}>{t('columns.name')}</Th>
-                {/* On a wide page, from the width at which it has its full 1200px: what sits
-                    under the name at the usual width. */}
+                {/* From the width at which a page has its full 1200px: what sits under the
+                    name below that. */}
                 <Th className="hidden 2xl:table-cell">{t('columns.companies')}</Th>
                 <Th className="hidden 2xl:table-cell">{t('columns.mfa')}</Th>
                 <Th aria-sort={table.ariaSort('email')} className="hidden md:table-cell">
@@ -288,15 +286,12 @@ async function UserList({ searchParams }: { searchParams: Promise<SearchParams> 
 }
 
 /**
- * The users page, as wide as the lists of requests on a wide screen
- * (`WidePage`).
+ * The users page.
  */
 export default function UsersPage({ searchParams }: PageProps<'/admin/users'>) {
   return (
-    <WidePage>
-      <Suspense fallback={<PageSkeleton />}>
-        <UserList searchParams={searchParams} />
-      </Suspense>
-    </WidePage>
+    <Suspense fallback={<PageSkeleton />}>
+      <UserList searchParams={searchParams} />
+    </Suspense>
   );
 }

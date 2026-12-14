@@ -12,6 +12,8 @@ import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import EmptyState from '@/components/ui/empty-state';
 import RowAction from '@/components/ui/row-action';
+import { readableWidth } from '@/components/ui/styles';
+import cn from '@/lib/cn';
 import type { RequestFieldView } from '@/server/requests';
 
 import { archiveFieldAction, moveFieldAction, restoreFieldAction } from './actions';
@@ -51,7 +53,7 @@ export default function FieldsCard({ fields }: { fields: readonly RequestFieldVi
                     {field.archived && <Badge>{t('archived')}</Badge>}
                   </p>
                   {field.description && (
-                    <p className="text-sm wrap-anywhere text-muted-foreground">
+                    <p className={cn('text-sm wrap-anywhere text-muted-foreground', readableWidth)}>
                       {field.description}
                     </p>
                   )}

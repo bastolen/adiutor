@@ -98,29 +98,25 @@ keyboard support.
     button that names the first choice and how many more ("Tags: Billing +1").
   - **Widths:** no table of records scrolls sideways. (A table of numbers, like an SLA report's,
     may on a phone: `Table`'s `wide` makes its scroll area a focusable region named by its
-    caption, so the keyboard can scroll it when it holds no link.) The content area stops growing
-    at 1280px (`xl`,
-    `max-w-5xl` in the app layout), so a table gets no more columns past that, unless its page is
-    wide (`WidePage`, see "Layout" below): a wide page has its full 1200px from 1536px of screen
-    (`2xl`), where what sits under the name may get a column of its own (`hidden 2xl:table-cell`,
-    and `2xl:hidden` under the name). Only a table on a wide page gets `2xl:` columns. Columns
-    that don't fit move under the name instead:
+    caption, so the keyboard can scroll it when it holds no link.) A table has 942px at
+    1280px of screen (`xl`) and its full 1198px from 1536px (`2xl`, see "Layout" below), where
+    what sits under the name may get a column of its own (`hidden 2xl:table-cell`, and
+    `2xl:hidden` under the name). Columns that don't fit move under the name instead:
     - **Activity:** people tables show when someone was last active and when they joined in
       one Activity column from 1280px, and under the name below that
       (`src/app/(app)/_people/activity.tsx`).
     - **Users:** the MFA status and companies show under the name, and in their own columns from
-      1536px, where the page (a wide one) has its full 1200px; the address from 768px in its own
+      1536px; the address from 768px in its own
       column.
     - **Staff and members:** the address always shows under the name (unless it is the name),
-      and the role from 768px in its own column. On their wide pages (Settings, a company's
-      pages) they keep these columns: their rows are already as tall as the role select.
+      and the role from 768px in its own column. On a wide screen they keep these
+      columns: their rows are already as tall as the role select.
     - **Companies:** the URL name always shows under the name, and the status and when it was
       added from 768px in their own columns, so on a phone the name keeps the room.
     - **Requests:** the number and type always show under the title, and the status, priority,
       assignees and last activity from 768px in their own columns. Across companies, the company
-      shows under the title too, and in its own column from 1536px, where the page (a wide one)
-      has its full 1200px. A long status ("Waiting for the company", `StatusBadge`'s `wrap`, as
-      on the board) and a long row of avatars (`PeopleAvatars`' `wrap`: side by side with a gap
+      shows under the title too, and in its own column from 1536px. A long status
+      ("Waiting for the company", `StatusBadge`'s `wrap`, as on the board) and a long row of avatars (`PeopleAvatars`' `wrap`: side by side with a gap
       rather than overlapping, so the rows line up) wrap in their columns, and so do the Assigned
       to heading and the last activity ("59 minuten geleden") below 1280px, so the table fits in
       every language at 768px and at 1024px, where the sidebar takes its room.
@@ -427,19 +423,15 @@ A setting is a row that says what it is and what it's set to; its form opens in 
   leaves it: with a lasting `tabIndex={-1}`, a click in the content on something that can't take
   focus, like a disabled field, would hand focus to it, and Chrome then draws a blinking text
   cursor in the field.
-  The content of every page stops growing at 1280px of screen. A page with more to show in the
-  room may be wider (`WidePage` in `src/components/layout/wide-page.tsx`,
-  [decision 0042](decisions/0042-wider-pages-for-lists-of-requests-and-people.md)): from that
-  width it grows with the room next to the menu, up to 1200px of content, which it always has
-  from 1536px of screen. A request's page grows, so the conversation and the editor of a reply
-  get the room, with the details still beside them; so do the boards of requests, so more of
-  their lanes show side by side, the lists of requests, whose titles and statuses stop wrapping,
-  and the list of users, whose companies and MFA get columns of their own. A company's pages and
-  Settings are wide on every tab, through their layout, so a company's list and board and the
-  staff get the room, and the header and tabs stay in one place from tab to tab. It measures that
-  room in the content column (a container in the app layout), not the screen, so a scrollbar
-  never makes it scroll sideways. Other pages keep the content's usual width: a short table (the
-  companies, the logs), a form or a page of details gains only empty space.
+  Every page has the same width
+  ([decision 0084](decisions/0084-one-width-for-every-page.md)): the app layout's column
+  (`max-w-7xl` with its gutters) grows with the room next to the menu, up to 1200px of content,
+  which it has from 1536px of screen, so the header and tabs stay in one place from page to page.
+  A card fills the column. Running text in it (a description, a setting's note, a message) stops
+  at 75ch, about 95 characters of our font (`readableWidth` in `src/components/ui/styles.ts`), and a form at a width
+  of its own, against the column's left edge: raising a request 896px (`max-w-4xl`), adding a
+  company or a user 672px (`max-w-2xl`). The dashboard's tiles are two in a row from 640px and
+  four from 1536px.
 - **Errors:** when a page or server action fails unexpectedly, an error page takes the page's
   place, built like the 404 pages: "Something went wrong", "This page couldn't load. Try again, or
   go to your dashboard.", **Try again** (busy while the page loads again), **Go to your dashboard**
@@ -557,9 +549,7 @@ A setting is a row that says what it is and what it's set to; its form opens in 
   Settings' General, Staff, Requests and Integrations) get their header and tabs from a layout
   (`companies/[companyId]/layout.tsx`, `account/layout.tsx`, `admin/users/[userId]/layout.tsx`,
   `admin/logs/layout.tsx`, `admin/settings/layout.tsx`), which stays mounted while the page under it changes: the tab you chose
-  keeps focus and the header doesn't reload. The layouts of a company's pages and of Settings
-  make every one of their tabs wide (`WidePage`, see "Layout"), so the header and tabs don't move
-  when the tab changes. `SegmentTabNav` marks the current tab from the URL
+  keeps focus and the header doesn't reload. `SegmentTabNav` marks the current tab from the URL
   (`useSelectedLayoutSegment`), or from other segments a tab names (`alsoOn`, for pages of the
   items a tab lists, marked as the current section with `aria-current="true"` rather than the
   current page), and each page still checks its own permission. Tabs that don't

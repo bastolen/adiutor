@@ -283,7 +283,7 @@ test("a company's pages are wide on every tab, so its board shows every lane and
     return { x: box?.x, width: box?.width };
   };
 
-  // At 1280px, where the app's content stops growing, the board's five columns don't fit.
+  // At 1280px the board's five columns don't fit.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/companies/${COMPANY_SLUG}/board`);
   await expect(jump).toBeVisible();
