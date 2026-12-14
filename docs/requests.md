@@ -190,7 +190,7 @@ The staff can say a request is fixed without closing it, for the company to conf
   `restoreRequestType` in `src/server/requests/types.ts`). Each change but a move is in the audit
   log (`request_type_added`, `_changed`, `_archived`, `_restored`).
 - **Archived types** aren't offered when a request is raised or its details are edited
-  (`errors.requestTypes.unavailable`), but the requests that have one keep it, Edit details still
+  (`errors.requestTypes.unavailable`), but the requests that have one keep it, the edit dialog still
   shows it for them, and the list's filter and the history still name it. The last type that
   isn't archived can't be (`errors.requestTypes.lastActive`).
 - **Names everywhere:** the services give each request's type name, and the names in a type
@@ -202,7 +202,19 @@ The staff can say a request is fixed without closing it, for the company to conf
 - **Company users never see a priority:** no label, filter, sort or line in the conversation. The
   services leave it out of what they return to anyone without `requests:view-internal`, so no page
   can show it by accident, and a change of priority doesn't count as the request's last activity.
-- **Details:** the staff can change a request's title, type and priority (Edit details). Each
+- **The cards beside the conversation:** the Details card (`request-details.tsx`) lists the status,
+  then each deadline that's due soon or overdue, the rating, who it's assigned to, the subscribers,
+  the type, the priority and tags (the staff), the company, who raised it and the custom fields
+  placed in Details, with **Edit fields** under them. A button stands with what it changes and has
+  a short visible text: **Change** in the Assigned to, Subscribers and Tags rows, **Edit** at the
+  top of the card (screen readers still hear "Edit details", "Change assignees" and so on).
+  **Mark as done**, **Cancel request**, **Reopen** and **Merge into another request…** are in its
+  footer. The Dates and deadlines card (`request-dates.tsx`) below Details and Fields has Raised,
+  First response, the SLA with its Response and Resolution deadlines, and Last activity. The rows of
+  these cards are `DetailRow`s (`detail-row.tsx`): a short value beside its name, a control, a list
+  or a longer text below it.
+- **Details:** the staff can change a request's title, type and priority (**Edit** in
+  Details). Each
   change is a line in the conversation. The description and replies are edited by their own
   rules (see [Editing a text](#editing-a-text)).
 - **Only what its editor changed is saved.** The dialog sends the three details and the values it
@@ -239,7 +251,7 @@ The staff can say a request is fixed without closing it, for the company to conf
 - **Archived, never deleted:** an archived tag can't be put on a request
   (`errors.tags.unavailable`), but the requests that have it keep it, it can be taken off, and the
   history and the filter still name it.
-- **Putting tags on a request** (the **Tags** row of Details, **Change tags**; the staff who work on
+- **Putting tags on a request** (**Change** in the **Tags** row of Details; the staff who work on
   requests, `requests:manage`): a dialog with a searchable multi-select (`MultiSelectField`).
   `changeRequestTags` (`src/server/requests/request-tags.ts`) is request work: it goes through
   `requestToChange`, the change limit and `changeRequest`, so it's allowed while signed in as a
@@ -302,7 +314,8 @@ The staff can say a request is fixed without closing it, for the company to conf
   stores them in it (`storeRaisedFieldValues`), without lines in
   the history: the request starts with them. Raising for someone asks the same fields. The staff's
   own fields aren't on the form.
-- **Changing them** (**Edit fields** with the Details card's controls): one dialog with every field
+- **Changing them** (**Edit fields**, on each card that shows a field the
+  reader may change): one dialog with every field
   the reader may change, each with its own input (`field-inputs.tsx`). `changeRequestFields`
   (`src/server/requests/request-fields.ts`) is request work: `requestToChange`, the change limit and
   `changeRequest`, so it's allowed while signed in as a user (`signedInAsWork`) and records no audit
@@ -360,7 +373,7 @@ Why it's built this way is in
   other request is gone (deleted with its company), `related_request_id` becomes `null` and the
   entry says "a request that's gone". Webhooks that chose related requests hear of each change
   (`links`; see [Webhooks](#webhooks)).
-- **Merging a duplicate** (**Merge into another request…** under Details, for the staff who work
+- **Merging a duplicate** (**Merge into another request…** in Details' footer, for the staff who work
   on requests): `mergeRequest` in `src/server/requests/merge.ts`, with the number of the request it
   repeats, typed as for a link (`errors.merge.unknown`). It's refused for the request itself, a
   request of another company (an internal request merges only into an internal one), a duplicate
@@ -440,8 +453,8 @@ learn how their work landed. Why it's built this way is in
   the rows of `request_participant` with the role `assignee`.
 - **Who assigns:** any staff member who works on requests assigns a request to any of them,
   themselves included, and removes any of them. On a request's page, the Details have an
-  **Assigned to** row with every assignee, one per line with their avatar, and under it two buttons: **Assign to me**
-  (while the viewer isn't one of them) and **Change assignees**, a dialog with a checkbox for each
+  **Assigned to** row with every assignee, one per line with their avatar, and two buttons: **Assign to me**
+  (while the viewer isn't one of them) and **Change**, a dialog with a checkbox for each
   staff member who can be assigned, the viewer first and the current assignees ticked.
 - **Everyone on the request sees who's assigned,** the company too: by name, without the staff
   label the staff's replies have, since only staff are assigned. A name links to the user's page for the staff only (see
@@ -503,7 +516,7 @@ Someone subscribed to a request follows it: a request's assignees and subscriber
   opens everyone's names in a small panel (`Popover`), by name only: nothing labels who is on the
   staff. Under it is **Subscribe** or **Unsubscribe**: one button that stays where it is, so the
   keyboard keeps its place when its text changes. Someone the request is assigned to gets no such
-  button. Whoever changes other people's subscriptions also gets **Change subscribers**, a dialog
+  button. Whoever changes other people's subscriptions also gets **Change** in that row, a dialog
   with a checkbox per person, the subscribers ticked: the people at the company in one group and,
   for the staff, the staff in another. Like the assignees' dialog it saves only what its editor
   changed. A deactivated company's request has neither button.
@@ -1555,7 +1568,7 @@ Why it works this way is in [decision 0024](decisions/0024-edit-replies-and-desc
 
 - **Who edits what:** a reply only by the person who wrote it; the description by the staff who
   work on requests and by anyone at the company who takes part (an Admin or Client, not a
-  Watcher). The title stays the staff's (Edit details). Only while the request is open: a done or
+  Watcher). The title stays the staff's (**Edit** in Details). Only while the request is open: a done or
   cancelled request's texts stay as they are (`mayEditDescription`, `mayEditReply` in
   `src/lib/requests/rules.ts`).
 - **On the page:** a pencil button next to a text its reader may edit ("Edit description", "Edit

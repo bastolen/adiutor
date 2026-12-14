@@ -104,11 +104,14 @@ export default function ChangeAssignees({
   internal?: boolean;
 }) {
   const t = useTranslations('requests.controls');
+  const tActions = useTranslations('common.actions');
   return (
     <ActionDialog
       action={changeAssigneesAction}
       fields={{ request: String(request) }}
-      triggerLabel={t('changeAssignees')}
+      triggerLabel={tActions('change')}
+      triggerAriaLabel={t('changeAssignees')}
+      triggerVariant="quiet"
       title={t('assigneesTitle')}
       description={t('assigneesDescription', { place: internal ? 'internal' : 'company' })}
       confirmLabel={t('saveAssignees')}

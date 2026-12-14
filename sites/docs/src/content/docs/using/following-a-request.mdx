@@ -20,7 +20,8 @@ This page is for everyone at a company. It explains a request's page, what its s
 The header shows the title, the number and the company. The page has these cards:
 
 - **Description**: who raised it, when, and the text. It says **Edited** if the text changed. Staff names carry a badge with the staff's name.
-- **Details**: the **Status**, the **Rating** of a done request when the staff ask for ratings (see [Rate a done request](#rate-a-done-request)), **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, the fields your company fills in that are placed here, **Company**, **Raised by**, **Raised**, **First response**, the **SLA** with the **Response** and **Resolution** deadlines when your company has one (see [Deadlines](#deadlines)), and **Last activity**. You'll never see a priority.
+- **Details**: the **Status**, then any **Response** or **Resolution** deadline that is due soon or overdue (see [Deadlines](#deadlines)), the **Rating** of a done request when the staff ask for ratings (see [Rate a done request](#rate-a-done-request)), **Assigned to** (or **Not assigned yet**), **Subscribers**, **Type**, **Company**, **Raised by**, and last the fields your company fills in that are placed here. You'll never see a priority.
+- **Dates and deadlines**, below **Details** and **Fields**: **Raised**, **First response**, the **SLA** with the **Response** and **Resolution** deadlines when your company has one, and **Last activity**.
 - **Fields**, a card of its own below **Details** for the fields your company fills in that hold longer values, such as a long text. A field nobody filled in shows "Not filled in". See [Edit fields](#edit-fields).
 - **Time**, when hours are reserved for your company and the staff logged time on the request that you get to see. See [Reserved hours](/using/reserved-hours/).
 - **Files**, when there are files. See [Files](/using/files/).
@@ -29,7 +30,7 @@ The header shows the title, the number and the company. The page has these cards
 <GuideScreenshot
   light={detailsLight}
   dark={detailsDark}
-  alt="The Details card of Wrong address on invoices as Avery sees it: Status with Reopened, Assigned to, Subscribers, Type, the fields Order number and Environment, Company, Raised by, First response, the SLA Standard, the Response deadline missed and the Resolution met, with the Edit fields, Mark as done and Cancel request buttons."
+  alt="The Details card of Wrong address on invoices as Avery sees it: Status with Reopened, Assigned to, Subscribers, Type, Company, Raised by and the fields Order number and Environment, with the Edit fields button under them, and the Mark as done and Cancel request buttons in its footer. Below it, the Dates and deadlines card: Raised, First response, the SLA Standard, the Response and Resolution deadlines and Last activity."
 />
 
 ## Statuses
@@ -47,7 +48,7 @@ The statuses are **Open**, **To do**, **In progress**, **Done** and **Cancelled*
 
 When your company has an SLA with times for the request's type, the request has deadlines: **Response**, until the staff first reply, and **Resolution**, until it's first closed. A request the staff raised themselves has only a resolution deadline. Your company's times are on its **SLA** tab; see [Your company](/using/your-company/).
 
-Each deadline's row in **Details** says how it stands:
+Each deadline's row in **Dates and deadlines** says how it stands. A deadline that is due soon or overdue shows in **Details** too, under the **Status**:
 
 - **Due** with the date and time, while it runs. **Due soon** shows in its last quarter, and **Overdue** once it's passed.
 - **Paused**, with the time left or over, while the request waits for you (**Waiting for your reply** or **Waiting for your approval**) or your company is deactivated. The clock runs again once the request no longer waits.
@@ -111,7 +112,7 @@ A cancelled request isn't rated. Reopening a request keeps its rating, and you c
 <GuideScreenshot
   light={conversationLight}
   dark={conversationDark}
-  alt="Part of the Conversation card: the Show and order menus, the line saying the response deadline was missed, replies and status changes, a reply marked by email, and the reply form."
+  alt="Part of the Conversation card: the Show and order menus, replies and status changes, a reply marked by email, and the reply form."
 />
 
 The **Show** menu has checkboxes for **Replies**, **Status changes** and **Other changes** (assignees, the title and type, changes to the fields, a merge, ratings and missed deadlines), under **Everything**; any mix works. Next to it a menu sets the order, **Oldest first** or **Newest first**. Both choices are saved with your account. If nothing matches, the conversation says so, with a **Show everything** button. Long conversations start with the latest activity; **Show earlier activity** loads earlier entries, 50 at a time.
@@ -124,7 +125,7 @@ Subscribers get emails about the request. The **Subscribers** row in **Details**
 
 - **Subscribe** and **Unsubscribe** are for everyone, Watchers too.
 - You're subscribed automatically when you raise the request, reply or are mentioned.
-- Admins also get **Change subscribers**. Pick the people at your company and press **Save subscribers**.
+- Admins also get **Change** in the **Subscribers** row. Pick the people at your company and press **Save subscribers**.
 
 ## Emails about a request
 
@@ -156,7 +157,7 @@ Avery Alpha opens "Wrong address on invoices" (AD-3). It was reopened, so **Reop
 | **Edit fields**, while the request is open       | Yes   | Yes    | No      |
 | **Rate this request**, **Change rating**         | Yes   | Yes    | No      |
 | **Subscribe** and **Unsubscribe**                | Yes   | Yes    | Yes     |
-| **Change subscribers**                           | Yes   | No     | No      |
+| Change who is subscribed                         | Yes   | No     | No      |
 
 ## Good to know
 

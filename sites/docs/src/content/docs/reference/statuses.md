@@ -74,12 +74,12 @@ When the staff merge a request into another one that repeats it (see [Merge a du
 
 When the request's company has an SLA with times for its type, the request has a deadline for each time its type has there, **Response** and **Resolution**; one the staff raised themselves has only the resolution, and an internal request has none (see [Deadlines](/using/following-a-request/#deadlines)). The status decides whether their clock runs:
 
-| Status                                        | The deadlines                                                                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Open, To do, In progress                      | Run.                                                                                                                                  |
-| Waiting for the company, Waiting for approval | Are paused: the request's **Details** show **Paused** with the time left or over, and the clock runs again once the request moves on. |
-| Done                                          | The first close decides the resolution: met in time, missed if late.                                                                  |
-| Cancelled                                     | The first close ends the resolution without an outcome ("No longer applies"), unless it had passed already: then it's missed.         |
+| Status                                        | The deadlines                                                                                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open, To do, In progress                      | Run.                                                                                                                                                    |
+| Waiting for the company, Waiting for approval | Are paused: the request's **Dates and deadlines** card shows **Paused** with the time left or over, and the clock runs again once the request moves on. |
+| Done                                          | The first close decides the resolution: met in time, missed if late.                                                                                    |
+| Cancelled                                     | The first close ends the resolution without an outcome ("No longer applies"), unless it had passed already: then it's missed.                           |
 
 - **The response** is decided by the staff's first reply, whatever button sends it, not by a status. An internal note isn't a reply. Closing a request before that reply ends the response without an outcome, or misses it if it had passed.
 - **Reopening** brings no deadline back: the first close decided it for good.

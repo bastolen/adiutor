@@ -145,7 +145,10 @@ test("a company's screens, as its Admin sees them", async ({ browser }) => {
       // The board uses the room of a wider screen: all five lanes show from 1,600 pixels.
       { width: WIDE, margin: 0, maxHeight: 560 },
     ),
-    shotOf('request-details', openInvoicesRequest, (current) => [card(current, 'Details')]),
+    shotOf('request-details', openInvoicesRequest, (current) => [
+      card(current, 'Details'),
+      card(current, 'Dates and deadlines'),
+    ]),
     shotOf('conversation', openInvoicesRequest, (current) => [card(current, 'Conversation')], {
       maxHeight: 900,
     }),

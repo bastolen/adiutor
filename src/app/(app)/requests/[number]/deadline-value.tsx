@@ -1,6 +1,7 @@
 /**
- * @file How one of a request's SLA deadlines stands, as its row in the
- * request's Details shows it (decision 0061): when it's due while it runs
+ * @file How one of a request's SLA deadlines stands, as its row next to the
+ * request shows it (decision 0061), in Dates and deadlines and, while it's due
+ * soon or overdue, in Details too: when it's due while it runs
  * (with "Due soon" or "Overdue" as it gets close or passes), the counted time
  * left or over while it's paused, how long the staff took when it was met,
  * how much over it went when it was missed, or that it no longer applies.

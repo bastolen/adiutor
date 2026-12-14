@@ -174,7 +174,9 @@ export default function PersonLine({
         </span>
       )}
       {/* Someone shown by the staff's name needs no label that repeats it. */}
-      {sideLabel && person.side === 'staff' && person.name !== null && <Badge>{names.staff}</Badge>}
+      {sideLabel && person.side === 'staff' && person.name !== null && (
+        <Badge wrap>{names.staff}</Badge>
+      )}
       {person.isViewer && <YouBadge />}
       {children}
     </p>

@@ -1125,7 +1125,9 @@ test.describe('signed in', () => {
     try {
       await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
       await whenHydrated(page);
-      const edit = page.getByRole('button', { name: 'Edit fields' });
+      const edit = page
+        .getByRole('region', { name: 'Details' })
+        .getByRole('button', { name: 'Edit fields' });
       await edit.focus();
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });

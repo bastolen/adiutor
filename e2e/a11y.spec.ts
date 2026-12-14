@@ -978,7 +978,10 @@ test.describe('in forced-colours mode', () => {
             'E2E look fields notes',
           );
           await expectAccessible(page);
-          await page.getByRole('button', { name: 'Edit fields' }).click();
+          await page
+            .getByRole('region', { name: 'Details' })
+            .getByRole('button', { name: 'Edit fields' })
+            .click();
           const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
           await expect(dialog.getByRole('group', { name: 'E2E look fields urgent' })).toBeVisible();
           await expectAccessible(page, '[role="dialog"]');
@@ -1420,7 +1423,9 @@ test.describe('in forced-colours mode', () => {
           await page.goto(`/requests/${number}`);
           const details = page.getByRole('region', { name: 'Details' });
           await expect(details).toContainText('Overdue');
-          await expect(details).toContainText('Paused');
+          await expect(page.getByRole('region', { name: 'Dates and deadlines' })).toContainText(
+            'Paused',
+          );
           await expectAccessible(page);
           await page.goto('/requests');
           await expect(

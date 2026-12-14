@@ -129,11 +129,14 @@ export default function EditDetails({
   internal?: boolean;
 }) {
   const t = useTranslations('requests.controls');
+  const tActions = useTranslations('common.actions');
   return (
     <ActionDialog
       action={updateDetailsAction}
       fields={{ request: String(request) }}
-      triggerLabel={t('editDetails')}
+      triggerLabel={tActions('edit')}
+      triggerAriaLabel={t('editDetails')}
+      triggerVariant="quiet"
       title={t('editTitle')}
       description={t('editDescription', { place: internal ? 'internal' : 'company' })}
       confirmLabel={t('saveDetails')}

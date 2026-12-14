@@ -129,6 +129,7 @@
       },
       "description": "Description",
       "details": "Details",
+      "dates": "Dates and deadlines",
       "noReplies": "No replies yet.",
       "viaEmail": "by email",
       "viaApi": "via the API",

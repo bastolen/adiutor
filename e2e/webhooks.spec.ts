@@ -391,7 +391,10 @@ test('a webhook that chose fields hears of fields filled in, with typed values a
 
     const number = await storeOwnRequest({ title: 'E2E The webhook’s fields' });
     await page.goto(`/requests/${number}`);
-    await page.getByRole('button', { name: 'Edit fields' }).click();
+    await page
+      .getByRole('region', { name: 'Details' })
+      .getByRole('button', { name: 'Edit fields' })
+      .click();
     const edit = page.getByRole('dialog', { name: 'Edit this request’s fields' });
     await edit.getByRole('combobox', { name: choice }).click();
     await page.getByRole('option', { name: 'Production' }).click();

@@ -77,6 +77,7 @@ export default function EditFields({
       action={changeFieldsAction}
       fields={{ request: String(request) }}
       triggerLabel={t('editFields')}
+      triggerVariant="quiet"
       title={t('fieldsTitle')}
       description={t('fieldsDescription', { audience })}
       confirmLabel={t('saveFields')}

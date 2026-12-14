@@ -85,6 +85,7 @@ import {
   listTags,
   MAX_EARLIER_CHUNKS,
   type RequestDetail,
+  type RequestFieldValueView,
 } from '@/server/requests';
 
 import AttachmentList, { attachedCount } from '../../_requests/attachment-list';
@@ -117,6 +118,7 @@ import MergeRequestDialog from './merge-request-dialog';
 import RateRequestDialog from './rate-request-dialog';
 import RelatedRequests, { EXAMPLE_NUMBER } from './related-requests';
 import ReplyForm from './reply-form';
+import RequestDates from './request-dates';
 import RequestDetails from './request-details';
 import RequestFiles from './request-files';
 import RequestTime from './request-time';
@@ -304,6 +306,19 @@ async function RequestContent({
   } else if (detail.permissions.has('requests:view-internal')) {
     fieldsAudience = 'staff';
   }
+  // One dialog for every field the viewer may change, on each card that shows one of them.
+  const editFields = (
+    <EditFields request={detail.number} fields={editableFields} audience={fieldsAudience} />
+  );
+  /**
+   * Whether the viewer may change a field that's placed there.
+   *
+   * @param placement - Where: in Details, or in the Fields card.
+   */
+  const mayEditIn = (placement: RequestFieldValueView['placement']) =>
+    detail.fields.some((field) => field.editable && field.placement === placement);
+  // The staff merge a duplicate while it's still worked on.
+  const mayMerge = manages && !detail.company?.deactivated && mayBeMerged(detail);
   // Whose subscriptions the viewer changes besides their own, and who they can subscribe then.
   const scope = detail.company?.deactivated ? 'self' : subscriberScope(detail.permissions);
   const subscriberChoices =
@@ -519,54 +534,69 @@ async function RequestContent({
                   />
                 ) : null
               }
-              assigneeControls={
-                manages && (
-                  <>
-                    {!detail.assignees.some(({ isViewer }) => isViewer) && (
-                      <RowAction
-                        action={changeAssigneesAction}
-                        allowedWhileSignedInAs
-                        fields={{ ...fields, add: actor.id }}
-                        label={tRequests('controls.assignToMe')}
-                        doneMessage={tRequests('saved.assignedYou')}
-                      />
-                    )}
-                    <ChangeAssignees
-                      request={detail.number}
-                      choices={assigneeChoices}
-                      assigned={assigned}
-                      internal={internal}
-                    />
-                  </>
+              editDetails={
+                manages &&
+                detail.priority && (
+                  <EditDetails
+                    request={detail.number}
+                    internal={internal}
+                    details={{
+                      title: detail.title,
+                      type: detail.type,
+                      priority: detail.priority,
+                    }}
+                    types={typeChoices}
+                  />
                 )
               }
-              subscriberControls={
-                !detail.company?.deactivated && (
-                  <>
-                    {/* Someone it's assigned to follows it as that. One button that stays where it
-                      is, so the keyboard keeps its place when its text changes. */}
-                    {!detail.assignees.some(({ isViewer }) => isViewer) && (
-                      <RowAction
-                        action={changeSubscriptionAction}
-                        allowedWhileSignedInAs
-                        fields={{ ...fields, subscribe: detail.subscribed ? 'no' : 'yes' }}
-                        label={
-                          detail.subscribed
-                            ? tRequests('controls.unsubscribe')
-                            : tRequests('controls.subscribe')
-                        }
-                      />
-                    )}
-                    {scope !== 'self' && (
-                      <ChangeSubscribers
-                        request={detail.number}
-                        choices={subscriberChoices}
-                        company={names.company}
-                        scope={scope}
-                        internal={internal}
-                      />
-                    )}
-                  </>
+              assignToMe={
+                manages &&
+                !detail.assignees.some(({ isViewer }) => isViewer) && (
+                  <RowAction
+                    action={changeAssigneesAction}
+                    allowedWhileSignedInAs
+                    fields={{ ...fields, add: actor.id }}
+                    label={tRequests('controls.assignToMe')}
+                    doneMessage={tRequests('saved.assignedYou')}
+                  />
+                )
+              }
+              changeAssignees={
+                manages && (
+                  <ChangeAssignees
+                    request={detail.number}
+                    choices={assigneeChoices}
+                    assigned={assigned}
+                    internal={internal}
+                  />
+                )
+              }
+              // Someone it's assigned to follows it as that. One button that stays where it is, so
+              // the keyboard keeps its place when its text changes.
+              subscription={
+                !detail.company?.deactivated &&
+                !detail.assignees.some(({ isViewer }) => isViewer) && (
+                  <RowAction
+                    action={changeSubscriptionAction}
+                    allowedWhileSignedInAs
+                    fields={{ ...fields, subscribe: detail.subscribed ? 'no' : 'yes' }}
+                    label={
+                      detail.subscribed
+                        ? tRequests('controls.unsubscribe')
+                        : tRequests('controls.subscribe')
+                    }
+                  />
+                )
+              }
+              changeSubscribers={
+                scope !== 'self' && (
+                  <ChangeSubscribers
+                    request={detail.number}
+                    choices={subscriberChoices}
+                    company={names.company}
+                    scope={scope}
+                    internal={internal}
+                  />
                 )
               }
               ratingControls={
@@ -583,7 +613,7 @@ async function RequestContent({
                   />
                 )
               }
-              tagControls={
+              changeTags={
                 manages &&
                 detail.tags && (
                   <ChangeTags
@@ -593,28 +623,10 @@ async function RequestContent({
                   />
                 )
               }
+              editFields={mayEditIn('details') && editFields}
               controls={
-                (manages || choices.length > 0 || editableFields.length > 0) && (
+                (choices.length > 0 || mayMerge) && (
                   <>
-                    {manages && detail.priority && (
-                      <EditDetails
-                        request={detail.number}
-                        internal={internal}
-                        details={{
-                          title: detail.title,
-                          type: detail.type,
-                          priority: detail.priority,
-                        }}
-                        types={typeChoices}
-                      />
-                    )}
-                    {editableFields.length > 0 && (
-                      <EditFields
-                        request={detail.number}
-                        fields={editableFields}
-                        audience={fieldsAudience}
-                      />
-                    )}
                     {choices.includes('done') && (
                       <RowAction
                         action={changeStatusAction}
@@ -638,7 +650,7 @@ async function RequestContent({
                         }}
                       />
                     )}
-                    {manages && !detail.company?.deactivated && mayBeMerged(detail) && (
+                    {mayMerge && (
                       <MergeRequestDialog
                         request={detail.number}
                         example={formatRequestNumber(detail.prefix, EXAMPLE_NUMBER)}
@@ -656,7 +668,8 @@ async function RequestContent({
                 )
               }
             />
-            <FieldsCard fields={detail.fields} />
+            <FieldsCard fields={detail.fields} editFields={mayEditIn('card') && editFields} />
+            <RequestDates detail={detail} />
             {detail.links && (
               <RelatedRequests detail={detail} links={detail.links} manages={manages} />
             )}

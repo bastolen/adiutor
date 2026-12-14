@@ -180,7 +180,8 @@ const NOTE = {
 
 /**
  * Adds an internal note to a seeded request, as `addNote` does: a `note`
- * entry in its place in the history, which only the staff read and which
+ * entry at the end of the history (entries are read in ID order, and the
+ * sample ones have IDs from the seed's run too, so it's added after them), which only the staff read and which
  * doesn't move the request's last activity.
  *
  * @param tx - The seed's transaction.
@@ -193,8 +194,6 @@ async function seedNote(tx: DatabaseTransaction, staffId: string): Promise<void>
   }
   const at = new Date(Date.now() - NOTE.hoursAgo * 3_600_000);
   await tx.insert(schema.requestEntry).values({
-    // An ID from the moment it was written: a request's entries are read in ID order.
-    id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`,
     requestId,
     kind: 'note',
     authorId: staffId,

@@ -109,11 +109,14 @@ export default function ChangeSubscribers({
   internal?: boolean;
 }) {
   const t = useTranslations('requests.controls');
+  const tActions = useTranslations('common.actions');
   return (
     <ActionDialog
       action={changeSubscribersAction}
       fields={{ request: String(request) }}
-      triggerLabel={t('changeSubscribers')}
+      triggerLabel={tActions('change')}
+      triggerAriaLabel={t('changeSubscribers')}
+      triggerVariant="quiet"
       title={t('subscribersTitle')}
       description={t('subscribersDescription', { scope: internal ? 'internal' : scope })}
       confirmLabel={t('saveSubscribers')}

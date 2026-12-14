@@ -199,6 +199,18 @@ A setting is a row that says what it is and what it's set to; its form opens in 
 - **Names:** each button is named for its row ("Edit Languages", `common.actions.editNamed`),
   starting with the text it shows.
 
+### The cards next to a request
+
+The cards beside a request's conversation are 20rem wide, too narrow for a `SettingRow`. Their rows
+are `DetailRow`s (`src/app/(app)/requests/[number]/detail-row.tsx`) in a `<dl>` with `detailList`:
+
+- **Beside or below:** one short value (a badge, a name, a date) stands beside its name; a control, a
+  list or a longer text goes below it. The kind of value decides, never the language.
+- **A button stands with what it changes,** as a `quiet` button: text only, in the links' colour, so
+  it doesn't read as a value. It says "Change" or "Edit" and is named in full (`triggerAriaLabel`,
+  "Change assignees").
+- **The footer** holds only what's done with the request as a whole.
+
 ### Cards and pages kept alive
 
 - **Cards** have 24px padding on every side. Settings with actions use full-width rows (what it does

@@ -99,11 +99,12 @@ const main = (page: Page) => page.getByRole('main');
  *
  * @param page - The browser page.
  * @param term - The detail's name, e.g. "Status".
+ * @param card - The card it's on: Details, or the one with the dates and deadlines.
  * @returns The element with its value.
  */
-const detail = (page: Page, term: string) =>
+const detail = (page: Page, term: string, card: 'Details' | 'Dates and deadlines' = 'Details') =>
   page
-    .getByRole('region', { name: 'Details' })
+    .getByRole('region', { name: card })
     .locator('dt', { hasText: new RegExp(`^${term}$`) })
     .locator('xpath=following-sibling::dd[1]');
 
@@ -550,7 +551,9 @@ test('the staff raise a request for a company and choose its priority', async ({
   await expect(detail(page, 'Company')).toHaveText(COMPANY_NAME);
   // Raised by the staff, so there's no first response to wait for.
   await expect(detail(page, 'Raised by')).toContainText(STAFF_NAME);
-  await expect(page.getByRole('region', { name: 'Details' })).not.toContainText('First response');
+  await expect(page.getByRole('region', { name: 'Dates and deadlines' })).not.toContainText(
+    'First response',
+  );
 
   // Loading the page again doesn't say it was raised a second time. The dialog opens once the
   // page works again, which is when a toast would have come.
@@ -592,7 +595,7 @@ test('the staff raise a request for someone at a company, who reads it as theirs
     `You raised this for ${REQUESTS_CLIENT.name}`,
   );
   // It's the company's request, so the staff's first response is still to come.
-  await expect(detail(page, 'First response')).toHaveText('Not yet');
+  await expect(detail(page, 'First response', 'Dates and deadlines')).toHaveText('Not yet');
 
   // The Client is told, with the description, and reads the request as theirs.
   const email = await waitForEmailAbout(REQUESTS_CLIENT.email, title);
@@ -802,8 +805,8 @@ test('the staff and a company work a request through, and close and reopen it', 
   await expect(description).toContainText(REQUESTS_CLIENT.name);
   // Nobody replied yet.
   await expect(page.getByRole('region', { name: 'Conversation' })).toContainText('No replies yet.');
-  const details = page.getByRole('region', { name: 'Details' });
-  await expect(details).toContainText('Not yet');
+  const firstResponse = detail(page, 'First response', 'Dates and deadlines');
+  await expect(firstResponse).toHaveText('Not yet');
   const status = page.getByRole('combobox', { name: 'Status' });
   await expect(status).toHaveText('Open');
   await status.click();
@@ -822,7 +825,7 @@ test('the staff and a company work a request through, and close and reopen it', 
   await expect(status).toHaveText('Waiting for the company');
   await expect(conversation(page)).toContainText('Is it plugged in?');
   // The staff's first reply is the first response.
-  await expect(details).toContainText('1 minute after it was raised');
+  await expect(firstResponse).toHaveText('1 minute after it was raised');
   await expect(conversation(page)).toContainText(
     'Changed the status from To do to Waiting for the company.',
   );
@@ -1178,12 +1181,19 @@ test('the staff fill in a request’s fields, and the company sees and changes o
      * @returns It.
      */
     const fieldsCard = () => page.getByRole('region', { name: 'Fields', exact: true });
+    /**
+     * The Details card.
+     *
+     * @returns It.
+     */
+    const details = () => page.getByRole('region', { name: 'Details' });
 
     await signIn(page, SUPPORT_STAFF);
     await page.goto(`/requests/${number}`);
     await expect(detail(page, choice)).toHaveText('Not filled in');
     await expect(fieldsCard()).toContainText(`${notes}Not filled in`);
-    await page.getByRole('button', { name: 'Edit fields' }).click();
+    // Each card with a field the staff may change has the button; both open the same dialog.
+    await details().getByRole('button', { name: 'Edit fields' }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
     // The archived option isn't offered: the request doesn't have it.
     await dialog.getByRole('combobox', { name: choice }).click();
@@ -1195,11 +1205,17 @@ test('the staff fill in a request’s fields, and the company sees and changes o
     await dialog.getByRole('button', { name: 'Save fields' }).click();
     await expect(toasts(page)).toContainText('Fields saved.');
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Edit fields' })).toBeFocused();
+    await expect(details().getByRole('button', { name: 'Edit fields' })).toBeFocused();
     await expect(detail(page, choice)).toHaveText('Production');
     await expect(fieldsCard()).toContainText('A full disk.');
     await expect(conversation(page)).toContainText(`Filled in ${choice}: Production.`);
     await expect(conversation(page)).toContainText(`Filled in ${notes}.`);
+    const fromCard = fieldsCard().getByRole('button', { name: 'Edit fields' });
+    await fromCard.click();
+    await expect(dialog.getByRole('combobox', { name: choice })).toHaveText('Production');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(fromCard).toBeFocused();
     await signOut(page);
 
     // Someone at the company sees its own field and its history, never the staff's notes.
@@ -1253,7 +1269,10 @@ test('a Watcher and a closed request get no Edit fields, and a field changed mea
     // A colleague fills in the notes while the dialog is open: nothing is overwritten.
     await signIn(page, SUPPORT_STAFF);
     await page.goto(`/requests/${number}`);
-    await page.getByRole('button', { name: 'Edit fields' }).click();
+    await page
+      .getByRole('region', { name: 'Details' })
+      .getByRole('button', { name: 'Edit fields' })
+      .click();
     const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
     await dialog.getByRole('textbox', { name: `${notes} (staff only)` }).fill('Mine.');
     await storeFieldText(number, defined(keys[1], 'the notes field'), 'A colleague’s.');
@@ -2626,7 +2645,7 @@ test('the staff write an internal note, which Finance reads and the company neve
   await expect(entry).toContainText(`@${REQUESTS_CLIENT.name} asked twice.`);
   // Nothing the company sees changed.
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveText('Open');
-  await expect(detail(page, 'First response')).toHaveText('Not yet');
+  await expect(detail(page, 'First response', 'Dates and deadlines')).toHaveText('Not yet');
   await write.getByRole('tab', { name: 'Reply' }).click();
   await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveText('Not sent yet.');
 
@@ -2691,7 +2710,9 @@ test('Finance reads a request with its priority, and changes nothing', async ({ 
   await expect(detail(page, 'Company').getByRole('link', { name: COMPANY_NAME })).toBeVisible();
   await expect(detail(page, 'Raised by')).toContainText(REQUESTS_CLIENT.name);
   // The staff's first reply came long after it was raised.
-  await expect(detail(page, 'First response')).toContainText('after it was raised');
+  await expect(detail(page, 'First response', 'Dates and deadlines')).toContainText(
+    'after it was raised',
+  );
   await expectReadOnly(page);
   // Following it is theirs; other people's subscriptions are for the staff who work on requests.
   const subscribers = detail(page, 'Subscribers');

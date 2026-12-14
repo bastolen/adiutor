@@ -13,6 +13,8 @@ import Card from '@/components/ui/card';
 import { formatCalendarDay, formatFieldNumber, formatList } from '@/lib/format';
 import type { RequestFieldValueView } from '@/server/requests';
 
+import DetailRow, { detailList, type DetailLayout } from './detail-row';
+
 /**
  * One field's value as its reader reads it: "Not filled in" when it has
  * none, a long text with its line breaks, a number and a day as the
@@ -52,21 +54,28 @@ export function FieldValueText({ field }: { field: RequestFieldValueView }) {
   }
 }
 
+/** The longest short text that stands beside its field's name; a longer one goes below it. */
+const MAX_BESIDE_LENGTH = 40;
+
 /**
- * One field in the Fields card: its name above its value, like a row of
- * the Details card.
+ * Where a field's value stands in its row: one short value beside the name; a
+ * long text, a longer short one and a choice of several options below it.
  *
- * @param props - Component props.
- * @param props.term - The field's name.
- * @param props.children - Its value.
+ * @param field - The field, with the request's value.
+ * @returns Where its value stands.
  */
-function FieldRow({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
-      <dd className="min-w-0 text-sm wrap-anywhere text-foreground">{children}</dd>
-    </div>
-  );
+export function fieldLayout(field: RequestFieldValueView): DetailLayout {
+  const { value, multiple } = field;
+  switch (value?.kind) {
+    case 'long_text':
+      return 'below';
+    case 'short_text':
+      return value.value.length > MAX_BESIDE_LENGTH ? 'below' : 'beside';
+    case 'choice':
+      return multiple ? 'below' : 'beside';
+    default:
+      return 'beside';
+  }
 }
 
 /**
@@ -76,20 +85,28 @@ function FieldRow({ term, children }: { term: string; children: ReactNode }) {
  *
  * @param props - Component props.
  * @param props.fields - The request's fields as the reader gets them.
+ * @param props.editFields - The button that changes them, when the reader may change one that's
+ *   placed in the card.
  */
-export default function FieldsCard({ fields }: { fields: readonly RequestFieldValueView[] }) {
+export default function FieldsCard({
+  fields,
+  editFields = null,
+}: {
+  fields: readonly RequestFieldValueView[];
+  editFields?: ReactNode;
+}) {
   const t = useTranslations('requests.fields');
   const placed = fields.filter(({ placement }) => placement === 'card');
   if (placed.length === 0) {
     return null;
   }
   return (
-    <Card title={t('card')}>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-1">
+    <Card title={t('card')} actions={editFields && <div className="-mr-3">{editFields}</div>}>
+      <dl className={detailList}>
         {placed.map((field) => (
-          <FieldRow key={field.key} term={field.name}>
+          <DetailRow key={field.key} term={field.name} layout={fieldLayout(field)}>
             <FieldValueText field={field} />
-          </FieldRow>
+          </DetailRow>
         ))}
       </dl>
     </Card>
