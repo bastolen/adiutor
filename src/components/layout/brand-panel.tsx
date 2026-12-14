@@ -15,14 +15,18 @@ import RequestPreview from './request-preview';
 /**
  * The panel on the right of the public pages on large screens, hidden from
  * assistive technology (it only shows what Adiutor is for). The pitch speaks
- * to companies, the people who raise requests.
+ * to companies, the people who raise requests. It's as tall as the
+ * screen and stays in view while a taller form scrolls next to it. A low
+ * screen gives it less space above and below; on one too low for its parts
+ * (under 640px) it's as tall as the page and scrolls along instead, so nothing
+ * is cut off.
  */
 export default function BrandPanel() {
   const t = useTranslations('common');
   return (
     <div
       aria-hidden="true"
-      className="relative hidden overflow-hidden bg-brand-panel lg:flex lg:flex-col lg:justify-between lg:p-12"
+      className="relative hidden overflow-hidden bg-brand-panel lg:flex lg:flex-col lg:justify-between lg:gap-6 lg:p-12 [@media(max-height:42rem)]:lg:py-8 lg:[@media(min-height:40rem)]:sticky lg:[@media(min-height:40rem)]:top-0 lg:[@media(min-height:40rem)]:h-dvh lg:[@media(min-height:40rem)]:self-start"
     >
       <div className="absolute -top-40 -right-40 size-[36rem] rounded-full bg-brand-panel-glow/20 blur-3xl" />
       <div className="absolute -bottom-48 -left-32 size-[32rem] rounded-full bg-brand-panel-glow-deep/50 blur-3xl" />

@@ -1,8 +1,11 @@
 /**
- * @file End-to-end test of the width every signed-in page shares (decision
- * 0084): on a wide screen each page's column starts at the same place and
- * has the same width, so the heading and tabs stay put from page to page, and
- * a form with a page to itself starts there too.
+ * @file End-to-end tests of where pages put their content. The width every
+ * signed-in page shares (decision 0084): on a wide screen each page's column
+ * starts at the same place and has the same width, so the heading and tabs
+ * stay put from page to page, and a form with a page to itself starts there
+ * too. And the signed-out pages: their heading stays where it is when the form
+ * below it changes, and the brand panel stays in view while a tall form
+ * scrolls, on a screen it fits on.
  */
 import type { Page } from '@playwright/test';
 
@@ -72,4 +75,29 @@ test('every page has the same column on a wide screen', async ({ context, page }
     expect(form.left, path).toBe(expected.left);
     expect(form.width, path).toBeLessThan(expected.width);
   });
+});
+
+test('the sign-in page’s heading stays in place, and the brand panel in view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/auth');
+  const heading = page.getByRole('heading', { level: 1 });
+  const useLink = page.getByRole('button', { name: 'Sign in with an email link instead' });
+  await expect(useLink).toBeVisible();
+  const before = await heading.boundingBox();
+  await useLink.click();
+  await expect(page.getByLabel('Password')).toHaveCount(0);
+  expect(await heading.boundingBox()).toEqual(before);
+
+  // On a low laptop screen the form scrolls; the panel (hidden from assistive technology) doesn't.
+  await page.getByRole('button', { name: 'Sign in with a password instead' }).click();
+  await expect(page.getByLabel('Password')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 650 });
+  const pitch = page.getByText('Get help without chasing emails.');
+  // Measured only once the page has taken the new size.
+  await expect(pitch).toBeInViewport({ ratio: 1 });
+  const pitchBefore = await pitch.boundingBox();
+  await page.mouse.move(300, 200);
+  await page.mouse.wheel(0, 40);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  expect(await pitch.boundingBox()).toEqual(pitchBefore);
 });
