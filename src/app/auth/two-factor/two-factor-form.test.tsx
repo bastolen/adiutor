@@ -225,7 +225,16 @@ describe('TwoFactorForm', () => {
       'href',
       '/auth?callbackURL=%2Fcompanies%2Fx',
     );
+    // No code can finish this sign-in any more: the form and its other actions are gone.
+    expect(screen.queryByText(/Enter the code/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Code')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(TRUST_DEVICE)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    // The button that had focus is gone too: focus is on what happened, not on <body>.
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
   });
+
   it('loads the page asked for afresh once a code is accepted, busy until it goes', async () => {
     const user = userEvent.setup();
     searchParams = new URLSearchParams({ callbackURL: '/companies/x', methods: 'otp' });
@@ -259,6 +268,30 @@ describe('TwoFactorForm', () => {
 
     expect(screen.getByLabelText('Code')).toHaveValue('');
     expect(screen.getByLabelText(TRUST_DEVICE)).not.toBeChecked();
+  });
+
+  it('shows the form at the next visit when the last sign-in’s "expired" came in too late', async () => {
+    const user = userEvent.setup();
+    const reply = Promise.withResolvers<unknown>();
+    verifyTotp.mockReturnValue(reply.promise);
+    render(
+      <Page>
+        <TwoFactorForm />
+      </Page>,
+    );
+    await user.type(screen.getByLabelText('Code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Verify and sign in' }));
+    await user.click(screen.getByRole('button', { name: 'Leave' }));
+
+    // The answer to the sign-in they left arrives while the page is hidden.
+    await act(async () => {
+      reply.resolve({ data: null, error: { code: 'INVALID_TWO_FACTOR_COOKIE', status: 401 } });
+      await reply.promise;
+    });
+    await user.click(screen.getByRole('button', { name: 'Return' }));
+
+    expect(await screen.findByLabelText('Code')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('emails a new code when the page is shown again, as after going back and signing in again', async () => {

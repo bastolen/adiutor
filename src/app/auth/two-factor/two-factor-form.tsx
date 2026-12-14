@@ -16,7 +16,6 @@ import AuthHeading from '@/components/ui/auth-heading';
 import Button from '@/components/ui/button';
 import CheckboxField from '@/components/ui/checkbox-field';
 import loadFresh from '@/components/ui/load-fresh';
-import TextLink from '@/components/ui/text-link';
 import { usePageRestored } from '@/components/ui/use-page-restored';
 import { useOncePerVisit, useTransientState } from '@/components/ui/use-transient-state';
 import { getSafeRedirectPath, signInPath } from '@/lib/redirect';
@@ -33,6 +32,9 @@ import useEmailCode from '../use-email-code';
  * 30 days after the last password sign-in there (Better Auth renews the
  * trusted device each time it skips the step, which the label says), or until
  * the user signs out there (sign-out clears it, see `cookiesToClearAtSignOut`).
+ *
+ * Once the server says the sign-in has expired, no code can finish it: the
+ * form makes way for the message and "Start again".
  *
  * The form starts over whenever the page is hidden: Next keeps the page alive
  * (React's `<Activity>`), e.g. after going back to the sign-in page, and
@@ -62,27 +64,28 @@ export default function TwoFactorForm() {
   const [expired, setExpired] = useTransientState(false);
 
   /**
-   * Shows the message for a failed request.
+   * Shows the message for a failed request, or clears the last one.
    *
-   * @param failure - Better Auth's error.
+   * @param failure - Better Auth's error, or `null` for none.
    */
-  const showError = (failure: AuthClientError) => {
-    setError(authErrorText(t, failure));
-    setExpired(failure.code === 'INVALID_TWO_FACTOR_COOKIE');
+  const showError = (failure: AuthClientError | null) => {
+    setError(failure && authErrorText(t, failure));
+    setExpired(failure?.code === 'INVALID_TWO_FACTOR_COOKIE');
   };
 
   // A code sent a moment ago (e.g. before a reload) still works: the notice says to use that one.
   const emailCode = useEmailCode({
     /** Clears the last error as a code is asked for. */
-    onStart: () => {
-      setError(null);
-    },
+    onStart: () => showError(null),
     onFailure: showError,
   });
 
   // Send the emailed code straight away: once per visit (also in Strict Mode), so again when the
   // page is shown again, which is usually for a new sign-in.
   useOncePerVisit(() => {
+    // A reply that came in after the page was hidden was about the sign-in before this one, whose
+    // "expired" would hide the form.
+    showError(null);
     if (method === 'otp') {
       // It shows its own errors.
       void emailCode.send();
@@ -126,25 +129,34 @@ export default function TwoFactorForm() {
     loadFresh(callbackURL, { everyTab: true });
   };
 
+  const description =
+    mode === 'backup' ? t('twoFactor.backupDescription') : t('twoFactor.description');
+  const heading = (
+    <AuthHeading title={t('twoFactor.heading')} description={expired ? undefined : description} />
+  );
+  const errorAlert = (
+    <Alert tone="error" focusOnShow>
+      {error}
+    </Alert>
+  );
+
+  // No code can work any more: only the way to start again.
+  if (expired) {
+    return (
+      <div className="flex flex-col gap-8">
+        {heading}
+        {errorAlert}
+        <Button fullWidth asChild>
+          <Link href={signInPath(callbackURL)}>{t('actions.startAgain')}</Link>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8">
-      <AuthHeading
-        title={t('twoFactor.heading')}
-        description={
-          mode === 'backup' ? t('twoFactor.backupDescription') : t('twoFactor.description')
-        }
-      />
-
-      <Alert tone="error" focusOnShow>
-        {error}
-      </Alert>
-      {expired && (
-        <Button asChild variant="secondary">
-          <TextLink standalone href={signInPath(callbackURL)}>
-            {t('actions.startAgain')}
-          </TextLink>
-        </Button>
-      )}
+      {heading}
+      {errorAlert}
 
       <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
         {mode === 'otp' && <Alert tone="info">{emailCode.notice}</Alert>}
