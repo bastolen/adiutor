@@ -36,7 +36,9 @@ interface BannerProps {
   /** The message in a few words. */
   title: ReactNode;
   /** What it means and what to do. */
-  description: ReactNode;
+  description?: ReactNode;
+  /** More than a sentence, below the description or in its place, e.g. a list of what to look at. */
+  children?: ReactNode;
   /** Buttons or links on the right, e.g. a `Button asChild` around a `Link`. */
   actions?: ReactNode;
   /**
@@ -61,7 +63,8 @@ export default function Banner({
   icon: Icon,
   tone,
   title,
-  description,
+  description = null,
+  children = null,
   actions = null,
   onDismiss = undefined,
 }: BannerProps) {
@@ -69,7 +72,11 @@ export default function Banner({
   return (
     <section
       aria-label={label}
-      className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface p-4 shadow-xs sm:flex-nowrap"
+      className={cn(
+        'flex flex-wrap gap-4 rounded-xl border border-border bg-surface p-4 shadow-xs sm:flex-nowrap',
+        // Beside a list, the icon stays with the title.
+        children ? 'items-start' : 'items-center',
+      )}
     >
       <span
         aria-hidden="true"
@@ -82,7 +89,10 @@ export default function Banner({
       </span>
       <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
         <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
+        {description && (
+          <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
+        )}
+        {children}
       </div>
       {(actions || onDismiss) && (
         <div className="ml-auto flex shrink-0 items-center gap-2">
