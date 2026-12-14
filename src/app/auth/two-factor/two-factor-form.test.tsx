@@ -46,8 +46,8 @@ vi.mock('@/lib/sign-in/auth-client', () => ({
 
 vi.mock('@/components/ui/load-fresh', () => ({ default: loadFresh }));
 
-/** The label of the checkbox that trusts the browser, which says how long that lasts. */
-const TRUST_DEVICE = 'Trust this device (until 30 days after your last password sign-in here)';
+/** The label of the checkbox that trusts the browser. */
+const TRUST_DEVICE = 'Trust this device';
 
 describe('TwoFactorForm', () => {
   beforeEach(() => {

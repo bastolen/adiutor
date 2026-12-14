@@ -180,7 +180,7 @@ test('the code step starts over after signing out, with "Trust this device" unti
   };
   const code = page.getByRole('textbox', { name: 'Code', exact: true });
   const trust = page.getByRole('checkbox', {
-    name: 'Trust this device (until 30 days after your last password sign-in here)',
+    name: 'Trust this device',
   });
 
   await page.goto('/auth');

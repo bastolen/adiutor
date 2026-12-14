@@ -30,7 +30,7 @@ import useEmailCode from '../use-email-code';
  * code instead), or, without an app, an emailed code, which is sent straight
  * away. With "Trust this device", the step is skipped on this browser until
  * 30 days after the last password sign-in there (Better Auth renews the
- * trusted device each time it skips the step, which the label says), or until
+ * trusted device each time it skips the step, which the help text says), or until
  * the user signs out there (sign-out clears it, see `cookiesToClearAtSignOut`).
  *
  * Once the server says the sign-in has expired, no code can finish it: the
