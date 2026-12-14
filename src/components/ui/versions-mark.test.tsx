@@ -40,4 +40,12 @@ describe('VersionsMark', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(button).toHaveFocus();
   });
+
+  it('opens them in a wide dialog when told to', async () => {
+    const user = userEvent.setup();
+    render(<VersionsMark {...WORDS} versions={<p>Earlier text</p>} size="wide" />);
+
+    await user.click(screen.getByRole('button', { name: 'Changed' }));
+    expect(screen.getByRole('dialog', { name: WORDS.title })).toHaveClass('max-w-3xl');
+  });
 });
