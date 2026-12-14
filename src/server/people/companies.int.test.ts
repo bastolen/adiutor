@@ -372,7 +372,7 @@ describe('deactivation', () => {
 });
 
 describe('updateCompany', () => {
-  it('says whether the URL name changed, so the page can follow the company to its new address', async () => {
+  it('gives the URL name, so the page can follow the company to its new address', async () => {
     const testCompany = await createCompany(db);
 
     await expect(
@@ -381,14 +381,14 @@ describe('updateCompany', () => {
         name: 'Adiutor Tests Renamed',
         slug: testCompany.slug,
       }),
-    ).resolves.toEqual({ slug: testCompany.slug, slugChanged: false });
+    ).resolves.toEqual({ slug: testCompany.slug });
     await expect(
       updateCompany(ctx, manager, {
         companyId: testCompany.id,
         name: 'Adiutor Tests Renamed',
         slug: 'adiutor-tests-moved',
       }),
-    ).resolves.toEqual({ slug: 'adiutor-tests-moved', slugChanged: true });
+    ).resolves.toEqual({ slug: 'adiutor-tests-moved' });
     // Its new address works, and so does its ID.
     expect((await getCompanyAccess(db, manager, 'adiutor-tests-moved')).company.id).toBe(
       testCompany.id,
@@ -459,10 +459,9 @@ describe('updateCompany', () => {
         }),
     );
 
-    // The URL name is the one the other rename saved, so this one didn't change it.
     expect(second).toEqual({
       status: 'fulfilled',
-      value: { slug: 'adiutor-tests-first', slugChanged: false },
+      value: { slug: 'adiutor-tests-first' },
     });
     expect(await companyEvents()).toEqual([
       {
@@ -475,6 +474,27 @@ describe('updateCompany', () => {
         },
       },
     ]);
+  });
+
+  it('changes only what it is given, keeping what a colleague saved meanwhile', async () => {
+    const testCompany = await createCompany(db);
+
+    const { second } = await atTheSameMoment(
+      db,
+      (tx) =>
+        tx
+          .update(company)
+          .set({ slug: 'adiutor-tests-moved' })
+          .where(eq(company.id, testCompany.id)),
+      () => updateCompany(ctx, manager, { companyId: testCompany.id, name: 'Adiutor Tests Named' }),
+    );
+    expect(second).toEqual({ status: 'fulfilled', value: { slug: 'adiutor-tests-moved' } });
+
+    await updateCompany(ctx, manager, { companyId: testCompany.id, slug: 'adiutor-tests-again' });
+    expect((await getCompanyAccess(db, manager, testCompany.id)).company).toMatchObject({
+      name: 'Adiutor Tests Named',
+      slug: 'adiutor-tests-again',
+    });
   });
 
   it('records two renames at the same moment as a chain: the later one starts from the earlier', async () => {

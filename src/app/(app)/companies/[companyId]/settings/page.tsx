@@ -32,8 +32,9 @@ export const generateMetadata = companyPermissionMetadata(
 
 /**
  * Shows the settings the user may change. Its text comes from the
- * `companies` namespace. The action saves the name and the URL name
- * together, so each dialog sends the other as it is.
+ * `companies` namespace. Each dialog saves only its own value, so it never puts
+ * back what a colleague changed meanwhile, and sends the address the page has,
+ * which the page leaves when the company has moved.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the company's ID or URL name.
@@ -69,7 +70,7 @@ async function Settings({
               saveLabel={t('form.saveName')}
             >
               <input type="hidden" name="companyId" value={company.id} />
-              <input type="hidden" name="slug" value={company.slug} />
+              <input type="hidden" name="address" value={company.slug} />
               <TextField
                 label={t('form.name')}
                 name="name"
@@ -92,7 +93,7 @@ async function Settings({
               saveLabel={t('form.saveSlug')}
             >
               <input type="hidden" name="companyId" value={company.id} />
-              <input type="hidden" name="name" value={company.name} />
+              <input type="hidden" name="address" value={company.slug} />
               <TextField
                 label={t('form.slug')}
                 name="slug"
