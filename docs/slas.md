@@ -161,7 +161,7 @@ of the staff; the services ignore them for anyone else (`requestTableState`,
 ## Reports
 
 An SLA report (`getSlaReport` in `src/server/slas/report.ts`, the card `SlaReportCard` in
-`src/app/(app)/_slas/`) counts the deadlines met and missed this month and in the 11 months before
+`src/app/(app)/_slas/`, titled **Deadlines met and missed**) counts the deadlines met and missed this month and in the 11 months before
 (`REPORT_MONTHS`), in the default time zone: a met deadline in the month of the reply or close that
 met it, a missed one in the month it passed, also while its request is still open (a running
 deadline past due counts from its due moment until it's worked out again). A deadline that ended
@@ -169,7 +169,8 @@ without an outcome counts for neither. It has a table of the months, this month 
 of totals per request type, each row with the response's and the resolution's **Met**,
 **Missed** and **Met in time** (the share met, a dash without any), and a **Type** menu
 (`?type=`). Above the tables, a graph per deadline shows the months' met and missed, side by side on
-one scale ([Reports and graphs](reports.md#the-graphs)).
+one scale ([Reports and graphs](reports.md#the-graphs)). The rules of what counts are behind **How
+this is counted** ([The Reports page](reports.md#the-reports-page)).
 
 - **On a company's SLA tab** (card `sla-report`): that company's, for whoever reads the tab.
 - **On the staff's Reports page** (`/admin/reports`, `reports:view`, every staff role, in the menu

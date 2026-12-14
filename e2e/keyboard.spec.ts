@@ -1638,12 +1638,31 @@ test.describe('tables', () => {
       true,
     );
 
-    // Tab reaches its scroll area from the report's Type menu, and the arrow keys scroll it.
-    await page.getByRole('button', { name: /^Type/ }).focus();
+    // Tab reaches its scroll area from the line that opens the report's rules, and the arrow keys
+    // scroll it.
+    await page.getByText('How this is counted').focus();
     await page.keyboard.press('Tab');
     await expect(months).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => months.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  });
+
+  test('a report’s rules open and close with Enter and with Space', async ({ page }) => {
+    await page.goto('/admin/reports');
+    const report = page.getByRole('region', { name: 'Deadlines met and missed' });
+    const line = report.getByText('How this is counted');
+    const rule = report.getByText('counts for neither');
+    await expect(rule).toBeHidden();
+
+    // Tab reaches the line from the report's Type menu.
+    await page.getByRole('button', { name: /^Type/ }).focus();
+    await page.keyboard.press('Tab');
+    await expect(line).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(rule).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(rule).toBeHidden();
+    await expect(line).toBeFocused();
   });
 
   test('a report’s graph is reached with Tab, and the arrow keys show its months', async ({
@@ -1662,11 +1681,13 @@ test.describe('tables', () => {
       });
       await expect(graph).toBeVisible();
 
-      // Nothing between the section's tab and the graph takes focus: the legend is text.
+      // Only the line that opens the rules is between the section's tab and the graph: the legend
+      // is text.
       await page
         .getByRole('navigation', { name: 'Report sections' })
         .getByRole('link', { name: 'Hours' })
         .focus();
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await expect(graph).toBeFocused();
       // The arrow keys move the graph's tooltip from month to month, and back.
@@ -1694,8 +1715,8 @@ test.describe('tables', () => {
     const line = page.getByRole('application', { name: /^Requests open at the end of each month/ });
     await expect(line).toBeVisible();
 
-    // The Type menu, then the bars, then the line: the legend and headings are text.
-    await page.getByRole('button', { name: /^Type/ }).focus();
+    // The card's rules, then the bars, then the line: the legend and headings are text.
+    await page.getByRole('region', { name: 'By month' }).getByText('How this is counted').focus();
     await page.keyboard.press('Tab');
     await expect(bars).toBeFocused();
     await page.keyboard.press('Tab');

@@ -20,6 +20,7 @@ import { formatMonth } from '@/lib/format';
 import { timesAnything } from '@/lib/reports';
 import type { RequestsReport } from '@/server/reports';
 
+import HowCounted from '../../../_reports/how-counted';
 import { timeCells, timeHeadCells } from './request-cells';
 
 /** The times, in the order of their columns and lines. */
@@ -65,6 +66,9 @@ export default async function RequestsTimesCard({
       flush
     >
       <div className="flex flex-col gap-6 pb-2">
+        <HowCounted
+          rules={[t('timesRules.clock'), t('timesRules.firstResponse'), t('timesRules.solution')]}
+        />
         {report.months.some(timesAnything) && (
           <div className="flex flex-col gap-4 px-4 sm:px-6">
             <ChartLegend series={series} />

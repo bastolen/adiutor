@@ -36,7 +36,9 @@ describe('RequestsRatingsCard', () => {
     );
 
     const card = screen.getByRole('region', { name: 'Ratings' });
-    expect(card).toHaveTextContent('default time zone (Europe/Amsterdam)');
+    expect(card).toHaveTextContent(
+      'by the month each rating was given or last changed (Europe/Amsterdam).',
+    );
     expect(
       screen.getByRole('application', {
         name: 'The average rating per month, out of 5 stars. The table below has the numbers.',

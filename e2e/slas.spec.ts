@@ -330,7 +330,7 @@ test('the company’s report links to the requests it counts, and the staff see 
 
   await signIn(page, REQUESTS_CLIENT);
   await page.goto(`/companies/${COMPANY_SLUG}/sla`);
-  const report = page.getByRole('region', { name: 'Report' });
+  const report = page.getByRole('region', { name: 'Deadlines met and missed' });
   await expect(report.getByRole('table', { name: 'Deadlines by month' })).toBeVisible();
   await report
     .getByRole('table', { name: 'Deadlines by month' })
@@ -357,7 +357,7 @@ test('the company’s report links to the requests it counts, and the staff see 
     .click();
   await expect(page).toHaveURL('/admin/reports');
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Report' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Deadlines met and missed' })).toContainText(
     'Totals by request type',
   );
 });

@@ -1118,7 +1118,15 @@
       "requests": {
         "title": "Informe de solicitudes",
         "monthsTitle": "Por mes",
-        "monthsDescription": "Las solicitudes creadas, resueltas, canceladas y reabiertas este mes y en los 11 meses anteriores, y cuántas estaban abiertas al final de cada mes, según los días de la zona horaria predeterminada ({zone}). Resueltas y canceladas cuentan solicitudes en las que aún se trabajaba; un cambio entre Resuelta y Cancelada no cuenta en ninguna de las dos.",
+        "monthsDescription": "Las solicitudes creadas, cerradas y reabiertas, este mes y los 11 anteriores, según los días de la zona horaria predeterminada ({zone}).",
+        "monthsRules": {
+          "closed": "Resueltas y Canceladas cuentan solicitudes en las que aún se trabajaba.",
+          "between": "Un cambio entre Resuelta y Cancelada no cuenta en ninguna de las dos.",
+          "reopened": "Reabiertas cuenta un cambio de Resuelta o Cancelada a un estado en el que se trabaja.",
+          "merged": "Una solicitud fusionada con otra cuenta como cancelada.",
+          "type": "Una solicitud cuenta en el tipo que tiene ahora.",
+          "open": "Abiertas al final son las que estaban abiertas al empezar el mes, más las creadas y reabiertas, menos las resueltas y canceladas."
+        },
         "monthsCaption": "Solicitudes por mes",
         "flowTitle": "Creadas y cerradas",
         "closed": "Cerradas",
@@ -1126,7 +1134,12 @@
         "openTitle": "Abiertas al final de cada mes",
         "openGraphName": "Solicitudes abiertas al final de cada mes. La tabla de abajo tiene las cifras.",
         "timesTitle": "Tiempos de respuesta y de solución",
-        "timesDescription": "La mediana del tiempo desde que se crea una solicitud hasta la primera respuesta del personal, y hasta que se resolvió por primera vez, de las respuestas y las soluciones de cada mes, según los días de la zona horaria predeterminada ({zone}). Los tiempos corren de día y de noche, también los fines de semana. La primera respuesta solo cuenta las solicitudes que creó alguien de una empresa o que se crearon para esa persona.",
+        "timesDescription": "La mediana del tiempo hasta la primera respuesta del personal y hasta la primera solución, por el mes de esa respuesta o solución ({zone}).",
+        "timesRules": {
+          "clock": "Los dos tiempos empiezan cuando se crea la solicitud y corren de día y de noche, también los fines de semana y los días cerrados.",
+          "firstResponse": "Primera respuesta solo cuenta las solicitudes que creó alguien de una empresa o que se crearon para esa persona.",
+          "solution": "Solución cuenta la primera vez que se resolvió una solicitud: si se reabre y se resuelve de nuevo, conserva su primer tiempo."
+        },
         "timesGraphName": "La mediana del tiempo hasta la primera respuesta y hasta la solución por mes, en horas. La tabla de abajo tiene las cifras.",
         "timesCaption": "Tiempos de respuesta y de solución por mes",
         "firstResponse": "Primera respuesta",
@@ -1157,7 +1170,7 @@
         "monthMenu": "Mostrar los totales de",
         "allMonths": "Estos 12 meses",
         "ratingsTitle": "Valoraciones",
-        "ratingsDescription": "Cómo valoraron las empresas sus solicitudes terminadas de una a cinco estrellas, por el mes en que se dio o se cambió por última vez cada valoración en la zona horaria predeterminada ({zone}), y por tipo en estos 12 meses.",
+        "ratingsDescription": "Cómo valoraron las empresas sus solicitudes terminadas, de una a cinco estrellas, por el mes en que se dio o se cambió por última vez cada valoración ({zone}).",
         "ratingsGraphName": "La valoración media por mes, sobre 5 estrellas. La tabla de abajo tiene los números.",
         "ratingsCaption": "Valoraciones por mes",
         "ratingsTypesCaption": "Valoraciones por tipo",
@@ -1173,7 +1186,12 @@
       "hours": {
         "title": "Informe de horas",
         "monthsTitle": "Por mes",
-        "monthsDescription": "Las horas reservadas y el tiempo registrado este mes y en los 11 meses anteriores, en todas las empresas y solicitudes internas. Las horas reservadas cuentan en el mes en que empieza su paquete, el tiempo en el mes en que se trabajó, según los días de la zona horaria predeterminada ({zone}). El tiempo cuenta redondeado, y el tiempo y los paquetes quitados no cuentan.",
+        "monthsDescription": "Las horas reservadas y el tiempo registrado, en todas las empresas y solicitudes internas, este mes y los 11 anteriores, según los días de {zone}.",
+        "monthsRules": {
+          "reserved": "Las horas reservadas cuentan en el mes en que empieza su paquete.",
+          "time": "El tiempo cuenta en el mes en que se trabajó, redondeado.",
+          "removed": "El tiempo y los paquetes quitados no cuentan."
+        },
         "monthsCaption": "Horas por mes",
         "monthsGraphName": "Horas reservadas y tiempo registrado por mes, el tiempo que cuenta y el que no. La tabla de abajo tiene las cifras.",
         "month": "Mes",

@@ -21,6 +21,7 @@ import { formatMonth } from '@/lib/format';
 import { countsNothing } from '@/lib/reports';
 import type { RequestsReport } from '@/server/reports';
 
+import HowCounted from '../../../_reports/how-counted';
 import { requestCells, requestHeadCells } from './request-cells';
 
 /**
@@ -75,6 +76,16 @@ export default async function RequestsMonthsCard({
       flush
     >
       <div className="flex flex-col gap-6 pb-2">
+        <HowCounted
+          rules={[
+            t('monthsRules.closed'),
+            t('monthsRules.between'),
+            t('monthsRules.reopened'),
+            t('monthsRules.merged'),
+            t('monthsRules.type'),
+            t('monthsRules.open'),
+          ]}
+        />
         {anything && (
           <div className="grid gap-6 px-4 sm:px-6 md:grid-cols-2">
             <div className="flex flex-col gap-2">

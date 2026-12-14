@@ -1392,6 +1392,10 @@ test.describe('in forced-colours mode', () => {
             page.getByRole('region', { name: 'Reserved hours left', exact: true }),
           ).toBeVisible();
           await expectAccessible(page);
+          // With the rules of how it's counted open.
+          await page.getByText('How this is counted').click();
+          await expect(page.getByText('Removed time and removed bundles')).toBeVisible();
+          await expectAccessible(page);
         } finally {
           await removeBundles(COMPANY_SLUG);
           await setLoggingTime(false);

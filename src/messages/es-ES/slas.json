@@ -25,8 +25,14 @@
       "closedDay": "{date}: {name}"
     },
     "report": {
-      "title": "Informe",
-      "description": "Cuántos plazos se cumplieron y se incumplieron este mes y los 11 meses anteriores, cada uno contado en el mes en que se cumplió o venció ({zone}).",
+      "title": "Plazos cumplidos e incumplidos",
+      "description": "Los plazos de respuesta y de resolución, este mes y los 11 anteriores, según los días de {zone}.",
+      "rules": {
+        "met": "Un plazo cumplido cuenta en el mes en que su solicitud se respondió o se cerró por primera vez.",
+        "missed": "Un plazo incumplido cuenta en el mes en que venció, también si su solicitud sigue abierta.",
+        "ended": "Un plazo que terminó sin cumplirse ni incumplirse no cuenta en ninguno de los dos.",
+        "share": "Cumplidos a tiempo es la parte cumplida de todos los plazos cumplidos e incumplidos."
+      },
       "monthsCaption": "Plazos por mes",
       "graphName": "{kind, select, response {Plazos de respuesta cumplidos e incumplidos por mes. La tabla de abajo tiene las cifras.} other {Plazos de resolución cumplidos e incumplidos por mes. La tabla de abajo tiene las cifras.}}",
       "typesTitle": "Totales por tipo de solicitud",

@@ -236,13 +236,15 @@ Every screen that says the hours are used up asks this one rule, so they agree a
   opens how a bundle was added and changed; **By month** (card `company-hours-months`), this month
   and the 11 before, with the hours **Reserved** (a bundle's hours count in the month of its first
   day), the time **Counted** and, for the staff, **Not counted** (in the month it was worked), as a
-  graph above a table ([Reports and graphs](reports.md#the-graphs)); and a table of all the time
+  graph above a table ([Reports and graphs](reports.md#the-graphs)), with the rules behind **How this
+  is counted**; and a table of all the time
   logged on the company's requests (`COMPANY_TIME_TABLE`), the latest day first, removed time left
   out.
   The company's Admins (`audience: 'company'`) get the balance, the bundles that aren't removed
   with their references, without notes, **Changed** or how often a bundle changed (its
   `version`), and only the time the company sees, as it sees it: **By month** shows them only the
-  counted time that `seenByCompany` covers, and no **Not counted** column.
+  counted time that `seenByCompany` covers, no **Not counted** column, and in its rules nothing about
+  rounding or removed time and bundles.
 - **A request's Time card:** for the staff with `hours:view`, what the company has left, with a
   link to its Hours tab (`readCompanyBalance`, `getRequest`'s `time.balance`); none before a bundle,
   nor on an internal request. Once the hours are used up, Log time says so, and logs the time all

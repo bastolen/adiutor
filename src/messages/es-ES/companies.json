@@ -78,7 +78,12 @@
       "shownBadge": "Visible para {company}",
       "typed": "Escrito como {time}",
       "monthsTitle": "Por mes",
-      "monthsDescription": "{audience, select, staff {Las horas reservadas para {company} y el tiempo registrado en sus solicitudes este mes y en los 11 meses anteriores, el que cuenta y el que no. Los paquetes cuentan en el mes en que empiezan, el tiempo en el mes en que se trabajó, redondeado. Los paquetes y el tiempo quitados no cuentan.} other {Las horas reservadas para {company} y el tiempo que cuenta en sus solicitudes este mes y en los 11 meses anteriores. Los paquetes cuentan en el mes en que empiezan, el tiempo en el mes en que se trabajó.}}",
+      "monthsDescription": "{audience, select, staff {Las horas reservadas para {company} y el tiempo registrado en sus solicitudes, este mes y los 11 anteriores.} other {Las horas reservadas para {company} y el tiempo que cuenta en sus solicitudes, este mes y los 11 anteriores.}}",
+      "monthsRules": {
+        "reserved": "Las horas reservadas cuentan en el mes en que empieza su paquete.",
+        "time": "{audience, select, staff {El tiempo cuenta en el mes en que se trabajó, redondeado.} other {El tiempo cuenta en el mes en que se trabajó.}}",
+        "removed": "El tiempo y los paquetes quitados no cuentan."
+      },
       "monthsGraphName": "{audience, select, staff {Horas reservadas para {company} y tiempo registrado en sus solicitudes por mes, el tiempo que cuenta y el que no. La tabla de abajo tiene las cifras.} other {Horas reservadas para {company} y tiempo que cuenta en sus solicitudes por mes. La tabla de abajo tiene las cifras.}}",
       "monthsCaption": "Horas reservadas para {company} y tiempo, por mes",
       "month": "Mes",

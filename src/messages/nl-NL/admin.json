@@ -1118,7 +1118,15 @@
       "requests": {
         "title": "Verzoekenrapport",
         "monthsTitle": "Per maand",
-        "monthsDescription": "De verzoeken die deze maand en in de 11 maanden ervoor zijn ingediend, afgerond, geannuleerd en heropend, en hoeveel er aan het eind van elke maand open stonden, volgens de dagen van de standaardtijdzone ({zone}). Afgerond en geannuleerd tellen verzoeken waaraan nog werd gewerkt; een wijziging tussen Afgerond en Geannuleerd telt voor geen van beide.",
+        "monthsDescription": "Verzoeken die zijn ingediend, gesloten en heropend, deze maand en de 11 ervoor, volgens de dagen van de standaardtijdzone ({zone}).",
+        "monthsRules": {
+          "closed": "Afgerond en Geannuleerd tellen verzoeken waaraan nog werd gewerkt.",
+          "between": "Een wijziging tussen Afgerond en Geannuleerd telt voor geen van beide.",
+          "reopened": "Heropend telt een wijziging van Afgerond of Geannuleerd terug naar een status waarin eraan wordt gewerkt.",
+          "merged": "Een verzoek dat is samengevoegd met een ander telt als geannuleerd.",
+          "type": "Een verzoek telt bij het type dat het nu heeft.",
+          "open": "Open aan het eind is wat aan het begin van de maand open stond, plus ingediend en heropend, min afgerond en geannuleerd."
+        },
         "monthsCaption": "Verzoeken per maand",
         "flowTitle": "Ingediend en gesloten",
         "closed": "Gesloten",
@@ -1126,7 +1134,12 @@
         "openTitle": "Open aan het eind van elke maand",
         "openGraphName": "Verzoeken die aan het eind van elke maand open stonden. De tabel hieronder bevat de aantallen.",
         "timesTitle": "Reactie- en oplostijden",
-        "timesDescription": "De mediane tijd van het indienen van een verzoek tot de eerste reactie van een medewerker, en tot het voor het eerst werd afgerond, van de reacties en oplossingen in elke maand, volgens de dagen van de standaardtijdzone ({zone}). De tijden lopen dag en nacht door, ook in het weekend. Een eerste reactie telt alleen verzoeken die iemand bij een bedrijf heeft ingediend of die voor diegene zijn ingediend.",
+        "timesDescription": "De mediane tijd tot de eerste reactie van een medewerker en tot de eerste oplossing, per maand van die reactie of oplossing ({zone}).",
+        "timesRules": {
+          "clock": "Beide tijden beginnen als het verzoek wordt ingediend en lopen dag en nacht door, ook in het weekend en op gesloten dagen.",
+          "firstResponse": "Eerste reactie telt alleen verzoeken die iemand bij een bedrijf heeft ingediend of die voor diegene zijn ingediend.",
+          "solution": "Oplossing telt de eerste keer dat een verzoek is afgerond: een verzoek dat is heropend en opnieuw afgerond houdt zijn eerste tijd."
+        },
         "timesGraphName": "De mediane tijd tot de eerste reactie en tot de oplossing per maand, in uren. De tabel hieronder bevat de aantallen.",
         "timesCaption": "Reactie- en oplostijden per maand",
         "firstResponse": "Eerste reactie",
@@ -1157,7 +1170,7 @@
         "monthMenu": "Toon de totalen voor",
         "allMonths": "Deze 12 maanden",
         "ratingsTitle": "Beoordelingen",
-        "ratingsDescription": "Hoe bedrijven hun afgeronde verzoeken beoordeelden met één tot vijf sterren, per maand waarin elke beoordeling gegeven of het laatst gewijzigd is in de standaardtijdzone ({zone}), en per type over deze 12 maanden.",
+        "ratingsDescription": "Hoe bedrijven hun afgeronde verzoeken beoordeelden, met één tot vijf sterren, per maand waarin elke beoordeling is gegeven of het laatst is gewijzigd ({zone}).",
         "ratingsGraphName": "De gemiddelde beoordeling per maand, van de 5 sterren. De tabel hieronder heeft de getallen.",
         "ratingsCaption": "Beoordelingen per maand",
         "ratingsTypesCaption": "Beoordelingen per type",
@@ -1173,7 +1186,12 @@
       "hours": {
         "title": "Urenrapport",
         "monthsTitle": "Per maand",
-        "monthsDescription": "De gereserveerde uren en de geregistreerde tijd deze maand en in de 11 maanden ervoor, voor alle bedrijven en interne verzoeken. Gereserveerde uren tellen in de maand waarin hun bundel begint, tijd in de maand waarin eraan is gewerkt, volgens de dagen van de standaardtijdzone ({zone}). Tijd telt zoals hij is afgerond, en verwijderde tijd en bundels tellen niet mee.",
+        "monthsDescription": "Gereserveerde uren en geregistreerde tijd, voor alle bedrijven en interne verzoeken, deze maand en de 11 ervoor, volgens de dagen van {zone}.",
+        "monthsRules": {
+          "reserved": "Gereserveerde uren tellen in de maand waarin hun bundel begint.",
+          "time": "Tijd telt in de maand waarin eraan is gewerkt, naar boven afgerond.",
+          "removed": "Verwijderde tijd en verwijderde bundels tellen niet mee."
+        },
         "monthsCaption": "Uren per maand",
         "monthsGraphName": "Gereserveerde uren en geregistreerde tijd per maand, de tijd die meetelt en de tijd die niet meetelt. De tabel hieronder bevat de aantallen.",
         "month": "Maand",

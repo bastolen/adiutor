@@ -21,6 +21,7 @@ import { formatMonth } from '@/lib/format';
 import type { CompanyHoursMonth, CompanyHoursView } from '@/server/hours';
 
 import timeOrNone from '../../../_hours/time-or-none';
+import HowCounted from '../../../_reports/how-counted';
 
 /** The columns of hours, in their order: the time that doesn't count only for the staff. */
 type HoursColumn = 'reserved' | 'counted' | 'notCounted';
@@ -97,6 +98,14 @@ export default async function CompanyHoursMonthsCard({
     >
       {anything ? (
         <div className="flex flex-col gap-6 pb-2">
+          <HowCounted
+            rules={[
+              t('monthsRules.reserved'),
+              t('monthsRules.time', { audience }),
+              // What was removed is the staff's to know.
+              ...(audience === 'staff' ? [t('monthsRules.removed')] : []),
+            ]}
+          />
           <div className="flex flex-col gap-4 px-4 sm:px-6">
             <ChartLegend series={series} />
             <BarChart

@@ -16,6 +16,7 @@ import { hoursAndMinutes } from '@/lib/calendar';
 import { formatMonth } from '@/lib/format';
 import type { HoursReport } from '@/server/hours';
 
+import HowCounted from '../../../_reports/how-counted';
 import { hoursCells, hoursHeadCells } from './hours-cells';
 
 /**
@@ -60,6 +61,9 @@ export default async function HoursMonthsCard({
       flush
     >
       <div className="flex flex-col gap-6 pb-2">
+        <HowCounted
+          rules={[t('monthsRules.reserved'), t('monthsRules.time'), t('monthsRules.removed')]}
+        />
         {anything && (
           <div className="flex flex-col gap-4 px-4 sm:px-6">
             <ChartLegend series={series} />

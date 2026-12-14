@@ -25,8 +25,14 @@
       "closedDay": "{date}: {name}"
     },
     "report": {
-      "title": "Report",
-      "description": "How many deadlines were met and missed this month and in the 11 months before, each counted in the month it was met or passed ({zone}).",
+      "title": "Deadlines met and missed",
+      "description": "Response and resolution deadlines, this month and the 11 before, by the days of {zone}.",
+      "rules": {
+        "met": "A met deadline counts in the month its request was answered or first closed.",
+        "missed": "A missed deadline counts in the month it passed, also while its request is still open.",
+        "ended": "A deadline that ended without being met or missed counts for neither.",
+        "share": "Met in time is the share met of all deadlines met and missed."
+      },
       "monthsCaption": "Deadlines by month",
       "graphName": "{kind, select, response {Response deadlines met and missed per month. The table below has the numbers.} other {Resolution deadlines met and missed per month. The table below has the numbers.}}",
       "typesTitle": "Totals by request type",

@@ -146,7 +146,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
           current.getByRole('application', { name: /^Resolution deadlines met and missed/ }),
         ).toBeVisible();
       },
-      (current) => [current.getByRole('region', { name: 'Report' })],
+      (current) => [current.getByRole('region', { name: 'Deadlines met and missed' })],
       { maxHeight: 1200 },
     ),
     shotOf(

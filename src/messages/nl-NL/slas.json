@@ -25,8 +25,14 @@
       "closedDay": "{date}: {name}"
     },
     "report": {
-      "title": "Rapport",
-      "description": "Hoeveel deadlines deze maand en de 11 maanden ervoor zijn gehaald en gemist, elk geteld in de maand waarin ze zijn gehaald of verstreken ({zone}).",
+      "title": "Deadlines gehaald en gemist",
+      "description": "De deadlines voor reactie en oplossing, deze maand en de 11 ervoor, volgens de dagen van {zone}.",
+      "rules": {
+        "met": "Een gehaalde deadline telt in de maand waarin het verzoek is beantwoord of voor het eerst is gesloten.",
+        "missed": "Een gemiste deadline telt in de maand waarin hij is verstreken, ook als het verzoek nog open is.",
+        "ended": "Een deadline die is gestopt zonder gehaald of gemist te zijn, telt voor geen van beide.",
+        "share": "Op tijd gehaald is het deel dat is gehaald van alle gehaalde en gemiste deadlines."
+      },
       "monthsCaption": "Deadlines per maand",
       "graphName": "{kind, select, response {Reactiedeadlines gehaald en gemist per maand. De tabel hieronder bevat de aantallen.} other {Oplossingsdeadlines gehaald en gemist per maand. De tabel hieronder bevat de aantallen.}}",
       "typesTitle": "Totalen per type verzoek",

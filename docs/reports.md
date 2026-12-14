@@ -22,6 +22,14 @@ heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.t
 
 Without logging time on, the Hours tab isn't there.
 
+A card that counts per month says in one sentence what it shows, with what a reader needs to read
+its numbers right: the period, the time zone, and that a time is a median (the card on a
+company's Hours tab leaves the zone out). The rules behind the
+numbers (what counts in which month, and what counts for nothing) are in **How this is counted**
+under it, closed at first (`HowCounted` in `src/app/(app)/_reports/`, which the cards on a company's
+SLA and Hours tabs use too). A change of what's counted changes its rule there, each a message of its
+own. A card with one rule only (**Ratings**) says it in its sentence instead.
+
 ## The requests report
 
 `/admin/reports/requests` (`src/app/(app)/admin/reports/requests/`) is for the staff only, like every
