@@ -72,23 +72,23 @@ Below it, **Last 7 days** lists the recent errors with their reference, what hap
 
 ## Jobs
 
-Background work runs as jobs: emails, reminders and clean-ups. **Jobs** shows how they're doing, in four cards.
+Background work runs as jobs: emails, reminders and clean-ups. **Jobs** shows how they're doing. At the top it says what needs attention, such as "attachment-files: its last 3 runs failed" or "4 queued jobs failed", and each line takes you to its card. When nothing is wrong it says "Background jobs are running".
 
 <GuideScreenshot
   light={jobsLight}
   dark={jobsDark}
-  alt="The Jobs tab of Logs, with the warning that background jobs aren't running and the first scheduled jobs."
+  alt="The Jobs tab of Logs, with the warning that background jobs aren't running, the Failed queued jobs card without failed jobs, and the first scheduled jobs with their buttons."
 />
 
+- **Failed queued jobs**: each job the app gave up on, with its error and how many times it was tried, or "No failed jobs."
 - **Scheduled jobs**: each job's schedule in words, such as "Every 5 minutes", its **Last run**, with how it went (Succeeded, Failed or Running), and its **Next run**. A paused job says **Paused**. The card's corner says when the last tick ran, or "No tick yet".
-- **Queued jobs**: for each kind, how many are waiting and how many failed. A kind the app no longer uses says **No longer used**.
-- **Failed queued jobs**: each job the app gave up on, with its error and how many times it was tried.
+- **Queued jobs**: for each kind, how many are waiting and how many failed. Kinds with nothing to report are hidden: the button under the list, such as **Show all 12 kinds**, shows them. A kind the app no longer uses says **No longer used**.
 - **Recent runs**: the runs of the last 30 days that did something, failed or were started by hand, with how each ended and what started it: "By the tick", "From the command line" or "From the Jobs page, by Alex Admin".
 
 Managers read the page. Staff Admins can also:
 
 - press **Run now** to run a scheduled job at once;
-- **Pause** and **Resume** a scheduled job. Jobs needed for security have no **Pause**;
+- **Pause** and **Resume** a scheduled job or a kind of queued job. Jobs needed for security have no **Pause**;
 - **Retry** or **Discard** a failed queued job, or **Retry failed** and **Discard failed** for every failed job of a kind. Discarding asks first, such as "Discard this job?", and you press **Discard job**.
 
 For staff Admins, an error reference on a failed job links to **Errors**. How jobs are run and scheduled is in [Background jobs](/self-hosting/background-jobs/).
