@@ -1,6 +1,6 @@
 # 0019. Requests: one number series, plain text and a history in one table
 
-- **Status:** Accepted; its rule that texts are final is replaced by [0024](0024-edit-replies-and-descriptions.md), and its built-in types by [0027](0027-request-types-the-staff-manage.md)
+- **Status:** Accepted; its rule that texts are final is replaced by [0024](0024-edit-replies-and-descriptions.md), its built-in types by [0027](0027-request-types-the-staff-manage.md), and its addresses without the prefix by [0085](0085-the-prefix-in-a-requests-address.md)
 - **Date:** 2026-11-13
 
 ## Context

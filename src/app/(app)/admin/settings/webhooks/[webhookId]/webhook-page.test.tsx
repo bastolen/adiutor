@@ -67,7 +67,7 @@ function deliveryWith(overrides: Partial<DeliveryView> = {}): DeliveryView {
     id: '019abcde-0000-7000-8000-0000000000aa',
     test: false,
     events: ['reply', 'status'],
-    request: { number: 142, reference: 'AD-142' },
+    request: { reference: 'AD-142' },
     status: 'delivered',
     attempts: 1,
     lastAttemptAt: new Date('2026-11-25T10:00:00Z'),

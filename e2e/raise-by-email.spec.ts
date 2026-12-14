@@ -184,7 +184,7 @@ test('a mail to the support address is raised as a request once its person press
   const requestPath = await page
     .getByRole('link', { name: 'Open the request' })
     .getAttribute('href');
-  expect(requestPath).toMatch(/^\/requests\/\d+$/);
+  expect(requestPath).toMatch(/^\/requests\/AD-\d+$/);
 
   await signIn(page, REQUESTS_CLIENT);
   await page.goto(requestPath ?? '');
@@ -239,11 +239,11 @@ test('a mail whose subject names a request is added to it as a reply once its pe
   await expect(page.getByRole('button', { name: 'Add the reply' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
     'href',
-    `/requests/${number}`,
+    `/requests/AD-${number}`,
   );
 
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const conversation = page.getByRole('region', { name: 'Conversation' });
   await expect(conversation).toContainText(text);
   await expect(conversation).toContainText('by email');

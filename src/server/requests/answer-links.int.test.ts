@@ -71,8 +71,7 @@ describe('an answer link', () => {
 
     await expect(readAnswerLink(ctx, token)).resolves.toEqual({
       state: 'usable',
-      reference: expect.stringMatching(/-\d+$/),
-      number: raised.number,
+      reference: `AD-${raised.number}`,
     });
   });
 

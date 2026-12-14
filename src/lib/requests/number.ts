@@ -1,13 +1,13 @@
 /**
  * @file A request's number as people see and type it. Requests are numbered
  * in one series across Adiutor; the number is shown after a prefix the staff
- * choose ("AD-142"), which is only for display: addresses and searches go by
- * the digits, so changing the prefix breaks nothing. An address may also
- * name a request the way people see it, with the current prefix
- * (`/requests/AD-142`, or the short link `/r/AD-142`): it redirects to the
- * digits. A search finds every
- * request whose number starts with the digits typed, so a number narrows the
- * list as it's typed, like a title does.
+ * choose ("AD-142"), and a request's address names it the same way
+ * (`/requests/AD-142`, decision 0085). An address with the digits alone
+ * (`/requests/142`), or the prefix in other capitals, redirects there, and so
+ * do the short links (`/r/142`, `/r/AD-142`). Only the current prefix counts
+ * in an address; a search ignores it, and finds every request whose number
+ * starts with the digits typed, so a number narrows the list as it's typed,
+ * like a title does.
  */
 
 /** The prefix request numbers are shown with until the staff choose their own. */
@@ -43,10 +43,10 @@ export function formatRequestNumber(prefix: string, number: number): string {
 }
 
 /**
- * Reads the request number in an address (`/requests/142`). Strict, so
+ * Reads a request number written as digits alone (`142`). Strict, so
  * nothing that isn't a number a request can have reaches the database.
  *
- * @param segment - The part of the address after `/requests/`.
+ * @param segment - The digits, e.g. the part of an address after `/requests/`.
  * @returns The number, or `null` when it isn't one.
  */
 export function parseRequestNumber(segment: string): number | null {
@@ -88,11 +88,13 @@ export function requestNumberStartInSearch(term: string): string | null {
 }
 
 /**
- * A request's address.
+ * A request's address, which names it the way people see it. A prefix is
+ * capital letters and digits only, so the address needs no encoding.
  *
- * @param number - The request's number.
- * @returns The path of its page.
+ * @param reference - The request's number with the current prefix
+ *   (`formatRequestNumber`), e.g. "AD-142".
+ * @returns The path of its page, e.g. `/requests/AD-142`.
  */
-export function requestPath(number: number): string {
-  return `/requests/${number}`;
+export function requestPath(reference: string): string {
+  return `/requests/${reference}`;
 }

@@ -235,7 +235,9 @@ test('the staff find every company’s requests, and narrow them down', async ({
 
   // A row is one link to its request.
   await requestRows(page).last().getByRole('link').click();
-  await expect(page).toHaveURL(`/requests/${FIRST_PAGED_REQUEST_NUMBER + PAGED_REQUEST_COUNT - 1}`);
+  await expect(page).toHaveURL(
+    `/requests/AD-${FIRST_PAGED_REQUEST_NUMBER + PAGED_REQUEST_COUNT - 1}`,
+  );
   // The menu's Requests item stays current on a request, and the page links back to the list.
   await expect(
     page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Requests' }),
@@ -266,20 +268,23 @@ test('a changed prefix shows on every number, and the old one still finds a requ
     const found = requestRows(page).filter({ hasText: SEEDED_REQUESTS.waiting.title });
     await expect(found).toHaveCount(1);
 
-    // A short link counts the current prefix only: the old one names no request any more.
-    await page.goto(`/r/HELP-${SEEDED_REQUESTS.waiting.number}`);
-    await expect(page).toHaveURL(`/requests/${SEEDED_REQUESTS.waiting.number}`);
-    await page.goto(`/r/AD-${SEEDED_REQUESTS.waiting.number}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    // An address counts the current prefix only: the old one names no request any more.
+    const { number } = SEEDED_REQUESTS.waiting;
+    await page.goto(`/r/HELP-${number}`);
+    await expect(page).toHaveURL(`/requests/HELP-${number}`);
+    await inOrder([`/r/AD-${number}`, `/requests/AD-${number}`], async (address) => {
+      await page.goto(address);
+      await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    });
     await page.goto('/requests?status=all');
     await page
       .getByRole('searchbox', { name: 'Search requests' })
       .fill(`AD-${SEEDED_REQUESTS.waiting.number}`);
     await page.getByRole('button', { name: 'Search' }).click();
 
-    // The request's address has no prefix, so it stays; its page and title show the new one.
+    // The request's address, its page and its title all have the new one.
     await found.getByRole('link').click();
-    await expect(page).toHaveURL(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+    await expect(page).toHaveURL(`/requests/HELP-${SEEDED_REQUESTS.waiting.number}`);
     await expect(page).toHaveTitle(
       `Request HELP-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`,
     );
@@ -297,11 +302,12 @@ test('a changed prefix shows on every number, and the old one still finds a requ
   } finally {
     await setRequestPrefix('AD');
   }
-  await page.reload();
+  await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+  await expect(page).toHaveURL(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
   await expect(page).toHaveTitle(`Request AD-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`);
 });
 
-test('the number as people see it, and the short links, open the request', async ({
+test('the number alone, another case and the short links lead to the request’s address', async ({
   context,
   page,
 }) => {
@@ -309,10 +315,10 @@ test('the number as people see it, and the short links, open the request', async
   const { number, title } = SEEDED_REQUESTS.waiting;
 
   await inOrder(
-    [`/requests/AD-${number}`, `/requests/ad-${number}`, `/r/AD-${number}`, `/r/${number}`],
+    [`/requests/${number}`, `/requests/ad-${number}`, `/r/AD-${number}`, `/r/${number}`],
     async (address) => {
       await page.goto(address);
-      await expect(page).toHaveURL(`/requests/${number}`);
+      await expect(page).toHaveURL(`/requests/AD-${number}`);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     },
   );
@@ -426,7 +432,7 @@ test('someone at a company raises a request, which the staff then find', async (
 
   // It opens on its own page, which says so once: the address doesn't ask for it again.
   await expect(toasts(page)).toContainText('Request raised.');
-  await expect(page).toHaveURL(/\/requests\/\d+$/);
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
   await expect(
     page.getByRole('heading', { level: 1, name: 'The coffee machine app is offline' }),
   ).toBeVisible();
@@ -436,7 +442,7 @@ test('someone at a company raises a request, which the staff then find', async (
   await expect(detail(page, 'Status')).toHaveText('Open');
   await expect(detail(page, 'Type')).toHaveText('Bug');
   await expect(detail(page, 'Raised by')).toContainText('You');
-  const number = new URL(page.url()).pathname.split('/').pop();
+  const number = new URL(page.url()).pathname.split('-').pop();
 
   // Back finds the form empty, not filled in and ready to raise the request a second time,
   // and the list before it with the new request: neither page is shown as it was kept.
@@ -495,7 +501,7 @@ test('someone at a company fills in the fields its request starts with, the requ
 
     // The request starts with them, and its history says nothing of them.
     await expect(toasts(page)).toContainText('Request raised.');
-    await expect(page).toHaveURL(/\/requests\/\d+$/);
+    await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
     await expect(detail(page, choice)).toHaveText('Production');
     await expect(detail(page, `${prefix} version`)).toHaveText('2.1');
     await expect(detail(page, `${prefix} systems`)).toHaveText('API');
@@ -546,7 +552,7 @@ test('the staff raise a request for a company and choose its priority', async ({
   await page.getByRole('button', { name: 'Raise request' }).click();
 
   await expect(toasts(page)).toContainText('Request raised.');
-  await expect(page).toHaveURL(/\/requests\/\d+$/);
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
   await expect(detail(page, 'Priority')).toHaveText('High');
   await expect(detail(page, 'Company')).toHaveText(COMPANY_NAME);
   // Raised by the staff, so there's no first response to wait for.
@@ -588,7 +594,7 @@ test('the staff raise a request for someone at a company, who reads it as theirs
   await page.getByRole('button', { name: 'Raise request' }).click();
 
   await expect(toasts(page)).toContainText('Request raised.');
-  await expect(page).toHaveURL(/\/requests\/\d+$/);
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
   const address = new URL(page.url()).pathname;
   await expect(detail(page, 'Raised by')).toContainText(REQUESTS_CLIENT.name);
   await expect(detail(page, 'Raised by')).toContainText(
@@ -693,7 +699,7 @@ test('the staff raise an internal request, find it under Internal, and no compan
   await page.getByRole('button', { name: 'Raise request' }).click();
 
   await expect(toasts(page)).toContainText('Request raised.');
-  await expect(page).toHaveURL(/\/requests\/\d+$/);
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
   const address = new URL(page.url()).pathname;
   await expect(detail(page, 'Company')).toHaveText('Internal');
   await expect(
@@ -794,7 +800,7 @@ test('the staff and a company work a request through, and close and reopen it', 
 
   // The staff accept it, ask a question and wait for the answer.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(page).toHaveTitle(`Request AD-${number} · ${STAFF_NAME}`);
   await expect(
     page.getByRole('heading', { level: 1, name: 'The scanner on floor 3 is offline' }),
@@ -835,7 +841,7 @@ test('the staff and a company work a request through, and close and reopen it', 
 
   // The company answers, which puts it back in progress.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(main(page).getByText('Waiting for your reply', { exact: true })).toBeVisible();
   const staffReply = conversation(page)
     .getByRole('listitem')
@@ -893,7 +899,7 @@ test('the staff edit a request’s details, and the company never sees its prior
   const number = await storeOwnRequest({ title: 'Help' });
 
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(detail(page, 'Priority')).toHaveText('Normal');
   await expect(detail(page, 'Type')).toHaveText('Bug');
   await page.getByRole('button', { name: 'Edit details' }).click();
@@ -922,7 +928,7 @@ test('the staff edit a request’s details, and the company never sees its prior
 
   // Someone at the company sees the new title and type, and nothing about a priority.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(
     page.getByRole('heading', { level: 1, name: 'The website shows an error page' }),
   ).toBeVisible();
@@ -946,7 +952,7 @@ test('the staff assign a request, find it as theirs, and the company sees who wo
 
   // One click puts the staff member on it; the button goes, so focus moves to the card.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(assigned()).toContainText('Not assigned yet');
   await assigned().getByRole('button', { name: 'Assign to me' }).click();
   await expect(toasts(page)).toContainText('You’re assigned to this request.');
@@ -996,7 +1002,7 @@ test('the staff assign a request, find it as theirs, and the company sees who wo
   await expect(requestRows(page).filter({ hasText: title })).toHaveCount(1);
 
   // Stepping off it leaves the colleague on it.
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await assigned().getByRole('button', { name: 'Change assignees' }).click();
   await dialog.getByRole('checkbox', { name: `${SUPPORT_STAFF.name} (you)` }).uncheck();
   await dialog.getByRole('button', { name: 'Save assignees' }).click();
@@ -1008,7 +1014,7 @@ test('the staff assign a request, find it as theirs, and the company sees who wo
 
   // Someone at the company sees who works on it, and how that came to be, and changes nothing.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(assigned()).toContainText(PLATFORM_MANAGER.name);
   await expect(assigned()).not.toContainText(SUPPORT_STAFF.name);
   await expect(conversation(page)).toContainText('Assigned themselves to this request.');
@@ -1036,7 +1042,7 @@ test('the staff put tags on a request and take one off, which the company never 
 
   // Two tags picked with the keyboard from the searchable multi-select.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(tags()).toHaveText(/^No tags/);
   await tags().getByRole('button', { name: 'Change tags' }).click();
   const dialog = page.getByRole('dialog', { name: 'Change this request’s tags' });
@@ -1073,7 +1079,7 @@ test('the staff put tags on a request and take one off, which the company never 
 
   // Someone at the company sees no tags: no row, no history, no name anywhere.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Tag this request' })).toBeVisible();
   await expect(detail(page, 'Type')).toHaveText('Bug');
   await expect(
@@ -1189,7 +1195,7 @@ test('the staff fill in a request’s fields, and the company sees and changes o
     const details = () => page.getByRole('region', { name: 'Details' });
 
     await signIn(page, SUPPORT_STAFF);
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await expect(detail(page, choice)).toHaveText('Not filled in');
     await expect(fieldsCard()).toContainText(`${notes}Not filled in`);
     // Each card with a field the staff may change has the button; both open the same dialog.
@@ -1220,7 +1226,7 @@ test('the staff fill in a request’s fields, and the company sees and changes o
 
     // Someone at the company sees its own field and its history, never the staff's notes.
     await signIn(page, REQUESTS_CLIENT);
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await expect(detail(page, choice)).toHaveText('Production');
     await expect(conversation(page)).toContainText(`Filled in ${choice}: Production.`);
     await expect(main(page)).not.toContainText(notes);
@@ -1254,21 +1260,21 @@ test('a Watcher and a closed request get no Edit fields, and a field changed mea
 
     // A Watcher reads the company's field, and changes nothing.
     await signIn(page, CLIENT_WATCHER);
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await expect(detail(page, choice)).toHaveText('Not filled in');
     await expect(page.getByRole('button', { name: 'Edit fields' })).toHaveCount(0);
     await signOut(page);
 
     // Nor does a Client, once the request is closed.
     await signIn(page, REQUESTS_CLIENT);
-    await page.goto(`/requests/${closed}`);
+    await page.goto(`/requests/AD-${closed}`);
     await expect(detail(page, choice)).toHaveText('Not filled in');
     await expect(page.getByRole('button', { name: 'Edit fields' })).toHaveCount(0);
     await signOut(page);
 
     // A colleague fills in the notes while the dialog is open: nothing is overwritten.
     await signIn(page, SUPPORT_STAFF);
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await page
       .getByRole('region', { name: 'Details' })
       .getByRole('button', { name: 'Edit fields' })
@@ -1317,7 +1323,7 @@ test('people subscribe to a request, and the staff change who else follows it', 
 
   // A Watcher, who can't reply, follows it all the same; whoever raised it does already.
   await signIn(page, CLIENT_WATCHER);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(avatars(1)).toBeVisible();
   // Avatars only: the names are behind them.
   await expect(subscribers()).not.toContainText(REQUESTS_CLIENT.name);
@@ -1346,7 +1352,7 @@ test('people subscribe to a request, and the staff change who else follows it', 
   // The staff who work on requests see everyone who follows it, and change who does: anyone at
   // the company, and anyone on the staff.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(avatars(2)).toBeVisible();
   await subscribers().getByRole('button', { name: 'Change subscribers' }).click();
   const dialog = page.getByRole('dialog', { name: 'Change who’s subscribed' });
@@ -1383,7 +1389,7 @@ test('people subscribe to a request, and the staff change who else follows it', 
 
   // Someone at the company sees who of their company follows it, never which staff members do.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await avatars(1).click();
   await expect(names.getByRole('listitem')).toHaveCount(1);
   await expect(names.getByRole('listitem')).toContainText(REQUESTS_CLIENT.name);
@@ -1404,7 +1410,7 @@ test('a reply and the status it sets reach the other side’s inbox as one email
 
   // The staff ask something and wait for the answer; whoever raised it follows the request.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   // Typed into the editor once it's there, which formats the bold as it's written: filled in
   // before it loads, the plain field would send the Markdown as typed, and after, the editor
   // would keep the asterisks.
@@ -1446,7 +1452,7 @@ test('an internal note reaches the staff on the request by email, and no one at 
 
   // A staff Admin replies, and so follows the request.
   await signIn(page, PLATFORM_ADMIN);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Looking into it.');
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(toasts(page)).toContainText('Reply sent.');
@@ -1454,7 +1460,7 @@ test('an internal note reaches the staff on the request by email, and no one at 
 
   // A colleague writes a note for the staff.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await page
     .getByRole('tablist', { name: 'Write' })
     .getByRole('tab', { name: 'Internal note' })
@@ -1483,7 +1489,7 @@ test('the staff send a solution, and the client approves it on the request', asy
   const number = await storeOwnRequest({ title, status: 'in_progress' });
 
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Fixed: the toner was empty.');
   await page.getByRole('button', { name: 'Send as solution' }).click();
   await expect(toasts(page)).toContainText('Solution sent.');
@@ -1494,7 +1500,7 @@ test('the staff send a solution, and the client approves it on the request', asy
   await signOut(page);
 
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(detail(page, 'Status')).toHaveText('Waiting for your approval');
   const notice = page.getByRole('region', { name: 'The staff proposed a solution' });
   await expect(notice).toBeVisible();
@@ -1513,14 +1519,14 @@ test('the client denies a solution and says what’s still wrong, which goes bac
   const title = `Solution to deny ${randomUUID().slice(0, 8)}`;
   const number = await storeOwnRequest({ title, status: 'in_progress' });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Fixed, I think.');
   await page.getByRole('button', { name: 'Send as solution' }).click();
   await expect(toasts(page)).toContainText('Solution sent.');
   await signOut(page);
 
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await page
     .getByRole('region', { name: 'The staff proposed a solution' })
     .getByRole('button', { name: 'Deny' })
@@ -1544,7 +1550,7 @@ test('the email’s Approve button answers on a click, and a mail scanner only g
   const title = `Solution by email ${randomUUID().slice(0, 8)}`;
   const number = await storeOwnRequest({ title, status: 'in_progress' });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Fixed: a new toner is in.');
   await page.getByRole('button', { name: 'Send as solution' }).click();
   await expect(toasts(page)).toContainText('Solution sent.');
@@ -1570,7 +1576,7 @@ test('the email’s Approve button answers on a click, and a mail scanner only g
   await expect(page.getByRole('heading', { name: 'You approved the solution' })).toBeVisible();
 
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(detail(page, 'Status')).toHaveText('Done');
   await expect(conversation(page)).toContainText('Approved the solution.');
 });
@@ -1581,7 +1587,7 @@ test('an email’s link signs its reader in and opens the request at the reply i
   const title = `Long conversation ${randomUUID().slice(0, 8)}`;
   const number = await storeOwnRequest({ title, status: 'in_progress', earlierReplies: 15 });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('The reply the email links to.');
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(toasts(page)).toContainText('Reply sent.');
@@ -1594,7 +1600,7 @@ test('an email’s link signs its reader in and opens the request at the reply i
   );
   const anchor = link.split('#')[1];
   const entry = page.locator(`#${anchor}`);
-  const atReply = new RegExp(`/requests/${number}\\?entry=[0-9a-f-]{36}#${anchor}$`);
+  const atReply = new RegExp(`/requests/AD-${number}\\?entry=[0-9a-f-]{36}#${anchor}$`);
 
   // Signed out, a click signs them in and lands on the reply: the link passes the entry on, and
   // the anchor survives the redirect.
@@ -1640,7 +1646,7 @@ test('turning emails about requests off stops them, and turning them on brings t
    */
   const replyAsStaff = async (body: string) => {
     await signIn(page, SUPPORT_STAFF);
-    await page.goto(`/requests/${number}`);
+    await page.goto(`/requests/AD-${number}`);
     await (await markdownEditor(page, 'Your reply')).fill(body);
     await page.getByRole('button', { name: 'Send reply' }).click();
     await expect(toasts(page)).toContainText('Reply sent.');
@@ -1655,7 +1661,7 @@ test('turning emails about requests off stops them, and turning them on brings t
   };
 
   // They follow the request, then turn emails about requests off in their account.
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await detail(page, 'Subscribers').getByRole('button', { name: 'Subscribe', exact: true }).click();
   await expect(toasts(page)).toContainText('You’re subscribed to this request.');
   await page.goto('/account/preferences');
@@ -1721,7 +1727,7 @@ test('a company’s Admin subscribes a colleague, and is offered nobody from the
     title: 'A request for a colleague to follow',
   });
 
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const subscribers = detail(page, 'Subscribers');
   await expect(subscribers.getByRole('button', { name: 'Show the 1 subscriber' })).toBeVisible();
   await subscribers.getByRole('button', { name: 'Change subscribers' }).click();
@@ -1748,7 +1754,7 @@ test('a company’s Admin subscribes a colleague, and is offered nobody from the
 test('the staff reach a person’s page from a request, and nobody at the company does', async ({
   page,
 }) => {
-  const path = `/requests/${SEEDED_REQUESTS.waiting.number}`;
+  const path = `/requests/AD-${SEEDED_REQUESTS.waiting.number}`;
   const clientId = await findUserId(REQUESTS_CLIENT.email);
   const staffId = await findUserId(SUPPORT_STAFF.email);
 
@@ -1781,7 +1787,7 @@ test('a reply formats itself while it’s typed, and reads the same once it’s 
 }) => {
   const number = await storeOwnRequest({ title: 'A reply typed as Markdown' });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
 
   // Markdown turns into formatting as it's typed.
@@ -1835,7 +1841,7 @@ test('the editor is tall enough to write in, and can be dragged taller', async (
   await context.addCookies(clientCookies());
 
   // A reply starts at eight lines, a description at fourteen; both grow with their text.
-  await page.goto(`/requests/${SEEDED_REQUESTS.open.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.open.number}`);
   const reply = await markdownEditor(page, 'Your reply');
   expect((await reply.boundingBox())?.height).toBeGreaterThanOrEqual(200);
 
@@ -1876,7 +1882,7 @@ test('a request uses the room of a wide screen, with its details still beside it
 
   // At 1280px the details beside the conversation leave the reply the least room.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/requests/${SEEDED_REQUESTS.open.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.open.number}`);
   const reply = await markdownEditor(page, 'Your reply');
   const narrow = (await reply.boundingBox())?.width ?? 0;
   expect(narrow).toBeLessThan(600);
@@ -1909,7 +1915,7 @@ test('the toolbar formats a reply for someone who doesn’t type Markdown', asyn
 }) => {
   const number = await storeOwnRequest({ title: 'A reply formatted with the buttons' });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
   const toolbar = page.getByRole('toolbar', { name: 'Formatting' });
   const bold = toolbar.getByRole('button', { name: 'Bold' });
@@ -1978,7 +1984,7 @@ test('a block of code is coloured while it’s written, in the language picked f
 }) => {
   const number = await storeOwnRequest({ title: 'A reply with a block of code' });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
   const toolbar = page.getByRole('toolbar', { name: 'Formatting' });
 
@@ -2012,7 +2018,7 @@ test('Markdown that is pasted is formatted, and a tag stays the text it is', asy
 }) => {
   const number = await storeOwnRequest({ title: 'A reply pasted as Markdown' });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
 
   // Plain text on the clipboard, as copied from a text file.
@@ -2052,7 +2058,7 @@ test('a mention that is copied and pasted is still a mention once it is sent', a
   const thread = page.getByRole('region', { name: 'Conversation' });
   const clientId = await findUserId(REQUESTS_CLIENT.email);
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
 
   // A reply that mentions someone picked from the list at "@".
@@ -2127,7 +2133,7 @@ test('a heading, a table and code copied from a request paste without the page�
     ].join('\n'),
   });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
 
   // Copied as someone selects it, from the heading to the block of code: the browser copies each
@@ -2169,7 +2175,7 @@ test('people are mentioned from the list at @, by what the writer may know', asy
 
   // The staff can mention the staff, with their label, and everyone at the company.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
   await editor.click();
   await page.keyboard.type('Thanks @e2e fin');
@@ -2201,7 +2207,7 @@ test('people are mentioned from the list at @, by what the writer may know', asy
   // The person mentioned sees their mention set apart, and no link.
   await signOut(page);
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const mention = thread.locator('[data-mention]');
   await expect(mention).toHaveText(`@${REQUESTS_CLIENT.name}`);
   await expect(mention).toHaveClass(/border-highlight/);
@@ -2255,7 +2261,7 @@ test('a new request’s description mentions a colleague', async ({ context, pag
   await expect(list).toBeHidden();
   await page.getByRole('button', { name: 'Raise request' }).click();
 
-  await expect(page).toHaveURL(/\/requests\/\d+$/);
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
   const asked = page.getByRole('region', { name: 'Description' });
   await expect(asked.locator('[data-mention]')).toHaveText(`@${CLIENT_WATCHER.name}`);
   await expect(asked).toContainText(`@${CLIENT_WATCHER.name} saw it first, not @e2e sup`);
@@ -2267,7 +2273,7 @@ test('a reply is written on in the large view, and sent from the page', async ({
 }) => {
   const number = await storeOwnRequest({ title: 'A reply written in the large view' });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
   await editor.click();
   await page.keyboard.type('Started on the page.');
@@ -2326,7 +2332,7 @@ test('a reply that isn’t sent yet is still there after leaving the page and co
 }) => {
   const number = await storeOwnRequest({ title: 'A reply left half written' });
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const editor = await markdownEditor(page, 'Your reply');
   await editor.click();
   await page.keyboard.type('Half a **reply**');
@@ -2336,7 +2342,7 @@ test('a reply that isn’t sent yet is still there after leaving the page and co
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page).toHaveURL('/dashboard');
   await page.goBack();
-  await expect(page).toHaveURL(`/requests/${number}`);
+  await expect(page).toHaveURL(`/requests/AD-${number}`);
   const kept = await markdownEditor(page, 'Your reply');
   await expect(kept).toHaveText('Half a reply');
   await expect(kept.locator('strong')).toHaveText('reply');
@@ -2386,7 +2392,7 @@ test('a request written in Markdown is shown formatted, and nothing in it loads'
   page,
 }) => {
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${SEEDED_REQUESTS.formatted.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.formatted.number}`);
 
   // What was asked: a heading below the card's own, a list, a table, and an address that opens
   // in a new tab.
@@ -2438,7 +2444,7 @@ test('a request written in Markdown is shown formatted, and nothing in it loads'
 test('a block of code is copied below a note of where it’s from', async ({ context, page }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${SEEDED_REQUESTS.formatted.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.formatted.number}`);
   const thread = page.getByRole('region', { name: 'Conversation' });
   /**
    * The block of code in a language, with its caption and its button.
@@ -2455,7 +2461,7 @@ test('a block of code is copied below a note of where it’s from', async ({ con
    */
   const copied = () => page.evaluate(() => navigator.clipboard.readText());
   // The request's address and who wrote the reply, on the day they did, as two lines of comment.
-  const address = `${E2E_BASE_URL}/requests/${SEEDED_REQUESTS.formatted.number}`;
+  const address = `${E2E_BASE_URL}/requests/AD-${SEEDED_REQUESTS.formatted.number}`;
   const note = new RegExp(
     `^# Source: ${address}\\n# Written by ${SUPPORT_STAFF.name} on [A-Z][a-z]{2} \\d{1,2}, \\d{4}\\n`,
   );
@@ -2498,7 +2504,7 @@ test('someone at a company edits the description, and the staff read what it sai
   });
 
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const description = page.getByRole('region', { name: 'Description' });
   const editDescription = description.getByRole('button', { name: 'Edit description' });
   await expect(description.getByText('Edited', { exact: true })).toHaveCount(0);
@@ -2532,7 +2538,7 @@ test('someone at a company edits the description, and the staff read what it sai
   await signOut(page);
 
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const versionsButton = description.getByRole('button', { name: 'Edited' });
   await versionsButton.click();
   const versions = page.getByRole('dialog', { name: 'Earlier versions' });
@@ -2548,7 +2554,7 @@ test('the staff edit their own reply, which the company sees was edited', async 
   const number = await storeOwnRequest({ title: 'The VPN drops every hour' });
 
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Restart the router.');
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(toasts(page)).toContainText('Reply sent.');
@@ -2586,7 +2592,7 @@ test('the staff edit their own reply, which the company sees was edited', async 
 
   // The company sees that it was edited, and can't edit it: it isn't theirs.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(reply).toContainText('Restart the router, then the laptop.');
   await expect(reply.getByText('Edited', { exact: true })).toBeVisible();
   await expect(reply.getByRole('button', { name: 'Edited' })).toHaveCount(0);
@@ -2603,7 +2609,7 @@ test('nothing is edited once a request is done', async ({ context, page }) => {
   const number = await storeOwnRequest({ title: 'A printer that works again', status: 'done' });
 
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   // A reply can still be sent, but neither it nor the description can be edited.
   await (await markdownEditor(page, 'Your reply')).fill('Thanks, it works now.');
   await page.getByRole('button', { name: 'Send reply' }).click();
@@ -2622,7 +2628,7 @@ test('the staff write an internal note, which Finance reads and the company neve
   const write = page.getByRole('tablist', { name: 'Write' });
 
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(write.getByRole('tab', { name: 'Reply' })).toHaveAttribute('aria-selected', 'true');
   // A reply that's started stays on its own tab.
   await (await markdownEditor(page, 'Your reply')).fill('Not sent yet.');
@@ -2662,7 +2668,7 @@ test('the staff write an internal note, which Finance reads and the company neve
 
   // Finance reads it, and writes none.
   await signIn(page, FINANCE_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(entry).toContainText('Internal note');
   await expect(entry).toContainText('Toner ordered.');
   await expect(write).toHaveCount(0);
@@ -2670,7 +2676,7 @@ test('the staff write an internal note, which Finance reads and the company neve
 
   // The company never sees it, also not the person it mentions.
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(
     page.getByRole('heading', { level: 1, name: 'The label printer prints blank labels' }),
   ).toBeVisible();
@@ -2683,7 +2689,7 @@ test('the staff write an internal note, which Finance reads and the company neve
 
 test('a Watcher follows a request without taking part', async ({ page }) => {
   await signIn(page, CLIENT_WATCHER);
-  await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
 
   await expect(
     page.getByRole('heading', { level: 1, name: SEEDED_REQUESTS.waiting.title }),
@@ -2702,7 +2708,7 @@ test('a Watcher follows a request without taking part', async ({ page }) => {
 
 test('Finance reads a request with its priority, and changes nothing', async ({ page }) => {
   await signIn(page, FINANCE_STAFF);
-  await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
 
   await expect(detail(page, 'Status')).toHaveText('Waiting for the company');
   await expect(detail(page, 'Priority')).toHaveText('High');
@@ -2725,7 +2731,7 @@ test('a deactivated company’s request can only be read, also by the staff', as
   page,
 }) => {
   await context.addCookies(supportCookies());
-  await page.goto(`/requests/${SEEDED_REQUESTS.closedCompany.number}`);
+  await page.goto(`/requests/AD-${SEEDED_REQUESTS.closedCompany.number}`);
 
   await expect(
     page.getByRole('heading', { level: 1, name: SEEDED_REQUESTS.closedCompany.title }),
@@ -2752,7 +2758,7 @@ test('a staff member signed in as a user replies for them, and only that user an
   await signIn(page, PLATFORM_ADMIN);
   await signInAsUser(page, REQUESTS_CLIENT.name);
 
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(
     page.getByRole('heading', { level: 1, name: 'A request to answer for the client' }),
   ).toBeVisible();
@@ -2777,7 +2783,7 @@ test('a staff member signed in as a user replies for them, and only that user an
     .getByRole('button', { name: 'Back to my account' })
     .click();
   await expect(page.getByRole('region', { name: 'Signed in as someone else' })).toHaveCount(0);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(sent).toContainText(
     `${PLATFORM_ADMIN.name} did this while signed in as ${REQUESTS_CLIENT.name}`,
   );
@@ -2789,7 +2795,7 @@ test('a staff member signed in as a user replies for them, and only that user an
 
   // A colleague at the company reads it as the client's own reply.
   await signIn(page, CLIENT_WATCHER);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(sent).toContainText(REQUESTS_CLIENT.name);
   await expect(sent).not.toContainText('signed in as');
 });
@@ -2811,7 +2817,7 @@ test('the activity shows the groups and order its reader chose, on every visit',
   const menu = page.getByRole('menu');
 
   await signIn(page, ACTIVITY_SUPPORT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(entries).toHaveCount(4);
 
   // Only the replies, which for the staff bring the internal notes.
@@ -2873,7 +2879,7 @@ test('the activity shows the groups and order its reader chose, on every visit',
   // Someone at the company is never offered the internal notes; the menu is only opened.
   await signOut(page);
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await card.getByRole('button', { name: 'Show: Everything' }).click();
   await expect(menu.getByRole('menuitemcheckbox')).toHaveText([
     'Everything',
@@ -3060,7 +3066,7 @@ test('a card dragged on the board to a lane it can’t go to stays, and the boar
   await expect(toasts(page)).toContainText(`Only ${STAFF_NAME} can move AD-${number}`);
   // Nothing was sent: it's still open, on the board and on its page.
   await expect(boardLane(page, 'Open').getByRole('link', { name: title })).toBeVisible();
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(detail(page, 'Status')).toHaveText('Open');
 });
 

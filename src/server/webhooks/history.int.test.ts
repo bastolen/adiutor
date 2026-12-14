@@ -84,7 +84,7 @@ describe('listDeliveries', () => {
       expect.objectContaining({
         test: false,
         events: ['reply', 'status'],
-        request: { number, reference: `AD-${number}` },
+        request: { reference: `AD-${number}` },
         status: 'failed',
         attempts: 6,
         lastStatus: 500,

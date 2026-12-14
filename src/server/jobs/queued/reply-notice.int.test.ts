@@ -49,7 +49,7 @@ describe('the reply-notice job', () => {
     expect(sent[0]?.to).toBe('casey@adiutor.test');
     expect(sent[0]?.subject).toMatch(/^Your reply about \S+-\d+ wasn’t added$/);
     expect(sent[0]?.text).toContain('No reply was found above the email you answered.');
-    expect(sent[0]?.text).toContain(`/requests/${found.number}`);
+    expect(sent[0]?.text).toContain(`/requests/AD-${found.number}`);
     // It answers a mail, so an out-of-office reply leaves it alone.
     expect(sent[0]?.autoReplied).toBe(true);
   });
@@ -103,7 +103,7 @@ describe('the reply-notice job', () => {
     expect(sent[0]?.subject).toMatch(/^Your reply about \S+-\d+ was added without some files$/);
     expect(sent[0]?.text).toContain('winmail.dat: that kind of file can’t be attached.');
     expect(sent[0]?.text).toContain('And 1 more file.');
-    expect(sent[0]?.text).toContain(`/requests/${found.number}`);
+    expect(sent[0]?.text).toContain(`/requests/AD-${found.number}`);
     expect(sent[0]?.autoReplied).toBe(true);
     const [kept] = await db
       .select({ leftOut: incomingMail.leftOut })

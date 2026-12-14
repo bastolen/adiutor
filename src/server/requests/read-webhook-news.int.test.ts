@@ -112,7 +112,7 @@ describe('readWebhookNews', () => {
         tags: [],
         fields: {},
         company: { id: company.id, name: 'Adiutor Tests Client' },
-        path: `/requests/${raised.number}`,
+        path: `/requests/AD-${raised.number}`,
         raisedAt: raised.createdAt,
         lastActivityAt: raised.lastActivityAt,
       },
@@ -228,7 +228,7 @@ describe('readWebhookNews', () => {
     );
 
     const staff = { name: 'Sam Support', side: 'staff' };
-    expect(news?.request.path).toBe(`/requests/${number}?entry=${status.id}#entry-${status.id}`);
+    expect(news?.request.path).toBe(`/requests/AD-${number}?entry=${status.id}#entry-${status.id}`);
     expect(news?.events).toEqual([
       {
         type: 'status',
@@ -411,7 +411,7 @@ describe('readWebhookNews', () => {
       day: TIME_DAY,
       rounding: 15,
     };
-    expect(news?.request.path).toBe(`/requests/${number}?entry=${first}#entry-${first}`);
+    expect(news?.request.path).toBe(`/requests/AD-${number}?entry=${first}#entry-${first}`);
     expect(news?.events).toEqual([
       {
         type: 'time',

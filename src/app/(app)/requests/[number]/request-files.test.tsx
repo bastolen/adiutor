@@ -51,6 +51,7 @@ function fileOf(n: number, entry: RequestFileView['entry'] = null): RequestFileV
 function detailOf(files: RequestFileView[]): RequestDetail {
   return {
     number: 142,
+    prefix: 'AD',
     company: {
       id: 'c',
       name: 'Adiutor Tests Alpha',
@@ -94,11 +95,11 @@ describe('RequestFiles', () => {
     expect(rows[0]).toHaveTextContent('2 kB');
     expect(within(list).getByRole('link', { name: 'Description' })).toHaveAttribute(
       'href',
-      '/requests/142#request-description',
+      '/requests/AD-142#request-description',
     );
     expect(within(list).getByRole('link', { name: 'Your reply, Nov 3, 2026' })).toHaveAttribute(
       'href',
-      `/requests/142?entry=${REPLY}#entry-${REPLY}`,
+      `/requests/AD-142?entry=${REPLY}#entry-${REPLY}`,
     );
     expect(
       within(list).getByRole('link', { name: 'Reply by Sam Support, Nov 3, 2026' }),
@@ -106,7 +107,7 @@ describe('RequestFiles', () => {
     // Someone without a name is named by their side.
     expect(
       within(list).getByRole('link', { name: 'Internal note by Adiutor Tests, Nov 3, 2026' }),
-    ).toHaveAttribute('href', `/requests/142?entry=${NOTE}#entry-${NOTE}`);
+    ).toHaveAttribute('href', `/requests/AD-142?entry=${NOTE}#entry-${NOTE}`);
     // Without a viewer around it, a row downloads its file; nothing removes one from here.
     expect(within(list).getByRole('link', { name: 'Download file-1.log, 2 kB' })).toHaveAttribute(
       'href',

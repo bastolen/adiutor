@@ -163,12 +163,12 @@ const APP_PATHS = [
   // The form with an internal request chosen: its hint, and no "Raise it for".
   '/requests/new?company=_internal',
   // A request with a conversation: replies from both sides, a link, and changes.
-  `/requests/${SEEDED_REQUESTS.waiting.number}`,
+  `/requests/AD-${SEEDED_REQUESTS.waiting.number}`,
   // A request written in Markdown: headings, lists, a table, a quotation, an image as a link,
   // a footnote, and highlighted code, whose colours have to be readable in both modes.
-  `/requests/${SEEDED_REQUESTS.formatted.number}`,
+  `/requests/AD-${SEEDED_REQUESTS.formatted.number}`,
   // An internal request: "Internal" in its header and Details, and no solution to send.
-  `/requests/${SEEDED_REQUESTS.internal.number}`,
+  `/requests/AD-${SEEDED_REQUESTS.internal.number}`,
   '/companies/does-not-exist',
   '/does-not-exist',
 ];
@@ -185,8 +185,8 @@ const CLIENT_PATHS = [
   '/requests',
   '/requests/board',
   '/requests/new',
-  `/requests/${SEEDED_REQUESTS.waiting.number}`,
-  `/requests/${SEEDED_REQUESTS.formatted.number}`,
+  `/requests/AD-${SEEDED_REQUESTS.waiting.number}`,
+  `/requests/AD-${SEEDED_REQUESTS.formatted.number}`,
   '/companies/{company}',
   '/companies/{company}/board',
 ];
@@ -195,7 +195,7 @@ const CLIENT_PATHS = [
 const WATCHER_PATHS = [
   '/dashboard',
   '/requests/board',
-  `/requests/${SEEDED_REQUESTS.waiting.number}`,
+  `/requests/AD-${SEEDED_REQUESTS.waiting.number}`,
 ];
 
 /** Gives the staff Admin's sign-in cookies, signed in once for the spec. */
@@ -912,7 +912,7 @@ test.describe('in forced-colours mode', () => {
         }
 
         // The seeded request, which nothing here changes: the menus are only opened.
-        await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+        await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
         await page.getByRole('combobox', { name: 'Status' }).click();
         // The open list is named by the select's label, so a screen reader says which list it is.
         await expect(page.getByRole('listbox', { name: 'Status' })).toBeVisible();
@@ -952,7 +952,7 @@ test.describe('in forced-colours mode', () => {
         // Stored for this scan and removed after it: the dialog is never saved.
         const keys = await storeTags('E2E look');
         try {
-          await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+          await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
           await page.getByRole('button', { name: 'Change tags' }).click();
           const dialog = page.getByRole('dialog', { name: 'Change this request’s tags' });
           await expect(dialog).toBeVisible();
@@ -973,7 +973,7 @@ test.describe('in forced-colours mode', () => {
         // Stored for this scan and removed after it: the dialog is never saved.
         const keys = await storeFields('E2E look fields', { everyKind: true });
         try {
-          await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+          await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
           await expect(page.getByRole('region', { name: 'Fields', exact: true })).toContainText(
             'E2E look fields notes',
           );
@@ -996,7 +996,7 @@ test.describe('in forced-colours mode', () => {
 
       test('a request’s reply, with the list of people at @ open', async ({ page }) => {
         // The seeded request, which nothing here changes: nothing is sent.
-        await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+        await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
         const reply = page.getByRole('textbox', { name: 'Your reply' });
         await expect(reply).toHaveAttribute('contenteditable', 'true');
         await reply.click();
@@ -1007,7 +1007,7 @@ test.describe('in forced-colours mode', () => {
 
       test('a request’s reply, with its editor opened large', async ({ page }) => {
         // The seeded request, which nothing here changes: nothing is written or sent.
-        await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+        await page.goto(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
         const large = page.getByRole('button', { name: 'Large view' });
         // The button waits for the editor to load.
         await expect(large).toBeEnabled();
@@ -1024,7 +1024,7 @@ test.describe('in forced-colours mode', () => {
           title: 'A description edited for the scan',
           description: 'As it was first written.',
         });
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         const description = page.getByRole('region', { name: 'Description' });
         await description.getByRole('button', { name: 'Edit description' }).click();
         const editor = await markdownEditor(page, 'Description');
@@ -1044,7 +1044,7 @@ test.describe('in forced-colours mode', () => {
       }) => {
         // A request of the test's own: a note is added to it.
         const number = await storeOwnRequest({ title: 'A note added for the scan' });
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         await page
           .getByRole('tablist', { name: 'Write' })
           .getByRole('tab', { name: 'Internal note' })
@@ -1096,7 +1096,7 @@ test.describe('in forced-colours mode', () => {
           contentType: 'text/plain',
           bytes: new TextEncoder().encode('printer offline'),
         });
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         const description = page.getByRole('region', { name: 'Description' });
         await expect(description.getByRole('list', { name: '4 attachments' })).toBeVisible();
         await expect(description.locator('svg.lucide-play')).toBeVisible();
@@ -1125,7 +1125,7 @@ test.describe('in forced-colours mode', () => {
             bytes: new TextEncoder().encode(`part ${n}`),
           });
         }
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         const card = page.getByRole('region', { name: 'Files (7)' });
         await card.getByRole('button', { name: 'Show all 7 files' }).click();
         await expect(card.getByRole('listitem')).toHaveCount(7);
@@ -1134,7 +1134,7 @@ test.describe('in forced-colours mode', () => {
 
       test('a reply with files waiting to be sent, an image among them', async ({ page }) => {
         const number = await storeOwnRequest({ title: 'Files waiting for the scan' });
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         const chooser = page.waitForEvent('filechooser');
         await page.getByRole('button', { name: 'Attach files' }).click();
         await (
@@ -1249,7 +1249,9 @@ test.describe('in forced-colours mode', () => {
 
       test('the list of saved replies in a reply', async ({ page }) => {
         // Only opened and closed: nothing is put in.
-        await page.goto(`/requests/${await storeOwnRequest({ title: 'Saved replies, checked' })}`);
+        await page.goto(
+          `/requests/AD-${await storeOwnRequest({ title: 'Saved replies, checked' })}`,
+        );
         await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveAttribute(
           'contenteditable',
           'true',
@@ -1384,10 +1386,10 @@ test.describe('in forced-colours mode', () => {
         const original = await storeOwnRequest({ title: 'The original of a merge, for the scan' });
         const duplicate = await storeOwnRequest({ title: 'A duplicate, for the scan' });
         await storeMerge(duplicate, original, PLATFORM_ADMIN.email);
-        await page.goto(`/requests/${String(duplicate)}`);
+        await page.goto(`/requests/AD-${String(duplicate)}`);
         await expect(page.getByRole('main')).toContainText('This request was merged into');
         await expectAccessible(page);
-        await page.goto(`/requests/${String(original)}`);
+        await page.goto(`/requests/AD-${String(original)}`);
         await expect(page.getByRole('region', { name: 'Conversation' })).toContainText(
           'into this request.',
         );
@@ -1399,7 +1401,7 @@ test.describe('in forced-colours mode', () => {
           await setRatings(true);
           const number = await storeOwnRequest({ title: 'A rated request', status: 'done' });
           await storeRating(number, REQUESTS_CLIENT.email, 4, 'Quick and clear.');
-          await page.goto(`/requests/${number}`);
+          await page.goto(`/requests/AD-${number}`);
           const details = page.getByRole('region', { name: 'Details' });
           await expect(details.getByRole('img', { name: '4 of 5 stars' })).toBeVisible();
           await expectAccessible(page);
@@ -1420,7 +1422,7 @@ test.describe('in forced-colours mode', () => {
         try {
           const number = await storeOwnRequest({ title: 'A request with late deadlines' });
           await storeLateDeadlines(number, await storeSla(name));
-          await page.goto(`/requests/${number}`);
+          await page.goto(`/requests/AD-${number}`);
           const details = page.getByRole('region', { name: 'Details' });
           await expect(details).toContainText('Overdue');
           await expect(page.getByRole('region', { name: 'Dates and deadlines' })).toContainText(
@@ -1672,7 +1674,7 @@ test.describe('in forced-colours mode', () => {
       test('the editor of a reply, with formatted text in it', async ({ context, page }) => {
         await context.addCookies(clientState.cookies);
         // The seeded open request, which stays as it is: the reply is typed, never sent.
-        await page.goto(`/requests/${SEEDED_REQUESTS.open.number}`);
+        await page.goto(`/requests/AD-${SEEDED_REQUESTS.open.number}`);
         const editor = await markdownEditor(page, 'Your reply');
         await editor.click();
         await page.keyboard.type('## A heading');
@@ -1722,7 +1724,7 @@ test.describe('in forced-colours mode', () => {
           title: 'A solution for the scan',
           status: 'proposed',
         });
-        await page.goto(`/requests/${number}`);
+        await page.goto(`/requests/AD-${number}`);
         await expect(
           page.getByRole('region', { name: 'The staff proposed a solution' }),
         ).toBeVisible();
@@ -1736,7 +1738,7 @@ test.describe('in forced-colours mode', () => {
       test('the dialog that asks before a request is cancelled', async ({ context, page }) => {
         await context.addCookies(clientState.cookies);
         // The seeded open request, which stays as it is: the dialog is closed with "Keep request".
-        await page.goto(`/requests/${SEEDED_REQUESTS.open.number}`);
+        await page.goto(`/requests/AD-${SEEDED_REQUESTS.open.number}`);
         await page.getByRole('button', { name: 'Cancel request' }).click();
         const dialog = page.getByRole('alertdialog', { name: 'Cancel this request?' });
         await expect(dialog).toBeVisible();

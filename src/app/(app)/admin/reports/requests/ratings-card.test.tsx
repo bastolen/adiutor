@@ -22,7 +22,6 @@ describe('RequestsRatingsCard', () => {
           types: [{ key: 'bug', name: 'Bug', average: 4, count: 2 }],
           latest: [
             {
-              number: 142,
               reference: 'AD-142',
               title: 'The printer is broken',
               companyName: 'Adiutor Tests',
@@ -56,7 +55,7 @@ describe('RequestsRatingsCard', () => {
     expect(within(latest).getByRole('img', { name: '4 of 5 stars' })).toBeInTheDocument();
     expect(
       within(latest).getByRole('link', { name: 'AD-142: The printer is broken' }),
-    ).toHaveAttribute('href', '/requests/142');
+    ).toHaveAttribute('href', '/requests/AD-142');
     expect(latest).toHaveTextContent('Quick and clear.');
     expect(latest).toHaveTextContent('Casey Client, Adiutor Tests,');
   });

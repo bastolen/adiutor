@@ -34,7 +34,7 @@ describe('confirmHeldMailAction', () => {
     vi.mocked(confirmHeldMail).mockResolvedValue({
       state: 'used',
       kind: 'request',
-      target: { number: 142, reference: 'AD-142' },
+      target: { reference: 'AD-142' },
       leftOut: null,
     });
 

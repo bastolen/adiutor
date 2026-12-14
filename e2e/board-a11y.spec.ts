@@ -184,7 +184,7 @@ test('a card is named by its title and its Move button by its number, and the Mo
       - /children: equal
       - text: AD-${number} Bug
       - link "${title}":
-        - /url: /requests/${number}
+        - /url: /requests/AD-${number}
       - text: ${COMPANY_NAME} Normal priority Last activity
       - time: /.+/
       - button "Move AD-${number}"

@@ -71,13 +71,10 @@ export type AnswerLinkView =
       state: 'usable' | 'expired' | 'overtaken' | 'unavailable';
       /** The request's number as people see it, e.g. "AD-142". */
       reference: string;
-      /** Its number, for its address. */
-      number: number;
     }
   | {
       state: 'used';
       reference: string;
-      number: number;
       /** How it answered. */
       answer: SolutionAnswer;
     };
@@ -170,27 +167,24 @@ export async function readAnswerLink(ctx: ServiceContext, token: string): Promis
     await noteMiss(ctx);
     return { state: 'unknown' };
   }
-  const named = {
-    reference: formatRequestNumber(await getRequestPrefix(ctx.db), found.number),
-    number: found.number,
-  };
+  const reference = formatRequestNumber(await getRequestPrefix(ctx.db), found.number);
   if (found.usedAt !== null && found.answer !== null) {
-    return { state: 'used', ...named, answer: found.answer };
+    return { state: 'used', reference, answer: found.answer };
   }
   if (found.expired) {
-    return { state: 'expired', ...named };
+    return { state: 'expired', reference };
   }
   if (
     found.status !== 'proposed' ||
     (await currentProposalEntryId(ctx.db, found.requestId)) !== found.proposalEntryId
   ) {
-    return { state: 'overtaken', ...named };
+    return { state: 'overtaken', reference };
   }
   const person = await loadActor(ctx.db, found.userId);
   if (!person || person.deactivatedAt !== null || !(await mayStillAnswer(ctx, person, found))) {
-    return { state: 'unavailable', ...named };
+    return { state: 'unavailable', reference };
   }
-  return { state: 'usable', ...named };
+  return { state: 'usable', reference };
 }
 
 /**
@@ -260,5 +254,5 @@ export async function answerByLink(
     // The request changed meanwhile, or its person can no longer answer it.
     return { ...view, state: error.code === 'conflict' ? 'overtaken' : 'unavailable' };
   }
-  return { state: 'used', reference: view.reference, number: view.number, answer };
+  return { state: 'used', reference: view.reference, answer };
 }

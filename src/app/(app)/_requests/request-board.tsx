@@ -103,7 +103,7 @@ function CardBody({
       {/* The link covers the whole card, so the card is one click target. It isn't dragged
           itself: a drag from the grip moves the card, never the link's address. */}
       <span className="text-sm">
-        <RowLink href={requestPath(card.number)} draggable={false}>
+        <RowLink href={requestPath(reference)} draggable={false}>
           {card.title}
         </RowLink>
       </span>
@@ -145,17 +145,28 @@ function CardBody({
  *
  * @param props - Component props.
  * @param props.card - The card's request.
+ * @param props.reference - Its number as people see it, for its address.
  * @param props.names - The names that stand in for someone without one.
  * @param props.locale - The reader's language, to list the names.
  */
-function CardMeta({ card, names, locale }: { card: BoardCard; names: SideNames; locale: Locale }) {
+function CardMeta({
+  card,
+  reference,
+  names,
+  locale,
+}: {
+  card: BoardCard;
+  reference: string;
+  names: SideNames;
+  locale: Locale;
+}) {
   const t = useTranslations('requests');
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
       {card.assignees.length > 0 && (
         <>
           <Link
-            href={requestPath(card.number)}
+            href={requestPath(reference)}
             tabIndex={-1}
             aria-hidden="true"
             draggable={false}
@@ -290,7 +301,7 @@ export default async function RequestBoard({
             names={sideNames}
           />
         ),
-        meta: <CardMeta card={card} names={sideNames} locale={locale} />,
+        meta: <CardMeta card={card} reference={reference} names={sideNames} locale={locale} />,
       };
     }),
   }));

@@ -38,7 +38,7 @@ async function emailAboutAReply(page: Page): Promise<{ number: number; email: Ou
   const title = `Reply by email ${randomUUID().slice(0, 8)}`;
   const number = await storeOwnRequest({ title });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await (await markdownEditor(page, 'Your reply')).fill('Could you check the toner?');
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(toasts(page)).toContainText('Reply sent.');
@@ -111,7 +111,7 @@ test('a reply to an email about a request shows on the request, by email', async
 
   await replyTo(email, REQUESTS_CLIENT.email, 'The toner is in. *Thanks!*');
 
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const conversation = page.getByRole('region', { name: 'Conversation' });
   // As it was written, without the quote: the asterisks are text, not emphasis.
   await expect(conversation).toContainText('The toner is in. *Thanks!*');
@@ -124,7 +124,7 @@ test('the files of a reply by email show on it', async ({ page }) => {
 
   await replyTo(email, REQUESTS_CLIENT.email, 'Here is the test page.', 'test-page.png');
 
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const conversation = page.getByRole('region', { name: 'Conversation' });
   await expect(conversation).toContainText('Here is the test page.');
   await expect(conversation.getByRole('button', { name: /^Open test-page\.png/ })).toBeVisible();
@@ -139,8 +139,8 @@ test('a reply from another address is refused, with a notice to the account’s 
 
   const notice = await waitForEmailAbout(REQUESTS_CLIENT.email, `${number} wasn’t added`);
   expect(notice.text).toContain('It came from another address than your account’s');
-  expect(notice.text).toContain(`/requests/${number}`);
-  await page.goto(`/requests/${number}`);
+  expect(notice.text).toContain(`/requests/AD-${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(page.getByRole('region', { name: 'Conversation' })).not.toContainText(
     'Ignore the last email.',
   );

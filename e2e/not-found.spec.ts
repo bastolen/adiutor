@@ -143,7 +143,7 @@ test.describe('pages someone may not see are titled like the 404 page', () => {
     // Their own company's request is named by its number, never by its title.
     await expectTitle(
       page,
-      `/requests/${SEEDED_REQUESTS.waiting.number}`,
+      `/requests/AD-${SEEDED_REQUESTS.waiting.number}`,
       `Request AD-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`,
     );
     await expect(
@@ -152,11 +152,15 @@ test.describe('pages someone may not see are titled like the 404 page', () => {
 
     await inOrder(
       [
-        // The paging company's, the deactivated company's, numbers no request has, and a number
-        // with another prefix than the current one (with "AD" it redirects to the number).
+        // The paging company's, also by its number alone (which redirects whether or not they may
+        // see it), the deactivated company's, numbers no request has, and a number with another
+        // prefix than the current one.
+        `/requests/AD-${FIRST_PAGED_REQUEST_NUMBER}`,
         `/requests/${FIRST_PAGED_REQUEST_NUMBER}`,
-        `/requests/${SEEDED_REQUESTS.closedCompany.number}`,
+        `/requests/AD-${SEEDED_REQUESTS.closedCompany.number}`,
+        '/requests/AD-999999',
         '/requests/999999',
+        '/requests/AD-0',
         '/requests/0',
         '/requests/XY-1',
       ],

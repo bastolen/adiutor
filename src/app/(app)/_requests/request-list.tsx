@@ -194,7 +194,7 @@ export default async function RequestList({
    */
   const avatarsOf = (request: RequestListItem) => (
     <Link
-      href={requestPath(request.number)}
+      href={requestPath(formatRequestNumber(settings.prefix, request.number))}
       tabIndex={-1}
       aria-hidden="true"
       className="relative z-10 inline-flex w-fit"
@@ -283,6 +283,7 @@ export default async function RequestList({
                     {request.reopened && <ReopenedBadge />}
                   </>
                 );
+                const reference = formatRequestNumber(settings.prefix, request.number);
                 const assigneeNames = request.assignees.map((person) => personName(person, names));
                 return (
                   <Tr key={request.id} className="group relative">
@@ -290,11 +291,9 @@ export default async function RequestList({
                       <div className="flex min-w-0 flex-col gap-1">
                         {/* The link covers the whole row, so the row is one click target; on its own
                             it's 2px taller above and below too, like every text link (at least 24px). */}
-                        <RowLink href={requestPath(request.number)}>{request.title}</RowLink>
+                        <RowLink href={requestPath(reference)}>{request.title}</RowLink>
                         <span className="flex flex-wrap items-center gap-x-2 text-xs wrap-anywhere text-muted-foreground">
-                          <span className="font-mono">
-                            {formatRequestNumber(settings.prefix, request.number)}
-                          </span>
+                          <span className="font-mono">{reference}</span>
                           <span aria-hidden="true">·</span>
                           <span>{request.typeName}</span>
                           {showsCompany && (

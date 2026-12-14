@@ -146,7 +146,10 @@ export default function DeliveriesCard({
                           : list.format(delivery.events.map((event) => t(`events.${event}`)))}
                       </span>
                       {delivery.request && (
-                        <TextLink href={requestPath(delivery.request.number)} className="text-sm">
+                        <TextLink
+                          href={requestPath(delivery.request.reference)}
+                          className="text-sm"
+                        >
                           {delivery.request.reference}
                         </TextLink>
                       )}

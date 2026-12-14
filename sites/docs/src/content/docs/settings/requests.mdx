@@ -41,7 +41,9 @@ Every request has a number people can quote. It's shown after a prefix you choos
 
 If the prefix isn't allowed, the dialog stays open with what you typed and you read "Use one to five letters or digits for the prefix, starting with a letter, e.g. AD."
 
-The prefix changes only how numbers are shown. Requests keep their numbers, and the numbers run on as one series across Adiutor, internal requests included. A search ignores the prefix, so people still find a request by an older prefix. The links Adiutor sends hold the number alone (/requests/142), so links in earlier emails keep working. Only an address someone typed with the prefix, such as /requests/AD-142, needs the current one: with an older prefix it leads to the "This page doesn't exist or you don't have access to it." page. A request's browser tab shows its number with the prefix, never its title.
+The prefix changes how numbers are shown and the addresses of requests, such as /requests/AD-142. Requests keep their numbers, and the numbers run on as one series across Adiutor, internal requests included. A search ignores the prefix, so people still find a request by an older prefix.
+
+An address needs the current prefix. After you change it, addresses with the old one, in bookmarks and in messages your webhooks sent before, lead to the "This page doesn't exist or you don't have access to it." page. The links in emails that sign their reader in keep working, and so does an address with the number alone, such as /requests/142. Someone who has a request open while you change the prefix opens it again from the list. A request's browser tab shows its number with the prefix, never its title.
 
 ## Requests raised by email
 

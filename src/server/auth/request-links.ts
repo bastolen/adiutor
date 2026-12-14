@@ -86,13 +86,11 @@ export async function createRequestLink(
  */
 export type RequestLinkView =
   | { state: 'unknown' }
-  | { state: 'ended' | 'unavailable'; number: number }
+  | { state: 'ended' | 'unavailable'; reference: string }
   | {
       state: 'usable';
       /** The link's ID. */
       linkId: string;
-      /** The request's number, for its address. */
-      number: number;
       /** The request's number as people see it, e.g. "AD-142". */
       reference: string;
       /** Whom it signs in. */
@@ -145,8 +143,9 @@ export async function getRequestLinkView(
     return { state: 'unknown' };
   }
   await releaseRateLimitHit(ctx, key);
+  const reference = formatRequestNumber(await getRequestPrefix(ctx.db), found.number);
   if (found.ended) {
-    return { state: 'ended', number: found.number };
+    return { state: 'ended', reference };
   }
   // Whether they can read the request now, by the rules its page uses (`getRequestAccess`): for
   // an internal request, their staff role alone.
@@ -162,13 +161,12 @@ export async function getRequestLinkView(
   // An internal request has no company to see.
   const mayRead = permissions.has('requests:view') && (internal || permissions.has('company:view'));
   if (found.deactivatedAt || !mayRead) {
-    return { state: 'unavailable', number: found.number };
+    return { state: 'unavailable', reference };
   }
   return {
     state: 'usable',
     linkId: found.id,
-    number: found.number,
-    reference: formatRequestNumber(await getRequestPrefix(ctx.db), found.number),
+    reference,
     account: { userId: found.userId, name: found.name, email: found.email },
   };
 }
@@ -282,7 +280,7 @@ export async function followRequestLink(
   if (view.state !== 'usable') {
     return toPage;
   }
-  const location = requestPathWithEntry(view.number, entry, rate);
+  const location = requestPathWithEntry(view.reference, entry, rate);
   const browser = await signedSession(ctx);
   if (browser?.userId === view.account.userId) {
     return { location, fallback: page };

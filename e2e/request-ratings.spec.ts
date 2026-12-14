@@ -45,7 +45,7 @@ test('a Client rates a done request and changes it, which the staff see', async 
   const title = `Rated ${randomUUID().slice(0, 8)}`;
   const number = await storeOwnRequest({ title, status: 'done' });
   await signIn(page, REQUESTS_CLIENT);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const details = page.getByRole('region', { name: 'Details' });
   await expect(details).toContainText('Not rated yet');
 
@@ -72,7 +72,7 @@ test('a Client rates a done request and changes it, which the staff see', async 
 
   // The staff see it, without a way to rate, and the report counts it.
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(details.getByRole('img', { name: '5 of 5 stars' })).toBeVisible();
   await expect(details.getByRole('button', { name: /rating|Rate/ })).toHaveCount(0);
   await page.goto('/admin/reports/requests');
@@ -87,7 +87,7 @@ test('the email that says a request is done asks for a rating, opening the dialo
   const title = `Rate from the email ${randomUUID().slice(0, 8)}`;
   const number = await storeOwnRequest({ title, status: 'in_progress' });
   await signIn(page, SUPPORT_STAFF);
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const status = page.getByRole('combobox', { name: 'Status' });
   await status.click();
   await page.getByRole('option', { name: 'Done' }).click();
@@ -104,7 +104,7 @@ test('the email that says a request is done asks for a rating, opening the dialo
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('radio', { name: '4 stars' })).toBeChecked();
   // Nothing is saved yet, and the stars leave the address, so a reload doesn't open it again.
-  await expect(page).toHaveURL(new RegExp(`/requests/${number}#request-rating$`));
+  await expect(page).toHaveURL(new RegExp(`/requests/AD-${number}#request-rating$`));
   await page.keyboard.press('Escape');
   await expect(
     page

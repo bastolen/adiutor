@@ -65,7 +65,7 @@ Every delivery is an HTTP `POST` of one JSON object with the Standard Webhooks s
       "type": { "key": "bug", "name": "Bug" },
       "priority": "high",
       "company": { "id": "019a0000-0000-7000-8000-0000000000a1", "name": "Adiutor Alpha" },
-      "url": "https://adiutor.dev/requests/6?entry=019a0000-0000-7000-8000-0000000000e1#entry-019a0000-0000-7000-8000-0000000000e1",
+      "url": "https://adiutor.dev/requests/AD-6?entry=019a0000-0000-7000-8000-0000000000e1#entry-019a0000-0000-7000-8000-0000000000e1",
       "raisedAt": "2026-11-30T09:12:00.000Z",
       "lastActivityAt": "2026-11-30T10:00:00.000Z"
     },
@@ -349,7 +349,7 @@ For the request in the example above, a chat webhook gets:
 AD-6: Checkout shows an error after paying
 Morgan Manager replied: Fixed in the latest release. Please try paying again.
 Morgan Manager proposed a solution.
-https://adiutor.dev/requests/6?entry=019a0000-0000-7000-8000-0000000000e1#entry-019a0000-0000-7000-8000-0000000000e1
+https://adiutor.dev/requests/AD-6?entry=019a0000-0000-7000-8000-0000000000e1#entry-019a0000-0000-7000-8000-0000000000e1
 ```
 
 The sentences, by event:

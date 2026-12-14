@@ -69,7 +69,7 @@ export default async function RelatedRequests({
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <p className="text-sm wrap-anywhere text-foreground">
-                    <TextLink href={requestPath(link.number)}>{reference}</TextLink> {link.title}
+                    <TextLink href={requestPath(reference)}>{reference}</TextLink> {link.title}
                   </p>
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs wrap-anywhere text-muted-foreground">
                     <span>{link.company ?? t('internal')}</span>

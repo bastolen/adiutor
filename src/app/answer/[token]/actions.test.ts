@@ -41,7 +41,6 @@ describe('answerLinkAction', () => {
     vi.mocked(answerByLink).mockResolvedValue({
       state: 'used',
       reference: 'AD-142',
-      number: 142,
       answer: 'deny',
     });
 

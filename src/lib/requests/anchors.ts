@@ -86,13 +86,13 @@ export function entryIdOf(anchor: string | null): string | null {
  * filter, and the stars an email's rating link was clicked at (`?rate=<1 to
  * 5>`). Anything that isn't an entry's ID or stars is left out.
  *
- * @param number - The request's number.
+ * @param reference - The request's number with the current prefix, e.g. "AD-142".
  * @param entryId - The entry's ID, or `null` for none.
  * @param rate - The stars clicked, or `null` for none.
- * @returns The path, e.g. `/requests/142?entry=<ID>`.
+ * @returns The path, e.g. `/requests/AD-142?entry=<ID>`.
  */
 export function requestPathWithEntry(
-  number: number,
+  reference: string,
   entryId: string | null | undefined,
   rate: string | null | undefined = null,
 ): string {
@@ -105,18 +105,18 @@ export function requestPathWithEntry(
     query.set(RATE_PARAM, String(stars));
   }
   const search = query.toString();
-  return search ? `${requestPath(number)}?${search}` : requestPath(number);
+  return search ? `${requestPath(reference)}?${search}` : requestPath(reference);
 }
 
 /**
  * The address of a request's page opened at an anchor: an entry is named in
  * the query too (`?entry=<ID>#entry-<ID>`), the description by its anchor only.
  *
- * @param number - The request's number.
+ * @param reference - The request's number with the current prefix, e.g. "AD-142".
  * @param anchor - The anchor (`entryAnchor`, `DESCRIPTION_ANCHOR`), or `null` for the top.
- * @returns The path, e.g. `/requests/142?entry=<ID>#entry-<ID>`.
+ * @returns The path, e.g. `/requests/AD-142?entry=<ID>#entry-<ID>`.
  */
-export function requestPathAt(number: number, anchor: string | null): string {
-  const path = requestPathWithEntry(number, entryIdOf(anchor));
+export function requestPathAt(reference: string, anchor: string | null): string {
+  const path = requestPathWithEntry(reference, entryIdOf(anchor));
   return anchor === null ? path : `${path}#${anchor}`;
 }

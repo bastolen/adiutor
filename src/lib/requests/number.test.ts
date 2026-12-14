@@ -100,7 +100,7 @@ describe('requestNumberStartInSearch', () => {
 });
 
 describe('requestPath', () => {
-  it('is the number under /requests', () => {
-    expect(requestPath(142)).toBe('/requests/142');
+  it('names the request the way people see it', () => {
+    expect(requestPath(formatRequestNumber('AD', 142))).toBe('/requests/AD-142');
   });
 });

@@ -50,7 +50,7 @@ describe('RelatedRequests', () => {
     expect(items[0]).toHaveTextContent('In progress');
     expect(items[1]).toHaveTextContent('Internal');
     expect(items[1]).toHaveTextContent('Done');
-    expect(screen.getByRole('link', { name: 'AD-12' })).toHaveAttribute('href', '/requests/12');
+    expect(screen.getByRole('link', { name: 'AD-12' })).toHaveAttribute('href', '/requests/AD-12');
     expect(screen.getByRole('button', { name: 'Remove the link to AD-150' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Link a request' })).toBeInTheDocument();
   });

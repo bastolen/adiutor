@@ -179,11 +179,11 @@ const SIGN_IN_PAGE = '/auth';
  * that page encoded, so it can't break out of its parameter. The sign-in
  * page itself only goes on to a safe page ({@link signedInPath}).
  *
- * @param callbackURL - Where to go after signing in, e.g. `/requests/142?entry=…`.
+ * @param callbackURL - Where to go after signing in, e.g. `/requests/AD-142?entry=…`.
  * @param options - Options.
  * @param options.notice - A note for the sign-in page to show (`?notice=<code>`, before
  *   `callbackURL`), e.g. `joined-mfa-required`.
- * @returns The address, e.g. `/auth?callbackURL=%2Frequests%2F142`.
+ * @returns The address, e.g. `/auth?callbackURL=%2Frequests%2FAD-142`.
  */
 export function signInPath(callbackURL: string, { notice }: { notice?: string } = {}): string {
   const noticeParam = notice ? `notice=${encodeURIComponent(notice)}&` : '';

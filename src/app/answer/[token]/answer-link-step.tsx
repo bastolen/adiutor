@@ -137,7 +137,7 @@ export default async function AnswerLinkStep({
     );
   }
   const { reference } = view;
-  const toRequest = { href: requestPath(view.number), label: t('openRequest') };
+  const toRequest = { href: requestPath(reference), label: t('openRequest') };
   switch (view.state) {
     case 'used':
       return (

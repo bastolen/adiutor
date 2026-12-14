@@ -182,7 +182,7 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
       "type": { "key": "bug", "name": "Bug" },
       "priority": "high",
       "company": { "id": "019abcde-…", "name": "Adiutor" },
-      "url": "https://adiutor.dev/requests/142?entry=019abcdf-…#entry-019abcdf-…",
+      "url": "https://adiutor.dev/requests/AD-142?entry=019abcdf-…#entry-019abcdf-…",
       "raisedAt": "2026-11-25T09:12:00.000Z",
       "lastActivityAt": "2026-11-25T10:00:00.000Z"
     },

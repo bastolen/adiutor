@@ -42,7 +42,7 @@ const USABLE: HeldMailView = {
 };
 
 /** The request a mail held as a reply is added to. */
-const TARGET = { number: 12, reference: 'AD-12' };
+const TARGET = { reference: 'AD-12' };
 
 /** A mail that can be added as a reply to AD-12. */
 const USABLE_REPLY: HeldMailView = {
@@ -149,7 +149,7 @@ describe('HeldMailStep', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Raised as AD-12' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
       'href',
-      '/requests/12',
+      '/requests/AD-12',
     );
     const notice = screen.getByRole('status');
     expect(notice).toHaveTextContent('This file of the mail wasn’t added:');
@@ -281,7 +281,7 @@ describe('HeldMailStep', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
       'href',
-      '/requests/12',
+      '/requests/AD-12',
     );
     const notice = screen.getByRole('status');
     expect(notice).toHaveTextContent('This file of the mail wasn’t added:');
@@ -302,7 +302,7 @@ describe('HeldMailStep', () => {
   });
 
   it.each([
-    ['names its request', TARGET, 'Open the request', '/requests/12'],
+    ['names its request', TARGET, 'Open the request', '/requests/AD-12'],
     ['names no request', null, 'Go to Adiutor Tests', '/dashboard'],
   ] as const)(
     'says how long a link to add a reply works once it has expired, when it %s',
@@ -364,7 +364,7 @@ describe('HeldMailStep', () => {
     expect(screen.getByText(reason, { exact: false })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
       'href',
-      '/requests/12',
+      '/requests/AD-12',
     );
   });
 

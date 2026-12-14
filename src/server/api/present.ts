@@ -95,7 +95,7 @@ export function listItemOf(
     company: item.company && { id: item.company.id, name: item.company.name },
     assignees: item.assignees.map(personOf),
     lastActivityAt: item.lastActivityAt.toISOString(),
-    url: `${context.baseUrl}${requestPath(item.number)}`,
+    url: `${context.baseUrl}${requestPath(formatRequestNumber(context.prefix, item.number))}`,
     // The list gives a priority only to the staff, who are the only ones to see tags too.
     ...(item.priority !== null && {
       priority: item.priority,
@@ -125,7 +125,7 @@ export function requestOf(
     company: request.company && { id: request.company.id, name: request.company.name },
     assignees: request.assignees.map(personOf),
     lastActivityAt: request.lastActivityAt.toISOString(),
-    url: `${context.baseUrl}${requestPath(request.number)}`,
+    url: `${context.baseUrl}${requestPath(formatRequestNumber(context.prefix, request.number))}`,
     ...(request.priority !== null && { priority: request.priority }),
     ...(request.tags !== null && { tags: request.tags.map(({ key, name }) => ({ key, name })) }),
     description: markdownOf(request.description),

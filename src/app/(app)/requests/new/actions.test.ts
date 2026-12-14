@@ -23,6 +23,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', () => ({ getActor: vi.fn() }));
+vi.mock('@/server/people/request-prefix', () => ({ default: vi.fn().mockResolvedValue('AD') }));
 vi.mock('@/server/requests', () => ({ listRaisableFor: vi.fn(), raiseRequest: vi.fn() }));
 
 /** The Client raising the request. */
@@ -69,7 +70,7 @@ describe('raiseRequestAction', () => {
       raisedFor: 'casey-key',
       fields: { order_number: 'PO-1001', systems: ['web', 'api'] },
     });
-    expect(redirect).toHaveBeenCalledExactlyOnceWith('/requests/142?raised=1');
+    expect(redirect).toHaveBeenCalledExactlyOnceWith('/requests/AD-142?raised=1');
     // A redirect alone would leave the form, still filled in, and the list as they were.
     expect(refresh).toHaveBeenCalledBefore(vi.mocked(redirect));
   });

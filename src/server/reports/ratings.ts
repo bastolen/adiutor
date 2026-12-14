@@ -28,9 +28,7 @@ export interface RatingTotals {
 
 /** A rating among the latest, as the report lists it. */
 export interface LatestRating {
-  /** The request's number, for its link. */
-  number: number;
-  /** The request's number as people see it, e.g. "AD-142". */
+  /** The request's number as people see it, e.g. "AD-142", which its address holds too. */
   reference: string;
   /** The request's title. */
   title: string;
@@ -140,7 +138,6 @@ export async function readRequestRatings(
         ? []
         : [
             {
-              number: row.number,
               reference: formatRequestNumber(prefix, row.number),
               title: row.title,
               companyName: row.companyName,

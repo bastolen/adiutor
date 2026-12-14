@@ -144,7 +144,7 @@ test('a company reads the files of a request’s texts and downloads them, never
 }) => {
   const { number, noteFile } = await requestWithFiles('Files a company reads');
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   const description = page.getByRole('region', { name: 'Description' });
   await expect(description.getByRole('list', { name: '1 attachment' })).toBeVisible();
@@ -215,7 +215,7 @@ test('a company opens a request’s files in the viewer, steps through them and 
 }) => {
   const { number } = await requestWithFiles('Files to look at in the viewer');
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   await page
     .getByRole('region', { name: 'Description' })
@@ -254,7 +254,7 @@ test('a company finds every file in the Files card, opens one there and goes to 
 }) => {
   const { number } = await requestWithFiles('Files to find in the Files card');
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   // The description's screenshot and the reply's log: the note's file isn't the company's.
   const card = page.getByRole('region', { name: 'Files (2)' });
@@ -263,7 +263,7 @@ test('a company finds every file in the Files card, opens one there and goes to 
   await expect(card.getByText('driver notes.txt')).toHaveCount(0);
   await expect(card.getByRole('link', { name: 'Description' })).toHaveAttribute(
     'href',
-    `/requests/${number}#request-description`,
+    `/requests/AD-${number}#request-description`,
   );
   await expect(card.getByRole('link', { name: /^Download printer\.log/ })).toBeVisible();
 
@@ -295,7 +295,7 @@ test('the Files card links to a reply further back than the page shows', async (
     entryText: 'Earlier reply 1, to make the conversation long.',
   });
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const conversation = page.getByRole('region', { name: 'Conversation' });
   await expect(conversation.getByText('Earlier reply 1,')).toHaveCount(0);
 
@@ -304,7 +304,7 @@ test('the Files card links to a reply further back than the page shows', async (
     .getByRole('link', { name: /^Your reply, / })
     .click();
 
-  await expect(page).toHaveURL(new RegExp(`/requests/${number}\\?entry=[0-9a-f-]+#entry-`));
+  await expect(page).toHaveURL(new RegExp(`/requests/AD-${number}\\?entry=[0-9a-f-]+#entry-`));
   await expect(page.locator('li[id^="entry-"]:focus')).toContainText('Earlier reply 1,');
 });
 
@@ -319,7 +319,7 @@ test('the Files card shows five files, and the rest when asked', async ({ page, 
     });
   }
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const card = page.getByRole('region', { name: 'Files (7)' });
   const rows = card.getByRole('list', { name: 'Files on this request' }).getByRole('listitem');
   await expect(rows).toHaveCount(5);
@@ -334,7 +334,7 @@ test('the Files card shows five files, and the rest when asked', async ({ page, 
 test('the staff read an internal note’s files too', async ({ page, context }) => {
   const { number, noteFile } = await requestWithFiles('Files the staff read');
   await context.addCookies(adminCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   const conversation = page.getByRole('region', { name: 'Conversation' });
   await expect(
@@ -363,7 +363,7 @@ test('a company attaches files by button, drop and paste, and sends them with a 
 }) => {
   const number = await storeOwnRequest({ title: 'Files attached to a reply' });
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const reply = await markdownEditor(page, 'Your reply');
   const waiting = page.getByRole('list', { name: /to send$/ });
 
@@ -413,7 +413,7 @@ test('a company attaches files by button, drop and paste, and sends them with a 
 test('a PDF sent with a reply shows its first page, from the top', async ({ page, context }) => {
   const number = await storeOwnRequest({ title: 'A PDF attached to a reply' });
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   await chooseFiles(page, [
     { name: 'invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(simplePdf()) },
@@ -444,7 +444,7 @@ test('a screen recording shows a frame the uploader’s browser drew, with a pla
 }) => {
   const number = await storeOwnRequest({ title: 'A recording attached to a reply' });
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
 
   // A second of video, recorded in the browser from a canvas, as a screen recorder makes one.
   const webm = await page.evaluate(async () => {
@@ -518,7 +518,7 @@ test('a screen recording shows a frame the uploader’s browser drew, with a pla
 test('the staff attach a file to an internal note', async ({ page, context }) => {
   const number = await storeOwnRequest({ title: 'A file on a note' });
   await context.addCookies(adminCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await page
     .getByRole('tablist', { name: 'Write' })
     .getByRole('tab', { name: 'Internal note' })
@@ -554,7 +554,7 @@ test('a company raises a request with a screenshot on its description', async ({
   await expect(page.getByRole('list', { name: '1 file to send' })).toBeVisible();
   await page.getByRole('button', { name: 'Raise request' }).click();
 
-  await expect(page).toHaveURL(/\/requests\/\d+$/);
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
   await expect(
     page
       .getByRole('region', { name: 'Description' })
@@ -587,7 +587,7 @@ test('a company adds a file to its reply while editing it, which doesn’t mark 
     { by: REQUESTS_CLIENT.email, side: 'company', kind: 'comment', text: 'The log follows.' },
   ]);
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const conversation = page.getByRole('region', { name: 'Conversation' });
 
   await conversation.getByRole('button', { name: 'Edit reply' }).click();
@@ -616,7 +616,7 @@ test('the staff remove a file, whose place says who removed it, and focus stays 
 }) => {
   const { number } = await requestWithFiles('A file the staff remove');
   await context.addCookies(adminCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   const description = page.getByRole('region', { name: 'Description' });
   const link = description.getByRole('link', { name: /^Download error\.png/ });
   const href = (await link.getAttribute('href')) ?? '';
@@ -643,7 +643,7 @@ test('the staff remove a file, whose place says who removed it, and focus stays 
   // The company sees the same place, and can't remove anything.
   await context.clearCookies();
   await context.addCookies(clientCookies());
-  await page.goto(`/requests/${number}`);
+  await page.goto(`/requests/AD-${number}`);
   await expect(description.getByText(`Removed by ${PLATFORM_ADMIN.name}`)).toBeVisible();
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
 });

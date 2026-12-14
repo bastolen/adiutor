@@ -9,11 +9,12 @@ import { redirect } from 'next/navigation';
 
 import type { ActionResult } from '@/lib/action-result';
 import field, { fieldValues } from '@/lib/form-data';
-import { requestPath } from '@/lib/requests';
+import { formatRequestNumber, requestPath } from '@/lib/requests';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
+import getRequestPrefix from '@/server/people/request-prefix';
 import { listRaisableFor, type RaisableForPerson, raiseRequest } from '@/server/requests';
 
 import { sentFields } from '../../_requests/field-form';
@@ -51,7 +52,8 @@ export default async function raiseRequestAction(
       fields: Object.fromEntries(sentFields(formData).filled),
     });
     refresh();
-    redirect(`${requestPath(number)}?raised=1`);
+    const reference = formatRequestNumber(await getRequestPrefix(appContext.db), number);
+    redirect(`${requestPath(reference)}?raised=1`);
   });
 }
 
