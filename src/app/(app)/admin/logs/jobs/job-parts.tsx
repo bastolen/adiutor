@@ -1,7 +1,8 @@
 /**
  * @file The pieces the Jobs page's cards share: a job's name and what it
  * does, its status as a badge, its schedule in words, a run's counts, an
- * error's reference and the Pause or Resume button. Text from `admin.jobs`,
+ * error's reference, the Pause or Resume button, and the cell with a row's
+ * buttons. Text from `admin.jobs`,
  * and from `jobs` for what each job does and counts.
  */
 import { useLocale, useTranslations } from 'next-intl';
@@ -9,6 +10,7 @@ import type { ReactNode } from 'react';
 
 import Badge, { type BadgeTone } from '@/components/ui/badge';
 import RowAction from '@/components/ui/row-action';
+import { Td, Th } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import type { JobRunStatus } from '@/db/schema';
 import { formatTime } from '@/lib/format';
@@ -103,6 +105,7 @@ export function PauseToggle({
   }
   return job.paused ? (
     <RowAction
+      messageBelow
       action={resumeJobAction}
       fields={{ job: job.name }}
       label={t('resume')}
@@ -110,11 +113,42 @@ export function PauseToggle({
     />
   ) : (
     <RowAction
+      messageBelow
       action={pauseJobAction}
       fields={{ job: job.name }}
       label={t('pause')}
       ariaLabel={t('pauseLabel', { job: job.name })}
     />
+  );
+}
+
+/**
+ * The heading of the column with each row's buttons, for screen readers only.
+ */
+export function ActionsHeading() {
+  const t = useTranslations('admin.jobs.actions');
+  return (
+    <Th className="hidden sm:table-cell">
+      <span className="sr-only">{t('column')}</span>
+    </Th>
+  );
+}
+
+/**
+ * The cell at the end of a stacked row (`Tr`'s `stacked`) with its buttons:
+ * below each other and equally wide, where they take no height of their own, and beside each
+ * other on a wide screen, and on a phone, where the cell goes below the text.
+ *
+ * @param props - Component props.
+ * @param props.children - The buttons.
+ */
+export function ActionsCell({ children }: { children: ReactNode }) {
+  return (
+    <Td stacked className="max-sm:pt-0">
+      <div className="flex flex-wrap gap-2 sm:ml-auto sm:w-fit sm:flex-nowrap sm:max-2xl:flex-col sm:max-2xl:items-stretch sm:max-2xl:[&_[data-button]]:grow">
+        {children}
+      </div>
+    </Td>
   );
 }
 
