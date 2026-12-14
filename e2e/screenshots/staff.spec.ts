@@ -345,9 +345,11 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       'invite-form',
       async (current) => {
         await current.goto(`${ALPHA}/members`);
-        await expect(card(current, 'Invite by email')).toBeVisible();
+        await card(current, 'Members').getByRole('button', { name: 'Invite', exact: true }).click();
+        await expect(current.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();
       },
-      (current) => [card(current, 'Invite by email')],
+      (current) => [current.getByRole('dialog', { name: 'Invite by email' })],
+      DIALOG,
     ),
     shotOf(
       'invite-cards',

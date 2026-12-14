@@ -572,29 +572,36 @@ export async function searchSelect(select: Locator, typed: string): Promise<Loca
 }
 
 /**
- * Creates an invite link with the form on the Members page of a company or
- * in the staff settings.
+ * Creates an invite link with the dialog of the Invite links card, on the
+ * Members page of a company or in the staff settings: opens it, picks the
+ * role, creates the link, reads it and presses Done (a modal dialog hides the
+ * page behind it from `getByRole`, so the list is only readable afterwards).
+ * For the staff the button first asks for a recent confirmation, so the staff
+ * must have one already.
  *
  * @param page - The browser page, signed in and on the Members page or the staff settings.
  * @param role - The role's name in the menu, e.g. "Client".
  * @returns The link.
  */
 export async function createInviteLink(page: Page, role: string): Promise<string> {
-  const linkForm = page
-    .locator('form')
-    .filter({ has: page.getByRole('button', { name: 'Create invite link' }) });
-  await linkForm.getByRole('combobox', { name: 'Role', exact: true }).click();
+  await page.getByRole('button', { name: 'Create invite link' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create invite link' });
+  await dialog.getByRole('combobox', { name: 'Role', exact: true }).click();
   // Each option's name also holds its description ("Admin Raises requests …").
   await page.getByRole('option', { name: new RegExp(`^${role}\\b`) }).click();
-  await linkForm.getByRole('button', { name: 'Create invite link' }).click();
-  return page.getByRole('textbox', { name: 'Invite link' }).inputValue();
+  await dialog.getByRole('button', { name: 'Create invite link' }).click();
+  const link = await dialog.getByRole('textbox', { name: 'Invite link' }).inputValue();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+  return link;
 }
 
 /**
- * The form that sends invitations by email, on the Members page of a company
- * or in the staff settings (not the invite link form next to it, which has a
- * role select of its own). Found by its address field, so it's still there
- * when its button is replaced by a link to confirm first.
+ * The form that sends invitations by email: in the "Invite by email" dialog,
+ * which the Invite button opens on the Members page of a company and in the
+ * staff settings (not the invite link dialog, which has a role select of its
+ * own). Found by its address field, so it's still there when its buttons are
+ * replaced by a link to confirm first. It only exists while the dialog is open.
  *
  * @param page - The browser page, on the Members page or the staff settings.
  * @returns The form.
@@ -604,8 +611,9 @@ export function invitationForm(page: Page): Locator {
 }
 
 /**
- * Sends an invitation with the form on the Members page of a company or in
- * the dialog on the staff settings (which it opens), without waiting for the result.
+ * Sends an invitation with the "Invite by email" dialog on the Members page
+ * of a company or in the staff settings, opening it with the Invite button
+ * unless it's already open, without waiting for the result.
  *
  * @param page - The browser page, signed in and on the Members page or the staff settings.
  * @param email - The address to invite.
@@ -613,7 +621,6 @@ export function invitationForm(page: Page): Locator {
  */
 export async function sendInvitation(page: Page, email: string, role: string): Promise<void> {
   const inviteForm = invitationForm(page);
-  // On the staff settings the form is in a dialog.
   const open = page.getByRole('button', { name: 'Invite', exact: true });
   await expect(inviteForm.or(open)).toBeVisible();
   if (await open.isVisible()) {

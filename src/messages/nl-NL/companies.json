@@ -123,10 +123,6 @@
         "title": "{user} verwijderen?",
         "confirm": "Lid verwijderen",
         "description": "Deze persoon verliest de toegang tot {company}. Het account blijft bestaan, en je kunt de persoon later opnieuw uitnodigen."
-      },
-      "invite": {
-        "title": "Uitnodigen per e-mail",
-        "description": "Ze krijgen een e-mail met een link om mee te doen. De link werkt één keer en verloopt na {days, plural, one {# dag} other {# dagen}}."
       }
     },
     "settings": {

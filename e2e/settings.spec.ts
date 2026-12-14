@@ -1115,20 +1115,28 @@ test('an Admin who confirmed long ago confirms it’s them before giving staff o
     '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Fstaff%23people&for=change',
   );
 
+  // So does Create invite link, coming back to the card of the invite links.
+  await page.goto('/admin/settings/staff');
+  await page.getByRole('button', { name: 'Create invite link' }).click();
+  await expect(page).toHaveURL(
+    '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Fstaff%23invite-links&for=change',
+  );
+
   // In a company only the Admin role does: Client and Watcher invitations can be sent.
   // At the address the app links to (its URL name), which the step-up page returns to.
   const membersPath = `/companies/${COMPANY_SLUG}/members`;
   await page.goto(membersPath);
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
   const companyInvite = invitationForm(page);
   await expect(companyInvite.getByRole('button', { name: 'Send invitations' })).toBeVisible();
   await companyInvite.getByRole('combobox', { name: 'Role', exact: true }).click();
   await page.getByRole('option', { name: /^Admin/ }).click();
   await expect(companyInvite.getByRole('button', { name: 'Send invitations' })).toHaveCount(0);
 
-  // The step-up page, in change mode, coming back to the Members page's invite form.
+  // The step-up page, in change mode, coming back to the Members card, which holds the Invite button.
   await companyInvite.getByRole('link', { name: confirm }).click();
   await expect(page).toHaveURL(
-    `/auth/verify?callbackURL=${encodeURIComponent(`${membersPath}#company-invite`)}&for=change`,
+    `/auth/verify?callbackURL=${encodeURIComponent(`${membersPath}#members`)}&for=change`,
   );
   await expect(page.getByRole('heading', { name: confirm })).toBeVisible();
 

@@ -57,6 +57,11 @@
         "description": "El enlace enviado a {email} dejará de funcionar."
       }
     },
+    "inviteDialog": {
+      "open": "Invitar",
+      "title": "Invitar por correo",
+      "description": "{target, select, staff {Recibirá un correo con un enlace para unirse como personal. El enlace funciona una vez y caduca en {days, plural, one {# día} other {# días}}.} other {Recibirán un correo con un enlace para unirse. El enlace funciona una vez y caduca en {days, plural, one {# día} other {# días}}.}}"
+    },
     "inviteForm": {
       "results": "Resultado de las invitaciones",
       "sentLine": "<hidden>Enviada: </hidden>{message}",
@@ -68,13 +73,16 @@
       "submit": "Enviar invitaciones"
     },
     "inviteLinkForm": {
+      "open": "Crear enlace de invitación",
+      "description": "El enlace funciona una sola vez: la primera persona que lo abre introduce su correo y recibe una invitación.",
       "validity": "{days, plural, one {# día} other {# días}}",
-      "created": "Enlace creado. Cópialo ahora: por seguridad, no se volverá a mostrar. Funciona una sola vez.",
       "link": "Enlace de invitación",
       "copy": "Copiar enlace",
       "role": "Rol",
       "validFor": "Válido durante",
-      "submit": "Crear enlace de invitación"
+      "submit": "Crear enlace de invitación",
+      "made": "Enlace de invitación creado.",
+      "shownOnce": "Cópialo ahora: por seguridad, no se volverá a mostrar. Funciona una sola vez."
     },
     "inviteLinks": {
       "title": "Enlaces de invitación",

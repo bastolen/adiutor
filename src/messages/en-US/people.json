@@ -57,6 +57,11 @@
         "description": "The link sent to {email} will stop working."
       }
     },
+    "inviteDialog": {
+      "open": "Invite",
+      "title": "Invite by email",
+      "description": "{target, select, staff {They'll get an email with a link to join as staff. The link works once and expires in {days, plural, one {# day} other {# days}}.} other {They'll get an email with a link to join. The link works once and expires in {days, plural, one {# day} other {# days}}.}}"
+    },
     "inviteForm": {
       "results": "Invitation results",
       "sentLine": "<hidden>Sent: </hidden>{message}",
@@ -68,13 +73,16 @@
       "submit": "Send invitations"
     },
     "inviteLinkForm": {
+      "open": "Create invite link",
+      "description": "The link works once: the first person to open it enters their email and gets an invitation.",
       "validity": "{days, plural, one {# day} other {# days}}",
-      "created": "Link created. Copy it now: for safety it won't be shown again. It works once.",
       "link": "Invite link",
       "copy": "Copy link",
       "role": "Role",
       "validFor": "Valid for",
-      "submit": "Create invite link"
+      "submit": "Create invite link",
+      "made": "Invite link created.",
+      "shownOnce": "Copy it now: for safety it won't be shown again. It works once."
     },
     "inviteLinks": {
       "title": "Invite links",

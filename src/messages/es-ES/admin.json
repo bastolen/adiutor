@@ -340,11 +340,6 @@
           "title": "¿Quitar a {name} del personal?",
           "confirmLabel": "Quitar del personal",
           "description": "Pierde el acceso como personal. Su cuenta se mantiene (con sus membresías en empresas) y podrás invitarle de nuevo más adelante."
-        },
-        "invite": {
-          "open": "Invitar",
-          "title": "Invitar por correo",
-          "description": "Recibirá un correo con un enlace para unirse como personal. El enlace funciona una vez y caduca en {days, plural, one {# día} other {# días}}."
         }
       },
       "requests": {

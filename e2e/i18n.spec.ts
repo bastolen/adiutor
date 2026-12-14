@@ -269,7 +269,8 @@ test('an invitation sent in Dutch arrives in Dutch', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);
   const email = freshAddress('dutch-invitation');
   await page.goto(`/companies/${COMPANY_SLUG}/members`);
-  // The invite link form next to it has a role select of its own.
+  // The form is in the dialog the Invite button opens (not the invite link dialog, which has a role select of its own).
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
   const inviteForm = invitationForm(page);
   await inviteForm.getByLabel('Email addresses').fill(email);
   await inviteForm.getByRole('combobox', { name: 'Role', exact: true }).click();

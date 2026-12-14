@@ -51,6 +51,7 @@ import {
 } from './support/fixtures';
 import {
   answerPictures,
+  createInviteLink,
   markdownEditor,
   openUserTab,
   openWithEnter,
@@ -589,9 +590,11 @@ test.describe('signed in', () => {
   test('the confirm dialog traps focus, cancels with Escape and confirms', async ({ page }) => {
     await page.goto(`/companies/${COMPANY_SLUG}/members`);
 
-    // Make a link to revoke, so the test changes nothing else.
-    await page.getByRole('button', { name: 'Create invite link' }).click();
-    await expect(page.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
+    // Make a link to revoke, so the test changes nothing else, and load the page afresh: the toast
+    // about the link would take the first Escape.
+    await createInviteLink(page, 'Client');
+    await page.reload();
+    await whenHydrated(page);
     const revokeButtons = page.getByRole('button', { name: /^Revoke .* link created/ });
     const linkCount = await revokeButtons.count();
     const revoke = revokeButtons.first();
@@ -739,8 +742,7 @@ test.describe('signed in', () => {
 
   test('toasts are reached with F8 and dismissed with the keyboard', async ({ page }) => {
     await page.goto(`/companies/${COMPANY_SLUG}/members`);
-    await page.getByRole('button', { name: 'Create invite link' }).click();
-    await expect(page.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
+    await createInviteLink(page, 'Client');
     const revoke = page.getByRole('button', { name: /^Revoke .* link created/ }).first();
     await revoke.click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
@@ -749,7 +751,11 @@ test.describe('signed in', () => {
     // F8 jumps to the notifications; Tab then goes through the toast to its dismiss button.
     await page.keyboard.press('F8');
     await expect(toasts(page).getByRole('list')).toBeFocused();
-    const dismiss = toasts(page).getByRole('button', { name: 'Dismiss notification' });
+    // The toast about the link's creation may still be there too.
+    const dismiss = toasts(page)
+      .getByRole('listitem')
+      .filter({ hasText: 'Invite link revoked.' })
+      .getByRole('button', { name: 'Dismiss notification' });
     await pressUntilFocused(page, 'Tab', dismiss);
     await page.keyboard.press('Enter');
     await expect(toasts(page)).not.toContainText('Invite link revoked.');
@@ -914,19 +920,22 @@ test.describe('signed in', () => {
   test('clickable things show a pointer, disabled ones a not-allowed cursor', async ({ page }) => {
     await page.goto(`/companies/${COMPANY_SLUG}/members`);
 
-    expect(await cursorOf(page.getByRole('button', { name: 'Send invitations' }))).toBe('pointer');
+    const invite = page.getByRole('button', { name: 'Invite', exact: true });
+    expect(await cursorOf(invite)).toBe('pointer');
     expect(await cursorOf(page.getByRole('link', { name: 'Members' }))).toBe('pointer');
     expect(
       await cursorOf(page.getByRole('combobox', { name: `Role of ${CLIENT_WATCHER.name}` })),
     ).toBe('pointer');
-    expect(await cursorOf(page.getByRole('textbox', { name: 'Email addresses' }))).toBe('text');
 
     await page.getByRole('button', { name: /^Account menu/ }).click();
     expect(await cursorOf(page.getByRole('menuitem', { name: 'Sign out' }))).toBe('pointer');
     expect(await cursorOf(page.getByRole('menuitemradio', { name: 'Dark' }))).toBe('pointer');
     await page.keyboard.press('Escape');
 
+    await invite.click();
+    expect(await cursorOf(page.getByRole('textbox', { name: 'Email addresses' }))).toBe('text');
     const send = page.getByRole('button', { name: 'Send invitations' });
+    expect(await cursorOf(send)).toBe('pointer');
     await send.evaluate((element) => element.setAttribute('disabled', ''));
     expect(await cursorOf(send)).toBe('not-allowed');
   });
@@ -964,7 +973,7 @@ test.describe('signed in', () => {
     const dialog = page.getByRole('dialog', { name: 'Invite by email' });
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(dialog.getByRole('textbox', { name: 'Email addresses' })).toBeFocused();
+    await expect(dialog.getByRole('combobox', { name: 'Role', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(invite).toBeFocused();
@@ -1300,9 +1309,9 @@ test.describe('signed in', () => {
     await expect(linksHeading).toBeVisible();
     // Both pages' invitation cards are in the document (Next keeps the company's page alive).
     await expect(page.locator('#people, #invitations, #invite-links')).toHaveCount(3);
-    await expect(
-      page.locator('#company-invite, #company-invitations, #company-invite-links'),
-    ).toHaveCount(3);
+    await expect(page.locator('#members, #company-invitations, #company-invite-links')).toHaveCount(
+      3,
+    );
     expect(await duplicateIds(page)).toEqual([]);
   });
 

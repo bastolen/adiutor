@@ -2,9 +2,9 @@
  * @file The "Invite links" card, shared by a company's Members page and the
  * staff settings. Its anchor is the page's own, from the table it's given
  * (`invite-links` or `company-invite-links`), since both pages can be kept in
- * the browser at once. Text from the `people` namespace, role names from `roles`; its
- * form is a client component, so the page passes `people` with
- * `ClientMessages`.
+ * the browser at once. Text from the `people` namespace, role names from `roles`; the
+ * dialog that creates a link is a client component, so the page passes
+ * `people` with `ClientMessages`.
  */
 import { Link2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -26,7 +26,7 @@ import type { InviteLinkSort } from '@/lib/tables/tables';
 import type { InviteLinkStatus, InviteLinkSummary } from '@/server/people/invite-links';
 
 import { revokeInviteLinkAction } from './invitation-actions';
-import InviteLinkForm from './invite-link-form';
+import InviteLinkDialog from './invite-link-dialog';
 
 /** Badge tone per invite link status. */
 const LINK_STATUS_TONE: Record<InviteLinkStatus, BadgeTone> = {
@@ -90,8 +90,8 @@ function linkDetails(
 }
 
 /**
- * The form to create a single-use invite link (for people who manage them)
- * and the list of links with their status, sortable by when they were
+ * The button that creates a single-use invite link (for people who manage
+ * them) and the list of links with their status, sortable by when they were
  * created and paginated.
  */
 export default function InviteLinksCard({
@@ -111,15 +111,19 @@ export default function InviteLinksCard({
       id={table.section}
       title={tLinks('title')}
       description={tLinks('description')}
-      actions={links.total > 0 && <SortMenu label={tLinks('rows')} options={table.sortOptions()} />}
+      actions={
+        (links.total > 0 || canManage) && (
+          // Each in a place of its own: the first link adds the Sort menu while the dialog shows
+          // that link, which must stay.
+          <>
+            {links.total > 0 && <SortMenu label={tLinks('rows')} options={table.sortOptions()} />}
+            {canManage && <InviteLinkDialog companyId={companyId} roles={roles} />}
+          </>
+        )
+      }
       flush
       footer={paginationFooter(table, links, tLinks('rows'))}
     >
-      {canManage && (
-        <div className="border-b border-border px-6 pb-6">
-          <InviteLinkForm companyId={companyId} roles={roles} />
-        </div>
-      )}
       {links.total === 0 ? (
         <EmptyState
           icon={Link2}

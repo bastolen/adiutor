@@ -126,6 +126,8 @@ test('an Admin invites several people at once', async ({ page }) => {
   await page.goto('/admin/companies');
   await page.getByRole('row').filter({ hasText: COMPANY_SLUG }).getByRole('link').click();
   await page.getByRole('link', { name: 'Members' }).click();
+  const invite = page.getByRole('button', { name: 'Invite', exact: true });
+  await invite.click();
   const emails = page.getByLabel('Email addresses');
 
   // One mistyped address refuses the whole list; the list stays as typed, ready to fix.
@@ -147,10 +149,11 @@ test('an Admin invites several people at once', async ({ page }) => {
   await emails.fill('bulk.one@adiutor.test\nbulk.two@adiutor.test, bulk.one@adiutor.test');
   await page.getByRole('button', { name: 'Send invitations' }).click();
   await expect(toasts(page)).toContainText('Sent 2 invitations.');
-  // All sent, so the list is cleared for the next ones.
+  // All sent, so the dialog closes, and it's empty for the next ones.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(invite).toBeFocused();
+  await invite.click();
   await expect(emails).toHaveValue('');
-  const results = page.getByRole('list', { name: 'Invitation results' });
-  await expect(results.getByRole('listitem')).toHaveCount(2);
 
   expect((await waitForNewEmail('bulk.one@adiutor.test', before.one)).subject).toContain(
     'invited you to join',

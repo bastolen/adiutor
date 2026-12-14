@@ -123,10 +123,6 @@
         "title": "Remove {user}?",
         "confirm": "Remove member",
         "description": "They'll lose access to {company}. Their account stays, and you can invite them again later."
-      },
-      "invite": {
-        "title": "Invite by email",
-        "description": "They'll get an email with a link to join. The link works once and expires in {days, plural, one {# day} other {# days}}."
       }
     },
     "settings": {

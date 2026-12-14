@@ -534,8 +534,7 @@ are `DetailRow`s (`src/app/(app)/requests/[number]/detail-row.tsx`) in a `<dl>` 
     a definition per page, with the same prefix (so the same address parameters) and its own
     section (`DEVICES_TABLE` on your account's Activity page, `USER_DEVICES_TABLE` on a user's
     Activity tab; `INVITATIONS_TABLE` and `INVITE_LINKS_TABLE` on the staff settings,
-    `COMPANY_INVITATIONS_TABLE` and `COMPANY_INVITE_LINKS_TABLE` on a company's Members page,
-    whose invite card is `company-invite`). `src/lib/tables/tables.test.ts` checks that no two
+    `COMPANY_INVITATIONS_TABLE` and `COMPANY_INVITE_LINKS_TABLE` on a company's Members page). `src/lib/tables/tables.test.ts` checks that no two
     tables' sections and no two files' fixed `Card` ids (a string, or a constant declared as one)
     are the same, and `e2e/keyboard.spec.ts` keeps such pages alive together and checks that no
     id repeats in the document.

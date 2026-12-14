@@ -123,10 +123,6 @@
         "title": "¿Quitar a {user}?",
         "confirm": "Quitar miembro",
         "description": "Perderá el acceso a {company}. Su cuenta se mantiene y podrás invitarle de nuevo más adelante."
-      },
-      "invite": {
-        "title": "Invitar por correo",
-        "description": "Recibirán un correo con un enlace para unirse. El enlace funciona una vez y caduca en {days, plural, one {# día} other {# días}}."
       }
     },
     "settings": {

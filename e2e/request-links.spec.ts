@@ -140,8 +140,10 @@ test('a Manager is signed in without the second step, which a grant still asks f
   await clickLinkInEmail(page, link);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
-  // A company's Admin role gives a lasting way in: the invite form asks for a confirmation first.
+  // A company's Admin role gives a lasting way in: the invite dialog asks for a confirmation first.
   await page.goto(`/companies/${COMPANY_SLUG}/members`);
+  // In a company its dialog opens without asking: only choosing Admin does.
+  await page.getByRole('button', { name: 'Invite', exact: true }).click();
   const invite = invitationForm(page);
   await expect(invite.getByRole('button', { name: 'Send invitations' })).toBeVisible();
   await invite.getByRole('combobox', { name: 'Role', exact: true }).click();

@@ -351,8 +351,8 @@ records the new Admin's account in the audit log (`account_created`, by and abou
   that kept the role, every other staff Admin gets an email naming them and who made it happen
   (`staff-admin-added`), so an unexpected one gets noticed.
 
-- **By email:** company admins (and staff Admins and Managers) invite people from a company's
-  Members page, and Admins invite staff from the staff settings. Staff add a company
+- **By email:** company admins (and staff Admins and Managers) invite people with **Invite** on a company's
+  Members card, and Admins invite staff from the staff settings. Staff add a company
   (`/admin/companies/new`) by naming it and inviting its first Admin. The invitation, its resend and
   its reminder go out in the form's Email language (see [Which language](email.md#which-language)).
   The link works once and
@@ -360,9 +360,9 @@ records the new Admin's account in the audit log (`account_created`, by and abou
   only the newest link works; two requests at the same moment take turns, and the newest wins.
 - **By invite link:** a single-use link for a role, valid for 1, 7 or 30 days. Whoever opens it
   first enters their email address and gets an email invitation there, which proves they own it.
-  The link is shown once; only its hash is stored. Finance and Support staff can't use links (see
+  The link is shown once, in the dialog that made it; only its hash is stored. Finance and Support staff can't use links (see
   the [role table](#roles-and-permissions)).
-- **Several at once:** the invite form takes up to 20 addresses (one per line or separated by
+- **Several at once:** the **Invite by email** dialog (opened with **Invite**) takes up to 20 addresses (one per line or separated by
   commas) with one role, and lists what happened per address. Whether you may invite there at all
   is checked once, before the list is read (`inviteManyByEmail`): someone who may not gets the same
   refusal as for one address (not found for another company, not allowed otherwise), whatever they

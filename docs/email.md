@@ -212,7 +212,7 @@ invitation services (`inviteByEmail`, `inviteManyByEmail`, `registerCompany`, `c
 take an optional `locale` (one that's offered: they refuse another), by default Adiutor's default
 language, and a resend keeps the invitation's language. `registerUser` takes an optional `locale` too; without one the new account
 is on Default. The forms ask for it (**Email language**): Add user and Add company
-start on Default (no `locale`), the invite form on the sender's language.
+start on Default (no `locale`), the invite dialog on the sender's language.
 Scripts and background jobs have no request: their emails use the recipient's or the invitation's
 language, else Adiutor's default language (`pnpm db:seed` sends its invitations in English (US)).
 
