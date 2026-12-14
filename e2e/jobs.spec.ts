@@ -3,7 +3,8 @@
  * Managers see the scheduled jobs with their schedule in words, the kinds of
  * queued job and how a tick's runs went; staff Admins also run a job now,
  * pause and resume it (in the audit log), and retry or discard failed queued
- * jobs, which Managers can't. When the ticks stop, the dashboard and the Jobs
+ * jobs, which Managers can't. The top of the page says what needs attention
+ * and leads to its card, and focus stays in place after each button. When the ticks stop, the dashboard and the Jobs
  * page warn. Support staff get the 404 page (`not-found.spec.ts`).
  */
 import { type Page } from '@playwright/test';
@@ -35,13 +36,19 @@ async function expectJobs(page: Page) {
   await expect(scheduled.getByText('retention', { exact: true })).toBeVisible();
   await expect(scheduled.getByText(/^Deletes audit events after a year/)).toBeVisible();
   // In the reader's zone, UTC in the tests.
-  await expect(scheduled.getByText(/^Every day at 3:15\sAM$/)).toBeVisible();
-  await expect(scheduled.getByText('Every 5 minutes').first()).toBeVisible();
+  await expect(
+    scheduled.getByText(/^Every day at 3:15\sAM$/).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    scheduled.getByText('Every 5 minutes').filter({ visible: true }).first(),
+  ).toBeVisible();
 
   // The tick ran them: a run that did nothing stays out of the history, but its job's last run shows.
   await expect(scheduled.getByRole('cell', { name: /^Succeeded/ }).first()).toBeVisible();
 
-  const queued = page.getByRole('table', { name: 'Kinds of queued job' });
+  // Quiet kinds show when asked.
+  await page.getByRole('button', { name: /^Show all \d+ kinds$/ }).click();
+  const queued = page.getByRole('list', { name: 'Kinds of queued job' });
   await expect(queued.getByText('security-notice', { exact: true })).toBeVisible();
 }
 
@@ -72,7 +79,9 @@ test('a staff Admin elsewhere reads when jobs run in their own zone', async ({ c
 
   const scheduled = page.getByRole('table', { name: 'Scheduled jobs' });
   // 3:15 in UTC is 12:15 in Tokyo.
-  await expect(scheduled.getByText(/^Every day at 12:15\sPM$/)).toBeVisible();
+  await expect(
+    scheduled.getByText(/^Every day at 12:15\sPM$/).filter({ visible: true }),
+  ).toBeVisible();
   await expect(page.getByText('Times are in UTC.')).toHaveCount(0);
 });
 
@@ -124,6 +133,12 @@ test.describe('as a staff Admin', () => {
     await expect(row.getByText('Paused', { exact: true })).toBeVisible();
     // On narrow screens it's under the name instead, hidden here.
     await expect(row.getByText('Not while paused').filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Resume expired-sign-in-data' })).toBeFocused();
+
+    // The top of the page says so, and leads there.
+    const status = page.getByRole('region', { name: 'Job status' });
+    await status.getByRole('link', { name: /scheduled jobs? (is|are) paused$/ }).click();
+    await expect(page.getByRole('heading', { name: 'Scheduled jobs' })).toBeFocused();
 
     await page.getByRole('button', { name: 'Resume expired-sign-in-data' }).click();
     await expect(toasts(page).getByText('expired-sign-in-data is resumed.')).toBeVisible();
@@ -147,6 +162,12 @@ test.describe('as a staff Admin', () => {
     const failed = page.getByRole('table', { name: /^Failed queued jobs/ });
     await expect(failed.getByRole('row').filter({ hasText: 'staff-admin-added' })).toHaveCount(2);
 
+    await page
+      .getByRole('region', { name: 'Job status' })
+      .getByRole('link', { name: /queued jobs? failed$/ })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Failed queued jobs' })).toBeFocused();
+
     await failed
       .getByRole('button', { name: /^Retry the staff-admin-added job given up/ })
       .first()
@@ -155,6 +176,8 @@ test.describe('as a staff Admin', () => {
       toasts(page).getByText('1 job is back in the queue for the next tick.'),
     ).toBeVisible();
     await expect(failed.getByRole('row').filter({ hasText: 'staff-admin-added' })).toHaveCount(1);
+    // Its row is gone, so focus is on the card.
+    await expect(page.getByRole('heading', { name: 'Failed queued jobs' })).toBeFocused();
 
     await page.getByRole('button', { name: 'Discard failed staff-admin-added jobs' }).click();
     const dialog = page.getByRole('alertdialog', {
@@ -163,7 +186,9 @@ test.describe('as a staff Admin', () => {
     await expect(dialog.getByText('1 job won’t run again.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Discard jobs' }).click();
     await expect(toasts(page).getByText('1 job discarded.')).toBeVisible();
-    await expect(page.getByText('No failed jobs')).toBeVisible();
+    await expect(page.getByText('No failed jobs.')).toBeVisible();
+    // The kind is quiet again, so its row folded away.
+    await expect(page.getByRole('heading', { name: 'Queued jobs', exact: true })).toBeFocused();
   });
 });
 

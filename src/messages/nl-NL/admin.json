@@ -700,10 +700,13 @@
           "types": "Verzoektypen",
           "events": "Verstuurt",
           "added": "Toegevoegd",
-          "secretRenewed": "Geheim vernieuwd",
-          "failingSince": "Mislukt sinds",
-          "never": "Nooit",
-          "offNote": "{reason, select, failing {Hij is automatisch uitgezet omdat elke levering 3 dagen lang mislukte. Zet hem weer aan zodra de ontvanger werkt.} gone {Hij is automatisch uitgezet omdat de ontvanger antwoordde dat hij voorgoed weg is (410 Gone).} unreadable {Hij is automatisch uitgezet omdat het adres of geheim niet meer te lezen is. Vul het adres opnieuw in en vernieuw het geheim, en zet hem daarna aan.} other {Hij staat uit: er wordt niets naartoe gestuurd, en wat er intussen gebeurt wordt later niet verstuurd.}}"
+          "secretRenewed": "Vernieuwd: <when></when>",
+          "offNote": "{reason, select, failing {Hij is automatisch uitgezet omdat elke levering 3 dagen lang mislukte. Zet hem weer aan zodra de ontvanger werkt.} gone {Hij is automatisch uitgezet omdat de ontvanger antwoordde dat hij voorgoed weg is (410 Gone).} unreadable {Hij is automatisch uitgezet omdat het adres of geheim niet meer te lezen is. Vul het adres opnieuw in en vernieuw het geheim, en zet hem daarna aan.} other {Hij staat uit: er wordt niets naartoe gestuurd, en wat er intussen gebeurt wordt later niet verstuurd.}}",
+          "status": "Status",
+          "secretNeverRenewed": "Nooit vernieuwd",
+          "failingSince": "Leveringen mislukken sinds {time}.",
+          "dangerTitle": "Gevarenzone",
+          "secret": "Geheim"
         },
         "edit": {
           "button": "Bewerken",
@@ -722,7 +725,9 @@
           "turnOff": "Uitzetten",
           "turnOn": "Aanzetten",
           "turnedOff": "Webhook uitgezet.",
-          "turnedOn": "Webhook aangezet."
+          "turnedOn": "Webhook aangezet.",
+          "turnOffTitle": "{name} uitzetten?",
+          "turnOffDescription": "Er wordt niets naartoe gestuurd totdat je hem weer aanzet, en wat er intussen gebeurt, wordt later niet verstuurd."
         },
         "renew": {
           "button": "Geheim vernieuwen",
@@ -1336,6 +1341,17 @@
         "never": "Er is nog geen tik geweest, dus ook nog geen achtergrondtaak. Stel een cronservice in die elke 5 minuten /api/jobs aanroept, of voer pnpm jobs:run uit vanuit de cron op de server.",
         "action": "Taken openen"
       },
+      "overview": {
+        "label": "Status van de taken",
+        "title": "Sommige taken hebben aandacht nodig",
+        "wellTitle": "Achtergrondtaken draaien",
+        "wellDescription": "Geen taak mislukt, en geen taak is gepauzeerd.",
+        "failing": "{count, plural, one {{job}: de laatste uitvoering is mislukt} other {{job}: de laatste # uitvoeringen zijn mislukt}}",
+        "failed": "{count, plural, one {# taak in de wachtrij is mislukt} other {# taken in de wachtrij zijn mislukt}}",
+        "pausedJobs": "{count, plural, one {# geplande taak is gepauzeerd} other {# geplande taken zijn gepauzeerd}}",
+        "pausedKinds": "{count, plural, one {# soort taak in de wachtrij is gepauzeerd} other {# soorten taken in de wachtrij zijn gepauzeerd}}",
+        "unused": "{count, plural, one {# soort taak in de wachtrij is niet meer in gebruik} other {# soorten taken in de wachtrij zijn niet meer in gebruik}}"
+      },
       "recurring": {
         "title": "Geplande taken",
         "description": "Elke taak draait volgens zijn schema, bij de tik die om de paar minuten komt.",
@@ -1354,23 +1370,20 @@
         "title": "Taken in de wachtrij",
         "description": "Werk dat voor later is klaargezet, zoals e-mails die een paar minuten kunnen wachten. Elke taak draait bij de volgende tik en wordt opnieuw geprobeerd als hij mislukt.",
         "caption": "Soorten taken in de wachtrij",
-        "kind": "Soort",
-        "waiting": "Wachtend",
-        "failed": "Mislukt",
-        "count": "{count, number}",
-        "counts": "{waiting, number} wachtend, {failed, number} mislukt"
+        "counts": "{waiting, number} wachtend, <mark>{failed, number} mislukt</mark>",
+        "quiet": "Er wacht niets.",
+        "showAll": "Toon alle {count, number} soorten"
       },
       "failed": {
         "title": "Mislukte taken in de wachtrij",
         "description": "Taken die na hun laatste poging zijn opgegeven, nieuwste eerst. Ze draaien niet meer, tenzij ze opnieuw worden geprobeerd.",
         "caption": "Mislukte taken in de wachtrij",
         "rows": "mislukte taken",
-        "emptyTitle": "Geen mislukte taken",
-        "emptyDescription": "Elke taak in de wachtrij is uitgevoerd of wacht op zijn beurt.",
         "job": "Taak",
         "givenUp": "Opgegeven",
         "error": "Fout",
-        "attempts": "{count, plural, one {Eén keer geprobeerd} other {# keer geprobeerd}}"
+        "attempts": "{count, plural, one {Eén keer geprobeerd} other {# keer geprobeerd}}",
+        "none": "Geen mislukte taken. Elke taak in de wachtrij is uitgevoerd of wacht op zijn beurt."
       },
       "runs": {
         "title": "Recente uitvoeringen",
@@ -1386,6 +1399,7 @@
         "startedBy": "Vanaf de pagina Taken, door <link>{name}</link>"
       },
       "actions": {
+        "column": "Acties",
         "runNow": "Nu uitvoeren",
         "runNowLabel": "{job} nu uitvoeren",
         "ran": "{job} is uitgevoerd.",

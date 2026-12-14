@@ -700,10 +700,13 @@
           "types": "Request types",
           "events": "Sends",
           "added": "Added",
-          "secretRenewed": "Secret renewed",
-          "failingSince": "Failing since",
-          "never": "Never",
-          "offNote": "{reason, select, failing {It was turned off automatically because every delivery failed for 3 days. Once its receiver works, turn it on again.} gone {It was turned off automatically because its receiver answered that it’s gone for good (410 Gone).} unreadable {It was turned off automatically because its address or secret can’t be read any more. Enter its address again and renew its secret, then turn it on.} other {It’s off: nothing is sent to it, and what happens meanwhile isn’t sent later.}}"
+          "secretRenewed": "Renewed <when></when>",
+          "offNote": "{reason, select, failing {It was turned off automatically because every delivery failed for 3 days. Once its receiver works, turn it on again.} gone {It was turned off automatically because its receiver answered that it’s gone for good (410 Gone).} unreadable {It was turned off automatically because its address or secret can’t be read any more. Enter its address again and renew its secret, then turn it on.} other {It’s off: nothing is sent to it, and what happens meanwhile isn’t sent later.}}",
+          "status": "Status",
+          "secretNeverRenewed": "Never renewed",
+          "failingSince": "Deliveries have failed since {time}.",
+          "dangerTitle": "Danger zone",
+          "secret": "Signing secret"
         },
         "edit": {
           "button": "Edit",
@@ -722,7 +725,9 @@
           "turnOff": "Turn off",
           "turnOn": "Turn on",
           "turnedOff": "Webhook turned off.",
-          "turnedOn": "Webhook turned on."
+          "turnedOn": "Webhook turned on.",
+          "turnOffTitle": "Turn off {name}?",
+          "turnOffDescription": "Nothing is sent to it until you turn it on again, and what happens meanwhile isn’t sent later."
         },
         "renew": {
           "button": "Renew secret",
@@ -1336,6 +1341,17 @@
         "never": "No tick has run yet, so no background job has run either. Set up a cron service that calls /api/jobs every 5 minutes, or run pnpm jobs:run from the server's cron.",
         "action": "Open Jobs"
       },
+      "overview": {
+        "label": "Job status",
+        "title": "Some jobs need attention",
+        "wellTitle": "Background jobs are running",
+        "wellDescription": "No job is failing, and none is paused.",
+        "failing": "{count, plural, one {{job}: its last run failed} other {{job}: its last # runs failed}}",
+        "failed": "{count, plural, one {# queued job failed} other {# queued jobs failed}}",
+        "pausedJobs": "{count, plural, one {# scheduled job is paused} other {# scheduled jobs are paused}}",
+        "pausedKinds": "{count, plural, one {# kind of queued job is paused} other {# kinds of queued job are paused}}",
+        "unused": "{count, plural, one {# kind of queued job is no longer used} other {# kinds of queued job are no longer used}}"
+      },
       "recurring": {
         "title": "Scheduled jobs",
         "description": "Each runs on its schedule, at the tick every few minutes.",
@@ -1354,23 +1370,20 @@
         "title": "Queued jobs",
         "description": "Work handed off for later, such as emails that can wait a few minutes. Each job runs at the next tick and is tried again when it fails.",
         "caption": "Kinds of queued job",
-        "kind": "Kind",
-        "waiting": "Waiting",
-        "failed": "Failed",
-        "count": "{count, number}",
-        "counts": "{waiting, number} waiting, {failed, number} failed"
+        "counts": "{waiting, number} waiting, <mark>{failed, number} failed</mark>",
+        "quiet": "Nothing is waiting.",
+        "showAll": "Show all {count, number} kinds"
       },
       "failed": {
         "title": "Failed queued jobs",
         "description": "Jobs given up after their last attempt, latest first. They don’t run again unless they’re retried.",
         "caption": "Failed queued jobs",
         "rows": "failed jobs",
-        "emptyTitle": "No failed jobs",
-        "emptyDescription": "Every queued job ran, or is waiting for its turn.",
         "job": "Job",
         "givenUp": "Given up",
         "error": "Error",
-        "attempts": "{count, plural, one {Tried once} other {Tried # times}}"
+        "attempts": "{count, plural, one {Tried once} other {Tried # times}}",
+        "none": "No failed jobs. Every queued job ran, or is waiting for its turn."
       },
       "runs": {
         "title": "Recent runs",
@@ -1386,6 +1399,7 @@
         "startedBy": "From the Jobs page, by <link>{name}</link>"
       },
       "actions": {
+        "column": "Actions",
         "runNow": "Run now",
         "runNowLabel": "Run now: {job}",
         "ran": "{job} ran.",

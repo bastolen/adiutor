@@ -192,7 +192,12 @@ test('a webhook gets a signed test and a signed delivery of a request’s news, 
 
     // Off and on again, then removed, back on the list.
     await page.getByRole('button', { name: 'Turn off' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Turn off E2E Receiver?' })
+      .getByRole('button', { name: 'Turn off' })
+      .click();
     await expect(toasts(page)).toContainText('Webhook turned off.');
+    await expect(page.getByRole('button', { name: 'Turn on' })).toBeFocused();
     await page.getByRole('button', { name: 'Turn on' }).click();
     await expect(toasts(page)).toContainText('Webhook turned on.');
     await page.getByRole('button', { name: 'Remove' }).click();

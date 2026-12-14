@@ -31,7 +31,13 @@ export {
 } from './manage-queue';
 export type { FailedJobsSelection, QueuedKindListing } from './manage-queue';
 export { getTickWarning, listFailedJobs, listJobRuns, loadJobsOverview } from './overview';
-export type { FailedJobEntry, JobRunEntry, RecurringJobOverview, TickWarning } from './overview';
+export type {
+  FailedJobEntry,
+  JobRunEntry,
+  JobsOverview,
+  RecurringJobOverview,
+  TickWarning,
+} from './overview';
 export { RECURRING_JOBS } from './registry';
 export { runQueue } from './run-queue';
 export type { JobRunResult } from './run';

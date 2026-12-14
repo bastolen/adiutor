@@ -1,10 +1,11 @@
 /**
  * @file The Jobs page, served at `/admin/logs/jobs`, for staff Admins and
- * Managers (`jobs:view`): a warning when the ticks look stopped, the
- * scheduled jobs with how their last run went and when they run next, when
- * the last tick started, the kinds of queued job with how many wait and
- * failed, the queued jobs that were given up, and every run of the last 30
- * days (see docs/jobs.md). Staff Admins (`jobs:manage`) also run, pause and
+ * Managers (`jobs:view`): a warning when the ticks look stopped, what needs
+ * attention, the queued jobs that were given up, the scheduled jobs with how
+ * their last run went and when they run next, when the last tick started, the
+ * kinds of queued job with how many wait and failed, and every run of the
+ * last 30 days (see docs/jobs.md). The order never depends on what's wrong,
+ * so no card moves away from a button that was just used. Staff Admins (`jobs:manage`) also run, pause and
  * resume jobs and retry or discard failed queued jobs (`actions.ts`).
  */
 import { getTranslations } from 'next-intl/server';
@@ -23,6 +24,7 @@ import { globalPermissionMetadata } from '@/server/page-metadata';
 import TickWarning from '../../../_jobs/tick-warning';
 import FailedJobsCard from './failed-jobs-card';
 import JobRunsCard from './job-runs-card';
+import JobsStatus from './jobs-status';
 import QueuedJobsCard from './queued-jobs-card';
 import RecurringJobsCard from './recurring-jobs-card';
 
@@ -68,6 +70,13 @@ async function Jobs({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <>
       {overview.tickLate && <TickWarning lastTickAt={overview.lastTickAt} />}
+      <JobsStatus overview={overview} />
+      <FailedJobsCard
+        jobs={failed}
+        table={failedTable}
+        canLookUp={canLookUp}
+        canManage={canManage}
+      />
       <RecurringJobsCard
         jobs={overview.recurring}
         lastTickAt={overview.lastTickAt}
@@ -75,12 +84,6 @@ async function Jobs({ searchParams }: { searchParams: Promise<SearchParams> }) {
         canManage={canManage}
       />
       <QueuedJobsCard kinds={overview.queued} canManage={canManage} />
-      <FailedJobsCard
-        jobs={failed}
-        table={failedTable}
-        canLookUp={canLookUp}
-        canManage={canManage}
-      />
       <JobRunsCard runs={runs} table={runsTable} canLookUp={canLookUp} />
     </>
   );

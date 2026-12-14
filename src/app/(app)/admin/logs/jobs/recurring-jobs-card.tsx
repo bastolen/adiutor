@@ -21,6 +21,8 @@ import type { RecurringJobOverview } from '@/server/jobs';
 
 import { runJobAction } from './actions';
 import {
+  ActionsCell,
+  ActionsHeading,
   ErrorReference,
   JobName,
   PausedBadge,
@@ -146,6 +148,7 @@ function Controls({ job }: { job: RecurringJobOverview }) {
   return (
     <>
       <RowAction
+        messageBelow
         action={runJobAction}
         fields={{ job: job.name }}
         label={t('runNow')}
@@ -194,16 +197,25 @@ export default function RecurringJobsCard({
         <thead>
           <tr>
             <Th>{t('job')}</Th>
-            <Th className="hidden md:table-cell">{t('lastRun')}</Th>
-            <Th className="hidden sm:table-cell">{t('nextRun')}</Th>
+            <Th className="hidden xl:table-cell">{t('lastRun')}</Th>
+            <Th className="hidden sm:table-cell xl:w-48">{t('nextRun')}</Th>
+            {canManage && <ActionsHeading />}
           </tr>
         </thead>
         <tbody>
           {jobs.map((job) => {
             const lastRun = <LastRun job={job} canLookUp={canLookUp} />;
+            const nextRun = (
+              <span className="flex flex-col gap-1">
+                <NextRun job={job} />
+                <span className="text-xs">
+                  <ScheduleText schedule={job.schedule} />
+                </span>
+              </span>
+            );
             return (
-              <Tr key={job.name}>
-                <Td>
+              <Tr key={job.name} stacked>
+                <Td stacked>
                   <div className="flex flex-col items-start gap-1.5">
                     <JobName
                       name={job.name}
@@ -214,25 +226,18 @@ export default function RecurringJobsCard({
                         </>
                       }
                     />
-                    <span className="text-xs text-muted-foreground">
-                      <ScheduleText schedule={job.schedule} />
-                    </span>
                     {/* Below the wider widths, the last and next run go here. */}
-                    <span className="text-sm text-muted-foreground md:hidden">{lastRun}</span>
-                    <span className="text-sm text-muted-foreground sm:hidden">
-                      <NextRun job={job} />
-                    </span>
-                    {canManage && (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Controls job={job} />
-                      </div>
-                    )}
+                    <span className="text-sm text-muted-foreground xl:hidden">{lastRun}</span>
+                    <span className="text-sm text-muted-foreground sm:hidden">{nextRun}</span>
                   </div>
                 </Td>
-                <Td className="hidden text-sm text-muted-foreground md:table-cell">{lastRun}</Td>
-                <Td className="hidden text-sm text-muted-foreground sm:table-cell">
-                  <NextRun job={job} />
-                </Td>
+                <Td className="hidden text-sm text-muted-foreground xl:table-cell">{lastRun}</Td>
+                <Td className="hidden text-sm text-muted-foreground sm:table-cell">{nextRun}</Td>
+                {canManage && (
+                  <ActionsCell>
+                    <Controls job={job} />
+                  </ActionsCell>
+                )}
               </Tr>
             );
           })}

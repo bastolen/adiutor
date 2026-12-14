@@ -1,8 +1,8 @@
 /**
  * @file A webhook's page, served at `/admin/settings/webhooks/[webhookId]`,
  * with the Integrations tab of Settings current (its webhooks card lists
- * them): its details and controls, and its
- * deliveries of the last 30 days. Staff Admins only (`staff:manage`); a
+ * them): its details as rows, its deliveries of the last 30 days and the
+ * card that removes it. Staff Admins only (`staff:manage`); a
  * webhook that isn't there is the 404 page.
  */
 import { notFound } from 'next/navigation';
@@ -26,6 +26,7 @@ import { listRequestTypes } from '@/server/requests';
 import { getWebhook, listDeliveries, listWebhookEvents } from '@/server/webhooks';
 
 import DeliveriesCard from './deliveries-card';
+import RemoveWebhookCard from './remove-webhook-card';
 import WebhookDetailsCard from './webhook-details-card';
 
 /**
@@ -113,6 +114,7 @@ async function WebhookSettings({
           table={table}
           timeZone={timeZone}
         />
+        <RemoveWebhookCard webhook={{ id: webhook.id, name: webhook.name }} />
       </RecentConfirmationProvider>
     </ClientMessages>
   );

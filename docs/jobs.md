@@ -212,13 +212,18 @@ bury the rest; its job's state still says when it last ran. Runs started by hand
 
 ## For staff
 
-Staff Admins and Managers (`jobs:view`) see the jobs under **Logs → Jobs** (`/admin/logs/jobs`): when
-the last tick started; the scheduled jobs with what each does, its schedule in words, its last and
-next run, all in the reader's time zone (a schedule's hour and minute come from its next run,
+Staff Admins and Managers (`jobs:view`) see the jobs under **Logs → Jobs** (`/admin/logs/jobs`). At the
+top it says what needs attention (`jobs-status.tsx`): scheduled jobs whose last run failed, failed queued
+jobs, paused jobs and leftovers of a kind that's no longer used, each a link to its card, or that all is
+well, which it never says while the ticks are late. Below it come the failed queued jobs (one line when
+there are none); the scheduled jobs with what each does, its schedule in words, its last and
+next run, and when the last tick started, all in the reader's time zone (a schedule's hour and minute come from its next run,
 `nextRunOf`, so they stay right when the clocks change; one words can't say shows its cron
-expression, marked as UTC); the kinds of queued job with how many wait and failed; the failed queued jobs; and the
-runs of the last 30 days that did something, failed or were started by hand. Error references link
-to Logs → Errors for those who may see it (`errors:view`).
+expression, marked as UTC); the kinds of queued job with how many wait and failed, the quiet ones (nothing
+waiting or failed, not paused) behind **Show all**; and the
+runs of the last 30 days that did something, failed or were started by hand. The cards and their rows
+keep their order whatever is wrong, so nothing moves away from a button that was just used. Error
+references link to Logs → Errors for those who may see it (`errors:view`).
 
 Staff Admins (`jobs:manage`) also run a recurring job now (for at most 25 seconds of new work; the
 page's `maxDuration` is 60), pause and resume jobs, and retry or discard failed queued jobs, one or

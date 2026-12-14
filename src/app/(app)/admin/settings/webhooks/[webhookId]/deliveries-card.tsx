@@ -2,7 +2,8 @@
  * @file The card with a webhook's deliveries, on its page: the last 30 days,
  * newest first, sorted and paginated (`WEBHOOK_DELIVERIES_TABLE`, the page's
  * main table), with what each told of, how it went and its attempts, and
- * Send again for a delivery that's over. Never what was sent, or what the
+ * Send again for a delivery that's over, and Send a test, whose delivery
+ * shows here too. Never what was sent, or what the
  * receiver answered. Its text comes from `admin.settings.webhooks`.
  */
 import { Send } from 'lucide-react';
@@ -25,7 +26,7 @@ import type { WebhookDeliverySort } from '@/lib/tables/tables';
 import type { WebhookDeliveryStatus } from '@/lib/webhooks';
 import type { DeliveryView } from '@/server/webhooks';
 
-import { resendDeliveryAction } from '../actions';
+import { resendDeliveryAction, sendTestEventAction } from '../actions';
 
 /** The tone of each status a delivery can have. */
 const STATUS_TONES: Readonly<Record<WebhookDeliveryStatus, BadgeTone>> = {
@@ -93,9 +94,16 @@ export default function DeliveriesCard({
       title={t('deliveries.title')}
       description={t('deliveries.description')}
       actions={
-        deliveries.total > 0 && (
-          <SortMenu label={t('deliveries.rows')} options={table.sortOptions()} />
-        )
+        <>
+          <RowAction
+            action={sendTestEventAction}
+            fields={{ webhook: webhookId }}
+            label={t('test.button')}
+          />
+          {deliveries.total > 0 && (
+            <SortMenu label={t('deliveries.rows')} options={table.sortOptions()} />
+          )}
+        </>
       }
       flush={deliveries.total > 0}
       footer={paginationFooter(table, deliveries, t('deliveries.rows'))}

@@ -362,6 +362,19 @@ describe('RowAction', () => {
       expect(screen.queryByText('Invitation revoked.')).not.toBeInTheDocument();
     });
 
+    it('shows an error below the button where that’s asked for', async () => {
+      const user = userEvent.setup();
+      const action = vi.fn().mockResolvedValue({ ok: false, message: 'Only Admins can do that.' });
+      render(<RowAction action={action} label="Revoke" messageBelow />);
+
+      await user.click(screen.getByRole('button', { name: 'Revoke' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(screen.getByRole('button', { name: 'Revoke' }).compareDocumentPosition(alert)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+
     it('shows an error next to the button and as a toast', async () => {
       const user = userEvent.setup();
       const action = vi.fn().mockResolvedValue({ ok: false, message: 'Only Admins can do that.' });

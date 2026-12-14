@@ -14,7 +14,8 @@ keyboard support.
 - **Components:** build UI from `src/components/ui/` (`Button`, `TextField`, `SelectField`,
   `Card`, `CardSection` (the parts of a card that holds several things), `SettingList` with `SettingRow`,
   `SettingDialog`, `SettingSwitch` and `SettingView` (see [Settings](#settings)), `PageHeader`,
-  `AuthHeading`, `AuthDivider`, `Table`, `Badge`, `Alert` (optionally dismissible), `Banner` (a notice with an icon, title and actions, e.g. on the dashboard),
+  `AuthHeading`, `AuthDivider`, `Table`, `Badge`, `Alert` (optionally dismissible), `Banner` (a notice with an icon, title and actions, e.g. on the dashboard, or a list of what to look at,
+  each a `CardLink` to its card on the page, which focuses the card's heading),
   `ResultAlert`, `ConfirmDialog`, `DropdownMenu`, `Sheet` (a slide-over panel), `Popover` (a small
   panel to read that opens from a button, such as the names behind a row of avatars), `EmptyState`,
   `IconRow`, `IconTile` (a decorative icon on a tinted square), `RowLink` (the name in a table row
@@ -26,7 +27,7 @@ keyboard support.
   removed one, and so do the files waiting to be sent, with their progress), `FileRow` (the same
   file as a compact row in a list: a small picture, its name with a line under it that may hold a
   link of its own, and actions at its end; both shapes are built from `FilePicture` and `FileName`
-  in `file-parts.tsx`), `ShowMoreList` (a list that shows its first few items and a "Show all"
+  in `file-parts.tsx`), `ShowMoreList` (a list that shows its first few items, or the ones that matter now, and a "Show all"
   button that expands it in place, handing focus to the first item it adds; whether it's expanded
   is kept while the page is, a view the reader chose rather than transient state), `SetByEnvironment`
   (for a setting the server's environment chooses: the sentence that says so, naming the
@@ -101,7 +102,9 @@ keyboard support.
     caption, so the keyboard can scroll it when it holds no link.) A table has 942px at
     1280px of screen (`xl`) and its full 1198px from 1536px (`2xl`, see "Layout" below), where
     what sits under the name may get a column of its own (`hidden 2xl:table-cell`, and
-    `2xl:hidden` under the name). Columns that don't fit move under the name instead:
+    `2xl:hidden` under the name). A row's buttons have the last column; where two buttons don't fit
+    beside the text on a phone, the row and its cells are `stacked` (`Tr`, `Td`), so the buttons go
+    below it. Columns that don't fit move under the name instead:
     - **Activity:** people tables show when someone was last active and when they joined in
       one Activity column from 1280px, and under the name below that
       (`src/app/(app)/_people/activity.tsx`).
