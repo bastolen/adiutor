@@ -8,6 +8,7 @@
       "archived": "Gearchiveerd",
       "none": "{company} heeft nog geen SLA, dus de verzoeken hebben geen deadlines.",
       "choose": "SLA",
+      "current": "Huidige SLA",
       "noSla": "Geen SLA",
       "save": "SLA opslaan",
       "saved": "{changed, select, yes {SLA opgeslagen.} other {Er is niets gewijzigd.}}",
@@ -18,12 +19,10 @@
       "resolution": "Oplossing binnen {time}",
       "noResponse": "Geen deadline voor de reactie",
       "noResolution": "Geen deadline voor de oplossing",
-      "calendarTitle": "Openingstijden",
-      "calendarHint": "Tijden die op werkdagen tellen, tellen die dagen helemaal, en tijden die in openingstijden tellen alleen deze uren. Sluitingsdagen tellen voor geen van beide.",
       "hours": "{days}, {opens} tot {closes} ({zone}).",
-      "closedDaysTitle": "Komende sluitingsdagen",
-      "closedDay": "{date}: {name}",
-      "noClosedDays": "Geen komende sluitingsdagen."
+      "calendar": "{counting, select, business_hours {De openingstijden zijn {days}, {opens} tot {closes} ({zone}).} other {De werkdagen zijn {days} ({zone}).}}",
+      "closedDays": "Komende sluitingsdagen, die niet meetellen:",
+      "closedDay": "{date}: {name}"
     },
     "report": {
       "title": "Rapport",

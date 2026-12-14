@@ -15,15 +15,18 @@ import { getActor } from '@/server/authz';
 import { setCompanyActive, updateCompany } from '@/server/people/companies';
 
 /**
- * Saves the company's name and URL name. A new URL name moves the company to
- * a new address, so the page follows it there (`?saved=1` confirms it on
- * arrival) instead of reloading the old one, which no longer resolves. It
+ * Saves the company's name or its URL name, whichever the form has; the other
+ * stays as it is. A new URL name, this one or one a colleague saved since the
+ * page was opened, moves the company to a new address, so the page follows it
+ * there (`?saved=1` confirms it on arrival) instead of reloading the old one,
+ * which no longer resolves. It
  * refreshes first there too: Next drops the pages it kept alive only for an
  * action that refreshes, and they still show the old name and link to the
  * old address.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `companyId`, `name` and `slug`.
+ * @param formData - Fields `companyId`, `address` (the URL name the page was opened with), and
+ *   `name` or `slug`.
  * @returns A confirmation, or why it failed.
  */
 export async function updateCompanyAction(
@@ -32,16 +35,16 @@ export async function updateCompanyAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const { slug, slugChanged } = await updateCompany(appContext, actor, {
+    const { slug } = await updateCompany(appContext, actor, {
       companyId: field(formData, 'companyId'),
-      name: field(formData, 'name'),
-      slug: field(formData, 'slug'),
+      name: formData.has('name') ? field(formData, 'name') : undefined,
+      slug: formData.has('slug') ? field(formData, 'slug') : undefined,
     });
     // Before the redirect too: only a refresh drops the pages kept alive, which show the old name.
     refresh();
     // The old address no longer resolves: follow the company to its new one (`runAction` passes
     // the redirect on).
-    if (slugChanged) {
+    if (slug !== field(formData, 'address')) {
       redirect(`/companies/${slug}/settings?saved=1`);
     }
     const t = await getTranslations('companies.settings');

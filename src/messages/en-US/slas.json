@@ -8,6 +8,7 @@
       "archived": "Archived",
       "none": "{company} has no SLA yet, so its requests have no deadlines.",
       "choose": "SLA",
+      "current": "Current SLA",
       "noSla": "No SLA",
       "save": "Save SLA",
       "saved": "{changed, select, yes {SLA saved.} other {Nothing changed.}}",
@@ -18,12 +19,10 @@
       "resolution": "Resolution within {time}",
       "noResponse": "No response deadline",
       "noResolution": "No resolution deadline",
-      "calendarTitle": "Business hours",
-      "calendarHint": "Times counted on working days count those days whole, and times counted in business hours only these hours. Closed days count for neither.",
       "hours": "{days}, {opens} to {closes} ({zone}).",
-      "closedDaysTitle": "Closed days to come",
-      "closedDay": "{date}: {name}",
-      "noClosedDays": "No closed days to come."
+      "calendar": "{counting, select, business_hours {Business hours are {days}, {opens} to {closes} ({zone}).} other {Working days are {days} ({zone}).}}",
+      "closedDays": "Closed days to come, which don’t count:",
+      "closedDay": "{date}: {name}"
     },
     "report": {
       "title": "Report",

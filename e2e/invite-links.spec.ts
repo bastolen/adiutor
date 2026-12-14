@@ -119,3 +119,25 @@ test("claiming a link with an address an Admin invited keeps the Admin's invitat
   await expect(visitor.getByText('Client', { exact: true })).toBeVisible();
   await context.close();
 });
+
+test('a click beside the dialog leaves the invite link shown there, and Done closes it', async ({
+  page,
+}) => {
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto(`/companies/${COMPANY_SLUG}/members`);
+  await page.getByRole('button', { name: 'Create invite link' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create invite link' });
+  await dialog.getByRole('button', { name: 'Create invite link' }).click();
+  const link = dialog.getByRole('textbox', { name: 'Invite link' });
+  await expect(link).toBeVisible();
+  const shown = await link.inputValue();
+
+  // The link is never shown again, so a click on the page behind doesn't close the dialog.
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeVisible();
+  await expect(link).toHaveValue(shown);
+
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(toasts(page)).toContainText('Invite link created.');
+});

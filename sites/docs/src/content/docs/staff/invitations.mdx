@@ -12,40 +12,40 @@ import inviteCardsLight from '../../../assets/screens/staff/invite-cards-light.p
 import inviteFormDark from '../../../assets/screens/staff/invite-form-dark.png';
 import inviteFormLight from '../../../assets/screens/staff/invite-form-light.png';
 
-This page is for staff Admins and Managers, who invite people to companies; staff Admins also invite people to the staff. Finance and Support can see a company's open invitations and invite links, but not change them. It covers the invite form, open invitations and invite links.
+This page is for staff Admins and Managers, who invite people to companies; staff Admins also invite people to the staff. Finance and Support can see a company's open invitations and invite links, but not change them. It covers the invite dialog, open invitations and invite links.
 
 ## Where to invite
 
-- To a company: open the company, then its **Members** tab. Staff Admins and Managers invite there, and so do a company's Admins. See [Companies](/staff/companies/).
+- To a company: open the company, then its **Members** tab, and press **Invite** on the **Members** card. Staff Admins and Managers invite there, and so do a company's Admins. See [Companies](/staff/companies/).
 - To the staff: staff Admins open **Settings**, then **Staff**, and press **Invite** on the **People** card. See [Staff](/settings/staff/). The roles there are Admin, Manager, Finance and Support.
 
-The form, the open invitations and the invite links work the same in both places. On a company's Members tab the form is a card below the list; on the staff settings it opens in a dialog.
+The invite dialog, the open invitations and the invite links work the same in both places. In both, **Invite** opens the dialog **Invite by email**.
 
-## The invite form
+## The invite dialog
 
-The **Invite by email** card says the person gets an email with a link to join, that the link works once and that it expires in 7 days.
+The **Invite by email** dialog says the person gets an email with a link to join, that the link works once and that it expires in 7 days.
 
 <GuideScreenshot
   light={inviteFormLight}
   dark={inviteFormDark}
-  alt="The Invite by email card on a company's Members tab, with Email addresses, Role and Send invitations."
+  alt="The Invite by email dialog on a company's Members tab, with Role, Email language, Email addresses and Send invitations."
 />
 
 <Steps>
 
-1. Fill in **Email addresses**: one per line or separated by commas, up to 20.
-2. Choose the **Role**. It starts at Watcher for a company and at Support for the staff.
-3. If several languages are on, choose the **Email language**.
+1. Choose the **Role**. It starts at Watcher for a company and at Support for the staff.
+2. If several languages are on, choose the **Email language**.
+3. Fill in **Email addresses**: one per line or separated by commas, up to 20.
 4. Press **Send invitations**.
 
 </Steps>
 
-For one address you see "Invitation sent to newcomer@adiutor.dev."; for several, how many were sent, such as "Sent 3 invitations." When some couldn't be sent, you see "Sent 2 of 3 invitations. Check the addresses below." and the reason for each.
+For one address you see "Invitation sent to newcomer@adiutor.dev."; for several, how many were sent, such as "Sent 3 invitations." The dialog closes when every invitation went out. When some couldn't be sent, it stays open and you see "Sent 2 of 3 invitations. Check the addresses below." and the reason for each.
 
 Unlike a company's Admins, the staff learn whether an address already has an account, or is already a member: "Invitation sent to newcomer@adiutor.dev. They already have an account." or "newcomer@adiutor.dev is already a member. We've emailed them to let them know." Company users and signed-out pages never show this.
 
 :::note[Confirm it's you first]
-A staff role, or a company's Admin role, is a lasting way in. Before you invite someone with one, by email or with a link, the card asks you to [confirm it's you](/using/account-security/#confirm-its-you), and you come back to the card afterwards. Every staff role needs it; for a company only the Admin role does.
+A staff role, or a company's Admin role, is a lasting way in. Before you invite someone with one, by email or with a link, you're asked to [confirm it's you](/using/account-security/#confirm-its-you), and you come back to the same page afterwards. Every staff role needs it; for a company only the Admin role does.
 :::
 
 ## Open invitations
@@ -63,9 +63,9 @@ When you don't have the addresses, make an invite link. "Each link works once: t
 
 <Steps>
 
-1. In the **Invite links** card, choose a **Role** and how long it's **Valid for**: 1 day, 7 days or 30 days. It starts at 7 days.
-2. Press **Create invite link**. The card says "Link created. Copy it now: for safety it won't be shown again. It works once."
-3. Press **Copy link**, and send the link to the person.
+1. In the **Invite links** card, press **Create invite link**. For a staff link you're first asked to confirm it's you.
+2. In the dialog, choose a **Role** and how long it's **Valid for**: 1 day, 7 days or 30 days. It starts at 7 days. Press **Create invite link**.
+3. The dialog says "Invite link created. Copy it now: for safety it won't be shown again. It works once." Press **Copy link**, send the link to the person and press **Done**. A click beside the dialog doesn't close it, so the link isn't lost by accident.
 
 </Steps>
 
@@ -87,7 +87,7 @@ They get an email such as "Morgan Manager invited you to join Adiutor Alpha on A
 
 ## Example
 
-Avery Alpha, an Admin at Adiutor Alpha, asks the staff to invite a colleague. Morgan Manager opens Adiutor Alpha, goes to **Members**, enters `colleague@adiutor.dev`, chooses Client and sees "Invitation sent to colleague@adiutor.dev." Nobody accepts it, so two days before the 7 days run out, the colleague gets a reminder. Alex Admin invites `newstaff@adiutor.dev` to the staff as Support from **Settings**, **Staff**: the card asks Alex to confirm it's them first, because every staff role needs it.
+Avery Alpha, an Admin at Adiutor Alpha, asks the staff to invite a colleague. Morgan Manager opens Adiutor Alpha, goes to **Members**, presses **Invite**, chooses Client, enters `colleague@adiutor.dev` and sees "Invitation sent to colleague@adiutor.dev." Nobody accepts it, so two days before the 7 days run out, the colleague gets a reminder. Alex Admin invites `newstaff@adiutor.dev` to the staff as Support from **Settings**, **Staff**: **Invite** asks Alex to confirm it's them first, because every staff role needs it.
 
 ## Who can do this
 

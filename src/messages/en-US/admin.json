@@ -340,11 +340,6 @@
           "title": "Remove {name} from staff?",
           "confirmLabel": "Remove from staff",
           "description": "They lose staff access. Their account stays (with any company memberships), and you can invite them again later."
-        },
-        "invite": {
-          "open": "Invite",
-          "title": "Invite by email",
-          "description": "They'll get an email with a link to join as staff. The link works once and expires in {days, plural, one {# day} other {# days}}."
         }
       },
       "requests": {
@@ -692,8 +687,7 @@
           "title": "Copy the signing secret",
           "description": "It won’t be shown again. The receiver checks each delivery’s signature with it.",
           "label": "Signing secret",
-          "copy": "Copy secret",
-          "done": "Done"
+          "copy": "Copy secret"
         },
         "confirmFirst": "Confirm it’s you with your second step before adding or changing a webhook.",
         "page": {

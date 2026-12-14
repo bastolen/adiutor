@@ -215,8 +215,8 @@ describe('table definitions', () => {
     // The cards with a fixed id: one file each (a card a page renders in one of two branches
     // counts once), never a table's section, and each a section ID.
     const fixed = fixedCardAnchors();
-    // The scan finds the cards: here the company's invite card, a string on its page.
-    expect(fixed.get('company-invite')).toEqual(
+    // The scan finds the cards: here the company's members card, a string on its page.
+    expect(fixed.get('members')).toEqual(
       new Set(['src/app/(app)/companies/[companyId]/members/page.tsx']),
     );
     fixed.forEach((files, anchor) => {

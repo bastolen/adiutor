@@ -6,7 +6,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import Button from '@/components/ui/button';
@@ -94,6 +94,8 @@ export default function AddWebhookDialog({
   const showToast = useToast();
   const [open, setOpen] = useTransientState(false);
   const [added, setAdded] = useTransientState(false);
+  // Stable, so the form closing doesn't report the same one again.
+  const noteAdded = useCallback(() => setAdded(true), [setAdded]);
   /**
    * Opens or closes the dialog; closing it once a webhook was added toasts that.
    *
@@ -131,7 +133,7 @@ export default function AddWebhookDialog({
         <AddWebhookForm
           types={types}
           events={events}
-          onAdded={() => setAdded(true)}
+          onAdded={noteAdded}
           onClose={() => openChange(false)}
         />
       </Modal>

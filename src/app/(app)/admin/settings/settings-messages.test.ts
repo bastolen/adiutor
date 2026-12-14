@@ -18,10 +18,10 @@ describe('staff count', () => {
 
   it('puts the days in the invitation sentence', () => {
     expect(
-      translator('nl-NL', 'admin.settings.staff')('invite.description', { days: 1 }),
+      translator('nl-NL', 'people.inviteDialog')('description', { target: 'staff', days: 1 }),
     ).toContain('verloopt na 1 dag.');
     expect(
-      translator('es-ES', 'admin.settings.staff')('invite.description', { days: 7 }),
+      translator('es-ES', 'people.inviteDialog')('description', { target: 'staff', days: 7 }),
     ).toContain('caduca en 7 días.');
   });
 });

@@ -177,10 +177,13 @@ test('a staff Admin gives a company an SLA, whose people then find it on its SLA
   await signIn(page, PLATFORM_ADMIN);
   await page.goto(`/companies/${COMPANY_SLUG}/sla`);
   await expect(page.getByRole('region', { name: 'SLA' })).toContainText('has no SLA yet');
-  await page.getByRole('combobox', { name: 'SLA' }).click();
+  await page.getByRole('button', { name: 'Edit Current SLA' }).click();
+  const choose = page.getByRole('dialog', { name: 'Current SLA' });
+  await choose.getByRole('combobox', { name: 'SLA' }).click();
   await page.getByRole('option', { name: GIVEN }).click();
-  await page.getByRole('button', { name: 'Save SLA' }).click();
+  await choose.getByRole('button', { name: 'Save SLA' }).click();
   await expect(toasts(page)).toContainText('SLA saved.');
+  await expect(choose).toHaveCount(0);
 
   const watcher = await browser.newPage();
   try {
@@ -196,6 +199,10 @@ test('a staff Admin gives a company an SLA, whose people then find it on its SLA
     );
     await expect(times.getByRole('listitem').filter({ hasText: 'Bug' })).toContainText(
       'No resolution deadline',
+    );
+    // Bug's time is counted in business hours, so the card says which those are.
+    await expect(watcher.getByRole('region', { name: 'Times by request type' })).toContainText(
+      /Business hours are .+ to .+\./,
     );
     // The people at the company never learn the names of other SLAs.
     await expect(watcher.getByRole('combobox', { name: 'SLA' })).toHaveCount(0);

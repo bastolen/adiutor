@@ -31,12 +31,12 @@ const admin = { id: 'admin-1' } as Awaited<ReturnType<typeof getActor>>;
 const COMPANY_ID = '01890a5d-ac96-774b-bcce-b302099a8057';
 
 /**
- * The settings form's fields.
+ * The fields of the URL name's dialog, on a page opened at `adiutor-tests`.
  *
  * @param slug - The URL name typed into it.
  * @returns The fields.
  */
-const fields = (slug: string) => ({ companyId: COMPANY_ID, name: 'Adiutor Tests', slug });
+const fields = (slug: string) => ({ companyId: COMPANY_ID, address: 'adiutor-tests', slug });
 
 beforeEach(() => {
   vi.mocked(refresh).mockClear();
@@ -47,7 +47,7 @@ beforeEach(() => {
 
 describe('updateCompanyAction', () => {
   it('refreshes, then follows a new URL name to the new address', async () => {
-    vi.mocked(updateCompany).mockResolvedValue({ slug: 'adiutor-tests-moved', slugChanged: true });
+    vi.mocked(updateCompany).mockResolvedValue({ slug: 'adiutor-tests-moved' });
 
     await expect(updateCompanyAction(null, form(fields('adiutor-tests-moved')))).rejects.toThrow(
       'NEXT_REDIRECT',
@@ -61,7 +61,7 @@ describe('updateCompanyAction', () => {
   });
 
   it('refreshes and confirms in place when the URL name stays', async () => {
-    vi.mocked(updateCompany).mockResolvedValue({ slug: 'adiutor-tests', slugChanged: false });
+    vi.mocked(updateCompany).mockResolvedValue({ slug: 'adiutor-tests' });
 
     expect(await updateCompanyAction(null, form(fields('adiutor-tests')))).toEqual({
       ok: true,
@@ -70,6 +70,26 @@ describe('updateCompanyAction', () => {
 
     expect(refresh).toHaveBeenCalledOnce();
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('saves a name alone, and follows a URL name a colleague changed meanwhile', async () => {
+    vi.mocked(updateCompany).mockResolvedValue({ slug: 'adiutor-tests-moved' });
+
+    await expect(
+      updateCompanyAction(
+        null,
+        form({ companyId: COMPANY_ID, address: 'adiutor-tests', name: 'Adiutor Tests Renamed' }),
+      ),
+    ).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(vi.mocked(updateCompany).mock.calls[0]?.[2]).toEqual({
+      companyId: COMPANY_ID,
+      name: 'Adiutor Tests Renamed',
+      slug: undefined,
+    });
+    expect(redirect).toHaveBeenCalledExactlyOnceWith(
+      '/companies/adiutor-tests-moved/settings?saved=1',
+    );
   });
 
   it('says why a change was refused, without refreshing', async () => {

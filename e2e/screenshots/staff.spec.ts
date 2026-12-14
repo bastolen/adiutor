@@ -271,7 +271,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       'add-bundle',
       async (current) => {
         await current.goto(`${ALPHA}/hours`);
-        await card(current, 'Reserved hours').getByRole('button', { name: 'Add bundle' }).click();
+        await card(current, 'Bundles').getByRole('button', { name: 'Add bundle' }).click();
         const dialog = current.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
         await dialog.getByRole('spinbutton', { name: 'Hours' }).fill('20');
         await dialog.getByRole('textbox', { name: 'Reference' }).fill('ORD-0051');
@@ -345,9 +345,11 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       'invite-form',
       async (current) => {
         await current.goto(`${ALPHA}/members`);
-        await expect(card(current, 'Invite by email')).toBeVisible();
+        await card(current, 'Members').getByRole('button', { name: 'Invite', exact: true }).click();
+        await expect(current.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();
       },
-      (current) => [card(current, 'Invite by email')],
+      (current) => [current.getByRole('dialog', { name: 'Invite by email' })],
+      DIALOG,
     ),
     shotOf(
       'invite-cards',

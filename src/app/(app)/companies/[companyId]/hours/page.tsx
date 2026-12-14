@@ -211,18 +211,6 @@ async function CompanyHours({
         id="hours-balance"
         title={t('balanceTitle')}
         description={t('balanceDescription', { company: company.name })}
-        actions={
-          hours.mayManage && (
-            <BundleDialog
-              company={company.id}
-              companyName={company.name}
-              today={hours.today}
-              usage={usage}
-              others={terms}
-              seenEntries={seenEntries}
-            />
-          )
-        }
       >
         <div className="flex flex-col gap-1">
           {level === 'none' ? (
@@ -260,6 +248,18 @@ async function CompanyHours({
         id="hours-bundles"
         title={t('bundlesTitle')}
         description={t('bundlesDescription', { audience: hours.audience })}
+        actions={
+          hours.mayManage && (
+            <BundleDialog
+              company={company.id}
+              companyName={company.name}
+              today={hours.today}
+              usage={usage}
+              others={terms}
+              seenEntries={seenEntries}
+            />
+          )
+        }
       >
         {hours.bundles.length === 0 ? (
           <EmptyState
@@ -272,12 +272,26 @@ async function CompanyHours({
             }
           />
         ) : (
-          <ul aria-label={t('bundlesTitle')} className="-my-3 divide-y divide-border">
+          // From tablet width the rows share their columns: the time, the days, what's used and the
+          // buttons, with the reference and note below the first three, where a long note has room.
+          // On a phone everything is below each other.
+          <ul
+            aria-label={t('bundlesTitle')}
+            className={cn(
+              '-my-4 divide-y divide-border md:grid md:gap-x-6',
+              hours.mayManage
+                ? 'md:grid-cols-[8rem_minmax(0,6fr)_minmax(0,5fr)_auto] xl:grid-cols-[8.5rem_minmax(0,7fr)_minmax(0,5fr)_auto]'
+                : 'md:grid-cols-[8rem_minmax(0,6fr)_minmax(0,5fr)] xl:grid-cols-[8.5rem_minmax(0,7fr)_minmax(0,5fr)]',
+            )}
+          >
             {hours.bundles.map((bundle) => {
               const latest = bundle.versions?.[0];
               const removed = bundle.removedAt !== null;
               return (
-                <li key={bundle.id} className="flex flex-col gap-1 py-3">
+                <li
+                  key={bundle.id}
+                  className="flex flex-col gap-1 py-4 md:col-span-full md:grid md:grid-cols-subgrid md:items-start md:gap-x-6"
+                >
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                     {duration(bundle.minutes)}
                     {removed ? (
@@ -288,40 +302,44 @@ async function CompanyHours({
                   </p>
                   <p className="text-sm text-foreground">{days(bundle)}</p>
                   <p className="text-sm text-muted-foreground">{usedAndLeft(bundle)}</p>
-                  {referenceAndNote(bundle)}
-                  {bundle.versions && latest && (
-                    <p className="text-xs text-muted-foreground">
-                      <VersionsMark
-                        mark={t('changedMark')}
-                        when={t('changedAt', {
-                          time: formatDateTime(latest.at, locale, timeZone),
-                        })}
-                        title={t('versionsTitle')}
-                        description={t('versionsDescription')}
-                        versions={
-                          <ol className="flex flex-col gap-5">
-                            {bundle.versions.map((version, index) => (
-                              <li key={version.version} className="flex flex-col gap-2">
-                                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                  {t('versionLine', {
-                                    change: version.change,
-                                    name: version.by || t('someone'),
-                                    time: formatDateTime(version.at, locale, timeZone),
-                                  })}
-                                  {index === 0 && !removed && <Badge>{t('versionCurrent')}</Badge>}
-                                </p>
-                                <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2">
-                                  {versionLines(version)}
-                                </div>
-                              </li>
-                            ))}
-                          </ol>
-                        }
-                      />
-                    </p>
-                  )}
+                  <div className="flex min-w-0 flex-col gap-1 empty:hidden md:col-span-3 md:col-start-1 md:row-start-2">
+                    {referenceAndNote(bundle)}
+                    {bundle.versions && latest && (
+                      <p className="text-xs text-muted-foreground">
+                        <VersionsMark
+                          mark={t('changedMark')}
+                          when={t('changedAt', {
+                            time: formatDateTime(latest.at, locale, timeZone),
+                          })}
+                          title={t('versionsTitle')}
+                          description={t('versionsDescription')}
+                          versions={
+                            <ol className="flex flex-col gap-5">
+                              {bundle.versions.map((version, index) => (
+                                <li key={version.version} className="flex flex-col gap-2">
+                                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                    {t('versionLine', {
+                                      change: version.change,
+                                      name: version.by || t('someone'),
+                                      time: formatDateTime(version.at, locale, timeZone),
+                                    })}
+                                    {index === 0 && !removed && (
+                                      <Badge>{t('versionCurrent')}</Badge>
+                                    )}
+                                  </p>
+                                  <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2">
+                                    {versionLines(version)}
+                                  </div>
+                                </li>
+                              ))}
+                            </ol>
+                          }
+                        />
+                      </p>
+                    )}
+                  </div>
                   {hours.mayManage && !removed && bundle.version !== null && (
-                    <div className="flex flex-wrap gap-2 pt-1.5">
+                    <div className="flex flex-wrap gap-2 pt-1.5 md:col-start-4 md:row-span-2 md:row-start-1 md:pt-0">
                       <BundleDialog
                         company={company.id}
                         companyName={company.name}

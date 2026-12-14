@@ -70,26 +70,25 @@ A company's page shows its name, a **Deactivated** badge when it is, and your ro
 
 ## A company's SLA
 
-The **SLA** tab says which SLA the company has: the response and resolution times promised to it per request type. Staff Admins set the SLAs up in [Settings](/settings/slas/), on the **SLAs** tab. The tab has up to four cards:
+The **SLA** tab says which SLA the company has: the response and resolution times promised to it per request type. Staff Admins set the SLAs up in [Settings](/settings/slas/), on the **SLAs** tab. The tab has up to three cards:
 
-- **SLA**: the SLA's name, with an **Archived** badge if it's been archived since, or, without one, "Adiutor Delta has no SLA yet, so its requests have no deadlines."
-- **Times by request type**, once the company has an SLA: each type the SLA has times for, how they're counted (**All days**, **Working days** or **Business hours**), and "Response within 4 h" or "No response deadline", and the same for the resolution. "Request types that aren’t listed have no deadlines."
-- **Business hours**: the working days and hours, in the default time zone, and the **Closed days to come**.
+- **SLA**: a **Current SLA** row with the SLA's name, with an **Archived** badge if it's been archived since, or, without one, **No SLA** and "Adiutor Delta has no SLA yet, so its requests have no deadlines."
+- **Times by request type**, once the company has an SLA: each type the SLA has times for, how they're counted (**All days**, **Working days** or **Business hours**), and "Response within 4 h" or "No response deadline", and the same for the resolution. "Request types that aren’t listed have no deadlines." When a time is counted in business hours or on working days, the card also says which hours or days those are, in the default time zone, and lists the closed days to come, which don't count.
 - **Report**: how many deadlines were met and missed this month and in the 11 months before. See [A company's own report](/staff/reports/#a-companys-own-report).
 
 Staff Admins and Managers choose the company's SLA in the **SLA** card:
 
 <Steps>
 
-1. Open the company's **SLA** tab.
-2. Choose the SLA in **SLA**: one that isn't archived, or **No SLA**. The company's own SLA stays in the list even once it's archived.
+1. Open the company's **SLA** tab and press **Edit** on the **Current SLA** row.
+2. In the dialog, choose the SLA in **SLA**: one that isn't archived, or **No SLA**. The company's own SLA stays in the list even once it's archived.
 3. Press **Save SLA**. You see "SLA saved.", or "Nothing changed." if it already had that SLA.
 
 </Steps>
 
 The company's requests that are still open follow: a background job gives them the new SLA's deadlines, counted from when each was raised, so an older request may be overdue straight away. A first reply or a close from before the company had the SLA decides nothing: that deadline shows "No longer applies". With **No SLA**, its open requests lose their deadlines, except those that have already passed, which stay missed. Deadlines that are already decided stay as they were. See [Deadlines](/using/following-a-request/#deadlines).
 
-Once the company has an SLA, everyone at the company sees the **SLA** tab too, Watchers included, without the select and the **Archived** badge. Without an SLA, they don't get the tab. See [Your company](/using/your-company/).
+Once the company has an SLA, everyone at the company sees the **SLA** tab too, Watchers included, without the **Edit** button and the **Archived** badge. Without an SLA, they don't get the tab. See [Your company](/using/your-company/).
 
 ## Members
 
@@ -97,23 +96,23 @@ The **Members** card says how many people have access to the company, with each 
 
 Roles and removing people work as they do for a company's Admins: see [Your company](/using/your-company/). For the staff:
 
-- You invite people with the **Invite by email** and **Invite links** cards below the list. See [Invitations and invite links](/staff/invitations/).
+- You invite people with **Invite** on the **Members** card and the **Create invite link** button on the **Invite links** card below the list. See [Invitations and invite links](/staff/invitations/).
 - Giving someone the company's Admin role needs you to confirm it's you first, as above.
 - To add someone who already has an account without an invitation, use the **Companies** tab on their page under **Users**. See [Users](/staff/users/#companies).
 
 ## Settings
 
-The **Settings** tab has two cards: **Details** and **Danger zone**.
+The **Settings** tab has two cards: **Details**, with a row for the **Name** and one for the **URL name**, and **Danger zone**.
 
 <GuideScreenshot
   light={companySettingsLight}
   dark={companySettingsDark}
-  alt="A company's Settings tab with the Details card and the Danger zone."
+  alt="A company's Settings tab with the Details card, its Name and URL name rows, and the Danger zone."
 />
 
 ### Name and URL name
 
-In **Details**, change the **Name** everyone sees and the **URL name**, the address of the company's pages. Press **Save changes** and you see "Saved." A new URL name changes that address, and links with the old one stop working, so tell the company first.
+In **Details**, press **Edit** on the **Name** row to change the name everyone sees, then **Save name**. Press **Edit** on the **URL name** row to change the address of the company's pages, then **Save URL name**. Each shows "Saved." A new URL name changes that address, and links with the old one stop working, so tell the company first.
 
 ### Deactivating a company
 

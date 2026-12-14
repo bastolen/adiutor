@@ -32,7 +32,7 @@ describe('InviteForm', () => {
   it('turns every field and the button off while a staff member is signed in as the user', () => {
     render(
       <>
-        <InviteForm companyId="company-1" roles={roles} />
+        <InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />
         <SignedInAsMarker />
       </>,
     );
@@ -45,14 +45,14 @@ describe('InviteForm', () => {
   });
 
   it('defaults to the least powerful role', () => {
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
     expect(screen.getByRole('combobox', { name: 'Role' })).toHaveTextContent('Watcher');
   });
 
   it('submits the company, emails, role and email language and shows the confirmation', async () => {
     const user = userEvent.setup();
     inviteAction.mockResolvedValue({ ok: true, message: 'Invitation sent to jane@adiutor.test.' });
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
 
     await user.type(screen.getByLabelText('Email addresses'), 'jane@adiutor.test');
     await user.click(screen.getByRole('combobox', { name: 'Role' }));
@@ -75,7 +75,7 @@ describe('InviteForm', () => {
   it('lets the sender pick another language for the email', async () => {
     const user = userEvent.setup();
     inviteAction.mockResolvedValue({ ok: true, message: 'Invitation sent to jane@adiutor.test.' });
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
 
     const language = screen.getByRole('combobox', { name: 'Email language' });
     expect(language).toHaveAccessibleDescription(
@@ -94,7 +94,7 @@ describe('InviteForm', () => {
   it('shows why sending failed and moves focus to it', async () => {
     const user = userEvent.setup();
     inviteAction.mockResolvedValue({ ok: false, message: 'Enter a valid email address.' });
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
 
     await user.type(screen.getByLabelText('Email addresses'), 'x@y.z');
     await user.click(screen.getByRole('button', { name: 'Send invitations' }));
@@ -125,7 +125,7 @@ describe('InviteForm', () => {
         ],
       },
     });
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
 
     await user.type(
       screen.getByLabelText('Email addresses'),
@@ -142,7 +142,7 @@ describe('InviteForm', () => {
   it('keeps the whole list when sending is refused', async () => {
     const user = userEvent.setup();
     inviteAction.mockResolvedValue({ ok: false, message: 'Check the email addresses.' });
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
 
     await user.type(screen.getByLabelText('Email addresses'), 'jane@adiutor.test, not-an-address');
     await user.click(screen.getByRole('button', { name: 'Send invitations' }));
@@ -178,7 +178,7 @@ describe('InviteForm', () => {
         ],
       },
     });
-    render(<InviteForm companyId="company-1" roles={roles} />);
+    render(<InviteForm companyId="company-1" roles={roles} onClose={vi.fn()} />);
     const emails = screen.getByLabelText('Email addresses');
 
     await user.type(emails, 'jane@adiutor.test, john@adiutor.test, kim@adiutor.test');
@@ -216,7 +216,7 @@ describe('InviteForm', () => {
     const renderUnconfirmed = (companyId: string | null, formRoles = roles) =>
       render(
         <ConfirmationWindow windowOpen={false} returnTo="/admin/settings/staff">
-          <InviteForm companyId={companyId} roles={formRoles} />
+          <InviteForm companyId={companyId} roles={formRoles} onClose={vi.fn()} />
         </ConfirmationWindow>,
       );
 

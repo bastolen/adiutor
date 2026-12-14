@@ -28,7 +28,8 @@
       "setUp": "Instellen",
       "setUpNamed": "{name} instellen",
       "view": "Bekijken",
-      "viewNamed": "{name} bekijken"
+      "viewNamed": "{name} bekijken",
+      "done": "Klaar"
     },
     "onOff": {
       "on": "Aan",

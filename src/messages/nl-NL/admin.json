@@ -340,11 +340,6 @@
           "title": "{name} verwijderen als medewerker?",
           "confirmLabel": "Verwijderen als medewerker",
           "description": "Diegene verliest de toegang als medewerker. Het account blijft bestaan (met eventuele lidmaatschappen van bedrijven), en je kunt diegene later opnieuw uitnodigen."
-        },
-        "invite": {
-          "open": "Uitnodigen",
-          "title": "Uitnodigen per e-mail",
-          "description": "Diegene krijgt een e-mail met een link om als medewerker mee te doen. De link werkt één keer en verloopt na {days, plural, one {# dag} other {# dagen}}."
         }
       },
       "requests": {
@@ -692,8 +687,7 @@
           "title": "Kopieer het ondertekeningsgeheim",
           "description": "Het wordt niet meer getoond. De ontvanger controleert er de handtekening van elke levering mee.",
           "label": "Ondertekeningsgeheim",
-          "copy": "Geheim kopiëren",
-          "done": "Klaar"
+          "copy": "Geheim kopiëren"
         },
         "confirmFirst": "Bevestig met je tweede stap dat jij het bent, voordat je een webhook toevoegt of wijzigt.",
         "page": {

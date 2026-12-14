@@ -42,10 +42,9 @@ test('a staff Admin signs in as a Manager, changes nothing, and goes back', asyn
   // A Manager may change a company's details and its members, but nothing changes from their view:
   // the controls are off (and the server refuses them anyway, see the authorization matrix).
   await page.goto(`/companies/${COMPANY_SLUG}/settings`);
-  await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-  // The fields too, not only the button that would save them.
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeDisabled();
-  await expect(page.getByRole('textbox', { name: 'URL name' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Edit Name' })).toBeDisabled();
+  // The URL name too, not only the name.
+  await expect(page.getByRole('button', { name: 'Edit URL name' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Deactivate company' })).toBeDisabled();
   await page.goto(`/companies/${COMPANY_SLUG}/members`);
   await expect(

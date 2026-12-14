@@ -18,7 +18,6 @@ import SortMenu from '@/components/ui/sort-menu';
 import { COMPANY_ROLES, roleOptions } from '@/lib/authz/roles';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
-import { INVITATION_VALID_DAYS } from '@/lib/invitation-lifetimes';
 import type { SearchParams } from '@/lib/search-params';
 import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import { createPageUrl } from '@/lib/tables/page-url';
@@ -36,7 +35,7 @@ import { listInviteLinks } from '@/server/people/invite-links';
 import { listMembers } from '@/server/people/members';
 
 import InvitationsCard from '../../../_people/invitations-card';
-import InviteForm from '../../../_people/invite-form';
+import InviteDialog from '../../../_people/invite-dialog';
 import InviteLinksCard from '../../../_people/invite-links-card';
 import { changeRoleAction, removeMemberAction } from '../../../_people/member-actions';
 import PeopleTable from '../../../_people/people-table';
@@ -55,8 +54,8 @@ export const generateMetadata = companyPermissionMetadata(
 
 /**
  * Loads and shows the members, invitations and links. Its text comes from the
- * `companies` and `roles` namespaces; the client components below (the invite
- * form, the invite link form and the role selects) get `people` through
+ * `companies` and `roles` namespaces; the client components below (the
+ * dialogs that invite and create a link, and the role selects) get `people` through
  * `ClientMessages`.
  *
  * @param props - Component props.
@@ -115,10 +114,17 @@ async function Members({
       >
         <Card
           id="members"
+          // The card of the invite form had its own anchor until it became this card's dialog.
+          formerIds={['company-invite']}
           title={t('title')}
           description={t('description', { count: members.total, company: company.name })}
           actions={
-            members.total > 0 && <SortMenu label={t('rows')} options={table.sortOptions()} />
+            (members.total > 0 || canManage) && (
+              <>
+                {members.total > 0 && <SortMenu label={t('rows')} options={table.sortOptions()} />}
+                {canManage && <InviteDialog companyId={company.id} roles={roles} />}
+              </>
+            )
           }
           flush
           footer={paginationFooter(table, members, t('rows'))}
@@ -215,16 +221,6 @@ async function Members({
             />
           )}
         </Card>
-
-        {canManage && (
-          <Card
-            id="company-invite"
-            title={t('invite.title')}
-            description={t('invite.description', { days: INVITATION_VALID_DAYS })}
-          >
-            <InviteForm companyId={company.id} roles={roles} />
-          </Card>
-        )}
 
         <InvitationsCard
           invitations={invitations}

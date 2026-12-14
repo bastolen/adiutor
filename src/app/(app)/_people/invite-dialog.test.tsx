@@ -1,17 +1,19 @@
 /**
- * @file Tests for the Invite button on the Staff tab of Settings and its
- * dialog: it closes once everyone is invited, stays while someone isn't, and
- * asks for a confirmation before it opens.
+ * @file Tests for the Invite button of the staff and of a company's members,
+ * and its dialog: it closes once everyone is invited, stays while someone
+ * isn't, and asks for a confirmation before it opens where every role needs
+ * one.
  */
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
+import { SignedInAsMarker } from '@/components/ui/signed-in-as';
 
-import renderInLocale from '../../../../../../tests/i18n/render';
-import { inviteAction } from '../../../_people/invitation-actions';
-import InviteStaffDialog from './invite-staff-dialog';
+import renderInLocale from '../../../../tests/i18n/render';
+import ConfirmationWindow from '../../../../tests/ui/confirmation-window';
+import { inviteAction } from './invitation-actions';
+import InviteDialog from './invite-dialog';
 
 /** Where the mocked router was sent. */
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -25,7 +27,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, refresh: vi.fn() }),
 }));
 
-vi.mock('../../../_people/invitation-actions', () => ({ inviteAction: vi.fn() }));
+vi.mock('./invitation-actions', () => ({ inviteAction: vi.fn() }));
 
 /** The roles that can be given. */
 const ROLES = [
@@ -38,7 +40,7 @@ afterEach(() => {
   push.mockReset();
 });
 
-describe('InviteStaffDialog', () => {
+describe('InviteDialog', () => {
   it('stays open while someone wasn’t invited, with their address, and closes once all are', async () => {
     vi.mocked(inviteAction)
       .mockResolvedValueOnce({
@@ -53,7 +55,7 @@ describe('InviteStaffDialog', () => {
       })
       .mockResolvedValue({ ok: true, message: 'Invitation sent to pat@adiutor.test.' });
     const user = userEvent.setup();
-    renderInLocale('en-US', <InviteStaffDialog roles={ROLES} />);
+    renderInLocale('en-US', <InviteDialog companyId={null} roles={ROLES} />);
 
     const invite = screen.getByRole('button', { name: 'Invite' });
     await user.click(invite);
@@ -71,7 +73,7 @@ describe('InviteStaffDialog', () => {
 
   it('closes on Cancel without inviting anyone', async () => {
     const user = userEvent.setup();
-    renderInLocale('en-US', <InviteStaffDialog roles={ROLES} />);
+    renderInLocale('en-US', <InviteDialog companyId={null} roles={ROLES} />);
 
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -79,22 +81,38 @@ describe('InviteStaffDialog', () => {
     expect(inviteAction).not.toHaveBeenCalled();
   });
 
-  it('asks to confirm before the dialog opens, when that’s needed', async () => {
+  it('asks to confirm before the staff’s dialog opens, and opens a company’s without', async () => {
     const user = userEvent.setup();
-    renderInLocale(
+    const { unmount } = renderInLocale(
       'en-US',
-      <RecentConfirmationProvider
-        required
-        confirmedUntil={null}
-        serverTime={Date.now()}
-        returnTo="/admin/settings/staff"
-      >
-        <InviteStaffDialog roles={ROLES} />
-      </RecentConfirmationProvider>,
+      <ConfirmationWindow windowOpen={false} returnTo="/admin/settings/staff">
+        <InviteDialog companyId={null} roles={ROLES} />
+      </ConfirmationWindow>,
     );
-
     await user.click(screen.getByRole('button', { name: 'Invite' }));
     expect(push).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).toBeNull();
+    unmount();
+
+    renderInLocale(
+      'en-US',
+      <ConfirmationWindow windowOpen={false} returnTo="/companies/adiutor-tests/members">
+        <InviteDialog companyId="company-1" roles={ROLES} />
+      </ConfirmationWindow>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Invite' }));
+    expect(push).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();
+  });
+
+  it('can’t be opened while a staff member is signed in as the user', () => {
+    renderInLocale(
+      'en-US',
+      <>
+        <InviteDialog companyId="company-1" roles={ROLES} />
+        <SignedInAsMarker />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Invite' })).toBeDisabled();
   });
 });

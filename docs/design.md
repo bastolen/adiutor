@@ -194,6 +194,18 @@ A setting is a row that says what it is and what it's set to; its form opens in 
   **View** (`SettingView`) shows the details where there are more than fit.
 - **While it saves** the dialog can't be closed (`useStaysOpenWhile` in `modal.tsx`, which every
   `ActionDialog` uses), so the answer of a slow test isn't missed.
+- **A value shown once** (an access token, a webhook's signing secret, an invite link) takes the
+  place of the form in the dialog that made it (`ShownOnce` in `src/components/ui/shown-once.tsx`):
+  what was made, that it won't be shown again, the value in a read-only field, **Copy** and **Done**.
+  While it shows, a click beside the dialog doesn't close it (`useIgnoresClicksBeside` in
+  `modal.tsx`, which `ShownOnce` calls), so the value isn't lost by accident; Escape, the close
+  button and **Done** do close it.
+- **Company pages follow the same rule.** A company's Settings has rows **Name** and **URL name**, each
+  with **Edit** and its own dialog; its SLA tab has a **Current SLA** row (**Edit** only for who may
+  choose); the Members card has an **Invite** button (`InviteDialog`, shared with the staff
+  settings) and the Invite links card a **Create invite link** button (`InviteLinkDialog`), neither
+  with a form always open. An action that is not a setting, like inviting, is a button on its card,
+  not a row. Hours bundles are compact rows, with their **Change** and **Remove** buttons.
 - **Second actions,** such as Remove for the logo, are buttons on the row (`RowAction`), never in the
   dialog.
 - **Names:** each button is named for its row ("Edit Languages", `common.actions.editNamed`),
@@ -528,8 +540,7 @@ are `DetailRow`s (`src/app/(app)/requests/[number]/detail-row.tsx`) in a `<dl>` 
     a definition per page, with the same prefix (so the same address parameters) and its own
     section (`DEVICES_TABLE` on your account's Activity page, `USER_DEVICES_TABLE` on a user's
     Activity tab; `INVITATIONS_TABLE` and `INVITE_LINKS_TABLE` on the staff settings,
-    `COMPANY_INVITATIONS_TABLE` and `COMPANY_INVITE_LINKS_TABLE` on a company's Members page,
-    whose invite card is `company-invite`). `src/lib/tables/tables.test.ts` checks that no two
+    `COMPANY_INVITATIONS_TABLE` and `COMPANY_INVITE_LINKS_TABLE` on a company's Members page). `src/lib/tables/tables.test.ts` checks that no two
     tables' sections and no two files' fixed `Card` ids (a string, or a constant declared as one)
     are the same, and `e2e/keyboard.spec.ts` keeps such pages alive together and checks that no
     id repeats in the document.

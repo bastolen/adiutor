@@ -28,7 +28,8 @@
       "setUp": "Configurar",
       "setUpNamed": "Configurar {name}",
       "view": "Ver",
-      "viewNamed": "Ver {name}"
+      "viewNamed": "Ver {name}",
+      "done": "Listo"
     },
     "onOff": {
       "on": "Activado",

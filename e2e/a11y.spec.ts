@@ -1285,6 +1285,30 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="dialog"]');
       });
 
+      test('the dialogs of a company that invite people, and the invite link shown once', async ({
+        page,
+      }) => {
+        await page.goto(`/companies/${COMPANY_SLUG}/members`);
+        await page.getByRole('button', { name: 'Invite', exact: true }).click();
+        const invite = page.getByRole('dialog', { name: 'Invite by email' });
+        await expect(invite.getByRole('textbox', { name: 'Email addresses' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(invite).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'Create invite link' }).click();
+        const link = page.getByRole('dialog', { name: 'Create invite link' });
+        await expect(link.getByRole('combobox', { name: 'Valid for' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+
+        // Creating it adds one single-use link to the company, which nothing else counts.
+        await link.getByRole('button', { name: 'Create invite link' }).click();
+        await expect(link.getByRole('textbox', { name: 'Invite link' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await link.getByRole('button', { name: 'Done' }).click();
+        await expect(link).toHaveCount(0);
+      });
+
       test('the dialog that adds a webhook', async ({ page }) => {
         // Only opened and closed: nothing is added. Opening it needs a recent second step.
         await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
@@ -1323,9 +1347,16 @@ test.describe('in forced-colours mode', () => {
         try {
           await giveCompanySla(COMPANY_SLUG, await storeSla(name));
           await page.goto(`/companies/${COMPANY_SLUG}/sla`);
-          await expect(page.getByRole('combobox', { name: 'SLA' })).toHaveText(name);
+          await expect(page.getByRole('region', { name: 'SLA' })).toContainText(name);
           await expect(page.getByRole('list', { name: 'Times by request type' })).toBeVisible();
           await expectAccessible(page);
+          // The dialog that chooses it, opened with what's saved and closed again.
+          await page.getByRole('button', { name: 'Edit Current SLA' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Current SLA' });
+          await expect(dialog.getByRole('combobox', { name: 'SLA' })).toHaveText(name);
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toHaveCount(0);
         } finally {
           await removeSlas([name]);
         }

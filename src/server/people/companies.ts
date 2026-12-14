@@ -164,7 +164,8 @@ export async function registerCompany(
 }
 
 /**
- * Changes a company's name and URL name. A new URL name changes the
+ * Changes a company's name, its URL name or both; what isn't given stays as
+ * it is by then, not as the sender last saw it. A new URL name changes the
  * company's address (`/companies/<URL name>`; its ID keeps working).
  *
  * The change and its audit event are one transaction, which first locks the
@@ -179,23 +180,22 @@ export async function registerCompany(
  * @param actor - The acting user; needs `company:update` in the company.
  * @param input - Form input.
  * @param input.companyId - The company.
- * @param input.name - New name.
- * @param input.slug - New URL name; must be unique.
- * @returns The URL name now, and whether this change changed it (so the page can move to the
- *   new address).
+ * @param input.name - New name, if it changes.
+ * @param input.slug - New URL name, if it changes; must be unique.
+ * @returns The URL name now, so the page can move to its address.
  * @throws {ServiceError} `conflict` when the URL name is taken, `not_found` when the company is
  *   gone.
  */
 export async function updateCompany(
   ctx: ServiceContext,
   actor: Actor,
-  input: { companyId: string; name: string; slug: string },
-): Promise<{ slug: string; slugChanged: boolean }> {
+  input: { companyId: string; name?: string | undefined; slug?: string | undefined },
+): Promise<{ slug: string }> {
   assertNotSignedInAs(actor);
   const access = await getCompanyAccess(ctx.db, actor, input.companyId);
   assertPermission(access.permissions, 'company:update');
-  const name = companyNameSchema.parse(input.name);
-  const slug = slugSchema.parse(input.slug);
+  const newName = input.name === undefined ? undefined : companyNameSchema.parse(input.name);
+  const newSlug = input.slug === undefined ? undefined : slugSchema.parse(input.slug);
   try {
     // The catch is around the whole transaction: a unique violation ends it.
     return await ctx.db.transaction(async (tx) => {
@@ -207,6 +207,8 @@ export async function updateCompany(
       if (!locked) {
         throw notFoundError();
       }
+      const name = newName ?? locked.name;
+      const slug = newSlug ?? locked.slug;
       await tx.update(company).set({ name, slug }).where(eq(company.id, access.company.id));
       await recordEvent(
         ctx,
@@ -218,7 +220,7 @@ export async function updateCompany(
         },
         tx,
       );
-      return { slug, slugChanged: slug !== locked.slug };
+      return { slug };
     });
   } catch (error) {
     if (isUniqueViolation(error)) {

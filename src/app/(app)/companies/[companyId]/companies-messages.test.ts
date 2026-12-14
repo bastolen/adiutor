@@ -41,8 +41,8 @@ describe('companies messages', () => {
     expect(
       translator('nl-NL', 'companies.members')('changeOwnRole.title', { role: 'Manager' }),
     ).toBe('Je eigen rol wijzigen naar Manager?');
-    expect(translator('es-ES', 'companies.members')('invite.description', { days: 1 })).toContain(
-      'caduca en 1 día.',
-    );
+    expect(
+      translator('es-ES', 'people.inviteDialog')('description', { target: 'company', days: 1 }),
+    ).toContain('caduca en 1 día.');
   });
 });

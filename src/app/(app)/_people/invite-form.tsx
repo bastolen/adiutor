@@ -1,6 +1,6 @@
 /**
- * @file Form to invite one or more people by email, to a company or staff.
- * Text from the `people` namespace, which the page passes with
+ * @file Form to invite one or more people by email, to a company or staff,
+ * in the dialog of `invite-dialog.tsx`. Text from the `people` namespace, which the page passes with
  * `ClientMessages`.
  */
 'use client';
@@ -32,29 +32,27 @@ interface InviteFormProps {
   companyId: string | null;
   /** Roles that can be given, named in the reader's language. */
   roles: readonly SelectOption[];
-  /**
-   * Closes the dialog the form is in, if it's in one: on Cancel, which only
-   * shows then, and once every invitation went out.
-   */
-  onClose?: () => void;
+  /** Closes the dialog the form is in: on Cancel, and once every invitation went out. */
+  onClose: () => void;
 }
 
 /**
- * Email addresses (one or more) and a role, with a send button. After
+ * A role and email addresses (one or more), with a send button. After
  * sending several, a line per address says what happened. The confirmation
  * for an address stays the same whether or not it has an account, unless the
  * user is staff.
  *
  * Inviting staff, or a company's Admin, needs a recent confirmation: while
  * the user doesn't have one, a note with a link to confirm replaces the send
- * button as soon as such a role is chosen, so nothing typed is lost.
+ * button as soon as such a role is chosen. The role comes first, so it's
+ * chosen before any address is typed, which leaving to confirm would lose.
  *
  * A refused send keeps the list as typed (one bad address refuses them all).
  * When some invitations went out and others didn't, the list is refilled
  * with just the addresses that weren't sent; when all went out, it clears,
- * and a dialog it's in closes.
+ * and the dialog closes.
  */
-export default function InviteForm({ companyId, roles, onClose = undefined }: InviteFormProps) {
+export default function InviteForm({ companyId, roles, onClose }: InviteFormProps) {
   const t = useTranslations('people');
   const tActions = useTranslations('common.actions');
   // Changes are turned off while a staff member is signed in as the user.
@@ -78,7 +76,7 @@ export default function InviteForm({ companyId, roles, onClose = undefined }: In
   // After the result's toast, which `ResultAlert` shows in its own, earlier effect.
   useEffect(() => {
     if (result?.ok && (result.data?.lines ?? []).every((line) => line.ok)) {
-      onClose?.();
+      onClose();
     }
   }, [result, onClose]);
 
@@ -115,39 +113,35 @@ export default function InviteForm({ companyId, roles, onClose = undefined }: In
             ))}
           </ul>
         )}
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start">
-          <TextAreaField
-            ref={emailsRef}
-            label={t('inviteForm.emails')}
-            name="emails"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t('inviteForm.emailsPlaceholder')}
-            description={t('inviteForm.emailsHint', { max: MAX_BULK_INVITES })}
-            required
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+          <SelectField
+            label={t('inviteForm.role')}
+            name="role"
+            options={roles}
+            value={role}
+            onValueChange={setRole}
             disabled={changesOff}
           />
-          <div className="flex flex-col gap-4">
-            <SelectField
-              label={t('inviteForm.role')}
-              name="role"
-              options={roles}
-              value={role}
-              onValueChange={setRole}
-              disabled={changesOff}
-            />
-            <EmailLanguageField purpose="invitation" disabled={changesOff} />
-          </div>
+          <EmailLanguageField purpose="invitation" disabled={changesOff} />
         </div>
+        <TextAreaField
+          ref={emailsRef}
+          label={t('inviteForm.emails')}
+          name="emails"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={t('inviteForm.emailsPlaceholder')}
+          description={t('inviteForm.emailsHint', { max: MAX_BULK_INVITES })}
+          required
+          disabled={changesOff}
+        />
         {confirmFirst ? (
           <ConfirmFirstNote>{t('confirmBeforeGrant')}</ConfirmFirstNote>
         ) : (
-          <div className={onClose && 'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'}>
-            {onClose && (
-              <Button variant="secondary" onClick={onClose} disabled={pending}>
-                {tActions('cancel')}
-              </Button>
-            )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={onClose} disabled={pending}>
+              {tActions('cancel')}
+            </Button>
             <Button type="submit" loading={pending} disabled={changesOff}>
               {t('inviteForm.submit')}
             </Button>

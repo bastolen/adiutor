@@ -57,6 +57,11 @@
         "description": "De link die naar {email} is gestuurd, werkt dan niet meer."
       }
     },
+    "inviteDialog": {
+      "open": "Uitnodigen",
+      "title": "Uitnodigen per e-mail",
+      "description": "{target, select, staff {Diegene krijgt een e-mail met een link om als medewerker mee te doen. De link werkt één keer en verloopt na {days, plural, one {# dag} other {# dagen}}.} other {Ze krijgen een e-mail met een link om mee te doen. De link werkt één keer en verloopt na {days, plural, one {# dag} other {# dagen}}.}}"
+    },
     "inviteForm": {
       "results": "Resultaat van de uitnodigingen",
       "sentLine": "<hidden>Verstuurd: </hidden>{message}",
@@ -68,13 +73,16 @@
       "submit": "Uitnodigingen versturen"
     },
     "inviteLinkForm": {
+      "open": "Uitnodigingslink maken",
+      "description": "De link werkt één keer: wie hem als eerste opent, vult een e-mailadres in en krijgt een uitnodiging.",
       "validity": "{days, plural, one {# dag} other {# dagen}}",
-      "created": "Link gemaakt. Kopieer hem nu: voor je veiligheid tonen we hem niet nog een keer. Hij werkt één keer.",
       "link": "Uitnodigingslink",
       "copy": "Link kopiëren",
       "role": "Rol",
       "validFor": "Geldig voor",
-      "submit": "Uitnodigingslink maken"
+      "submit": "Uitnodigingslink maken",
+      "made": "Uitnodigingslink gemaakt.",
+      "shownOnce": "Kopieer hem nu: voor je veiligheid tonen we hem niet nog een keer. Hij werkt één keer."
     },
     "inviteLinks": {
       "title": "Uitnodigingslinks",

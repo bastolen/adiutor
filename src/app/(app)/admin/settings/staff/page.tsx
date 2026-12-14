@@ -30,11 +30,11 @@ import { listInviteLinks } from '@/server/people/invite-links';
 import { listStaff } from '@/server/people/staff';
 
 import InvitationsCard from '../../../_people/invitations-card';
+import InviteDialog from '../../../_people/invite-dialog';
 import InviteLinksCard from '../../../_people/invite-links-card';
 import PeopleTable from '../../../_people/people-table';
 import RoleSelect from '../../../_people/role-select';
 import { changeStaffRoleAction, removeFromStaffAction } from '../../../_people/staff-actions';
-import InviteStaffDialog from './invite-staff-dialog';
 
 /**
  * Page metadata: "Staff · Settings · Adiutor" for those who may see the page
@@ -48,7 +48,7 @@ export const generateMetadata = globalPermissionMetadata(
 
 /**
  * Loads and shows the staff. Its text comes from `admin.settings.staff`; the
- * client components below (`InviteStaffDialog`, `InviteLinksCard`'s form and
+ * client components below (`InviteDialog`, `InviteLinksCard`'s dialog and
  * `RoleSelect`) get `people` through `ClientMessages`.
  *
  * @param props - Component props.
@@ -78,7 +78,7 @@ async function Staff({ searchParams }: { searchParams: Promise<SearchParams> }) 
   const linksTable = url.table(INVITE_LINKS_TABLE, { ...linksRequested, page: links.page });
 
   return (
-    <ClientMessages namespaces={['people', 'admin.settings.staff.invite']}>
+    <ClientMessages namespaces={['people']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
         // The page with its tables; each control adds its card's anchor.
@@ -92,7 +92,7 @@ async function Staff({ searchParams }: { searchParams: Promise<SearchParams> }) 
           actions={
             <>
               <SortMenu label={t('people.rows')} options={table.sortOptions()} />
-              <InviteStaffDialog roles={roles} />
+              <InviteDialog companyId={null} roles={roles} />
             </>
           }
           flush
