@@ -261,7 +261,7 @@ test('Finance keeps a company’s reserved hours, and Support reads them', async
   await expect(time.getByRole('row', { name: /E2E The projector flickers/ })).toContainText('2 h');
 
   // The dialog says what the balance becomes: the 2 hours since June come off at once.
-  await balance.getByRole('button', { name: 'Add bundle' }).click();
+  await bundles.getByRole('button', { name: 'Add bundle' }).click();
   const add = page.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
   await add.getByRole('spinbutton', { name: 'Hours' }).fill('3');
   await add.getByLabel('First day').fill('2026-01-01');

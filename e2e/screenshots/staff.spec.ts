@@ -271,7 +271,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
       'add-bundle',
       async (current) => {
         await current.goto(`${ALPHA}/hours`);
-        await card(current, 'Reserved hours').getByRole('button', { name: 'Add bundle' }).click();
+        await card(current, 'Bundles').getByRole('button', { name: 'Add bundle' }).click();
         const dialog = current.getByRole('dialog', { name: 'Add a bundle of reserved hours' });
         await dialog.getByRole('spinbutton', { name: 'Hours' }).fill('20');
         await dialog.getByRole('textbox', { name: 'Reference' }).fill('ORD-0051');

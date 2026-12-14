@@ -398,5 +398,5 @@ logged time again, wherever it sends by then.
 - `src/app/(app)/requests/[number]/request-time.tsx`, `log-time-dialog.tsx`,
   `change-time-dialog.tsx` and `time-fields.tsx`: the card, its dialogs and their fields;
   `src/app/(app)/admin/settings/requests/hours-settings-dialog.tsx`: the settings;
-  `src/app/(app)/companies/[companyId]/hours/`: the Hours tab and its bundle dialog;
+  `src/app/(app)/companies/[companyId]/hours/`: the Hours tab (bundles as compact rows) and its bundle dialog;
   `src/app/(app)/admin/reports/hours/`: the hours report, its cards and the routes of its files.
