@@ -9,6 +9,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Toaster } from '@/components/ui/toast';
 import { defined } from '@/lib/defined';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 
@@ -114,7 +115,12 @@ describe('AddWebhookDialog', () => {
       data: { secret: 'whsec_c2VjcmV0LXNlY3JldC1zZWNyZXQtc2VjcmV0LTAx' },
     });
     const user = userEvent.setup();
-    render(<AddWebhookDialog types={types} events={WEBHOOK_EVENTS} />);
+    render(
+      <>
+        <Toaster />
+        <AddWebhookDialog types={types} events={WEBHOOK_EVENTS} />
+      </>,
+    );
 
     await user.click(screen.getByRole('button', { name: 'Add webhook' }));
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Procurement');
@@ -134,5 +140,12 @@ describe('AddWebhookDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Signing secret' })).not.toBeInTheDocument();
+
+    // Opening it again and cancelling doesn't say so a second time.
+    expect(await screen.findByText('Webhook added.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add webhook' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getAllByText('Webhook added.')).toHaveLength(1);
   });
 });

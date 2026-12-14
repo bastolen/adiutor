@@ -328,7 +328,6 @@
         "shownOnce": "Kopieer het nu en bewaar het op een veilige plek: je ziet het niet nog eens.",
         "tokenLabel": "Toegangstoken",
         "copy": "Token kopiëren",
-        "done": "Klaar",
         "expires": "Verloopt op {date}",
         "lastUsed": "Laatst gebruikt op {date}",
         "neverUsed": "Nog niet gebruikt",

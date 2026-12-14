@@ -194,6 +194,12 @@ A setting is a row that says what it is and what it's set to; its form opens in 
   **View** (`SettingView`) shows the details where there are more than fit.
 - **While it saves** the dialog can't be closed (`useStaysOpenWhile` in `modal.tsx`, which every
   `ActionDialog` uses), so the answer of a slow test isn't missed.
+- **A value shown once** (an access token, a webhook's signing secret, an invite link) takes the
+  place of the form in the dialog that made it (`ShownOnce` in `src/components/ui/shown-once.tsx`):
+  what was made, that it won't be shown again, the value in a read-only field, **Copy** and **Done**.
+  While it shows, a click beside the dialog doesn't close it (`useIgnoresClicksBeside` in
+  `modal.tsx`, which `ShownOnce` calls), so the value isn't lost by accident; Escape, the close
+  button and **Done** do close it.
 - **Second actions,** such as Remove for the logo, are buttons on the row (`RowAction`), never in the
   dialog.
 - **Names:** each button is named for its row ("Edit Languages", `common.actions.editNamed`),

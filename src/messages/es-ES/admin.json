@@ -692,8 +692,7 @@
           "title": "Copia el secreto de firma",
           "description": "No se volverá a mostrar. El receptor comprueba con él la firma de cada envío.",
           "label": "Secreto de firma",
-          "copy": "Copiar secreto",
-          "done": "Listo"
+          "copy": "Copiar secreto"
         },
         "confirmFirst": "Confirma que eres tú con tu segundo paso antes de añadir o cambiar un webhook.",
         "page": {

@@ -6,7 +6,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import Button from '@/components/ui/button';
@@ -83,6 +83,8 @@ export default function RenewSecretDialog({ id }: { id: string }) {
   const showToast = useToast();
   const [open, setOpen] = useTransientState(false);
   const [renewed, setRenewed] = useTransientState(false);
+  // Stable, so the form closing doesn't report the same one again.
+  const noteRenewed = useCallback(() => setRenewed(true), [setRenewed]);
   /**
    * Opens or closes the dialog; closing it once the secret was renewed toasts that.
    *
@@ -116,11 +118,7 @@ export default function RenewSecretDialog({ id }: { id: string }) {
         title={t('title')}
         description={t('description')}
       >
-        <RenewSecretForm
-          id={id}
-          onRenewed={() => setRenewed(true)}
-          onClose={() => openChange(false)}
-        />
+        <RenewSecretForm id={id} onRenewed={noteRenewed} onClose={() => openChange(false)} />
       </Modal>
     </>
   );

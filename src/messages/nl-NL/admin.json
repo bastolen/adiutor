@@ -692,8 +692,7 @@
           "title": "Kopieer het ondertekeningsgeheim",
           "description": "Het wordt niet meer getoond. De ontvanger controleert er de handtekening van elke levering mee.",
           "label": "Ondertekeningsgeheim",
-          "copy": "Geheim kopiëren",
-          "done": "Klaar"
+          "copy": "Geheim kopiëren"
         },
         "confirmFirst": "Bevestig met je tweede stap dat jij het bent, voordat je een webhook toevoegt of wijzigt.",
         "page": {

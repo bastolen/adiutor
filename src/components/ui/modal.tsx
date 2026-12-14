@@ -9,14 +9,7 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 
 import cn from '@/lib/cn';
 
@@ -78,8 +71,16 @@ interface ModalProps {
   children: ReactNode;
 }
 
-/** Tells the dialog something is in whether its action is running; `null` outside a dialog. */
-const NoteRunning = createContext<((running: boolean) => void) | null>(null);
+/** What something in a dialog tells it. */
+interface DialogNotes {
+  /** Whether its action is running. */
+  running: (now: boolean) => void;
+  /** Whether a click beside the dialog leaves it open. */
+  ignoresClicksBeside: (now: boolean) => void;
+}
+
+/** Tells the dialog something is in how it may close; `null` outside a dialog. */
+const DialogNotesContext = createContext<DialogNotes | null>(null);
 
 /**
  * Keeps the dialog a form is in open while its action runs: Escape, the
@@ -90,12 +91,26 @@ const NoteRunning = createContext<((running: boolean) => void) | null>(null);
  * @param running - Whether the action is running.
  */
 export function useStaysOpenWhile(running: boolean): void {
-  const noteRunning = useContext(NoteRunning);
+  const notes = useContext(DialogNotesContext);
   useLayoutEffect(() => {
-    noteRunning?.(running);
+    notes?.running(running);
     // Closed after a success, or hidden with its page: nothing runs in it any more.
-    return () => noteRunning?.(false);
-  }, [noteRunning, running]);
+    return () => notes?.running(false);
+  }, [notes, running]);
+}
+
+/**
+ * Keeps the dialog something is in open when someone clicks beside it, for
+ * what can't be shown again (`ShownOnce`): only a deliberate close (Escape,
+ * the close button, a button of its own) makes it go. Does nothing outside a
+ * dialog.
+ */
+export function useIgnoresClicksBeside(): void {
+  const notes = useContext(DialogNotesContext);
+  useLayoutEffect(() => {
+    notes?.ignoresClicksBeside(true);
+    return () => notes?.ignoresClicksBeside(false);
+  }, [notes]);
 }
 
 /**
@@ -123,11 +138,30 @@ export default function Modal({
   const t = useTranslations('common.actions');
   /** What had focus when the dialog opened, to return focus to on close. */
   const opener = useRef<HTMLElement | null>(null);
-  // A ref, not state: what runs in the dialog is never rendered again because of it.
+  // Refs, not state: what's in the dialog is never rendered again because of them.
   const running = useRef(false);
-  const noteRunning = useCallback((now: boolean) => {
-    running.current = now;
-  }, []);
+  const ignoresClicksBeside = useRef(false);
+  const notes = useMemo<DialogNotes>(
+    () => ({
+      /**
+       * Notes whether the action of the form in it runs.
+       *
+       * @param now - Whether it does.
+       */
+      running: (now) => {
+        running.current = now;
+      },
+      /**
+       * Notes whether a click beside it leaves it open.
+       *
+       * @param now - Whether it does.
+       */
+      ignoresClicksBeside: (now) => {
+        ignoresClicksBeside.current = now;
+      },
+    }),
+    [],
+  );
 
   return (
     <Dialog.Root
@@ -156,6 +190,11 @@ export default function Modal({
               opener.current.focus();
             }
           }}
+          onPointerDownOutside={(event) => {
+            if (ignoresClicksBeside.current) {
+              event.preventDefault();
+            }
+          }}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col border-border bg-raised shadow-xl data-[state=open]:animate-pop-in',
             sizeClasses[size],
@@ -180,9 +219,9 @@ export default function Modal({
               </Button>
             </Dialog.Close>
           </div>
-          <NoteRunning value={noteRunning}>
+          <DialogNotesContext value={notes}>
             <InsideDialog>{children}</InsideDialog>
-          </NoteRunning>
+          </DialogNotesContext>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

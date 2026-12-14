@@ -7,6 +7,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Toaster } from '@/components/ui/toast';
 import { defined } from '@/lib/defined';
 
 import AccessTokensCard from './access-tokens-card';
@@ -54,7 +55,12 @@ describe('AccessTokensCard', () => {
       data: { token: 'ad_secret-token' },
     });
     const user = userEvent.setup();
-    render(<AccessTokensCard tokens={[]} />);
+    render(
+      <>
+        <Toaster />
+        <AccessTokensCard tokens={[]} />
+      </>,
+    );
 
     await user.click(screen.getByRole('button', { name: 'Make token' }));
     const dialog = screen.getByRole('dialog', { name: 'Make an access token' });
@@ -77,6 +83,13 @@ describe('AccessTokensCard', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('ad_secret-token')).not.toBeInTheDocument();
+
+    // Opening it again and cancelling doesn't say so a second time.
+    expect(await screen.findByText('Access token made.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Make token' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getAllByText('Access token made.')).toHaveLength(1);
   });
 
   it('asks before it revokes a token', async () => {

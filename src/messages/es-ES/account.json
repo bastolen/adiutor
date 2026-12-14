@@ -328,7 +328,6 @@
         "shownOnce": "Cópialo ahora y guárdalo en un lugar seguro: no se volverá a mostrar.",
         "tokenLabel": "Token de acceso",
         "copy": "Copiar token",
-        "done": "Listo",
         "expires": "Caduca el {date}",
         "lastUsed": "Usado por última vez el {date}",
         "neverUsed": "Aún sin usar",

@@ -9,25 +9,23 @@
 
 import { KeyRound, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import Button from '@/components/ui/button';
 import Card from '@/components/ui/card';
-import CopyButton from '@/components/ui/copy-button';
 import IconRow from '@/components/ui/icon-row';
 import Modal from '@/components/ui/modal';
 import RadioField from '@/components/ui/radio-field';
 import ResultAlert from '@/components/ui/result-alert';
 import RowAction from '@/components/ui/row-action';
 import SelectField from '@/components/ui/select-field';
+import ShownOnce from '@/components/ui/shown-once';
 import { useSignedInAs } from '@/components/ui/signed-in-as';
-import { fieldControl } from '@/components/ui/styles';
 import TextField from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { useTransientActionState, useTransientState } from '@/components/ui/use-transient-state';
 import { API_TOKEN_LIFETIMES, MAX_API_TOKEN_NAME_LENGTH } from '@/lib/api-tokens';
-import cn from '@/lib/cn';
 import formatDate from '@/lib/format';
 import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
 
@@ -56,43 +54,6 @@ export interface AccessTokenRow {
 }
 
 /**
- * The token just made, in a read-only field (selected on focus) with a
- * button that copies it, saying it won't be shown again.
- *
- * @param props - Component props.
- * @param props.token - The token.
- * @param props.onClose - Closes the dialog: the token is never shown again.
- */
-function NewToken({ token, onClose }: { token: string; onClose: () => void }) {
-  const t = useTranslations('account.security.tokens');
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 rounded-lg border border-success/30 bg-success-soft p-4">
-        <p role="status" className="text-sm font-medium text-success">
-          {t('made')}
-        </p>
-        <p className="text-sm text-foreground">{t('shownOnce')}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            aria-label={t('tokenLabel')}
-            readOnly
-            value={token}
-            onFocus={(event) => event.currentTarget.select()}
-            className={cn(fieldControl, 'h-10 min-w-0 flex-1 font-mono')}
-          />
-          <CopyButton value={token} label={t('copy')} />
-        </div>
-      </div>
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={onClose}>
-          {t('done')}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/**
  * The form in the dialog: the token's name and how long it lasts; then the
  * token once it's made.
  *
@@ -115,7 +76,16 @@ function NewTokenForm({ onMade, onClose }: { onMade: () => void; onClose: () => 
     }
   }, [token, onMade]);
   if (token) {
-    return <NewToken token={token} onClose={onClose} />;
+    return (
+      <ShownOnce
+        made={t('made')}
+        description={t('shownOnce')}
+        label={t('tokenLabel')}
+        value={token}
+        copyLabel={t('copy')}
+        onClose={onClose}
+      />
+    );
   }
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -190,6 +160,8 @@ export default function AccessTokensCard({ tokens }: { tokens: readonly AccessTo
   const showToast = useToast();
   const [open, setOpen] = useTransientState(false);
   const [made, setMade] = useTransientState(false);
+  // Stable, so the form closing doesn't report the same one again.
+  const noteMade = useCallback(() => setMade(true), [setMade]);
 
   /**
    * Opens or closes the dialog; closing it once a token was made toasts that.
@@ -277,7 +249,7 @@ export default function AccessTokensCard({ tokens }: { tokens: readonly AccessTo
         description={t('addDescription')}
       >
         {/* Closing unmounts the form, so each opening starts afresh. */}
-        <NewTokenForm onMade={() => setMade(true)} onClose={() => openChange(false)} />
+        <NewTokenForm onMade={noteMade} onClose={() => openChange(false)} />
       </Modal>
     </Card>
   );
