@@ -90,7 +90,13 @@ export default function Card({
             !children && 'pb-6',
           )}
         >
-          <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+          <div
+            className={cn(
+              'flex min-w-0 flex-1 flex-col gap-1',
+              // Next to a title alone, the actions stay on its line whenever both fit.
+              description ? 'basis-64' : 'basis-auto',
+            )}
+          >
             {title && (
               <h2
                 id={headingId}

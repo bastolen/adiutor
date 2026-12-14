@@ -26,6 +26,8 @@ const variantClasses = {
   },
   /** Low-emphasis actions, e.g. in toolbars and menus. */
   ghost: { look: 'text-foreground', hover: 'hover:bg-muted' },
+  /** A text-only action next to the value it changes, in the links' colour to tell them apart. */
+  quiet: { look: 'text-highlight', hover: 'hover:bg-muted' },
   /** Destructive actions: the confirming button, or a page's single destructive action. */
   danger: {
     look: 'bg-danger text-danger-foreground shadow-sm',
