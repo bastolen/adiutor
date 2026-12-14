@@ -82,9 +82,10 @@ export function ReopenedBadge() {
  *
  * @param props - Component props.
  * @param props.name - The type's name.
+ * @param props.wrap - Let a long name wrap onto more lines in a narrow place (`Badge`'s `wrap`).
  */
-export function TypeBadge({ name }: { name: string }) {
-  return <Badge>{name}</Badge>;
+export function TypeBadge({ name, wrap = false }: { name: string; wrap?: boolean }) {
+  return <Badge wrap={wrap}>{name}</Badge>;
 }
 
 /**

@@ -131,11 +131,12 @@ so, with the type and the time it was missed under, even if the request later ge
 them as `deadlines`, `src/server/requests/deadline-view.ts`; how each stands is read when the page
 is, `deadlineStatus`, so it never lags behind the clock):
 
-- **The request's Details** show the SLA's name (while it's the company's SLA: a deadline decided
+- **The request's Dates and deadlines card** shows the SLA's name (while it's the company's SLA: a deadline decided
   under an SLA the company no longer has stays, without that SLA's name) and a row per deadline: when it's due while it
   runs (with **Due soon** or **Overdue** once it gets there), **Paused** with the counted time
   left or over, "Met in 1 h 20 min", **Missed** with the counted time over, or "No longer
-  applies". Times are counted time, as the SLA's are.
+  applies". Times are counted time, as the SLA's are. A deadline that's due soon or overdue shows in
+  the Details card too, under the status.
 - **The lists and the board** label a request's deadlines that are due soon, overdue, missed or
   paused under its title ("Response overdue", "Resolution paused"; at most two,
   `deadlineLabels`), at every width.
@@ -246,6 +247,6 @@ passed: requests raised before a closed day are counted without it.
 - `src/app/(app)/admin/settings/slas/`: the SLAs card and its dialog (`sla-dialog.tsx`), and the
   Working time card with the business hours and the closed days; `src/app/(app)/companies/[companyId]/sla/`: a
   company's SLA tab; `src/app/(app)/requests/[number]/deadline-value.tsx`: a deadline's row in a
-  request's Details, and `DeadlineBadge` in `src/app/(app)/_requests/request-badges.tsx`.
+  request's cards, and `DeadlineBadge` in `src/app/(app)/_requests/request-badges.tsx`.
 - The validation of names, days and business hours is in `src/lib/validation.ts`
   (`slaNameSchema`, `slaClosedDayNameSchema`, `calendarDaySchema`, `businessHoursFormSchema`).

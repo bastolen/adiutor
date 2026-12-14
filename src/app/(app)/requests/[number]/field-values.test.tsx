@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { RequestFieldValueView } from '@/server/requests';
 
 import renderInLocale from '../../../../../tests/i18n/render';
-import FieldsCard, { FieldValueText } from './field-values';
+import FieldsCard, { fieldLayout, FieldValueText } from './field-values';
 
 /**
  * A field with the request's value.
@@ -120,8 +120,40 @@ describe('FieldsCard', () => {
     expect(screen.queryByText('Version')).not.toBeInTheDocument();
   });
 
+  it('has the button that changes the fields with its heading, when the reader may', () => {
+    render(
+      <FieldsCard
+        fields={[fieldOf({ placement: 'card' })]}
+        editFields={<button type="button">Edit fields</button>}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Edit fields' })).toBeInTheDocument();
+  });
+
   it('is left out when no field is placed in it', () => {
     const { container } = render(<FieldsCard fields={[fieldOf()]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('fieldLayout', () => {
+  it.each([
+    ['a field that isn’t filled in', { value: null }],
+    ['a short text of 40 characters', { value: { kind: 'short_text', value: 'a'.repeat(40) } }],
+    ['a number', { value: { kind: 'number', value: '12' } }],
+    ['a day', { value: { kind: 'date', value: '2026-11-13' } }],
+    ['yes or no', { value: { kind: 'yes_no', value: true } }],
+    ['one choice', { value: { kind: 'choice', value: ['api'] } }],
+  ] as const)('puts %s beside its name', (_, field) => {
+    expect(fieldLayout(fieldOf(field as Partial<RequestFieldValueView>))).toBe('beside');
+  });
+
+  it.each([
+    ['a longer short text', { value: { kind: 'short_text', value: 'a'.repeat(41) } }],
+    ['a long text', { value: { kind: 'long_text', value: 'Short.' } }],
+    ['several choices', { multiple: true, value: { kind: 'choice', value: ['api'] } }],
+  ] as const)('puts %s below its name', (_, field) => {
+    expect(fieldLayout(fieldOf(field as Partial<RequestFieldValueView>))).toBe('below');
   });
 });

@@ -1,19 +1,19 @@
 /**
- * @file The details of a request next to its conversation: its status, who
- * it's assigned to, who is subscribed to it, its type and (for the staff)
- * priority and tags, the custom fields placed in Details, its company, who
- * raised it (and the staff member who raised it for them) and when, when the staff first replied, its SLA and deadlines,
- * and when it last had activity, with the controls its viewer may use. Its
- * text comes from `requests.detail`, `requests.deadline` and `requests.fields`.
+ * @file The details of a request next to its conversation: its status, a
+ * deadline that asks for attention, who it's assigned to, who is subscribed to
+ * it, its type and (for the staff) priority and tags, its company, who raised
+ * it (and the staff member who raised it for them) and the custom fields
+ * placed in Details, each with the button that changes it. When things
+ * happened is in a card of its own (`request-dates.tsx`). Its text comes from
+ * `requests.detail`, `requests.deadline` and `requests.fields`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import Card from '@/components/ui/card';
 import Popover from '@/components/ui/popover';
-import RelativeTime from '@/components/ui/relative-time';
 import TextLink from '@/components/ui/text-link';
-import { formatDateTime, formatDuration } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import { MOST_STARS, RATING_ANCHOR } from '@/lib/requests';
 import type { RequestDetail } from '@/server/requests';
 
@@ -34,65 +34,36 @@ import PersonLine, {
 } from '../../_requests/request-person';
 import TagBadge from '../../_requests/tag-badge';
 import DeadlineValue from './deadline-value';
-import { FieldValueText } from './field-values';
+import DetailRow, { detailList } from './detail-row';
+import { fieldLayout, FieldValueText } from './field-values';
 
-// i18n-check doesn't follow `tDeadline`, so these name the keys the deadline rows use:
-// i18n-check t('requests.deadline.sla')
+// i18n-check doesn't follow `tDeadline`, so this names the key the deadline rows use:
 // i18n-check t('requests.deadline.kind')
 
 /** The most subscribers shown as an avatar; a block after them says how many more there are. */
 const MAX_SUBSCRIBER_AVATARS = 4;
 
 /**
- * One detail: its name above its value.
+ * The Details card of a request's page. A short value stands beside its name,
+ * a control, a list or a longer text below it (`DetailRow`), and each button
+ * stands with what it changes.
  *
- * @param props - Component props.
- * @param props.term - What it is, e.g. "Status".
- * @param props.id - Its anchor, for a detail a link points at (the rating).
- * @param props.children - Its value.
- */
-function Detail({
-  term,
-  id = undefined,
-  children,
-}: {
-  term: string;
-  id?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div id={id} className="flex min-w-0 scroll-mt-24 flex-col gap-1.5">
-      <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere text-foreground">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-/**
- * The Details card of a request's page. The status is a select for the
- * staff who work on requests (`statusControl`), a label for everyone else;
- * a reopened request says so next to it. Everyone sees who it's assigned
- * to, one person per line with their avatar, without the staff label (only
- * staff are assigned), and the staff who work on requests get the
- * buttons that change it below them (`assigneeControls`). Under them are the
- * subscribers the reader may see (everyone for the staff, the company's own
- * people for the company), as a row of avatars: the first few, then how many
- * more there are. The row is a button that opens their names. Below it are
- * the button to subscribe or unsubscribe and, for whoever changes other
- * people's subscriptions, the one that opens their dialog
- * (`subscriberControls`). Readers who don't
- * get the priority see no row for it. The staff (`requests:view-internal`)
- * see the request's tags as badges, or that it has none, with the button
- * that changes them below (`tagControls`); for anyone else the request
- * carries no tags, and there's no row for them (decision 0073). Under them
- * come the custom fields the reader sees that are placed in Details, each
- * with its value or "Not filled in" (decision 0078). The first response is how long the staff took to reply
- * for the first time, with the moment itself on hover; a request the staff
- * raised themselves has none to wait for. Under it are the request's SLA and
- * how each of its deadlines stands (`DeadlineValue`), for every reader, while
- * it has any.
+ * - The status is a select for the staff who work on requests, a label for
+ *   everyone else; a reopened request says so next to it. Under it is each
+ *   deadline that's due soon or overdue, so the quieter Dates and deadlines
+ *   card never hides it.
+ * - Everyone sees who it's assigned to, one person per line with their avatar,
+ *   without the staff label (only staff are assigned).
+ * - The subscribers the reader may see (everyone for the staff, the company's
+ *   own people for the company) are a row of avatars: the first few, then how
+ *   many more there are. The row is a button that opens their names.
+ * - Readers who don't get the priority see no row for it. The staff
+ *   (`requests:view-internal`) see the tags as badges, or that it has none; for
+ *   anyone else the request carries no tags, and there's no row for them
+ *   (decision 0073).
+ * - The custom fields the reader sees that are placed in Details come last,
+ *   each with its value or "Not filled in" (decision 0078), with the button
+ *   that changes them under the list.
  *
  * In one column next to the conversation on a wide screen, and in two
  * columns above it otherwise, in one on a phone.
@@ -100,28 +71,40 @@ function Detail({
  * @param props - Component props.
  * @param props.detail - The request, as its reader gets it.
  * @param props.statusControl - The staff's status select, instead of the status label.
- * @param props.assigneeControls - The staff's "Assign to me" and "Change assignees" buttons.
- * @param props.subscriberControls - "Subscribe" or "Unsubscribe", and "Change subscribers".
- * @param props.tagControls - The staff's "Change tags" button.
+ * @param props.editDetails - The staff's button that changes the title, type and priority.
+ * @param props.assignToMe - The staff's "Assign to me" button.
+ * @param props.changeAssignees - The staff's button that changes who it's assigned to.
+ * @param props.subscription - "Subscribe" or "Unsubscribe".
+ * @param props.changeSubscribers - The button that changes other people's subscriptions.
+ * @param props.changeTags - The staff's button that changes the tags.
  * @param props.ratingControls - The company's "Rate this request" or "Change rating" button.
- * @param props.controls - The buttons under the details: Edit details and Edit fields, or Mark
- *   as done, Cancel request and Reopen.
+ * @param props.editFields - The button that changes the custom fields.
+ * @param props.controls - What can be done with the request as a whole, in the card's footer:
+ *   Mark as done, Cancel request and Reopen, or the staff's Merge. Nothing for no footer.
  */
 export default async function RequestDetails({
   detail,
   statusControl = null,
-  assigneeControls = null,
-  subscriberControls = null,
-  tagControls = null,
+  editDetails = null,
+  assignToMe = null,
+  changeAssignees = null,
+  subscription = null,
+  changeSubscribers = null,
+  changeTags = null,
   ratingControls = null,
+  editFields = null,
   controls = null,
 }: {
   detail: RequestDetail;
   statusControl?: ReactNode;
-  assigneeControls?: ReactNode;
-  subscriberControls?: ReactNode;
-  tagControls?: ReactNode;
+  editDetails?: ReactNode;
+  assignToMe?: ReactNode;
+  changeAssignees?: ReactNode;
+  subscription?: ReactNode;
+  changeSubscribers?: ReactNode;
+  changeTags?: ReactNode;
   ratingControls?: ReactNode;
+  editFields?: ReactNode;
   controls?: ReactNode;
 }) {
   const [t, tDeadline, locale, timeZone] = await Promise.all([
@@ -136,15 +119,38 @@ export default async function RequestDetails({
   const subscriberAvatars = detail.subscribers.slice(0, MAX_SUBSCRIBER_AVATARS);
   const moreSubscribers = detail.subscribers.length - subscriberAvatars.length;
 
+  // The deadlines someone can still do something about; the others are in the dates card only.
+  const pressing = detail.deadlines.deadlines.filter(
+    ({ status }) => status === 'due_soon' || status === 'overdue',
+  );
+
   return (
-    <Card title={t('details')}>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-1">
-        <Detail term={t('status')}>
-          {statusControl || <StatusBadge status={detail.status} audience={detail.audience} />}
-          {detail.reopenedAt && <ReopenedBadge />}
-        </Detail>
+    <Card
+      title={t('details')}
+      actions={editDetails && <div className="-mr-3">{editDetails}</div>}
+      footer={controls}
+    >
+      <dl className={detailList}>
+        <DetailRow term={t('status')} layout={statusControl ? 'below' : 'beside'}>
+          {statusControl ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {statusControl}
+              {detail.reopenedAt && <ReopenedBadge />}
+            </div>
+          ) : (
+            <>
+              <StatusBadge status={detail.status} audience={detail.audience} wrap />
+              {detail.reopenedAt && <ReopenedBadge />}
+            </>
+          )}
+        </DetailRow>
+        {pressing.map((deadline) => (
+          <DetailRow key={deadline.kind} term={tDeadline('kind', { kind: deadline.kind })}>
+            <DeadlineValue deadline={deadline} locale={locale} timeZone={timeZone} />
+          </DetailRow>
+        ))}
         {(detail.rating || ratingControls) && (
-          <Detail term={t('rating')} id={RATING_ANCHOR}>
+          <DetailRow term={t('rating')} layout="below" id={RATING_ANCHOR} more={ratingControls}>
             <div className="flex w-full min-w-0 flex-col gap-2">
               {detail.rating ? (
                 <>
@@ -165,105 +171,90 @@ export default async function RequestDetails({
               ) : (
                 <span className="text-muted-foreground">{t('notRated')}</span>
               )}
-              {ratingControls && <div className="flex flex-wrap gap-2">{ratingControls}</div>}
             </div>
-          </Detail>
+          </DetailRow>
         )}
-        <Detail term={t('assignedTo')}>
-          <div className="flex w-full min-w-0 flex-col gap-2">
-            {detail.assignees.length > 0 ? (
-              <ul className="flex flex-col gap-1.5">
-                {detail.assignees.map((person, index) => (
-                  // eslint-disable-next-line react/no-array-index-key -- readers at the company get no IDs, and the list is read whole on each render
-                  <li key={index} className="flex min-w-0 items-center gap-2">
-                    <PersonAvatar person={person} names={names} size="xs" />
-                    {/* Only staff are assigned: no label to say so. */}
-                    <PersonLine person={person} names={names} sideLabel={false} />
+        <DetailRow term={t('assignedTo')} layout="below" change={changeAssignees} more={assignToMe}>
+          {detail.assignees.length > 0 ? (
+            <ul className="flex flex-col gap-1.5">
+              {detail.assignees.map((person, index) => (
+                // eslint-disable-next-line react/no-array-index-key -- readers at the company get no IDs, and the list is read whole on each render
+                <li key={index} className="flex min-w-0 items-center gap-2">
+                  <PersonAvatar person={person} names={names} size="xs" />
+                  {/* Only staff are assigned: no label to say so. */}
+                  <PersonLine person={person} names={names} sideLabel={false} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-muted-foreground">{t('notAssigned')}</span>
+          )}
+        </DetailRow>
+        <DetailRow
+          term={t('subscribers')}
+          layout="below"
+          change={changeSubscribers}
+          more={subscription}
+        >
+          {detail.subscribers.length > 0 ? (
+            <div className="flex">
+              <Popover
+                label={t('subscribers')}
+                triggerLabel={t('showSubscribers', { count: detail.subscribers.length })}
+                trigger={
+                  <PeopleAvatars
+                    people={subscriberAvatars}
+                    names={names}
+                    more={
+                      moreSubscribers > 0 ? t('moreSubscribers', { count: moreSubscribers }) : null
+                    }
+                  />
+                }
+              >
+                <ul className="flex flex-col gap-2">
+                  {detail.subscribers.map((person, index) => (
+                    // eslint-disable-next-line react/no-array-index-key -- readers at the company get no IDs, and the list is read whole on each render
+                    <li key={index} className="flex min-w-0 items-center gap-2">
+                      <PersonAvatar person={person} names={names} size="xs" />
+                      {/* By name only: who is on the staff's side isn't said here. */}
+                      <PersonLine person={person} names={names} sideLabel={false} />
+                    </li>
+                  ))}
+                </ul>
+              </Popover>
+            </div>
+          ) : (
+            <span className="text-muted-foreground">
+              {seesEverySubscriber
+                ? t('noSubscribers')
+                : t('noSubscribersCompany', { company: names.company })}
+            </span>
+          )}
+        </DetailRow>
+        <DetailRow term={t('type')}>
+          <TypeBadge name={detail.typeName} wrap />
+        </DetailRow>
+        {detail.priority && (
+          <DetailRow term={t('priority')}>
+            <PriorityBadge priority={detail.priority} short />
+          </DetailRow>
+        )}
+        {detail.tags && (
+          <DetailRow term={t('tags')} layout="below" change={changeTags}>
+            {detail.tags.length > 0 ? (
+              <ul aria-label={t('tags')} className="flex flex-wrap gap-1.5">
+                {detail.tags.map((tag) => (
+                  <li key={tag.key} className="flex max-w-full min-w-0">
+                    <TagBadge name={tag.name} tone={tag.tone} wrap />
                   </li>
                 ))}
               </ul>
             ) : (
-              <span className="text-muted-foreground">{t('notAssigned')}</span>
+              <span className="text-muted-foreground">{t('noTags')}</span>
             )}
-            {assigneeControls && <div className="flex flex-wrap gap-2">{assigneeControls}</div>}
-          </div>
-        </Detail>
-        <Detail term={t('subscribers')}>
-          <div className="flex w-full min-w-0 flex-col gap-2">
-            {detail.subscribers.length > 0 ? (
-              <div className="flex">
-                <Popover
-                  label={t('subscribers')}
-                  triggerLabel={t('showSubscribers', { count: detail.subscribers.length })}
-                  trigger={
-                    <PeopleAvatars
-                      people={subscriberAvatars}
-                      names={names}
-                      more={
-                        moreSubscribers > 0
-                          ? t('moreSubscribers', { count: moreSubscribers })
-                          : null
-                      }
-                    />
-                  }
-                >
-                  <ul className="flex flex-col gap-2">
-                    {detail.subscribers.map((person, index) => (
-                      // eslint-disable-next-line react/no-array-index-key -- readers at the company get no IDs, and the list is read whole on each render
-                      <li key={index} className="flex min-w-0 items-center gap-2">
-                        <PersonAvatar person={person} names={names} size="xs" />
-                        {/* By name only: who is on the staff's side isn't said here. */}
-                        <PersonLine person={person} names={names} sideLabel={false} />
-                      </li>
-                    ))}
-                  </ul>
-                </Popover>
-              </div>
-            ) : (
-              <span className="text-muted-foreground">
-                {seesEverySubscriber
-                  ? t('noSubscribers')
-                  : t('noSubscribersCompany', { company: names.company })}
-              </span>
-            )}
-            {subscriberControls && <div className="flex flex-wrap gap-2">{subscriberControls}</div>}
-          </div>
-        </Detail>
-        <Detail term={t('type')}>
-          <TypeBadge name={detail.typeName} />
-        </Detail>
-        {detail.priority && (
-          <Detail term={t('priority')}>
-            <PriorityBadge priority={detail.priority} short />
-          </Detail>
+          </DetailRow>
         )}
-        {detail.tags && (
-          <Detail term={t('tags')}>
-            <div className="flex w-full min-w-0 flex-col gap-2">
-              {detail.tags.length > 0 ? (
-                <ul aria-label={t('tags')} className="flex flex-wrap gap-1.5">
-                  {detail.tags.map((tag) => (
-                    <li key={tag.key} className="flex max-w-full min-w-0">
-                      <TagBadge name={tag.name} tone={tag.tone} wrap />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <span className="text-muted-foreground">{t('noTags')}</span>
-              )}
-              {tagControls && <div className="flex flex-wrap gap-2">{tagControls}</div>}
-            </div>
-          </Detail>
-        )}
-        {/* The custom fields placed in Details (the others have a card of their own). */}
-        {detail.fields
-          .filter(({ placement }) => placement === 'details')
-          .map((field) => (
-            <Detail key={field.key} term={field.name}>
-              <FieldValueText field={field} />
-            </Detail>
-          ))}
-        <Detail term={t('company')}>
+        <DetailRow term={t('company')}>
           {detail.company ? (
             <TextLink standalone href={`/companies/${detail.company.slug}`}>
               {detail.company.name}
@@ -271,8 +262,8 @@ export default async function RequestDetails({
           ) : (
             <InternalLabel />
           )}
-        </Detail>
-        <Detail term={t('raisedBy')}>
+        </DetailRow>
+        <DetailRow term={t('raisedBy')} layout={detail.raisedOnBehalf ? 'below' : 'beside'}>
           <PersonLine person={detail.raisedBy} names={names} />
           {detail.raisedOnBehalf && (
             <RaisedForNote
@@ -282,49 +273,18 @@ export default async function RequestDetails({
               separated={false}
             />
           )}
-        </Detail>
-        <Detail term={t('raised')}>
-          <time dateTime={detail.createdAt.toISOString()}>
-            {formatDateTime(detail.createdAt, locale, timeZone)}
-          </time>
-        </Detail>
-        {/* The staff's own request has no first response to wait for. */}
-        {detail.raisedBy.side === 'company' && (
-          <Detail term={t('firstResponse')}>
-            {detail.firstResponseAt ? (
-              <time
-                dateTime={detail.firstResponseAt.toISOString()}
-                title={formatDateTime(detail.firstResponseAt, locale, timeZone)}
-              >
-                {t('firstResponseAfter', {
-                  duration: formatDuration(
-                    detail.firstResponseAt.getTime() - detail.createdAt.getTime(),
-                    locale,
-                  ),
-                })}
-              </time>
-            ) : (
-              <span className="text-muted-foreground">{t('noResponse')}</span>
-            )}
-          </Detail>
-        )}
-        {detail.deadlines.slaName && (
-          <Detail term={tDeadline('sla')}>{detail.deadlines.slaName}</Detail>
-        )}
-        {detail.deadlines.deadlines.map((deadline) => (
-          <Detail key={deadline.kind} term={tDeadline('kind', { kind: deadline.kind })}>
-            <DeadlineValue deadline={deadline} locale={locale} timeZone={timeZone} />
-          </Detail>
-        ))}
-        <Detail term={t('lastActivity')}>
-          <RelativeTime date={detail.lastActivityAt} />
-        </Detail>
+        </DetailRow>
+        {/* The custom fields placed in Details (the others have a card of their own). */}
+        {detail.fields
+          .filter(({ placement }) => placement === 'details')
+          .map((field) => (
+            <DetailRow key={field.key} term={field.name} layout={fieldLayout(field)}>
+              <FieldValueText field={field} />
+            </DetailRow>
+          ))}
       </dl>
-      {controls && (
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-5">
-          {controls}
-        </div>
-      )}
+      {/* Under the fields, which come last: with two columns, under the second one. */}
+      {editFields && <div className="mt-4 -ml-3 flex sm:max-xl:ml-[50%]">{editFields}</div>}
     </Card>
   );
 }

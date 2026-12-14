@@ -5,73 +5,16 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RequestDeadlineView, RequestDetail } from '@/server/requests';
+import type { RequestDeadlineView } from '@/server/requests';
 
 import { testLocale } from '../../../../../tests/i18n/next-intl-mocks';
 import RequestDetails from './request-details';
+import { detailOf, valueOf } from './test-helpers';
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-11-13T12:00:00Z'), toFake: ['Date'] });
   return () => vi.useRealTimers();
 });
-
-/**
- * A request as its page loads it.
- *
- * @param detail - What differs from an open bug a Client raised, as a Client sees it.
- * @returns The request.
- */
-function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
-  return {
-    id: '019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6a7b',
-    number: 142,
-    prefix: 'AD',
-    title: 'The printer is broken',
-    description: { text: 'It prints blank pages.', format: 'plain' },
-    files: [],
-    type: 'bug',
-    typeName: 'Bug',
-    status: 'open',
-    reopenedAt: null,
-    priority: null,
-    tags: null,
-    fields: [],
-    links: null,
-    mergedInto: null,
-    via: null,
-    ratingsOn: false,
-    rating: null,
-    raisedBy: {
-      userId: null,
-      name: 'Casey Client',
-      side: 'company',
-      isViewer: true,
-      picture: null,
-    },
-    assignees: [],
-    subscribers: [],
-    subscribed: false,
-    createdAt: new Date('2026-11-13T09:00:00Z'),
-    firstResponseAt: null,
-    deadlines: { slaName: null, deadlines: [] },
-    lastActivityAt: new Date('2026-11-13T11:55:00Z'),
-    company: {
-      id: 'company',
-      name: 'Adiutor Tests Alpha',
-      slug: 'adiutor-tests-alpha',
-      deactivated: false,
-    },
-    permissions: new Set(),
-    audience: 'contributor',
-    staffName: 'Adiutor Tests',
-    activity: { order: 'oldest', groups: null },
-    entries: [],
-    earlierEntries: 0,
-    earlierChunks: 0,
-    time: null,
-    ...detail,
-  };
-}
 
 /**
  * Renders the card, which is an async server component.
@@ -80,21 +23,6 @@ function detailOf(detail: Partial<RequestDetail> = {}): RequestDetail {
  */
 async function renderDetails(props: Parameters<typeof RequestDetails>[0]) {
   render(await RequestDetails(props));
-}
-
-/**
- * The value shown for a detail.
- *
- * @param term - The detail's name, e.g. "Status".
- * @returns The element with its value.
- */
-function valueOf(term: string): HTMLElement {
-  const name = screen.getByText(term, { selector: 'dt' });
-  const value = name.nextElementSibling;
-  if (!(value instanceof HTMLElement)) {
-    throw new Error(`"${term}" has no value`);
-  }
-  return value;
 }
 
 describe('RequestDetails', () => {
@@ -109,8 +37,6 @@ describe('RequestDetails', () => {
     ).toHaveAttribute('href', '/companies/adiutor-tests-alpha');
     expect(valueOf('Raised by')).toHaveTextContent('Casey Client');
     expect(valueOf('Raised by')).toHaveTextContent('You');
-    expect(valueOf('Raised')).toHaveTextContent('Nov 13, 2026, 9:00 AM');
-    expect(valueOf('Last activity')).toHaveTextContent('5 minutes ago');
     expect(screen.queryByText('Priority')).not.toBeInTheDocument();
     // A company user's request carries no tags, so there's no row for them.
     expect(screen.queryByText('Tags')).not.toBeInTheDocument();
@@ -151,7 +77,7 @@ describe('RequestDetails', () => {
     expect(within(valueOf('Assigned to')).queryByRole('list')).not.toBeInTheDocument();
   });
 
-  it('links the staff to the page of each person assigned, and puts their buttons below', async () => {
+  it('links the staff to the page of each person assigned, with the buttons that change them', async () => {
     await renderDetails({
       detail: detailOf({
         audience: 'staff',
@@ -159,15 +85,18 @@ describe('RequestDetails', () => {
           { userId: 'sam-id', name: 'Sam Support', side: 'staff', isViewer: false, picture: null },
         ],
       }),
-      assigneeControls: <button type="button">Assign to me</button>,
+      assignToMe: <button type="button">Assign to me</button>,
+      changeAssignees: <button type="button">Change assignees</button>,
     });
 
     expect(
       within(valueOf('Assigned to')).getByRole('link', { name: 'Sam Support' }),
     ).toHaveAttribute('href', '/admin/users/sam-id');
     expect(
-      within(valueOf('Assigned to')).getByRole('button', { name: 'Assign to me' }),
-    ).toBeInTheDocument();
+      within(valueOf('Assigned to'))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Change assignees', 'Assign to me']);
   });
 
   it('shows a reader at the company the subscribers from their company as avatars, with their names behind them', async () => {
@@ -291,20 +220,23 @@ describe('RequestDetails', () => {
     expect(within(valueOf('Subscribers')).queryByRole('list')).not.toBeInTheDocument();
   });
 
-  it('says nobody at all is subscribed to the staff, and puts the buttons below', async () => {
+  it('says nobody at all is subscribed to the staff, with the buttons that change it', async () => {
     await renderDetails({
       detail: detailOf({
         audience: 'staff',
         permissions: new Set(['requests:view', 'requests:view-internal']),
       }),
-      subscriberControls: <button type="button">Subscribe</button>,
+      subscription: <button type="button">Subscribe</button>,
+      changeSubscribers: <button type="button">Change subscribers</button>,
     });
 
     expect(valueOf('Subscribers')).toHaveTextContent('Nobody yet');
     expect(valueOf('Subscribers')).not.toHaveTextContent('Adiutor Tests Alpha');
     expect(
-      within(valueOf('Subscribers')).getByRole('button', { name: 'Subscribe' }),
-    ).toBeInTheDocument();
+      within(valueOf('Subscribers'))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Change subscribers', 'Subscribe']);
   });
 
   it('shows the staff the priority, under its own name', async () => {
@@ -314,7 +246,7 @@ describe('RequestDetails', () => {
     expect(valueOf('Priority')).not.toHaveTextContent('High priority');
   });
 
-  it('shows the staff the request’s tags as badges, with their button below', async () => {
+  it('shows the staff the request’s tags as badges, with their button', async () => {
     await renderDetails({
       detail: detailOf({
         audience: 'staff',
@@ -323,7 +255,7 @@ describe('RequestDetails', () => {
           { key: 'legacy', name: 'Legacy', tone: 'grey', archived: true },
         ],
       }),
-      tagControls: <button type="button">Change tags</button>,
+      changeTags: <button type="button">Change tags</button>,
     });
 
     const tags = within(valueOf('Tags')).getByRole('list', { name: 'Tags' });
@@ -402,41 +334,7 @@ describe('RequestDetails', () => {
     expect(valueOf('Status')).toHaveTextContent('Waiting for your company');
   });
 
-  it('says how long the staff took to reply first, with the moment itself on hover', async () => {
-    await renderDetails({
-      detail: detailOf({ firstResponseAt: new Date('2026-11-13T11:00:00Z') }),
-    });
-
-    const response = within(valueOf('First response')).getByText('2 hours after it was raised');
-    expect(response).toHaveAttribute('title', 'Nov 13, 2026, 11:00 AM');
-    expect(response).toHaveAttribute('datetime', '2026-11-13T11:00:00.000Z');
-  });
-
-  it('says the staff have not replied yet', async () => {
-    await renderDetails({ detail: detailOf() });
-
-    expect(valueOf('First response')).toHaveTextContent('Not yet');
-  });
-
-  it('has no first response for a request the staff raised themselves', async () => {
-    await renderDetails({
-      detail: detailOf({
-        raisedBy: {
-          userId: null,
-          name: 'Sam Support',
-          side: 'staff',
-          isViewer: false,
-          picture: null,
-        },
-      }),
-    });
-
-    expect(screen.queryByText('First response')).not.toBeInTheDocument();
-    expect(valueOf('Raised by')).toHaveTextContent('Sam Support');
-    expect(valueOf('Raised by')).toHaveTextContent('Adiutor Tests');
-  });
-
-  it('says who raised a request for someone, which then has a first response', async () => {
+  it('says who raised a request for someone', async () => {
     await renderDetails({
       detail: detailOf({
         raisedOnBehalf: {
@@ -452,14 +350,12 @@ describe('RequestDetails', () => {
     // The Client reads the page.
     expect(valueOf('Raised by')).toHaveTextContent('Casey Client');
     expect(valueOf('Raised by')).toHaveTextContent('Sam Support raised this for you');
-    expect(valueOf('First response')).toHaveTextContent('Not yet');
   });
 
-  it('puts the staff’s status select in place of the status, and the controls under the details', async () => {
+  it('puts the staff’s status select in place of the status', async () => {
     await renderDetails({
       detail: detailOf({ reopenedAt: new Date('2026-11-13T10:00:00Z') }),
       statusControl: <button type="button">Pick a status</button>,
-      controls: <button type="button">Edit details</button>,
     });
 
     expect(
@@ -468,7 +364,43 @@ describe('RequestDetails', () => {
     // The select says the status itself; "Reopened" still stands next to it.
     expect(valueOf('Status')).toHaveTextContent('Reopened');
     expect(valueOf('Status')).not.toHaveTextContent('Open');
-    expect(screen.getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
+  });
+
+  it('puts Edit with the heading, before the details, and what closes the request after them', async () => {
+    await renderDetails({
+      detail: detailOf(),
+      editDetails: <button type="button">Edit details</button>,
+      editFields: <button type="button">Edit fields</button>,
+      controls: <button type="button">Mark as done</button>,
+    });
+
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Edit details',
+      'Edit fields',
+      'Mark as done',
+    ]);
+    // None of them is in the list, which holds names and values only.
+    const list = screen.getByText('Status', { selector: 'dt' }).closest('dl');
+    expect(within(list ?? document.body).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('has no button and no footer for someone who may change nothing', async () => {
+    // What a page passes for a reader of a deactivated company's request.
+    await renderDetails({
+      detail: detailOf(),
+      editDetails: false,
+      assignToMe: false,
+      changeAssignees: false,
+      subscription: false,
+      changeSubscribers: false,
+      changeTags: null,
+      editFields: false,
+      controls: false,
+    });
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The card holds its heading and its list only.
+    expect(screen.getByRole('region', { name: 'Details' }).children).toHaveLength(2);
   });
 
   it('shows the status when a page has no control to put in its place', async () => {
@@ -483,27 +415,16 @@ describe('RequestDetails', () => {
   });
 
   it.each([
-    [
-      'nl-NL',
-      ['Gegevens', 'Ingediend door', 'Eerste reactie', '2 uur na het indienen'],
-      ['Abonnees', 'Nog niemand bij Adiutor Tests Alpha'],
-    ],
-    [
-      'es-ES',
-      ['Datos', 'Creada por', 'Primera respuesta', '2 horas después de crearla'],
-      ['Suscriptores', 'Nadie de Adiutor Tests Alpha todavía'],
-    ],
+    ['nl-NL', ['Gegevens', 'Ingediend door'], ['Abonnees', 'Nog niemand bij Adiutor Tests Alpha']],
+    ['es-ES', ['Datos', 'Creada por'], ['Suscriptores', 'Nadie de Adiutor Tests Alpha todavía']],
   ] as const)('speaks %s', async (locale, details, subscribing) => {
-    const [heading, raisedBy, firstResponse, after] = details;
+    const [heading, raisedBy] = details;
     const [subscribers, nobody] = subscribing;
     testLocale.current = locale;
-    await renderDetails({
-      detail: detailOf({ firstResponseAt: new Date('2026-11-13T11:00:00Z') }),
-    });
+    await renderDetails({ detail: detailOf() });
 
     expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
     expect(valueOf(raisedBy)).toHaveTextContent('Casey Client');
-    expect(valueOf(firstResponse)).toHaveTextContent(after);
     expect(valueOf(subscribers)).toHaveTextContent(nobody);
   });
 });
@@ -520,74 +441,41 @@ describe('the deadlines in RequestDetails', () => {
     decidedAt: null,
   };
 
-  it('names the SLA and says when a running deadline is due, with a label once it gets close', async () => {
+  it.each([
+    ['due_soon', 'Due soonDue Nov 13, 2026, 1:00 PM'],
+    ['overdue', 'OverdueDue Nov 13, 2026, 1:00 PM'],
+  ] as const)('shows a deadline that’s %s right under the status', async (status, text) => {
     await renderDetails({
       detail: detailOf({
         deadlines: {
           slaName: 'Standard',
           deadlines: [
-            RESPONSE,
-            {
-              ...RESPONSE,
-              kind: 'resolution',
-              status: 'due_soon',
-              dueAt: new Date('2026-11-13T14:00:00Z'),
-            },
+            { ...RESPONSE, status },
+            { ...RESPONSE, kind: 'resolution' },
           ],
         },
       }),
     });
 
-    expect(valueOf('SLA')).toHaveTextContent('Standard');
-    expect(valueOf('Response')).toHaveTextContent('Due Nov 13, 2026, 1:00 PM');
-    expect(valueOf('Response')).not.toHaveTextContent('Due soon');
-    expect(valueOf('Resolution')).toHaveTextContent('Due soonDue Nov 13, 2026, 2:00 PM');
+    expect(valueOf('Response')).toHaveTextContent(text);
+    const terms = [...document.querySelectorAll('dt')].map((term) => term.textContent);
+    expect(terms.slice(0, 3)).toEqual(['Status', 'Response', 'Assigned to']);
+    expect(terms).not.toContain('Resolution');
+    expect(terms).not.toContain('SLA');
   });
 
-  it('says how much counted time a paused deadline has left or is over, and how met and missed ones went', async () => {
-    await renderDetails({
-      detail: detailOf({
-        deadlines: {
-          slaName: 'Standard',
-          deadlines: [
-            { ...RESPONSE, status: 'met', dueAt: null, remainingSeconds: 2 * 3600 + 40 * 60 },
-            {
-              ...RESPONSE,
-              kind: 'resolution',
-              status: 'paused',
-              dueAt: null,
-              remainingSeconds: 90 * 60,
-            },
-          ],
-        },
-      }),
-    });
-    expect(valueOf('Response')).toHaveTextContent('Met in 1 h 20 min');
-    expect(valueOf('Resolution')).toHaveTextContent('Paused1 h 30 min left');
-  });
+  it.each(['on_track', 'paused', 'met', 'missed', 'ended'] as const)(
+    'leaves a deadline that’s %s to the dates card',
+    async (status) => {
+      await renderDetails({
+        detail: detailOf({
+          deadlines: { slaName: 'Standard', deadlines: [{ ...RESPONSE, status }] },
+        }),
+      });
 
-  it('says how far over a missed or paused deadline went, and when one no longer applies', async () => {
-    await renderDetails({
-      detail: detailOf({
-        deadlines: {
-          slaName: 'Standard',
-          deadlines: [
-            { ...RESPONSE, status: 'missed', dueAt: null, remainingSeconds: -45 * 60 },
-            { ...RESPONSE, kind: 'resolution', status: 'ended', dueAt: null },
-          ],
-        },
-      }),
-    });
-    expect(valueOf('Response')).toHaveTextContent('Missed45 min over');
-    expect(valueOf('Resolution')).toHaveTextContent('No longer applies');
-  });
-
-  it('shows no SLA or deadline rows for a request without deadlines', async () => {
-    await renderDetails({ detail: detailOf() });
-
-    expect(screen.queryByText('SLA', { selector: 'dt' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Response', { selector: 'dt' })).not.toBeInTheDocument();
-  });
+      expect(screen.queryByText('Response', { selector: 'dt' })).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('the custom fields in RequestDetails', () => {

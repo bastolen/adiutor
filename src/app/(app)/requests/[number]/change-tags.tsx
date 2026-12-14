@@ -105,11 +105,14 @@ export default function ChangeTags({
   current: readonly string[];
 }) {
   const t = useTranslations('requests.controls');
+  const tActions = useTranslations('common.actions');
   return (
     <ActionDialog
       action={changeTagsAction}
       fields={{ request: String(request) }}
-      triggerLabel={t('changeTags')}
+      triggerLabel={tActions('change')}
+      triggerAriaLabel={t('changeTags')}
+      triggerVariant="quiet"
       title={t('tagsTitle')}
       description={t('tagsDescription', { maximum: MAX_TAGS_PER_REQUEST })}
       confirmLabel={t('saveTags')}

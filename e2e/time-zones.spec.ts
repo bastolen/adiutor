@@ -54,9 +54,9 @@ test("a new account takes its browser's zone, and pages show times in it", async
     at: new Date('2026-11-18T23:30:00Z'),
   });
   await page.goto(`/requests/${number}`);
-  const details = page.getByRole('region', { name: 'Details' });
-  await expect(details).toContainText('Nov 19, 2026, 10:00 AM');
-  await expect(details).not.toContainText('UTC');
+  const dates = page.getByRole('region', { name: 'Dates and deadlines' });
+  await expect(dates).toContainText('Nov 19, 2026, 10:00 AM');
+  await expect(dates).not.toContainText('UTC');
 
   // The note above copied code holds the day it was in Adelaide.
   await page.getByRole('button', { name: 'Copy code' }).click();
@@ -113,7 +113,7 @@ test('the Time zone row changes the zone every page shows, and offers the browse
     at: new Date('2026-11-18T23:30:00Z'),
   });
   await page.goto(`/requests/${number}`);
-  await expect(page.getByRole('region', { name: 'Details' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Dates and deadlines' })).toContainText(
     'Nov 19, 2026, 8:30 AM',
   );
 

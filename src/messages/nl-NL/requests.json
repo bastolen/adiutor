@@ -129,6 +129,7 @@
       },
       "description": "Beschrijving",
       "details": "Gegevens",
+      "dates": "Datums en deadlines",
       "noReplies": "Nog geen reacties.",
       "viaEmail": "per e-mail",
       "viaApi": "via de API",
@@ -585,7 +586,7 @@
       "staffOnlyLabel": "{name} (alleen medewerkers)"
     },
     "merge": {
-      "open": "Samenvoegen met een ander verzoek…",
+      "open": "Samenvoegen met ander verzoek…",
       "title": "Samenvoegen met een ander verzoek",
       "description": "Voor een verzoek dat een ander verzoek herhaalt. Dit verzoek wordt geannuleerd en verwijst naar dat verzoek; de reacties en bestanden blijven hier, en de mensen op dit verzoek worden op dat verzoek geabonneerd. Als je het heropent, eindigt de samenvoeging.",
       "confirm": "Verzoek samenvoegen",

@@ -205,7 +205,7 @@ test('a staff Admin gives a company an SLA, whose people then find it on its SLA
 });
 
 /**
- * The value of one of the rows in a request's Details.
+ * The value of one of the rows in a request's Dates and deadlines.
  *
  * @param page - The browser page, on a request.
  * @param term - The row's name, e.g. "Response".
@@ -213,7 +213,7 @@ test('a staff Admin gives a company an SLA, whose people then find it on its SLA
  */
 const detail = (page: Page, term: string) =>
   page
-    .getByRole('region', { name: 'Details' })
+    .getByRole('region', { name: 'Dates and deadlines' })
     .locator('dt', { hasText: new RegExp(`^${term}$`) })
     .locator('xpath=following-sibling::dd[1]');
 
@@ -251,6 +251,8 @@ test('a request gets deadlines from its company’s SLA, which its page and the 
   await signIn(page, SUPPORT_STAFF);
   await page.goto(`/requests/${number}`);
   await expect(detail(page, 'Response')).toContainText('Overdue');
+  // It asks for attention, so Details shows it too.
+  await expect(page.getByRole('region', { name: 'Details' })).toContainText('Overdue');
   await (await markdownEditor(page, 'Your reply')).fill('We’re looking into it.');
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(toasts(page)).toContainText('Reply sent.');
