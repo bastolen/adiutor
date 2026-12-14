@@ -1,10 +1,11 @@
 /**
  * @file Tests for a webhook's page: the details card (where it sends and
- * what, why it's off, the controls it offers on and off) and the
- * deliveries table (how each went, and Send again only for a delivery
+ * what, why it's off, the controls it offers on and off, and that turning it
+ * off asks first), the card that removes it, and the deliveries table (how each went, and Send again only for a delivery
  * that's over, of a webhook that's on, never a test).
  */
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import translator from '@/lib/i18n/translator';
@@ -13,7 +14,10 @@ import { WEBHOOK_DELIVERIES_TABLE } from '@/lib/tables/tables';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks';
 import type { DeliveryView, WebhookView } from '@/server/webhooks';
 
+import ConfirmationWindow from '../../../../../../../tests/ui/confirmation-window';
+import { removeWebhookAction, setWebhookOnAction } from '../actions';
 import DeliveriesCard from './deliveries-card';
+import RemoveWebhookCard from './remove-webhook-card';
 import WebhookDetailsCard from './webhook-details-card';
 
 vi.mock('../actions', () => ({
@@ -96,7 +100,9 @@ describe('WebhookDetailsCard', () => {
     expect(card).toHaveTextContent('Hotfix and Bug');
     expect(card).toHaveTextContent('Requests raised and Replies');
     expect(card).toHaveTextContent('On');
-    for (const name of ['Edit', 'Send a test', 'Turn off', 'Renew secret', 'Remove']) {
+    expect(card).toHaveTextContent('Never renewed');
+    expect(card).not.toHaveTextContent('Deliveries have failed');
+    for (const name of ['Edit', 'Turn off', 'Renew secret']) {
       expect(within(card).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(within(card).queryByRole('button', { name: 'Turn on' })).not.toBeInTheDocument();
@@ -117,11 +123,92 @@ describe('WebhookDetailsCard', () => {
 
     const card = screen.getByRole('region', { name: 'Procurement' });
     expect(card).toHaveTextContent('Off: kept failing');
-    expect(within(card).getByRole('status')).toHaveTextContent(
+    expect(screen.getByRole('status')).toHaveTextContent(
       'It was turned off automatically because every delivery failed for 3 days.',
     );
-    expect(card).toHaveTextContent('Failing since');
+    expect(card).toHaveTextContent('Deliveries have failed since Nov 21, 2026');
     expect(within(card).getByRole('button', { name: 'Turn on' })).toBeInTheDocument();
+  });
+
+  it('sends the Admin to confirm it’s them before it turns on', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmationWindow windowOpen={false} returnTo="/admin/settings/webhooks/webhook-1">
+        <WebhookDetailsCard
+          webhook={webhookWith({ on: false, offReason: 'manual' })}
+          types={types}
+          events={WEBHOOK_EVENTS}
+        />
+      </ConfirmationWindow>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Turn on' }));
+
+    expect(setWebhookOnAction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['gone', 'its receiver answered that it’s gone for good'],
+    ['unreadable', 'its address or secret can’t be read any more'],
+  ] as const)(
+    'gives the reason above the card when it’s off because it’s %s',
+    (offReason, text) => {
+      render(
+        <WebhookDetailsCard
+          webhook={webhookWith({ on: false, offReason })}
+          types={types}
+          events={WEBHOOK_EVENTS}
+        />,
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(text);
+    },
+  );
+
+  it('says what off means on its row when someone turned it off', () => {
+    render(
+      <WebhookDetailsCard
+        webhook={webhookWith({
+          on: false,
+          offReason: 'manual',
+          failingSince: new Date('2026-11-21T10:00:00Z'),
+          secretRenewedAt: new Date('2026-11-22T10:00:00Z'),
+        })}
+        types={types}
+        events={WEBHOOK_EVENTS}
+      />,
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Procurement' });
+    expect(card).toHaveTextContent('It’s off: nothing is sent to it');
+    expect(card).toHaveTextContent(/Renewed (\d|Nov)/);
+  });
+
+  it('asks before turning it off', async () => {
+    vi.mocked(setWebhookOnAction).mockResolvedValue({ ok: true, message: 'Webhook turned off.' });
+    const user = userEvent.setup();
+    render(<WebhookDetailsCard webhook={webhookWith()} types={types} events={WEBHOOK_EVENTS} />);
+
+    await user.click(screen.getByRole('button', { name: 'Turn off' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Turn off Procurement?' });
+    expect(dialog).toHaveTextContent('what happens meanwhile isn’t sent later');
+    expect(setWebhookOnAction).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(setWebhookOnAction).toHaveBeenCalledOnce());
+  });
+});
+
+describe('RemoveWebhookCard', () => {
+  it('asks before removing the webhook', async () => {
+    const user = userEvent.setup();
+    render(<RemoveWebhookCard webhook={webhookWith()} />);
+
+    const card = screen.getByRole('region', { name: 'Danger zone' });
+    await user.click(within(card).getByRole('button', { name: 'Remove' }));
+    expect(screen.getByRole('alertdialog', { name: 'Remove Procurement?' })).toBeInTheDocument();
+    expect(removeWebhookAction).not.toHaveBeenCalled();
   });
 });
 
@@ -199,5 +286,6 @@ describe('DeliveriesCard', () => {
       />,
     );
     expect(screen.getByText('No deliveries yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send a test' })).toBeInTheDocument();
   });
 });

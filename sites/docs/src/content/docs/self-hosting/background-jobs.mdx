@@ -126,7 +126,7 @@ The failure is recorded as an error, so you look it up by its reference: see [Lo
 
 ## Checking on the jobs
 
-- **In the app.** Staff Admins and Managers see Logs › **Jobs**: when the last tick started, every scheduled job with its last and next run, the queued jobs waiting and failed, and the recent runs. Staff Admins can also run a job now, pause and resume it, and retry or discard failed queued jobs. See [Logs](/staff/logs/).
+- **In the app.** Staff Admins and Managers see Logs › **Jobs**: what needs attention, when the last tick started, every scheduled job with its last and next run, the queued jobs waiting and failed, and the recent runs. Staff Admins can also run a job now, pause and resume it, and retry or discard failed queued jobs. See [Logs](/staff/logs/).
 - **A warning.** When no tick has started in the last 45 minutes, or none ever has, the dashboard and the Jobs page tell staff that "Background jobs aren't running".
 - **On the command line,** from the app's folder or a one-off container (see [Commands](/self-hosting/commands/)):
   - `pnpm jobs:list` shows every job with its schedule, state, last and next run, and each kind of queued job with how many wait and failed.

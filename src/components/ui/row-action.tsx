@@ -13,6 +13,7 @@ import { type MouseEvent, useCallback, useLayoutEffect, useRef } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import type { ActionResult } from '@/lib/action-result';
+import cn from '@/lib/cn';
 
 import Button, { type ButtonProps } from './button';
 import ConfirmDialog from './confirm-dialog';
@@ -81,6 +82,12 @@ interface RowActionProps {
    * action renders disabled then, as the server refuses it.
    */
   allowedWhileSignedInAs?: boolean;
+  /**
+   * Show an error below the button, wrapped to a narrow column, instead of
+   * beside it: for a table's column of buttons, which a long error would widen
+   * at the cost of the others.
+   */
+  messageBelow?: boolean;
 }
 
 /**
@@ -107,6 +114,7 @@ export default function RowAction({
   describedBy = undefined,
   doneMessage = undefined,
   allowedWhileSignedInAs = false,
+  messageBelow = false,
 }: RowActionProps) {
   const { askToConfirm } = useRecentConfirmation();
   const showToast = useToast();
@@ -167,27 +175,32 @@ export default function RowAction({
     </Button>
   );
 
+  // With toasts, a success is only a toast; an error stays here too.
+  const message = result?.message && !(result.ok && showToast) && (
+    <span
+      role={result.ok ? 'status' : 'alert'}
+      className={cn(
+        result.ok ? 'text-xs text-success' : 'text-xs font-medium text-danger',
+        messageBelow && 'max-w-44 wrap-anywhere',
+      )}
+    >
+      {result.message}
+    </span>
+  );
+
   return (
     <form
       ref={formRef}
       action={formAction}
       onSubmit={onSubmit}
-      className="flex items-center justify-end gap-2"
+      className={cn('flex gap-2', messageBelow ? 'flex-col' : 'items-center justify-end')}
     >
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {/* The page and card to come back to, if the action sends the user to confirm first. */}
       <ReturnToField />
-      {/* With toasts, a success is only a toast; an error stays here too. */}
-      {result?.message && !(result.ok && showToast) && (
-        <span
-          role={result.ok ? 'status' : 'alert'}
-          className={result.ok ? 'text-xs text-success' : 'text-xs font-medium text-danger'}
-        >
-          {result.message}
-        </span>
-      )}
+      {!messageBelow && message}
       {confirm ? (
         <ConfirmDialog
           trigger={button}
@@ -201,6 +214,7 @@ export default function RowAction({
       ) : (
         button
       )}
+      {messageBelow && message}
     </form>
   );
 }

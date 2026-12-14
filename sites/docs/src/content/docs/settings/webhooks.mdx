@@ -97,16 +97,16 @@ Each webhook in the **Webhooks** part shows its name (a link to its page), a bad
 <GuideScreenshot
   light={webhookPageLight}
   dark={webhookPageDark}
-  alt="A webhook's page: its details (Sends to hooks.adiutor.dev, Format, Request types, Sends, Added, Secret renewed Never) with the buttons Edit, Send a test, Turn off, Renew secret and Remove, and the Deliveries table with delivered deliveries, one tried again before it got through, and a test."
+  alt="A webhook's page: its details as rows (Status On with Turn off, Sends to hooks.adiutor.dev, Format, Request types, Sends, Signing secret with Renew secret, Added) and Edit at the top, the Deliveries table with Send a test, with delivered deliveries, one tried again before it got through, and a test, and the Danger zone with Remove."
 />
 
-Press the name in the list to open it. **All webhooks** takes you back. The first card, headed with the webhook's name and "Where it sends, and what.", shows **Sends to**, **Format**, **Request types**, **Sends**, **Added** and **Secret renewed** (**Never** until you renew it). **Failing since** appears while deliveries are failing.
+Press the name in the list to open it. **All webhooks** takes you back. The first card, headed with the webhook's name and "Where it sends, and what.", has a row for its **Status**, **Sends to**, **Format**, **Request types**, **Sends**, **Signing secret** ("Never renewed" until you renew it) and **Added**. While deliveries are failing, **Status** says since when.
 
-- **Edit** changes any of the fields. Leave **Address** empty to keep the saved address, which is never shown again. Press **Save**. It needs your second step, like adding.
-- **Send a test** sends a test delivery at once and shows the result as a toast: "Test delivered: the receiver answered 200." or "The test wasn’t delivered.", with the reason. It works on a webhook that is off, so you can check it before turning it on. It sends the type `webhook.test` with the webhook's name, or, for a chat message, a sentence saying it works. It is signed like any delivery.
-- **Turn off** stops everything. **Turn on** starts it again (with your second step), from a clean start.
+- **Edit**, at the top of the card, changes any of the fields. Leave **Address** empty to keep the saved address, which is never shown again. Press **Save**. It needs your second step, like adding.
+- **Send a test**, on the **Deliveries** card, sends a test delivery at once and shows the result as a toast: "Test delivered: the receiver answered 200." or "The test wasn’t delivered.", with the reason. It works on a webhook that is off, so you can check it before turning it on. It sends the type `webhook.test` with the webhook's name, or, for a chat message, a sentence saying it works. It is signed like any delivery.
+- **Turn off** asks "Turn off Procurement?" and then stops everything: "Nothing is sent to it until you turn it on again, and what happens meanwhile isn’t sent later." **Turn on** starts it again (with your second step), from a clean start.
 - **Renew secret** makes a new secret. "The old secret stops working at once. Deliveries the receiver refuses meanwhile are tried again, so give it the new secret soon." It needs your second step, like adding. The dialog then shows the new secret once, like when adding.
-- **Remove** asks "Remove Procurement?", and **Remove webhook** deletes the webhook and its deliveries. "This can’t be undone." The toast says "Webhook removed."
+- **Remove**, in the **Danger zone** at the end of the page, asks "Remove Procurement?", and **Remove webhook** deletes the webhook and its deliveries. "This can’t be undone." The toast says "Webhook removed."
 
 ## Deliveries
 
@@ -143,7 +143,7 @@ A webhook turns itself off when:
 - the receiver answers 410 Gone, at once ("its receiver answered that it’s gone for good");
 - its address or secret can't be read any more.
 
-The badge then says **Off: kept failing**, **Off: receiver gone** or **Off: can’t be read** (a webhook you turned off says **Off**; one that works says **On**). Its page explains why, for example "It was turned off automatically because every delivery failed for 3 days. Once its receiver works, turn it on again." Every active staff Admin gets the email "The webhook “Procurement” was turned off", which names the reason and never the address.
+**Status** and the badge in the list then say **Off: kept failing**, **Off: receiver gone** or **Off: can’t be read** (a webhook you turned off says **Off**; one that works says **On**). Its page explains why, for example "It was turned off automatically because every delivery failed for 3 days. Once its receiver works, turn it on again." Every active staff Admin gets the email "The webhook “Procurement” was turned off", which names the reason and never the address.
 
 To turn it on again, fix the receiver, check it with **Send a test**, then press **Turn on**. For **Off: can’t be read**, edit it and enter its address again, press **Renew secret**, then turn it on. Tests never count towards a turn-off.
 

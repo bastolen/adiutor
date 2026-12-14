@@ -66,16 +66,34 @@ export function Th({ className = '', ...props }: ComponentProps<'th'>) {
   );
 }
 
+/** Whether a row, and each of its cells, stacks on a phone. */
+interface StackedProps {
+  /**
+   * Below `sm`, the row's cells go below each other, e.g. a row's buttons
+   * below its text, where beside it neither would fit. Set it on the row and
+   * on every cell that shows there; the heading of a cell that goes below is
+   * hidden there. Their roles are set then, since a browser can drop a
+   * table's own roles with its layout.
+   */
+  stacked?: boolean;
+}
+
 /**
  * A data cell. Buttons in it keep their label on one line: a table gives a
  * column only the width its content needs at least, so a button that may
  * wrap (as buttons do elsewhere when they run out of room) would be squeezed
  * onto two lines in a row that has room for one.
  */
-export function Td({ className = '', ...props }: ComponentProps<'td'>) {
+export function Td({
+  className = '',
+  stacked = false,
+  ...props
+}: ComponentProps<'td'> & StackedProps) {
   return (
     <td
+      {...(stacked && { role: 'cell' })}
       className={cn(
+        stacked && 'max-sm:block',
         'px-4 py-3 align-middle text-foreground sm:px-6 [&_[data-button]]:whitespace-nowrap',
         className,
       )}
@@ -94,10 +112,19 @@ export const ownRowCell = 'shadow-[inset_3px_0_0_0_var(--color-highlight)]';
 /**
  * A body row with a divider below it and a subtle hover.
  */
-export function Tr({ className = '', ...props }: ComponentProps<'tr'>) {
+export function Tr({
+  className = '',
+  stacked = false,
+  ...props
+}: ComponentProps<'tr'> & StackedProps) {
   return (
     <tr
-      className={cn('border-b border-border last:border-b-0 hover:bg-muted/40', className)}
+      {...(stacked && { role: 'row' })}
+      className={cn(
+        'border-b border-border last:border-b-0 hover:bg-muted/40',
+        stacked && 'max-sm:block',
+        className,
+      )}
       {...props}
     />
   );

@@ -224,7 +224,7 @@ test('a webhook, from adding it to its deliveries', async ({ browser }) => {
         await current.goto(href ?? '');
         await expect(card(current, 'Deliveries').getByRole('row')).toHaveCount(5);
       },
-      (current) => [card(current, WEBHOOK), card(current, 'Deliveries')],
+      (current) => [card(current, WEBHOOK), card(current, 'Danger zone')],
     ),
   ]);
   await page.context().close();
