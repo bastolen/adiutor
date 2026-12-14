@@ -156,7 +156,7 @@ async function areaAround(
  *
  * @param targets - What the picture shows.
  */
-async function loadImages(targets: Locator[]): Promise<void> {
+export async function loadImages(targets: Locator[]): Promise<void> {
   await Promise.all(
     targets.map((target) =>
       target.evaluate(async (element) => {

@@ -21,7 +21,7 @@ import { storageStateFor } from '../support/helpers';
 import { inOrder } from '../support/sequence';
 import { expect, test } from '../support/test';
 import { SHARED_SCREENS_DIR } from './settings';
-import { ALPHA, card, hideBuildInfo } from './shots';
+import { ALPHA, card, hideBuildInfo, loadImages } from './shots';
 
 /** The two modes every picture is taken in. */
 const MODES = ['light', 'dark'] as const;
@@ -110,6 +110,7 @@ test('the README and the website', async ({ browser }) => {
       await page.emulateMedia({ colorScheme });
       await shot.open(page);
       await hideBuildInfo(page);
+      await loadImages([page.locator('body')]);
       await page.evaluate(async () => {
         await document.fonts.ready;
       });
