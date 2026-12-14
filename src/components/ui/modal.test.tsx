@@ -91,10 +91,10 @@ describe('Modal', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });
 
-  it('is as wide as a short form by default, and fills most of the window when it’s large', async () => {
+  it('is as wide as a form in one column by default, and fills most of the window when it’s large', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Page error={null} />);
-    expect(screen.getByRole('dialog')).toHaveClass('max-w-md', 'overflow-y-auto');
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-xl', 'overflow-y-auto');
     unmount();
 
     render(<WritingPage />);
@@ -103,7 +103,7 @@ describe('Modal', () => {
     // The whole screen where it's narrow; from there on most of the window.
     const dialog = screen.getByRole('dialog', { name: 'Your reply' });
     expect(dialog).toHaveClass('h-dvh', 'w-full', 'sm:max-w-[60rem]');
-    expect(dialog).not.toHaveClass('max-w-md');
+    expect(dialog).not.toHaveClass('max-w-xl');
   });
 
   it('is wider for a form with fields side by side, still as tall as its content', () => {
@@ -115,7 +115,7 @@ describe('Modal', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Edit Standard' });
     expect(dialog).toHaveClass('max-w-3xl', 'overflow-y-auto');
-    expect(dialog).not.toHaveClass('max-w-md', 'h-dvh');
+    expect(dialog).not.toHaveClass('max-w-xl', 'h-dvh');
   });
 
   it('gives the focus to what it’s told to, when it opens and when it closes', async () => {

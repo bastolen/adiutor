@@ -25,7 +25,7 @@ interface SettingDialogProps {
   saveLabel: string;
   /** Whether the setting has nothing yet: the button then says "Set up" instead of "Edit". */
   setUp?: boolean;
-  /** `wide` for a form with fields side by side. Defaults to `md`. */
+  /** `wide` for a form with several fields side by side (see `Modal`). Defaults to `md`. */
   size?: 'md' | 'wide';
   /**
    * Send the user to confirm it's them before the dialog opens, when they
