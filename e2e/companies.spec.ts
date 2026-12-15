@@ -11,7 +11,14 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { addMembership, createCompany, findCompanyId } from './support/db';
+import {
+  addMembership,
+  createCompany,
+  findCompanyId,
+  giveCompanySla,
+  removeSlas,
+  storeSla,
+} from './support/db';
 import {
   CLIENT_WATCHER,
   COMPANY_NAME,
@@ -119,6 +126,33 @@ test("creating an account from an invitation loads the browser's other tabs afre
 
   // Without a click, the other tab goes on, signed in as the new account.
   await expect(other).toHaveURL(APP_HOME_URL);
+});
+
+test('the companies table shows each company’s SLA once there is one', async ({ page }) => {
+  await signIn(page, PLATFORM_ADMIN);
+  const table = page.getByRole('main').getByRole('table');
+  const row = table.getByRole('row').filter({ hasText: COMPANY_SLUG });
+  const search = `/admin/companies?q=${encodeURIComponent(COMPANY_NAME)}`;
+
+  // Without any SLA, the table has no SLA column.
+  await page.goto(search);
+  await expect(row).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'SLA', exact: true })).toHaveCount(0);
+
+  const name = 'E2E SLA companies table';
+  try {
+    await giveCompanySla(COMPANY_SLUG, await storeSla(name));
+    await page.goto(search);
+    await expect(table.getByRole('columnheader', { name: 'SLA', exact: true })).toBeVisible();
+    await expect(row.getByRole('cell', { name, exact: true })).toBeVisible();
+
+    // On a phone, it's under the name instead.
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(table.getByRole('columnheader', { name: 'SLA', exact: true })).toBeHidden();
+    await expect(row.getByText(`SLA: ${name}`)).toBeVisible();
+  } finally {
+    await removeSlas([name]);
+  }
 });
 
 test('an Admin invites several people at once', async ({ page }) => {

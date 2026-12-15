@@ -1,10 +1,11 @@
 /**
  * @file A company's SLA (decision 0061): what its SLA tab shows to everyone
  * who reads the company's requests (the SLA's name, its times per request
- * type, the business hours and the closed days to come), and giving the
- * company an SLA, or none, which the staff who edit companies may.
+ * type, the business hours and the closed days to come), giving the company
+ * an SLA, or none, which the staff who edit companies may, and the SLAs the
+ * staff's companies table shows (`companySlas`).
  */
-import { asc, eq, gte, isNull, or, sql } from 'drizzle-orm';
+import { asc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import { company, companySla, sla, slaClosedDay, slaTarget } from '@/db/schema';
 import { todayIn } from '@/lib/calendar';
@@ -15,6 +16,7 @@ import {
   assertPermission,
   type CompanyAccess,
   getCompanyAccess,
+  getGlobalPermissions,
 } from '../access';
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
@@ -62,6 +64,44 @@ async function slaOfCompany(ctx: ServiceContext, companyId: string) {
     .innerJoin(sla, eq(sla.id, companySla.slaId))
     .where(eq(companySla.companyId, companyId));
   return row;
+}
+
+/** A company's SLA as the staff's companies table shows it. */
+export interface CompanySlaName {
+  /** The SLA's name. */
+  name: string;
+  /** Whether the SLA is archived, so the company should get another. */
+  archived: boolean;
+}
+
+/**
+ * The SLAs of the given companies, for the staff's companies table: the staff
+ * who see every company (global `company:view`) read them, as they read each
+ * company's SLA tab. A company without an SLA isn't in the map.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user; needs global `company:view`.
+ * @param companyIds - The companies on the table's page.
+ * @returns Each company's SLA, by the company's ID.
+ * @throws {ServiceError} `forbidden` without global `company:view`.
+ */
+export async function companySlas(
+  ctx: ServiceContext,
+  actor: Actor,
+  companyIds: readonly string[],
+): Promise<Map<string, CompanySlaName>> {
+  assertPermission(getGlobalPermissions(actor), 'company:view');
+  if (companyIds.length === 0) {
+    return new Map();
+  }
+  const rows = await ctx.db
+    .select({ companyId: companySla.companyId, name: sla.name, archivedAt: sla.archivedAt })
+    .from(companySla)
+    .innerJoin(sla, eq(sla.id, companySla.slaId))
+    .where(inArray(companySla.companyId, [...companyIds]));
+  return new Map(
+    rows.map((row) => [row.companyId, { name: row.name, archived: row.archivedAt !== null }]),
+  );
 }
 
 /**

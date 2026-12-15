@@ -269,6 +269,7 @@ import {
   addSla,
   archiveSla,
   getBusinessHours,
+  companySlas,
   getCompanySla,
   getSlaReport,
   listClosedDays,
@@ -1024,6 +1025,7 @@ function listOperations(): Operation[] {
     ['remove closed day', (w) => removeClosedDay(ctx, w.actor, { closedDay: w.slas.closedDay })],
     ['view company SLA (own)', (w) => getCompanySla(ctx, w.actor, { company: w.own.id })],
     ['view company SLA (other)', (w) => getCompanySla(ctx, w.actor, { company: w.other.id })],
+    ["list companies' SLAs", (w) => companySlas(ctx, w.actor, [w.own.id, w.other.id])],
     ['view SLA report (own)', (w) => getSlaReport(ctx, w.actor, { company: w.own.id })],
     ['view SLA report (other)', (w) => getSlaReport(ctx, w.actor, { company: w.other.id })],
     ['view SLA report (every company)', (w) => getSlaReport(ctx, w.actor)],
@@ -1715,6 +1717,7 @@ const READS: ReadonlySet<string> = new Set([
   'view business hours',
   'view company SLA (own)',
   'view company SLA (other)',
+  "list companies' SLAs",
   'view SLA report (own)',
   'view SLA report (other)',
   'view SLA report (every company)',
@@ -2068,6 +2071,8 @@ const EXPECTED: Record<string, string> = {
   // the staff who edit companies.
   'view company SLA (own)': 'AAAAAAA',
   'view company SLA (other)': 'NNNAAAA',
+  // Every company's SLA, for the staff's companies table: whoever lists every company.
+  "list companies' SLAs": 'FFFAAAA',
   // Whoever reads the company's SLA tab; every company's for every staff role (`reports:view`).
   'view SLA report (own)': 'AAAAAAA',
   'view SLA report (other)': 'NNNAAAA',

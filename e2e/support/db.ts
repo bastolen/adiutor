@@ -1852,6 +1852,18 @@ export async function removeSlas(names: readonly string[]): Promise<void> {
 }
 
 /**
+ * Archives a stored SLA, as a staff Admin would; a company that has it keeps
+ * it.
+ *
+ * @param slaId - The SLA's ID.
+ */
+export async function archiveStoredSla(slaId: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.update(schema.sla).set({ archivedAt: new Date() }).where(eq(schema.sla.id, slaId));
+  });
+}
+
+/**
  * Gives a company an SLA, for a test that looks at its SLA tab; removing the
  * SLA with {@link removeSlas} takes it away again.
  *

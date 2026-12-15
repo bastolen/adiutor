@@ -1089,7 +1089,12 @@
       "open": "Open",
       "addedOn": "Added {date}",
       "active": "Active",
-      "deactivated": "Deactivated"
+      "deactivated": "Deactivated",
+      "sla": "SLA",
+      "noSla": "No SLA",
+      "slaUnderName": "SLA: {name}",
+      "slaUnderNameArchived": "SLA: {name} (archived)",
+      "slaArchived": "Archived"
     },
     "addCompany": {
       "title": "Add company",

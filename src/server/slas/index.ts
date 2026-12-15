@@ -17,7 +17,14 @@ export {
   removeClosedDay,
   setBusinessHours,
 } from './calendar';
-export { type CompanySlaView, getCompanySla, setCompanySla, showsCompanySla } from './company-sla';
+export {
+  type CompanySlaName,
+  companySlas,
+  type CompanySlaView,
+  getCompanySla,
+  setCompanySla,
+  showsCompanySla,
+} from './company-sla';
 export {
   addSla,
   archiveSla,

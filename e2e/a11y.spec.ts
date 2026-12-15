@@ -26,6 +26,7 @@ import { REVERIFY_WRONG_ACCOUNT } from '../src/lib/sign-in/sign-in-refusals';
 import expectAccessible from './support/axe';
 import {
   backdateMfaConfirmation,
+  archiveStoredSla,
   giveCompanySla,
   removeBundles,
   removeSlas,
@@ -59,6 +60,7 @@ import {
   COMPANY_NAME,
   COMPANY_SLUG,
   E2E_BASE_URL,
+  OWNED_COMPANY_SLUG,
   PAGING_COMPANY_SLUG,
   PLATFORM_ADMIN,
   REQUESTS_CLIENT,
@@ -1344,6 +1346,34 @@ test.describe('in forced-colours mode', () => {
           await expectAccessible(page);
         } finally {
           await removeSlas([name]);
+        }
+      });
+
+      test('the companies table with its SLA column', async ({ page }) => {
+        const kept = 'E2E SLA table, kept';
+        const old = 'E2E SLA table, archived';
+        try {
+          await giveCompanySla(COMPANY_SLUG, await storeSla(kept));
+          const archived = await storeSla(old);
+          await giveCompanySla(OWNED_COMPANY_SLUG, archived);
+          await archiveStoredSla(archived);
+          // Companies with an SLA and without one ("No SLA").
+          await page.goto('/admin/companies');
+          const table = page.getByRole('main').getByRole('table');
+          await expect(table.getByRole('columnheader', { name: 'SLA', exact: true })).toBeVisible();
+          await expect(
+            table.getByRole('cell', { name: 'No SLA', exact: true }).first(),
+          ).toBeVisible();
+          await expectAccessible(page);
+          // A company whose SLA is archived.
+          await page.goto(`/admin/companies?q=${OWNED_COMPANY_SLUG}`);
+          await expect(
+            table.getByRole('row').filter({ hasText: OWNED_COMPANY_SLUG }),
+          ).toContainText(old);
+          await expect(table.getByRole('cell', { name: `${old} Archived` })).toBeVisible();
+          await expectAccessible(page);
+        } finally {
+          await removeSlas([kept, old]);
         }
       });
 
