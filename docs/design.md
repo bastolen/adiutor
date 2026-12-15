@@ -94,13 +94,19 @@ keyboard support.
     list arrives; without JavaScript, search is a plain GET. The spinner sits over the link's
     label, which turns transparent but stays the link's name (`LinkPendingIndicator`; hiding it
     would leave the link nameless while its page loads). A list with more to filter by than
-    fits in a row of links has a `FilterMenu` per filter next to its Sort menu (the company, type
-    and priority of requests): a button that names the filter and, once one is chosen, the choice
+    fits in a row of links has a `FilterMenu` per filter (the company, type and priority of
+    requests): a button that names the filter and, once one is chosen, the choice
     ("Type: Bug"), with the choices as links in a menu, "All" first. It keeps focus like the Sort
     menu does. It needs JavaScript, unlike the search and the status links. A filter that takes
     several choices at once (the staff's tags) is a `FilterChecksMenu`: each choice a checkbox
     that links to the list with it added or taken away, a "Clear" link once one is chosen, and a
-    button that names the first choice and how many more ("Tags: Billing +1").
+    button that names the first choice and how many more ("Tags: Billing +1"). Nothing moves when
+    a value changes: the search shares a row that wraps only on phones (where Sort says just
+    "Sort") with the Sort menu, taking the room left up to 448px and giving it up first, and the
+    filter menus have a row of their own under it, wrapping within their part of it, with the
+    board's cards per lane at its end. A filter's button is at most 256px wide from 640px, its
+    text cut with "…" by CSS only, so its name and the open menu keep all of it (`capped` on
+    `LinkRadioMenu` and `LinkCheckboxMenu`).
   - **Widths:** no table of records scrolls sideways. (A table of numbers, like an SLA report's,
     may on a phone: `Table`'s `wide` makes its scroll area a focusable region named by its
     caption, so the keyboard can scroll it when it holds no link.) A table has 942px at

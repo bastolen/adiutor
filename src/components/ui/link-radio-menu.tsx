@@ -21,6 +21,7 @@ import {
   MenuRoot,
   MenuTrigger,
 } from './dropdown-menu';
+import { triggerWidth } from './menu-trigger-width';
 import Spinner from './spinner';
 import { useTransientState } from './use-transient-state';
 
@@ -53,6 +54,14 @@ interface LinkRadioMenuProps {
    * @param current - The current choice, if any.
    */
   triggerLabel?: (current: SortOption | undefined) => string;
+  /**
+   * Whether the button is at most 256px wide from 640px (the width of the
+   * row on phones), its text ending in "…" past that, so a long choice never
+   * pushes the buttons beside it to another line. The text is cut by CSS
+   * only, so the button's name and the menu's keep all of it, and the open
+   * menu shows the choice in full.
+   */
+  capped?: boolean;
 }
 
 /**
@@ -74,6 +83,7 @@ export default function LinkRadioMenu({
   options,
   renderTrigger,
   triggerLabel = undefined,
+  capped = false,
 }: LinkRadioMenuProps) {
   const [open, setOpen] = useTransientState(false);
   const router = useRouter();
@@ -87,9 +97,10 @@ export default function LinkRadioMenu({
           size="sm"
           aria-label={triggerLabel?.(current)}
           aria-busy={pending || undefined}
+          className={triggerWidth(capped)}
         >
           {pending ? <Spinner /> : <Icon aria-hidden="true" />}
-          {renderTrigger(current)}
+          <span className="min-w-0 truncate">{renderTrigger(current)}</span>
         </Button>
       </MenuTrigger>
       <MenuContent align={align}>

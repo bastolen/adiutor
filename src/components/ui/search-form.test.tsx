@@ -57,7 +57,13 @@ describe('SearchForm', () => {
       />,
     );
 
-    expect(screen.getByRole('search', { name: 'Search users' })).toBeInTheDocument();
+    // In a row, it takes the room left (up to 448px) and gives it up first.
+    expect(screen.getByRole('search', { name: 'Search users' })).toHaveClass(
+      'min-w-0',
+      'flex-[1_1_20rem]',
+      'max-w-md',
+      'max-sm:basis-full',
+    );
     const field = screen.getByRole('searchbox', { name: 'Search users' });
     expect(field).toHaveValue('jane');
     await user.clear(field);

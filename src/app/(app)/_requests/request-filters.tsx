@@ -370,7 +370,7 @@ interface RequestFilterBarProps {
   showStatusTabs?: boolean;
   /** Whether there are requests to sort, which shows the Sort menu. Defaults to yes. */
   sortable?: boolean;
-  /** One more control, shown after the filter menus and the Sort menu. */
+  /** One more control, at the end of the filters' row, where it keeps its place. */
   children?: ReactNode;
 }
 
@@ -381,8 +381,9 @@ interface RequestFilterBarProps {
  * the priority, the assignee (Me, for those who can be assigned, Not
  * assigned, or one staff member), the deadline (Overdue: an SLA deadline
  * that passed while it ran; only once there are SLAs) and the tags (several at once: a request must
- * have every one; the archived ones after the others), next to the Sort menu and whatever else
- * the view adds as children.
+ * have every one; the archived ones after the others). The search has the Sort menu beside it,
+ * on a row that wraps only on phones; the filters have a row of their own under it, with whatever
+ * else the view adds as children at its end, so a long choice moves nothing.
  */
 export function RequestFilterBar({
   filters,
@@ -489,7 +490,9 @@ export function RequestFilterBar({
           </TextLink>
         </p>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* The search, with Sort beside it, on a row that wraps only on phones (where Sort just says
+          Sort): the search gives up room first, so a longer sort only narrows it. */}
+      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
         <SearchForm
           id="request-search"
           label={t('searchLabel')}
@@ -500,7 +503,16 @@ export function RequestFilterBar({
             ...table.hiddenFields(),
           }}
         />
-        <div className="flex flex-wrap items-center gap-2">
+        {sortable && (
+          <div className="shrink-0 sm:ml-auto">
+            <SortMenu label={t('rows')} options={table.sortOptions()} />
+          </div>
+        )}
+      </div>
+      {/* The filters on a row of their own, so a long choice never moves the search or Sort; they
+          wrap within their part of it, and whatever the view adds keeps its place at its end. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           {filters.showsCompany && (
             <FilterMenu
               label={t('companyFilter')}
@@ -595,9 +607,8 @@ export function RequestFilterBar({
               })}
             />
           )}
-          {sortable && <SortMenu label={t('rows')} options={table.sortOptions()} />}
-          {children}
         </div>
+        {children && <div className="shrink-0">{children}</div>}
       </div>
     </div>
   );

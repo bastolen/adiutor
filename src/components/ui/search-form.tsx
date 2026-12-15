@@ -55,7 +55,11 @@ function SearchButton() {
 
 /**
  * A search landmark (`role="search"`) with a labelled search field and a
- * Search button. Built on `next/form`: the text goes in the `q` query
+ * Search button. In a row it takes the room left, up to 448px, and gives it
+ * up first, so the controls beside it never move to another line (in a row
+ * that wraps, it goes to a line of its own rather than below 320px, where
+ * its placeholder would be cut); on phones
+ * it takes a line of its own, so its placeholder is never cut. Built on `next/form`: the text goes in the `q` query
  * parameter of the same page, which loads within the app (focus, the typed
  * text and the pages kept alive stay, and the page doesn't scroll). Without
  * JavaScript it's a normal GET request, so the results can be bookmarked
@@ -74,7 +78,7 @@ export default function SearchForm({
       scroll={false}
       role="search"
       aria-label={label}
-      className="flex max-w-md items-end gap-2"
+      className="flex max-w-md min-w-0 flex-[1_1_20rem] items-end gap-2 max-sm:basis-full"
     >
       {Object.entries(hiddenFields).map(([field, value]) => (
         <input key={field} type="hidden" name={field} value={value} />
