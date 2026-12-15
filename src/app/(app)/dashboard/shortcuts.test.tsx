@@ -103,6 +103,27 @@ describe('Shortcuts', () => {
     );
   });
 
+  it('shows the staff how many open requests wait to be picked up, on Requests', () => {
+    render(<Shortcuts sections={['users']} openRequests={4} />);
+
+    const tile = screen.getByRole('link', { name: /^Requests/ });
+    expect(tile).toHaveAttribute('href', '/requests');
+    expect(tile).toHaveTextContent('4 open requests are waiting to be picked up.');
+    // The number is large, and plain: open requests aren't a bad sign.
+    const figure = within(tile).getByText('4');
+    expect(figure).toHaveAttribute('aria-hidden', 'true');
+    expect(figure).not.toHaveClass('text-danger');
+  });
+
+  it.each([
+    [1, '1 open request is waiting to be picked up.'],
+    [0, 'No requests are waiting to be picked up.'],
+  ])('words %i open requests', (openRequests, description) => {
+    render(<Shortcuts sections={[]} openRequests={openRequests} />);
+
+    expect(screen.getByRole('link', { name: /^Requests/ })).toHaveTextContent(description);
+  });
+
   it('shows no number on the other tiles', () => {
     render(<Shortcuts sections={['users', 'reports']} />);
 
@@ -141,7 +162,7 @@ describe('Shortcuts', () => {
   });
 
   it('words the requests tile so that no staff section is mistaken for it', () => {
-    render(<Shortcuts sections={[]} />);
+    render(<Shortcuts sections={[]} openRequests={2} />);
 
     // Other tests find the staff sections' links by these words.
     expect(screen.getByRole('link')).not.toHaveTextContent(/users|companies|settings|staff|logs/i);

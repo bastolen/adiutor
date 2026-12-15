@@ -73,6 +73,13 @@ test("staff who can't manage the staff get no Settings tile or menu item", async
     /^Companies/,
     /^Reports/,
   ]);
+  // Requests counts the open requests waiting to be picked up (the seed has some; specs add more),
+  // and still opens the whole list.
+  const requests = tiles.filter({ hasText: /^Requests/ });
+  await expect(requests).toContainText(
+    /[1-9]\d* open requests? (is|are) waiting to be picked up\./,
+  );
+  await expect(requests).toHaveAttribute('href', '/requests');
   // Support works on requests: the tile leads to the ones assigned to them.
   await expect(tiles.filter({ hasText: /^Assigned to you/ })).toHaveAttribute(
     'href',
@@ -117,6 +124,10 @@ test('company users get Requests in the menu and on the dashboard, and their com
   const main = page.getByRole('main');
   await expect(main).toContainText('Raise a request, or see how the open ones are coming along.');
 
+  // Their Requests says what it holds, without a count.
+  await expect(main.getByRole('link', { name: /^Requests/ })).toContainText(
+    'What was asked, and where it stands.',
+  );
   // The tile and the menu item both open the requests they may see.
   await main.getByRole('link', { name: /^Requests/ }).click();
   await expect(page).toHaveURL('/requests');

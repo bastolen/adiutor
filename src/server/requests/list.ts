@@ -859,6 +859,27 @@ export async function getRequestSettings(
 }
 
 /**
+ * Counts the open requests (status `open`: new or reopened, and not picked
+ * up yet) of those the reader may see, for the staff's Requests tile. Internal requests
+ * count for the staff; a deactivated company's requests never do.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @returns How many.
+ */
+export async function countOpenRequests(ctx: ServiceContext, actor: Actor): Promise<number> {
+  const where = await requestListCondition(ctx, actor, { statuses: ['open'] });
+  return firstRow(
+    await ctx.db
+      .select({ total: count() })
+      .from(request)
+      .leftJoin(company, eq(request.companyId, company.id))
+      .where(where),
+    'the open request count',
+  ).total;
+}
+
+/**
  * Counts the requests still worked on that have an overdue SLA deadline
  * (decision 0061), of those the reader may see, for the staff's Overdue tile.
  * A deactivated company's deadlines stand still, so its requests never count.

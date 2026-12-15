@@ -20,7 +20,8 @@
     "shortcuts": {
       "requests": {
         "title": "Solicitudes",
-        "description": "Lo que se ha pedido y en qué punto está."
+        "description": "Lo que se ha pedido y en qué punto está.",
+        "open": "{count, plural, =0 {No hay solicitudes esperando a que alguien las tome.} one {# solicitud abierta espera a que alguien la tome.} other {# solicitudes abiertas esperan a que alguien las tome.}}"
       },
       "assigned": {
         "title": "Asignadas a ti",
