@@ -18,6 +18,7 @@
 export type { RequestPerson } from './access';
 export { setActivityView } from './activity-view';
 export {
+  countOpenRequests,
   countOverdueRequests,
   getRequestSettings,
   listRequestCompanies,
