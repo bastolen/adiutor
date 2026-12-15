@@ -4,7 +4,9 @@
  * who work on them, one for the overdue requests for the staff (once there
  * are SLAs), then one for each staff section the user may see
  * (`staff-sections.ts`). The tiles that count requests show their number
- * large. A company user has only Requests, as a row across the page.
+ * large. A company user has only Requests, as a row across the page. Requests
+ * is as wide as the last row of tiles would leave empty, so every row below it
+ * is full.
  */
 import { AlarmClock, ArrowRight, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
@@ -93,11 +95,54 @@ function Figure({ count, alarming }: { count: number; alarming: boolean }) {
 }
 
 /**
+ * How many columns the Requests tile spans so that the tiles after it fill
+ * every row: the room the last row would otherwise leave empty, and 1 when the
+ * rows are full already.
+ *
+ * @param count - How many tiles there are, Requests included.
+ * @param columns - How many columns the grid has.
+ * @returns The span, from 1 to `columns`.
+ */
+export function requestsSpan(count: number, columns: number): number {
+  return ((columns - (count % columns)) % columns) + 1;
+}
+
+/** The Requests tile's span from 640px (two columns), as whole class names for Tailwind. */
+const SPAN_IN_TWO: Record<number, string> = { 1: '', 2: 'sm:col-span-2' };
+
+/**
+ * How many columns the grid has from 1536px: four, unless Requests would then
+ * span more than half the row (with one, two, five or six tiles), where three
+ * make it at most two wide: a wider tile holds one short line across the page.
+ *
+ * @param count - How many tiles there are, Requests included.
+ * @returns 3 or 4.
+ */
+export function wideColumns(count: number): 3 | 4 {
+  return requestsSpan(count, 4) > 2 ? 3 : 4;
+}
+
+/** The grid's columns from 1536px, as whole class names for Tailwind. */
+const WIDE_COLUMNS: Record<3 | 4, string> = { 3: '2xl:grid-cols-3', 4: '2xl:grid-cols-4' };
+
+/**
+ * The Requests tile's span from 1536px, as whole class names for Tailwind. A
+ * span of 1 is written too, to undo the span of two columns below 1536px.
+ */
+const WIDE_SPAN: Record<number, string> = {
+  1: '2xl:col-span-1',
+  2: '2xl:col-span-2',
+  3: '2xl:col-span-3',
+  4: '2xl:col-span-4',
+};
+
+/**
  * A grid of shortcut tiles, each a link with an icon, title and description.
  * One column on phones, two from 640px and four from 1536px, where a page has
- * its full width, however many tiles there are: the tiles of a last row that
- * isn't full keep the others' width. As rows, each is as wide as the page. Its
- * text comes from the `dashboard` namespace.
+ * its full width (three when four would make Requests wider than half the row,
+ * {@link wideColumns}). The Requests tile, always the first, spans the columns
+ * the last row would leave empty ({@link requestsSpan}), so every row after it
+ * is full. As rows, each is as wide as the page. Its text comes from the `dashboard` namespace.
  */
 export default function Shortcuts({
   sections,
@@ -140,15 +185,29 @@ export default function Shortcuts({
     logs: { title: t('shortcuts.logs.title'), description: t('shortcuts.logs.description') },
   };
 
+  const tiles = [
+    REQUESTS_SECTION,
+    ...(assigned === null ? [] : [ASSIGNED_TILE]),
+    ...(overdue === null ? [] : [OVERDUE_TILE]),
+    ...staffSections(sections),
+  ];
+  // Requests spans what the last row would leave empty, in two columns and from 1536px.
+  const requestsWidth = rows
+    ? undefined
+    : cn(
+        SPAN_IN_TWO[requestsSpan(tiles.length, 2)],
+        WIDE_SPAN[requestsSpan(tiles.length, wideColumns(tiles.length))],
+      );
+
   return (
-    <ul className={cn('grid gap-4', !rows && 'sm:grid-cols-2 2xl:grid-cols-4')}>
-      {[
-        REQUESTS_SECTION,
-        ...(assigned === null ? [] : [ASSIGNED_TILE]),
-        ...(overdue === null ? [] : [OVERDUE_TILE]),
-        ...staffSections(sections),
-      ].map(({ key, href, icon }) => (
-        <li key={href}>
+    <ul
+      className={cn(
+        'grid gap-4',
+        !rows && ['sm:grid-cols-2', WIDE_COLUMNS[wideColumns(tiles.length)]],
+      )}
+    >
+      {tiles.map(({ key, href, icon }) => (
+        <li key={href} className={key === REQUESTS_SECTION.key ? requestsWidth : undefined}>
           <Link
             href={href}
             className={cn(
