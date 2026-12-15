@@ -2,7 +2,8 @@
  * @file Integration tests for a company's SLA: giving a company an SLA,
  * another one or none (archived SLAs only kept, never given), the audit log,
  * what its tab shows to the staff and to the company's people, who gets the
- * tab (nobody while there is no SLA at all), and how many companies each SLA has. Which roles may do what is in
+ * tab (nobody while there is no SLA at all), how many companies each SLA has, and
+ * the SLAs the staff's companies table shows. Which roles may do what is in
  * the authorization matrix.
  */
 import { describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ import {
 } from '../../../tests/integration/helpers';
 import { getCompanyAccess } from '../access';
 import { addClosedDay } from './calendar';
-import { getCompanySla, setCompanySla, showsCompanySla } from './company-sla';
+import { companySlas, getCompanySla, setCompanySla, showsCompanySla } from './company-sla';
 import { addSla, archiveSla, listSlas } from './manage';
 
 const { ctx, db } = setupTestContext();
@@ -199,5 +200,40 @@ describe('a company’s SLA tab', () => {
     expect(await showsCompanySla(ctx, await getCompanyAccess(db, client, company.id))).toBe(false);
     await setCompanySla(ctx, manager, { company: company.id, sla });
     expect(await showsCompanySla(ctx, await getCompanyAccess(db, client, company.id))).toBe(true);
+  });
+});
+
+describe('the SLAs of the companies table', () => {
+  it('names each company’s SLA, archived or not, and leaves out the rest', async () => {
+    const { admin, manager, sla } = await setUp();
+    const { id: old } = await addSla(ctx, admin, { name: 'Old', times: [] });
+    const [standard, archived, none, unasked] = await Promise.all([
+      createCompany(db),
+      createCompany(db),
+      createCompany(db),
+      createCompany(db),
+    ]);
+    await setCompanySla(ctx, manager, { company: standard.id, sla });
+    await setCompanySla(ctx, manager, { company: archived.id, sla: old });
+    await setCompanySla(ctx, manager, { company: unasked.id, sla });
+    await archiveSla(ctx, admin, { sla: old });
+
+    const support = await staffActor(db, 'support');
+    const slas = await companySlas(ctx, support, [standard.id, archived.id, none.id]);
+    expect([...slas.entries()].sort(([a], [b]) => a.localeCompare(b))).toEqual(
+      [
+        [standard.id, { name: 'Standard', archived: false }],
+        [archived.id, { name: 'Old', archived: true }],
+      ].sort(([a], [b]) => String(a).localeCompare(String(b))),
+    );
+    expect(await companySlas(ctx, support, [])).toEqual(new Map());
+  });
+
+  it('is refused to someone at a company', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'admin');
+    await expect(companySlas(ctx, client, [company.id])).rejects.toMatchObject({
+      code: 'forbidden',
+    });
   });
 });

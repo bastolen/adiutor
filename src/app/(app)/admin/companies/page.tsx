@@ -1,6 +1,7 @@
 /**
  * @file The companies list, served at `/admin/companies`: every company,
- * searchable, sortable and paginated. Staff only (global `company:view`).
+ * searchable, sortable and paginated, with its SLA once Adiutor has any SLA.
+ * Staff only (global `company:view`).
  */
 import { Building2, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -28,6 +29,7 @@ import appContext from '@/server/app-context';
 import { getGlobalPermissions, requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { listCompanies } from '@/server/people/companies';
+import { type CompanySlaName, companySlas, slasInUse } from '@/server/slas';
 
 /**
  * Page metadata: "Companies · Adiutor" for those who may see the page (`company:view`), and
@@ -37,7 +39,47 @@ import { listCompanies } from '@/server/people/companies';
 export const generateMetadata = globalPermissionMetadata('company:view', 'admin.companies.title');
 
 /**
- * Searchable, sortable and paginated table of companies. Its text comes from
+ * A company's SLA in the table: its name, with "Archived" when the company
+ * should get another, or "No SLA". Its text comes from `admin.companies`.
+ *
+ * @param props - Component props.
+ * @param props.sla - The company's SLA, if it has one.
+ * @param props.underName - Whether it's the line under the name (below tablet
+ *   width), which names what it is, having no column header, and says it's
+ *   archived in its text rather than with a badge, so every row keeps the
+ *   same height.
+ */
+async function SlaValue({
+  sla,
+  underName,
+}: {
+  sla: CompanySlaName | undefined;
+  underName: boolean;
+}) {
+  const t = await getTranslations('admin.companies');
+  if (!sla) {
+    return <span className="text-muted-foreground">{t('noSla')}</span>;
+  }
+  if (underName) {
+    return (
+      <span className="wrap-anywhere">
+        {sla.archived
+          ? t('slaUnderNameArchived', { name: sla.name })
+          : t('slaUnderName', { name: sla.name })}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span className="wrap-anywhere">{sla.name}</span>
+      {sla.archived && <Badge tone="neutral">{t('slaArchived')}</Badge>}
+    </span>
+  );
+}
+
+/**
+ * Searchable, sortable and paginated table of companies, with each company's
+ * SLA once Adiutor has any SLA (`slasInUse`). Its text comes from
  * `admin.companies`.
  *
  * @param props - Component props.
@@ -51,7 +93,17 @@ async function CompanyList({ searchParams }: { searchParams: Promise<SearchParam
   const params = await searchParams;
   const search = searchParam(params.q)?.trim() ?? '';
   const requested = parseTableState(COMPANIES_TABLE, params);
-  const companies = await listCompanies(appContext, actor, { search, ...requested });
+  const [companies, showsSlas] = await Promise.all([
+    listCompanies(appContext, actor, { search, ...requested }),
+    slasInUse(appContext.db),
+  ]);
+  const slas = showsSlas
+    ? await companySlas(
+        appContext,
+        actor,
+        companies.items.map((company) => company.id),
+      )
+    : null;
   const table = createPageUrl(
     '/admin/companies',
     { q: search },
@@ -103,6 +155,8 @@ async function CompanyList({ searchParams }: { searchParams: Promise<SearchParam
             <thead>
               <tr>
                 <Th aria-sort={table.ariaSort('name')}>{t('company')}</Th>
+                {/* The SLA only once Adiutor has one; below tablet width it goes under the name. */}
+                {slas && <Th className="hidden md:table-cell">{t('sla')}</Th>}
                 {/* Below tablet width the status goes under the name, so the name keeps the room. */}
                 <Th className="hidden md:table-cell">{t('status')}</Th>
                 <Th aria-sort={table.ariaSort('added')} className="hidden md:table-cell">
@@ -133,7 +187,12 @@ async function CompanyList({ searchParams }: { searchParams: Promise<SearchParam
                           <span className="font-mono text-xs wrap-anywhere text-muted-foreground">
                             {company.slug}
                           </span>
-                          {/* Below tablet width, when it was added and the status go here. */}
+                          {/* Below tablet width, the SLA, when it was added and the status go here. */}
+                          {slas && (
+                            <span className="text-xs text-muted-foreground md:hidden">
+                              <SlaValue sla={slas.get(company.id)} underName />
+                            </span>
+                          )}
                           <span className="text-xs text-muted-foreground md:hidden">
                             {t('addedOn', {
                               date: formatDate(company.createdAt, locale, timeZone),
@@ -143,6 +202,11 @@ async function CompanyList({ searchParams }: { searchParams: Promise<SearchParam
                         </div>
                       </div>
                     </Td>
+                    {slas && (
+                      <Td className="hidden md:table-cell">
+                        <SlaValue sla={slas.get(company.id)} underName={false} />
+                      </Td>
+                    )}
                     <Td className="hidden md:table-cell">{status}</Td>
                     <Td className="hidden text-muted-foreground md:table-cell">
                       {formatDate(company.createdAt, locale, timeZone)}

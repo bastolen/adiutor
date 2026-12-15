@@ -29,6 +29,7 @@ leave out what's about SLAs:
   `?deadline=` or `?sort=due` falls back to the default quietly)
 - the **Missed deadlines** event of webhooks
 - a company's SLA tab, whose address is not found then, for the staff too
+- the **SLA** column of the staff's companies table, and its line under the name
 - the **Working time** card on Settings › SLAs, which shows only the **SLAs** card's empty state,
   with **Add SLA**, until the first SLA is added.
 
@@ -98,6 +99,12 @@ SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **
   (`company_sla_changed`, with the SLA it had and the one it has now). A staff member signed in as
   a user can't change it.
 - **On the SLAs card** in Settings, each SLA says how many companies have it.
+- **In the staff's companies table** (`/admin/companies`), an **SLA** column after the company's
+  name, from tablet width, and a line under the name ("SLA: Standard") below it: the SLA's name,
+  with **Archived** when the company should get another (in the line's text on a phone: "SLA:
+  Priority (archived)", so every row keeps its height), or "No SLA" (`companySlas`, for whoever
+  lists every company, `company:view`; only the companies on the table's page). It has no sort or
+  filter.
 
 **Deactivated companies:** while a company is deactivated, nobody works on its requests, so its
 requests' deadlines stand still. Each stretch is kept (`company_inactive_period`, opened and closed by

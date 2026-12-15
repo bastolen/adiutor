@@ -1089,7 +1089,12 @@
       "open": "Openen",
       "addedOn": "Toegevoegd op {date}",
       "active": "Actief",
-      "deactivated": "Gedeactiveerd"
+      "deactivated": "Gedeactiveerd",
+      "sla": "SLA",
+      "noSla": "Geen SLA",
+      "slaUnderName": "SLA: {name}",
+      "slaUnderNameArchived": "SLA: {name} (gearchiveerd)",
+      "slaArchived": "Gearchiveerd"
     },
     "addCompany": {
       "title": "Bedrijf toevoegen",
