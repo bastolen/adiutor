@@ -59,8 +59,30 @@ describe('SlaReportCard', () => {
         name: 'Resolution deadlines met and missed per month. The table below has the numbers.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('list')).toHaveLength(1);
-    expect(screen.getByRole('list')).toHaveTextContent('MetMissed');
+    // The rules, then the one legend.
+    expect(screen.getAllByRole('list')).toHaveLength(2);
+    expect(screen.getAllByRole('list').at(-1)).toHaveTextContent('MetMissed');
+  });
+
+  it('says in a sentence what it counts, with the rules behind "How this is counted"', async () => {
+    await renderCard({ id: 'sla-report', report: reportOf(), listPath: '/requests' });
+
+    const card = screen.getByRole('region', { name: 'Deadlines met and missed' });
+    expect(card).toHaveTextContent(
+      'Response and resolution deadlines, this month and the 11 before, by the days of Europe/Amsterdam.',
+    );
+    const rules = within(card).getByRole('group');
+    expect(within(rules).getByText('How this is counted')).toBeVisible();
+    expect(
+      within(rules)
+        .getAllByRole('listitem')
+        .map((rule) => rule.textContent),
+    ).toEqual([
+      'A met deadline counts in the month its request was answered or first closed.',
+      'A missed deadline counts in the month it passed, also while its request is still open.',
+      'A deadline that ended without being met or missed counts for neither.',
+      'Met in time is the share met of all deadlines met and missed.',
+    ]);
   });
 
   it('draws no graphs when no deadline was met or missed', async () => {

@@ -48,6 +48,7 @@
       "justNow": "just now",
       "never": "Never"
     },
+    "howCounted": "How this is counted",
     "duration": {
       "text": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} h} other {{hours, number} h {minutes, number} min}}}}",
       "hours": "Hours",

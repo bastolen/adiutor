@@ -22,6 +22,14 @@ heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.t
 
 Without logging time on, the Hours tab isn't there.
 
+A card that counts per month says in one sentence what it shows, with what a reader needs to read
+its numbers right: the period, the time zone, and that a time is a median (the card on a
+company's Hours tab leaves the zone out). The rules behind the
+numbers (what counts in which month, and what counts for nothing) are in **How this is counted**
+under it, closed at first (`HowCounted` in `src/app/(app)/_reports/`, which the cards on a company's
+SLA and Hours tabs use too). A change of what's counted changes its rule there, each a message of its
+own. A card with one rule only (**Ratings**) says it in its sentence instead.
+
 ## The requests report
 
 `/admin/reports/requests` (`src/app/(app)/admin/reports/requests/`) is for the staff only, like every
@@ -119,8 +127,8 @@ or open, no reply or request done to time, or no rating.
   only, no `--color-*` variables. The three are the most that readers with any kind of colour
   blindness tell apart in every pair, each 3:1 or more on every surface in both modes
   (`PALETTE_RULES`), so a graph shows at most three series side by side.
-- **Marks:** bars at most 24px wide with a round end away from zero, a line of the card's colour
-  between neighbours; lines 2px thick with a dot on each month, their axis starting at zero; a
+- **Marks:** bars at most 24px wide, from zero (which their axis always reaches) with a round end
+  away from it, a line of the card's colour between neighbours; lines 2px thick with a dot on each month, their axis starting at zero; a
   hairline grid, one value axis, no animation. Graphs side by side of the same thing share a scale
   (`max`).
 - **A legend** sits above a graph of two series or more, once for graphs side by side; a graph of

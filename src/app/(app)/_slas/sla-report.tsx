@@ -25,6 +25,8 @@ import {
 } from '@/lib/slas';
 import type { ReportRow, SlaReport } from '@/server/slas';
 
+import HowCounted from '../_reports/how-counted';
+
 /** The results a report counts, in its columns' order. */
 const RESULTS: readonly ReportResult[] = ['met', 'missed'];
 
@@ -194,6 +196,9 @@ export default async function SlaReportCard({
       flush
     >
       <div className="flex flex-col gap-6 pb-2">
+        <HowCounted
+          rules={[t('rules.met'), t('rules.missed'), t('rules.ended'), t('rules.share')]}
+        />
         {top > 0 ? (
           <div className="flex flex-col gap-4 px-4 sm:px-6">
             <ChartLegend series={series} />

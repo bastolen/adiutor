@@ -48,6 +48,7 @@
       "justNow": "zojuist",
       "never": "Nooit"
     },
+    "howCounted": "Hoe dit wordt geteld",
     "duration": {
       "text": "{hours, plural, =0 {{minutes, number} min} other {{minutes, plural, =0 {{hours, number} u} other {{hours, number} u {minutes, number} min}}}}",
       "hours": "Uren",

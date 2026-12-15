@@ -40,7 +40,7 @@
       },
       "reports": {
         "title": "Informes",
-        "description": "Consulta cómo se cumplen los plazos de los SLA, por mes y por tipo de solicitud."
+        "description": "Cómo llegan y se cierran las solicitudes, mes a mes."
       },
       "settings": {
         "title": "Ajustes",
@@ -49,7 +49,8 @@
       "logs": {
         "title": "Registros",
         "description": "El registro de auditoría, los errores que encontró la gente y las tareas en segundo plano."
-      }
+      },
+      "figure": "{count, number}"
     },
     "yourCompanies": {
       "title": "{count, plural, one {Tu empresa} other {Tus empresas}}",

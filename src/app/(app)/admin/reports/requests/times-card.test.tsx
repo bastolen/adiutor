@@ -30,7 +30,18 @@ describe('RequestsTimesCard', () => {
     );
 
     const card = screen.getByRole('region', { name: 'Response and solution times' });
-    expect(card).toHaveTextContent('by the days of the default time zone (Europe/Amsterdam)');
+    expect(card).toHaveTextContent(
+      "The median time to the staff's first reply and to the first solution, by the month of that reply or solution (Europe/Amsterdam).",
+    );
+    expect(
+      within(screen.getByRole('group'))
+        .getAllByRole('listitem')
+        .map((rule) => rule.textContent),
+    ).toEqual([
+      'Both times start when the request is raised and run day and night, weekends and closed days too.',
+      'First response counts only requests raised by or for someone at a company.',
+      "Solution counts the first time a request was solved: one that's reopened and solved again keeps its first time.",
+    ]);
     const table = within(card).getByRole('table', { name: 'Response and solution times by month' });
     expect(
       within(table)
@@ -65,7 +76,7 @@ describe('RequestsTimesCard', () => {
         name: 'The median time to the first response and to the solution per month, in hours. The table below has the numbers.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('list')).toHaveTextContent('First responseSolution');
+    expect(screen.getAllByRole('list').at(-1)).toHaveTextContent('First responseSolution');
     unmount();
 
     render(

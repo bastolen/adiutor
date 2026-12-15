@@ -105,6 +105,30 @@ describe('BarChart', () => {
     expect(container.querySelector('.recharts-reference-line')).toBeInTheDocument();
   });
 
+  it.each([
+    { side: 'above', first: 5, second: 18 },
+    { side: 'below', first: -5, second: -18 },
+  ])('keeps zero on the axis when every bar is well $side it', ({ first, second }) => {
+    const { container } = render(
+      <BarChart
+        name="Bars"
+        series={[{ key: 'left', label: 'Left', colour: 'chart-1' }]}
+        points={[
+          { key: 'a', label: 'Jan', title: 'January', values: { left: first }, shown: {} },
+          { key: 'b', label: 'Feb', title: 'February', values: { left: second }, shown: {} },
+        ]}
+        locale="en-US"
+      />,
+    );
+
+    const ticks = Array.from(
+      container.querySelectorAll('.recharts-yAxis-tick-labels text'),
+      (tick) => tick.textContent,
+    );
+    expect(ticks.length).toBeGreaterThan(1);
+    expect(ticks).toContain('0');
+  });
+
   it('shows the point the arrow keys reach, with the values the page wrote', () => {
     render(<BarChart name="Deadlines" series={SERIES} points={POINTS} locale="en-US" />);
     const graph = screen.getByRole('application', { name: 'Deadlines' });

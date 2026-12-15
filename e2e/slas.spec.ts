@@ -305,7 +305,7 @@ test('the staff find overdue requests from the dashboard, and sort by the next d
 
   await page.goto('/dashboard');
   const tile = page.getByRole('link', { name: /^Overdue/ });
-  await expect(tile).toContainText(/deadline that has passed\.$/);
+  await expect(tile).toHaveAccessibleName(/deadline that has passed\.$/);
   await tile.click();
   await expect(page).toHaveURL('/requests?deadline=overdue');
   const rows = page.getByRole('main').getByRole('table').locator('tbody tr');
@@ -330,7 +330,7 @@ test('the company’s report links to the requests it counts, and the staff see 
 
   await signIn(page, REQUESTS_CLIENT);
   await page.goto(`/companies/${COMPANY_SLUG}/sla`);
-  const report = page.getByRole('region', { name: 'Report' });
+  const report = page.getByRole('region', { name: 'Deadlines met and missed' });
   await expect(report.getByRole('table', { name: 'Deadlines by month' })).toBeVisible();
   await report
     .getByRole('table', { name: 'Deadlines by month' })
@@ -357,7 +357,7 @@ test('the company’s report links to the requests it counts, and the staff see 
     .click();
   await expect(page).toHaveURL('/admin/reports');
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Report' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Deadlines met and missed' })).toContainText(
     'Totals by request type',
   );
 });

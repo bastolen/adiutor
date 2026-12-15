@@ -1118,7 +1118,15 @@
       "requests": {
         "title": "Requests report",
         "monthsTitle": "By month",
-        "monthsDescription": "The requests raised, solved, cancelled and reopened this month and in the 11 months before, and how many were open at each month's end, by the days of the default time zone ({zone}). Solved and cancelled count requests that were still being worked on; a change between Done and Cancelled counts for neither.",
+        "monthsDescription": "Requests raised, closed and reopened, this month and the 11 before, by the days of the default time zone ({zone}).",
+        "monthsRules": {
+          "closed": "Solved and Cancelled count requests that were still being worked on.",
+          "between": "A change between Done and Cancelled counts for neither.",
+          "reopened": "Reopened counts a change from Done or Cancelled back to a status that's worked on.",
+          "merged": "A request merged into another counts as cancelled.",
+          "type": "A request counts under the type it has now.",
+          "open": "Open at the end is what was open at the month's start, plus raised and reopened, less solved and cancelled."
+        },
         "monthsCaption": "Requests by month",
         "flowTitle": "Raised and closed",
         "closed": "Closed",
@@ -1126,7 +1134,12 @@
         "openTitle": "Open at each month's end",
         "openGraphName": "Requests open at the end of each month. The table below has the numbers.",
         "timesTitle": "Response and solution times",
-        "timesDescription": "The median time from raising a request to the staff's first reply, and to when it was first solved, of the replies and solutions in each month, by the days of the default time zone ({zone}). The times run day and night, weekends too. A first response counts only the requests raised by or for someone at a company.",
+        "timesDescription": "The median time to the staff's first reply and to the first solution, by the month of that reply or solution ({zone}).",
+        "timesRules": {
+          "clock": "Both times start when the request is raised and run day and night, weekends and closed days too.",
+          "firstResponse": "First response counts only requests raised by or for someone at a company.",
+          "solution": "Solution counts the first time a request was solved: one that's reopened and solved again keeps its first time."
+        },
         "timesGraphName": "The median time to the first response and to the solution per month, in hours. The table below has the numbers.",
         "timesCaption": "Response and solution times by month",
         "firstResponse": "First response",
@@ -1157,7 +1170,7 @@
         "monthMenu": "Show the totals for",
         "allMonths": "These 12 months",
         "ratingsTitle": "Ratings",
-        "ratingsDescription": "How companies rated their done requests from one to five stars, by the month each rating was given or last changed in the default time zone ({zone}), and by type over these 12 months.",
+        "ratingsDescription": "How companies rated their done requests, from one to five stars, by the month each rating was given or last changed ({zone}).",
         "ratingsGraphName": "The average rating per month, out of 5 stars. The table below has the numbers.",
         "ratingsCaption": "Ratings by month",
         "ratingsTypesCaption": "Ratings by type",
@@ -1173,7 +1186,12 @@
       "hours": {
         "title": "Hours report",
         "monthsTitle": "By month",
-        "monthsDescription": "The hours reserved and the time logged this month and in the 11 months before, across every company and internal request. Hours reserved count in the month their bundle starts, time in the month it was worked, by the days of the default time zone ({zone}). Time counts as it's rounded, and removed time and bundles count for nothing.",
+        "monthsDescription": "Hours reserved and time logged, across every company and internal request, this month and the 11 before, by the days of {zone}.",
+        "monthsRules": {
+          "reserved": "Reserved hours count in the month their bundle starts.",
+          "time": "Time counts in the month it was worked, as it's rounded.",
+          "removed": "Removed time and removed bundles count for nothing."
+        },
         "monthsCaption": "Hours by month",
         "monthsGraphName": "Hours reserved and time logged per month, the time that counts and the time that doesn't. The table below has the numbers.",
         "month": "Month",

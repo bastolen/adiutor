@@ -27,7 +27,7 @@ keyboard support.
   removed one, and so do the files waiting to be sent, with their progress), `FileRow` (the same
   file as a compact row in a list: a small picture, its name with a line under it that may hold a
   link of its own, and actions at its end; both shapes are built from `FilePicture` and `FileName`
-  in `file-parts.tsx`), `ShowMoreList` (a list that shows its first few items, or the ones that matter now, and a "Show all"
+  in `file-parts.tsx`), `Disclosure` (a line that opens to show more, for what explains a page but isn't needed every time, such as how a report counts; a native `<details>`, never for what's needed to understand what shows), `ShowMoreList` (a list that shows its first few items, or the ones that matter now, and a "Show all"
   button that expands it in place, handing focus to the first item it adds; whether it's expanded
   is kept while the page is, a view the reader chose rather than transient state), `SetByEnvironment`
   (for a setting the server's environment chooses: the sentence that says so, naming the

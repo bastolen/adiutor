@@ -6,7 +6,7 @@
  * description (which sections each role gets is tested in
  * `staff-sections.test.ts`).
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import Shortcuts from './shortcuts';
@@ -77,6 +77,38 @@ describe('Shortcuts', () => {
     );
   });
 
+  it.each([
+    ['Assigned to you', 3, 'text-foreground'],
+    ['Assigned to you', 0, 'text-muted-foreground'],
+    ['Overdue', 1200, 'text-danger'],
+    ['Overdue', 0, 'text-muted-foreground'],
+  ])('shows the number of %s large: %i', (title, count, colour) => {
+    // The other tile's number is another one, so neither can show the other's.
+    const other = count + 7;
+    render(
+      <Shortcuts
+        sections={[]}
+        assigned={title === 'Overdue' ? other : count}
+        overdue={title === 'Overdue' ? count : other}
+      />,
+    );
+
+    const tile = screen.getByRole('link', { name: new RegExp(`^${title}`) });
+    const figure = within(tile).getByText(count.toLocaleString('en-US'), { exact: true });
+    expect(figure).toHaveClass(colour);
+    // The sentence says the number too, so the tile is still named by its title and sentence only.
+    expect(figure).toHaveAttribute('aria-hidden', 'true');
+    expect(tile).toHaveAccessibleName(
+      expect.stringMatching(/(you|you right now|passed|overdue)\.$/),
+    );
+  });
+
+  it('shows no number on the other tiles', () => {
+    render(<Shortcuts sections={['users', 'reports']} />);
+
+    screen.getAllByRole('link').forEach((tile) => expect(tile).not.toHaveTextContent(/\d/));
+  });
+
   it('says so when nothing is overdue', () => {
     render(<Shortcuts sections={[]} overdue={0} />);
 
@@ -96,12 +128,16 @@ describe('Shortcuts', () => {
     ]);
   });
 
-  it('shows company users, who have no staff sections, the requests only', () => {
-    render(<Shortcuts sections={[]} />);
+  it('shows company users, who have no staff sections, the requests only, as a row', () => {
+    render(<Shortcuts sections={[]} layout="rows" />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
     ]);
+    expect(screen.getByRole('link')).toHaveAccessibleName(
+      /^Requests ?What was asked, and where it stands\.$/,
+    );
+    expect(screen.getByRole('list').className).not.toMatch(/grid-cols-/);
   });
 
   it('words the requests tile so that no staff section is mistaken for it', () => {

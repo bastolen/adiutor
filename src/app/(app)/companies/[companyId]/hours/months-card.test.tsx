@@ -39,14 +39,23 @@ describe('CompanyHoursMonthsCard', () => {
     );
 
     expect(screen.getByRole('region', { name: 'By month' })).toHaveTextContent(
-      'The hours reserved for Adiutor Tests and the time logged on its requests',
+      'The hours reserved for Adiutor Tests and the time logged on its requests, this month and the 11 before.',
     );
+    expect(
+      within(screen.getByRole('group'))
+        .getAllByRole('listitem')
+        .map((rule) => rule.textContent),
+    ).toEqual([
+      'Reserved hours count in the month their bundle starts.',
+      "Time counts in the month it was worked, as it's rounded.",
+      'Removed time and removed bundles count for nothing.',
+    ]);
     expect(
       screen.getByRole('application', {
         name: /^Hours reserved for Adiutor Tests and time logged on its requests per month, the time that counts and the time that doesn't\. The table below has the numbers\.$/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('list')).toHaveTextContent('ReservedCountedNot counted');
+    expect(screen.getAllByRole('list').at(-1)).toHaveTextContent('ReservedCountedNot counted');
     const table = screen.getByRole('table', {
       name: 'Hours reserved for Adiutor Tests and time, by month',
     });
@@ -74,8 +83,17 @@ describe('CompanyHoursMonthsCard', () => {
         name: 'Hours reserved for Adiutor Tests and time counted on its requests per month. The table below has the numbers.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('list')).toHaveTextContent('ReservedCounted');
-    expect(screen.getByRole('list')).not.toHaveTextContent('Not counted');
+    // Rounding and what was removed are the staff's to know.
+    expect(
+      within(screen.getByRole('group'))
+        .getAllByRole('listitem')
+        .map((rule) => rule.textContent),
+    ).toEqual([
+      'Reserved hours count in the month their bundle starts.',
+      'Time counts in the month it was worked.',
+    ]);
+    expect(screen.getAllByRole('list').at(-1)).toHaveTextContent('ReservedCounted');
+    expect(screen.getByRole('region', { name: 'By month' })).not.toHaveTextContent('Not counted');
     const table = screen.getByRole('table');
     expect(
       within(table)

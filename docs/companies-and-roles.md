@@ -111,14 +111,16 @@ Admins and Managers who aren't members can still add themselves with any role, a
 ## Navigation and dashboard
 
 - **Everyone:** the menu has Dashboard and **Requests** (`/requests`: every request the user may
-  see), and the dashboard has a Requests tile. Requests is declared once for both
+  see), and the dashboard has a Requests tile, for company users a row across the page
+  (`Shortcuts`' `layout`). Requests is declared once for both
   (`src/app/(app)/requests-section.ts`), like the staff sections (`staff-sections.ts`).
 - **Staff who work on requests** (Admin, Manager, Support) also get an **Assigned to you** tile
   after Requests: how many active requests are assigned to them, linking to the list with its
   Assignee filter on Me (`/requests?assignee=me`; see [Assigning](requests.md#assigning)).
 - **Staff** (every role) also get an **Overdue** tile after it: how many requests still worked on
   have an SLA deadline that passed, linking to the list with its Deadline filter on Overdue
-  (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)).
+  (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)). Both tiles show their number
+  large as well as in their sentence: grey for none, and red for any request that's overdue.
 - **Staff:** the menu also has Users, Companies and **Reports** (`reports:view`, every staff
   role: the SLA reports, see [SLAs](slas.md#reports), and while logging time is on the hours
   report, see [Logged time and reserved hours](hours.md#the-hours-report)), and the dashboard a tile

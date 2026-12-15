@@ -26,8 +26,17 @@ describe('HoursMonthsCard', () => {
     );
 
     expect(screen.getByRole('region', { name: 'By month' })).toHaveTextContent(
-      'by the days of the default time zone (Europe/Amsterdam)',
+      'across every company and internal request, this month and the 11 before, by the days of Europe/Amsterdam.',
     );
+    expect(
+      within(screen.getByRole('group'))
+        .getAllByRole('listitem')
+        .map((rule) => rule.textContent),
+    ).toEqual([
+      'Reserved hours count in the month their bundle starts.',
+      "Time counts in the month it was worked, as it's rounded.",
+      'Removed time and removed bundles count for nothing.',
+    ]);
     const table = screen.getByRole('table', { name: 'Hours by month' });
     expect(
       within(table)
@@ -62,7 +71,7 @@ describe('HoursMonthsCard', () => {
         name: /^Hours reserved and time logged per month.*The table below has the numbers\.$/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('list')).toHaveTextContent('ReservedCountedNot counted');
+    expect(screen.getAllByRole('list').at(-1)).toHaveTextContent('ReservedCountedNot counted');
     unmount();
 
     render(
