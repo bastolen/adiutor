@@ -1,5 +1,6 @@
 /**
- * @file Integration tests for listing requests and the companies they're in.
+ * @file Integration tests for listing requests and the companies they're in,
+ * and for counting the open requests of the staff's dashboard.
  * Which roles may list what is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
@@ -20,7 +21,7 @@ import {
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { getRequest } from './detail';
-import { listRequestCompanies, listRequests } from './list';
+import { countOpenRequests, listRequestCompanies, listRequests } from './list';
 import {
   ctx,
   db,
@@ -638,5 +639,30 @@ describe('listRequestCompanies', () => {
       [own.id, true],
       [other.id, false],
     ]);
+  });
+});
+
+describe('countOpenRequests', () => {
+  it('counts the open requests a reader may see, never a deactivated company’s', async () => {
+    const [alpha, beta, closed] = [
+      await createCompany(db),
+      await createCompany(db),
+      await createCompany(db, { deactivated: true }),
+    ];
+    await storeRequest(alpha.id, { title: 'Alpha, open' });
+    await storeRequest(alpha.id, { title: 'Alpha, open too' });
+    await storeRequest(alpha.id, { title: 'Alpha, to do', status: 'todo' });
+    await storeRequest(alpha.id, { title: 'Alpha, done', status: 'done' });
+    await storeRequest(beta.id, { title: 'Beta, open' });
+    await storeRequest(closed.id, { title: 'Deactivated company, open' });
+    await storeRequest(null, { title: 'Internal, open' });
+    const [support, client] = [
+      await staffActor(db, 'support'),
+      await memberActor(db, alpha.id, 'client'),
+    ];
+
+    // Every company's and the internal one for the staff; the company's own for someone there.
+    expect(await countOpenRequests(ctx, support)).toBe(4);
+    expect(await countOpenRequests(ctx, client)).toBe(2);
   });
 });

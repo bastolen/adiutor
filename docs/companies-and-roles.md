@@ -114,6 +114,10 @@ Admins and Managers who aren't members can still add themselves with any role, a
   see), and the dashboard has a Requests tile, for company users a row across the page
   (`Shortcuts`' `layout`). Requests is declared once for both
   (`src/app/(app)/requests-section.ts`), like the staff sections (`staff-sections.ts`).
+- **Staff** (every role) see on the Requests tile how many open requests (status Open: new or
+  reopened, not picked up yet) wait to be picked up, of those they may see (`countOpenRequests`): "4 open
+  requests are waiting to be picked up." The number is large, like the other tiles' numbers, and
+  never red; the tile still opens the whole list.
 - **Staff who work on requests** (Admin, Manager, Support) also get an **Assigned to you** tile
   after Requests: how many active requests are assigned to them, linking to the list with its
   Assignee filter on Me (`/requests?assignee=me`; see [Assigning](requests.md#assigning)).

@@ -1,12 +1,12 @@
 /**
- * @file Dashboard, served at `/dashboard`. Everyone gets a tile for
- * Requests, and the staff who work on requests one for what's assigned to
- * them. Staff also get one for each staff section they may see (and
- * Admins a warning when users lost their provider MFA; Admins and Managers
- * one when background jobs aren't running); company users get their
- * companies, each linking to its page. A note says what happened when users
- * were sent here after leaving the staff or a company, or stepping down
- * (`AccessNotice`).
+ * @file Dashboard, served at `/dashboard`. Everyone gets a tile for Requests
+ * (for the staff, with how many open requests wait to be picked up), and the
+ * staff who work on requests one for what's assigned to them. Staff also get
+ * one for each staff section they may see (and Admins a warning when users
+ * lost their provider MFA; Admins and Managers one when background jobs
+ * aren't running); company users get their companies, each linking to its
+ * page. A note says what happened when users were sent here after leaving
+ * the staff or a company, or stepping down (`AccessNotice`).
  */
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -24,6 +24,7 @@ import { isMfaRecommendationDismissed } from '@/server/people/mfa-recommendation
 import { getProviderMfaWarning } from '@/server/people/users';
 import {
   countAssignedRequests,
+  countOpenRequests,
   countOverdueRequests,
   listRequestCompanies,
 } from '@/server/requests';
@@ -68,8 +69,9 @@ async function Dashboard() {
   // job runs while the ticks are stopped, and none can say so. For everyone else: the companies
   // whose requests they see, every active company they're in, by name. For the staff who work on
   // requests: how many active requests are assigned to them. For the staff, once Adiutor has any
-  // SLA: how many requests have an overdue deadline.
-  const [dismissed, providerMfaWarning, tickWarning, companies, assigned, overdue] =
+  // SLA: how many requests have an overdue deadline. For the staff: how many open requests wait to
+  // be picked up.
+  const [dismissed, providerMfaWarning, tickWarning, companies, assigned, overdue, openRequests] =
     await Promise.all([
       actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
       isStaff ? getProviderMfaWarning(appContext, actor) : null,
@@ -81,6 +83,7 @@ async function Dashboard() {
             slas ? countOverdueRequests(appContext, actor) : null,
           )
         : null,
+      isStaff ? countOpenRequests(appContext, actor) : null,
     ]);
   const recommendation = !dismissed && (
     <ClientMessages namespaces={['dashboard.mfaRecommendation']}>
@@ -120,7 +123,12 @@ async function Dashboard() {
       {recommendation}
       {providerMfaWarning && <ProviderMfaWarning warning={providerMfaWarning} />}
       {tickWarning && <TickWarning lastTickAt={tickWarning.lastTickAt} linkToJobs />}
-      <Shortcuts sections={staffSectionKeys(permissions)} assigned={assigned} overdue={overdue} />
+      <Shortcuts
+        sections={staffSectionKeys(permissions)}
+        openRequests={openRequests}
+        assigned={assigned}
+        overdue={overdue}
+      />
     </>
   );
 }

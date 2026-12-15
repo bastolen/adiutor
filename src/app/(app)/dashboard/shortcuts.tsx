@@ -1,12 +1,12 @@
 /**
  * @file The shortcuts on the dashboard: a tile for Requests, which everyone
- * gets (`requests-section.ts`), one for the requests assigned to the staff
- * who work on them, one for the overdue requests for the staff (once there
- * are SLAs), then one for each staff section the user may see
- * (`staff-sections.ts`). The tiles that count requests show their number
- * large. A company user has only Requests, as a row across the page. Requests
- * is as wide as the last row of tiles would leave empty, so every row below it
- * is full.
+ * gets (`requests-section.ts`) and which counts the open requests for the
+ * staff, one for the requests assigned to the staff who work on them, one
+ * for the overdue requests for the staff (once there are SLAs), then one for
+ * each staff section the user may see (`staff-sections.ts`). The tiles that
+ * count requests show their number large. A company user has only Requests,
+ * as a row across the page. Requests is as wide as the last row of tiles
+ * would leave empty, so every row below it is full.
  */
 import { AlarmClock, ArrowRight, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
@@ -51,6 +51,12 @@ type ShortcutKey =
 interface ShortcutsProps {
   /** The staff sections the user may see (`staffSectionKeys`); none for company users. */
   sections: readonly StaffSectionKey[];
+  /**
+   * How many open requests (new or reopened, and not picked up yet) the user may see, for
+   * the staff (`countOpenRequests`); `null` or left out for company users,
+   * whose Requests says what it holds instead.
+   */
+  openRequests?: number | null;
   /**
    * How many active requests are assigned to the user, for the staff who
    * work on requests (`countAssignedRequests`); `null` or left out for
@@ -146,6 +152,7 @@ const WIDE_SPAN: Record<number, string> = {
  */
 export default function Shortcuts({
   sections,
+  openRequests = null,
   assigned = null,
   overdue = null,
   layout = 'tiles',
@@ -153,13 +160,17 @@ export default function Shortcuts({
   const t = useTranslations('dashboard');
   const rows = layout === 'rows';
   const figures: Partial<Record<ShortcutKey, number>> = {
+    ...(openRequests !== null && { requests: openRequests }),
     ...(assigned !== null && { assigned }),
     ...(overdue !== null && { overdue }),
   };
   const text: Record<ShortcutKey, { title: string; description: string }> = {
     requests: {
       title: t('shortcuts.requests.title'),
-      description: t('shortcuts.requests.description'),
+      description:
+        openRequests === null
+          ? t('shortcuts.requests.description')
+          : t('shortcuts.requests.open', { count: openRequests }),
     },
     assigned: {
       title: t('shortcuts.assigned.title'),
