@@ -27,6 +27,8 @@ interface VersionsMarkProps {
   description: string;
   /** The earlier versions, rendered; without them, the mark is only a word. */
   versions?: ReactNode;
+  /** The dialog's size (see `Modal`): `wide` for versions in Markdown. Defaults to `md`. */
+  size?: 'md' | 'wide';
 }
 
 /**
@@ -39,6 +41,7 @@ interface VersionsMarkProps {
  * @param props.title - The dialog's title.
  * @param props.description - The dialog's description.
  * @param props.versions - The earlier versions, rendered.
+ * @param props.size - The dialog's size.
  */
 export default function VersionsMark({
   mark,
@@ -46,6 +49,7 @@ export default function VersionsMark({
   title,
   description,
   versions = null,
+  size = 'md',
 }: VersionsMarkProps) {
   const [open, setOpen] = useTransientState(false);
   if (!versions) {
@@ -64,7 +68,7 @@ export default function VersionsMark({
       >
         {mark}
       </button>
-      <Modal open={open} onOpenChange={setOpen} title={title} description={description}>
+      <Modal open={open} onOpenChange={setOpen} title={title} description={description} size={size}>
         {versions}
       </Modal>
     </>

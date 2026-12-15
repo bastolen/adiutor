@@ -85,6 +85,8 @@ describe('EditedNote', () => {
     await user.click(screen.getByRole('button', { name: 'Edited' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
+    // Wide, since a text can hold code and tables.
+    expect(dialog).toHaveClass('max-w-3xl');
     const versions = [...dialog.querySelectorAll('li')].map((item) => item.textContent);
     expect(versions[0]).toContain('Sam Support changed this on Nov 14, 2026, 10:30 AM.');
     expect(versions[0]).toContain('Second.');

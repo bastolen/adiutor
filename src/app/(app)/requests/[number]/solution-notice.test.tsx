@@ -48,6 +48,8 @@ describe('SolutionNotice', () => {
     renderInLocale('en-US', <SolutionNotice request={142} />);
 
     await user.click(screen.getByRole('button', { name: 'Deny' }));
+    // Wide, since the reason is written in Markdown.
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-3xl');
 
     const dialog = screen.getByRole('dialog', { name: 'Doesn’t it solve your request?' });
     expect(dialog).toHaveTextContent('The request goes back to the staff.');

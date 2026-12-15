@@ -54,8 +54,8 @@ interface ActionDialogProps {
   /** The form's fields (labelled inputs). */
   children?: ReactNode;
   /**
-   * The dialog's size: `md` (the default) for a short form, `wide` for one with fields side by side
-   * (see `Modal`).
+   * The dialog's size: `md` (the default) for a form in one column, `wide` for one with several
+   * fields side by side or Markdown to write (see `Modal`).
    */
   size?: 'md' | 'wide';
   /** Disables the opening button, e.g. when there's nothing to act on. */

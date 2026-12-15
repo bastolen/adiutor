@@ -17,18 +17,20 @@ import Button from './button';
 import { InsideDialog } from './inside-dialog';
 
 /**
- * Classes per size of the dialog's panel. `md` is as wide as a short form
- * and as tall as its content, which scrolls when the window is lower; `wide`
- * is the same up to 48rem wide, for a form with several fields side by side
- * (an SLA's times per request type). `large`
- * is for something to write with room: as tall as the window allows and up
- * to 60rem wide, with its content filling the height (the content scrolls
- * what's too tall itself); on a narrow screen it's the whole screen, without
- * a border or round corners. `viewer` is the same, up to 90rem wide, for a
- * file to look at.
+ * Classes per size of the dialog's panel. `md`, for nearly every dialog, is
+ * up to 36rem wide, which suits a form in one column (a pair of short fields,
+ * such as two dates, may share a row) and keeps its explanations short and
+ * readable, and as tall as its content, which scrolls when the window is
+ * lower; `wide` is the same up to 48rem wide, for several fields side by side
+ * (an SLA's times per request type) and for Markdown to write or read (a
+ * saved reply, a text's earlier versions). `large` is for something to write
+ * with room: as tall as the window allows and up to 60rem wide, with its
+ * content filling the height (the content scrolls what's too tall itself); on
+ * a narrow screen it's the whole screen, without a border or round corners.
+ * `viewer` is the same, up to 90rem wide, for a file to look at.
  */
 const sizeClasses = {
-  md: 'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md gap-5 overflow-y-auto rounded-xl border p-6',
+  md: 'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl gap-5 overflow-y-auto rounded-xl border p-6',
   wide: 'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl gap-5 overflow-y-auto rounded-xl border p-6',
   large:
     'h-dvh w-full gap-4 p-4 sm:h-[calc(100dvh-4rem)] sm:w-[calc(100%-4rem)] sm:max-w-[60rem] sm:rounded-xl sm:border sm:p-6',
@@ -49,8 +51,8 @@ interface ModalProps {
   /** Short explanation below the title. */
   description?: ReactNode;
   /**
-   * The panel's size. Defaults to `md`; `wide` is wider for a form with fields side by side;
-   * `large` and `viewer` fill most of the window.
+   * The panel's size. Defaults to `md`; `wide` is wider, for several fields side by side and for
+   * Markdown to write or read; `large` and `viewer` fill most of the window.
    */
   size?: keyof typeof sizeClasses;
   /**

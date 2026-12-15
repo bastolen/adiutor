@@ -37,9 +37,13 @@ keyboard support.
   sheets are
   built on [Radix UI](https://www.radix-ui.com), and only `src/components/ui/` imports it. Radix
   follows the WAI-ARIA patterns: arrow keys, typeahead, Escape to close, focus kept inside
-  dialogs and returned to the button that opened them. `Modal` is as wide as a short form, or
-  `large` (most of the window, the whole screen on a phone, its content filling the height) for
-  something to write with room; where the focus shouldn't go to its first control or back to
+  dialogs and returned to the button that opened them. A dialog takes
+  `Modal`'s default width, `md` (36rem), in which a pair of short fields (two dates, two
+  times) may share a row, unless it puts several fields side by side or holds Markdown to write or
+  read, which is `wide` (48rem). `large` (most of the window, the whole screen on a
+  phone, its content filling the height) is for something to write with room and `viewer` for a
+  file; a yes/no question is a `ConfirmDialog` (28rem), and no dialog sets a width of its own.
+  Where the focus shouldn't go to its first control or back to
   its opener, it's told what gets it instead (`initialFocus`, `finalFocus`: the Markdown editor's
   large view gives it to the text both times). In a menu, `MenuRadioRow` with
   `MenuIconRadioItem`s shows a choice as a segmented row of icons (like the theme in the account

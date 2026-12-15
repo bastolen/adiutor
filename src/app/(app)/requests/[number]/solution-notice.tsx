@@ -55,6 +55,7 @@ export default function SolutionNotice({ request }: { request: number }) {
           description={t('denyDescription')}
           confirmLabel={t('denyConfirm')}
           tone="primary"
+          size="wide"
         >
           <MarkdownField
             label={t('reasonLabel')}

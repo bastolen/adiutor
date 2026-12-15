@@ -423,6 +423,7 @@ describe('RequestTime', () => {
     await user.click(screen.getByRole('button', { name: 'Changed' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Changes to this time' });
+    expect(dialog).toHaveClass('max-w-xl');
     const versions = within(dialog).getAllByRole('listitem');
     expect(versions).toHaveLength(2);
     expect(versions[0]).toHaveTextContent('Alex Admin changed it on');

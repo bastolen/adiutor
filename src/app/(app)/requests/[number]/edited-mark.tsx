@@ -18,8 +18,9 @@ import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
 /**
  * "Edited", with when on hover. With `versions` (the staff's), it's a button
  * that opens a dialog with the text's earlier versions, rendered on the
- * server; Escape and the close button return focus to it. For logged time
- * (`of="time"`) it reads "Changed", and its dialog lists how the time was
+ * server, wide because a text can hold code and tables; Escape and the close
+ * button return focus to it. For logged time (`of="time"`) it reads
+ * "Changed", and its dialog, of the usual width, lists how the time was
  * logged and changed.
  *
  * @param props - Component props.
@@ -55,5 +56,5 @@ export default function EditedMark({
           title: tEdit('versionsTitle'),
           description: tEdit('versionsDescription'),
         };
-  return <VersionsMark {...words} versions={versions} />;
+  return <VersionsMark {...words} versions={versions} size={of === 'text' ? 'wide' : 'md'} />;
 }
