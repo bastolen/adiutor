@@ -126,7 +126,9 @@ async function CompanyList({ searchParams }: { searchParams: Promise<SearchParam
     <>
       <PageHeader title={t('title')} description={t('description')} actions={registerButton} />
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* The search gives up room to Sort, so a longer sort never moves either of them; only on
+          phones, where Sort just says Sort, may it go under the search. */}
+      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
         <SearchForm
           id="company-search"
           label={t('searchLabel')}
@@ -134,7 +136,11 @@ async function CompanyList({ searchParams }: { searchParams: Promise<SearchParam
           defaultValue={search}
           hiddenFields={table.hiddenFields()}
         />
-        {companies.total > 0 && <SortMenu label={t('rows')} options={table.sortOptions()} />}
+        {companies.total > 0 && (
+          <div className="shrink-0 sm:ml-auto">
+            <SortMenu label={t('rows')} options={table.sortOptions()} />
+          </div>
+        )}
       </div>
 
       <Card flush footer={paginationFooter(table, companies, t('rows'))}>

@@ -60,6 +60,14 @@ describe('SortMenu', () => {
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 
+    it('keeps its whole width on one line, never cut', () => {
+      render(<SortMenu label="members" options={OPTIONS} />);
+
+      const trigger = screen.getByRole('button', { name: TRIGGER_NAME });
+      expect(trigger).toHaveClass('whitespace-nowrap');
+      expect(trigger).not.toHaveClass('sm:max-w-64');
+    });
+
     it('is named after other rows too', () => {
       render(<SortMenu label="invitations" options={OPTIONS} />);
 

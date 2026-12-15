@@ -22,6 +22,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from './dropdown-menu';
+import { triggerWidth } from './menu-trigger-width';
 import Spinner from './spinner';
 import { useTransientState } from './use-transient-state';
 
@@ -64,6 +65,14 @@ interface LinkCheckboxMenuProps {
   clear?: { label: string; href: string };
   /** A line under the menu's heading, e.g. why some choices can't be ticked now. */
   note?: string;
+  /**
+   * Whether the button is at most 256px wide from 640px (the width of the
+   * row on phones), its text ending in "…" past that, so a long choice never
+   * pushes the buttons beside it to another line. The text is cut by CSS
+   * only, so the button's name and the menu's keep all of it, and the open
+   * menu shows the choice in full.
+   */
+  capped?: boolean;
 }
 
 /**
@@ -86,6 +95,7 @@ export default function LinkCheckboxMenu({
   renderTrigger,
   clear = undefined,
   note = undefined,
+  capped = false,
 }: LinkCheckboxMenuProps) {
   const [open, setOpen] = useTransientState(false);
   const router = useRouter();
@@ -104,9 +114,14 @@ export default function LinkCheckboxMenu({
   return (
     <MenuRoot open={open} onOpenChange={setOpen}>
       <MenuTrigger asChild>
-        <Button variant="secondary" size="sm" aria-busy={pending || undefined}>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-busy={pending || undefined}
+          className={triggerWidth(capped)}
+        >
           {pending ? <Spinner /> : <Icon aria-hidden="true" />}
-          {renderTrigger(checked)}
+          <span className="min-w-0 truncate">{renderTrigger(checked)}</span>
         </Button>
       </MenuTrigger>
       <MenuContent align={align} className="max-w-80">

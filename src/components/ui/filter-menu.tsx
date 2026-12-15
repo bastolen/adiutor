@@ -37,7 +37,9 @@ interface FilterMenuProps {
 /**
  * A button that says what a list is filtered by ("Type", or "Type: Bug" once
  * a choice is made) and opens a menu with every choice, the current one
- * checked. Each choice is a link, so a filtered list has its own address. How
+ * checked. A long choice ends in "…" past 256px (`capped`), so the filters
+ * beside it stay where they are. Each choice is a link, so a filtered list
+ * has its own address. How
  * the menu behaves (keyboard, busy while the filtered rows arrive) is
  * {@link LinkRadioMenu}'s.
  *
@@ -51,6 +53,7 @@ export default function FilterMenu({ label, menuLabel, options }: FilterMenuProp
       align="start"
       menuLabel={menuLabel}
       options={options}
+      capped
       renderTrigger={(current) =>
         current && current.value !== ''
           ? t('chosen', { filter: label, choice: current.label })
@@ -85,7 +88,8 @@ interface FilterChecksMenuProps {
  * A button that says what a list is filtered by when several choices can
  * be made at once ("Tags", "Tags: Billing", or "Tags: Billing +2") and opens
  * a menu with every choice, each ticked or not, and a link that takes them
- * all away once one is chosen. Each choice is a link, so a filtered list has
+ * all away once one is chosen. Like {@link FilterMenu}, it ends in "…" past
+ * 256px. Each choice is a link, so a filtered list has
  * its own address. How the menu behaves (keyboard, busy while the filtered
  * rows arrive) is `LinkCheckboxMenu`'s.
  *
@@ -108,6 +112,7 @@ export function FilterChecksMenu({
       options={options}
       clear={{ label: clearLabel, href: clearHref }}
       note={limitNote}
+      capped
       renderTrigger={(checked) => {
         const [first] = checked;
         if (!first) {

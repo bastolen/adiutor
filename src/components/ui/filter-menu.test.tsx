@@ -42,6 +42,15 @@ describe('FilterMenu', () => {
     expect(screen.getByRole('button', { name: 'Type: Bug' })).toBeInTheDocument();
   });
 
+  it('cuts a long choice with "…" past 256px, keeping all of it in its name', () => {
+    render(<FilterMenu label="Type" menuLabel="Filter by type" options={typeOptions('bug')} />);
+
+    const trigger = screen.getByRole('button', { name: 'Type: Bug' });
+    expect(trigger).toHaveClass('min-w-0', 'whitespace-nowrap', 'sm:max-w-64');
+    expect(trigger).not.toHaveAttribute('aria-label');
+    expect(screen.getByText('Type: Bug')).toHaveClass('truncate');
+  });
+
   it('lists every choice as a menu radio item that links to its page, the current one checked', async () => {
     const user = userEvent.setup();
     render(<FilterMenu label="Type" menuLabel="Filter by type" options={typeOptions('hotfix')} />);
@@ -136,6 +145,9 @@ describe('FilterChecksMenu', () => {
     );
 
     expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    // Like a single choice, a long one ends in "…" past 256px.
+    expect(screen.getByRole('button', { name })).toHaveClass('sm:max-w-64');
+    expect(screen.getByText(name)).toHaveClass('truncate');
   });
 
   it('lists the choices with their state, the note and the Clear link', async () => {

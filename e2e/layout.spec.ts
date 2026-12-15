@@ -77,6 +77,44 @@ test('every page has the same column on a wide screen', async ({ context, page }
   });
 });
 
+test('the search, Sort and the filters stay put when a longer value is chosen', async ({
+  context,
+  page,
+}) => {
+  await context.addCookies(adminCookies());
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  /**
+   * Where the search, the Sort button and the first filter sit on a page of requests.
+   *
+   * @param path - The page, with its filters and sort.
+   * @returns Their tops, rounded.
+   */
+  const tops = async (path: string) => {
+    await page.goto(path);
+    const main = page.getByRole('main');
+    /**
+     * The top of an element on the page.
+     *
+     * @param box - Its box, once measured.
+     * @returns Its top, rounded; -1 when it isn't shown.
+     */
+    const top = async (box: Promise<{ y: number } | null>) => Math.round((await box)?.y ?? -1);
+    return {
+      search: await top(main.getByRole('search').boundingBox()),
+      sort: await top(main.getByRole('button', { name: /^Sort requests/ }).boundingBox()),
+      filter: await top(main.getByRole('button', { name: /^Company/ }).boundingBox()),
+    };
+  };
+
+  const short = await tops('/requests');
+  // A company with its URL name, and the longest sort.
+  const long = await tops(`/requests?company=${COMPANY_SLUG}&sort=created&dir=asc`);
+  expect(long).toEqual(short);
+  // Sort shares the search's row; the filters have one of their own under it.
+  expect(short.sort).toBeLessThan(short.filter);
+});
+
 test('the sign-in page’s heading stays in place, and the brand panel in view', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/auth');
