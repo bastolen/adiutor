@@ -1,7 +1,7 @@
 /**
- * @file The Dates and deadlines card of a request's page: when it was raised,
- * when the staff first replied, its SLA and how each of its deadlines stands,
- * and when it last had activity. It stands under Details, which keeps what
+ * @file The Dates and deadlines card of a request's page (Dates, on a request
+ * without deadlines): when it was raised, when the staff first replied, its
+ * SLA and how each of its deadlines stands, and when it last had activity. It stands under Details, which keeps what
  * people work with; a deadline that asks for attention shows there too. Its
  * text comes from `requests.detail` and `requests.deadline`.
  */
@@ -23,7 +23,8 @@ import DetailRow, { detailList } from './detail-row';
  * The Dates and deadlines card, for every reader and without controls. The
  * first response is how long the staff took to reply for the first time,
  * with the moment itself on hover; a request the staff raised themselves has
- * none to wait for. The SLA and its deadlines show while the request has any.
+ * none to wait for. The SLA and its deadlines show while the request has any,
+ * and only then is the card called Dates and deadlines.
  *
  * @param props - Component props.
  * @param props.detail - The request, as its reader gets it.
@@ -36,8 +37,11 @@ export default async function RequestDates({ detail }: { detail: RequestDetail }
     getTimeZone(),
   ]);
 
+  // The title names deadlines only on a request that has them (or its SLA's name).
+  const hasDeadlines = detail.deadlines.slaName !== null || detail.deadlines.deadlines.length > 0;
+
   return (
-    <Card title={t('dates')}>
+    <Card title={hasDeadlines ? t('dates') : t('datesOnly')}>
       <dl className={detailList}>
         <DetailRow term={t('raised')}>
           <time dateTime={detail.createdAt.toISOString()}>

@@ -43,7 +43,10 @@ interface CompanyHeaderProps {
   permissions: Set<Permission>;
   /** The user's own role there, or `null` (e.g. staff who aren't members). */
   role: Role | null;
-  /** Whether the SLA tab is shown (`showsCompanySla`): to the staff always, to the company once it has one. */
+  /**
+   * Whether the SLA tab is shown (`showsCompanySla`): to the staff once there is any SLA, to the
+   * company once it has one.
+   */
   slaTab: boolean;
   /**
    * Whether the Hours tab is shown (`showsCompanyHours`): while logging time is on, to the staff

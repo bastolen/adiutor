@@ -21,6 +21,7 @@ import {
   listTags,
   type RequestListItem,
 } from '@/server/requests';
+import { slasInUse } from '@/server/slas';
 
 import { testLocale } from '../../../../tests/i18n/next-intl-mocks';
 import renderInLocale from '../../../../tests/i18n/render';
@@ -29,6 +30,7 @@ import RequestList from './request-list';
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 // The viewer's staff permissions: none by default, as for someone at a company.
 vi.mock('@/server/authz', async () => (await import('../../../../tests/authz-mock')).default());
+vi.mock('@/server/slas', () => ({ slasInUse: vi.fn() }));
 vi.mock('@/server/requests', () => ({
   getRequestSettings: vi.fn(),
   listAssignableStaff: vi.fn(),
@@ -82,6 +84,7 @@ async function renderList(searchParams: Record<string, string> = {}) {
 const newRequest = () => screen.queryByRole('link', { name: 'New request' });
 
 beforeEach(() => {
+  vi.mocked(slasInUse).mockResolvedValue(true);
   vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(new Set());
   vi.mocked(listAssignableStaff).mockResolvedValue([]);
   vi.mocked(listTags).mockResolvedValue([]);
@@ -721,6 +724,20 @@ describe('a request list for the staff', () => {
       expect.anything(),
       sam,
       expect.objectContaining({ deadline: 'overdue' }),
+    );
+  });
+
+  it('offers the staff no Deadline filter while there is no SLA', async () => {
+    vi.mocked(slasInUse).mockResolvedValue(false);
+    vi.mocked(listRequests).mockResolvedValue({ items: [], total: 0, page: 1, size: 25 });
+
+    await renderForStaff({ deadline: 'overdue' });
+
+    expect(screen.queryByRole('button', { name: /^Deadline/ })).not.toBeInTheDocument();
+    expect(listRequests).toHaveBeenCalledWith(
+      expect.anything(),
+      sam,
+      expect.objectContaining({ deadline: undefined }),
     );
   });
 });

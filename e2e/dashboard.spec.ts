@@ -3,6 +3,7 @@
  * and for company users.
  */
 
+import { removeSlas, storeSla } from './support/db';
 import {
   COMPANY_NAME,
   COMPANY_SLUG,
@@ -15,6 +16,17 @@ import {
 } from './support/fixtures';
 import { signIn } from './support/helpers';
 import { expect, test } from './support/test';
+
+/** An SLA for this file's tests: the staff's Overdue tile shows only once there is one. */
+const SLA = 'E2E SLA dashboard';
+
+test.beforeAll(async () => {
+  await storeSla(SLA);
+});
+
+test.afterAll(async () => {
+  await removeSlas([SLA]);
+});
 
 test('an Admin opens Settings from the dashboard and the menu', async ({ page }) => {
   await signIn(page, PLATFORM_ADMIN);

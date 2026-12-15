@@ -27,6 +27,7 @@ export {
   type SlaTarget,
   type SlaTimesInput,
   type SlaView,
+  slasInUse,
   updateSla,
 } from './manage';
 export {

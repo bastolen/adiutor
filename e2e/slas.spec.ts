@@ -357,6 +357,11 @@ test('the company’s report links to the requests it counts, and the staff see 
     .click();
   await expect(page).toHaveURL('/admin/reports');
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Report sections' })
+    .getByRole('link', { name: 'SLAs' })
+    .click();
+  await expect(page).toHaveURL('/admin/reports/slas');
   await expect(page.getByRole('region', { name: 'Deadlines met and missed' })).toContainText(
     'Totals by request type',
   );

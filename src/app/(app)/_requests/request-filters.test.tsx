@@ -46,10 +46,24 @@ const tags = [{ key: 'billing' }, { key: 'onboarding' }, { key: 'urgent_fix' }, 
  *
  * @param searchParams - The query parameters.
  * @param company - The company whose page it is, if any.
+ * @param slas - Whether Adiutor has any SLA; yes unless a test says otherwise.
  * @returns The filters.
  */
-function parse(searchParams: Record<string, string | string[] | undefined>, company?: string) {
-  return parseRequestFilters({ searchParams, actor, company, companies, types, assignable, tags });
+function parse(
+  searchParams: Record<string, string | string[] | undefined>,
+  company?: string,
+  slas = true,
+) {
+  return parseRequestFilters({
+    searchParams,
+    actor,
+    company,
+    companies,
+    types,
+    assignable,
+    tags,
+    slas,
+  });
 }
 
 beforeEach(() => {
@@ -101,6 +115,7 @@ describe('parseRequestFilters', () => {
         types,
         assignable,
         tags,
+        slas: true,
       }).showsCompany,
     ).toBe(false);
   });
@@ -119,6 +134,7 @@ describe('parseRequestFilters', () => {
         types,
         assignable,
         tags,
+        slas: true,
       }).showsCompany,
     ).toBe(true);
   });
@@ -135,6 +151,7 @@ describe('parseRequestFilters', () => {
         types,
         assignable,
         tags,
+        slas: true,
       }),
     ).toMatchObject({ company: undefined, seesInternal: false, showsCompany: false });
   });
@@ -184,6 +201,22 @@ describe('parseRequestFilters', () => {
     expect(parse({ deadline: 'soon' }).deadline).toBeUndefined();
   });
 
+  it('drops the overdue filter and the next deadline’s sort for the staff too while there is no SLA', () => {
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    const filters = parse({ deadline: 'overdue', sort: 'due' }, undefined, false);
+    expect(filters).toMatchObject({
+      deadlines: false,
+      deadline: undefined,
+      narrowed: false,
+      requested: { sort: 'activity' },
+    });
+    expect(filters.pageParams.deadline).toBeUndefined();
+    expect(Object.keys(filters.definition.sorts)).not.toContain('due');
+    // The staff's other sorts stay.
+    expect(parse({ sort: 'priority' }, undefined, false).requested.sort).toBe('priority');
+    expect(parse({}, undefined, true).deadlines).toBe(true);
+  });
+
   it('drops a priority that is none of the priorities, and an assignee the menu does not offer', () => {
     vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
     const filters = parse({ priority: 'urgent-ish', assignee: 'someone' });
@@ -225,6 +258,7 @@ describe('parseRequestFilters', () => {
       types,
       assignable,
       tags: ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key })),
+      slas: true,
     });
     expect(filters.tags).toEqual(['a', 'b', 'c', 'd', 'e']);
   });

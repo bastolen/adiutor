@@ -21,6 +21,7 @@ import {
   restoreSla,
   type SlaTimesInput,
   type SlaView,
+  slasInUse,
   updateSla,
 } from './manage';
 
@@ -133,6 +134,17 @@ describe('adding an SLA', () => {
       addSla(ctx, admin, { name: 'Gold', times: [times('bug', { responseHours: '1000' })] }),
     ).rejects.toMatchObject({ key: 'errors.slas.time' });
     expect(await listSlas(ctx, admin)).toEqual([]);
+  });
+});
+
+describe('whether there are SLAs', () => {
+  it('is false until the first is added, and stays true once it is archived', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+    expect(await slasInUse(db)).toBe(false);
+    const { id } = await addSla(ctx, admin, { name: 'Standard', times: [] });
+    expect(await slasInUse(db)).toBe(true);
+    await archiveSla(ctx, admin, { sla: id });
+    expect(await slasInUse(db)).toBe(true);
   });
 });
 

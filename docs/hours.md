@@ -252,8 +252,8 @@ Every screen that says the hours are used up asks this one rule, so they agree a
 
 ## The hours report
 
-While logging time is on, the staff's Reports page (`/admin/reports`, `reports:view`) has two tabs,
-**SLAs** and **Hours** (`ReportsHeader`, `showsHoursReport`); the Hours tab is
+While logging time is on, the staff's Reports page (`/admin/reports`, `reports:view`) has an
+**Hours** tab after its others (`ReportsHeader`, `showsHoursReport`); the Hours tab is
 `/admin/reports/hours` (`getHoursReport` in `src/server/hours/report.ts`). Every staff role reads it
 (it also needs `hours:view` and `requests:view-internal`, which every staff role has); a company's
 Admin, who has `hours:view` only for their own company, never does. It's "not found" while logging

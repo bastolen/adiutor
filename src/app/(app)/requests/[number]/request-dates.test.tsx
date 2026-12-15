@@ -1,5 +1,6 @@
 /**
- * @file Tests for the Dates and deadlines card of a request's page.
+ * @file Tests for the Dates and deadlines card of a request's page, called
+ * Dates on a request without deadlines.
  */
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,9 +29,8 @@ describe('RequestDates', () => {
   it('says when the request was raised and last had activity, without any control', async () => {
     await renderDates({ detail: detailOf() });
 
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Dates and deadlines' }),
-    ).toBeInTheDocument();
+    // Without deadlines, the card's title names none.
+    expect(screen.getByRole('heading', { level: 2, name: 'Dates' })).toBeInTheDocument();
     expect(valueOf('Raised')).toHaveTextContent('Nov 13, 2026, 9:00 AM');
     expect(valueOf('Last activity')).toHaveTextContent('5 minutes ago');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -85,8 +85,8 @@ describe('RequestDates', () => {
   });
 
   it.each([
-    ['nl-NL', 'Datums en deadlines', 'Eerste reactie', '2 uur na het indienen'],
-    ['es-ES', 'Fechas y plazos', 'Primera respuesta', '2 horas después de crearla'],
+    ['nl-NL', 'Datums', 'Eerste reactie', '2 uur na het indienen'],
+    ['es-ES', 'Fechas', 'Primera respuesta', '2 horas después de crearla'],
   ] as const)('speaks %s', async (locale, heading, firstResponse, after) => {
     testLocale.current = locale;
     await renderDates({
@@ -128,6 +128,9 @@ describe('the deadlines in RequestDates', () => {
       }),
     });
 
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Dates and deadlines' }),
+    ).toBeInTheDocument();
     expect(valueOf('SLA')).toHaveTextContent('Standard');
     expect(valueOf('Response')).toHaveTextContent('Due Nov 13, 2026, 1:00 PM');
     expect(valueOf('Response')).not.toHaveTextContent('Due soon');

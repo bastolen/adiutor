@@ -1,8 +1,8 @@
 /**
  * @file Loads what the views of requests (the list and the board) need
  * before they load their requests: the companies, the request settings, the
- * request types, the staff who can be assigned and the tags, and reads the page's
- * filters with them (`parseRequestFilters`). One loader, so both views
+ * request types, the staff who can be assigned, the tags and whether there
+ * are SLAs, and reads the page's filters with them (`parseRequestFilters`). One loader, so both views
  * always offer the same filters.
  */
 import type { SearchParams } from '@/lib/search-params';
@@ -20,6 +20,7 @@ import {
   type RequestTypeView,
   type TagView,
 } from '@/server/requests';
+import { slasInUse } from '@/server/slas';
 
 import { parseRequestFilters, type RequestFilters } from './request-filters';
 
@@ -41,9 +42,9 @@ export interface LoadedRequestFilters {
 
 /**
  * Loads what a view of requests filters by, in one go, and reads the page's
- * filters with it. The staff who can be assigned and the tags are loaded
- * only for the staff (`requests:view-internal`), the only ones who filter by
- * them (and the only ones who see tags).
+ * filters with it. The staff who can be assigned, the tags and whether
+ * there are SLAs are loaded only for the staff (`requests:view-internal`),
+ * the only ones who filter by them (and the only ones who see tags).
  *
  * @param actor - The viewer.
  * @param searchParams - The page's query parameters.
@@ -56,12 +57,13 @@ export default async function loadRequestFilters(
   company: string | undefined,
 ): Promise<LoadedRequestFilters> {
   const internal = getStaffPermissionsInCompanies(actor).has('requests:view-internal');
-  const [companies, settings, assignable, types, tags] = await Promise.all([
+  const [companies, settings, assignable, types, tags, slas] = await Promise.all([
     listRequestCompanies(appContext, actor),
     getRequestSettings(appContext),
     internal ? listAssignableStaff(appContext, actor) : [],
     listRequestTypes(appContext, actor),
     internal ? listTags(appContext, actor) : [],
+    internal && slasInUse(appContext.db),
   ]);
   const filters = parseRequestFilters({
     searchParams,
@@ -71,6 +73,7 @@ export default async function loadRequestFilters(
     types,
     assignable,
     tags,
+    slas,
   });
   return { companies, settings, assignable, types, tags, filters };
 }

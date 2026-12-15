@@ -39,7 +39,7 @@ A webhook has:
 - **The request types it covers:** all of them, new ones too, or the ones chosen.
 - **Its events**, at least one: a request raised, a reply (a solution included), a status change,
   a staff member assigned or removed, a change of title, type or priority, an internal note, a
-  missed deadline, a tag put on or taken off, a custom field filled in, changed or cleared, a link
+  missed deadline (offered once there is an SLA, `slasInUse`), a tag put on or taken off, a custom field filled in, changed or cleared, a link
   to another request made or removed or a duplicate merged (related requests), and, while logging
   time is on, logged time (see
   [Logged time](hours.md#webhooks)). Internal notes go only to the webhooks that choose them,
@@ -236,7 +236,8 @@ The Standard Webhooks shape, `{ type, timestamp, data }` (`jsonBody` in
     name);
   - `deadline`: one of the request's SLA deadlines was missed (decision 0061), with `deadline`
     (`response` or `resolution`) and no `by`: nobody did it. A webhook gets it only once it
-    chooses it, so the webhooks from before it don't.
+    chooses it, so the webhooks from before it don't. Settings offers it only once there is an
+    SLA, since no deadline can be missed before.
   - `time`: someone logged, changed or removed time (decision 0066), with `change` (`logged`,
     `changed` or `removed`) and `time`, the entry as that change left it (for a removal, as it was
     when it was removed): its `id` and `version` (from 1; keep the highest), `worker` (the name of

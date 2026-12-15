@@ -1,11 +1,12 @@
 /**
- * @file The staff's Reports page, `/admin/reports` (decision 0061): the SLA
- * report across every company, or for the one chosen in its Company menu
- * (`?company=`), narrowed to one request type (`?type=`), under the heading
- * its layout shows (`layout.tsx`; its SLAs tab while logging time is on).
- * Every staff role sees it (`reports:view`); its numbers link to the list of
- * the requests they count. Its text comes from `admin.reports` and
- * `slas.report`.
+ * @file The Requests report, `/admin/reports`, the first tab of Reports:
+ * the requests raised, solved, cancelled and reopened per month and how
+ * many were open at each month's end, for every company, the one chosen in
+ * its Company menu, or the internal requests (`?company=`), narrowed to one
+ * request type (`?type=`); the median response and solution times per
+ * month; and the same per type and per company for those months or one of
+ * them (`?month=`). Every staff role sees it (`reports:view`); its numbers
+ * aren't links. Its text comes from `admin.reports.requests`.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -13,36 +14,50 @@ import { Suspense } from 'react';
 import FilterMenu from '@/components/ui/filter-menu';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { companyChoiceLabels } from '@/lib/company-choices';
+import { INTERNAL_CHOICE } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
+import { createPageUrl } from '@/lib/tables/page-url';
+import { parseTableState } from '@/lib/tables/table-state';
+import { REQUESTS_COMPANIES_TABLE } from '@/lib/tables/tables';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
+import { getRequestsReport } from '@/server/reports';
 import { listRequestCompanies, listRequestTypes } from '@/server/requests';
-import { getSlaReport } from '@/server/slas';
 
 import ReportTypeMenu from '../../_slas/report-type-menu';
-import SlaReportCard from '../../_slas/sla-report';
+import RequestsMonthsCard from './months-card';
+import RequestsRatingsCard from './ratings-card';
+import RequestsTimesCard from './times-card';
+import RequestsTotalsCard from './totals-card';
 
-/** Page metadata: "Reports" for the staff, the 404 page's title for everyone else. */
-// i18n-check t('admin.reports.title')
-export const generateMetadata = globalPermissionMetadata('reports:view', 'admin.reports.title');
-
-// i18n-check doesn't follow `tReport`, so these name the keys the Company menu uses:
-// i18n-check t('slas.report.companyFilter')
-// i18n-check t('slas.report.companyMenu')
-// i18n-check t('slas.report.allCompanies')
+/** Page metadata: "Requests report" for the staff, the 404 page's title for everyone else. */
+// i18n-check t('admin.reports.requests.title')
+export const generateMetadata = globalPermissionMetadata(
+  'reports:view',
+  'admin.reports.requests.title',
+);
 
 /**
- * The page's address with a company and a type, each kept only when given.
+ * The page's address with a company, a type and a month, each kept only when given.
  *
- * @param params - The company's URL name and the type's key.
+ * @param params - The company's URL name (or `INTERNAL_CHOICE`), the type's key and the month.
  * @param params.company - The company, if any.
  * @param params.type - The type, if any.
+ * @param params.month - The month of the totals, if any.
  * @returns The address.
  */
-function reportsPath({ company, type }: { company?: string; type?: string }): string {
+function requestsReportPath({
+  company,
+  type,
+  month,
+}: {
+  company?: string;
+  type?: string;
+  month?: string;
+}): string {
   const query = new URLSearchParams(
-    Object.entries({ company, type }).filter(
+    Object.entries({ company, type, month }).filter(
       (entry): entry is [string, string] => entry[1] !== undefined,
     ),
   ).toString();
@@ -53,68 +68,98 @@ function reportsPath({ company, type }: { company?: string; type?: string }): st
  * Loads and shows the report, with its Company and Type menus.
  *
  * @param props - Component props.
- * @param props.searchParams - The page's query parameters: `company` and `type`.
+ * @param props.searchParams - The page's query parameters: the company, the type, the month and
+ *   the companies table's state.
  */
-async function Reports({ searchParams }: { searchParams: Promise<SearchParams> }) {
+async function RequestsReportLoader({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const actor = await requireGlobalPermission('reports:view');
-  const [query, tReport, tCommon, companies, types] = await Promise.all([
+  const [query, t, tCommon, tTables, companies, types] = await Promise.all([
     searchParams,
-    getTranslations('slas.report'),
+    getTranslations('admin.reports.requests'),
     getTranslations('common'),
+    getTranslations('tables'),
     listRequestCompanies(appContext, actor),
     listRequestTypes(appContext, actor),
   ]);
   // A company or a type counts only when it's one the menus offer.
-  const company = companies.find(({ slug }) => slug === searchParam(query.company))?.slug;
+  const companyParam = searchParam(query.company);
+  const company =
+    companyParam === INTERNAL_CHOICE
+      ? INTERNAL_CHOICE
+      : companies.find(({ slug }) => slug === companyParam)?.slug;
   const type = types.find(({ key }) => key === searchParam(query.type))?.key;
-  const report = await getSlaReport(appContext, actor, { company, type });
+  const companiesRequested = parseTableState(REQUESTS_COMPANIES_TABLE, query);
+  const report = await getRequestsReport(appContext, actor, {
+    company,
+    type,
+    month: searchParam(query.month),
+    companies: companiesRequested,
+  });
+  // A month counts only when it's one of the report's.
+  const month = report.period.month ?? undefined;
+  const url = createPageUrl('/admin/reports', { company, type, month }, tTables);
+  const companiesTable = url.table(REQUESTS_COMPANIES_TABLE, {
+    ...companiesRequested,
+    page: report.companies?.page ?? 1,
+  });
 
   return (
-    <SlaReportCard
-      id="staff-report"
-      report={report}
-      listPath="/requests"
-      listParams={{ company }}
-      filters={
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterMenu
-            label={tReport('companyFilter')}
-            menuLabel={tReport('companyMenu')}
-            options={[
-              {
-                value: '',
-                label: tReport('allCompanies'),
-                href: reportsPath({ type }),
-                current: company === undefined,
-              },
-              ...companyChoiceLabels(companies, ({ name, slug }) =>
-                tCommon('companyWithUrlName', { name, urlName: slug }),
-              ).map(({ slug, label }) => ({
-                value: slug,
-                label,
-                href: reportsPath({ company: slug, type }),
-                current: slug === company,
-              })),
-            ]}
-          />
-          <ReportTypeMenu
-            types={types}
-            chosen={type ?? null}
-            hrefFor={(chosen) => reportsPath({ company, type: chosen })}
-          />
-        </div>
-      }
-    />
+    <>
+      <RequestsMonthsCard
+        report={report}
+        filters={
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterMenu
+              label={t('companyFilter')}
+              menuLabel={t('companyMenu')}
+              options={[
+                {
+                  value: '',
+                  label: t('allCompanies'),
+                  href: requestsReportPath({ type, month }),
+                  current: company === undefined,
+                },
+                // The staff's own requests, which have no company, come first.
+                {
+                  value: INTERNAL_CHOICE,
+                  label: t('internal'),
+                  href: requestsReportPath({ company: INTERNAL_CHOICE, type, month }),
+                  current: company === INTERNAL_CHOICE,
+                },
+                ...companyChoiceLabels(companies, ({ name, slug }) =>
+                  tCommon('companyWithUrlName', { name, urlName: slug }),
+                ).map(({ slug, label }) => ({
+                  value: slug,
+                  label,
+                  href: requestsReportPath({ company: slug, type, month }),
+                  current: slug === company,
+                })),
+              ]}
+            />
+            <ReportTypeMenu
+              types={types}
+              chosen={type ?? null}
+              hrefFor={(chosen) => requestsReportPath({ company, type: chosen, month })}
+            />
+          </div>
+        }
+      />
+      <RequestsTimesCard report={report} />
+      {report.ratings && (
+        <RequestsRatingsCard ratings={report.ratings} timeZone={report.timeZone} />
+      )}
+      <RequestsTotalsCard report={report} table={companiesTable} />
+    </>
   );
 }
 
 /**
- * The Reports page.
+ * The Requests report's page.
  */
-export default function ReportsPage({ searchParams }: PageProps<'/admin/reports'>) {
+export default function RequestsReportPage({ searchParams }: PageProps<'/admin/reports'>) {
   return (
     <Suspense fallback={<PageSkeleton header={false} />}>
-      <Reports searchParams={searchParams} />
+      <RequestsReportLoader searchParams={searchParams} />
     </Suspense>
   );
 }

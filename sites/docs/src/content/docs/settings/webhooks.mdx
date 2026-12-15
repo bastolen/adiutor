@@ -59,20 +59,20 @@ The address is checked when you save it, and again each time something is sent.
 
 ### Events
 
-| Event                        | Sent when                                                                                                        |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Requests raised**          | A request is raised.                                                                                             |
-| **Replies**                  | Someone replies, a reply that proposes a solution included.                                                      |
-| **Internal notes**           | A staff member writes an internal note.                                                                          |
-| **Status changes**           | A request's status changes.                                                                                      |
-| **Assignees**                | A staff member is assigned to a request or removed from it.                                                      |
-| **Title, type and priority** | A request's title, type or priority changes.                                                                     |
-| **Missed deadlines**         | One of a request's SLA deadlines is missed: its response or its resolution. Only webhooks that choose it get it. |
-| **Logged time**              | Someone logs, changes or removes time on a request. Only webhooks that choose it get it.                         |
-| **Tags**                     | Someone puts a tag on a request or takes one off. Only webhooks that choose it get it.                           |
-| **Fields**                   | Someone fills in, changes or clears one of a request's fields. Only webhooks that choose it get it.              |
-| **Related requests**         | Someone links a request to another one or removes their link. Only webhooks that choose it get it.               |
-| **Ratings**                  | Someone at the company rates a done request or changes its rating. Only webhooks that choose it get it.          |
+| Event                        | Sent when                                                                                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Requests raised**          | A request is raised.                                                                                                                                            |
+| **Replies**                  | Someone replies, a reply that proposes a solution included.                                                                                                     |
+| **Internal notes**           | A staff member writes an internal note.                                                                                                                         |
+| **Status changes**           | A request's status changes.                                                                                                                                     |
+| **Assignees**                | A staff member is assigned to a request or removed from it.                                                                                                     |
+| **Title, type and priority** | A request's title, type or priority changes.                                                                                                                    |
+| **Missed deadlines**         | One of a request's SLA deadlines is missed: its response or its resolution. Only webhooks that choose it get it, and it's offered once your first SLA is added. |
+| **Logged time**              | Someone logs, changes or removes time on a request. Only webhooks that choose it get it.                                                                        |
+| **Tags**                     | Someone puts a tag on a request or takes one off. Only webhooks that choose it get it.                                                                          |
+| **Fields**                   | Someone fills in, changes or clears one of a request's fields. Only webhooks that choose it get it.                                                             |
+| **Related requests**         | Someone links a request to another one or removes their link. Only webhooks that choose it get it.                                                              |
+| **Ratings**                  | Someone at the company rates a done request or changes its rating. Only webhooks that choose it get it.                                                         |
 
 A webhook hears of the events it chose, for the request types it covers, whoever made the change. When a request changes type, the webhooks of the old type and of the new type both hear of it, once. What happens while a webhook is off isn't sent later.
 

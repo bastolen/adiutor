@@ -2,7 +2,8 @@
  * @file End-to-end tests for the Requests report on Reports: a Support staff
  * member opens the Requests tab, narrows the report to a company of the
  * test's own, reads the requests raised this month and how many are open,
- * and narrows the totals to this month.
+ * and narrows the totals to this month; and the report's old address
+ * leads to it with its choices.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -31,11 +32,12 @@ test('the Requests report counts a company’s requests this month', async ({ pa
 
   await signIn(page, SUPPORT_STAFF);
   await page.goto('/admin/reports');
-  await page
-    .getByRole('navigation', { name: 'Report sections' })
-    .getByRole('link', { name: 'Requests' })
-    .click();
-  await expect(page).toHaveURL(/\/admin\/reports\/requests$/);
+  // Reports opens on the Requests report, its first tab.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Report sections' })
+      .getByRole('link', { name: 'Requests' }),
+  ).toHaveAttribute('aria-current', 'page');
 
   const months = page.getByRole('region', { name: 'By month', exact: true });
   await months.getByRole('button', { name: /^Company/ }).click();
@@ -70,4 +72,15 @@ test('the Requests report counts a company’s requests this month', async ({ pa
   await expect(types.getByRole('row', { name: /^Bug/ })).toContainText('1');
   await expect(types.getByRole('row', { name: /^Support/ })).toContainText('1');
   await expect(totals.getByRole('table', { name: /Requests by company/ })).toHaveCount(0);
+});
+
+test('the Requests report’s old address leads to it, keeping its choices', async ({ page }) => {
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto('/admin/reports/requests?type=support');
+  await expect(page).toHaveURL('/admin/reports?type=support');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Report sections' })
+      .getByRole('link', { name: 'Requests' }),
+  ).toHaveAttribute('aria-current', 'page');
 });

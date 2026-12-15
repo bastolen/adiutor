@@ -2,10 +2,10 @@
  * @file A company's SLA tab, served at `/companies/[companyId]/sla`
  * (decision 0061): the SLA's name, its times per request type (with the business
  * hours or working days and the closed days, when a time is counted with them), and its report (deadlines met
- * and missed per month and per type, `?type=` narrowing it). The staff always see
- * it, and those who edit companies (`company:update`) choose the SLA here;
- * the company's people see it once the company has an SLA (`getCompanySla`
- * gives everyone else the 404 page).
+ * and missed per month and per type, `?type=` narrowing it). The staff see it
+ * once there is any SLA (`slasInUse`), and those who edit companies
+ * (`company:update`) choose the SLA here; the company's people see it once the
+ * company has an SLA (`getCompanySla` gives everyone else the 404 page).
  */
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -35,7 +35,8 @@ import { setCompanySlaAction } from './actions';
 /**
  * Page metadata: "SLA" in the company's title template for those who may
  * read its requests (also over the 404 page a company's people get while it
- * has no SLA, which tells them nothing new), and the 404 page's title for
+ * has no SLA, and the staff while there is no SLA at all, which tells neither
+ * anything new), and the 404 page's title for
  * everyone else.
  */
 // i18n-check t('companies.sla.title')

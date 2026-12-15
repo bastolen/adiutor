@@ -46,6 +46,7 @@ import { readHoursSettings } from '../hours';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { openSecret, sealSecret } from '../sealed-secrets';
 import { readSettings } from '../settings';
+import { slasInUse } from '../slas';
 import assertManagesWebhooks from './access';
 import { pointsInside, serverAddressRules } from './address-guard';
 import { newWebhookSecret } from './signing';
@@ -143,27 +144,31 @@ async function checkedUrl(value: string): Promise<{ url: string; host: string }>
 
 /**
  * The events Settings offers and shows: every one, but logged time while
- * logging time is turned off (decision 0066) and ratings while they're off
- * (decision 0079), when nothing about them shows.
+ * logging time is turned off (decision 0066), ratings while they're off
+ * (decision 0079) and missed deadlines while there is no SLA (`slasInUse`),
+ * when nothing about them shows.
  *
  * @param db - Database client.
  * @returns The events, in the order of `WEBHOOK_EVENTS`.
  */
 async function eventsOffered(db: DatabaseOrTransaction): Promise<readonly WebhookEvent[]> {
-  const [hours, settings] = await Promise.all([
+  const [hours, settings, slas] = await Promise.all([
     readHoursSettings(db),
     readSettings(db, ['ratings.enabled']),
+    slasInUse(db),
   ]);
   return WEBHOOK_EVENTS.filter(
     (event) =>
-      (event !== 'time' || hours.enabled) && (event !== 'ratings' || settings['ratings.enabled']),
+      (event !== 'time' || hours.enabled) &&
+      (event !== 'ratings' || settings['ratings.enabled']) &&
+      (event !== 'deadline' || slas),
   );
 }
 
 /**
  * The events a webhook's form offers, and its list and page show: every
- * one, but logged time while logging time is turned off and ratings while
- * they're off.
+ * one, but logged time while logging time is turned off, ratings while
+ * they're off and missed deadlines while there is no SLA.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.

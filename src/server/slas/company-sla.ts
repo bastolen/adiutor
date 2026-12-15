@@ -22,7 +22,7 @@ import type { ServiceContext } from '../context';
 import { notFoundError, parseId, ServiceError } from '../errors';
 import { queueDeadlineSweep } from '../queue';
 import { readSettings } from '../settings';
-import type { SlaTarget } from './manage';
+import { type SlaTarget, slasInUse } from './manage';
 
 /** How many closed days to come the SLA tab lists. */
 const UPCOMING_CLOSED_DAYS = 10;
@@ -65,9 +65,9 @@ async function slaOfCompany(ctx: ServiceContext, companyId: string) {
 }
 
 /**
- * Whether a reader gets the company's SLA tab: the staff always (every staff
- * role reads what only the staff see), so they can give it one; the
- * company's people once it has an SLA.
+ * Whether a reader gets the company's SLA tab: the staff (every staff role
+ * reads what only the staff see) once Adiutor has any SLA (`slasInUse`), so
+ * they can give it one; the company's people once it has an SLA.
  *
  * @param ctx - Service context.
  * @param access - The reader's access to the company.
@@ -81,7 +81,7 @@ export async function showsCompanySla(
     return false;
   }
   if (access.permissions.has('requests:view-internal')) {
-    return true;
+    return slasInUse(ctx.db);
   }
   return (await ctx.db.$count(companySla, eq(companySla.companyId, access.company.id))) > 0;
 }
@@ -95,8 +95,9 @@ export async function showsCompanySla(
  * @param ref.company - Its ID or URL name.
  * @returns The company's SLA, the calendar it's counted with, and the choices for those who may
  *   change it.
- * @throws {ServiceError} `not_found` when the reader may not see the company, or is someone at the
- *   company and it has no SLA; `forbidden` without `requests:view`.
+ * @throws {ServiceError} `not_found` when the reader may not see the company, or the company has no
+ *   SLA and the reader is someone at the company or Adiutor has no SLA at all; `forbidden` without
+ *   `requests:view`.
  */
 export async function getCompanySla(
   ctx: ServiceContext,
@@ -106,7 +107,11 @@ export async function getCompanySla(
   const access = await getCompanyAccess(ctx.db, actor, ref.company);
   assertPermission(access.permissions, 'requests:view');
   const current = await slaOfCompany(ctx, access.company.id);
-  if (!current && !access.permissions.has('requests:view-internal')) {
+  // Without an SLA of its own, the tab is the staff's, and theirs only once Adiutor has any SLA.
+  if (
+    !current &&
+    (!access.permissions.has('requests:view-internal') || !(await slasInUse(ctx.db)))
+  ) {
     throw notFoundError();
   }
   const settings = await readSettings(ctx.db, ['slas.business_hours', 'staff.default_time_zone']);
