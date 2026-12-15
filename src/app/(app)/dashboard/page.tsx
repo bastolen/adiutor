@@ -27,6 +27,7 @@ import {
   countOverdueRequests,
   listRequestCompanies,
 } from '@/server/requests';
+import { slasInUse } from '@/server/slas';
 
 import TickWarning from '../_jobs/tick-warning';
 import AccessNotice from '../access-notice';
@@ -66,8 +67,8 @@ async function Dashboard() {
   // who lost their MFA because a provider isn't configured here. For staff who see the jobs: no
   // job runs while the ticks are stopped, and none can say so. For everyone else: the companies
   // whose requests they see, every active company they're in, by name. For the staff who work on
-  // requests: how many active requests are assigned to them. For the staff: how many requests
-  // have an overdue deadline.
+  // requests: how many active requests are assigned to them. For the staff, once Adiutor has any
+  // SLA: how many requests have an overdue deadline.
   const [dismissed, providerMfaWarning, tickWarning, companies, assigned, overdue] =
     await Promise.all([
       actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
@@ -75,7 +76,11 @@ async function Dashboard() {
       isStaff ? getTickWarning(appContext, actor) : null,
       isStaff ? [] : listRequestCompanies(appContext, actor),
       canBeAssigned ? countAssignedRequests(appContext, actor) : null,
-      seesInternal ? countOverdueRequests(appContext, actor) : null,
+      seesInternal
+        ? slasInUse(appContext.db).then((slas) =>
+            slas ? countOverdueRequests(appContext, actor) : null,
+          )
+        : null,
     ]);
   const recommendation = !dismissed && (
     <ClientMessages namespaces={['dashboard.mfaRecommendation']}>

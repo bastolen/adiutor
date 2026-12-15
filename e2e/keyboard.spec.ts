@@ -1628,41 +1628,51 @@ test.describe('tables', () => {
     await expect(trigger).toBeFocused();
   });
 
-  test('a report’s table of numbers is reached and scrolled with the keyboard on a phone', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto('/admin/reports/slas');
-    const months = page.getByRole('region', { name: 'Deadlines by month' });
-    expect(await months.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
-      true,
-    );
+  test.describe('the SLA report, which needs an SLA', () => {
+    const sla = 'E2E SLA report keys';
+    test.beforeAll(async () => {
+      await storeSla(sla);
+    });
+    test.afterAll(async () => {
+      await removeSlas([sla]);
+    });
 
-    // Tab reaches its scroll area from the line that opens the report's rules, and the arrow keys
-    // scroll it.
-    await page.getByText('How this is counted').focus();
-    await page.keyboard.press('Tab');
-    await expect(months).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => months.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-  });
+    test('a report’s table of numbers is reached and scrolled with the keyboard on a phone', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto('/admin/reports/slas');
+      const months = page.getByRole('region', { name: 'Deadlines by month' });
+      expect(await months.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+        true,
+      );
 
-  test('a report’s rules open and close with Enter and with Space', async ({ page }) => {
-    await page.goto('/admin/reports/slas');
-    const report = page.getByRole('region', { name: 'Deadlines met and missed' });
-    const line = report.getByText('How this is counted');
-    const rule = report.getByText('counts for neither');
-    await expect(rule).toBeHidden();
+      // Tab reaches its scroll area from the line that opens the report's rules, and the arrow keys
+      // scroll it.
+      await page.getByText('How this is counted').focus();
+      await page.keyboard.press('Tab');
+      await expect(months).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => months.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    });
 
-    // Tab reaches the line from the report's Type menu.
-    await page.getByRole('button', { name: /^Type/ }).focus();
-    await page.keyboard.press('Tab');
-    await expect(line).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(rule).toBeVisible();
-    await page.keyboard.press('Space');
-    await expect(rule).toBeHidden();
-    await expect(line).toBeFocused();
+    test('a report’s rules open and close with Enter and with Space', async ({ page }) => {
+      await page.goto('/admin/reports/slas');
+      const report = page.getByRole('region', { name: 'Deadlines met and missed' });
+      const line = report.getByText('How this is counted');
+      const rule = report.getByText('counts for neither');
+      await expect(rule).toBeHidden();
+
+      // Tab reaches the line from the report's Type menu.
+      await page.getByRole('button', { name: /^Type/ }).focus();
+      await page.keyboard.press('Tab');
+      await expect(line).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(rule).toBeVisible();
+      await page.keyboard.press('Space');
+      await expect(rule).toBeHidden();
+      await expect(line).toBeFocused();
+    });
   });
 
   test('a report’s graph is reached with Tab, and the arrow keys show its months', async ({

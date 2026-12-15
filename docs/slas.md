@@ -17,6 +17,27 @@ the audit log (`sla_added`, `sla_changed`, `sla_archived`, `sla_restored`,
 `sla_business_hours_changed`, `sla_closed_day_added`, `sla_closed_day_removed`), with what it was
 and what it became; a save that changes nothing records nothing.
 
+## Until the first SLA
+
+While Adiutor has no SLA at all (`slasInUse` in `src/server/slas/manage.ts`; an archived SLA
+counts, and an SLA is never deleted, so this means nobody has added one yet), the staff's screens
+leave out what's about SLAs:
+
+- the SLAs tab of Reports, whose page is not found ([The Reports page](reports.md#the-reports-page))
+- the Overdue tile on the dashboard
+- the Deadline filter and the **Next deadline** sort of the lists and the board (an address with
+  `?deadline=` or `?sort=due` falls back to the default quietly)
+- the **Missed deadlines** event of webhooks
+- a company's SLA tab, whose address is not found then, for the staff too
+- the **Working time** card on Settings › SLAs, which shows only the **SLAs** card's empty state,
+  with **Add SLA**, until the first SLA is added.
+
+The rest needs nothing of its own: without an SLA, no request has deadlines, so the badges, the
+deadline rows and the history's missed deadlines never show, and a request's dates card is called
+**Dates** instead of **Dates and deadlines**. The API keeps its `deadline` filter and `due` sort,
+which find nothing then. The jobs that note missed deadlines and work deadlines out still run, and
+find nothing.
+
 ## An SLA
 
 The **SLAs** card lists each SLA (the ones that can be given first, each group by name) with how
@@ -57,8 +78,9 @@ A company has one SLA or none (`company_sla`, a row of its own so the company sc
 SLAs), given on the company's **SLA** tab (`/companies/<URL name>/sla`, after **Requests**;
 `getCompanySla` and `setCompanySla` in `src/server/slas/company-sla.ts`):
 
-- **Who sees the tab** (`showsCompanySla`): the staff always, every role, so they can give a
-  company its SLA; the company's people (Watchers too) once it has one. Anyone else gets the 404
+- **Who sees the tab** (`showsCompanySla`): the staff, every role, once there is any SLA
+  (`slasInUse`), so they can give a company its SLA; the company's people (Watchers too) once it
+  has one. Anyone else gets the 404
   page, and the tab isn't in the header.
 - **What it shows:** the SLA's name, each request type it has times for, with how they're counted
   and its response and resolution times ("Response within 4 h"), a note that the types not listed
@@ -133,7 +155,8 @@ so, with the type and the time it was missed under, even if the request later ge
 them as `deadlines`, `src/server/requests/deadline-view.ts`; how each stands is read when the page
 is, `deadlineStatus`, so it never lags behind the clock):
 
-- **The request's Dates and deadlines card** shows the SLA's name (while it's the company's SLA: a deadline decided
+- **The request's Dates and deadlines card** (called **Dates** on a request without an SLA's name or
+  deadlines to show) shows the SLA's name (while it's the company's SLA: a deadline decided
   under an SLA the company no longer has stays, without that SLA's name) and a row per deadline: when it's due while it
   runs (with **Due soon** or **Overdue** once it gets there), **Paused** with the counted time
   left or over, "Met in 1 h 20 min", **Missed** with the counted time over, or "No longer
@@ -146,8 +169,8 @@ is, `deadlineStatus`, so it never lags behind the clock):
 ## The staff's views
 
 Only the staff (`requests:view-internal`, every staff role) get these, since they're about the work
-of the staff; the services ignore them for anyone else (`requestTableState`,
-`requestListCondition`):
+of the staff, and only once there is an SLA ([Until the first SLA](#until-the-first-sla)); the
+services ignore them for anyone else (`requestTableState`, `requestListCondition`):
 
 - **Sorting by the next deadline** (`?sort=due`, in the lists and the board): the request whose
   next running deadline is due soonest first (or latest first), and those without a running
@@ -200,8 +223,8 @@ late (a late reply, a close after it passed, times made shorter):
   group, never moves the request's last activity, and emails nobody. A deadline gets its line once
   (`missed_noted_at`, and a unique index on the request and the deadline over its `deadline`
   entries), and the line stays if a later change undoes the miss.
-- **News for webhooks** that chose **Missed deadlines** (the `deadline` event; the webhooks from
-  before it don't hear of it until they choose it): `{ "type": "deadline", "deadline":
+- **News for webhooks** that chose **Missed deadlines** (the `deadline` event, offered once there
+  is an SLA; the webhooks from before it don't hear of it until they choose it): `{ "type": "deadline", "deadline":
 "response" }`, without a `by`, and in chat "This request missed its response deadline." See
   [Webhooks](webhooks.md).
 

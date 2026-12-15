@@ -130,6 +130,7 @@
       "description": "Beschrijving",
       "details": "Gegevens",
       "dates": "Datums en deadlines",
+      "datesOnly": "Datums",
       "noReplies": "Nog geen reacties.",
       "viaEmail": "per e-mail",
       "viaApi": "via de API",

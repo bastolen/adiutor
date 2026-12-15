@@ -99,10 +99,10 @@ const main = (page: Page) => page.getByRole('main');
  *
  * @param page - The browser page.
  * @param term - The detail's name, e.g. "Status".
- * @param card - The card it's on: Details, or the one with the dates and deadlines.
+ * @param card - The card it's on: Details, or Dates (a name that also finds Dates and deadlines).
  * @returns The element with its value.
  */
-const detail = (page: Page, term: string, card: 'Details' | 'Dates and deadlines' = 'Details') =>
+const detail = (page: Page, term: string, card: 'Details' | 'Dates' = 'Details') =>
   page
     .getByRole('region', { name: card })
     .locator('dt', { hasText: new RegExp(`^${term}$`) })
@@ -557,9 +557,7 @@ test('the staff raise a request for a company and choose its priority', async ({
   await expect(detail(page, 'Company')).toHaveText(COMPANY_NAME);
   // Raised by the staff, so there's no first response to wait for.
   await expect(detail(page, 'Raised by')).toContainText(STAFF_NAME);
-  await expect(page.getByRole('region', { name: 'Dates and deadlines' })).not.toContainText(
-    'First response',
-  );
+  await expect(page.getByRole('region', { name: 'Dates' })).not.toContainText('First response');
 
   // Loading the page again doesn't say it was raised a second time. The dialog opens once the
   // page works again, which is when a toast would have come.
@@ -601,7 +599,7 @@ test('the staff raise a request for someone at a company, who reads it as theirs
     `You raised this for ${REQUESTS_CLIENT.name}`,
   );
   // It's the company's request, so the staff's first response is still to come.
-  await expect(detail(page, 'First response', 'Dates and deadlines')).toHaveText('Not yet');
+  await expect(detail(page, 'First response', 'Dates')).toHaveText('Not yet');
 
   // The Client is told, with the description, and reads the request as theirs.
   const email = await waitForEmailAbout(REQUESTS_CLIENT.email, title);
@@ -811,7 +809,7 @@ test('the staff and a company work a request through, and close and reopen it', 
   await expect(description).toContainText(REQUESTS_CLIENT.name);
   // Nobody replied yet.
   await expect(page.getByRole('region', { name: 'Conversation' })).toContainText('No replies yet.');
-  const firstResponse = detail(page, 'First response', 'Dates and deadlines');
+  const firstResponse = detail(page, 'First response', 'Dates');
   await expect(firstResponse).toHaveText('Not yet');
   const status = page.getByRole('combobox', { name: 'Status' });
   await expect(status).toHaveText('Open');
@@ -2651,7 +2649,7 @@ test('the staff write an internal note, which Finance reads and the company neve
   await expect(entry).toContainText(`@${REQUESTS_CLIENT.name} asked twice.`);
   // Nothing the company sees changed.
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveText('Open');
-  await expect(detail(page, 'First response', 'Dates and deadlines')).toHaveText('Not yet');
+  await expect(detail(page, 'First response', 'Dates')).toHaveText('Not yet');
   await write.getByRole('tab', { name: 'Reply' }).click();
   await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveText('Not sent yet.');
 
@@ -2716,9 +2714,7 @@ test('Finance reads a request with its priority, and changes nothing', async ({ 
   await expect(detail(page, 'Company').getByRole('link', { name: COMPANY_NAME })).toBeVisible();
   await expect(detail(page, 'Raised by')).toContainText(REQUESTS_CLIENT.name);
   // The staff's first reply came long after it was raised.
-  await expect(detail(page, 'First response', 'Dates and deadlines')).toContainText(
-    'after it was raised',
-  );
+  await expect(detail(page, 'First response', 'Dates')).toContainText('after it was raised');
   await expectReadOnly(page);
   // Following it is theirs; other people's subscriptions are for the staff who work on requests.
   const subscribers = detail(page, 'Subscribers');

@@ -18,16 +18,29 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { startWebhookReceiver, type ReceivedRequest } from '../tests/http/webhook-receiver';
 import {
   removeFields,
+  removeSlas,
   removeWebhooks,
   setLoggingTime,
   storeFields,
   storeOwnRequest,
+  storeSla,
   storeTags,
 } from './support/db';
 import { PLATFORM_ADMIN } from './support/fixtures';
 import { searchSelect, signIn, toasts } from './support/helpers';
 import { runJobs } from './support/outbox';
 import { expect, test } from './support/test';
+
+/** An SLA for this file's tests: the Missed deadlines event is offered only once there is one. */
+const SLA = 'E2E SLA webhooks';
+
+test.beforeAll(async () => {
+  await storeSla(SLA);
+});
+
+test.afterAll(async () => {
+  await removeSlas([SLA]);
+});
 
 /** The names of the webhooks these tests add, removed after them. */
 const NAMES = [

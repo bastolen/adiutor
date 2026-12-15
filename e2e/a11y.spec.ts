@@ -107,7 +107,6 @@ const PUBLIC_PATHS = [
 const APP_PATHS = [
   '/dashboard',
   '/admin/reports',
-  '/admin/reports/slas',
   '/requests?status=all&outcome=response-missed&month=2026-11',
   '/admin/companies',
   '/admin/companies?q=no-such-company',
@@ -1337,6 +1336,12 @@ test.describe('in forced-colours mode', () => {
           await expectAccessible(page, '[role="dialog"]');
           await page.keyboard.press('Escape');
           await expect(dialog).toHaveCount(0);
+          // The SLAs tab of Reports, there once there is an SLA.
+          await page.goto('/admin/reports/slas');
+          await expect(
+            page.getByRole('region', { name: 'Deadlines met and missed' }),
+          ).toBeVisible();
+          await expectAccessible(page);
         } finally {
           await removeSlas([name]);
         }
@@ -1478,23 +1483,29 @@ test.describe('in forced-colours mode', () => {
       });
 
       test('the dialogs of the SLAs tab', async ({ page }) => {
-        // Only opened and closed: nothing is saved.
-        await page.goto('/admin/settings/slas');
-        await inOrder(
-          [
-            ['Add SLA', 'Add an SLA'],
-            ['Edit Business hours', 'Business hours'],
-            ['Add closed day', 'Add a closed day'],
-          ] as const,
-          async ([button, title]) => {
-            await page.getByRole('button', { name: button }).click();
-            const dialog = page.getByRole('dialog', { name: title });
-            await expect(dialog).toBeVisible();
-            await expectAccessible(page, '[role="dialog"]');
-            await page.keyboard.press('Escape');
-            await expect(dialog).toHaveCount(0);
-          },
-        );
+        // Only opened and closed: nothing is saved. The working time shows once there is an SLA.
+        const name = 'E2E SLA dialogs';
+        try {
+          await storeSla(name);
+          await page.goto('/admin/settings/slas');
+          await inOrder(
+            [
+              ['Add SLA', 'Add an SLA'],
+              ['Edit Business hours', 'Business hours'],
+              ['Add closed day', 'Add a closed day'],
+            ] as const,
+            async ([button, title]) => {
+              await page.getByRole('button', { name: button }).click();
+              const dialog = page.getByRole('dialog', { name: title });
+              await expect(dialog).toBeVisible();
+              await expectAccessible(page, '[role="dialog"]');
+              await page.keyboard.press('Escape');
+              await expect(dialog).toHaveCount(0);
+            },
+          );
+        } finally {
+          await removeSlas([name]);
+        }
       });
 
       test('the dialogs of the request settings, and the question before ratings go off', async ({

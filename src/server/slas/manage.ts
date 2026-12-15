@@ -7,7 +7,7 @@
  */
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
-import type { DatabaseTransaction } from '@/db';
+import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { companySla, requestType, sla, slaTarget } from '@/db/schema';
 import { minutesFromFields } from '@/lib/calendar';
 import { firstRow } from '@/lib/defined';
@@ -90,6 +90,23 @@ interface TimesChange {
   from: Promised;
   /** What it promises now. */
   to: Promised;
+}
+
+/**
+ * Whether Adiutor has any SLA, an archived one too (an SLA is never
+ * deleted, so none means nobody has added one yet). Until then the staff's
+ * screens leave out what's about SLAs (the SLAs tab of Reports, the Overdue
+ * tile, the requests' deadline filter and sort, the webhooks' missed
+ * deadlines, a company's SLA tab), and Settings' SLAs tab shows only the way
+ * to add the first. It needs no permission: it tells nothing about any SLA,
+ * and only decides what the staff are shown.
+ *
+ * @param db - Database client.
+ * @returns Whether there is an SLA.
+ */
+export async function slasInUse(db: DatabaseOrTransaction): Promise<boolean> {
+  const [row] = await db.select({ id: sla.id }).from(sla).limit(1);
+  return row !== undefined;
 }
 
 /**

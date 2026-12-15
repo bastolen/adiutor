@@ -1,10 +1,10 @@
 /**
  * @file The shortcuts on the dashboard: a tile for Requests, which everyone
  * gets (`requests-section.ts`), one for the requests assigned to the staff
- * who work on them, one for the overdue requests for the staff, then one for
- * each staff section the user may see (`staff-sections.ts`). The tiles that
- * count requests show their number large. A company user has only Requests,
- * as a row across the page.
+ * who work on them, one for the overdue requests for the staff (once there
+ * are SLAs), then one for each staff section the user may see
+ * (`staff-sections.ts`). The tiles that count requests show their number
+ * large. A company user has only Requests, as a row across the page.
  */
 import { AlarmClock, ArrowRight, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
@@ -57,8 +57,8 @@ interface ShortcutsProps {
   assigned?: number | null;
   /**
    * How many requests still worked on have an overdue SLA deadline, for the
-   * staff (`countOverdueRequests`); `null` or left out for everyone else, who
-   * get no tile for it.
+   * staff once Adiutor has any SLA (`countOverdueRequests`); `null` or left
+   * out for everyone else, and while there is no SLA, when there's no tile for it.
    */
   overdue?: number | null;
   /**

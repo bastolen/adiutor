@@ -30,6 +30,7 @@ function filtersOf(searchParams: Record<string, string>) {
     types: [{ key: 'question' }],
     assignable: [],
     tags: [],
+    slas: true,
   });
 }
 

@@ -23,12 +23,14 @@ import {
   listRequestTypes,
   listTags,
 } from '@/server/requests';
+import { slasInUse } from '@/server/slas';
 
 import RequestBoard from './request-board';
 import { companyViewPaths } from './request-view-toggle';
 
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', async () => (await import('../../../../tests/authz-mock')).default());
+vi.mock('@/server/slas', () => ({ slasInUse: vi.fn() }));
 vi.mock('@/server/requests', () => ({
   getRequestSettings: vi.fn(),
   listAssignableStaff: vi.fn(),
@@ -120,6 +122,7 @@ async function renderBoard(searchParams: Record<string, string> = {}) {
 const lane = (name: string) => screen.getByRole('group', { name: new RegExp(`^${name},`) });
 
 beforeEach(() => {
+  vi.mocked(slasInUse).mockResolvedValue(true);
   vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(
     new Set<Permission>(['requests:view', 'requests:contribute']),
   );

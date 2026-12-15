@@ -31,12 +31,13 @@ test('the Requests report counts a company’s requests this month', async ({ pa
   }).format(new Date());
 
   await signIn(page, SUPPORT_STAFF);
-  await page.goto('/admin/reports/slas');
-  await page
-    .getByRole('navigation', { name: 'Report sections' })
-    .getByRole('link', { name: 'Requests' })
-    .click();
-  await expect(page).toHaveURL(/\/admin\/reports$/);
+  await page.goto('/admin/reports');
+  // Reports opens on the Requests report, its first tab.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Report sections' })
+      .getByRole('link', { name: 'Requests' }),
+  ).toHaveAttribute('aria-current', 'page');
 
   const months = page.getByRole('region', { name: 'By month', exact: true });
   await months.getByRole('button', { name: /^Company/ }).click();

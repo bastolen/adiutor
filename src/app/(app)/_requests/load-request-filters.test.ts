@@ -1,6 +1,6 @@
 /**
  * @file Tests for {@link loadRequestFilters}: it loads the staff who can be
- * assigned and the tags only for the staff, and reads the page's filters against what it
+ * assigned, the tags and whether there are SLAs only for the staff, and reads the page's filters against what it
  * loaded.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,11 +15,13 @@ import {
   listRequestTypes,
   listTags,
 } from '@/server/requests';
+import { slasInUse } from '@/server/slas';
 
 import loadRequestFilters from './load-request-filters';
 
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', async () => (await import('../../../../tests/authz-mock')).default());
+vi.mock('@/server/slas', () => ({ slasInUse: vi.fn() }));
 vi.mock('@/server/requests', () => ({
   getRequestSettings: vi.fn(),
   listAssignableStaff: vi.fn(),
@@ -40,6 +42,7 @@ const STAFF_WORK = new Set<Permission>([
 ]);
 
 beforeEach(() => {
+  vi.mocked(slasInUse).mockResolvedValue(true);
   vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(new Set());
   vi.mocked(listRequestCompanies).mockResolvedValue([
     { id: 'company-1', name: 'Adiutor Tests', slug: 'adiutor-tests', canRaise: true },
@@ -103,5 +106,19 @@ describe('loadRequestFilters', () => {
       company: undefined,
       tags: ['billing'],
     });
+  });
+
+  it('asks whether there are SLAs only for the staff, whose deadline filter waits for one', async () => {
+    await loadRequestFilters(viewer, {}, undefined);
+    expect(slasInUse).not.toHaveBeenCalled();
+
+    vi.mocked(getStaffPermissionsInCompanies).mockReturnValue(STAFF_WORK);
+    vi.mocked(slasInUse).mockResolvedValue(false);
+    const without = await loadRequestFilters(viewer, { deadline: 'overdue' }, undefined);
+    expect(without.filters).toMatchObject({ deadlines: false, deadline: undefined });
+
+    vi.mocked(slasInUse).mockResolvedValue(true);
+    const withSlas = await loadRequestFilters(viewer, { deadline: 'overdue' }, undefined);
+    expect(withSlas.filters).toMatchObject({ deadlines: true, deadline: 'overdue' });
   });
 });

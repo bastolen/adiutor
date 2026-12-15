@@ -62,6 +62,17 @@ interface FilterType {
   archived: boolean;
 }
 
+/**
+ * The staff's list while there is no SLA: the same, without the next
+ * deadline's sort, which would sort nothing.
+ */
+const STAFF_REQUESTS_TABLE_WITHOUT_DEADLINES: TableDefinition = {
+  ...STAFF_REQUESTS_TABLE,
+  sorts: Object.fromEntries(
+    Object.entries(STAFF_REQUESTS_TABLE.sorts).filter(([sort]) => sort !== 'due'),
+  ),
+};
+
 /** What {@link parseRequestFilters} needs to read the filters. */
 interface ParseRequestFiltersInput {
   /** The page's query parameters. */
@@ -81,6 +92,11 @@ interface ParseRequestFiltersInput {
    * everyone else (only the staff see tags).
    */
   tags: readonly Pick<TagView, 'key'>[];
+  /**
+   * Whether Adiutor has any SLA (`slasInUse`): until then the staff get no
+   * deadline filter or sort either.
+   */
+  slas: boolean;
 }
 
 /** The filters a view of requests is narrowed down by (see {@link parseRequestFilters}). */
@@ -106,7 +122,12 @@ export interface RequestFilters {
   priority: RequestPriority | undefined;
   /** `me`, `none` or a staff member's ID, filtered by; the staff only. */
   assignee: string | undefined;
-  /** `overdue`, to show the requests with an overdue SLA deadline; the staff only. */
+  /**
+   * Whether the deadline filter and the next deadline's sort are offered:
+   * to the staff, once Adiutor has any SLA.
+   */
+  deadlines: boolean;
+  /** `overdue`, to show the requests with an overdue SLA deadline; the staff only, with SLAs. */
   deadline: DeadlineFilter | undefined;
   /**
    * The keys of the tags a request must all have, sorted, at most
@@ -138,7 +159,10 @@ export interface RequestFilters {
    * page, with several to choose from ("Internal" counts as one).
    */
   showsCompany: boolean;
-  /** The table that holds the requests: the staff's can also be sorted by priority. */
+  /**
+   * The table that holds the requests: the staff's can also be sorted by
+   * priority, and by the next deadline once there are SLAs.
+   */
   definition: TableDefinition;
   /** The table's sort, direction, page and page size. */
   requested: TableState<StaffRequestSort>;
@@ -171,7 +195,8 @@ function viewerAudience(internal: boolean, contributes: boolean): RequestAudienc
 /**
  * Reads a page's query parameters as the filters of a view of requests, and
  * drops what the viewer may not use: a priority, an assignee, a deadline,
- * tags and the next deadline's sort for anyone but the staff (and tags no
+ * tags and the next deadline's sort for anyone but the staff (the deadline
+ * and its sort also while there is no SLA, `slas`; and tags no
  * tag has, past the first `MAX_TAG_FILTER`), `me` for those who can't
  * be assigned, a type no type has, a
  * company they don't see (and the internal requests, for anyone but the
@@ -187,6 +212,7 @@ function viewerAudience(internal: boolean, contributes: boolean): RequestAudienc
  * @param input.types - Every request type.
  * @param input.assignable - The staff who can be assigned.
  * @param input.tags - Every tag, for the staff.
+ * @param input.slas - Whether Adiutor has any SLA, for the staff's deadline filter and sort.
  */
 export function parseRequestFilters({
   searchParams,
@@ -196,14 +222,20 @@ export function parseRequestFilters({
   types,
   assignable,
   tags: allTags,
+  slas,
 }: ParseRequestFiltersInput): RequestFilters {
   const permissions = getStaffPermissionsInCompanies(actor);
   // The staff see priorities; everyone else gets none from the service either.
   const internal = permissions.has('requests:view-internal');
   // "Me" only for those who can be assigned; one staff member for the others.
   const canBeAssigned = mayBeAssigned(permissions);
-  // One table, which the staff can also sort by priority.
-  const definition: TableDefinition = internal ? STAFF_REQUESTS_TABLE : REQUESTS_TABLE;
+  // The staff's deadline filter and sort, once there's an SLA whose deadlines they'd find.
+  const deadlines = internal && slas;
+  // One table, which the staff can also sort by priority, and by the next deadline with SLAs.
+  let definition: TableDefinition = REQUESTS_TABLE;
+  if (internal) {
+    definition = deadlines ? STAFF_REQUESTS_TABLE : STAFF_REQUESTS_TABLE_WITHOUT_DEADLINES;
+  }
   const search = searchParam(searchParams.q)?.trim() ?? '';
   const statusParam = searchParam(searchParams.status);
   const status = isRequestStatusFilter(statusParam) ? statusParam : DEFAULT_REQUEST_STATUS_FILTER;
@@ -222,7 +254,7 @@ export function parseRequestFilters({
         : 'activity',
   };
   const deadlineParam = searchParam(searchParams.deadline);
-  const deadline = internal && isDeadlineFilter(deadlineParam) ? deadlineParam : undefined;
+  const deadline = deadlines && isDeadlineFilter(deadlineParam) ? deadlineParam : undefined;
   // A report's number links here, for everyone who reads the report: its month only with it.
   const outcomeParam = searchParam(searchParams.outcome);
   const outcome = isReportOutcome(outcomeParam) ? outcomeParam : undefined;
@@ -255,6 +287,7 @@ export function parseRequestFilters({
       : companies.find(({ slug }) => slug === companyParam)?.slug;
   return {
     internal,
+    deadlines,
     canBeAssigned,
     search,
     status,
@@ -347,7 +380,7 @@ interface RequestFilterBarProps {
  * (when there's more than one to choose from), the type and, for the staff,
  * the priority, the assignee (Me, for those who can be assigned, Not
  * assigned, or one staff member), the deadline (Overdue: an SLA deadline
- * that passed while it ran) and the tags (several at once: a request must
+ * that passed while it ran; only once there are SLAs) and the tags (several at once: a request must
  * have every one; the archived ones after the others), next to the Sort menu and whatever else
  * the view adds as children.
  */
@@ -367,8 +400,18 @@ export function RequestFilterBar({
   const tRequests = useTranslations('requests');
   const tCommon = useTranslations('common');
   const locale = useLocale();
-  const { internal, canBeAssigned, search, status, only, type, priority, assignee, deadline } =
-    filters;
+  const {
+    internal,
+    deadlines,
+    canBeAssigned,
+    search,
+    status,
+    only,
+    type,
+    priority,
+    assignee,
+    deadline,
+  } = filters;
   /**
    * The options of a filter menu: "all" first (no value for the parameter),
    * then one per item, each linking to the view with that value, and the
@@ -518,7 +561,7 @@ export function RequestFilterBar({
               ])}
             />
           )}
-          {internal && (
+          {deadlines && (
             <FilterMenu
               label={t('deadlineFilter')}
               menuLabel={t('deadlineMenu')}

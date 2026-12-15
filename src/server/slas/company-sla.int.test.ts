@@ -2,7 +2,7 @@
  * @file Integration tests for a company's SLA: giving a company an SLA,
  * another one or none (archived SLAs only kept, never given), the audit log,
  * what its tab shows to the staff and to the company's people, who gets the
- * tab, and how many companies each SLA has. Which roles may do what is in
+ * tab (nobody while there is no SLA at all), and how many companies each SLA has. Which roles may do what is in
  * the authorization matrix.
  */
 import { describe, expect, it } from 'vitest';
@@ -177,7 +177,19 @@ describe('a company’s SLA tab', () => {
     });
   });
 
-  it('is shown to the staff always, and to the company’s people once it has an SLA', async () => {
+  it('is nobody’s while there is no SLA at all', async () => {
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const client = await memberActor(db, company.id, 'client');
+
+    expect(await showsCompanySla(ctx, await getCompanyAccess(db, manager, company.id))).toBe(false);
+    expect(await showsCompanySla(ctx, await getCompanyAccess(db, client, company.id))).toBe(false);
+    await expect(getCompanySla(ctx, manager, { company: company.id })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('is shown to the staff once there is an SLA, and to the company’s people once it has one', async () => {
     const { manager, sla } = await setUp();
     const company = await createCompany(db);
     const client = await memberActor(db, company.id, 'client');

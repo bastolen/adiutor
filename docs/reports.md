@@ -16,8 +16,8 @@ order, the first one the page's own address:
   many were open at each month's end, and the same per request type and per company. See
   [the requests report](#the-requests-report). Its address until 0.7.0, `/admin/reports/requests`,
   redirects to it with its query (`redirects` in `next.config.ts`).
-- **SLAs** (`/admin/reports/slas`): the deadlines met and missed per month and per request type, for
-  every company or the one chosen. See [SLAs](slas.md#reports). A company's SLA tab shows the same
+- **SLAs** (`/admin/reports/slas`, once there is an SLA, `slasInUse`; not found before): the
+  deadlines met and missed per month and per request type, for every company or the one chosen. See [SLAs](slas.md#reports). A company's SLA tab shows the same
   card for that company.
 - **Hours** (while logging time is on): the hours reserved and the time logged per month and per
   company, what each company has left, and the CSV files. See

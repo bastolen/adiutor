@@ -1,10 +1,10 @@
 /**
  * @file Layout of the Reports pages (decision 0061): the heading with its
  * tabs, then the page. Every staff role gets here (`reports:view`), to the
- * Requests report (`/admin/reports`) and the SLA report
- * (`/admin/reports/slas`); while logging time is on (decision 0066),
- * also to the hours report (`/admin/reports/hours`), which checks its own
- * readers (`getHoursReport`).
+ * Requests report (`/admin/reports`) and, once there is an SLA
+ * (`slasInUse`), the SLA report (`/admin/reports/slas`); while logging time
+ * is on (decision 0066), also to the hours report (`/admin/reports/hours`),
+ * which checks its own readers (`getHoursReport`).
  */
 import { Suspense } from 'react';
 
@@ -13,6 +13,7 @@ import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { showsHoursReport } from '@/server/hours';
 import { globalPermissionMetadata } from '@/server/page-metadata';
+import { slasInUse } from '@/server/slas';
 
 import ReportsHeader from './reports-header';
 
@@ -25,11 +26,16 @@ export const generateMetadata = globalPermissionMetadata('reports:view');
 
 /**
  * Checks the viewer may see the reports (the 404 page otherwise) and shows
- * the header, with the Hours tab when they get the hours report.
+ * the header, with the SLAs tab once there is an SLA and the Hours tab when
+ * they get the hours report.
  */
 async function ReportsHeaderLoader() {
   const actor = await requireGlobalPermission('reports:view');
-  return <ReportsHeader showsHours={await showsHoursReport(appContext, actor)} />;
+  const [showsSlas, showsHours] = await Promise.all([
+    slasInUse(appContext.db),
+    showsHoursReport(appContext, actor),
+  ]);
+  return <ReportsHeader showsSlas={showsSlas} showsHours={showsHours} />;
 }
 
 /**

@@ -1,12 +1,13 @@
 /**
  * @file The SLA report, `/admin/reports/slas` (decision 0061), the SLAs tab
- * of Reports: the SLA report across every company, or for the one chosen in its Company menu
- * (`?company=`), narrowed to one request type (`?type=`), under the heading
- * its layout shows (`layout.tsx`).
- * Every staff role sees it (`reports:view`); its numbers link to the list of
- * the requests they count. Its text comes from `admin.reports` and
- * `slas.report`.
+ * of Reports: the SLA report across every company, or for the one chosen in
+ * its Company menu (`?company=`), narrowed to one request type (`?type=`),
+ * under the heading its layout shows (`layout.tsx`). Every staff role sees it
+ * (`reports:view`) once there is an SLA (`slasInUse`), and gets the 404 page
+ * before; its numbers link to the list of the requests they count. Its text
+ * comes from `admin.reports` and `slas.report`.
  */
+import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
@@ -18,14 +19,21 @@ import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { listRequestCompanies, listRequestTypes } from '@/server/requests';
-import { getSlaReport } from '@/server/slas';
+import { getSlaReport, slasInUse } from '@/server/slas';
 
 import ReportTypeMenu from '../../../_slas/report-type-menu';
 import SlaReportCard from '../../../_slas/sla-report';
 
-/** Page metadata: "SLA report" for the staff, the 404 page's title for everyone else. */
+/**
+ * Page metadata: "SLA report" for the staff once there is an SLA, the 404
+ * page's title for everyone else and before then.
+ */
 // i18n-check t('admin.reports.slasTitle')
-export const generateMetadata = globalPermissionMetadata('reports:view', 'admin.reports.slasTitle');
+export const generateMetadata = globalPermissionMetadata(
+  'reports:view',
+  'admin.reports.slasTitle',
+  () => slasInUse(appContext.db),
+);
 
 // i18n-check doesn't follow `tReport`, so these name the keys the Company menu uses:
 // i18n-check t('slas.report.companyFilter')
@@ -57,6 +65,10 @@ function reportsPath({ company, type }: { company?: string; type?: string }): st
  */
 async function Reports({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const actor = await requireGlobalPermission('reports:view');
+  // Until there is an SLA, the tab isn't there, and neither is its page.
+  if (!(await slasInUse(appContext.db))) {
+    notFound();
+  }
   const [query, tReport, tCommon, companies, types] = await Promise.all([
     searchParams,
     getTranslations('slas.report'),

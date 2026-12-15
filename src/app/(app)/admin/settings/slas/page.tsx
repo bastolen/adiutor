@@ -1,8 +1,8 @@
 /**
  * @file The SLAs tab of Settings, served at `/admin/settings/slas`: the SLAs
- * companies are given (decision 0061), and the Working time card with the
- * business hours and closed days their times are counted with. Platform
- * Admins only (`staff:manage`). The heading and tabs come from the Settings
+ * companies are given (decision 0061), and, once there is one, the Working
+ * time card with the business hours and closed days their times are counted
+ * with. Platform Admins only (`staff:manage`). The heading and tabs come from the Settings
  * layout.
  */
 import { getTranslations } from 'next-intl/server';
@@ -57,12 +57,15 @@ async function SlaSettings({ searchParams }: { searchParams: Promise<SearchParam
         slas={slas}
         types={types.map(({ key, name, archived }) => ({ key, name, archived }))}
       />
-      <WorkingTimeCard
-        hours={hours}
-        timeZone={hours.timeZone}
-        days={days}
-        table={url.table(SLA_CLOSED_DAYS_TABLE, { ...requested, page: days.page })}
-      />
+      {/* What SLA times are counted with matters only once there is an SLA, archived ones too. */}
+      {slas.length > 0 && (
+        <WorkingTimeCard
+          hours={hours}
+          timeZone={hours.timeZone}
+          days={days}
+          table={url.table(SLA_CLOSED_DAYS_TABLE, { ...requested, page: days.page })}
+        />
+      )}
     </ClientMessages>
   );
 }

@@ -6,8 +6,9 @@
  * aren't valid), the second step from the last 15 minutes that every change
  * which can send more needs, the audit log, which names the webhook and
  * its host only, and logged time, which Settings neither offers nor shows
- * while logging time is off, keeping each webhook's choice, and ratings
- * likewise while they're off. Which roles may
+ * while logging time is off, keeping each webhook's choice, ratings
+ * likewise while they're off, and missed deadlines, offered once there is
+ * an SLA. Which roles may
  * manage webhooks is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
@@ -31,6 +32,7 @@ import {
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { RATE_LIMITS } from '../rate-limit';
+import { addSla, archiveSla } from '../slas';
 import {
   addWebhook,
   getWebhook,
@@ -399,6 +401,16 @@ describe('ratings (decision 0079)', () => {
     expect(await getWebhook(ctx, admin, { webhook: id })).toMatchObject({ events: ['raised'] });
     await updateWebhook(ctx, admin, { ...FORM, url: '', events: ['reply'], webhook: id });
     expect(await readWebhook(db, id)).toMatchObject({ events: ['reply', 'ratings'] });
+  });
+});
+
+describe('missed deadlines', () => {
+  it('are offered only once there is an SLA, an archived one too', async () => {
+    expect(await listWebhookEvents(ctx, admin)).not.toContain('deadline');
+    const { id } = await addSla(ctx, admin, { name: 'Standard', times: [] });
+    await archiveSla(ctx, admin, { sla: id });
+
+    expect(await listWebhookEvents(ctx, admin)).toContain('deadline');
   });
 });
 
