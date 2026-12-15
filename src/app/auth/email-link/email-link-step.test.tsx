@@ -58,7 +58,7 @@ describe('EmailLinkStep', () => {
   it('explains an incomplete link without looking anything up', async () => {
     await renderStep({ callbackURL: '/dashboard' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('This sign-in link is incomplete.');
+    expect(screen.getByText(/^This sign-in link is incomplete\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute(
       'href',
       '/auth?callbackURL=%2Fdashboard',
@@ -69,7 +69,7 @@ describe('EmailLinkStep', () => {
   it('treats an empty token as incomplete too', async () => {
     await renderStep({ token: '' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('This sign-in link is incomplete.');
+    expect(screen.getByText(/^This sign-in link is incomplete\./)).toBeInTheDocument();
     expect(getEmailLinkPreview).not.toHaveBeenCalled();
   });
 

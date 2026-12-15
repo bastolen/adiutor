@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { FormEvent } from 'react';
 
+import UnusableLink from '@/components/auth/unusable-link';
 import Alert from '@/components/ui/alert';
 import AuthHeading from '@/components/ui/auth-heading';
 import Button from '@/components/ui/button';
@@ -29,7 +30,9 @@ import { authErrorText, signInErrorText } from '@/lib/sign-in/auth-error-message
  * Like the sign-in form, it starts over whenever the page is hidden: Next
  * keeps the page alive (React's `<Activity>`), and the next person on the
  * browser mustn't find the passwords typed here, a button still busy, or
- * the confirmation of someone else's change.
+ * the confirmation of someone else's change. The confirmation takes keyboard
+ * focus: the button that had it is gone, and focus would otherwise fall to
+ * `<body>`.
  */
 export default function ResetPasswordForm() {
   const t = useTranslations('auth');
@@ -72,15 +75,11 @@ export default function ResetPasswordForm() {
 
   if (linkError || !token) {
     return (
-      <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold text-foreground">
-          {t('resetPassword.invalidHeading')}
-        </h1>
-        <Alert tone="error">{linkError ?? t('resetPassword.incomplete')}</Alert>
-        <Button variant="secondary" fullWidth asChild>
-          <Link href="/auth/forgot-password">{t('resetPassword.requestNew')}</Link>
-        </Button>
-      </div>
+      <UnusableLink
+        description={linkError ?? t('resetPassword.incomplete')}
+        href="/auth/forgot-password"
+        actionLabel={t('resetPassword.requestNew')}
+      />
     );
   }
 
@@ -90,7 +89,7 @@ export default function ResetPasswordForm() {
         <h1 className="text-2xl font-semibold text-foreground">
           {welcome ? t('resetPassword.savedHeading') : t('resetPassword.changedHeading')}
         </h1>
-        <Alert tone="success">
+        <Alert tone="success" focusOnShow>
           {welcome ? t('resetPassword.saved') : t('resetPassword.changed')}
         </Alert>
         <Button fullWidth asChild>

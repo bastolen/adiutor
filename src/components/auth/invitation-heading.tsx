@@ -24,7 +24,9 @@ interface InvitationHeadingProps {
 }
 
 /**
- * The company's avatar, the page's `h1` and what the invitation offers.
+ * The company's avatar, the page's `h1` and what the invitation offers. A
+ * long name without spaces breaks instead of making a narrow screen scroll
+ * sideways.
  */
 export default function InvitationHeading({
   companyName,
@@ -37,10 +39,10 @@ export default function InvitationHeading({
   return (
     <div className="flex flex-col gap-3">
       <Avatar name={companyName} size="lg" brand />
-      <h1 className="text-2xl font-semibold text-foreground">
+      <h1 className="text-2xl font-semibold wrap-anywhere text-foreground">
         {t('invitation.heading', { company: companyName })}
       </h1>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm wrap-anywhere text-muted-foreground">
         {t('invitation.offer', {
           target,
           company: companyName,

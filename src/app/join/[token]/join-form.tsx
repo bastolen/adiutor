@@ -4,13 +4,11 @@
  */
 'use client';
 
-import { MailCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import accountTag from '@/components/auth/account-tag';
 import Alert from '@/components/ui/alert';
 import Button from '@/components/ui/button';
-import IconTile from '@/components/ui/icon-tile';
 import ResultAlert from '@/components/ui/result-alert';
 import TextField from '@/components/ui/text-field';
 import { useTransientActionState } from '@/components/ui/use-transient-state';
@@ -43,12 +41,9 @@ export default function JoinForm({ token, signedInEmail }: JoinFormProps) {
 
   if (result?.ok) {
     return (
-      <div className="flex flex-col items-start gap-4">
-        <IconTile icon={MailCheck} tone="success" size="lg" />
-        <Alert tone="success" focusOnShow>
-          {result.message ?? null}
-        </Alert>
-      </div>
+      <Alert tone="success" focusOnShow>
+        {result.message ?? null}
+      </Alert>
     );
   }
 
@@ -57,7 +52,7 @@ export default function JoinForm({ token, signedInEmail }: JoinFormProps) {
       <input type="hidden" name="token" value={token} />
       <ResultAlert result={result} errorsOnly />
       {signedInEmail ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm wrap-anywhere text-muted-foreground">
           {t.rich('join.joinAs', { email: signedInEmail, account: accountTag })}
         </p>
       ) : (

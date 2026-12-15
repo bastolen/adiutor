@@ -76,15 +76,17 @@ export function PageHeaderSkeleton() {
  */
 export function FormSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-6">
+    <div aria-busy="true" className="flex flex-col gap-8">
       <LoadingStatus />
       <div className="flex flex-col gap-2">
         <Skeleton className="h-8 w-48 max-w-full" />
-        <Skeleton className="h-4 w-64 max-w-full" />
+        <Skeleton className="h-5 w-64 max-w-full" />
       </div>
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
+      <div className="flex flex-col gap-5">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
     </div>
   );
 }

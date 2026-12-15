@@ -23,7 +23,8 @@ import { ServiceError, serviceErrorMessage } from '@/server/errors';
 import EmailLinkForm from './email-link-form';
 
 /**
- * Says why the link can't be used here, with a way back to sign in.
+ * Says that the link can't be looked up now (too many tries from this
+ * address), with a way back to sign in.
  *
  * @param props - Component props.
  * @param props.message - What's wrong.
@@ -73,7 +74,7 @@ export default async function EmailLinkStep({
   // A new link asked for from there goes to the same page as this one would have.
   const signInHref = signInPath(getSafeRedirectPath(searchParam(params.callbackURL)));
   if (!token) {
-    return <LinkProblem message={t('emailLink.incomplete')} signInHref={signInHref} />;
+    return <UnusableLink description={t('emailLink.incomplete')} href={signInHref} />;
   }
 
   let preview;

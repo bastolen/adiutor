@@ -1,6 +1,6 @@
 /**
- * @file Message for an invitation, invite link or sign-in link that can't be
- * used.
+ * @file Message for an invitation, invite link, sign-in link or password
+ * reset link that can't be used.
  */
 import { LinkIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -18,14 +18,17 @@ import IconTile from '@/components/ui/icon-tile';
  * @param props.description - What may have happened and what to do (by
  *   default, for invitations: "It may have expired, been used already or been
  *   revoked. …").
- * @param props.href - Where "Go to sign in" goes (by default, the sign-in page).
+ * @param props.href - Where the button goes (by default, the sign-in page).
+ * @param props.actionLabel - The button's text (by default, "Go to sign in").
  */
 export default function UnusableLink({
   description = null,
   href = '/auth',
+  actionLabel = null,
 }: {
   description?: string | null;
   href?: string;
+  actionLabel?: string | null;
 }) {
   const t = useTranslations('auth');
   return (
@@ -36,7 +39,7 @@ export default function UnusableLink({
         description={description ?? t('unusableLink.invitation')}
       />
       <Button variant="secondary" fullWidth asChild>
-        <Link href={href}>{t('actions.goToSignIn')}</Link>
+        <Link href={href}>{actionLabel ?? t('actions.goToSignIn')}</Link>
       </Button>
     </div>
   );

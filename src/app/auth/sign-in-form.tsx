@@ -295,76 +295,77 @@ export default function SignInForm({ providers }: SignInFormProps) {
       </span>
       <Alert tone="success">{success}</Alert>
 
-      <div className="flex flex-col gap-3">
-        <Button
-          variant="secondary"
-          fullWidth
-          {...whileRunning(running, 'passkey')}
-          onClick={signInWithPasskey}
-          aria-describedby={describedBy('passkey')}
-        >
-          <KeyRound aria-hidden="true" />
-          {t('signIn.passkey')}
-          <LastUsedBadge show={lastUsed === 'passkey'} />
-        </Button>
-        {providers.map((provider) => {
-          const Icon = PROVIDER_ICONS[provider];
-          return (
-            <Button
-              key={provider}
-              variant="secondary"
-              fullWidth
-              {...whileRunning(running, provider)}
-              onClick={() => signInWith(provider)}
-              aria-describedby={describedBy(provider)}
-            >
-              <Icon />
-              {t('signIn.continueWith', { provider: PROVIDER_LABELS[provider] })}
-              <LastUsedBadge show={lastUsed === provider} />
-            </Button>
-          );
-        })}
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          <Button
+            variant="secondary"
+            fullWidth
+            {...whileRunning(running, 'passkey')}
+            onClick={signInWithPasskey}
+            aria-describedby={describedBy('passkey')}
+          >
+            <KeyRound aria-hidden="true" />
+            {t('signIn.passkey')}
+            <LastUsedBadge show={lastUsed === 'passkey'} />
+          </Button>
+          {providers.map((provider) => {
+            const Icon = PROVIDER_ICONS[provider];
+            return (
+              <Button
+                key={provider}
+                variant="secondary"
+                fullWidth
+                {...whileRunning(running, provider)}
+                onClick={() => signInWith(provider)}
+                aria-describedby={describedBy(provider)}
+              >
+                <Icon />
+                {t('signIn.continueWith', { provider: PROVIDER_LABELS[provider] })}
+                <LastUsedBadge show={lastUsed === provider} />
+              </Button>
+            );
+          })}
+        </div>
         <AuthDivider>{t('signIn.orEmail')}</AuthDivider>
+        <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+          <TextField
+            label={t('fields.email')}
+            type="email"
+            name="email"
+            // `webauthn` lets the browser suggest saved passkeys here.
+            autoComplete="username webauthn"
+            placeholder={t('fields.emailPlaceholder')}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          {method === 'password' && (
+            <div className="flex flex-col gap-2">
+              <TextField
+                label={t('fields.password')}
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <TextLink standalone href="/auth/forgot-password" className="self-end text-sm">
+                {t('signIn.forgotPassword')}
+              </TextLink>
+            </div>
+          )}
+          <Button
+            type="submit"
+            fullWidth
+            {...whileRunning(running, 'form')}
+            aria-describedby={describedBy(lastUsedName[method])}
+          >
+            {method === 'password' ? t('signIn.submitPassword') : t('signIn.submitLink')}
+            <LastUsedBadge show={lastUsed === lastUsedName[method]} onPrimary />
+          </Button>
+        </form>
       </div>
-
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-        <TextField
-          label={t('fields.email')}
-          type="email"
-          name="email"
-          // `webauthn` lets the browser suggest saved passkeys here.
-          autoComplete="username webauthn"
-          placeholder={t('fields.emailPlaceholder')}
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        {method === 'password' && (
-          <div className="flex flex-col gap-2">
-            <TextField
-              label={t('fields.password')}
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <TextLink standalone href="/auth/forgot-password" className="self-end text-sm">
-              {t('signIn.forgotPassword')}
-            </TextLink>
-          </div>
-        )}
-        <Button
-          type="submit"
-          fullWidth
-          {...whileRunning(running, 'form')}
-          aria-describedby={describedBy(lastUsedName[method])}
-        >
-          {method === 'password' ? t('signIn.submitPassword') : t('signIn.submitLink')}
-          <LastUsedBadge show={lastUsed === lastUsedName[method]} onPrimary />
-        </Button>
-      </form>
       <Button
         variant="ghost"
         fullWidth

@@ -23,13 +23,18 @@ interface AuthLayoutProps {
 }
 
 /**
- * Two columns on large screens: the content in a narrow, centred column, and
+ * Two columns on large screens: the content in a narrow column, and
  * a decorative brand panel with an example request and the product pitch,
  * written for companies (`BrandPanel`). On small screens, only the content
  * column. These pages have no account menu, so the theme and language button
  * is here, last in tab order: floating in the corner from tablet width, and at
  * the end of the content column below that, next to "Powered by Adiutor" once
  * the staff have a name of their own (`PoweredBy`).
+ *
+ * The content starts at a fixed distance from the top, which only follows the
+ * screen's height, and isn't centred vertically: its heading stays where it
+ * is when the content's height changes (another way of signing in, an error,
+ * the form taking its placeholder's place).
  *
  * The layout is in each page's static shell, so its text comes from client
  * components that read the root provider (`HomeLink`, `BrandPanel`, `PoweredBy`), never
@@ -45,7 +50,10 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
             <Logo height={32} priority />
           </HomeLink>
         </header>
-        <main id="main" className="flex flex-1 items-center justify-center py-12 outline-none">
+        <main
+          id="main"
+          className="flex flex-1 items-start justify-center py-12 outline-none sm:pt-[clamp(3rem,20vh-6rem,7rem)] sm:pb-8"
+        >
           <div className="w-full max-w-sm">{children}</div>
         </main>
         <footer className="flex items-center gap-4">

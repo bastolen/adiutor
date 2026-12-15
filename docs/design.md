@@ -444,7 +444,11 @@ are `DetailRow`s (`src/app/(app)/requests/[number]/detail-row.tsx`) in a `<dl>` 
 
 - **Layout:** signed-in pages have a sidebar that becomes a menu button and slide-over panel
   (`Sheet`) on small screens, which opens with focus on the link to the current page; signed-out
-  pages use `AuthLayout`, with a decorative brand panel on wide screens.
+  pages use `AuthLayout`, with a decorative brand panel on wide screens, which stays in view while a
+  taller form scrolls. Their content starts at a fixed distance from the top instead of being
+  centred vertically, so the heading stays where it is when an error appears or the form changes.
+  A link that can't be used shows `UnusableLink`. The actions under a form (a new code, a backup
+  code, the way back) are full-width `ghost` buttons.
   The 404 page uses `CenteredLayout`: the logo top left (where the sidebar has it) and the message
   centered, with "Go to your dashboard" ("Go to sign in" for someone who isn't signed in) and a
   "Go back" button (`BackButton`, shown only when the tab has a previous page).

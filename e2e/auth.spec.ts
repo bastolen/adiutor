@@ -77,10 +77,8 @@ test('the sign-in page links to password reset', async ({ page }) => {
 test('a reset link without a token explains what to do', async ({ page }) => {
   await page.goto('/auth/reset-password');
 
-  // Filter by text: Next.js's route announcer also has role="alert".
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'This reset link is incomplete.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: "This link can't be used" })).toBeVisible();
+  await expect(page.getByText('This reset link is incomplete.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Request a new link' })).toBeVisible();
 });
 
@@ -182,7 +180,7 @@ test('the code step starts over after signing out, with "Trust this device" unti
   };
   const code = page.getByRole('textbox', { name: 'Code', exact: true });
   const trust = page.getByRole('checkbox', {
-    name: 'Trust this device (until 30 days after your last password sign-in here)',
+    name: 'Trust this device',
   });
 
   await page.goto('/auth');

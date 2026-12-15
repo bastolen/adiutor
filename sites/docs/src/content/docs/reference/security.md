@@ -31,7 +31,7 @@ A second step, a code from an authenticator app or an emailed code, protects an 
 - **Who must use it:** staff Admins and Managers, and the Admins of an active company. For them only a strong second step counts: a passkey, an authenticator app, or no password with only GitHub accounts that have two-factor authentication. Emailed codes and trusted devices don't count for them. Until they have one, every page sends them to the **Security** tab. See [Who must use two-step verification](/using/account-security/#who-must-use-two-step-verification).
 - **Emailed codes stop working once an authenticator app is set up**, so someone who only controls an inbox can't get past the app.
 - **Backup codes** each work once, and only after the app is set up.
-- **Trusted devices:** **Trust this device (until 30 days after your last password sign-in here)** skips the code step on that browser for that long. It's forgotten when you sign out, change or reset your password, turn two-step verification off, sign out any of your devices, or someone else signs in on that browser.
+- **Trusted devices:** **Trust this device** skips the code step on that browser, until 30 days after your last password sign-in there. It's forgotten when you sign out, change or reset your password, turn two-step verification off, sign out any of your devices, or someone else signs in on that browser.
 - **A pause, not a lock-out:** each sign-in allows 5 wrong codes, and after 10 wrong codes in a row, signing in with a code pauses for 15 minutes, and the owner is emailed.
 
 ## Sessions
