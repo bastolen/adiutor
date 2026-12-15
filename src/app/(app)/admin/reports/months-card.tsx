@@ -21,7 +21,7 @@ import { formatMonth } from '@/lib/format';
 import { countsNothing } from '@/lib/reports';
 import type { RequestsReport } from '@/server/reports';
 
-import HowCounted from '../../../_reports/how-counted';
+import HowCounted from '../../_reports/how-counted';
 import { requestCells, requestHeadCells } from './request-cells';
 
 /**

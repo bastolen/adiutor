@@ -33,8 +33,8 @@ export default function ReportsHeader({ showsHours }: ReportsHeaderProps) {
       <SegmentTabNav
         label={t('tabsLabel')}
         items={[
-          { href: '/admin/reports', label: t('slasTab'), segment: null },
-          { href: '/admin/reports/requests', label: t('requestsTab'), segment: 'requests' },
+          { href: '/admin/reports', label: t('requestsTab'), segment: null },
+          { href: '/admin/reports/slas', label: t('slasTab'), segment: 'slas' },
           ...(showsHours
             ? [{ href: '/admin/reports/hours', label: t('hoursTab'), segment: 'hours' }]
             : []),

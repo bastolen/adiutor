@@ -81,6 +81,17 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
 
   /**
+   * Addresses that moved. The Requests report was `/admin/reports/requests`
+   * until it became the first tab of Reports (`/admin/reports`); its
+   * company, type and month come along in the query.
+   *
+   * @returns The redirect rules.
+   */
+  async redirects() {
+    return [{ source: '/admin/reports/requests', destination: '/admin/reports', permanent: true }];
+  },
+
+  /**
    * Packages loaded by Node.js itself rather than bundled: PDFium's wrapper
    * reads its WebAssembly file from beside it, which the previews of attached
    * PDFs resolve at run time (`src/server/previews/pdf-wasm.ts`). sharp is on

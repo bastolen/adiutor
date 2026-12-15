@@ -1632,7 +1632,7 @@ test.describe('tables', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto('/admin/reports');
+    await page.goto('/admin/reports/slas');
     const months = page.getByRole('region', { name: 'Deadlines by month' });
     expect(await months.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
       true,
@@ -1648,7 +1648,7 @@ test.describe('tables', () => {
   });
 
   test('a report’s rules open and close with Enter and with Space', async ({ page }) => {
-    await page.goto('/admin/reports');
+    await page.goto('/admin/reports/slas');
     const report = page.getByRole('region', { name: 'Deadlines met and missed' });
     const line = report.getByText('How this is counted');
     const rule = report.getByText('counts for neither');
@@ -1710,7 +1710,7 @@ test.describe('tables', () => {
   test('a line graph is reached with Tab after the bars beside it, and the arrow keys show its months', async ({
     page,
   }) => {
-    await page.goto('/admin/reports/requests');
+    await page.goto('/admin/reports');
     const bars = page.getByRole('application', { name: /^Requests raised and closed per month/ });
     const line = page.getByRole('application', { name: /^Requests open at the end of each month/ });
     await expect(line).toBeVisible();

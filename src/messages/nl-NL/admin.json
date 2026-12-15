@@ -1113,6 +1113,7 @@
       "descriptionWithHours": "Hoe verzoeken binnenkomen en worden gesloten, hoe de deadlines van de SLA’s worden gehaald en hoe de gereserveerde uren worden gebruikt.",
       "tabsLabel": "Onderdelen van de rapporten",
       "slasTab": "SLA’s",
+      "slasTitle": "SLA-rapport",
       "requestsTab": "Verzoeken",
       "hoursTab": "Uren",
       "requests": {

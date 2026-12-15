@@ -1,5 +1,5 @@
 /**
- * @file Tests for the heading of the Reports pages: the SLAs and Requests
+ * @file Tests for the heading of the Reports pages: the Requests and SLAs
  * tabs, and the Hours tab while the viewer gets the hours report, the open
  * one marked as current.
  */
@@ -20,8 +20,8 @@ describe('ReportsHeader', () => {
     useSelectedLayoutSegment.mockReset();
   });
 
-  it('shows the SLAs and Requests tabs without the hours report', () => {
-    useSelectedLayoutSegment.mockReturnValue('requests');
+  it('shows the Requests and SLAs tabs without the hours report', () => {
+    useSelectedLayoutSegment.mockReturnValue('slas');
     render(<ReportsHeader showsHours={false} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument();
@@ -32,10 +32,10 @@ describe('ReportsHeader', () => {
     expect(
       tabs.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
-      ['SLAs', '/admin/reports'],
-      ['Requests', '/admin/reports/requests'],
+      ['Requests', '/admin/reports'],
+      ['SLAs', '/admin/reports/slas'],
     ]);
-    expect(tabs.getByRole('link', { name: 'Requests' })).toHaveAttribute('aria-current', 'page');
+    expect(tabs.getByRole('link', { name: 'SLAs' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('adds the Hours tab with the hours report, the open one current', () => {
@@ -51,8 +51,8 @@ describe('ReportsHeader', () => {
     expect(
       tabs.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
-      ['SLAs', '/admin/reports'],
-      ['Requests', '/admin/reports/requests'],
+      ['Requests', '/admin/reports'],
+      ['SLAs', '/admin/reports/slas'],
       ['Hours', '/admin/reports/hours'],
     ]);
     expect(tabs.getByRole('link', { name: 'Hours' })).toHaveAttribute('aria-current', 'page');

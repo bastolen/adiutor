@@ -20,7 +20,7 @@ import { formatMonth } from '@/lib/format';
 import { timesAnything } from '@/lib/reports';
 import type { RequestsReport } from '@/server/reports';
 
-import HowCounted from '../../../_reports/how-counted';
+import HowCounted from '../../_reports/how-counted';
 import { timeCells, timeHeadCells } from './request-cells';
 
 /** The times, in the order of their columns and lines. */

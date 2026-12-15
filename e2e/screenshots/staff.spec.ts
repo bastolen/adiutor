@@ -140,7 +140,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
     shotOf(
       'reports',
       async (current) => {
-        await current.goto('/admin/reports');
+        await current.goto('/admin/reports/slas');
         await expect(current.getByRole('table', { name: 'Deadlines by month' })).toBeVisible();
         await expect(
           current.getByRole('application', { name: /^Resolution deadlines met and missed/ }),
@@ -152,7 +152,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
     shotOf(
       'reports-requests',
       async (current) => {
-        await current.goto('/admin/reports/requests');
+        await current.goto('/admin/reports');
         await expect(current.getByRole('table', { name: 'Requests by month' })).toBeVisible();
       },
       (current) => [card(current, 'By month'), card(current, 'Totals')],
@@ -177,7 +177,7 @@ test("the staff's screens, as a staff Admin sees them", async ({ browser }) => {
     shotOf(
       'reports-ratings',
       async (current) => {
-        await current.goto('/admin/reports/requests');
+        await current.goto('/admin/reports');
         await expect(card(current, 'Ratings')).toBeVisible();
         await expect(card(current, 'Ratings').getByRole('application').first()).toBeVisible();
       },

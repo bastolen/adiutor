@@ -75,7 +75,7 @@ test('a Client rates a done request and changes it, which the staff see', async 
   await page.goto(`/requests/AD-${number}`);
   await expect(details.getByRole('img', { name: '5 of 5 stars' })).toBeVisible();
   await expect(details.getByRole('button', { name: /rating|Rate/ })).toHaveCount(0);
-  await page.goto('/admin/reports/requests');
+  await page.goto('/admin/reports');
   const latest = page.getByRole('region', { name: 'Latest ratings' });
   await expect(latest.getByRole('link', { name: new RegExp(title) })).toBeVisible();
 });

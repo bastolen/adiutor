@@ -18,7 +18,7 @@ import { formatDateTime, formatMonth } from '@/lib/format';
 import { MOST_STARS, requestPath } from '@/lib/requests';
 import type { RatingTotals, RequestsRatings } from '@/server/reports';
 
-import RatingStars from '../../../_requests/rating-stars';
+import RatingStars from '../../_requests/rating-stars';
 
 /**
  * The cells of a month's or a type's ratings: their average and how many.

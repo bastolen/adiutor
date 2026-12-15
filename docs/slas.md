@@ -173,11 +173,11 @@ one scale ([Reports and graphs](reports.md#the-graphs)). The rules of what count
 this is counted** ([The Reports page](reports.md#the-reports-page)).
 
 - **On a company's SLA tab** (card `sla-report`): that company's, for whoever reads the tab.
-- **On the staff's Reports page** (`/admin/reports`, `reports:view`, every staff role, in the menu
-  and as a dashboard tile; card `staff-report`): every company's, or the one its **Company** menu
-  chooses (`?company=`). While logging time is on, the page has two tabs, **SLAs** (this report) and
-  **Hours** (see [the hours report](hours.md#the-hours-report)); its heading and tabs are the
-  section's layout (`src/app/(app)/admin/reports/layout.tsx`).
+- **On the staff's Reports page**, its SLAs tab (`/admin/reports/slas`, `reports:view`, every
+  staff role; card `staff-report`): every company's, or the one its **Company** menu chooses
+  (`?company=`). The page opens on its Requests tab, and has an Hours tab while logging time is on
+  ([The Reports page](reports.md#the-reports-page)); its heading and tabs are the section's layout
+  (`src/app/(app)/admin/reports/layout.tsx`).
 - **Every number above zero is a link** to the list of the requests it counts, for everyone who
   reads the report: every status, the report's type, `outcome` (`response-met`,
   `response-missed`, `resolution-met`, `resolution-missed`, `REPORT_OUTCOMES`) and, for a month's
@@ -242,7 +242,7 @@ passed: requests raised before a closed day are counted without it.
   calendar (`calendar.ts`, with `loadWorkCalendar`), who may (`access.ts`).
 - `src/server/slas/report.ts` (`getSlaReport`, `outcomeCondition`) and `src/lib/slas/report.ts`
   (the outcomes and months); the report's card and its type menu in `src/app/(app)/_slas/`, and
-  the Reports page in `src/app/(app)/admin/reports/`.
+  the SLAs tab of Reports in `src/app/(app)/admin/reports/slas/`.
 - `src/server/requests/deadlines.ts` (`syncDeadlines`), `deadline-view.ts` (how readers see
   them) and `missed-deadlines.ts` (noting them); the `request-deadlines` job in
   `src/server/jobs/queued/` (queued through `src/server/queue/request-deadlines.ts`) and the

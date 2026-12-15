@@ -16,7 +16,7 @@ import type { RequestsReport } from '@/server/reports';
 import RequestsTotalsCard from './totals-card';
 
 /** The table's links in its default state. */
-const TABLE = createPageUrl('/admin/reports/requests', {}, translator('en-US', 'tables')).table(
+const TABLE = createPageUrl('/admin/reports', {}, translator('en-US', 'tables')).table(
   REQUESTS_COMPANIES_TABLE,
   { sort: 'name', dir: 'asc', page: 1, size: 25 },
 );

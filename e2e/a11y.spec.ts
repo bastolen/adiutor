@@ -107,7 +107,7 @@ const PUBLIC_PATHS = [
 const APP_PATHS = [
   '/dashboard',
   '/admin/reports',
-  '/admin/reports/requests',
+  '/admin/reports/slas',
   '/requests?status=all&outcome=response-missed&month=2026-11',
   '/admin/companies',
   '/admin/companies?q=no-such-company',
@@ -1440,7 +1440,7 @@ test.describe('in forced-colours mode', () => {
           const details = page.getByRole('region', { name: 'Details' });
           await expect(details.getByRole('img', { name: '4 of 5 stars' })).toBeVisible();
           await expectAccessible(page);
-          await page.goto('/admin/reports/requests');
+          await page.goto('/admin/reports');
           await expect(page.getByRole('region', { name: 'Latest ratings' })).toContainText(
             'Quick and clear.',
           );

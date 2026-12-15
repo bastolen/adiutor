@@ -1113,6 +1113,7 @@
       "descriptionWithHours": "Cómo llegan y se cierran las solicitudes, cómo se cumplen los plazos de los SLA y cómo se usan las horas reservadas.",
       "tabsLabel": "Secciones de los informes",
       "slasTab": "SLA",
+      "slasTitle": "Informe de SLA",
       "requestsTab": "Solicitudes",
       "hoursTab": "Horas",
       "requests": {

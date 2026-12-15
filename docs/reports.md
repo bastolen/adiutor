@@ -9,13 +9,16 @@ numbers. Why graphs are drawn this way is in
 ## The Reports page
 
 `/admin/reports` is for every staff role (`reports:view`), in the menu and as a dashboard tile. Its
-heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.tsx`):
+heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.tsx`), always in this
+order, the first one the page's own address:
 
-- **SLAs:** the deadlines met and missed per month and per request type, for every company or the
-  one chosen. See [SLAs](slas.md#reports). A company's SLA tab shows the same card for that company.
-- **Requests:** the requests raised, solved, cancelled and reopened per month, how many were open at
-  each month's end, and the same per request type and per company. See
-  [the requests report](#the-requests-report).
+- **Requests** (`/admin/reports`): the requests raised, solved, cancelled and reopened per month, how
+  many were open at each month's end, and the same per request type and per company. See
+  [the requests report](#the-requests-report). Its address until 0.7.0, `/admin/reports/requests`,
+  redirects to it with its query (`redirects` in `next.config.ts`).
+- **SLAs** (`/admin/reports/slas`): the deadlines met and missed per month and per request type, for
+  every company or the one chosen. See [SLAs](slas.md#reports). A company's SLA tab shows the same
+  card for that company.
 - **Hours** (while logging time is on): the hours reserved and the time logged per month and per
   company, what each company has left, and the CSV files. See
   [the hours report](hours.md#the-hours-report).
@@ -32,7 +35,7 @@ own. A card with one rule only (**Ratings**) says it in its sentence instead.
 
 ## The requests report
 
-`/admin/reports/requests` (`src/app/(app)/admin/reports/requests/`) is for the staff only, like every
+`/admin/reports` (`src/app/(app)/admin/reports/`) is for the staff only, like every
 report (`reports:view`, checked in `getRequestsReport`, `src/server/reports/`); a company never sees
 it. It covers this month and the 11 before, by the days of Adiutor's default time zone, and counts:
 

@@ -1113,6 +1113,7 @@
       "descriptionWithHours": "How requests come in and are closed, how the SLAs' deadlines are met and how the reserved hours are used.",
       "tabsLabel": "Report sections",
       "slasTab": "SLAs",
+      "slasTitle": "SLA report",
       "requestsTab": "Requests",
       "hoursTab": "Hours",
       "requests": {
