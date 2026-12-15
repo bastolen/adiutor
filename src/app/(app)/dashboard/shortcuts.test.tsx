@@ -9,7 +9,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import Shortcuts from './shortcuts';
+import Shortcuts, { requestsSpan, wideColumns } from './shortcuts';
 
 describe('Shortcuts', () => {
   it('shows a tile for the requests, then one for each section', () => {
@@ -148,12 +148,58 @@ describe('Shortcuts', () => {
   });
 
   it('uses two columns, and four once the page has its full width', () => {
-    render(<Shortcuts sections={['users', 'companies', 'settings', 'logs']} />);
+    render(
+      <Shortcuts sections={['users', 'companies', 'reports', 'settings', 'logs']} assigned={0} />,
+    );
 
     const list = screen.getByRole('list');
     expect(list).toHaveClass('sm:grid-cols-2');
     expect(list).toHaveClass('2xl:grid-cols-4');
-    // However many tiles there are.
     expect(list.className.match(/grid-cols-/g)).toHaveLength(2);
+  });
+
+  it('uses three columns at full width where four would stretch Requests', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(wideColumns)).toEqual([3, 3, 4, 4, 3, 3, 4, 4]);
+    expect([1, 2, 5, 6].map((count) => requestsSpan(count, 3))).toEqual([3, 2, 2, 1]);
+
+    render(<Shortcuts sections={['users', 'companies', 'reports', 'settings']} />);
+
+    expect(screen.getByRole('list')).toHaveClass('2xl:grid-cols-3');
+    // Five tiles: Requests spans two of the three, beside one, then three.
+    expect(screen.getAllByRole('listitem')[0]).toHaveClass('sm:col-span-2', '2xl:col-span-2');
+  });
+
+  it('makes Requests as wide as the last row would leave empty', () => {
+    expect([5, 6, 7, 8].map((count) => requestsSpan(count, 2))).toEqual([2, 1, 2, 1]);
+    expect([5, 6, 7, 8].map((count) => requestsSpan(count, 4))).toEqual([4, 3, 2, 1]);
+  });
+
+  it('widens the Requests tile with an odd number of tiles, and only it', () => {
+    render(
+      <Shortcuts sections={['users', 'companies', 'reports', 'settings', 'logs']} assigned={0} />,
+    );
+
+    const [requests, ...others] = screen.getAllByRole('listitem');
+    expect(requests).toHaveClass('sm:col-span-2', '2xl:col-span-2');
+    others.forEach((tile) => expect(tile.className).toBe(''));
+    expect(screen.getByRole('list')).toHaveClass('2xl:grid-cols-4');
+  });
+
+  it('leaves the tiles as they are once they fill every row', () => {
+    render(
+      <Shortcuts
+        sections={['users', 'companies', 'reports', 'settings', 'logs']}
+        assigned={0}
+        overdue={0}
+      />,
+    );
+
+    expect(screen.getAllByRole('listitem')[0]).not.toHaveClass('sm:col-span-2');
+  });
+
+  it('widens nothing as rows', () => {
+    render(<Shortcuts sections={[]} layout="rows" />);
+
+    expect(screen.getByRole('listitem').className).toBe('');
   });
 });
