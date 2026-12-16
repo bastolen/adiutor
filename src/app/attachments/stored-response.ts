@@ -19,8 +19,8 @@ import { StorageError, type StoredFile, type StoredPart } from '@/server/storage
 /**
  * What a browser keeps of a file: a copy of its own (never a shared cache's,
  * as who asks decides what's served), used only once the server says it's
- * still the reader's to read. Signing out asks the browser to drop it
- * (`clearCacheAtSignOut`).
+ * still the reader's to read. After a sign-out the sign-in page asks the
+ * browser to drop it (decision 0087, `/api/browser/clear-cache`).
  */
 const KEEP_CHECKED = 'private, no-cache';
 
