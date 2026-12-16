@@ -1,0 +1,59 @@
+/**
+ * @file A project's tasks (decision 0088). This is the module's public API:
+ * the values a task can have, its number and address, and who may do what
+ * with it. The code lives in the files next to it, and nothing outside this
+ * folder imports them directly.
+ *
+ * Everything here is free of zod and of server code, so the database schema,
+ * the services and client components can all import it.
+ */
+export {
+  formatTaskNumber,
+  newTaskPath,
+  parseTaskReference,
+  projectTasksPath,
+  type TaskReference,
+  taskNumberStartInSearch,
+  taskPath,
+} from './number';
+export {
+  DUE_SOON_DAYS,
+  type DueWindow,
+  dueWindow,
+  isOverdue,
+  mayChangeTask,
+  mayCommentOnTask,
+  mayCreateTask,
+  mayEditTaskComment,
+  mayEditTaskDescription,
+  maySeeTaskVersions,
+} from './rules';
+export {
+  CLOSED_TASK_STATUSES,
+  DEFAULT_TASK_PRIORITY,
+  DEFAULT_TASK_STATUS,
+  DEFAULT_TASK_STATUS_FILTER,
+  isClosedTaskStatus,
+  isTaskDueDay,
+  isTaskDueFilter,
+  isTaskEntryKind,
+  isTaskPriority,
+  isTaskStatus,
+  isTaskStatusFilter,
+  OPEN_TASK_STATUSES,
+  statusesOfTaskFilter,
+  TASK_CHANGE_KINDS,
+  TASK_DUE_FILTERS,
+  TASK_EARLIEST_DUE,
+  TASK_ENTRY_KINDS,
+  TASK_LATEST_DUE,
+  TASK_PRIORITIES,
+  TASK_STATUS_FILTERS,
+  TASK_STATUSES,
+  type TaskChangeKind,
+  type TaskDueFilter,
+  type TaskEntryKind,
+  type TaskPriority,
+  type TaskStatus,
+  type TaskStatusFilter,
+} from './values';

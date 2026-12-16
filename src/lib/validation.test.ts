@@ -17,6 +17,7 @@ import {
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
+  TASK_TITLE_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
@@ -66,6 +67,12 @@ import {
   slugSchema,
   staffNameSchema,
   staffRoleSchema,
+  taskCommentSchema,
+  taskDescriptionSchema,
+  taskDueSchema,
+  taskPrioritySchema,
+  taskStatusSchema,
+  taskTitleSchema,
   timeDaySchema,
   timeDescriptionSchema,
   imapFormSchema,
@@ -590,6 +597,38 @@ describe('projectKeySchema and projectLevelSchema', () => {
     expect(projectLevelSchema.parse('follow')).toBe('follow');
     expect(projectLevelSchema.parse('work')).toBe('work');
     expect(projectLevelSchema.safeParse('manage').success).toBe(false);
+  });
+});
+
+describe('task schemas', () => {
+  it('takes a title of one line, and an empty description', () => {
+    expect(taskTitleSchema.parse('  Replace the hero image ')).toBe('Replace the hero image');
+    expect(taskTitleSchema.safeParse('').success).toBe(false);
+    expect(taskTitleSchema.safeParse('a'.repeat(TASK_TITLE_MAX_LENGTH + 1)).success).toBe(false);
+    expect(taskTitleSchema.safeParse('Two\nlines').success).toBe(false);
+    expect(taskDescriptionSchema.parse('')).toBe('');
+    expect(taskDescriptionSchema.parse('Line\r\nnext')).toBe('Line\nnext');
+  });
+
+  it('needs a comment to say something', () => {
+    expect(taskCommentSchema.safeParse('   ').success).toBe(false);
+    expect(taskCommentSchema.parse('Looks good.')).toBe('Looks good.');
+  });
+
+  it('takes the statuses and priorities only', () => {
+    expect(taskStatusSchema.parse('in_review')).toBe('in_review');
+    expect(taskStatusSchema.safeParse('waiting').success).toBe(false);
+    expect(taskPrioritySchema.parse('high')).toBe('high');
+    expect(taskPrioritySchema.safeParse('urgent').success).toBe(false);
+  });
+
+  it('takes a due date that exists from 2000 to 2099, or none', () => {
+    expect(taskDueSchema.parse('2026-12-18')).toBe('2026-12-18');
+    expect(taskDueSchema.parse(' ')).toBeNull();
+    expect(taskDueSchema.parse('')).toBeNull();
+    ['2026-02-30', '1999-12-31', '2100-01-01', '18-12-2026', 'tomorrow'].forEach((day) => {
+      expect(taskDueSchema.safeParse(day).success, day).toBe(false);
+    });
   });
 });
 

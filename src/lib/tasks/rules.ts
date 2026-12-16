@@ -1,0 +1,155 @@
+/**
+ * @file Who may do what with a project's tasks (decision 0088), from what
+ * they may do in the project (`getProjectPermissions`, which an archived
+ * project already narrows to reading), and when a task is overdue. Pure
+ * functions: the services decide with them, and the pages only show what
+ * the services allow.
+ *
+ * - `project:view` reads every task of the project;
+ * - `project:comment` also comments, and edits the comments they wrote;
+ * - `project:work` also creates tasks, changes their status, priority, due
+ *   date and title, and edits their descriptions.
+ *
+ * A task that's done or cancelled still takes comments, but neither its
+ * description nor a comment is edited until it's opened again. Earlier
+ * versions of an edited text are for the staff who read the project; the
+ * rest of a task is for every reader.
+ */
+import type { ProjectPermission } from '../authz/projects';
+import type { PlatformRole } from '../authz/roles';
+import { isClosedTaskStatus, type TaskDueFilter, type TaskStatus } from './values';
+
+/** What a reader may do in a task's project. */
+type Permissions = ReadonlySet<ProjectPermission>;
+
+/**
+ * Whether someone may create a task in the project.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayCreateTask(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may change a task's status, priority, due date or title.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayChangeTask(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may comment on a task, in any status.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayCommentOnTask(permissions: Permissions): boolean {
+  return permissions.has('project:comment');
+}
+
+/**
+ * Whether someone may edit a task's description: whoever works on the
+ * project, while the task is open.
+ *
+ * @param permissions - What they may do in the project.
+ * @param status - The task's status.
+ * @returns Whether they may.
+ */
+export function mayEditTaskDescription(permissions: Permissions, status: TaskStatus): boolean {
+  return permissions.has('project:work') && !isClosedTaskStatus(status);
+}
+
+/**
+ * Whether someone may edit a comment on a task: only its author, while they
+ * may still comment and the task is open.
+ *
+ * @param permissions - What they may do in the project.
+ * @param status - The task's status.
+ * @param own - Whether they wrote the comment.
+ * @returns Whether they may.
+ */
+export function mayEditTaskComment(
+  permissions: Permissions,
+  status: TaskStatus,
+  own: boolean,
+): boolean {
+  return own && permissions.has('project:comment') && !isClosedTaskStatus(status);
+}
+
+/**
+ * Whether someone may read what an edited text of a task said before: the
+ * staff who read the project, as with requests. Everyone else sees only
+ * that it was edited, and when.
+ *
+ * @param platformRole - Their staff role, or `null`.
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function maySeeTaskVersions(
+  platformRole: PlatformRole | null,
+  permissions: Permissions,
+): boolean {
+  return platformRole !== null && permissions.has('project:view');
+}
+
+/**
+ * Whether a task is overdue: it has a due date before today and is still
+ * worked on. Days written `YYYY-MM-DD` compare as texts.
+ *
+ * @param due - Its due date, or `null`.
+ * @param status - Its status.
+ * @param today - Today in the reader's time zone (`todayIn`).
+ * @returns Whether it's overdue.
+ */
+export function isOverdue(due: string | null, status: TaskStatus, today: string): boolean {
+  return due !== null && due < today && !isClosedTaskStatus(status);
+}
+
+/** How many days after today the `week` filter reaches: today and the next seven days. */
+export const DUE_SOON_DAYS = 7;
+
+/**
+ * Adds days to a calendar day.
+ *
+ * @param day - The day, `YYYY-MM-DD`.
+ * @param days - How many days to add.
+ * @returns The day that many days later.
+ */
+function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (date ?? 1) + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** The due dates a due-date filter keeps. */
+export type DueWindow =
+  /** Tasks without a due date. */
+  | { kind: 'none' }
+  /** Open tasks due on or after `from` (when set) and before `before`. */
+  | { kind: 'open'; from: string | null; before: string };
+
+/**
+ * The due dates a due-date filter of the Tasks table keeps: `overdue` the
+ * open tasks due before today, `week` the open tasks due today or in the
+ * next {@link DUE_SOON_DAYS} days, `none` the tasks without a due date.
+ *
+ * @param filter - The filter.
+ * @param today - Today in the reader's time zone (`todayIn`).
+ * @returns The window.
+ */
+export function dueWindow(filter: TaskDueFilter, today: string): DueWindow {
+  switch (filter) {
+    case 'overdue':
+      return { kind: 'open', from: null, before: today };
+    case 'week':
+      return { kind: 'open', from: today, before: addDays(today, DUE_SOON_DAYS + 1) };
+    default:
+      return { kind: 'none' };
+  }
+}

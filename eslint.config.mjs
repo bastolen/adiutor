@@ -386,6 +386,7 @@ const FOLDER_MODULES = [
   'lib/reports',
   'lib/requests',
   'lib/slas',
+  'lib/tasks',
   'server/auth/auth-events',
   'server/auth/auth-guards',
   'server/api',

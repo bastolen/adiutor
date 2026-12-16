@@ -1,0 +1,115 @@
+/**
+ * @file Tests for who may do what with a project's tasks, at each level of
+ * the project and in each status, and for overdue tasks and the due-date
+ * filters' windows.
+ */
+import { describe, expect, it } from 'vitest';
+
+import type { ProjectPermission } from '../authz/projects';
+import {
+  dueWindow,
+  isOverdue,
+  mayChangeTask,
+  mayCommentOnTask,
+  mayCreateTask,
+  mayEditTaskComment,
+  mayEditTaskDescription,
+  maySeeTaskVersions,
+} from './rules';
+import { TASK_STATUSES } from './values';
+
+/** What each reader of a project may do there. */
+const READERS: Record<string, Set<ProjectPermission>> = {
+  viewer: new Set(['project:view']),
+  follower: new Set(['project:view', 'project:comment']),
+  worker: new Set(['project:view', 'project:comment', 'project:work']),
+  manager: new Set(['project:view', 'project:manage', 'project:edit']),
+  archived: new Set(['project:view', 'project:manage']),
+};
+
+describe('what each reader may do', () => {
+  it.each([
+    ['viewer', false, false],
+    ['follower', true, false],
+    ['worker', true, true],
+    ['manager', false, false],
+    ['archived', false, false],
+  ] as const)('%s: comment %s, work %s', (reader, comments, works) => {
+    const permissions = READERS[reader] ?? new Set();
+    expect(mayCommentOnTask(permissions)).toBe(comments);
+    expect(mayCreateTask(permissions)).toBe(works);
+    expect(mayChangeTask(permissions)).toBe(works);
+  });
+});
+
+describe('editing texts', () => {
+  it.each(TASK_STATUSES)('lets whoever works edit the description while %s is open', (status) => {
+    const open = status !== 'done' && status !== 'cancelled';
+    expect(mayEditTaskDescription(READERS.worker ?? new Set(), status)).toBe(open);
+    expect(mayEditTaskDescription(READERS.follower ?? new Set(), status)).toBe(false);
+  });
+
+  it('lets only the author edit a comment, while they may comment and the task is open', () => {
+    const follower = READERS.follower ?? new Set();
+    expect(mayEditTaskComment(follower, 'in_progress', true)).toBe(true);
+    expect(mayEditTaskComment(follower, 'in_progress', false)).toBe(false);
+    expect(mayEditTaskComment(follower, 'done', true)).toBe(false);
+    expect(mayEditTaskComment(follower, 'cancelled', true)).toBe(false);
+    expect(mayEditTaskComment(READERS.viewer ?? new Set(), 'todo', true)).toBe(false);
+    expect(mayEditTaskComment(READERS.archived ?? new Set(), 'todo', true)).toBe(false);
+  });
+
+  it('shows earlier versions to the staff who read the project only', () => {
+    const viewer = READERS.viewer ?? new Set();
+    expect(maySeeTaskVersions('support', viewer)).toBe(true);
+    expect(maySeeTaskVersions('finance', viewer)).toBe(true);
+    expect(maySeeTaskVersions(null, READERS.worker ?? new Set())).toBe(false);
+    expect(maySeeTaskVersions('support', new Set())).toBe(false);
+  });
+});
+
+describe('isOverdue', () => {
+  it('counts an open task due before today', () => {
+    expect(isOverdue('2026-12-15', 'todo', '2026-12-16')).toBe(true);
+    expect(isOverdue('2026-12-16', 'todo', '2026-12-16')).toBe(false);
+    expect(isOverdue('2026-12-17', 'in_review', '2026-12-16')).toBe(false);
+    expect(isOverdue(null, 'todo', '2026-12-16')).toBe(false);
+  });
+
+  it('never counts a closed task', () => {
+    expect(isOverdue('2026-01-01', 'done', '2026-12-16')).toBe(false);
+    expect(isOverdue('2026-01-01', 'cancelled', '2026-12-16')).toBe(false);
+  });
+});
+
+describe('dueWindow', () => {
+  it('keeps the open tasks due before today for overdue', () => {
+    expect(dueWindow('overdue', '2026-12-16')).toEqual({
+      kind: 'open',
+      from: null,
+      before: '2026-12-16',
+    });
+  });
+
+  it('keeps today and the next seven days for week, across months and years', () => {
+    expect(dueWindow('week', '2026-12-16')).toEqual({
+      kind: 'open',
+      from: '2026-12-16',
+      before: '2026-12-24',
+    });
+    expect(dueWindow('week', '2026-12-28')).toEqual({
+      kind: 'open',
+      from: '2026-12-28',
+      before: '2027-01-05',
+    });
+    expect(dueWindow('week', '2028-02-25')).toEqual({
+      kind: 'open',
+      from: '2028-02-25',
+      before: '2028-03-04',
+    });
+  });
+
+  it('keeps the tasks without a due date for none', () => {
+    expect(dueWindow('none', '2026-12-16')).toEqual({ kind: 'none' });
+  });
+});

@@ -111,6 +111,22 @@
       "tooLong": "Usa como máximo {maximum, number} caracteres para la descripción del proyecto."
     },
     "projectLevel": "Elige qué puede hacer la empresa en el proyecto.",
+    "taskTitle": {
+      "empty": "Introduce un título para la tarea.",
+      "tooLong": "El título puede tener como máximo {maximum, number} caracteres.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del título.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del título."
+    },
+    "taskDescription": {
+      "tooLong": "La descripción puede tener como máximo {maximum, number} caracteres."
+    },
+    "taskComment": {
+      "empty": "Escribe primero tu comentario.",
+      "tooLong": "Tu comentario puede tener como máximo {maximum, number} caracteres."
+    },
+    "taskStatus": "Elige un estado.",
+    "taskPriority": "Elige una prioridad.",
+    "taskDue": "Escribe una fecha límite que exista, de 2000 a 2099, o deja el campo vacío.",
     "field": "Elige un campo.",
     "fieldName": {
       "empty": "Escribe un nombre para el campo.",
