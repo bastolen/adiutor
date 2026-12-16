@@ -309,6 +309,11 @@
       "hasAccess": "Dat bedrijf heeft al toegang tot het project.",
       "noAccess": "Dat bedrijf heeft geen toegang meer tot het project.",
       "leadDoesNotWork": "De projectleider moet aan het project werken: een van de medewerkers van het project die aan taken werkt, of een beheerder of klant bij een bedrijf dat mag meewerken."
+    },
+    "tasks": {
+      "changed": "Deze taak is intussen gewijzigd. Bekijk hem en probeer het opnieuw.",
+      "textChanged": "Iemand heeft deze tekst intussen bewerkt. Bekijk hem en probeer het opnieuw.",
+      "closedNoEdit": "Deze taak is klaar of geannuleerd, dus de teksten ervan kunnen pas weer worden bewerkt als hij weer wordt geopend."
     }
   }
 }
