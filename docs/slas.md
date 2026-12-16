@@ -30,8 +30,9 @@ leave out what's about SLAs:
 - the **Missed deadlines** event of webhooks
 - a company's SLA tab, whose address is not found then, for the staff too
 - the **SLA** column of the staff's companies table, and its line under the name
-- the **Working time** card on Settings › SLAs, which shows only the **SLAs** card's empty state,
-  with **Add SLA**, until the first SLA is added.
+
+Settings › SLAs shows the **SLAs** card's empty state, with **Add SLA**, and the **Working time**
+card, so the business hours and closed days can be set up before the first SLA.
 
 The rest needs nothing of its own: without an SLA, no request has deadlines, so the badges, the
 deadline rows and the history's missed deadlines never show, and a request's dates card is called

@@ -559,7 +559,7 @@
           "summary": "{count, plural, =0 {Nog geen tijden} one {Tijden voor # verzoektype} other {Tijden voor # verzoektypen}}",
           "usedBy": "{count, plural, =0 {Aan geen enkel bedrijf gegeven} one {Gegeven aan # bedrijf} other {Gegeven aan # bedrijven}}",
           "emptyTitle": "Nog geen SLA’s",
-          "emptyDescription": "Voeg er een toe om te beginnen. Je openingstijden en sluitingsdagen verschijnen hier zodra je er een hebt.",
+          "emptyDescription": "Voeg er een toe en geef hem aan bedrijven op hun tabblad SLA. Tot die tijd hebben verzoeken geen deadlines.",
           "add": "SLA toevoegen",
           "addTitle": "Een SLA toevoegen",
           "addConfirm": "SLA toevoegen",

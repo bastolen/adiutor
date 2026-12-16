@@ -136,6 +136,8 @@ test('a staff Admin sets the business hours and adds and removes a closed day', 
 }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings/slas');
+  // Shown with or without SLAs; the a11y spec opens its dialogs before any SLA exists.
+  await expect(page.getByRole('region', { name: 'Working time' })).toBeVisible();
   const hours = await openSetting(page, 'Business hours');
   await hours.getByLabel('Opens at').fill('08:30');
   await hours.getByRole('checkbox', { name: 'Friday' }).uncheck();
