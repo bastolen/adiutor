@@ -31,7 +31,7 @@ LC_ALL=C
 export LC_ALL
 
 # The release this script installs: Release Please keeps it at the release's version.
-ADIUTOR_VERSION=0.6.0 # x-release-please-version
+ADIUTOR_VERSION=0.7.0 # x-release-please-version
 
 # The image compose.yaml runs.
 IMAGE="bastolen/adiutor:$ADIUTOR_VERSION"
