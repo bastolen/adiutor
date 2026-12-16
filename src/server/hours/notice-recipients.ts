@@ -66,7 +66,9 @@ export interface HoursNoticeRecipient {
 /**
  * Lists who to tell about a company's reserved hours now: the staff who keep
  * them and chose these emails, then the company's Admins who didn't turn
- * them off and don't keep them as staff.
+ * them off and don't keep them as staff. Its two reads run one after the
+ * other, since the transaction that queues the emails runs one query at a
+ * time.
  *
  * @param db - The database, or the transaction that queues the emails.
  * @param companyId - The company.
@@ -79,34 +81,32 @@ export async function hoursNoticeRecipients(
   except: string | null,
 ): Promise<HoursNoticeRecipient[]> {
   const notExcepted = except === null ? undefined : ne(user.id, except);
-  const [staff, admins] = await Promise.all([
-    db
-      .select({ id: user.id })
-      .from(user)
-      .where(
-        and(
-          inArray(user.platformRole, KEEPER_ROLES),
-          isNull(user.deactivatedAt),
-          eq(user.staffHoursEmails, true),
-          notExcepted,
-        ),
-      )
-      .orderBy(asc(user.id)),
-    db
-      .select({ id: user.id, platformRole: user.platformRole })
-      .from(membership)
-      .innerJoin(user, eq(user.id, membership.userId))
-      .where(
-        and(
-          eq(membership.companyId, companyId),
-          inArray(membership.role, READER_ROLES),
-          isNull(user.deactivatedAt),
-          eq(user.hoursEmails, true),
-          notExcepted,
-        ),
-      )
-      .orderBy(asc(user.id)),
-  ]);
+  const staff = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(
+      and(
+        inArray(user.platformRole, KEEPER_ROLES),
+        isNull(user.deactivatedAt),
+        eq(user.staffHoursEmails, true),
+        notExcepted,
+      ),
+    )
+    .orderBy(asc(user.id));
+  const admins = await db
+    .select({ id: user.id, platformRole: user.platformRole })
+    .from(membership)
+    .innerJoin(user, eq(user.id, membership.userId))
+    .where(
+      and(
+        eq(membership.companyId, companyId),
+        inArray(membership.role, READER_ROLES),
+        isNull(user.deactivatedAt),
+        eq(user.hoursEmails, true),
+        notExcepted,
+      ),
+    )
+    .orderBy(asc(user.id));
   return [
     ...staff.map(({ id }): HoursNoticeRecipient => ({ recipientId: id, audience: 'staff' })),
     ...admins
