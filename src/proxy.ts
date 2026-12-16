@@ -40,6 +40,9 @@ import PATHNAME_HEADER from '@/lib/request/pathname-header';
  * (decision 0086), which check the app and its code or token themselves, and
  * `/.well-known/oauth-authorization-server` describes them. The consent page,
  * `/oauth/authorize`, isn't public: a signed-out person signs in first.
+ * `/api/browser` holds the request the sign-in page sends after a sign-out to
+ * clear the browser's cache (decision 0087): it reads no session, changes
+ * nothing on the server and answers only this site's pages.
  */
 const PUBLIC_PATHS = [
   '/answer',
@@ -51,6 +54,7 @@ const PUBLIC_PATHS = [
   '/setup',
   '/sign-in-error',
   '/api/auth',
+  '/api/browser',
   '/api/health',
   '/api/jobs',
   '/api/oauth',

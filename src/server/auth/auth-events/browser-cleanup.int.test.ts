@@ -1,6 +1,6 @@
 /**
- * @file Integration tests for forgetting trusted devices, and for clearing
- * the browser's cache at sign-out.
+ * @file Integration tests for forgetting trusted devices, and for leaving
+ * the browser's cache to the sign-in page at sign-out (decision 0087).
  */
 import { APIError } from 'better-auth/api';
 import { describe, expect, it, vi } from 'vitest';
@@ -55,7 +55,7 @@ describe('forgetting trusted devices', () => {
     );
   });
 
-  it('asks the browser to drop its cache at sign-out, and only then', async () => {
+  it('leaves the cache to the sign-in page: no answer asks the browser to drop it (decision 0087)', async () => {
     const jane = await createUser(db, 'jane@adiutor.test');
     const headers = await signedInHeaders(await createSession(db, jane));
     const signOut = githubCallback(headers).ctx;
@@ -66,9 +66,10 @@ describe('forgetting trusted devices', () => {
     await afterAuthRequest({ ...signOut, path: '/sign-out', setHeader: signOutHeader });
     await afterAuthRequest({ ...signIn, setHeader: signInHeader });
 
-    // The files it kept are gone for the next person; the cookies are cleared one by one.
-    expect(signOutHeader).toHaveBeenCalledExactlyOnceWith('Clear-Site-Data', '"cache"');
-    expect(signInHeader).not.toHaveBeenCalled();
+    // Chrome would hold the sign-out's answer until its cache is cleared: the sign-in page asks for
+    // that in a request of its own (`/api/browser/clear-cache`).
+    expect(signOutHeader).not.toHaveBeenCalledWith('Clear-Site-Data', expect.anything());
+    expect(signInHeader).not.toHaveBeenCalledWith('Clear-Site-Data', expect.anything());
   });
 
   it('forgets nothing at sign-out for a trusted-device cookie whose signature doesn’t check out', async () => {

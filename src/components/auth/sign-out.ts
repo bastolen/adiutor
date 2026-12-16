@@ -1,11 +1,13 @@
 /**
  * @file Signing out from the browser: the account menu and the step-up page
  * end the session, then load the sign-in page afresh in every tab of the
- * browser. The client is loaded when it's needed (`loadAuthClient`), as
+ * browser, which clears the browser's cache in the background (decision
+ * 0087). The client is loaded when it's needed (`loadAuthClient`), as
  * signed-in pages do.
  */
 'use client';
 
+import { markCacheToClear } from '@/components/auth/clear-cache-after-sign-out';
 import loadFresh from '@/components/ui/load-fresh';
 import loadAuthClient from '@/lib/sign-in/load-auth-client';
 
@@ -33,6 +35,8 @@ export default async function signOutAndLeave(): Promise<boolean> {
   } catch {
     return false;
   }
+  // The sign-in page clears the browser's cache once it's there (decision 0087).
+  markCacheToClear();
   loadFresh('/auth', { everyTab: true });
   return true;
 }

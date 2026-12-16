@@ -217,10 +217,18 @@ test('signing out clears the cache and leaves only the "Last used" sign-in metho
   const signedOut = page.waitForResponse((response) =>
     response.url().endsWith('/api/auth/sign-out'),
   );
+  const cacheCleared = page.waitForResponse((response) =>
+    response.url().endsWith('/api/browser/clear-cache'),
+  );
   await signOut(page);
 
-  // The browser drops what it kept (the attached files it checks with the server before each use).
-  expect(await (await signedOut).headerValue('clear-site-data')).toBe('"cache"');
+  // The sign-out's answer asks nothing of the cache, which Chrome would make it wait for (decision
+  // 0087); the sign-in page then has the browser drop what it kept (the attached files it checks
+  // with the server before each use), in the background.
+  expect(await (await signedOut).headerValue('clear-site-data')).toBeNull();
+  const cleared = await cacheCleared;
+  expect(cleared.status()).toBe(204);
+  expect(await cleared.headerValue('clear-site-data')).toBe('"cache"');
 
   // The sign-in page it lands on asks for a passkey challenge right away (for passkey autofill),
   // which sets a new short-lived cookie of its own; everything from before is gone.

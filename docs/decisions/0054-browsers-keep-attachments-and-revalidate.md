@@ -1,6 +1,7 @@
 # 0054. Browsers keep attached files, and ask before each use
 
-- **Status:** Accepted
+- **Status:** Accepted; how sign-out clears the cache is amended by
+  [0087](0087-sign-out-clears-the-cache-in-the-background.md)
 - **Date:** 2026-11-26
 
 ## Context
@@ -24,8 +25,10 @@ Every attached file is served with `Cache-Control: private, no-cache` and its ID
 - **The ID names the answer:** a file's bytes, name and type never change after it's uploaded.
 - **Only the reader's browser keeps it** (`private`): who asks decides what's served, so no shared
   cache may keep it.
-- **Signing out asks the browser to drop its cache** (`Clear-Site-Data: "cache"`,
-  `clearCacheAtSignOut`), so the next person on a shared computer finds none of the files.
+- **Signing out asks the browser to drop its cache** (`Clear-Site-Data: "cache"`), so the next
+  person on a shared computer finds none of the files. Since
+  [0087](0087-sign-out-clears-the-cache-in-the-background.md) the sign-in page asks for it in the
+  background, after the sign-out.
 
 Details: [Security measures](../security-measures.md#files-people-attach).
 
