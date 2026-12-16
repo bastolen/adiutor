@@ -23,7 +23,16 @@ How it works is in [Projects](../projects.md). The choices behind it:
   `cleanMultilineText`, `searchVector`, storage and previews, the tables, `queueJob`, the email
   blocks.
 - **Every project numbers its own tasks** from 1, so `ABC-1` and `DEF-1` both exist; the requests'
-  one number series is untouched.
+  one number series is untouched. The next number is counted on the project's row (`project.last_number`)
+  while it's locked, so two tasks created at once never share one.
+- **A task's history is its record,** as a request's is: comments and each change of its status,
+  priority, due date and title, and no audit events. Its texts are Markdown, stored with their format
+  marker. An edit keeps the text it replaced, and only the staff who read the project see those
+  versions: the one thing on a task that's theirs alone. A Done or Cancelled task still takes
+  comments, but its texts aren't edited until it's opened again.
+- **A task's changes don't wait for each other:** each takes the project's row `FOR SHARE` before the
+  task's, so changes to different tasks go side by side while a change to who's in the project, or
+  its archiving, still waits for them.
 - **Tasks will share `request_attachment`** as a second kind of parent, so the one upload route,
   previews, cleanup, viewer and `/attachments/<id>` keep working, with the project's access checked
   for a task's file.

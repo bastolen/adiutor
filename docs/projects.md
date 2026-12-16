@@ -5,8 +5,9 @@ Back to the [documentation](README.md).
 The staff run projects beside requests. A project has a name, a **key** of its own ("WEB") that its
 tasks are numbered with ("WEB-1"), a description in Markdown, a **lead**, its **staff members** and
 the **companies** given access, each with a **level**: Follow or Work. Projects are being built in a
-series of changes: this page covers projects and who's in them, and grows a section with each part
-that follows (tasks, the people on them, the board, attachments, emails and the rest). Why projects
+series of changes: this page covers projects, who's in them and their [tasks](#tasks), and grows a
+section with each part that follows (the people on tasks, the board, attachments, emails and the
+rest). Why projects
 and tasks sit beside requests instead of inside them is in
 [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
 
@@ -158,10 +159,102 @@ can choose another. A deactivated lead shows to nobody.
   search in the name and the key, each with its lead while they count and how many active companies
   have access.
 
+## Tasks
+
+A project's tasks are the work done in it, numbered per project. Tasks are their own model, never
+requests ([decision 0088](decisions/0088-projects-and-tasks-beside-requests.md)): nothing about them
+reaches a request list, a report, logged time, a webhook or the API.
+
+### Numbers and addresses
+
+- Each project numbers its own tasks from 1, so "WEB-1" and "APP-1" both exist. Creating a task
+  takes the project's next number (`takeTaskNumber`, which counts `project.last_number` up) while
+  the project's row is locked, so two tasks created at once get the next two numbers and a number
+  is never given twice, also once a task is gone. The unique index on `(project_id, number)` backs
+  it up.
+- A task's address is `/tasks/<key>-<number>` (`taskPath`), shown as "WEB-12"
+  (`formatTaskNumber`). `parseTaskReference` reads the key in any case, and the page sends
+  "/tasks/web-12" on to "/tasks/WEB-12".
+
+### What a task holds
+
+- A **title** (`TASK_TITLE_MAX_LENGTH`) and a **description** in Markdown, which may be empty. Every
+  text is stored with its format marker (`WRITTEN_TEXT_FORMAT`), like a project's description and a
+  request's texts, and without links to the staff's pages (`withoutStaffPageLinks`): everyone who
+  reads the project reads its tasks.
+- A **status** (`TASK_STATUSES`): To do, In progress, In review, Done or Cancelled. Any status may
+  follow any other; Done and Cancelled are closed (`CLOSED_TASK_STATUSES`).
+- A **priority** (`TASK_PRIORITIES`): Low, Normal (the default) or High.
+- A **due date**, a calendar day from 2000 to 2099, or none. A task is **overdue** when its due date
+  is before today in the reader's time zone and it isn't closed (`isOverdue`).
+- Who created it and when, and when it was last active.
+
+### History and comments
+
+- A task's **history** holds its comments and every change of its status, priority, due date and
+  title, each with who made it and when (`task_entry`). Creating a task adds no entry: the task says
+  who created it, and when. Its page loads the history newest first, 50 entries at a time
+  (`TASK_HISTORY_CHUNK`; **Show earlier activity** adds a chunk, up to 1,000 entries).
+- A comment and a change move the task's **last activity**; an edit doesn't.
+- A change is made from what the page showed (the status, or the details the Edit details dialog
+  started from), and refused when someone changed the task meanwhile (`errors.tasks.changed`).
+- Comments are allowed in every status, a closed task's too.
+
+### Editing texts
+
+- Whoever works on the project edits the description, and a comment's author edits their comment
+  while they may still comment (`mayEditTaskDescription`, `mayEditTaskComment`). Neither can be
+  edited while the task is Done or Cancelled (`errors.tasks.closedNoEdit`): someone reopens it
+  first.
+- Each edit keeps the text it replaced as a `task_text_version` and notes when the text was edited.
+  Everyone sees "Edited"; the earlier versions only the staff who read the project
+  (`maySeeTaskVersions`), the one thing on a task that's for the staff alone.
+- The editor sends how many times the text had been edited when they started, so an edit that
+  crossed another is refused (`errors.tasks.textChanged`) rather than overwriting it.
+
+### Who may do what with tasks
+
+| Permission        | With tasks                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `project:view`    | Read them: the Tasks table, each task and its history                                       |
+| `project:comment` | Also comment, and edit their own comments                                                   |
+| `project:work`    | Also create tasks, change their status, title, priority and due date, and edit descriptions |
+
+The rules are in `src/lib/tasks/rules.ts`, and the services (`src/server/tasks/`) check them
+themselves. An archived project's tasks are only read, and while signed in as someone, so is every
+task. A person's ID goes only to readers with `users:view`, for the link to their page.
+
+### The Tasks table
+
+`listTasks` lists a project's tasks (`PROJECT_TASKS_TABLE`): by last activity (the default), when
+they were created, priority or due date (the soonest first, tasks without one last), each sort
+ending with the task's ID. Its filters:
+
+- the **status**: Open (the default), Done, Cancelled or All;
+- the **priority**: one priority;
+- the **due date**: Overdue, due this week (today and the next seven days, open tasks only) or no
+  due date, worked out in the reader's time zone.
+
+Its **search** finds a task by its number ("12", "#12" or "WEB-12", each matching the numbers that
+start with it), by a title that contains the text, or by every word in one text: the title, the
+description or one comment (`src/server/tasks/search.ts`, on the same `searchVector` expression as
+the request search, [decision 0080](decisions/0080-search-what-is-written.md)). Only current texts
+are searched, never the versions an edit kept. Where the search found a task outside its number and
+title shows under it, with an excerpt built as text.
+
+### Changing a task
+
+Every change goes through `changeTask` (`src/server/tasks/change.ts`): checked as the page loaded
+the task (`taskToChange`), rate-limited per person, then made in one transaction that checks the
+actor's rights again on locked rows with `lockProjectForChange`, taking the project's row
+`FOR SHARE` and then the task's row `FOR NO KEY UPDATE`. Changes to different tasks of a project
+don't wait for each other, and each still waits for a change to who's in the project or its
+archiving (see "Lock order" in [Security measures](security-measures.md#lock-order)).
+
 ## Archiving
 
 `archiveProject` and `restoreProject` (`project:manage`). An archived project is read by everyone
-who may see it, and nothing changes in it but restoring it, who's in it included (see
+who may see it, and nothing changes in it but restoring it, who's in it and its tasks included (see
 [Who may do what](#who-may-do-what)). It moves from the list of projects to the archived ones, and
 keeps when and by whom it was archived (`archived_at`, `archived_by`).
 
@@ -187,6 +280,20 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 - `/projects/<key>`: the project's header and tabs, then its **Overview**: its description beside
   its lead, staff members and companies with their levels, people linked to their page only for
   the staff.
+- `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: the table of its
+  tasks ("The Tasks table" above) with **New task** for whoever may create one, and an empty state
+  that offers it.
+- `/projects/<key>/tasks/new`: the title, the description, the priority (Normal unless picked) and
+  the due date, for whoever may create a task; creating one opens its page with a toast. In an
+  archived project, or while signed in as someone, it says why no task can be created instead.
+- `/tasks/<KEY-n>`: a task's page, for everyone who reads its project (anyone else gets the 404
+  page), at the number in capitals (`/tasks/web-12` goes to `/tasks/WEB-12`). Its title and number,
+  with **Edit details** (title, priority, due date) for whoever may work on it; its description,
+  with who created it and **Edit** where it may be edited; its **Activity**, newest first, with
+  **Show earlier activity** and a comment form for whoever may comment; and beside them its
+  **Details**: the status (a select that saves when a status is picked, for whoever may work on
+  it), the priority, the due date, the project and who created it. In an archived project, or while
+  signed in as someone, a notice says why and nothing can be changed.
 - `/projects/<key>/settings`: its **Settings** tab, for whoever may edit or manage it
   (`project:edit`, `project:manage`; everyone else gets the 404 page). Its cards, for the staff who
   manage the project:
@@ -205,15 +312,29 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 
 - `src/lib/projects/`: the levels (`values.ts`) and the key's rules and suggestion (`keys.ts`), free
   of zod and server code.
+- `src/lib/tasks/`: a task's statuses, priorities, kinds of entry and the table's filters
+  (`values.ts`), its number and addresses (`number.ts`) and who may do what with it (`rules.ts`),
+  free of zod and server code.
 - `src/lib/authz/projects.ts`: `getProjectPermissions`, `mayLeadProject`, `mayBeProjectMember` and
   the roles that work (`WORKING_STAFF_ROLES`, `WORKING_COMPANY_ROLES`).
 - `src/db/schema/projects.ts`: `project`, `project_member` and `project_company` (migration
-  `drizzle/0057_projects.sql`).
+  `drizzle/0057_projects.sql`); `src/db/schema/tasks.ts`: `task`, `task_entry` and
+  `task_text_version`, with `project.last_number` (migration `drizzle/0058_tasks.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project and the change's
   lock (`access.ts`), creating, renaming, describing, the lead and archiving (`projects.ts`), who's in
   it (`people.ts`), reading it for the pages (`read.ts`), the setting (`setting.ts`) and the
-  navigation (`navigation.ts`).
-- `src/lib/validation.ts`: `projectNameSchema`, `projectKeySchema`, `projectDescriptionSchema` and
-  `projectLevelSchema`; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`.
+  navigation (`navigation.ts`). Tasks number themselves only through its `takeTaskNumber`.
+- `src/server/tasks/` (its `index.ts` is the public API): reading a task (`access.ts`,
+  `detail.ts`), how every change is made (`change.ts`), creating (`create.ts`), status and details
+  (`status.ts`), comments (`comments.ts`), edits (`edits.ts`), the Tasks table (`list.ts`) and its
+  search (`search.ts`). It reaches projects only through `src/server/projects/`, and never imports
+  requests.
+- `src/app/(app)/projects/[key]/tasks/`: the Tasks table and the new task form;
+  `src/app/(app)/tasks/[reference]/`: a task's page; `src/app/(app)/_tasks/`: what they share (the
+  status, priority and due badges, the search excerpt, people and texts). The task page shares the
+  request page's `SaveOnPickSelect`, `DetailRow` and `ShowEarlierLink` (`src/components/ui/`).
+- `src/lib/validation.ts`: `projectNameSchema`, `projectKeySchema`, `projectDescriptionSchema`,
+  `projectLevelSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE` and
+  `PROJECT_TASKS_TABLE`.
 - `src/server/people/staff.ts`: the prefix refusing a project's key (`setRequestPrefix`), and taking
   someone off the staff ending their memberships (`setStaffRole`).
