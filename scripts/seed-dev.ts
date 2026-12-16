@@ -101,6 +101,7 @@
  * which is why `--docs` refuses `--admin-mail`.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -118,6 +119,7 @@ import { sendEmail } from '../src/lib/email';
 import { appUrl, env } from '../src/lib/env';
 import { DEFAULT_LOCALE, LOCALES } from '../src/lib/i18n/locales';
 import { INVITATION_VALID_DAYS } from '../src/lib/invitation-lifetimes';
+import { OAUTH_CLIENT_SECRET_PREFIX, OAUTH_SECRET_START_LENGTH } from '../src/lib/oauth';
 import { encryptionKey, parseAuthSecrets } from '../src/lib/sign-in/auth-secrets';
 import { generateToken, hashToken } from '../src/lib/sign-in/tokens';
 import { storageFromEnvironment } from '../src/lib/storage';
@@ -969,6 +971,48 @@ async function seedTags(tx: DatabaseTransaction): Promise<void> {
   }
 }
 
+/**
+ * Adds the sample app a staff Admin registered (decision 0086), "Adiutor
+ * Sync", runs on a server and connected by Avery Alpha for 90 days, so
+ * Settings › Integrations, its page and the Security page have something to
+ * show. Its secret is made here and forgotten: nothing can use it.
+ *
+ * @param tx - The seed's transaction.
+ * @param people - The people.
+ * @param names - The seeded names, whose domain the app's address is on.
+ */
+async function seedApps(
+  tx: DatabaseTransaction,
+  people: SeededPeople,
+  names: SeedNames,
+): Promise<void> {
+  const secret = `${OAUTH_CLIENT_SECRET_PREFIX}${randomBytes(32).toString('base64url')}`;
+  const apps = await tx
+    .insert(schema.oauthApp)
+    .values({
+      name: 'Adiutor Sync',
+      kind: 'confidential',
+      scopes: ['read', 'write'],
+      redirectUris: [`https://sync.${names.domain}/callback`],
+      secretHash: createHash('sha256').update(secret, 'utf8').digest('hex'),
+      secretStart: secret.slice(0, OAUTH_SECRET_START_LENGTH),
+      createdBy: people.admin,
+      createdAt: daysFromNow(-30),
+    })
+    .returning({ id: schema.oauthApp.id });
+  await tx.insert(schema.oauthGrant).values({
+    appId: firstRow(apps, 'the app').id,
+    userId: people.alphaAdmin,
+    scopes: ['read', 'write'],
+    createdAt: daysFromNow(-12),
+    expiresAt: daysFromNow(78),
+    lastUsedAt: daysFromNow(-1),
+    // Allowed with a second step, as Alpha's Admin must have one.
+    mfaVerified: true,
+    mfaMethod: 'authenticator',
+  });
+}
+
 /** The sample custom fields (decision 0078), the same in every flavour of the seed. */
 const SEED_FIELDS = [
   {
@@ -1364,6 +1408,7 @@ async function main(): Promise<number> {
     await seedTime(tx, companies, staff);
     await seedTags(tx);
     await seedFields(tx);
+    await seedApps(tx, people, names);
     await seedRequestExtras(tx, people, companies);
     return seedInvites(tx, companies, people, names);
   });

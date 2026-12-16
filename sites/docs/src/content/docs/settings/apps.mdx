@@ -1,0 +1,76 @@
+---
+title: 'Apps'
+description: 'Registering the apps people may connect to their own account: adding one, its client ID and secret, editing, renewing the secret and removing it.'
+sidebar:
+  order: 12
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import appsDark from '../../../assets/screens/settings/apps-dark.png';
+import appsLight from '../../../assets/screens/settings/apps-light.png';
+
+This page is for staff Admins. The **Apps** card on **Settings** › **Integrations** lists the apps that people may connect to their own account, like an integration a company runs or a tool the staff hand out. An app never connects by itself: you add it here, then each person allows it on a page of their own. Once allowed, it acts as that person and never does more than they may. The people who build apps are served by [Apps (OAuth)](/reference/api/#apps-oauth).
+
+<GuideScreenshot
+  light={appsLight}
+  dark={appsDark}
+  alt="The Apps card on Settings with one app, Adiutor Sync: it runs on a server, reads and writes, and one person has connected it, beside an Add app button."
+/>
+
+Apps connect through the same access that tokens use, so they can't connect while the API is off. The card says "Apps can’t connect until access tokens are turned on, further down this page." Turn it on first ([API](/settings/api/)).
+
+## Adding an app
+
+<Steps>
+
+1. Open **Settings**, choose the **Integrations** tab and press **Add app** on the **Apps** card.
+2. Fill in **Name**. People see this name when they're asked to allow the app, for example "Adiutor Sync".
+3. Under **Where it runs**, choose **Runs on a server, with a secret** for an integration on a server that can keep a secret, or **Runs on a device, without a secret** for a desktop, phone or command-line tool. You can't change this later.
+4. Under **What it may ask for**, choose **Read** or **Read and write**. **Read and write** also lets it raise requests, reply, change statuses, answer solutions, add notes and log time for the person, as far as they may.
+5. Under **Redirect addresses**, write one address per line, at most 10. Use `https`, or `http://127.0.0.1` for a tool on the same device. An app on a device may also use its own scheme, like `dev.adiutor.sync:/callback`. People are only sent back to exactly these addresses. A tool on `127.0.0.1` may use any port.
+6. Press **Add app**. If your account has a second step, the app first asks you to confirm it's you. A toast says "App added."
+
+</Steps>
+
+Then the dialog gives you what the app needs. For an app on a server it says "Copy the client secret": "It won’t be shown again. The app proves itself with it when it asks for access." Press **Copy secret** and put it, with the **Client ID**, in the app's settings. For an app on a device it says "Give the app its client ID.", because it has no secret: press **Copy client ID**.
+
+:::caution
+Keep a client secret as you would a password. Anyone who has it can pretend to be the app. If it leaks, [renew it](#renewing-the-secret).
+:::
+
+## An app's page
+
+Each app in the list shows where it runs, what it may ask for and how many people have connected it ("No one has connected it", "1 person has connected it" and so on). Open one to see its **Client ID**, **Runs on**, **May ask for**, **Redirect addresses**, **Connected by**, when it was **Added** and, for an app on a server, the start of its **Client secret**. An app on a device says "None: an app on a device has no secret".
+
+## Editing an app
+
+Press **Edit** to change the name, what it may ask for and the redirect addresses, then **Save**. Changes apply from now on, with one exception: taking away **Read and write** disconnects the people who allowed the app to write. The toast tells you how many ("App saved. 2 people were disconnected.").
+
+## Renewing the secret
+
+Press **Renew secret** on the page of an app that runs on a server, and confirm with **Renew secret**. The old secret stops working at once, so the app can't get new access until it has the new one, shown once like the first. People who are connected stay connected.
+
+## Removing an app
+
+Press **Remove app** in the **Danger zone** and confirm. "Everyone who connected this app is disconnected at once, and it can’t ask for access again. This can’t be undone."
+
+## Example
+
+Alex, a staff Admin at Adiutor, wants a small tool that posts new requests to a company's chat. Alex presses **Add app**, names it "Adiutor Sync", chooses **Runs on a server, with a secret** and **Read**, and enters `https://sync.adiutor.dev/callback` as the redirect address. Alex copies the client secret into the tool's settings. Avery Alpha at Adiutor Alpha then connects it from the tool, and sees it on their Security page ([Account security](/using/account-security/#apps)).
+
+## Who can do this
+
+Only staff Admins add, edit, renew and remove apps. Adding, editing and renewing need your second step from the last 15 minutes when your account has one, and every change is recorded in the audit log.
+
+## Good to know
+
+- An app can only do what the person who allowed it may do, and its access ends when they lose a role or are deactivated.
+- Each person allows an app for 30, 90 or 365 days, or until they disconnect it. An app that isn't used for 90 days is disconnected anyway.
+- You can disconnect one person's apps on their page ([Users](/staff/users/#manage)).
+
+## Related
+
+- [Apps (OAuth)](/reference/api/#apps-oauth), for the people who build apps
+- [API](/settings/api/)
+- [Account security](/using/account-security/#apps)
