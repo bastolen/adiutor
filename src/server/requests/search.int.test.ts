@@ -227,12 +227,15 @@ describe('the search indexes', () => {
         (await tx.execute<{ 'QUERY PLAN': string }>(sql`explain ${statement}`)).rows
           .map((row) => row['QUERY PLAN'])
           .join('\n');
-      return Promise.all([
-        plan(sql`select id from request where ${searchVector(sql.raw('description'))} @@ ${query}`),
-        plan(
+      // One after the other: the transaction runs one query at a time.
+      return [
+        await plan(
+          sql`select id from request where ${searchVector(sql.raw('description'))} @@ ${query}`,
+        ),
+        await plan(
           sql`select id from ${requestEntry} where ${requestEntry.kind} in ('comment') and ${searchVector(requestEntry.body)} @@ ${query}`,
         ),
-      ]);
+      ];
     });
     expect(plans[0]).toContain('request_description_search_idx');
     expect(plans[1]).toContain('request_entry_body_search_idx');
