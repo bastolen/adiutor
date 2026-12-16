@@ -13,7 +13,7 @@
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { DatabaseOrTransaction } from '@/db';
+import type { Database } from '@/db';
 import { requestEntry, requestTime, requestTimeVersion, requestType, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import type { TimeRounding } from '@/lib/hours';
@@ -168,14 +168,14 @@ export interface CompanyTimeView {
  * Loads a request's logged time: the entries, their totals, the versions of
  * those that were changed, and whether its type's time counts.
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @param typeKey - Its type's key.
  * @param only - One entry's ID: the entries are that one only (the totals stay the request's).
  * @returns The rows.
  */
 export async function loadTimeRows(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
   typeKey: string,
   only?: string,
@@ -255,14 +255,14 @@ export type TimeRows = Awaited<ReturnType<typeof loadTimeRows>>;
  * (`seenByCompany`): the entries, and how many there are and how much of
  * them counts.
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @param companyId - Its company.
  * @param only - One entry's ID: the entries are that one only (the totals stay the request's).
  * @returns The rows.
  */
 export async function loadCompanyTimeRows(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
   companyId: string,
   only?: string,

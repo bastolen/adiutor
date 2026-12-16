@@ -29,6 +29,8 @@ The linters and formatters, the JSDoc rule, the editor setup and the Git hooks. 
   - `test` and `expect` imported from `@playwright/test` in a spec, instead of `e2e/support/test.ts`;
   - a provider ID (`'github'`, `'google'`) outside the files that declare the providers;
   - a role compared with a string (`role === 'admin'`) in a page or component;
+  - a transaction (`tx`) inside `Promise.all`, `allSettled`, `any` or `race`: a transaction runs one
+    query at a time (see `src/db/` in [Project structure](project-structure.md));
   - `process.env` in `src/`, outside `src/lib/env.ts` and `src/lib/env-schema.ts`.
 
   A deliberate exception, like the brand panel's fixed colours, gets an `eslint-disable` comment with

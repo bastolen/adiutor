@@ -15,7 +15,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { type ZodError, z } from 'zod';
 
-import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
+import type { Database, DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import {
   request,
   requestEntry,
@@ -168,7 +168,9 @@ function valueOf(
 }
 
 /**
- * What some requests hold for their fields, by request and field.
+ * What some requests hold for their fields, by request and field. Its two
+ * reads run one after the other, since a change's transaction runs one query
+ * at a time.
  *
  * @param db - The database, or a change's transaction.
  * @param requestIds - The requests.
@@ -202,27 +204,25 @@ async function storedValues(
     fields.set(fieldId, found);
     return found;
   };
-  const [values, choices] = await Promise.all([
-    db
-      .select({
-        requestId: requestFieldValue.requestId,
-        fieldId: requestFieldValue.fieldId,
-        text: requestFieldValue.textValue,
-        number: requestFieldValue.numberValue,
-        date: requestFieldValue.dateValue,
-        boolean: requestFieldValue.booleanValue,
-      })
-      .from(requestFieldValue)
-      .where(inArray(requestFieldValue.requestId, [...requestIds])),
-    db
-      .select({
-        requestId: requestFieldChoice.requestId,
-        fieldId: requestFieldChoice.fieldId,
-        optionId: requestFieldChoice.optionId,
-      })
-      .from(requestFieldChoice)
-      .where(inArray(requestFieldChoice.requestId, [...requestIds])),
-  ]);
+  const values = await db
+    .select({
+      requestId: requestFieldValue.requestId,
+      fieldId: requestFieldValue.fieldId,
+      text: requestFieldValue.textValue,
+      number: requestFieldValue.numberValue,
+      date: requestFieldValue.dateValue,
+      boolean: requestFieldValue.booleanValue,
+    })
+    .from(requestFieldValue)
+    .where(inArray(requestFieldValue.requestId, [...requestIds]));
+  const choices = await db
+    .select({
+      requestId: requestFieldChoice.requestId,
+      fieldId: requestFieldChoice.fieldId,
+      optionId: requestFieldChoice.optionId,
+    })
+    .from(requestFieldChoice)
+    .where(inArray(requestFieldChoice.requestId, [...requestIds]));
   values.forEach(({ requestId, fieldId, ...value }) =>
     Object.assign(slot(requestId, fieldId), value),
   );
@@ -298,7 +298,7 @@ async function optionsOf(
  * neither it nor its value reaches them; an archived field hides, its value
  * kept.
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @param reader - Who reads it.
  * @param reader.permissions - Their permissions in the request's company.
@@ -309,7 +309,7 @@ async function optionsOf(
  * @returns The fields.
  */
 export async function requestFieldValues(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
   reader: { permissions: ReadonlySet<Permission>; internal: boolean; readOnly: boolean },
   status: RequestStatus,
@@ -396,12 +396,12 @@ export async function fieldOptionNames(
  * active field in order, the staff's own too (webhooks are the staff's,
  * decision 0046), with the request's value or none.
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @returns The fields.
  */
 export async function requestFieldsForWebhooks(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
 ): Promise<FieldForWebhooks[]> {
   const fields = await seenFields(db, true);
@@ -671,27 +671,25 @@ export default async function changeRequestFields(
           : new ServiceError('forbidden', 'errors.forbidden');
       }
     });
-    const [options, stored] = await Promise.all([
-      tx
-        .select({
-          id: requestFieldOption.id,
-          fieldId: requestFieldOption.fieldId,
-          key: requestFieldOption.key,
-          name: requestFieldOption.name,
-          position: requestFieldOption.position,
-          archivedAt: requestFieldOption.archivedAt,
-        })
-        .from(requestFieldOption)
-        .where(
-          inArray(
-            requestFieldOption.fieldId,
-            named.map(({ id }) => id),
-          ),
-        )
-        .orderBy(asc(requestFieldOption.fieldId), asc(requestFieldOption.position))
-        .for('share'),
-      storedValues(tx, [locked.id]),
-    ]);
+    const options = await tx
+      .select({
+        id: requestFieldOption.id,
+        fieldId: requestFieldOption.fieldId,
+        key: requestFieldOption.key,
+        name: requestFieldOption.name,
+        position: requestFieldOption.position,
+        archivedAt: requestFieldOption.archivedAt,
+      })
+      .from(requestFieldOption)
+      .where(
+        inArray(
+          requestFieldOption.fieldId,
+          named.map(({ id }) => id),
+        ),
+      )
+      .orderBy(asc(requestFieldOption.fieldId), asc(requestFieldOption.position))
+      .for('share');
+    const stored = await storedValues(tx, [locked.id]);
     const held = stored.get(locked.id);
     const changes = named.flatMap((field) => {
       const own = options.filter(({ fieldId }) => fieldId === field.id);

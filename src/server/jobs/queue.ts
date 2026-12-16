@@ -5,7 +5,7 @@
  */
 import { and, asc, eq, inArray, lt, lte, ne, sql } from 'drizzle-orm';
 
-import type { DatabaseOrTransaction } from '@/db';
+import type { Database, DatabaseOrTransaction } from '@/db';
 import { type QueuedJobStatus, queuedJob } from '@/db/schema';
 
 import type { QueuedJob } from './define';
@@ -51,14 +51,11 @@ function died() {
  * Each check is a lookup in an index (`queued_job_due_idx`,
  * `queued_job_status_kind_idx`).
  *
- * @param db - Database client.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param kinds - The names of the kinds that may run.
  * @returns Whether one is due.
  */
-export async function hasDueQueuedJobs(
-  db: DatabaseOrTransaction,
-  kinds: readonly string[],
-): Promise<boolean> {
+export async function hasDueQueuedJobs(db: Database, kinds: readonly string[]): Promise<boolean> {
   if (kinds.length === 0) {
     return false;
   }

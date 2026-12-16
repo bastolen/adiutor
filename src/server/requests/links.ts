@@ -274,7 +274,8 @@ export async function linkRequests(
       if (existing) {
         return { changed: false, number: lockedOther.number };
       }
-      const counts = await Promise.all([linkCount(tx, locked.id), linkCount(tx, lockedOther.id)]);
+      // One after the other: the transaction runs one query at a time.
+      const counts = [await linkCount(tx, locked.id), await linkCount(tx, lockedOther.id)];
       if (counts.some((links) => links >= MAX_LINKS_PER_REQUEST)) {
         throw new ServiceError('invalid', 'errors.links.tooMany', {
           maximum: MAX_LINKS_PER_REQUEST,

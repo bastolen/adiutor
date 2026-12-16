@@ -241,16 +241,16 @@ export async function removeClosedDay(
 /**
  * The calendar SLA time is counted with, as it is now: the business hours,
  * the default time zone and every closed day (a short list). For working
- * out deadlines, which anyone's change may need, so it checks no one.
+ * out deadlines, which anyone's change may need, so it checks no one. Its
+ * two reads run one after the other, since the change's transaction runs one
+ * query at a time.
  *
  * @param db - The database, or the change's transaction.
  * @returns The calendar.
  */
 export async function loadWorkCalendar(db: DatabaseOrTransaction): Promise<WorkCalendar> {
-  const [settings, days] = await Promise.all([
-    readSettings(db, ['slas.business_hours', 'staff.default_time_zone']),
-    db.select({ day: slaClosedDay.day }).from(slaClosedDay),
-  ]);
+  const settings = await readSettings(db, ['slas.business_hours', 'staff.default_time_zone']);
+  const days = await db.select({ day: slaClosedDay.day }).from(slaClosedDay);
   return {
     timeZone: settings['staff.default_time_zone'],
     hours: settings['slas.business_hours'],

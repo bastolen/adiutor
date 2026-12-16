@@ -435,16 +435,15 @@ async function seedRatings(
     })),
   );
   // A rating is news on the request, so its last activity moves to it, as the service does.
-  await Promise.all(
-    rated.map(({ requestId, ratedAt }) =>
-      tx
-        .update(schema.request)
-        .set({
-          lastActivityAt: sql`greatest(${schema.request.lastActivityAt}, ${ratedAt.toISOString()}::timestamptz)`,
-        })
-        .where(eq(schema.request.id, requestId)),
-    ),
-  );
+  for (const { requestId, ratedAt } of rated) {
+    // eslint-disable-next-line no-await-in-loop -- One at a time on the seed's transaction, whose connection runs one query at once.
+    await tx
+      .update(schema.request)
+      .set({
+        lastActivityAt: sql`greatest(${schema.request.lastActivityAt}, ${ratedAt.toISOString()}::timestamptz)`,
+      })
+      .where(eq(schema.request.id, requestId));
+  }
 }
 
 /**

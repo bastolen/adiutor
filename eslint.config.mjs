@@ -103,14 +103,38 @@ const airbnbRestrictedSyntaxWithoutForOf = configs.base.recommended
   .filter((entry) => (typeof entry === 'string' ? entry : entry.selector) !== 'ForOfStatement');
 
 /**
+ * A transaction holds one connection, which runs one query at a time
+ * (CLAUDE.md, "Database"): `Promise.all` and its kin never get a `tx`, since
+ * pg only queues the queries and pg 9 refuses the second. A helper that takes
+ * `db` and is handed a transaction is past what ESLint sees: the integration
+ * tests fail on that (`tests/database/one-query-at-a-time.ts`).
+ */
+const transactionInParallelSyntax = {
+  selector:
+    "CallExpression[callee.object.name='Promise'][callee.property.name=/^(all|allSettled|any|race)$/]:has(Identifier[name='tx'])",
+  message:
+    'A transaction runs one query at a time: await its queries one after the other, not side by side.',
+};
+
+/**
+ * The `no-restricted-syntax` entries every file gets: Airbnb's without its
+ * ban on `for…of`, and no transaction in `Promise.all`. A block that adds its
+ * own entries repeats these, since the rule keeps only its last setting.
+ */
+const baseRestrictedSyntax = [...airbnbRestrictedSyntaxWithoutForOf, transactionInParallelSyntax];
+
+/**
  * Project-specific adjustments to Airbnb's rules.
  */
 const projectRulesConfig = [
   {
     name: 'adiutor/language',
     rules: {
-      /** `for…of` is allowed; `for…in`, labels and `with` stay banned. */
-      'no-restricted-syntax': ['error', ...airbnbRestrictedSyntaxWithoutForOf],
+      /**
+       * `for…of` is allowed; `for…in`, labels and `with` stay banned, and so
+       * does a transaction in `Promise.all`.
+       */
+      'no-restricted-syntax': ['error', ...baseRestrictedSyntax],
       /**
        * Default and named exports are both fine: a module with one export
        * shouldn't have to change how it's imported when it gets a second.
@@ -680,7 +704,7 @@ const claudeRulesConfig = [
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...airbnbRestrictedSyntaxWithoutForOf,
+        ...baseRestrictedSyntax,
         providerIdSyntax,
         ...translationJoinSyntax,
       ],
@@ -693,7 +717,7 @@ const claudeRulesConfig = [
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...airbnbRestrictedSyntaxWithoutForOf,
+        ...baseRestrictedSyntax,
         providerIdSyntax,
         ...roleComparisonSyntax,
         ...translationJoinSyntax,
@@ -713,7 +737,7 @@ const claudeRulesConfig = [
       'react/jsx-no-literals': ['error', jsxNoLiteralsOptions],
       'no-restricted-syntax': [
         'error',
-        ...airbnbRestrictedSyntaxWithoutForOf,
+        ...baseRestrictedSyntax,
         providerIdSyntax,
         ...roleComparisonSyntax,
         ...translationJoinSyntax,
@@ -734,7 +758,7 @@ const claudeRulesConfig = [
       'react/jsx-no-literals': ['error', jsxNoLiteralsOptions],
       'no-restricted-syntax': [
         'error',
-        ...airbnbRestrictedSyntaxWithoutForOf,
+        ...baseRestrictedSyntax,
         providerIdSyntax,
         ...translationJoinSyntax,
         ...literalTextPropSyntax,

@@ -146,17 +146,16 @@ async function checkedUrl(value: string): Promise<{ url: string; host: string }>
  * The events Settings offers and shows: every one, but logged time while
  * logging time is turned off (decision 0066), ratings while they're off
  * (decision 0079) and missed deadlines while there is no SLA (`slasInUse`),
- * when nothing about them shows.
+ * when nothing about them shows. Its reads run one after the other, since a
+ * change's transaction runs one query at a time.
  *
- * @param db - Database client.
+ * @param db - Database client, or the change's transaction.
  * @returns The events, in the order of `WEBHOOK_EVENTS`.
  */
 async function eventsOffered(db: DatabaseOrTransaction): Promise<readonly WebhookEvent[]> {
-  const [hours, settings, slas] = await Promise.all([
-    readHoursSettings(db),
-    readSettings(db, ['ratings.enabled']),
-    slasInUse(db),
-  ]);
+  const hours = await readHoursSettings(db);
+  const settings = await readSettings(db, ['ratings.enabled']);
+  const slas = await slasInUse(db);
   return WEBHOOK_EVENTS.filter(
     (event) =>
       (event !== 'time' || hours.enabled) &&

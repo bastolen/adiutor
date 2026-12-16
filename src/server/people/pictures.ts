@@ -19,7 +19,7 @@ import { createHmac } from 'node:crypto';
 
 import { asc, eq, inArray } from 'drizzle-orm';
 
-import type { DatabaseOrTransaction } from '@/db';
+import type { Database } from '@/db';
 import { account, user } from '@/db/schema';
 import { personalDataShown } from '@/lib/authz/impersonation';
 import {
@@ -105,12 +105,12 @@ function picturePath({ id, image }: { id: string; image: string }): string {
  * The connected accounts of some users, the first connected first, with
  * each user's choice.
  *
- * @param db - Database client.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param userIds - The users.
  * @returns Their accounts and choices.
  */
 async function accountsOf(
-  db: DatabaseOrTransaction,
+  db: Database,
   userIds: readonly string[],
 ): Promise<{
   rows: (AccountRow & { accountName: string | null })[];
@@ -164,12 +164,12 @@ function getsOtherChoices(viewer: Actor, userId: string): boolean {
  * Give it only to readers who get the person's name: the picture shows them
  * as much as the name does.
  *
- * @param db - Database client.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param userIds - The users (repeats and accounts that are gone are fine).
  * @returns Each user's picture address, or `null`.
  */
 export async function loadPictures(
-  db: DatabaseOrTransaction,
+  db: Database,
   userIds: readonly (string | null)[],
 ): Promise<Map<string, string | null>> {
   const ids = [...new Set(userIds.filter((id): id is string => id !== null))];
