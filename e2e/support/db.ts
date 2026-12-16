@@ -2210,6 +2210,39 @@ export async function storeProjectMember(key: string, email: string): Promise<vo
 }
 
 /**
+ * Stores a task in a project directly, as its next number (decision 0088),
+ * for a test about what's shown of one rather than about creating it.
+ *
+ * @param key - The project's key.
+ * @param values - What differs from a "Replace the hero image" task to do, of normal priority.
+ * @returns The task's number with the key, e.g. `KEY-1`.
+ */
+export async function storeTask(
+  key: string,
+  values: Partial<Omit<typeof schema.task.$inferInsert, 'projectId' | 'number'>> = {},
+): Promise<string> {
+  return withTestDatabase(async (db) =>
+    db.transaction(async (tx) => {
+      const counted = firstRow(
+        await tx
+          .update(schema.project)
+          .set({ lastNumber: sql`${schema.project.lastNumber} + 1` })
+          .where(eq(schema.project.key, key))
+          .returning({ id: schema.project.id, number: schema.project.lastNumber }),
+        'the project',
+      );
+      await tx.insert(schema.task).values({
+        projectId: counted.id,
+        number: counted.number,
+        title: 'Replace the hero image',
+        ...values,
+      });
+      return `${key}-${counted.number}`;
+    }),
+  );
+}
+
+/**
  * Removes a project a test made, with who's in it, as a test's `putBack`:
  * the specs after it never meet it. Nothing happens when there's none.
  *

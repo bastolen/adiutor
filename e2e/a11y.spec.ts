@@ -61,6 +61,7 @@ import {
   storeProject,
   storeProjectAccess,
   storeProjectMember,
+  storeTask,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1723,6 +1724,60 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
+      test('the tasks: the table, the new form and a task’s page, with its dialog and versions', async ({
+        page,
+        putBack,
+      }) => {
+        const { key } = await storeProjectToLookAt(putBack, 'work');
+        const reference = await storeTask(key, {
+          description: 'What the **task** is about, with [a link](https://adiutor.dev).',
+          priority: 'high',
+          dueOn: '2026-01-05',
+        });
+        await storeTask(key, { title: 'Check the contact form', status: 'in_review' });
+
+        await page.goto(`/projects/${key}/tasks`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/projects/${key}/tasks?status=all&q=hero`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/projects/${key}/tasks/new`);
+        await markdownEditor(page, 'Description (optional)');
+        await expectAccessible(page);
+
+        // A task with a comment, a change and an edited description.
+        await page.goto(`/tasks/${reference}`);
+        const comment = await markdownEditor(page, 'Your comment');
+        await comment.click();
+        await page.keyboard.type('A comment to look at.');
+        await page.getByRole('button', { name: 'Add comment' }).click();
+        await expect(page.getByRole('region', { name: 'Activity' })).toContainText(
+          'A comment to look at.',
+        );
+        await page.getByRole('combobox', { name: 'Status' }).click();
+        await page.getByRole('option', { name: 'In progress' }).click();
+        await expect(page.getByRole('region', { name: 'Activity' })).toContainText('In progress');
+        await page.getByRole('button', { name: 'Edit description' }).click();
+        const description = await markdownEditor(page, 'Description');
+        await description.click();
+        await page.keyboard.type(' More.');
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Edited' })).toBeVisible();
+        await expectAccessible(page);
+
+        await page.getByRole('button', { name: 'Edited' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+        await page.getByRole('button', { name: 'Edit details' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+      });
+
       test('the board with its row of buttons that jumps to a lane', async ({ page }) => {
         // Narrower than the five columns side by side, so the row shows.
         await page.setViewportSize({ width: 1100, height: 900 });
@@ -1797,18 +1852,27 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
-      test('the projects list and a project’s page, as a Client', async ({
+      test('the projects list, a project’s page, its tasks and a task, as a Client', async ({
         context,
         page,
         putBack,
       }) => {
         const { key, name } = await storeProjectToLookAt(putBack, 'follow');
+        const reference = await storeTask(key, { description: 'What the **task** is about.' });
         await context.addCookies(clientState.cookies);
         await page.goto('/projects');
         await expect(page.getByRole('link', { name })).toBeVisible();
         await expectAccessible(page);
         await page.goto(`/projects/${key}`);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/projects/${key}/tasks`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/tasks/${reference}`);
+        await expect(
+          page.getByRole('heading', { level: 1, name: 'Replace the hero image' }),
+        ).toBeVisible();
         await expectAccessible(page);
       });
 
