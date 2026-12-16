@@ -70,6 +70,7 @@
     "header": {
       "tabs": {
         "overview": "Resumen",
+        "tasks": "Tareas",
         "settings": "Ajustes"
       },
       "back": "Proyectos",

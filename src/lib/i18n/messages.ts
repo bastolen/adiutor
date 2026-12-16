@@ -32,6 +32,7 @@ import enUsRequests from '@/messages/en-US/requests.json';
 import enUsRoles from '@/messages/en-US/roles.json';
 import enUsSlas from '@/messages/en-US/slas.json';
 import enUsTables from '@/messages/en-US/tables.json';
+import enUsTasks from '@/messages/en-US/tasks.json';
 import enUsValidation from '@/messages/en-US/validation.json';
 import enUsWebhooks from '@/messages/en-US/webhooks.json';
 import esEsAccount from '@/messages/es-ES/account.json';
@@ -51,6 +52,7 @@ import esEsRequests from '@/messages/es-ES/requests.json';
 import esEsRoles from '@/messages/es-ES/roles.json';
 import esEsSlas from '@/messages/es-ES/slas.json';
 import esEsTables from '@/messages/es-ES/tables.json';
+import esEsTasks from '@/messages/es-ES/tasks.json';
 import esEsValidation from '@/messages/es-ES/validation.json';
 import esEsWebhooks from '@/messages/es-ES/webhooks.json';
 import nlNlAccount from '@/messages/nl-NL/account.json';
@@ -70,6 +72,7 @@ import nlNlRequests from '@/messages/nl-NL/requests.json';
 import nlNlRoles from '@/messages/nl-NL/roles.json';
 import nlNlSlas from '@/messages/nl-NL/slas.json';
 import nlNlTables from '@/messages/nl-NL/tables.json';
+import nlNlTasks from '@/messages/nl-NL/tasks.json';
 import nlNlValidation from '@/messages/nl-NL/validation.json';
 import nlNlWebhooks from '@/messages/nl-NL/webhooks.json';
 
@@ -94,6 +97,7 @@ const EN_US = {
   ...enUsRoles,
   ...enUsSlas,
   ...enUsTables,
+  ...enUsTasks,
   ...enUsValidation,
   ...enUsWebhooks,
 };
@@ -128,6 +132,7 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
     ...nlNlRoles,
     ...nlNlSlas,
     ...nlNlTables,
+    ...nlNlTasks,
     ...nlNlValidation,
     ...nlNlWebhooks,
   },
@@ -150,6 +155,7 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
     ...esEsRoles,
     ...esEsSlas,
     ...esEsTables,
+    ...esEsTasks,
     ...esEsValidation,
     ...esEsWebhooks,
   },

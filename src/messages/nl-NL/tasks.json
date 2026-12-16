@@ -1,0 +1,70 @@
+{
+  "tasks": {
+    "status": {
+      "label": "{status, select, todo {Te doen} in_progress {Bezig} in_review {Ter beoordeling} done {Klaar} cancelled {Geannuleerd} other {Onbekend}}"
+    },
+    "priority": {
+      "label": "{priority, select, low {Laag} normal {Normaal} high {Hoog} other {Onbekend}}",
+      "badge": "{priority, select, low {Lage prioriteit} normal {Normale prioriteit} high {Hoge prioriteit} other {Onbekende prioriteit}}"
+    },
+    "due": {
+      "badge": "{overdue, select, yes {Te laat: deadline {date}} other {Deadline {date}}}",
+      "short": "{overdue, select, yes {Te laat: {date}} other {{date}}}",
+      "none": "Geen deadline"
+    },
+    "found": {
+      "description": "In de beschrijving: <excerpt></excerpt>",
+      "by": "In een opmerking van {name}: <excerpt></excerpt>",
+      "own": "In je opmerking: <excerpt></excerpt>",
+      "unnamed": "In een opmerking: <excerpt></excerpt>"
+    },
+    "list": {
+      "title": "Taken",
+      "new": "Nieuwe taak",
+      "rows": "taken",
+      "searchLabel": "Taken zoeken",
+      "searchPlaceholder": "Tekst of nummer",
+      "statusLabel": "Taken filteren op status",
+      "statusOption": "{status, select, open {Open} done {Klaar} cancelled {Geannuleerd} other {Alle}}",
+      "priorityFilter": "Prioriteit",
+      "priorityMenu": "Filteren op prioriteit",
+      "allPriorities": "Alle",
+      "dueFilter": "Deadline",
+      "dueMenu": "Filteren op deadline",
+      "anyDue": "Alle",
+      "dueOption": "{due, select, overdue {Te laat} week {Deadline binnen 7 dagen} other {Geen deadline}}",
+      "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
+      "columns": {
+        "task": "Taak",
+        "status": "Status",
+        "priority": "Prioriteit",
+        "due": "Deadline",
+        "activity": "Laatste activiteit",
+        "open": "Openen"
+      },
+      "empty": {
+        "openTitle": "Nog geen open taken",
+        "openDescription": "{canCreate, select, yes {Maak een taak aan en hij staat hier tot hij klaar is.} other {Taken waar nog aan wordt gewerkt, staan hier.}}",
+        "noneTitle": "Nog geen taken",
+        "noneDescription": "{canCreate, select, yes {Maak de eerste taak aan en hij staat hier.} other {Taken staan hier zodra iemand er een aanmaakt.}}",
+        "noMatchTitle": "Geen taken gevonden",
+        "noMatchDescription": "Niets komt overeen met je zoekopdracht of filters."
+      }
+    },
+    "new": {
+      "title": "Nieuwe taak",
+      "description": "Hij krijgt het volgende nummer van het project, en iedereen die het project ziet, kan hem lezen.",
+      "archived": "Dit project is gearchiveerd, dus er kunnen pas weer taken in worden aangemaakt als het is hersteld.",
+      "signedInAs": "Je bent ingelogd als {name}. Zolang dat zo is, kun je projecten alleen lezen, dus je kunt geen taak aanmaken.",
+      "back": "Terug naar de taken",
+      "form": {
+        "titleLabel": "Titel",
+        "descriptionLabel": "Beschrijving (optioneel)",
+        "descriptionHint": "Wat er moet gebeuren, voor iedereen die het project ziet. Maak je tekst op met de knoppen, of typ Markdown zoals **vet**, lijsten en `code`.",
+        "priorityLabel": "Prioriteit",
+        "dueLabel": "Deadline (optioneel)",
+        "submit": "Taak aanmaken"
+      }
+    }
+  }
+}

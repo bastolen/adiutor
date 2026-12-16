@@ -1,0 +1,70 @@
+{
+  "tasks": {
+    "status": {
+      "label": "{status, select, todo {To do} in_progress {In progress} in_review {In review} done {Done} cancelled {Cancelled} other {Unknown}}"
+    },
+    "priority": {
+      "label": "{priority, select, low {Low} normal {Normal} high {High} other {Unknown}}",
+      "badge": "{priority, select, low {Low priority} normal {Normal priority} high {High priority} other {Unknown priority}}"
+    },
+    "due": {
+      "badge": "{overdue, select, yes {Overdue: due {date}} other {Due {date}}}",
+      "short": "{overdue, select, yes {Overdue: {date}} other {{date}}}",
+      "none": "No due date"
+    },
+    "found": {
+      "description": "In the description: <excerpt></excerpt>",
+      "by": "In a comment by {name}: <excerpt></excerpt>",
+      "own": "In your comment: <excerpt></excerpt>",
+      "unnamed": "In a comment: <excerpt></excerpt>"
+    },
+    "list": {
+      "title": "Tasks",
+      "new": "New task",
+      "rows": "tasks",
+      "searchLabel": "Search tasks",
+      "searchPlaceholder": "Text or number",
+      "statusLabel": "Filter tasks by status",
+      "statusOption": "{status, select, open {Open} done {Done} cancelled {Cancelled} other {All}}",
+      "priorityFilter": "Priority",
+      "priorityMenu": "Filter by priority",
+      "allPriorities": "All",
+      "dueFilter": "Due date",
+      "dueMenu": "Filter by due date",
+      "anyDue": "Any",
+      "dueOption": "{due, select, overdue {Overdue} week {Due in the next 7 days} other {No due date}}",
+      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
+      "columns": {
+        "task": "Task",
+        "status": "Status",
+        "priority": "Priority",
+        "due": "Due",
+        "activity": "Last activity",
+        "open": "Open"
+      },
+      "empty": {
+        "openTitle": "No open tasks yet",
+        "openDescription": "{canCreate, select, yes {Create a task and it shows up here until it’s done.} other {Tasks that are still worked on show up here.}}",
+        "noneTitle": "No tasks yet",
+        "noneDescription": "{canCreate, select, yes {Create the first task and it shows up here.} other {Tasks show up here once someone creates one.}}",
+        "noMatchTitle": "No tasks match",
+        "noMatchDescription": "Nothing matches your search or filters."
+      }
+    },
+    "new": {
+      "title": "New task",
+      "description": "It gets the project’s next number, and everyone who sees the project can read it.",
+      "archived": "This project is archived, so no tasks can be created in it until it’s restored.",
+      "signedInAs": "You’re signed in as {name}. Projects can only be read while you are, so no task can be created.",
+      "back": "Back to the tasks",
+      "form": {
+        "titleLabel": "Title",
+        "descriptionLabel": "Description (optional)",
+        "descriptionHint": "What needs doing, for everyone who sees the project. Format your text with the buttons, or type Markdown such as **bold**, lists and `code`.",
+        "priorityLabel": "Priority",
+        "dueLabel": "Due date (optional)",
+        "submit": "Create task"
+      }
+    }
+  }
+}

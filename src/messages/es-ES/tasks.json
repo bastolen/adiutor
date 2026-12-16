@@ -1,0 +1,70 @@
+{
+  "tasks": {
+    "status": {
+      "label": "{status, select, todo {Por hacer} in_progress {En curso} in_review {En revisión} done {Hecha} cancelled {Cancelada} other {Desconocido}}"
+    },
+    "priority": {
+      "label": "{priority, select, low {Baja} normal {Normal} high {Alta} other {Desconocida}}",
+      "badge": "{priority, select, low {Prioridad baja} normal {Prioridad normal} high {Prioridad alta} other {Prioridad desconocida}}"
+    },
+    "due": {
+      "badge": "{overdue, select, yes {Vencida: fecha límite {date}} other {Fecha límite: {date}}}",
+      "short": "{overdue, select, yes {Vencida: {date}} other {{date}}}",
+      "none": "Sin fecha límite"
+    },
+    "found": {
+      "description": "En la descripción: <excerpt></excerpt>",
+      "by": "En un comentario de {name}: <excerpt></excerpt>",
+      "own": "En tu comentario: <excerpt></excerpt>",
+      "unnamed": "En un comentario: <excerpt></excerpt>"
+    },
+    "list": {
+      "title": "Tareas",
+      "new": "Nueva tarea",
+      "rows": "tareas",
+      "searchLabel": "Buscar tareas",
+      "searchPlaceholder": "Texto o número",
+      "statusLabel": "Filtrar tareas por estado",
+      "statusOption": "{status, select, open {Abiertas} done {Hechas} cancelled {Canceladas} other {Todas}}",
+      "priorityFilter": "Prioridad",
+      "priorityMenu": "Filtrar por prioridad",
+      "allPriorities": "Todas",
+      "dueFilter": "Fecha límite",
+      "dueMenu": "Filtrar por fecha límite",
+      "anyDue": "Todas",
+      "dueOption": "{due, select, overdue {Vencidas} week {Vencen en los próximos 7 días} other {Sin fecha límite}}",
+      "caption": "{status, select, open {{matching, select, yes {Tareas abiertas que coinciden con «{search}»} other {Tareas abiertas}}} done {{matching, select, yes {Tareas hechas que coinciden con «{search}»} other {Tareas hechas}}} cancelled {{matching, select, yes {Tareas canceladas que coinciden con «{search}»} other {Tareas canceladas}}} other {{matching, select, yes {Todas las tareas que coinciden con «{search}»} other {Todas las tareas}}}}",
+      "columns": {
+        "task": "Tarea",
+        "status": "Estado",
+        "priority": "Prioridad",
+        "due": "Fecha límite",
+        "activity": "Última actividad",
+        "open": "Abrir"
+      },
+      "empty": {
+        "openTitle": "Aún no hay tareas abiertas",
+        "openDescription": "{canCreate, select, yes {Crea una tarea y aparecerá aquí hasta que esté hecha.} other {Aquí aparecen las tareas en las que aún se trabaja.}}",
+        "noneTitle": "Aún no hay tareas",
+        "noneDescription": "{canCreate, select, yes {Crea la primera tarea y aparecerá aquí.} other {Las tareas aparecen aquí en cuanto alguien crea una.}}",
+        "noMatchTitle": "No hay tareas que coincidan",
+        "noMatchDescription": "Nada coincide con tu búsqueda o tus filtros."
+      }
+    },
+    "new": {
+      "title": "Nueva tarea",
+      "description": "Recibe el siguiente número del proyecto, y todos los que ven el proyecto pueden leerla.",
+      "archived": "Este proyecto está archivado, así que no se pueden crear tareas en él hasta que se restaure.",
+      "signedInAs": "Has iniciado sesión como {name}. Mientras tanto, los proyectos solo se pueden leer, así que no puedes crear tareas.",
+      "back": "Volver a las tareas",
+      "form": {
+        "titleLabel": "Título",
+        "descriptionLabel": "Descripción (opcional)",
+        "descriptionHint": "Qué hay que hacer, para todos los que ven el proyecto. Da formato al texto con los botones, o escribe Markdown como **negrita**, listas y `código`.",
+        "priorityLabel": "Prioridad",
+        "dueLabel": "Fecha límite (opcional)",
+        "submit": "Crear tarea"
+      }
+    }
+  }
+}
