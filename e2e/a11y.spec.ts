@@ -10,6 +10,8 @@
  * `/setup` is scanned in `setup.spec.ts`, the only place the database is
  * empty.
  */
+import { randomUUID } from 'node:crypto';
+
 import { type BrowserContext, type Page } from '@playwright/test';
 
 import { defined } from '../src/lib/defined';
@@ -54,6 +56,11 @@ import {
   storeMerge,
   setRatings,
   storeRating,
+  removeProject,
+  setProjects,
+  storeProject,
+  storeProjectAccess,
+  storeProjectMember,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -240,6 +247,35 @@ const resolvePath = (path: string) =>
     .replace('{company}', companyId)
     .replace('{paging}', pagingCompanyId)
     .replace('{user}', userId);
+
+/**
+ * Turns projects on and stores one the seeded Client's company has access
+ * to, with the staff Admin among its staff members, for the scans of the
+ * project pages; the test's `putBack` removes it and turns projects off
+ * again, as every other spec expects them.
+ *
+ * @param putBack - The test's `putBack`.
+ * @param level - The level of the seeded Client's company in it.
+ * @returns The project's key and name.
+ */
+async function storeProjectToLookAt(
+  putBack: (step: () => Promise<unknown>) => void,
+  level: 'follow' | 'work',
+): Promise<{ key: string; name: string }> {
+  const key = `A${randomUUID().slice(0, 6).toUpperCase()}`;
+  const name = `Adiutor Tests Project ${key}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({
+    key,
+    name,
+    description: 'What the **project** is about, with [a link](https://adiutor.dev).',
+  });
+  await storeProjectAccess(key, companyId, level);
+  await storeProjectMember(key, PLATFORM_ADMIN.email);
+  return { key, name };
+}
 
 test.beforeAll(async ({ browser }) => {
   companyId = await findCompanyId(COMPANY_SLUG);
@@ -1630,6 +1666,63 @@ test.describe('in forced-colours mode', () => {
         await page.getByRole('button', { name: 'Cancel' }).click();
       });
 
+      test('the projects: the list, the new form, a project and its settings, with each dialog', async ({
+        page,
+        putBack,
+      }) => {
+        const { key, name } = await storeProjectToLookAt(putBack, 'work');
+
+        await page.goto('/projects');
+        await expect(page.getByRole('link', { name })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto('/projects?filter=archived');
+        await expect(page.getByRole('link', { name: 'Archived', exact: true })).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+        await expectAccessible(page);
+        await page.goto('/projects/new');
+        await markdownEditor(page, 'Description (optional)');
+        await expectAccessible(page);
+        await page.goto(`/projects/${key}`);
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        await expectAccessible(page);
+
+        await page.goto(`/projects/${key}/settings`);
+        await expect(page.getByRole('region', { name: 'Details' })).toBeVisible();
+        await expectAccessible(page);
+        await inOrder(['Name', 'Description', 'Lead'], async (setting) => {
+          const dialog = await openSetting(page, setting);
+          if (setting === 'Description') {
+            await markdownEditor(page, 'Description');
+          }
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(dialog).toBeHidden();
+        });
+        await inOrder(['Add member', 'Give access'], async (button) => {
+          await page.getByRole('button', { name: button }).click();
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toBeHidden();
+        });
+        await page.getByRole('combobox', { name: `Level of ${COMPANY_NAME}` }).click();
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await expectAccessible(page, '[role="listbox"]');
+        await page.keyboard.press('Escape');
+        await inOrder(
+          [`Remove ${PLATFORM_ADMIN.name}`, `Remove ${COMPANY_NAME}`, 'Archive project'],
+          async (button) => {
+            await page.getByRole('button', { name: button }).click();
+            await expect(page.getByRole('alertdialog')).toBeVisible();
+            await expectAccessible(page, '[role="alertdialog"]');
+            await page.getByRole('button', { name: 'Cancel' }).click();
+            await expect(page.getByRole('alertdialog')).toBeHidden();
+          },
+        );
+      });
+
       test('the board with its row of buttons that jumps to a lane', async ({ page }) => {
         // Narrower than the five columns side by side, so the row shows.
         await page.setViewportSize({ width: 1100, height: 900 });
@@ -1701,6 +1794,21 @@ test.describe('in forced-colours mode', () => {
         query.set('redirect_uri', 'https://adiutor.test/elsewhere');
         await page.goto(`/oauth/authorize?${query}`);
         await expect(page.getByRole('heading', { name: 'This app can’t connect' })).toBeVisible();
+        await expectAccessible(page);
+      });
+
+      test('the projects list and a project’s page, as a Client', async ({
+        context,
+        page,
+        putBack,
+      }) => {
+        const { key, name } = await storeProjectToLookAt(putBack, 'follow');
+        await context.addCookies(clientState.cookies);
+        await page.goto('/projects');
+        await expect(page.getByRole('link', { name })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/projects/${key}`);
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await expectAccessible(page);
       });
 
