@@ -26,6 +26,8 @@ interface NavItem {
   key: 'dashboard' | typeof REQUESTS_SECTION.key | typeof PROJECTS_SECTION.key | StaffSectionKey;
   /** Decorative icon. */
   icon: LucideIcon;
+  /** Other paths it's current on, with everything under them (a project's tasks, at `/tasks`). */
+  alsoOn?: readonly string[];
 }
 
 /**
@@ -78,8 +80,10 @@ export default function NavLinks({
 
   return (
     <ul className="flex flex-col gap-0.5">
-      {items.map(({ href, key, icon: Icon }) => {
-        const current = pathname === href || pathname.startsWith(`${href}/`);
+      {items.map(({ href, key, icon: Icon, alsoOn = [] }) => {
+        const current = [href, ...alsoOn].some(
+          (path) => pathname === path || pathname.startsWith(`${path}/`),
+        );
         return (
           <li key={href}>
             <Link

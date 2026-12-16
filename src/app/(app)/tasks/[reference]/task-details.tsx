@@ -54,7 +54,7 @@ export default async function TaskDetails({
     <Card title={t('details')}>
       <dl className={detailList}>
         <DetailRow term={t('status')} layout={statusControl ? 'below' : 'beside'}>
-          {statusControl ?? <TaskStatusBadge status={task.status} wrap />}
+          {statusControl || <TaskStatusBadge status={task.status} wrap />}
         </DetailRow>
         <DetailRow term={t('priority')}>
           <TaskPriorityBadge priority={task.priority} short />

@@ -5,6 +5,7 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { defined } from '@/lib/defined';
@@ -99,6 +100,52 @@ describe('EditableTaskText', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('edited this text in the meantime');
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue('On it. More.');
+  });
+
+  it('keeps the count it opened with while the page behind it refreshes', async () => {
+    vi.mocked(editTaskCommentAction).mockResolvedValue({ ok: false, message: 'Refused.' });
+    /**
+     * The text, with a button that stands for the page refreshing after a colleague's edit.
+     *
+     * @returns The harness.
+     */
+    function Refreshing() {
+      const [edits, setEdits] = useState(2);
+      return (
+        <>
+          <button type="button" onClick={() => setEdits(3)}>
+            Refresh
+          </button>
+          <EditableTaskText task="WR-12" comment="comment-1" edit={{ markdown: 'On it.', edits }}>
+            <p>On it.</p>
+          </EditableTaskText>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    renderInLocale('en-US', <Refreshing />);
+    /**
+     * How many edits the last save said it started from.
+     *
+     * @returns The count, as sent.
+     */
+    const sentEdits = () =>
+      Object.fromEntries(defined(vi.mocked(editTaskCommentAction).mock.lastCall, 'the call')[1])
+        .edits;
+
+    await user.click(screen.getByRole('button', { name: 'Edit comment' }));
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(editTaskCommentAction).toHaveBeenCalledOnce());
+    // Saving again is refused again, rather than replacing the edit the editor doesn't show.
+    expect(sentEdits()).toBe('2');
+
+    // Opened again, the editor starts from the text as it is now.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit comment' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(editTaskCommentAction).toHaveBeenCalledTimes(2));
+    expect(sentEdits()).toBe('3');
   });
 
   it('puts the text back on Cancel, without saving, and focus on the Edit button', async () => {

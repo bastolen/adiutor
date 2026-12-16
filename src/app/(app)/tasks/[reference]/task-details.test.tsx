@@ -94,6 +94,13 @@ describe('TaskDetails', () => {
     expect(valueOf('Status')).not.toHaveTextContent('In progress');
   });
 
+  it('shows the status when the page has no control for it', async () => {
+    // A page that may not change the task passes `false` (`changes && …`) as readily as nothing.
+    await renderDetails({ task: taskOf(), statusControl: false });
+
+    expect(valueOf('Status')).toHaveTextContent('In progress');
+  });
+
   it('says in words that a task still worked on is overdue', async () => {
     await renderDetails({ task: taskOf({ dueOn: '2026-12-14' }) });
 

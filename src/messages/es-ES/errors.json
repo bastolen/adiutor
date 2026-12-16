@@ -312,7 +312,8 @@
     },
     "tasks": {
       "changed": "Esta tarea ha cambiado entretanto. Compruébala y vuelve a intentarlo.",
-      "textChanged": "Alguien ha editado este texto entretanto. Compruébalo y vuelve a intentarlo.",
+      "detailsChanged": "Esta tarea ha cambiado entretanto. Cierra esta ventana para verla y vuelve a editar sus detalles.",
+      "textChanged": "Alguien ha editado este texto entretanto. Copia lo que escribiste si quieres conservarlo, luego cierra el editor para ver su versión y vuelve a editarlo.",
       "closedNoEdit": "Esta tarea está hecha o cancelada, así que sus textos no se pueden editar hasta que se vuelva a abrir."
     }
   }

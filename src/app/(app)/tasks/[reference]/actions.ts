@@ -17,6 +17,7 @@ import field from '@/lib/form-data';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
+import { ServiceError } from '@/server/errors';
 import {
   changeTaskStatus,
   commentOnTask,
@@ -26,6 +27,31 @@ import {
 } from '@/server/tasks';
 
 import refreshOnConflict from '../../refresh-on-conflict';
+
+/**
+ * Runs a change of the details or a text like `refreshOnConflict`, and also
+ * refreshes the page when the task was done or cancelled meanwhile, which
+ * refuses an edit: the page then shows the task as it is. The details
+ * dialog stays open with the values it started from, so its refusal says to
+ * close it (`errors.tasks.detailsChanged`) rather than to try again.
+ *
+ * @param change - The service call that makes the change.
+ * @param inDialog - Whether the change comes from the details dialog.
+ * @returns What the change returned.
+ */
+async function refreshWhenStale<T>(change: Promise<T>, inDialog = false): Promise<T> {
+  try {
+    return await refreshOnConflict(change);
+  } catch (error) {
+    if (error instanceof ServiceError && error.key === 'errors.tasks.closedNoEdit') {
+      refresh();
+    }
+    if (inDialog && error instanceof ServiceError && error.code === 'conflict') {
+      throw new ServiceError('conflict', 'errors.tasks.detailsChanged');
+    }
+    throw error;
+  }
+}
 
 /**
  * Reads how many times a text had been edited when its editor started.
@@ -86,7 +112,7 @@ export async function updateTaskDetailsAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const { changed } = await refreshOnConflict(
+    const { changed } = await refreshWhenStale(
       updateTaskDetails(appContext, actor, {
         task: field(formData, 'task'),
         title: field(formData, 'title'),
@@ -98,6 +124,7 @@ export async function updateTaskDetailsAction(
           due: field(formData, 'was_due'),
         },
       }),
+      true,
     );
     refresh();
     const t = await getTranslations('tasks.detail.saved');
@@ -143,7 +170,7 @@ export async function editTaskDescriptionAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const { changed } = await refreshOnConflict(
+    const { changed } = await refreshWhenStale(
       editTaskDescription(appContext, actor, {
         task: field(formData, 'task'),
         text: field(formData, 'text'),
@@ -172,7 +199,7 @@ export async function editTaskCommentAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const { changed } = await refreshOnConflict(
+    const { changed } = await refreshWhenStale(
       editTaskComment(appContext, actor, {
         task: field(formData, 'task'),
         comment: field(formData, 'comment'),

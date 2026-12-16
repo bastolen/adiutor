@@ -289,7 +289,7 @@ async function TaskContent({
           <TaskDetails
             task={task}
             statusControl={
-              changes && (
+              changes ? (
                 <SaveOnPickSelect
                   action={changeTaskStatusAction}
                   // The status the page showed: the change is refused when someone changed it first.
@@ -303,20 +303,22 @@ async function TaskContent({
                   label={t('status')}
                   savingLabel={t('saving')}
                 />
-              )
+              ) : null
             }
           />
         </div>
 
         <div className="xl:col-start-1 xl:row-start-2">
           <Card title={t('activity')}>
+            {/* The newest entry comes first, so the comment form stands before it, where a new
+              comment appears, set apart from the entries by a line. */}
             <div className="flex flex-col gap-6">
-              <TaskActivity task={task} address={address} earlierHref={earlierHref} />
               {comments && (
-                <div className={cn(history.entries.length > 0 && 'border-t border-border pt-6')}>
+                <div className={cn(history.entries.length > 0 && 'border-b border-border pb-6')}>
                   <CommentForm task={reference} />
                 </div>
               )}
+              <TaskActivity task={task} address={address} earlierHref={earlierHref} />
             </div>
           </Card>
         </div>

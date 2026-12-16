@@ -194,6 +194,8 @@ test('a company creates a task, the staff work on it, and each reader sees what 
   await follower.page.getByRole('link', { name: 'Replace the hero images' }).click();
   await expect(follower.page).toHaveURL(`/tasks/${reference}`);
   await expect(follower.page.getByRole('combobox', { name: 'Status' })).toHaveCount(0);
+  // The status shows as a label instead.
+  await expect(follower.page.getByRole('region', { name: 'Details' })).toContainText('In progress');
   await expect(follower.page.getByRole('button', { name: 'Edit details' })).toHaveCount(0);
   await expect(follower.page.getByRole('button', { name: 'Edit description' })).toHaveCount(0);
   await typeInto(follower.page, 'Your comment', 'We’ll send the photo on Monday.');

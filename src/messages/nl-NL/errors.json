@@ -312,7 +312,8 @@
     },
     "tasks": {
       "changed": "Deze taak is intussen gewijzigd. Bekijk hem en probeer het opnieuw.",
-      "textChanged": "Iemand heeft deze tekst intussen bewerkt. Bekijk hem en probeer het opnieuw.",
+      "detailsChanged": "Deze taak is intussen gewijzigd. Sluit dit venster om hem te zien en bewerk de details daarna opnieuw.",
+      "textChanged": "Iemand heeft deze tekst intussen bewerkt. Kopieer wat je schreef als je het wilt bewaren, sluit dan de editor om hun versie te zien en bewerk hem opnieuw.",
       "closedNoEdit": "Deze taak is klaar of geannuleerd, dus de teksten ervan kunnen pas weer worden bewerkt als hij weer wordt geopend."
     }
   }

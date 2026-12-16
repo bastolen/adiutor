@@ -136,12 +136,17 @@ describe('updateTaskDetailsAction', () => {
     });
   });
 
-  it('refreshes the page when someone changed a detail meanwhile', async () => {
+  it('refreshes the page when someone changed a detail meanwhile, and says to close the dialog', async () => {
     vi.mocked(updateTaskDetails).mockRejectedValue(
       new ServiceError('conflict', 'errors.tasks.changed'),
     );
 
-    expect(await updateTaskDetailsAction(null, form(FIELDS))).toMatchObject({ ok: false });
+    // The dialog keeps the values it started from, so trying again would be refused again.
+    expect(await updateTaskDetailsAction(null, form(FIELDS))).toEqual({
+      ok: false,
+      message:
+        'This task changed in the meantime. Close this dialog to see it, then edit its details again.',
+    });
     expect(refresh).toHaveBeenCalledOnce();
   });
 });
@@ -207,7 +212,8 @@ describe('editTaskDescriptionAction', () => {
       await editTaskDescriptionAction(null, form({ task: 'WR-12', text: 'Wider.', edits: '2' })),
     ).toEqual({
       ok: false,
-      message: 'Someone edited this text in the meantime. Check it and try again.',
+      message:
+        'Someone edited this text in the meantime. Copy what you wrote if you want to keep it, then close the editor to see their version and edit it again.',
     });
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -232,7 +238,7 @@ describe('editTaskCommentAction', () => {
     });
   });
 
-  it('says why an edit of a closed task is refused, without refreshing', async () => {
+  it('says why an edit of a closed task is refused, and refreshes the page to show it closed', async () => {
     vi.mocked(editTaskComment).mockRejectedValue(
       new ServiceError('invalid', 'errors.tasks.closedNoEdit'),
     );
@@ -242,6 +248,6 @@ describe('editTaskCommentAction', () => {
       message:
         'This task is done or cancelled, so its texts can’t be edited until it’s opened again.',
     });
-    expect(refresh).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

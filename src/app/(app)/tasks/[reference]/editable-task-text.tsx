@@ -8,7 +8,7 @@
 
 import { Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useCallback, useEffect, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import Button from '@/components/ui/button';
 import MarkdownField from '@/components/ui/markdown/markdown-field';
@@ -52,6 +52,10 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
   const tCommon = useTranslations('common');
   const showToast = useToast();
   const [editing, setEditing] = useTransientState(false);
+  // How many times the text had been edited when the editor opened. A refusal refreshes the page
+  // behind the open editor, but the editor keeps this count: saving again is refused again, rather
+  // than replacing the colleague's edit that the editor doesn't show.
+  const [startedAt, setStartedAt] = useState(edit.edits);
   const button = useRef<HTMLButtonElement>(null);
   // Set when the editor closes, so the Edit button takes focus once it's back.
   const backToButton = useRef(false);
@@ -87,7 +91,7 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
       <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-3">
         <input type="hidden" name="task" value={task} />
         {comment !== null && <input type="hidden" name="comment" value={comment} />}
-        <input type="hidden" name="edits" value={edit.edits} />
+        <input type="hidden" name="edits" value={startedAt} />
         <ResultAlert result={result} errorsOnly />
         <MarkdownField
           label={comment === null ? t('descriptionLabel') : t('commentLabel')}
@@ -127,7 +131,10 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
         size="sm"
         aria-label={name}
         title={name}
-        onClick={() => setEditing(true)}
+        onClick={() => {
+          setStartedAt(edit.edits);
+          setEditing(true);
+        }}
       >
         <Pencil aria-hidden="true" />
       </Button>
