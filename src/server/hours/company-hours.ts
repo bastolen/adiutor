@@ -14,7 +14,7 @@
 import { and, asc, desc, eq, gt, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { DatabaseOrTransaction } from '@/db';
+import type { Database, DatabaseOrTransaction } from '@/db';
 import { hoursBundle, hoursBundleVersion, request, requestTime, user } from '@/db/schema';
 import { todayIn } from '@/lib/calendar';
 import {
@@ -555,12 +555,12 @@ export async function listCompanyTime(
  * `null` while logging time is off or before it has a bundle. It checks no
  * one: the caller decides who reads it (`hours:view`).
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param companyId - The company's ID.
  * @returns What it has left, or `null`.
  */
 export async function readCompanyBalance(
-  db: DatabaseOrTransaction,
+  db: Database,
   companyId: string,
 ): Promise<CompanyBalanceView | null> {
   const settings = await readHoursSettings(db);

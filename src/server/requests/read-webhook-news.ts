@@ -30,7 +30,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { DatabaseOrTransaction } from '@/db';
+import type { Database, DatabaseOrTransaction } from '@/db';
 import {
   company,
   request,
@@ -673,14 +673,14 @@ function writtenFieldValue(
  * that hear of those changes, its tags only to one that chose tags, and its
  * fields only to one that chose fields.
  *
- * @param db - Database client.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @param news - The webhook's queued news about it.
  * @param chosen - The events the webhook chose, as they are now.
  * @returns What to tell, or `null` when the request is gone or nothing is left.
  */
 export async function readWebhookNews(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
   news: readonly QueuedWebhookNews[],
   chosen: readonly WebhookEvent[],

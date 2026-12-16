@@ -15,7 +15,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { type ZodError, z } from 'zod';
 
-import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
+import type { Database, DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import {
   request,
   requestEntry,
@@ -298,7 +298,7 @@ async function optionsOf(
  * neither it nor its value reaches them; an archived field hides, its value
  * kept.
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @param reader - Who reads it.
  * @param reader.permissions - Their permissions in the request's company.
@@ -309,7 +309,7 @@ async function optionsOf(
  * @returns The fields.
  */
 export async function requestFieldValues(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
   reader: { permissions: ReadonlySet<Permission>; internal: boolean; readOnly: boolean },
   status: RequestStatus,
@@ -396,12 +396,12 @@ export async function fieldOptionNames(
  * active field in order, the staff's own too (webhooks are the staff's,
  * decision 0046), with the request's value or none.
  *
- * @param db - The database.
+ * @param db - The database's pool, never a transaction: its reads run side by side.
  * @param requestId - The request.
  * @returns The fields.
  */
 export async function requestFieldsForWebhooks(
-  db: DatabaseOrTransaction,
+  db: Database,
   requestId: string,
 ): Promise<FieldForWebhooks[]> {
   const fields = await seenFields(db, true);
