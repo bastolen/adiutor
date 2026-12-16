@@ -17,7 +17,8 @@
       "date": "Date",
       "due": "Next deadline",
       "left": "Left",
-      "title": "Title"
+      "title": "Title",
+      "dueDate": "Due date"
     },
     "directions": {
       "aToZ": "A to Z",

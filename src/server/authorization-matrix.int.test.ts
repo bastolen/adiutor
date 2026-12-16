@@ -333,6 +333,8 @@ import {
   createTask,
   editTaskComment,
   editTaskDescription,
+  getTask,
+  listTasks,
   updateTaskDetails,
 } from './tasks';
 import {
@@ -1801,6 +1803,10 @@ function listOperations(): Operation[] {
     ],
     ['read project (own)', (w) => getProject(ctx, w.actor, w.projects.own)],
     ['read project (other)', (w) => getProject(ctx, w.actor, w.projects.other)],
+    ['list tasks (own)', (w) => listTasks(ctx, w.actor, w.projects.own, { timeZone: 'UTC' })],
+    ['list tasks (other)', (w) => listTasks(ctx, w.actor, w.projects.other, { timeZone: 'UTC' })],
+    ['read task (own)', (w) => getTask(ctx, w.actor, `${w.projects.own}-1`)],
+    ['read task (other)', (w) => getTask(ctx, w.actor, `${w.projects.other}-1`)],
     [
       'rename project (own)',
       (w) => renameProject(ctx, w.actor, { project: w.projects.own, name: 'Renamed' }),
@@ -2027,6 +2033,10 @@ const READS: ReadonlySet<string> = new Set([
   'list projects',
   'read project (own)',
   'read project (other)',
+  'list tasks (own)',
+  'list tasks (other)',
+  'read task (own)',
+  'read task (other)',
   'list project choices (own)',
   'list project lead choices (own)',
   'view projects setting',
@@ -2545,6 +2555,11 @@ const EXPECTED: Record<string, string> = {
   'create project': 'FFFFFAA',
   'read project (own)': 'AAAAAAA',
   'read project (other)': 'NNNNNAA',
+  // Whoever reads a project reads its tasks.
+  'list tasks (own)': 'AAAAAAA',
+  'list tasks (other)': 'NNNNNAA',
+  'read task (own)': 'AAAAAAA',
+  'read task (other)': 'NNNNNAA',
   'rename project (own)': 'FFFFFAA',
   'rename project (other)': 'NNNNNAA',
   // Only the lead (nobody here) and the staff who manage projects describe one.

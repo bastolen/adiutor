@@ -1,0 +1,178 @@
+/**
+ * @file Integration tests for reading a task (decision 0088): what every
+ * reader of the project sees, the earlier versions only the staff see, a
+ * person's ID only with `users:view`, where an edit may start (never while
+ * signed in as someone, nor once the task is closed), the history newest
+ * first a chunk at a time, and a task nobody may see.
+ */
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { task, taskTextVersion } from '@/db/schema';
+
+import {
+  saveSettings,
+  signedInAs,
+  storeTask,
+  storeTaskEntry,
+} from '../../../tests/integration/helpers';
+import type { Actor } from '../actor';
+import { ServiceError } from '../errors';
+import { getTask, TASK_HISTORY_CHUNK } from './detail';
+import { ctx, db, storeTaskProject, type TaskProject } from './test-helpers';
+
+let world: TaskProject;
+let ref: string;
+let taskId: string;
+let commentId: string;
+
+beforeEach(async () => {
+  world = await storeTaskProject();
+  taskId = (
+    await storeTask(db, world.project.id, {
+      description: 'The new one.',
+      descriptionEditedAt: new Date('2026-12-02T10:00:00Z'),
+      createdBy: world.worker.id,
+      priority: 'high',
+      dueOn: '2026-12-18',
+    })
+  ).id;
+  ref = `${world.key}-1`;
+  commentId = (
+    await storeTaskEntry(db, taskId, {
+      authorId: world.follower.id,
+      createdAt: new Date('2026-12-03T10:00:00Z'),
+    })
+  ).id;
+  await storeTaskEntry(db, taskId, {
+    kind: 'status',
+    body: null,
+    fromValue: 'todo',
+    toValue: 'in_progress',
+    authorId: world.staff.id,
+    createdAt: new Date('2026-12-04T10:00:00Z'),
+  });
+  await db.insert(taskTextVersion).values([
+    { taskId, body: 'The old one.', bodyFormat: 'markdown', editedBy: world.staff.id },
+    {
+      taskId,
+      entryId: commentId,
+      body: 'Looks fine.',
+      bodyFormat: 'markdown',
+      editedBy: world.follower.id,
+    },
+  ]);
+});
+
+/**
+ * How reading the task ends for someone.
+ *
+ * @param actor - Who reads it.
+ * @returns The task, or the service error's code.
+ */
+async function read(actor: Actor) {
+  try {
+    return await getTask(ctx, actor, ref);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      return error.code;
+    }
+    throw error;
+  }
+}
+
+describe('getTask', () => {
+  it('shows the task and its history, newest first, to everyone who reads the project', async () => {
+    const view = await getTask(ctx, world.watcher, ref.toLowerCase());
+    expect(view).toMatchObject({
+      reference: ref,
+      title: 'Replace the hero image',
+      status: 'todo',
+      priority: 'high',
+      dueOn: '2026-12-18',
+      description: { text: 'The new one.', format: 'markdown' },
+      createdBy: { userId: null, name: expect.any(String), staff: false, isViewer: false },
+      project: { key: world.key, archived: false },
+      permissions: ['project:view'],
+      history: { total: 2, earlierChunks: 0 },
+    });
+    expect(view.description.editedAt).toEqual(new Date('2026-12-02T10:00:00Z'));
+    expect(view.history.entries.map(({ kind, from, to }) => ({ kind, from, to }))).toEqual([
+      { kind: 'status', from: 'todo', to: 'in_progress' },
+      { kind: 'comment', from: null, to: null },
+    ]);
+    expect(view.history.entries[0]?.author).toMatchObject({ userId: null, staff: true });
+    expect(view.history.entries[1]?.body).toMatchObject({ text: 'Looks good.' });
+  });
+
+  it('gives the earlier versions and the IDs only to the staff', async () => {
+    const forCompany = await getTask(ctx, world.worker, ref);
+    expect(forCompany.description.versions).toBeUndefined();
+    expect(forCompany.history.entries[1]?.body?.versions).toBeUndefined();
+    expect(forCompany.createdBy).toMatchObject({ userId: null, isViewer: true });
+
+    const forStaff = await getTask(ctx, world.manager, ref);
+    expect(forStaff.description.versions).toEqual([
+      {
+        text: 'The old one.',
+        format: 'markdown',
+        editedBy: expect.objectContaining({ userId: world.staff.id, staff: true }),
+        at: expect.any(Date),
+      },
+    ]);
+    expect(forStaff.history.entries[1]?.body?.versions).toEqual([
+      expect.objectContaining({ text: 'Looks fine.' }),
+    ]);
+    expect(forStaff.createdBy.userId).toBe(world.worker.id);
+  });
+
+  it('lets an edit start only where the reader may make it', async () => {
+    const worker = await getTask(ctx, world.worker, ref);
+    expect(worker.description.edit).toEqual({ markdown: 'The new one.', edits: 1 });
+    expect(worker.history.entries[1]?.body?.edit).toBeUndefined();
+
+    const follower = await getTask(ctx, world.follower, ref);
+    expect(follower.description.edit).toBeUndefined();
+    expect(follower.history.entries[1]?.body?.edit).toEqual({ markdown: 'Looks good.', edits: 1 });
+
+    const signedIn = await getTask(ctx, signedInAs(world.follower, world.manager), ref);
+    expect(signedIn.history.entries[1]?.body?.edit).toBeUndefined();
+    expect(signedIn.description.versions).toBeUndefined();
+
+    await db.update(task).set({ status: 'done' }).where(eq(task.id, taskId));
+    const closed = await getTask(ctx, world.worker, ref);
+    expect(closed.description.edit).toBeUndefined();
+  });
+
+  it('loads the history a chunk at a time, newest first', async () => {
+    await Promise.all(
+      Array.from({ length: TASK_HISTORY_CHUNK }, (_, index) =>
+        storeTaskEntry(db, taskId, {
+          body: `Comment ${index}`,
+          authorId: world.staff.id,
+          createdAt: new Date(Date.UTC(2026, 11, 10, 0, index)),
+        }),
+      ),
+    );
+    const latest = await getTask(ctx, world.staff, ref);
+    expect(latest.history.total).toBe(TASK_HISTORY_CHUNK + 2);
+    expect(latest.history.entries).toHaveLength(TASK_HISTORY_CHUNK);
+    expect(latest.history.entries[0]?.body?.text).toBe(`Comment ${TASK_HISTORY_CHUNK - 1}`);
+    const all = await getTask(ctx, world.staff, ref, { earlier: 1 });
+    expect(all.history.entries).toHaveLength(TASK_HISTORY_CHUNK + 2);
+    expect(all.history.earlierChunks).toBe(1);
+    expect((await getTask(ctx, world.staff, ref, { earlier: -3 })).history.earlierChunks).toBe(0);
+  });
+
+  it('finds no task for whoever may not see the project, or while projects are off', async () => {
+    expect(await read(world.outsider)).toBe('not_found');
+    expect(await read(world.otherStaff)).toBe('not_found');
+    expect(
+      await getTask(ctx, world.worker, `${world.key}-2`).catch((error: unknown) =>
+        error instanceof ServiceError ? error.code : error,
+      ),
+    ).toBe('not_found');
+    await saveSettings(db, { 'projects.enabled': false });
+    expect(await read(world.staff)).toBe('not_found');
+  });
+});

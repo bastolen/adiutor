@@ -1,0 +1,357 @@
+/**
+ * @file Reading one task as its page shows it (decision 0088): what it is,
+ * its description, its history a chunk at a time (newest first), and what
+ * the reader may do with it. Everything on a task is for every reader of its
+ * project, but two things: the earlier versions of an edited text, which only
+ * the staff who read the project see (`maySeeTaskVersions`), and a person's
+ * ID, which only readers who may open a user's page get (`users:view`), for
+ * the link. People are shown by name and picture, never by address.
+ */
+import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+
+import { task, taskEntry, taskTextVersion, user } from '@/db/schema';
+import type { ProjectPermission } from '@/lib/authz/projects';
+import { firstRow } from '@/lib/defined';
+import { visibleName } from '@/lib/display-name';
+import type { RequestTextFormat } from '@/lib/requests';
+import {
+  formatTaskNumber,
+  mayEditTaskComment,
+  mayEditTaskDescription,
+  maySeeTaskVersions,
+  type TaskEntryKind,
+  type TaskPriority,
+  type TaskStatus,
+} from '@/lib/tasks';
+
+import { getGlobalPermissions } from '../access';
+import type { Actor } from '../actor';
+import type { ServiceContext } from '../context';
+import { loadPictures } from '../people/pictures';
+import { getTaskAccess } from './access';
+
+/** How many entries of a task's history are loaded at a time: the latest ones first. */
+export const TASK_HISTORY_CHUNK = 50;
+
+/** How many earlier chunks a reader can add to the latest one. */
+export const MAX_EARLIER_TASK_CHUNKS = 19;
+
+/** Someone on a task, as its readers see them: their name and picture, never their address. */
+export interface TaskPerson {
+  /**
+   * Their user ID, for readers who may open a user's page (`users:view`: the
+   * staff), where their name links to; `null` for everyone else, and when
+   * their account is gone.
+   */
+  userId: string | null;
+  /** Their name, or `null` when they have none or their account is gone: the page says "Someone". */
+  name: string | null;
+  /** Whether they're on the staff, so their initials take the staff's colour. */
+  staff: boolean;
+  /** Whether they're the one reading. */
+  isViewer: boolean;
+  /** Their picture's address (`loadPictures`), or `null` for their initials. */
+  picture: string | null;
+}
+
+/** An earlier version of a task's text, as the staff read it. */
+export interface TaskTextVersion {
+  /** The text as it was before the edit. */
+  text: string;
+  /** Its format. */
+  format: RequestTextFormat;
+  /** Who edited it away. */
+  editedBy: TaskPerson;
+  /** When. */
+  at: Date;
+}
+
+/** A task's description or a comment, as its page shows it. */
+export interface TaskTextView {
+  /** The text. */
+  text: string;
+  /** Its format. */
+  format: RequestTextFormat;
+  /** When it was last edited; `null` while it's as it was written. */
+  editedAt: Date | null;
+  /**
+   * For a reader who may edit it now: the text as the editor starts from it,
+   * and how many times it was edited, which the edit sends back so an edit
+   * someone made meanwhile isn't overwritten.
+   */
+  edit?: { markdown: string; edits: number };
+  /** Its earlier versions, newest first, for the staff who read the project only. */
+  versions?: TaskTextVersion[];
+}
+
+/** One entry of a task's history. */
+export interface TaskEntryView {
+  /** Its ID. */
+  id: string;
+  /** A comment, or a change of the status, priority, due date or title. */
+  kind: TaskEntryKind;
+  /** Who wrote or changed it. */
+  author: TaskPerson;
+  /** When. */
+  createdAt: Date;
+  /** A comment's text; `null` for a change. */
+  body: TaskTextView | null;
+  /** What a change replaced (`null` for no due date), or `null` for a comment. */
+  from: string | null;
+  /** What a change set (`null` for no due date), or `null` for a comment. */
+  to: string | null;
+}
+
+/** One task, as its page shows it. */
+export interface TaskView {
+  /** Its number with its project's key, e.g. `ABC-12`. */
+  reference: string;
+  /** Its title. */
+  title: string;
+  /** Its status. */
+  status: TaskStatus;
+  /** Its priority. */
+  priority: TaskPriority;
+  /** Its due date (`YYYY-MM-DD`), or `null`. */
+  dueOn: string | null;
+  /** Its description; an empty text for none. */
+  description: TaskTextView;
+  /** Who created it. */
+  createdBy: TaskPerson;
+  /** When it was created. */
+  createdAt: Date;
+  /** Its project. */
+  project: { key: string; name: string; archived: boolean };
+  /** What the reader may do in the project. */
+  permissions: ProjectPermission[];
+  /** Its history, newest first: the latest chunk and as many earlier ones as asked for. */
+  history: {
+    /** The entries loaded. */
+    entries: TaskEntryView[];
+    /** How many entries there are in all. */
+    total: number;
+    /** How many earlier chunks are loaded besides the latest one. */
+    earlierChunks: number;
+  };
+}
+
+/** A person as a query joins their account. */
+export interface PersonRow {
+  /** Their user ID, or `null` when the account is gone. */
+  id: string | null;
+  /** Their name, or `null` when the account is gone. */
+  name: string | null;
+  /** Their staff role, or `null`. */
+  platformRole: string | null;
+}
+
+/**
+ * Describes someone on a task for its readers. A name with nothing to see in
+ * it (`visibleName`) counts as no name.
+ *
+ * @param row - Their account, as joined.
+ * @param actor - Whoever reads it.
+ * @param pictures - The pictures of the people in what's read (`loadPictures`), by user ID.
+ * @returns The person.
+ */
+export function taskPerson(
+  row: PersonRow,
+  actor: Actor,
+  pictures: ReadonlyMap<string, string | null>,
+): TaskPerson {
+  return {
+    userId: getGlobalPermissions(actor).has('users:view') ? row.id : null,
+    name: visibleName(row.name),
+    staff: row.platformRole !== null,
+    isViewer: row.id !== null && row.id === actor.id,
+    picture: row.id === null ? null : (pictures.get(row.id) ?? null),
+  };
+}
+
+/**
+ * Reads a task for its page.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user.
+ * @param ref - The task, as its address names it (`ABC-12`, in any case).
+ * @param options - What the page asks for.
+ * @param options.earlier - How many earlier chunks of the history to add (`?earlier=n`).
+ * @returns The task.
+ * @throws {ServiceError} `not_found` if it doesn't exist, the reader can't see its project or
+ *   projects are off.
+ */
+export async function getTask(
+  ctx: ServiceContext,
+  actor: Actor,
+  ref: string,
+  options: { earlier?: number } = {},
+): Promise<TaskView> {
+  const access = await getTaskAccess(ctx.db, actor, ref);
+  const { task: found, project, permissions } = access;
+  const earlier = Number.isSafeInteger(options.earlier)
+    ? Math.min(Math.max(options.earlier ?? 0, 0), MAX_EARLIER_TASK_CHUNKS)
+    : 0;
+  const seesVersions = maySeeTaskVersions(actor.platformRole, permissions);
+  // Read-only while signed in as someone: nothing to start an edit from.
+  const edits = actor.signedInAs === null;
+
+  /**
+   * How many times a text was edited, read in the same statement as the text, so an edit
+   * someone saves meanwhile never pairs the text from before it with the count from after it.
+   *
+   * @param entryId - The comment's ID column, or `null` for the description.
+   * @returns The count, as a column.
+   */
+  const editCount = (entryId: SQL | null) =>
+    sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
+  const [creatorRows, counted, entries, descriptionRows] = await Promise.all([
+    found.createdBy === null
+      ? []
+      : ctx.db
+          .select({ id: user.id, name: user.name, platformRole: user.platformRole })
+          .from(user)
+          .where(eq(user.id, found.createdBy)),
+    ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
+    ctx.db
+      .select({
+        id: taskEntry.id,
+        kind: taskEntry.kind,
+        authorId: user.id,
+        authorName: user.name,
+        authorRole: user.platformRole,
+        body: taskEntry.body,
+        bodyFormat: taskEntry.bodyFormat,
+        editedAt: taskEntry.editedAt,
+        from: taskEntry.fromValue,
+        to: taskEntry.toValue,
+        createdAt: taskEntry.createdAt,
+        edits: editCount(sql`${taskEntry.id}`),
+      })
+      .from(taskEntry)
+      .leftJoin(user, eq(user.id, taskEntry.authorId))
+      .where(eq(taskEntry.taskId, found.id))
+      .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
+      .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
+    ctx.db
+      .select({
+        text: task.description,
+        format: task.descriptionFormat,
+        editedAt: task.descriptionEditedAt,
+        edits: editCount(null),
+      })
+      .from(task)
+      .where(eq(task.id, found.id)),
+  ]);
+  const description = firstRow(descriptionRows, 'the task');
+
+  const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
+  const versions = seesVersions
+    ? await ctx.db
+        .select({
+          entryId: taskTextVersion.entryId,
+          body: taskTextVersion.body,
+          format: taskTextVersion.bodyFormat,
+          editorId: user.id,
+          editorName: user.name,
+          editorRole: user.platformRole,
+          at: taskTextVersion.createdAt,
+        })
+        .from(taskTextVersion)
+        .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
+        .where(
+          and(
+            eq(taskTextVersion.taskId, found.id),
+            or(
+              isNull(taskTextVersion.entryId),
+              commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+            ),
+          ),
+        )
+        .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
+    : [];
+
+  const creator = creatorRows[0] ?? { id: null, name: null, platformRole: null };
+  const pictures = await loadPictures(ctx.db, [
+    creator.id,
+    ...entries.map(({ authorId }) => authorId),
+    ...versions.map(({ editorId }) => editorId),
+  ]);
+  /**
+   * Someone on the task, as the reader sees them.
+   *
+   * @param row - Their account, as joined.
+   * @returns The person.
+   */
+  const person = (row: PersonRow): TaskPerson => taskPerson(row, actor, pictures);
+  /**
+   * A text's earlier versions, newest first, for the staff who read the project.
+   *
+   * @param entryId - The comment, or `null` for the description.
+   * @returns The versions, or nothing for everyone else.
+   */
+  const versionsOf = (entryId: string | null): TaskTextVersion[] | undefined =>
+    seesVersions
+      ? versions
+          .filter((row) => row.entryId === entryId)
+          .map((row) => ({
+            text: row.body,
+            format: row.format,
+            editedBy: person({
+              id: row.editorId,
+              name: row.editorName,
+              platformRole: row.editorRole,
+            }),
+            at: row.at,
+          }))
+      : undefined;
+
+  return {
+    reference: formatTaskNumber(project.key, found.number),
+    title: found.title,
+    status: found.status,
+    priority: found.priority,
+    dueOn: found.dueOn,
+    description: {
+      text: description.text,
+      format: description.format,
+      editedAt: description.editedAt,
+      ...(edits && mayEditTaskDescription(permissions, found.status)
+        ? { edit: { markdown: description.text, edits: description.edits } }
+        : {}),
+      ...(seesVersions ? { versions: versionsOf(null) } : {}),
+    },
+    createdBy: person(creator),
+    createdAt: found.createdAt,
+    project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
+    permissions: [...permissions],
+    history: {
+      entries: entries.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        author: person({ id: row.authorId, name: row.authorName, platformRole: row.authorRole }),
+        createdAt: row.createdAt,
+        body:
+          row.kind === 'comment' && row.body !== null
+            ? {
+                text: row.body,
+                format: row.bodyFormat,
+                editedAt: row.editedAt,
+                ...(edits &&
+                mayEditTaskComment(
+                  permissions,
+                  found.status,
+                  row.authorId !== null && row.authorId === actor.id,
+                )
+                  ? { edit: { markdown: row.body, edits: row.edits } }
+                  : {}),
+                ...(seesVersions ? { versions: versionsOf(row.id) } : {}),
+              }
+            : null,
+        from: row.from,
+        to: row.to,
+      })),
+      total: firstRow(counted, 'the entry count').total,
+      earlierChunks: earlier,
+    },
+  };
+}

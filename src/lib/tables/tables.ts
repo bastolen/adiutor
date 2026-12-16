@@ -78,6 +78,9 @@ export type RequestSort = 'activity' | 'raised';
  */
 export type StaffRequestSort = RequestSort | 'priority' | 'due';
 
+/** The sorts of a project's tasks (decision 0088). */
+export type TaskSort = 'activity' | 'created' | 'priority' | 'due';
+
 /**
  * The sorts of a list of people, the same wherever people are listed. What
  * "Joined" sorts by is up to each list: the account's or the membership's
@@ -334,4 +337,24 @@ export const STAFF_REQUESTS_TABLE: TableDefinition<StaffRequestSort> = {
   prefix: '',
   defaultSort: 'activity',
   sorts: { ...REQUEST_SORTS, priority: PRIORITY_SORT, due: DUE_SORT },
+};
+
+/**
+ * A project's tasks (`/projects/[key]/tasks`, decision 0088): by default the
+ * task with the latest activity first; also by when they were created, by
+ * priority, and by due date, the soonest first, tasks without one last.
+ */
+export const PROJECT_TASKS_TABLE: TableDefinition<TaskSort> = {
+  prefix: '',
+  defaultSort: 'activity',
+  sorts: {
+    activity: dateSort('activity', { desc: 'mostRecentFirst', asc: 'leastRecentFirst' }),
+    created: dateSort('created'),
+    priority: PRIORITY_SORT,
+    due: {
+      label: 'dueDate',
+      first: 'asc',
+      directions: { asc: 'soonestFirst', desc: 'latestDueFirst' },
+    },
+  },
 };

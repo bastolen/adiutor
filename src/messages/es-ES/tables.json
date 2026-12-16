@@ -17,7 +17,8 @@
       "date": "Fecha",
       "due": "Próximo plazo",
       "left": "Restante",
-      "title": "Título"
+      "title": "Título",
+      "dueDate": "Fecha límite"
     },
     "directions": {
       "aToZ": "de la A a la Z",

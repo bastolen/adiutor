@@ -17,7 +17,8 @@
       "date": "Datum",
       "due": "Eerstvolgende deadline",
       "left": "Resterend",
-      "title": "Titel"
+      "title": "Titel",
+      "dueDate": "Deadline"
     },
     "directions": {
       "aToZ": "A tot Z",
