@@ -1,0 +1,339 @@
+/**
+ * @file Tests for a task's activity: its comments, a sentence for each kind
+ * of change, the "Edited" mark with the staff's earlier versions, the Edit
+ * button a comment's author gets, and the link to earlier activity.
+ */
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
+
+import renderInLocale from '../../../../../tests/i18n/render';
+import TaskActivity from './task-activity';
+
+// An editable comment's editor sends its text through a server action.
+vi.mock('./actions', () => ({
+  editTaskCommentAction: vi.fn(),
+  editTaskDescriptionAction: vi.fn(),
+}));
+// The texts are shown with Adiutor's own address, whose staff pages they don't link to.
+vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-12-16T12:00:00Z'), toFake: ['Date'] });
+  return () => vi.useRealTimers();
+});
+
+/** The address of the task's page. */
+const ADDRESS = 'https://adiutor.test/tasks/WR-12';
+
+/** Someone on the staff, as someone at a company reads them. */
+const SAM: TaskPerson = {
+  userId: null,
+  name: 'Sam Support',
+  staff: true,
+  isViewer: false,
+  picture: null,
+};
+
+/** Someone at a company, who reads the page. */
+const CASEY: TaskPerson = {
+  userId: null,
+  name: 'Casey Client',
+  staff: false,
+  isViewer: true,
+  picture: null,
+};
+
+/**
+ * An entry of a task's history.
+ *
+ * @param id - Its ID.
+ * @param entry - What it is: a change of the status by Sam by default.
+ * @returns The entry.
+ */
+function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView {
+  return {
+    id,
+    kind: 'status',
+    author: SAM,
+    createdAt: new Date('2026-12-16T10:00:00Z'),
+    body: null,
+    from: 'todo',
+    to: 'in_progress',
+    ...entry,
+  };
+}
+
+/**
+ * A task as its page loads it.
+ *
+ * @param entries - Its history, newest first.
+ * @param total - How many entries it has in all.
+ * @returns The task.
+ */
+function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
+  return {
+    reference: 'WR-12',
+    title: 'Draw the banner',
+    status: 'in_progress',
+    priority: 'normal',
+    dueOn: null,
+    description: { text: '', format: 'markdown', editedAt: null },
+    createdBy: SAM,
+    createdAt: new Date('2026-12-15T09:00:00Z'),
+    project: { key: 'WR', name: 'Website relaunch', archived: false },
+    permissions: ['project:view', 'project:comment'],
+    history: { entries, total, earlierChunks: 0 },
+  };
+}
+
+/**
+ * The texts of the activity's entries, in order.
+ *
+ * @returns One string per entry.
+ */
+const entryTexts = () =>
+  within(screen.getByRole('list'))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+
+describe('TaskActivity', () => {
+  it('says so when nothing happened yet', () => {
+    render(<TaskActivity task={taskOf([])} address={ADDRESS} earlierHref={null} />);
+
+    expect(screen.getByText('No comments or changes yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('shows a comment with who wrote it and when, without a link for a reader at a company', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'comment',
+            author: CASEY,
+            body: { text: 'Which **colours**?', format: 'markdown', editedAt: null },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    const [item] = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(item).toHaveTextContent('Casey Client');
+    expect(item).toHaveTextContent('You');
+    expect(item).toHaveTextContent('2 hours ago');
+    expect(item).toHaveTextContent('Which colours?');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit comment' })).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<TaskEntryView>, string]>([
+    [
+      'a new status',
+      { kind: 'status', from: 'todo', to: 'in_review' },
+      'Sam Support changed the status from To do to In review.',
+    ],
+    [
+      'a new priority',
+      { kind: 'priority', from: 'normal', to: 'high' },
+      'Sam Support changed the priority from Normal to High.',
+    ],
+    [
+      'a due date set',
+      { kind: 'due', from: null, to: '2026-12-18' },
+      'Sam Support set the due date to Fri, Dec 18, 2026.',
+    ],
+    [
+      'a due date moved',
+      { kind: 'due', from: '2026-12-18', to: '2026-12-21' },
+      'Sam Support changed the due date from Fri, Dec 18, 2026 to Mon, Dec 21, 2026.',
+    ],
+    [
+      'a due date removed',
+      { kind: 'due', from: '2026-12-18', to: null },
+      'Sam Support removed the due date.',
+    ],
+    [
+      'a new title',
+      { kind: 'title', from: 'Draw a banner', to: 'Draw the banner' },
+      'Sam Support renamed the task from “Draw a banner” to “Draw the banner”.',
+    ],
+    [
+      'a status this version does not know',
+      { kind: 'status', from: 'todo', to: 'parked' },
+      'Sam Support changed the status from To do to parked.',
+    ],
+  ])('says what %s did in one sentence', (_, entry, sentence) => {
+    render(
+      <TaskActivity task={taskOf([entryOf('1', entry)])} address={ADDRESS} earlierHref={null} />,
+    );
+
+    expect(entryTexts()[0]).toContain(sentence);
+  });
+
+  it('says “You” for the reader’s own change, and “Someone” for a person without a name', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('2', { author: CASEY }),
+          entryOf('1', { author: { ...SAM, name: null } }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()[0]).toContain('You changed the status from To do to In progress.');
+    expect(entryTexts()[1]).toContain('Someone changed the status from To do to In progress.');
+  });
+
+  it('links the name of who made a change for a reader who got their ID', () => {
+    render(
+      <TaskActivity
+        task={taskOf([entryOf('1', { author: { ...SAM, userId: 'user-1' } })])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'Sam Support' })).toHaveAttribute(
+      'href',
+      '/admin/users/user-1',
+    );
+  });
+
+  it('never links a title, even one that looks like an address', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', { kind: 'title', from: 'Banner', to: 'See https://adiutor.dev/docs' }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()[0]).toContain('to “See https://adiutor.dev/docs”.');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('gives a comment its author may edit an Edit button', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'comment',
+            author: CASEY,
+            body: {
+              text: 'On it.',
+              format: 'markdown',
+              editedAt: null,
+              edit: { markdown: 'On it.', edits: 0 },
+            },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Edit comment' })).toBeInTheDocument();
+  });
+
+  it('marks an edited comment, and opens its earlier versions for the staff', async () => {
+    const user = userEvent.setup();
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'comment',
+            body: {
+              text: 'On it, today.',
+              format: 'markdown',
+              editedAt: new Date('2026-12-16T11:00:00Z'),
+              versions: [
+                {
+                  text: 'On it.',
+                  format: 'markdown',
+                  editedBy: SAM,
+                  at: new Date('2026-12-16T11:00:00Z'),
+                },
+              ],
+            },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edited' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
+    expect(dialog).toHaveTextContent('Sam Support changed this on Dec 16, 2026, 11:00 AM.');
+    expect(dialog).toHaveTextContent('On it.');
+  });
+
+  it('marks an edited comment with a word for a reader without its versions', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'comment',
+            body: {
+              text: 'On it, today.',
+              format: 'markdown',
+              editedAt: new Date('2026-12-16T11:00:00Z'),
+            },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByText('Edited')).toHaveAttribute('title', 'Edited Dec 16, 2026, 11:00 AM');
+    expect(screen.queryByRole('button', { name: 'Edited' })).not.toBeInTheDocument();
+  });
+
+  it('ends with a link to earlier activity that says how much more there is', () => {
+    render(
+      <TaskActivity
+        task={taskOf([entryOf('2'), entryOf('1')], 52)}
+        address={ADDRESS}
+        earlierHref="/tasks/WR-12?earlier=1"
+      />,
+    );
+
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(within(items[2] ?? document.body).getByRole('link')).toHaveAttribute(
+      'href',
+      '/tasks/WR-12?earlier=1',
+    );
+    expect(items[2]).toHaveTextContent('Show earlier activity (50 more)');
+  });
+
+  it.each([
+    ['nl-NL', 'Sam Support heeft de status gewijzigd van Te doen naar Bezig.'],
+    ['es-ES', 'Sam Support cambió el estado de Por hacer a En curso.'],
+  ] as const)('says what changed in the reader’s language: %s', (locale, sentence) => {
+    renderInLocale(
+      locale,
+      <TaskActivity task={taskOf([entryOf('1')])} address={ADDRESS} earlierHref={null} />,
+    );
+
+    expect(entryTexts()[0]).toContain(sentence);
+  });
+});

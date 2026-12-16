@@ -65,6 +65,70 @@
         "dueLabel": "Fecha límite (opcional)",
         "submit": "Crear tarea"
       }
+    },
+    "person": {
+      "someone": "Alguien"
+    },
+    "detail": {
+      "title": "Tarea {reference}",
+      "back": "Tareas de {project}",
+      "justCreated": "Tarea creada.",
+      "archived": "Este proyecto está archivado, así que sus tareas solo se pueden leer hasta que se restaure.",
+      "signedInAs": "Has iniciado sesión como {name}. Mientras tanto, los proyectos solo se pueden leer, así que no puedes cambiar esta tarea.",
+      "description": "Descripción",
+      "noDescription": "Sin descripción",
+      "activity": "Actividad",
+      "noActivity": "Aún no hay comentarios ni cambios.",
+      "showEarlier": "Mostrar actividad anterior ({count, number} más)",
+      "details": "Datos",
+      "status": "Estado",
+      "saving": "Guardando…",
+      "priority": "Prioridad",
+      "due": "Fecha límite",
+      "project": "Proyecto",
+      "created": "Creada",
+      "codeNote": {
+        "source": "Fuente: {url}",
+        "writtenBy": "Escrito por {name} el {date}"
+      },
+      "edit": {
+        "editDescription": "Editar descripción",
+        "editComment": "Editar comentario",
+        "descriptionLabel": "Descripción",
+        "commentLabel": "Comentario",
+        "save": "Guardar",
+        "edited": "Editado",
+        "editedAt": "Editado el {time}",
+        "versionsTitle": "Versiones anteriores",
+        "versionsDescription": "Lo que decía este texto antes de editarlo, la más reciente primero. Solo el personal las ve.",
+        "versionLine": "{name} lo cambió el {time}."
+      },
+      "comment": {
+        "label": "Tu comentario",
+        "hint": "Todos los que ven el proyecto lo leen. Da formato a tu texto con los botones, o escribe Markdown como **negrita**, listas y `código`.",
+        "submit": "Añadir comentario"
+      },
+      "editDetails": {
+        "button": "Editar datos",
+        "title": "Editar los datos de esta tarea",
+        "description": "Cada cambio aparece en la actividad de la tarea.",
+        "titleLabel": "Título",
+        "priorityLabel": "Prioridad",
+        "dueLabel": "Fecha límite (opcional)",
+        "save": "Guardar datos"
+      },
+      "entry": {
+        "status": "{self, select, yes {Cambiaste el estado de {from} a {to}.} other {<person>{name}</person> cambió el estado de {from} a {to}.}}",
+        "priority": "{self, select, yes {Cambiaste la prioridad de {from} a {to}.} other {<person>{name}</person> cambió la prioridad de {from} a {to}.}}",
+        "due": "{change, select, set {{self, select, yes {Fijaste la fecha límite para el {to}.} other {<person>{name}</person> fijó la fecha límite para el {to}.}}} removed {{self, select, yes {Quitaste la fecha límite.} other {<person>{name}</person> quitó la fecha límite.}}} other {{self, select, yes {Cambiaste la fecha límite del {from} al {to}.} other {<person>{name}</person> cambió la fecha límite del {from} al {to}.}}}}",
+        "title": "{self, select, yes {Cambiaste el nombre de la tarea de «{from}» a «{to}».} other {<person>{name}</person> cambió el nombre de la tarea de «{from}» a «{to}».}}"
+      },
+      "saved": {
+        "status": "{changed, select, no {No ha cambiado nada.} other {Estado guardado.}}",
+        "details": "{changed, select, no {No ha cambiado nada.} other {Datos guardados.}}",
+        "comment": "Comentario añadido.",
+        "text": "{changed, select, no {No ha cambiado nada.} other {Cambios guardados.}}"
+      }
     }
   }
 }

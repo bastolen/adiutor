@@ -65,6 +65,70 @@
         "dueLabel": "Due date (optional)",
         "submit": "Create task"
       }
+    },
+    "person": {
+      "someone": "Someone"
+    },
+    "detail": {
+      "title": "Task {reference}",
+      "back": "Tasks in {project}",
+      "justCreated": "Task created.",
+      "archived": "This project is archived, so its tasks can only be read until it’s restored.",
+      "signedInAs": "You’re signed in as {name}. Projects can only be read while you are, so this task can’t be changed.",
+      "description": "Description",
+      "noDescription": "No description",
+      "activity": "Activity",
+      "noActivity": "No comments or changes yet.",
+      "showEarlier": "Show earlier activity ({count, number} more)",
+      "details": "Details",
+      "status": "Status",
+      "saving": "Saving…",
+      "priority": "Priority",
+      "due": "Due date",
+      "project": "Project",
+      "created": "Created",
+      "codeNote": {
+        "source": "Source: {url}",
+        "writtenBy": "Written by {name} on {date}"
+      },
+      "edit": {
+        "editDescription": "Edit description",
+        "editComment": "Edit comment",
+        "descriptionLabel": "Description",
+        "commentLabel": "Comment",
+        "save": "Save",
+        "edited": "Edited",
+        "editedAt": "Edited {time}",
+        "versionsTitle": "Earlier versions",
+        "versionsDescription": "What this text said before its edits, newest first. Only the staff see these.",
+        "versionLine": "{name} changed this on {time}."
+      },
+      "comment": {
+        "label": "Your comment",
+        "hint": "Everyone who sees the project reads it. Format your text with the buttons, or type Markdown such as **bold**, lists and `code`.",
+        "submit": "Add comment"
+      },
+      "editDetails": {
+        "button": "Edit details",
+        "title": "Edit this task’s details",
+        "description": "Each change shows in the task’s activity.",
+        "titleLabel": "Title",
+        "priorityLabel": "Priority",
+        "dueLabel": "Due date (optional)",
+        "save": "Save details"
+      },
+      "entry": {
+        "status": "{self, select, yes {You changed the status from {from} to {to}.} other {<person>{name}</person> changed the status from {from} to {to}.}}",
+        "priority": "{self, select, yes {You changed the priority from {from} to {to}.} other {<person>{name}</person> changed the priority from {from} to {to}.}}",
+        "due": "{change, select, set {{self, select, yes {You set the due date to {to}.} other {<person>{name}</person> set the due date to {to}.}}} removed {{self, select, yes {You removed the due date.} other {<person>{name}</person> removed the due date.}}} other {{self, select, yes {You changed the due date from {from} to {to}.} other {<person>{name}</person> changed the due date from {from} to {to}.}}}}",
+        "title": "{self, select, yes {You renamed the task from “{from}” to “{to}”.} other {<person>{name}</person> renamed the task from “{from}” to “{to}”.}}"
+      },
+      "saved": {
+        "status": "{changed, select, no {Nothing changed.} other {Status saved.}}",
+        "details": "{changed, select, no {Nothing changed.} other {Details saved.}}",
+        "comment": "Comment added.",
+        "text": "{changed, select, no {Nothing changed.} other {Changes saved.}}"
+      }
     }
   }
 }

@@ -65,6 +65,70 @@
         "dueLabel": "Deadline (optioneel)",
         "submit": "Taak aanmaken"
       }
+    },
+    "person": {
+      "someone": "Iemand"
+    },
+    "detail": {
+      "title": "Taak {reference}",
+      "back": "Taken in {project}",
+      "justCreated": "Taak aangemaakt.",
+      "archived": "Dit project is gearchiveerd, dus de taken kunnen alleen worden gelezen tot het is hersteld.",
+      "signedInAs": "Je bent ingelogd als {name}. Zolang dat zo is, kun je projecten alleen lezen, dus je kunt deze taak niet wijzigen.",
+      "description": "Beschrijving",
+      "noDescription": "Geen beschrijving",
+      "activity": "Activiteit",
+      "noActivity": "Nog geen opmerkingen of wijzigingen.",
+      "showEarlier": "Eerdere activiteit tonen (nog {count, number})",
+      "details": "Gegevens",
+      "status": "Status",
+      "saving": "Opslaan…",
+      "priority": "Prioriteit",
+      "due": "Deadline",
+      "project": "Project",
+      "created": "Aangemaakt",
+      "codeNote": {
+        "source": "Bron: {url}",
+        "writtenBy": "Geschreven door {name} op {date}"
+      },
+      "edit": {
+        "editDescription": "Beschrijving bewerken",
+        "editComment": "Opmerking bewerken",
+        "descriptionLabel": "Beschrijving",
+        "commentLabel": "Opmerking",
+        "save": "Opslaan",
+        "edited": "Bewerkt",
+        "editedAt": "Bewerkt op {time}",
+        "versionsTitle": "Eerdere versies",
+        "versionsDescription": "Wat deze tekst zei voor de bewerkingen, de nieuwste eerst. Alleen medewerkers zien deze.",
+        "versionLine": "{name} heeft dit gewijzigd op {time}."
+      },
+      "comment": {
+        "label": "Je opmerking",
+        "hint": "Iedereen die het project ziet, leest hem. Maak je tekst op met de knoppen, of typ Markdown zoals **vet**, lijsten en `code`.",
+        "submit": "Opmerking plaatsen"
+      },
+      "editDetails": {
+        "button": "Gegevens bewerken",
+        "title": "De gegevens van deze taak bewerken",
+        "description": "Elke wijziging komt in de activiteit van de taak.",
+        "titleLabel": "Titel",
+        "priorityLabel": "Prioriteit",
+        "dueLabel": "Deadline (optioneel)",
+        "save": "Gegevens opslaan"
+      },
+      "entry": {
+        "status": "{self, select, yes {Je hebt de status gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de status gewijzigd van {from} naar {to}.}}",
+        "priority": "{self, select, yes {Je hebt de prioriteit gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de prioriteit gewijzigd van {from} naar {to}.}}",
+        "due": "{change, select, set {{self, select, yes {Je hebt de deadline op {to} gezet.} other {<person>{name}</person> heeft de deadline op {to} gezet.}}} removed {{self, select, yes {Je hebt de deadline verwijderd.} other {<person>{name}</person> heeft de deadline verwijderd.}}} other {{self, select, yes {Je hebt de deadline gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de deadline gewijzigd van {from} naar {to}.}}}}",
+        "title": "{self, select, yes {Je hebt de taak hernoemd van “{from}” naar “{to}”.} other {<person>{name}</person> heeft de taak hernoemd van “{from}” naar “{to}”.}}"
+      },
+      "saved": {
+        "status": "{changed, select, no {Er is niets gewijzigd.} other {Status opgeslagen.}}",
+        "details": "{changed, select, no {Er is niets gewijzigd.} other {Gegevens opgeslagen.}}",
+        "comment": "Opmerking geplaatst.",
+        "text": "{changed, select, no {Er is niets gewijzigd.} other {Wijzigingen opgeslagen.}}"
+      }
     }
   }
 }

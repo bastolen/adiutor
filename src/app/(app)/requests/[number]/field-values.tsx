@@ -10,10 +10,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import Card from '@/components/ui/card';
+import DetailRow, { type DetailLayout, detailList } from '@/components/ui/detail-row';
 import { formatCalendarDay, formatFieldNumber, formatList } from '@/lib/format';
 import type { RequestFieldValueView } from '@/server/requests';
-
-import DetailRow, { detailList, type DetailLayout } from './detail-row';
 
 /**
  * One field's value as its reader reads it: "Not filled in" when it has

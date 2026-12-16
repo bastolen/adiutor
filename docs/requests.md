@@ -212,7 +212,7 @@ The staff can say a request is fixed without closing it, for the company to conf
   footer. The Dates and deadlines card (`request-dates.tsx`) below Details and Fields has Raised,
   First response, the SLA with its Response and Resolution deadlines, and Last activity; on a
   request without an SLA's name or deadlines to show, it's called Dates. The rows of
-  these cards are `DetailRow`s (`detail-row.tsx`): a short value beside its name, a control, a list
+  these cards are `DetailRow`s (`src/components/ui/detail-row.tsx`): a short value beside its name, a control, a list
   or a longer text below it.
 - **Details:** the staff can change a request's title, type and priority (**Edit** in
   Details). Each

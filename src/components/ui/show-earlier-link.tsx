@@ -1,25 +1,26 @@
 /**
- * @file The link above a request's conversation that shows earlier entries.
- * A client component for one reason: once every entry is shown the link is
- * gone, and focus then moves to the conversation's heading instead of
- * falling to the page.
+ * @file The link in a history that shows its earlier entries: a request's
+ * conversation, a task's activity. A client component for one reason: once
+ * every entry is shown the link is gone, and focus then moves to the
+ * heading of the card it was in instead of falling to the page.
  */
 'use client';
 
 import Link from 'next/link';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
-import restoreFocusIfLost from '@/components/ui/focus-fallback';
-import LinkPendingIndicator from '@/components/ui/link-pending';
-import { focusRing } from '@/components/ui/styles';
 import cn from '@/lib/cn';
 
+import restoreFocusIfLost from './focus-fallback';
+import LinkPendingIndicator from './link-pending';
+import { focusRing } from './styles';
+
 /**
- * A link that loads earlier entries of the conversation it's in, without
+ * A link that loads earlier entries of the history it's in, without
  * scrolling the page. It shows a spinner while they load.
  *
  * @param props - Component props.
- * @param props.href - The page with more of the conversation.
+ * @param props.href - The page with more of the history.
  * @param props.children - The link's text.
  */
 export default function ShowEarlierLink({ href, children }: { href: string; children: ReactNode }) {

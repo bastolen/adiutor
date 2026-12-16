@@ -1,15 +1,16 @@
 /**
- * @file A row of the cards next to a request (Details, Fields, Dates and
- * deadlines): a name with its value beside it, or below it when the value
- * needs the card's whole width. The kind of value decides which, never the
- * language, so a card looks the same in every one.
+ * @file A row of the cards next to a page's main column: a request's
+ * (Details, Fields, Dates and deadlines) and a task's (Details). A name with
+ * its value beside it, or below it when the value needs the card's whole
+ * width. The kind of value decides which, never the language, so a card
+ * looks the same in every one.
  */
 import type { ReactNode } from 'react';
 
 import cn from '@/lib/cn';
 
 /**
- * The list the rows stand in: one column next to the conversation on a wide
+ * The list the rows stand in: one column next to the main column on a wide
  * screen and on a phone, two in between. There the rows run down the first
  * column and on in the second, so rows of different heights leave no holes.
  */

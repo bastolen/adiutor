@@ -33,6 +33,7 @@ import type { ReactNode } from 'react';
 
 import Badge from '@/components/ui/badge';
 import RelativeTime from '@/components/ui/relative-time';
+import ShowEarlierLink from '@/components/ui/show-earlier-link';
 import { focusRing } from '@/components/ui/styles';
 import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes } from '@/lib/calendar';
@@ -78,7 +79,6 @@ import { ShowEverythingButton } from './activity-view';
 import EditableText from './editable-text';
 import EditedNote from './edited-note';
 import EntryOnArrival from './entry-on-arrival';
-import ShowEarlierLink from './show-earlier-link';
 import ViaMark from './via-mark';
 
 /** The icon of each kind of change. */

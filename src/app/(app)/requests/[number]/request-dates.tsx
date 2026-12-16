@@ -8,12 +8,12 @@
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 
 import Card from '@/components/ui/card';
+import DetailRow, { detailList } from '@/components/ui/detail-row';
 import RelativeTime from '@/components/ui/relative-time';
 import { formatDateTime, formatDuration } from '@/lib/format';
 import type { RequestDetail } from '@/server/requests';
 
 import DeadlineValue from './deadline-value';
-import DetailRow, { detailList } from './detail-row';
 
 // i18n-check doesn't follow `tDeadline`, so these name the keys the deadline rows use:
 // i18n-check t('requests.deadline.sla')
