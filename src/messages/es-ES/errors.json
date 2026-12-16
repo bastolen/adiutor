@@ -285,6 +285,20 @@
       "keyReused": "Esta Idempotency-Key se usó para otra llamada. Usa una clave nueva para cada cambio.",
       "keyUnanswered": "Se hizo un cambio con esta Idempotency-Key, pero su respuesta no se guardó. Lee la solicitud para verlo.",
       "keyInUse": "Todavía se está haciendo una llamada con esta Idempotency-Key. Espera un momento y vuelve a intentarlo."
+    },
+    "oauth": {
+      "name": "Ponle a la app un nombre de hasta 100 caracteres, en una línea.",
+      "kind": "Elige dónde funciona la app.",
+      "scopes": "Elige lo que puede pedir la app.",
+      "redirectUris": "Añade de 1 a {max, number} direcciones de retorno, una por línea.",
+      "redirectUri": "{problem, select, fragment {{address} tiene un fragmento (#), y una dirección de retorno no puede tenerlo.} credentials {{address} contiene un nombre o una contraseña, y una dirección de retorno no puede tenerlos.} insecure {{address} usa http, que solo puede usar una dirección de loopback (127.0.0.1 o [::1]). Usa https.} scheme {{address} usa un esquema que esta app no puede usar: una app en un servidor usa https, y una app en un dispositivo también puede usar su propio esquema con un punto, como dev.adiutor.sync:/callback.} other {{address} no es una dirección completa, como https://adiutor.dev/callback.}}",
+      "tooManyApps": "Hay {count, number} apps registradas, el máximo posible. Quita primero una que ya no se use.",
+      "request": "No se puede responder a esta solicitud para conectar una app. Empieza de nuevo desde la app.",
+      "lifetime": "Elige cuánto tiempo sigue conectada la app.",
+      "confirmationRequired": "Confirma primero que eres tú con tu segundo paso: conectar una app le da una forma de entrar en tu cuenta.",
+      "tooManyConnections": "Tienes {count, number} apps conectadas, el máximo posible. Desconecta primero en tu página Seguridad una que ya no uses.",
+      "appConfirmationRequired": "Confirma con tu segundo paso que eres tú antes de añadir o cambiar una app: decide adónde va el acceso de las personas.",
+      "mfaRequired": "Tu rol requiere la verificación en dos pasos. Configúrala primero en tu página Seguridad y luego conecta la app."
     }
   }
 }

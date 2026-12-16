@@ -1,7 +1,8 @@
 /**
  * @file What `GET /api/v1/me` answers (decision 0081): who the token acts as
- * (their name, staff role and the companies they belong to) and what the
- * token may do until when. Never an address: a tool knows its own owner by
+ * (their name, staff role and the companies they belong to), what the
+ * token may do until when, and the app it was given to through OAuth
+ * (decision 0086). Never an address: a tool knows its own owner by
  * this, not by their sign-in.
  */
 import { asc, inArray } from 'drizzle-orm';
@@ -49,7 +50,11 @@ export default async function describeCaller(
           role: defined<CompanyRole>(actor.memberships[id], 'the membership'),
         })),
       },
-      token: { scopes: token.scopes, expiresAt: token.expiresAt.toISOString() },
+      token: {
+        scopes: token.scopes,
+        expiresAt: token.expiresAt.toISOString(),
+        app: token.app === null ? null : { name: token.app.name },
+      },
     },
   };
 }

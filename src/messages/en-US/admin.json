@@ -248,6 +248,23 @@
         "revokeDescription": "Tools that use this token can no longer reach {user}’s account. {user} is told by email and can make a new token.",
         "revoked": "{name} is revoked.",
         "revokedPlain": "Access token revoked."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "The apps this user allowed to act as them through the API. Each one is disconnected by itself after {days, plural, one {# day} other {# days}} without use.",
+        "none": "No apps connected.",
+        "connected": "Connected {date}",
+        "endsOn": "Ends {date}",
+        "endsNever": "Until disconnected",
+        "lastUsed": "Last used {date}",
+        "reads": "Reads",
+        "changes": "Reads and writes",
+        "disconnect": "Disconnect",
+        "disconnectNamed": "Disconnect {name}",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnectDescription": "{name} can no longer reach {user}’s account. {user} is told by email and can connect it again from the app.",
+        "disconnected": "{name} is disconnected.",
+        "disconnectedPlain": "App disconnected."
       }
     },
     "addUser": {
@@ -1068,6 +1085,97 @@
         "savedOff": "The API is off.",
         "turnOffTitle": "Turn off the API?",
         "turnOffDescription": "Every access token is refused and none can be made until you turn it on again. The tokens are kept."
+      },
+      "apps": {
+        "card": {
+          "title": "Apps",
+          "description": "Apps that people connect to their own account, like an integration a company runs or a tool the staff hand out. Each person allows an app themselves, and it never does more than they may.",
+          "apiOff": "Apps can’t connect until access tokens are turned on, further down this page.",
+          "listLabel": "Apps",
+          "empty": "No apps yet. Add one when a tool or integration should get at {staff} on behalf of the people who use it."
+        },
+        "summary": "{kind} · {access}",
+        "connections": "{count, plural, =0 {No one has connected it} one {1 person has connected it} other {# people have connected it}}",
+        "kind": {
+          "confidential": "Runs on a server",
+          "public": "Runs on a device"
+        },
+        "access": {
+          "read": "Reads",
+          "write": "Reads and writes"
+        },
+        "fields": {
+          "nameLabel": "Name",
+          "nameHint": "People see this name when they’re asked to allow the app.",
+          "kindLegend": "Where it runs",
+          "confidential": "Runs on a server, with a secret",
+          "confidentialHint": "An integration on a server that can keep a secret. It gets a client secret, shown once.",
+          "public": "Runs on a device, without a secret",
+          "publicHint": "A desktop, phone or command-line tool that can’t keep a secret. It proves itself in other ways.",
+          "accessLegend": "What it may ask for",
+          "accessRead": "Read",
+          "accessReadHint": "It may ask to read what the person who allows it can read.",
+          "accessWrite": "Read and write",
+          "accessWriteHint": "It may also ask to raise requests, reply, change statuses, answer solutions, add notes and log time for them, as far as they may.",
+          "redirectLabel": "Redirect addresses",
+          "redirectHint": "One per line, at most {max, number}. Use https, or http://127.0.0.1 for a tool on the same device. An app on a device may also use its own scheme, like dev.adiutor.sync:/callback. People are only sent back to exactly these addresses."
+        },
+        "add": {
+          "button": "Add app",
+          "title": "Add an app",
+          "description": "Adding an app doesn’t connect anyone. People allow it themselves, and can take that back.",
+          "confirm": "Add app",
+          "added": "App added."
+        },
+        "created": {
+          "clientIdLabel": "Client ID",
+          "copyClientId": "Copy client ID",
+          "publicTitle": "Give the app its client ID.",
+          "publicDescription": "An app on a device has no secret. Put the client ID in the app."
+        },
+        "secret": {
+          "title": "Copy the client secret",
+          "description": "It won’t be shown again. The app proves itself with it when it asks for access.",
+          "label": "Client secret",
+          "copy": "Copy secret"
+        },
+        "page": {
+          "title": "App",
+          "back": "All apps",
+          "detailsDescription": "What the app may ask for, and where people are sent back.",
+          "clientId": "Client ID",
+          "kind": "Runs on",
+          "access": "May ask for",
+          "redirects": "Redirect addresses",
+          "connections": "Connected by",
+          "added": "Added",
+          "secret": "Client secret",
+          "secretStart": "Starts with {start}",
+          "secretNone": "None: an app on a device has no secret",
+          "dangerTitle": "Danger zone",
+          "copyClientId": "Copy"
+        },
+        "edit": {
+          "button": "Edit",
+          "title": "Edit {name}",
+          "description": "Taking away Read and write disconnects the people who allowed the app to write. Other changes apply from now on.",
+          "confirm": "Save",
+          "saved": "{count, plural, =0 {App saved.} one {App saved. 1 person was disconnected.} other {App saved. # people were disconnected.}}"
+        },
+        "renew": {
+          "button": "Renew secret",
+          "title": "Renew the client secret?",
+          "description": "The old secret stops working at once, so the app can’t get new access until it has the new one. People who are connected stay connected.",
+          "confirm": "Renew secret",
+          "renewed": "Client secret renewed."
+        },
+        "remove": {
+          "button": "Remove app",
+          "title": "Remove {name}?",
+          "description": "Everyone who connected this app is disconnected at once, and it can’t ask for access again. This can’t be undone.",
+          "confirm": "Remove app",
+          "removedToast": "App removed."
+        }
       }
     },
     "companies": {

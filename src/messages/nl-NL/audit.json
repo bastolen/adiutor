@@ -96,7 +96,13 @@
       "queued_jobs_discarded": "Mislukte taken uit de wachtrij weggegooid",
       "saved_reply_added": "Gedeelde reactie toegevoegd",
       "saved_reply_changed": "Gedeelde reactie gewijzigd",
-      "saved_reply_removed": "Gedeelde reactie verwijderd"
+      "saved_reply_removed": "Gedeelde reactie verwijderd",
+      "oauth_app_added": "App toegevoegd",
+      "oauth_app_changed": "App gewijzigd",
+      "oauth_app_secret_renewed": "Clientgeheim van een app vernieuwd",
+      "oauth_app_removed": "App verwijderd",
+      "oauth_grant_created": "Een app gekoppeld",
+      "oauth_grant_revoked": "Een app ontkoppeld"
     },
     "events": {
       "sessionsRevokedMfaRequired": "Uitgelogd uit sessies zonder MFA, die de rol nu vereist",

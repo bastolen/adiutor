@@ -10,6 +10,7 @@ export {
   listOwnApiTokens,
   listUserApiTokens,
   type NewApiToken,
+  newApiToken,
   revokeApiToken,
 } from './tokens';
 export { type ApiCaller, bearerToken, callerOf } from './authenticate';
@@ -46,10 +47,11 @@ export {
 export {
   callHash,
   claimKey,
-  IDEMPOTENCY_KEY_INDEX,
+  IDEMPOTENCY_KEY_INDEXES,
   IDEMPOTENCY_RETENTION_HOURS,
   isIdempotencyKey,
   keepAnswer,
   type KeptAnswer,
+  type KeyOwner,
   keyState,
 } from './idempotency';

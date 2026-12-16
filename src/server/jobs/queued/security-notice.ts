@@ -7,7 +7,7 @@
  */
 import { and, eq } from 'drizzle-orm';
 
-import { auditEvent, company, user } from '@/db/schema';
+import { auditEvent, company, oauthApp, user } from '@/db/schema';
 import displayName from '@/lib/display-name';
 import { providerLabel } from '@/lib/sign-in/oauth-providers';
 
@@ -25,7 +25,8 @@ export default handleQueuedJob(
    * @returns `done`, or `skipped` when the user is gone.
    */
   async (ctx, job) => {
-    const { userId, kind, auditEventId, providerId, role, companyId, staffUserId } = job.payload;
+    const { userId, kind, auditEventId, providerId, role, companyId, staffUserId, appId } =
+      job.payload;
     const [recipient] = await ctx.db
       .select({ email: user.email, locale: user.locale, timeZone: user.timeZone })
       .from(user)
@@ -33,7 +34,7 @@ export default handleQueuedJob(
     if (!recipient) {
       return 'skipped';
     }
-    const [[event], [theCompany], [staffMember]] = await Promise.all([
+    const [[event], [theCompany], [staffMember], [app]] = await Promise.all([
       auditEventId
         ? ctx.db
             .select({ at: auditEvent.at, ip: auditEvent.ip, userAgent: auditEvent.userAgent })
@@ -56,6 +57,10 @@ export default handleQueuedJob(
             .from(user)
             .where(eq(user.id, staffUserId))
         : [],
+      // A removed app keeps its row, so its name is still there.
+      appId
+        ? ctx.db.select({ name: oauthApp.name }).from(oauthApp).where(eq(oauthApp.id, appId))
+        : [],
     ]);
     await ctx.sendEmail(
       await buildSecurityNotice(ctx, {
@@ -70,6 +75,7 @@ export default handleQueuedJob(
         role: role ?? undefined,
         company: theCompany?.name,
         staffMember: staffMember ? displayName(staffMember) : undefined,
+        app: app?.name,
       }),
     );
     return 'done';

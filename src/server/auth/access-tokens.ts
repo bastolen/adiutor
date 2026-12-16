@@ -1,18 +1,20 @@
 /**
- * @file Revoking a person's access tokens for the API (decision 0081) as
- * part of a change to their account: deactivating it, or a promotion to a
- * role that requires MFA, which revokes the tokens whose second step doesn't
- * count for the new role, as it ends such sessions. Each revoked token is
- * audited. Kept here, with the other sign-in changes, so the account services
- * use it without importing the API.
+ * @file Revoking a person's access tokens for the API (decision 0081) and
+ * ending their apps' connections (decision 0086) as part of a change to their
+ * account: deactivating it, or a promotion to a role that requires MFA, which
+ * revokes the tokens and ends the connections whose second step doesn't count
+ * for the new role, as it ends such sessions. Each is audited. Kept here, with
+ * the other sign-in changes, so the account services use it without importing
+ * the API or OAuth. An app's own access tokens follow their connection.
  */
 import { and, gt, inArray, isNull, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
-import { apiToken } from '@/db/schema';
+import { apiToken, oauthGrant } from '@/db/schema';
 import { isSessionMfaVerified, type MfaRole } from '@/lib/authz/mfa';
 
 import { recordEvent } from '../audit';
+import connectionLive from '../connection-live';
 import type { ServiceContext } from '../context';
 
 /** Why tokens are revoked with a change to the account. */
@@ -58,7 +60,45 @@ async function revokeTokens(
 }
 
 /**
- * The tokens of some people that are in use.
+ * Ends live connections, one audit event each, in the change's transaction.
+ *
+ * @param ctx - Service context (for the audit log).
+ * @param tx - The change's transaction.
+ * @param ids - The connections.
+ * @param reason - Why.
+ * @returns How many ended.
+ */
+async function endConnections(
+  ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
+  tx: DatabaseOrTransaction,
+  ids: readonly string[],
+  reason: TokenRevocationReason,
+): Promise<number> {
+  if (ids.length === 0) {
+    return 0;
+  }
+  const ended = await tx
+    .update(oauthGrant)
+    .set({ revokedAt: sql`now()` })
+    .where(and(inArray(oauthGrant.id, ids), connectionLive()))
+    .returning({ id: oauthGrant.id, userId: oauthGrant.userId, appId: oauthGrant.appId });
+  for (const connection of ended) {
+    // eslint-disable-next-line no-await-in-loop -- One at a time on the change's transaction, whose connection runs one query at once.
+    await recordEvent(
+      ctx,
+      {
+        action: 'oauth_grant_revoked',
+        targetUserId: connection.userId,
+        details: { connection: connection.id, app: connection.appId, reason },
+      },
+      tx,
+    );
+  }
+  return ended.length;
+}
+
+/**
+ * The personal tokens of some people that are in use; an app's tokens follow their connection.
  *
  * @param tx - The change's transaction.
  * @param userIds - The people.
@@ -76,6 +116,7 @@ function tokensInUse(tx: DatabaseOrTransaction, userIds: readonly string[]) {
     .where(
       and(
         inArray(apiToken.userId, userIds),
+        isNull(apiToken.grantId),
         isNull(apiToken.revokedAt),
         gt(apiToken.expiresAt, sql`now()`),
       ),
@@ -83,13 +124,33 @@ function tokensInUse(tx: DatabaseOrTransaction, userIds: readonly string[]) {
 }
 
 /**
- * Revokes every token of an account that's being deactivated, whoever
- * deactivates it: reactivating it never brings them back.
+ * The live connections of some people.
+ *
+ * @param tx - The change's transaction.
+ * @param userIds - The people.
+ * @returns Their connections, with how they were approved.
+ */
+function connectionsOf(tx: DatabaseOrTransaction, userIds: readonly string[]) {
+  return tx
+    .select({
+      id: oauthGrant.id,
+      userId: oauthGrant.userId,
+      mfaVerified: oauthGrant.mfaVerified,
+      mfaMethod: oauthGrant.mfaMethod,
+    })
+    .from(oauthGrant)
+    .where(and(inArray(oauthGrant.userId, userIds), connectionLive()));
+}
+
+/**
+ * Revokes every token of an account that's being deactivated, and ends its
+ * apps' connections, whoever deactivates it: reactivating it never brings
+ * them back.
  *
  * @param ctx - Service context (for the audit log).
  * @param tx - The deactivation's transaction.
  * @param userId - The account.
- * @returns How many were revoked.
+ * @returns How many tokens were revoked and connections ended.
  */
 export async function revokeTokensOfDeactivated(
   ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
@@ -97,23 +158,33 @@ export async function revokeTokensOfDeactivated(
   userId: string,
 ): Promise<number> {
   const tokens = await tokensInUse(tx, [userId]);
-  return revokeTokens(
+  const revoked = await revokeTokens(
     ctx,
     tx,
     tokens.map(({ id }) => id),
     'deactivated',
   );
+  const connections = await connectionsOf(tx, [userId]);
+  return (
+    revoked +
+    (await endConnections(
+      ctx,
+      tx,
+      connections.map(({ id }) => id),
+      'deactivated',
+    ))
+  );
 }
 
 /**
- * Revokes the tokens of people promoted to a role that requires MFA whose
- * second step doesn't count for it (`isSessionMfaVerified`, as for their
- * sessions).
+ * Revokes the tokens, and ends the apps' connections, of people promoted to a
+ * role that requires MFA whose second step doesn't count for it
+ * (`isSessionMfaVerified`, as for their sessions).
  *
  * @param ctx - Service context (for the audit log).
  * @param tx - The promotion's transaction.
  * @param promoted - Each promoted person's new MFA role, by user ID.
- * @returns How many were revoked.
+ * @returns How many tokens were revoked and connections ended.
  */
 export async function revokeTokensWithoutMfa(
   ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
@@ -124,10 +195,23 @@ export async function revokeTokensWithoutMfa(
   const weaker = tokens.filter(
     (token) => !isSessionMfaVerified(token, promoted.get(token.userId) ?? null),
   );
-  return revokeTokens(
+  const revoked = await revokeTokens(
     ctx,
     tx,
     weaker.map(({ id }) => id),
     'mfa_required',
+  );
+  const connections = await connectionsOf(tx, [...promoted.keys()]);
+  const weakerConnections = connections.filter(
+    (connection) => !isSessionMfaVerified(connection, promoted.get(connection.userId) ?? null),
+  );
+  return (
+    revoked +
+    (await endConnections(
+      ctx,
+      tx,
+      weakerConnections.map(({ id }) => id),
+      'mfa_required',
+    ))
   );
 }

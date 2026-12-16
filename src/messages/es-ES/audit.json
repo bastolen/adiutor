@@ -96,7 +96,13 @@
       "queued_jobs_discarded": "Tareas fallidas en cola descartadas",
       "saved_reply_added": "Añadió una respuesta compartida",
       "saved_reply_changed": "Cambió una respuesta compartida",
-      "saved_reply_removed": "Quitó una respuesta compartida"
+      "saved_reply_removed": "Quitó una respuesta compartida",
+      "oauth_app_added": "Añadió una app",
+      "oauth_app_changed": "Cambió una app",
+      "oauth_app_secret_renewed": "Renovó el secreto de cliente de una app",
+      "oauth_app_removed": "Eliminó una app",
+      "oauth_grant_created": "Conectó una app",
+      "oauth_grant_revoked": "Desconectó una app"
     },
     "events": {
       "sessionsRevokedMfaRequired": "Sesiones sin MFA cerradas, porque el rol ahora lo exige",

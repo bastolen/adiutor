@@ -38,8 +38,13 @@ export const securityNoticeJob = defineQueuedKind({
     role: z.enum(ROLE_IDS).nullable(),
     /** The company, for company role changes and removals. */
     companyId: z.uuid().nullable(),
-    /** The staff member who signed in as the user. */
+    /** The staff member who signed in as the user, or a staff Admin who disconnected their app. */
     staffUserId: z.uuid().nullable(),
+    /**
+     * The app, for its connection made or ended (decision 0086). Absent in a notice queued before
+     * apps could connect.
+     */
+    appId: z.uuid().nullable().default(null),
   }),
 });
 

@@ -78,6 +78,9 @@ code is the source if they ever differ.
 | Calls to the API by one person (`apiCallsPerUser`)              | 300   | 1 minute    | user                  |
 | Changes through the API (`apiWritesPerToken`)                   | 30    | 1 minute    | access token          |
 | Calls to the API without a token that counts (`apiMissesPerIp`) | 60    | 15 minutes  | IP address            |
+| Apps allowed (`oauthApprovalsPerUser`)                          | 10    | 1 hour      | user                  |
+| Calls for app tokens that don't count (`oauthTokenMissesPerIp`) | 60    | 15 minutes  | IP address            |
+| Tokens an app gets (`oauthTokensPerConnection`)                 | 30    | 1 hour      | connection            |
 | Sign-in errors stored (`signInErrorsPerIp`)                     | 20    | 1 hour      | IP address            |
 | App errors stored (`appErrorsPerIp`)                            | 20    | 1 hour      | IP address            |
 
@@ -279,6 +282,14 @@ cookie, so a browser's session never counts there; every refusal of a token look
 whether it's unknown, expired, revoked, the API is off, or its owner is deactivated or lacks the MFA
 their role requires. Deactivating an account revokes its tokens for good, and a promotion to a role
 that requires MFA revokes those made without a second step that counts for it. See [API](api.md).
+
+Apps connect through OAuth (decision 0086) only once a staff Admin has registered them, and get
+those same tokens: an hour's access token and a refresh token that works once, both stored only as
+hashes, like the codes and the client secrets. Every app proves the code with PKCE (S256), redirect
+addresses match exactly (a loopback address in all but its port), a code or refresh token sent
+again ends the connection, and allowing an app is a lasting way in, which needs a recent
+confirmation like making a token. A connection ends with the account, at the end its person chose,
+and after 90 days without use. See [Apps (OAuth)](api.md#apps-oauth).
 
 ## Names
 

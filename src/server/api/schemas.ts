@@ -36,7 +36,14 @@ export const meSchema = z
           z.object({ id: z.uuid(), name: z.string(), role: z.enum(COMPANY_ROLES) }),
         ),
       }),
-      token: z.object({ scopes: z.array(z.enum(API_SCOPES)), expiresAt: momentJson }),
+      token: z.object({
+        scopes: z.array(z.enum(API_SCOPES)),
+        expiresAt: momentJson,
+        app: z.object({ name: z.string() }).nullable().meta({
+          description:
+            'The app the token was given to through OAuth, or null for a personal access token.',
+        }),
+      }),
     }),
   })
   .meta({ id: 'Me' });

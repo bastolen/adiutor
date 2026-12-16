@@ -151,6 +151,18 @@ export const RATE_LIMITS = {
    * lookup, so a flood of them is refused.
    */
   apiMissesPerIp: { limit: 60, windowSeconds: 15 * 60 },
+  /** Apps one person allows on the consent page (decision 0086): each is a new way in. */
+  oauthApprovalsPerUser: { limit: 10, windowSeconds: 60 * 60 },
+  /**
+   * Calls to the token and revocation endpoints from one IP address with a client, code or token
+   * that doesn't count: each still costs a lookup, so a flood of them is refused.
+   */
+  oauthTokenMissesPerIp: { limit: 60, windowSeconds: 15 * 60 },
+  /**
+   * Tokens one connection's app gets: it needs one an hour, so more means it asks for a new one
+   * on every call instead of keeping it.
+   */
+  oauthTokensPerConnection: { limit: 30, windowSeconds: 60 * 60 },
   /**
    * Tests one staff Admin sends to webhooks, and deliveries they send again:
    * each makes the server connect to an address.

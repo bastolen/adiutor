@@ -36,6 +36,10 @@ import PATHNAME_HEADER from '@/lib/request/pathname-header';
  * (decision 0052), which the sign-in pages show and mail clients fetch.
  * `/api/v1` is the API for people's own tools (decision 0081): it reads no
  * cookie, and each route checks the access token it's sent itself.
+ * `/api/oauth` holds the token and revocation endpoints registered apps call
+ * (decision 0086), which check the app and its code or token themselves, and
+ * `/.well-known/oauth-authorization-server` describes them. The consent page,
+ * `/oauth/authorize`, isn't public: a signed-out person signs in first.
  * `/api/browser` holds the request the sign-in page sends after a sign-out to
  * clear the browser's cache (decision 0087): it reads no session, changes
  * nothing on the server and answers only this site's pages.
@@ -53,7 +57,9 @@ const PUBLIC_PATHS = [
   '/api/browser',
   '/api/health',
   '/api/jobs',
+  '/api/oauth',
   '/api/v1',
+  '/.well-known/oauth-authorization-server',
 ] as const;
 
 /**

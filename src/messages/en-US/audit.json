@@ -96,7 +96,13 @@
       "queued_jobs_discarded": "Discarded failed queued jobs",
       "saved_reply_added": "Added a shared reply",
       "saved_reply_changed": "Changed a shared reply",
-      "saved_reply_removed": "Removed a shared reply"
+      "saved_reply_removed": "Removed a shared reply",
+      "oauth_app_added": "Added an app",
+      "oauth_app_changed": "Changed an app",
+      "oauth_app_secret_renewed": "Renewed an app’s client secret",
+      "oauth_app_removed": "Removed an app",
+      "oauth_grant_created": "Connected an app",
+      "oauth_grant_revoked": "Disconnected an app"
     },
     "events": {
       "sessionsRevokedMfaRequired": "Signed out of sessions without MFA, which the role now requires",

@@ -591,6 +591,10 @@ hours** (`setOwnHoursEmails` in `src/server/people/hours-emails.ts`, see
 - **Access tokens:** while staff Admins allow them (`api.enabled`), make a token for one's own
   tools and revoke it (see [API](api.md)). Making one needs a confirmation like changing sign-in
   methods (`needsRecentConfirmation`), and isn't offered until MFA a role requires is set up.
+- **Apps:** while the API is on, the apps one allowed to act as oneself through OAuth, each with
+  what it may do, when it ends and when it was last used, and a Disconnect button that needs no
+  confirmation ([decision 0086](decisions/0086-oauth-for-registered-apps.md)). Apps connect from
+  the app itself, so the card has no button to add one.
 
 ### Activity (`/account/activity`)
 

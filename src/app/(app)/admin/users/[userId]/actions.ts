@@ -23,6 +23,7 @@ import appContext from '@/server/app-context';
 import { startImpersonation } from '@/server/auth/impersonation';
 import { assertNotSignedInAs, getActor } from '@/server/authz';
 import { parseId } from '@/server/errors';
+import { disconnect } from '@/server/oauth';
 import {
   deactivateUser,
   deleteUser,
@@ -215,5 +216,26 @@ export async function signInAsAction(
       returnTo: field(formData, 'returnTo'),
     });
     return { ok: true };
+  });
+}
+
+/**
+ * Disconnects one of a user's apps (decision 0086); the user is told by
+ * email.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `connection`, its ID.
+ * @returns A confirmation, or why it failed.
+ */
+export async function disconnectUserAppAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await disconnect(appContext, actor, field(formData, 'connection'));
+    refresh();
+    const t = await getTranslations('admin.user.apps');
+    return { ok: true, message: t('disconnectedPlain') };
   });
 }

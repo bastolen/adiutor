@@ -248,6 +248,23 @@
         "revokeDescription": "Las herramientas que usan este token ya no podrán acceder a la cuenta de {user}. {user} recibe un correo y puede crear un token nuevo.",
         "revoked": "{name} se ha revocado.",
         "revokedPlain": "Token de acceso revocado."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "Las apps a las que este usuario permitió actuar en su nombre a través de la API. Cada una se desconecta sola tras {days, plural, one {# día} other {# días}} sin usarse.",
+        "none": "No hay apps conectadas.",
+        "connected": "Conectada el {date}",
+        "endsOn": "Termina el {date}",
+        "endsNever": "Hasta que se desconecte",
+        "lastUsed": "Último uso el {date}",
+        "reads": "Lee",
+        "changes": "Lee y escribe",
+        "disconnect": "Desconectar",
+        "disconnectNamed": "Desconectar {name}",
+        "disconnectTitle": "¿Desconectar {name}?",
+        "disconnectDescription": "{name} ya no podrá acceder a la cuenta de {user}. Se avisa a {user} por correo y puede volver a conectarla desde la app.",
+        "disconnected": "{name} está desconectada.",
+        "disconnectedPlain": "App desconectada."
       }
     },
     "addUser": {
@@ -1068,6 +1085,97 @@
         "savedOff": "La API está desactivada.",
         "turnOffTitle": "¿Desactivar la API?",
         "turnOffDescription": "Se rechaza todo token de acceso y no se puede crear ninguno hasta que la vuelvas a activar. Los tokens se conservan."
+      },
+      "apps": {
+        "card": {
+          "title": "Apps",
+          "description": "Apps que las personas conectan a su propia cuenta, como una integración que gestiona una empresa o una herramienta que reparte el personal. Cada persona permite una app por sí misma, y la app nunca hace más de lo que esa persona puede.",
+          "apiOff": "Las apps no pueden conectarse hasta que se activen los tokens de acceso, más abajo en esta página.",
+          "listLabel": "Apps",
+          "empty": "Aún no hay apps. Añade una cuando una herramienta o integración deba acceder a {staff} en nombre de las personas que la usan."
+        },
+        "summary": "{kind} · {access}",
+        "connections": "{count, plural, =0 {Nadie la ha conectado} one {1 persona la ha conectado} other {# personas la han conectado}}",
+        "kind": {
+          "confidential": "Se ejecuta en un servidor",
+          "public": "Se ejecuta en un dispositivo"
+        },
+        "access": {
+          "read": "Lee",
+          "write": "Lee y escribe"
+        },
+        "fields": {
+          "nameLabel": "Nombre",
+          "nameHint": "Las personas ven este nombre cuando se les pide permitir la app.",
+          "kindLegend": "Dónde se ejecuta",
+          "confidential": "Se ejecuta en un servidor, con un secreto",
+          "confidentialHint": "Una integración en un servidor que puede guardar un secreto. Recibe un secreto de cliente, que se muestra una sola vez.",
+          "public": "Se ejecuta en un dispositivo, sin secreto",
+          "publicHint": "Una herramienta de escritorio, de móvil o de línea de comandos que no puede guardar un secreto. Se identifica de otras maneras.",
+          "accessLegend": "Lo que puede pedir",
+          "accessRead": "Leer",
+          "accessReadHint": "Puede pedir leer lo que la persona que la permite puede leer.",
+          "accessWrite": "Leer y escribir",
+          "accessWriteHint": "También puede pedir crear solicitudes, responder, cambiar estados, responder a soluciones, añadir notas y registrar tiempo en su nombre, en la medida en que puedan.",
+          "redirectLabel": "Direcciones de redirección",
+          "redirectHint": "Una por línea, como máximo {max, number}. Usa https, o http://127.0.0.1 para una herramienta en el mismo dispositivo. Una app en un dispositivo también puede usar un esquema propio, como dev.adiutor.sync:/callback. Solo se devuelve a las personas a estas direcciones exactas."
+        },
+        "add": {
+          "button": "Añadir app",
+          "title": "Añadir una app",
+          "description": "Añadir una app no conecta a nadie. Las personas la permiten por sí mismas y pueden retirar el permiso.",
+          "confirm": "Añadir app",
+          "added": "App añadida."
+        },
+        "created": {
+          "clientIdLabel": "ID de cliente",
+          "copyClientId": "Copiar ID de cliente",
+          "publicTitle": "Dale a la app su ID de cliente.",
+          "publicDescription": "Una app en un dispositivo no tiene secreto. Pon el ID de cliente en la app."
+        },
+        "secret": {
+          "title": "Copia el secreto de cliente",
+          "description": "No se volverá a mostrar. La app se identifica con él cuando pide acceso.",
+          "label": "Secreto de cliente",
+          "copy": "Copiar secreto"
+        },
+        "page": {
+          "title": "App",
+          "back": "Todas las apps",
+          "detailsDescription": "Lo que la app puede pedir, y adónde se devuelve a las personas.",
+          "clientId": "ID de cliente",
+          "kind": "Se ejecuta en",
+          "access": "Puede pedir",
+          "redirects": "Direcciones de redirección",
+          "connections": "Conectada por",
+          "added": "Añadida",
+          "secret": "Secreto de cliente",
+          "secretStart": "Empieza por {start}",
+          "secretNone": "Ninguno: una app en un dispositivo no tiene secreto",
+          "dangerTitle": "Zona de peligro",
+          "copyClientId": "Copiar"
+        },
+        "edit": {
+          "button": "Editar",
+          "title": "Editar {name}",
+          "description": "Si quitas Leer y escribir, se desconecta a las personas que permitieron a la app escribir. Los demás cambios se aplican desde ahora.",
+          "confirm": "Guardar",
+          "saved": "{count, plural, =0 {App guardada.} one {App guardada. Se desconectó a 1 persona.} other {App guardada. Se desconectó a # personas.}}"
+        },
+        "renew": {
+          "button": "Renovar secreto",
+          "title": "¿Renovar el secreto de cliente?",
+          "description": "El secreto anterior deja de funcionar al instante, así que la app no puede obtener acceso nuevo hasta que tenga el nuevo. Las personas conectadas siguen conectadas.",
+          "confirm": "Renovar secreto",
+          "renewed": "Secreto de cliente renovado."
+        },
+        "remove": {
+          "button": "Eliminar app",
+          "title": "¿Eliminar {name}?",
+          "description": "Se desconecta al instante a todas las personas que conectaron esta app, y no podrá volver a pedir acceso. No se puede deshacer.",
+          "confirm": "Eliminar app",
+          "removedToast": "App eliminada."
+        }
       }
     },
     "companies": {

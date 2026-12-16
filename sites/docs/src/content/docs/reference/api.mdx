@@ -12,7 +12,7 @@ This page is for people who write a script, a dashboard or another tool that wor
 1. A staff Admin turns the API on: **Settings** › **Integrations**, the **API** card, **Turn on** next to **Access tokens** ([API](/settings/api/)). It's off by default.
 2. Whoever will use the token opens the **Security** tab of their account, and on **Access tokens** presses **Make token**. They give it a **Name**, choose **Expires after** (30, 90 or 365 days), choose what it may do (**Read**, or **Read and write**) and copy the token when it's shown. It's shown once ([Account security](/using/account-security/#access-tokens)).
 
-A token starts with `ad_`. Keep it as you would a password: anyone who has it acts as its owner. At most 25 tokens can be in use per person.
+A token starts with `ad_`. Keep it as you would a password: anyone who has it acts as its owner. At most 25 tokens can be in use per person. An app that many people use gets tokens for them through [OAuth](#apps-oauth) instead.
 
 ## Calling the API
 
@@ -257,6 +257,123 @@ A raise, a reply, a note or logged time may be sent with an `Idempotency-Key` he
 
 If you send it again while the first call is still being made, you get `409`: wait a moment and try again. If the first call made its change but its answer couldn't be kept, you get `409` too, saying so: read the request to see what was made, and don't send the change again with a new key.
 
+## Apps (OAuth)
+
+An app that many people use, like an integration a company runs or a desktop or command-line tool, shouldn't ask each person to paste a token. It sends them to Adiutor, they allow it, and it gets tokens for them. Adiutor supports the OAuth authorization code flow with PKCE, and nothing else (no implicit, password or client credentials grant).
+
+- **A staff Admin registers the app first** ([Apps](/settings/apps/)). No app registers itself. It gets a **Client ID**, and an app that runs on a server also a client secret, shown once.
+- **The tokens are the API's own.** An access token starts with `ad_`, lasts an hour, and works on every endpoint above, with the owner's rights as they are now and the scopes the app was allowed (`read`, or `read write`). It is refused while the API is off.
+- **PKCE is required of every app,** with `S256`.
+- **No CORS.** Neither the token endpoint nor the API sends CORS headers, so an app that runs only in a browser needs a server of its own.
+
+Where Adiutor is at `https://adiutor.dev`, a library can set itself up from the metadata at `https://adiutor.dev/.well-known/oauth-authorization-server`. It names the endpoints below, and is a `404` while the API is off.
+
+### 1. Send the person to Adiutor
+
+Make a random `code_verifier` (43 to 128 characters), and send its SHA-256 hash, as base64url, as the `code_challenge`. Open this address in the person's browser (a line per parameter here):
+
+```text
+https://adiutor.dev/oauth/authorize
+  ?response_type=code
+  &client_id=0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b44
+  &redirect_uri=https%3A%2F%2Fsync.adiutor.dev%2Fcallback
+  &scope=read
+  &state=8d2f5c19
+  &code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+  &code_challenge_method=S256
+```
+
+| Parameter               | Meaning                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `response_type`         | `code`                                                                                                 |
+| `client_id`             | The app's Client ID                                                                                    |
+| `redirect_uri`          | One of the addresses registered for the app, exactly. An app on a `127.0.0.1` address may use any port |
+| `scope`                 | `read`, or `read write`, separated by spaces and within what the app may ask for. Left out: `read`     |
+| `state`                 | Your own value, sent back unchanged. Use it to match the answer to your request                        |
+| `code_challenge`        | The PKCE challenge                                                                                     |
+| `code_challenge_method` | `S256`                                                                                                 |
+
+The person signs in if they aren't, sees what the app may do, chooses how long it stays connected (30, 90 or 365 days, or until they disconnect it) and presses **Allow** ([Account security](/using/account-security/#apps)). Then Adiutor sends them to your `redirect_uri` with `code`, your `state` and `iss` (Adiutor's address, RFC 9207) in the query. The code works once, for 2 minutes.
+
+If they press **Cancel**, or something is wrong with the request (a scope the app may not ask for, no PKCE challenge), they are sent back with `error` (for example `access_denied`, `invalid_request`, `invalid_scope`), your `state` and `iss`. An app that isn't registered, a `redirect_uri` that isn't one of its addresses, and the API being off are shown on a page of Adiutor instead, and nobody is sent anywhere.
+
+### 2. Exchange the code for tokens: `POST /api/oauth/token`
+
+Send a form (`application/x-www-form-urlencoded`, at most 8 KiB), not JSON:
+
+```bash
+curl https://adiutor.dev/api/oauth/token \
+  -u "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b44:ads_your_client_secret" \
+  -d grant_type=authorization_code \
+  -d code=the_code_from_the_redirect \
+  -d redirect_uri=https://sync.adiutor.dev/callback \
+  -d code_verifier=the_random_verifier
+```
+
+An app that runs on a device has no secret: leave out `-u` and send `-d client_id=…` instead. The answer:
+
+```json
+{
+  "access_token": "ad_…",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "adr_…",
+  "scope": "read"
+}
+```
+
+Call the API with the access token as for any token (`Authorization: Bearer ad_…`).
+
+**Client authentication.** An app that runs on a server proves itself with its secret, either with HTTP Basic (`client_secret_basic`, as above: the Client ID as the user name and the secret as the password) or in the form (`client_secret_post`: `client_id` and `client_secret` as fields). An app on a device sends only `client_id`.
+
+### 3. Refresh: `POST /api/oauth/token`
+
+When the access token has expired, ask for a new one:
+
+```bash
+curl https://adiutor.dev/api/oauth/token \
+  -u "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b44:ads_your_client_secret" \
+  -d grant_type=refresh_token \
+  -d refresh_token=adr_the_last_refresh_token
+```
+
+The answer is the same as above, with **a new refresh token**. A refresh token works once: save the new one, and drop the old one. If a refresh token is used a second time, Adiutor ends the whole connection, because someone may have a copy, and tells the person by email. The app has to ask the person to connect again.
+
+### 4. Disconnect: `POST /api/oauth/revoke`
+
+```bash
+curl https://adiutor.dev/api/oauth/revoke \
+  -u "0192f0a8-5c1e-7a3b-9d44-2f6a1c8e0b44:ads_your_client_secret" \
+  -d token=adr_the_refresh_token
+```
+
+Revoking the refresh token ends the whole connection. Revoking an access token ends only that token. The answer is always an empty `200`, also for a token that is unknown or belongs to another app ([RFC 7009](https://www.rfc-editor.org/rfc/rfc7009)).
+
+### Errors
+
+The token endpoint answers a refusal as JSON with an `error` from [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749):
+
+| Status | `error`                   | When                                                                                                                                                  |
+| ------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request`         | A field is missing or repeated, or the form is too large                                                                                              |
+| 401    | `invalid_client`          | The Client ID is unknown or the app was removed, or its secret is wrong                                                                               |
+| 400    | `invalid_grant`           | The code or refresh token is wrong, expired, used before, or ended, the `redirect_uri` or `code_verifier` doesn't match, or the person's access ended |
+| 400    | `unsupported_grant_type`  | Any `grant_type` but `authorization_code` and `refresh_token`                                                                                         |
+| 400    | `invalid_scope`           | A scope the app may not ask for                                                                                                                       |
+| 503    | `temporarily_unavailable` | The API is turned off. The refresh token isn't used up, so try again when it's on                                                                     |
+| 429    | `temporarily_unavailable` | Too many tokens for this connection in an hour. `Retry-After` says how long to wait                                                                   |
+
+### How long a connection lasts
+
+- The person chooses 30, 90 or 365 days, or no end, when they allow the app. Then the connection ends.
+- Every connection also ends after 90 days without use.
+- It ends sooner when the person or a staff Admin disconnects it, the app is removed, the person's account is deactivated, or a code or refresh token is used twice.
+- When the connection ends, its access tokens stop working with it.
+
+### Limits of apps
+
+A person has at most 25 connected apps. An app's calls count against the same limits as other tokens, shared by the connection ([Limits](#limits)). Calls to the token endpoint with a wrong client or grant are limited per address (60 in 15 minutes).
+
 ## Errors
 
 A refusal is an `application/problem+json` answer ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), in English, with a stable `code` to test for:
@@ -293,7 +410,7 @@ A token may make 120 calls a minute, 30 of them changes, and one person 300 a mi
 
 ## Related
 
-- [API](/settings/api/), for staff Admins
+- [API](/settings/api/) and [Apps](/settings/apps/), for staff Admins
 - [Account security](/using/account-security/#access-tokens), for making a token
 - [Webhook events and payloads](/reference/webhook-events/)
 - [Reserved hours](/staff/reserved-hours/)

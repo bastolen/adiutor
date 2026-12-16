@@ -65,6 +65,7 @@ describe('apiRoute', () => {
       companies: [{ id: found.id, name: 'Adiutor Tests', role: 'client' }],
     });
     expect(body.data.token.scopes).toEqual(['read']);
+    expect(body.data.token.app).toBeNull();
     const [stored] = await db
       .select({ lastUsedAt: apiToken.lastUsedAt })
       .from(apiToken)

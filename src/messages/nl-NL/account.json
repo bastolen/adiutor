@@ -342,6 +342,23 @@
       "signIn": {
         "title": "Inloggen",
         "description": "Je wachtwoord, en of de medewerkers als jou mogen inloggen."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "Apps die je hebt toegestaan om via de API als jou te handelen. Een app ziet wat jij ziet, en behandelt als jou verzoeken als je dat hebt toegestaan. Na {days, plural, one {# dag} other {# dagen}} zonder gebruik wordt een app vanzelf ontkoppeld.",
+        "none": "Er zijn geen apps gekoppeld. Een app die {staff} heeft geregistreerd, vraagt vanuit de app zelf om te koppelen.",
+        "connected": "Gekoppeld op {date}",
+        "endsOn": "Loopt af op {date}",
+        "endsNever": "Tot je hem ontkoppelt",
+        "lastUsed": "Laatst gebruikt op {date}",
+        "reads": "Leest",
+        "changes": "Leest en schrijft",
+        "disconnect": "Ontkoppelen",
+        "disconnectNamed": "{name} ontkoppelen",
+        "disconnectTitle": "{name} ontkoppelen?",
+        "disconnectDescription": "{name} kan je account dan niet meer bereiken. Je kunt de app opnieuw koppelen vanuit de app zelf.",
+        "disconnected": "{name} is ontkoppeld.",
+        "disconnectedPlain": "App ontkoppeld."
       }
     },
     "activity": {

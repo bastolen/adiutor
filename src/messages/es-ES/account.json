@@ -342,6 +342,23 @@
       "signIn": {
         "title": "Inicio de sesión",
         "description": "Tu contraseña y si el personal puede iniciar sesión como tú."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "Apps a las que permitiste actuar como tú a través de la API. Una app ve lo que tú ves y, si lo permitiste, trabaja en solicitudes como tú. Cada una se desconecta sola tras {days, plural, one {# día} other {# días}} sin usarse.",
+        "none": "No hay apps conectadas. Una app que {staff} registró pide conectarse desde la propia app.",
+        "connected": "Conectada el {date}",
+        "endsOn": "Termina el {date}",
+        "endsNever": "Hasta que la desconectes",
+        "lastUsed": "Último uso el {date}",
+        "reads": "Lee",
+        "changes": "Lee y escribe",
+        "disconnect": "Desconectar",
+        "disconnectNamed": "Desconectar {name}",
+        "disconnectTitle": "¿Desconectar {name}?",
+        "disconnectDescription": "{name} ya no podrá acceder a tu cuenta. Puedes volver a conectarla desde la app.",
+        "disconnected": "{name} está desconectada.",
+        "disconnectedPlain": "App desconectada."
       }
     },
     "activity": {

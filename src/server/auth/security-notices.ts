@@ -51,6 +51,7 @@ export async function queueSecurityNotice(
       role: null,
       companyId: null,
       staffUserId: null,
+      appId: null,
       ...details,
     });
     return true;

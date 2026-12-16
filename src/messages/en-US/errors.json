@@ -285,6 +285,20 @@
       "keyReused": "This Idempotency-Key was used for another call. Use a new key for each change.",
       "keyUnanswered": "A change was made with this Idempotency-Key, but its answer wasn’t kept. Read the request to see it.",
       "keyInUse": "A call with this Idempotency-Key is still being made. Wait a moment, then try again."
+    },
+    "oauth": {
+      "name": "Give the app a name of up to 100 characters, on one line.",
+      "kind": "Choose where the app runs.",
+      "scopes": "Choose what the app may ask for.",
+      "redirectUris": "Add 1 to {max, number} redirect addresses, one per line.",
+      "redirectUri": "{problem, select, fragment {{address} has a fragment (#), which a redirect address can’t have.} credentials {{address} holds a name or password, which a redirect address can’t have.} insecure {{address} uses http, which only a loopback address (127.0.0.1 or [::1]) may use. Use https.} scheme {{address} uses a scheme this app can’t use: an app on a server uses https, and an app on a device may also use its own scheme with a dot, like dev.adiutor.sync:/callback.} other {{address} isn’t a whole address, like https://adiutor.dev/callback.}}",
+      "tooManyApps": "There are {count, number} apps registered, the most there may be. Remove one that’s no longer used first.",
+      "request": "This request to connect an app can’t be answered. Start again from the app.",
+      "lifetime": "Choose how long the app stays connected.",
+      "confirmationRequired": "Confirm it’s you with your second step first: connecting an app gives it a way in to your account.",
+      "tooManyConnections": "You have {count, number} apps connected, the most you can have. Disconnect one you no longer use on your Security page first.",
+      "appConfirmationRequired": "Confirm it’s you with your second step before adding or changing an app: it decides where people’s access goes.",
+      "mfaRequired": "Your role requires two-step verification. Set it up on your Security page first, then connect the app."
     }
   }
 }

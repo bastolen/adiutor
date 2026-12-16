@@ -2,8 +2,10 @@
  * @file What every route of the API shares (decision 0081): the caller from
  * the access token in `Authorization: Bearer` (never a cookie), the token's
  * scope, the rate limits (per token, per person, per IP address for calls
- * without a token that counts, and per token for changes, decision 0082),
- * and answers in JSON that no browser keeps,
+ * without a token that counts, and per token for changes, decision 0082;
+ * per connection instead of per token for an app's tokens, decision 0086),
+ * the `Idempotency-Key`s (per token, or per connection), and answers in JSON
+ * that no browser keeps,
  * refusals as RFC 9457 problem details in English with a stable `code`.
  * Anything else that goes wrong is left to Next.js, which records it.
  */
@@ -18,7 +20,7 @@ import {
   callerOf,
   callHash,
   claimKey,
-  IDEMPOTENCY_KEY_INDEX,
+  IDEMPOTENCY_KEY_INDEXES,
   isIdempotencyKey,
   keepAnswer,
   type KeptAnswer,
@@ -233,9 +235,9 @@ async function withIdempotencyKey(
     headers: request.headers,
     body: text === '' ? null : text,
   });
-  const tokenId = caller.token.id;
+  const owner = { tokenId: caller.token.id, grantId: caller.token.grantId };
   const hash = callHash(request.method, new URL(request.url).pathname, text);
-  const state = await keyState(appContext, tokenId, key, hash);
+  const state = await keyState(appContext, owner, key, hash);
   if (state.kind === 'replay') {
     return replayed(state.answer);
   }
@@ -258,17 +260,17 @@ async function withIdempotencyKey(
          * @param tx - The change's transaction.
          * @returns When it's claimed.
          */
-        onStored: (tx) => claimKey(tx, tokenId, key, hash),
+        onStored: (tx) => claimKey(tx, owner, key, hash),
       }),
     );
   } catch (error) {
-    if (isUniqueViolation(error, IDEMPOTENCY_KEY_INDEX)) {
+    if (IDEMPOTENCY_KEY_INDEXES.some((index) => isUniqueViolation(error, index))) {
       throw new ApiProblem('conflict', 'errors.api.keyInUse');
     }
     throw error;
   }
   const body = await answer.clone().text();
-  await keepAnswer(appContext, tokenId, key, {
+  await keepAnswer(appContext, owner, key, {
     status: answer.status,
     body: body === '' ? null : (JSON.parse(body) as unknown),
     location: answer.headers.get('location'),
@@ -324,9 +326,14 @@ export function apiRoute<Params = Record<string, never>>(
         'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${scope}"`,
       });
     }
-    // Per token, and per person across their tokens; a change also per token for changes.
+    // Per token (per connection for an app, across the tokens it gets), and per person across
+    // their tokens; a change also per token for changes.
+    const perToken =
+      caller.token.grantId === null
+        ? `token:${caller.token.id}`
+        : `connection:${caller.token.grantId}`;
     const calls = [
-      await hitRateLimit(appContext, `api:token:${caller.token.id}`, RATE_LIMITS.apiCallsPerToken),
+      await hitRateLimit(appContext, `api:${perToken}`, RATE_LIMITS.apiCallsPerToken),
       await hitRateLimit(appContext, `api:user:${caller.actor.id}`, RATE_LIMITS.apiCallsPerUser),
     ];
     const writes =
@@ -334,7 +341,9 @@ export function apiRoute<Params = Record<string, never>>(
         ? [
             await hitRateLimit(
               appContext,
-              `api:write:${caller.token.id}`,
+              caller.token.grantId === null
+                ? `api:write:${caller.token.id}`
+                : `api:write:connection:${caller.token.grantId}`,
               RATE_LIMITS.apiWritesPerToken,
             ),
           ]
