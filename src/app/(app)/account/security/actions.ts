@@ -37,6 +37,7 @@ import {
 } from '@/server/auth/accounts';
 import { setStaffSignInAllowed } from '@/server/auth/impersonation';
 import { assertNotSignedInAs, getActor } from '@/server/authz';
+import { disconnect } from '@/server/oauth';
 import { deactivateOwnAccount } from '@/server/people/user-admin';
 
 import confirmFirstIfNeeded from '../../_people/confirm-grant';
@@ -293,5 +294,26 @@ export async function revokeApiTokenAction(
     refresh();
     const t = await getTranslations('account');
     return { ok: true, message: t('security.tokens.revokedPlain') };
+  });
+}
+
+/**
+ * Disconnects one of the user's apps (decision 0086). It needs no recent
+ * confirmation: ending a way in is always allowed.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `connection`, its ID.
+ * @returns A confirmation, or why it failed.
+ */
+export async function disconnectAppAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    await disconnect(appContext, actor, field(formData, 'connection'));
+    refresh();
+    const t = await getTranslations('account');
+    return { ok: true, message: t('security.apps.disconnectedPlain') };
   });
 }

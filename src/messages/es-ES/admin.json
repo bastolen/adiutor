@@ -248,6 +248,23 @@
         "revokeDescription": "Las herramientas que usan este token ya no podrán acceder a la cuenta de {user}. {user} recibe un correo y puede crear un token nuevo.",
         "revoked": "{name} se ha revocado.",
         "revokedPlain": "Token de acceso revocado."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "Las apps a las que este usuario permitió actuar en su nombre a través de la API. Cada una se desconecta sola tras {days, plural, one {# día} other {# días}} sin usarse.",
+        "none": "No hay apps conectadas.",
+        "connected": "Conectada el {date}",
+        "endsOn": "Termina el {date}",
+        "endsNever": "Hasta que se desconecte",
+        "lastUsed": "Último uso el {date}",
+        "reads": "Lee",
+        "changes": "Lee y escribe",
+        "disconnect": "Desconectar",
+        "disconnectNamed": "Desconectar {name}",
+        "disconnectTitle": "¿Desconectar {name}?",
+        "disconnectDescription": "{name} ya no podrá acceder a la cuenta de {user}. Se avisa a {user} por correo y puede volver a conectarla desde la app.",
+        "disconnected": "{name} está desconectada.",
+        "disconnectedPlain": "App desconectada."
       }
     },
     "addUser": {

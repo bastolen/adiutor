@@ -18,6 +18,7 @@ import { changeOwnPassword, hasPassword, setFirstPassword } from '@/server/auth/
 import { setStaffSignInAllowed } from '@/server/auth/impersonation';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
+import { disconnect } from '@/server/oauth';
 import { deactivateOwnAccount } from '@/server/people/user-admin';
 
 import { testLocale } from '../../../../../tests/i18n/next-intl-mocks';
@@ -25,6 +26,7 @@ import form from '../../../../../tests/ui/form';
 import {
   createApiTokenAction,
   deactivateAccountAction,
+  disconnectAppAction,
   passwordAction,
   revokeApiTokenAction,
   staffSignInAction,
@@ -62,6 +64,7 @@ vi.mock('@/server/auth/accounts', () => ({
 }));
 vi.mock('@/server/auth/impersonation', () => ({ setStaffSignInAllowed: vi.fn() }));
 vi.mock('@/server/api', () => ({ createApiToken: vi.fn(), revokeApiToken: vi.fn() }));
+vi.mock('@/server/oauth', () => ({ disconnect: vi.fn() }));
 vi.mock('@/server/people/user-admin', () => ({ deactivateOwnAccount: vi.fn() }));
 
 /** The signed-in user, without a second step. */
@@ -415,5 +418,17 @@ describe('revokeApiTokenAction', () => {
       message: 'Access token revoked.',
     });
     expect(revokeApiToken).toHaveBeenCalledWith({ name: 'app context' }, actor, 'token-1');
+  });
+});
+
+describe('disconnectAppAction', () => {
+  it('disconnects the app through the service', async () => {
+    testLocale.current = 'en-US';
+
+    expect(await disconnectAppAction(null, form({ connection: 'connection-1' }))).toEqual({
+      ok: true,
+      message: 'App disconnected.',
+    });
+    expect(disconnect).toHaveBeenCalledWith({ name: 'app context' }, actor, 'connection-1');
   });
 });

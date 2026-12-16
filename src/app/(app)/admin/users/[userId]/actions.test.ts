@@ -16,11 +16,13 @@ import { revokeApiToken } from '@/server/api';
 import { startImpersonation } from '@/server/auth/impersonation';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
+import { disconnect } from '@/server/oauth';
 import { deleteUser, reactivateUser, resetUserMfa } from '@/server/people/user-admin';
 
 import form from '../../../../../../tests/ui/form';
 import {
   deleteUserAction,
+  disconnectUserAppAction,
   reactivateUserAction,
   resetMfaAction,
   revokeUserApiTokenAction,
@@ -41,6 +43,7 @@ vi.mock('@/server/authz', async () => ({
 }));
 vi.mock('@/server/auth/impersonation', () => ({ startImpersonation: vi.fn() }));
 vi.mock('@/server/api', () => ({ revokeApiToken: vi.fn() }));
+vi.mock('@/server/oauth', () => ({ disconnect: vi.fn() }));
 vi.mock('@/server/people/user-admin', () => ({
   deactivateUser: vi.fn(),
   deleteUser: vi.fn(),
@@ -306,5 +309,21 @@ describe('revokeUserApiTokenAction', () => {
       ok: true,
     });
     expect(revokeApiToken).toHaveBeenCalledWith({ name: 'app context' }, confirmedAdmin, 'token-1');
+  });
+});
+
+describe('disconnectUserAppAction', () => {
+  it('disconnects the user’s app through the service, which checks the permission', async () => {
+    signedInAs(confirmedAdmin);
+
+    expect(await disconnectUserAppAction(null, form({ connection: 'connection-1' }))).toMatchObject(
+      { ok: true },
+    );
+    expect(disconnect).toHaveBeenCalledWith(
+      { name: 'app context' },
+      confirmedAdmin,
+      'connection-1',
+    );
+    expect(refresh).toHaveBeenCalled();
   });
 });

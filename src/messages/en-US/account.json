@@ -342,6 +342,23 @@
       "signIn": {
         "title": "Sign-in",
         "description": "Your password, and whether the staff may sign in as you."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "Apps you allowed to act as you through the API. An app sees what you see, and works on requests as you if you allowed that. Each one is disconnected by itself after {days, plural, one {# day} other {# days}} without use.",
+        "none": "No apps are connected. An app {staff} registered asks to connect from the app itself.",
+        "connected": "Connected {date}",
+        "endsOn": "Ends {date}",
+        "endsNever": "Until you disconnect it",
+        "lastUsed": "Last used {date}",
+        "reads": "Reads",
+        "changes": "Reads and writes",
+        "disconnect": "Disconnect",
+        "disconnectNamed": "Disconnect {name}",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnectDescription": "{name} can no longer reach your account. You can connect it again from the app.",
+        "disconnected": "{name} is disconnected.",
+        "disconnectedPlain": "App disconnected."
       }
     },
     "activity": {

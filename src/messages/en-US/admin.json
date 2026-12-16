@@ -248,6 +248,23 @@
         "revokeDescription": "Tools that use this token can no longer reach {user}’s account. {user} is told by email and can make a new token.",
         "revoked": "{name} is revoked.",
         "revokedPlain": "Access token revoked."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "The apps this user allowed to act as them through the API. Each one is disconnected by itself after {days, plural, one {# day} other {# days}} without use.",
+        "none": "No apps connected.",
+        "connected": "Connected {date}",
+        "endsOn": "Ends {date}",
+        "endsNever": "Until disconnected",
+        "lastUsed": "Last used {date}",
+        "reads": "Reads",
+        "changes": "Reads and writes",
+        "disconnect": "Disconnect",
+        "disconnectNamed": "Disconnect {name}",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnectDescription": "{name} can no longer reach {user}’s account. {user} is told by email and can connect it again from the app.",
+        "disconnected": "{name} is disconnected.",
+        "disconnectedPlain": "App disconnected."
       }
     },
     "addUser": {

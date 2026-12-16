@@ -2,7 +2,7 @@
  * @file The Security page of the account, served at `/account/security`:
  * passkeys, two-step verification, connected provider accounts, the
  * password and whether staff may sign in as the user (rows of one card),
- * access tokens, and deactivating the account (signed-in devices are on the Activity tab). Users whose role
+ * access tokens, the apps connected to the account (decision 0086), and deactivating the account (signed-in devices are on the Activity tab). Users whose role
  * requires MFA are sent here until they've set it up (a passkey or an
  * authenticator app; email codes don't count for them). Changing how they
  * sign in, and deactivating the account, needs a confirmation with their
@@ -39,11 +39,13 @@ import appContext from '@/server/app-context';
 import { getSecurityOverview } from '@/server/auth/security';
 import { getActor } from '@/server/authz';
 import { serviceErrorMessage } from '@/server/errors';
+import { listOwnConnections } from '@/server/oauth';
 import { soleAdminError, soleAdminOf } from '@/server/people/user-admin';
 
 import accountMessage from '../account-messages';
 import SignedInAsNote from '../signed-in-as-note';
 import AccessTokensCard from './access-tokens-card';
+import AppsCard from './apps-card';
 import ConnectedAccountsCard from './connected-accounts-card';
 import DeactivateCard from './deactivate-card';
 import PasskeysCard from './passkeys-card';
@@ -73,7 +75,7 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
     getTranslations('auth'),
     getLocale(),
   ]);
-  const [overview, lastAdminOf, apiOn, tokens] = await Promise.all([
+  const [overview, lastAdminOf, apiOn, tokens, connections] = await Promise.all([
     // A staff member signed in as the user sees the page read-only, with only the personal details
     // they see on the user's page: the service leaves the passkeys' and accounts' names out.
     getSecurityOverview(appContext, actor),
@@ -81,6 +83,7 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
     soleAdminOf(appContext.db, actor.id, { lock: false }),
     readApiEnabled(appContext.db),
     listOwnApiTokens(appContext, actor),
+    listOwnConnections(appContext, actor),
   ]);
   const { connected } = overview;
   const message = accountMessage(t, tAuth, params);
@@ -181,6 +184,22 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
               lastUsedAt,
               changes: scopes.includes('write'),
             }))}
+          />
+        )}
+        {/* Apps connect from the app itself, so the card has no button to add one, and shows also
+            when there are none. Ending a connection needs no MFA, so it shows before setup too. */}
+        {apiOn && (
+          <AppsCard
+            connections={connections.map(
+              ({ id, appName, scopes, createdAt, expiresAt, lastUsedAt }) => ({
+                id,
+                appName,
+                changes: scopes.includes('write'),
+                createdAt,
+                expiresAt,
+                lastUsedAt,
+              }),
+            )}
           />
         )}
         <DeactivateCard

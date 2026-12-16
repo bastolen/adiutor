@@ -248,6 +248,23 @@
         "revokeDescription": "Tools die dit token gebruiken, kunnen het account van {user} dan niet meer bereiken. {user} krijgt een e-mail en kan een nieuw token maken.",
         "revoked": "{name} is ingetrokken.",
         "revokedPlain": "Toegangstoken ingetrokken."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "De apps die deze gebruiker heeft toegestaan om via de API namens hen te handelen. Na {days, plural, one {# dag} other {# dagen}} zonder gebruik wordt een app vanzelf ontkoppeld.",
+        "none": "Geen apps gekoppeld.",
+        "connected": "Gekoppeld op {date}",
+        "endsOn": "Loopt af op {date}",
+        "endsNever": "Tot hij wordt ontkoppeld",
+        "lastUsed": "Laatst gebruikt op {date}",
+        "reads": "Leest",
+        "changes": "Leest en schrijft",
+        "disconnect": "Ontkoppelen",
+        "disconnectNamed": "{name} ontkoppelen",
+        "disconnectTitle": "{name} ontkoppelen?",
+        "disconnectDescription": "{name} kan het account van {user} dan niet meer bereiken. {user} krijgt een e-mail en kan de app opnieuw koppelen vanuit de app zelf.",
+        "disconnected": "{name} is ontkoppeld.",
+        "disconnectedPlain": "App ontkoppeld."
       }
     },
     "addUser": {
