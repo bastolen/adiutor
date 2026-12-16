@@ -559,7 +559,7 @@
           "summary": "{count, plural, =0 {No times yet} one {Times for # request type} other {Times for # request types}}",
           "usedBy": "{count, plural, =0 {Not given to any company} one {Given to # company} other {Given to # companies}}",
           "emptyTitle": "No SLAs yet",
-          "emptyDescription": "Add one to start. Your business hours and closed days appear here once you have.",
+          "emptyDescription": "Add one, then give it to companies on their SLA tab. Until then, requests have no deadlines.",
           "add": "Add SLA",
           "addTitle": "Add an SLA",
           "addConfirm": "Add SLA",

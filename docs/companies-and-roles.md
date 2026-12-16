@@ -181,8 +181,8 @@ Admins and Managers who aren't members can still add themselves with any role, a
     before it's saved (see [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the
     guide); changing the storage is in the audit log. Then come the request types, fields, tags and shared replies (see
     [Requests](requests.md)).
-  - **SLAs** (`/admin/settings/slas`): the SLAs, then, once there is one, the **Working time** they
-    count in, the business hours and the closed days (see [SLAs](slas.md)).
+  - **SLAs** (`/admin/settings/slas`): the SLAs, then the **Working time** they count in, the
+    business hours and the closed days (see [SLAs](slas.md)).
   - **Integrations** (`/admin/settings/integrations`): how other systems work with
     Adiutor. **Webhooks** (`#webhooks`) send what happens to requests to the staff's own systems and
     chat channels, each with whether it's on, its format, the host it sends to, its types and events,

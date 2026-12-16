@@ -1479,11 +1479,8 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
-      test('the dialogs of the SLAs tab', async ({ page, putBack }) => {
-        // Only opened and closed: nothing is saved. The working time shows once there is an SLA.
-        const name = 'E2E SLA dialogs';
-        putBack(() => removeSlas([name]));
-        await storeSla(name);
+      test('the dialogs of the SLAs tab', async ({ page }) => {
+        // Only opened and closed: nothing is saved. The working time shows before the first SLA too.
         await page.goto('/admin/settings/slas');
         await inOrder(
           [
