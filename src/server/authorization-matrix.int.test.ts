@@ -49,6 +49,8 @@ import {
   inviteLink,
   membership,
   companySla,
+  oauthApp,
+  oauthGrant,
   requestEntry,
   requestTime,
   savedReply,
@@ -141,6 +143,18 @@ import {
   retryFailedJobs,
   runJobFromPage,
 } from './jobs';
+import {
+  addApp,
+  approveApp,
+  disconnect,
+  editApp,
+  getApp,
+  listApps,
+  listOwnConnections,
+  listUserConnections,
+  removeApp,
+  renewAppSecret,
+} from './oauth';
 import {
   listCompanies,
   registerCompany,
@@ -425,6 +439,11 @@ interface World {
   bundles: { kept: string; removable: string };
   /** An access token of the acting user's and one of the outsider's (decision 0081). */
   apiTokens: { own: string; others: string };
+  /**
+   * A registered app to view, change and allow, another to remove, and a
+   * connection of the acting user's and one of the outsider's (decision 0086).
+   */
+  oauth: { app: string; removable: string; ownConnection: string; othersConnection: string };
 }
 
 /**
@@ -472,6 +491,13 @@ const NEW_REQUEST = {
   type: 'bug',
   fields: { order_number: 'PO-1001' },
 } as const;
+
+/** An app's fields, as the staff's form sends them (decision 0086). */
+const NEW_APP = {
+  name: 'Adiutor Tests Sync',
+  scopes: ['read', 'write'],
+  redirectUris: ['https://adiutor.test/oauth/callback'],
+};
 
 /** The password the acting user is given in `deactivate own account`. */
 const OWN_PASSWORD = 'correct horse battery';
@@ -1683,6 +1709,45 @@ function listOperations(): Operation[] {
     ['revoke own API token', (w) => revokeApiToken(ctx, w.actor, w.apiTokens.own)],
     ["list a user's API tokens", (w) => listUserApiTokens(ctx, w.actor, w.outsider)],
     ["revoke a user's API token", (w) => revokeApiToken(ctx, w.actor, w.apiTokens.others)],
+    ['list apps', (w) => listApps(ctx, w.actor)],
+    ['view app', (w) => getApp(ctx, w.actor, w.oauth.app)],
+    ['add app', (w) => addApp(ctx, w.actor, { ...NEW_APP, kind: 'confidential' })],
+    [
+      'change app',
+      (w) => editApp(ctx, w.actor, w.oauth.app, { ...NEW_APP, name: 'Adiutor Tests Sync 2' }),
+    ],
+    ['renew app secret', (w) => renewAppSecret(ctx, w.actor, w.oauth.app)],
+    ['remove app', (w) => removeApp(ctx, w.actor, w.oauth.removable)],
+    ['list own apps', (w) => listOwnConnections(ctx, w.actor)],
+    [
+      'allow an app',
+      // Confirmed with a second step a moment ago, as for making a token.
+      (w) =>
+        approveApp(
+          ctx,
+          {
+            ...w.actor,
+            signedInAt: new Date(),
+            mfaEnabled: true,
+            canConfirmSessions: true,
+            sessionMfaVerified: true,
+            mfaConfirmedUntil: new Date(Date.now() + 10 * 60 * 1000),
+          },
+          {
+            responseType: 'code',
+            clientId: w.oauth.app,
+            redirectUri: 'https://adiutor.test/oauth/callback',
+            scope: 'read',
+            state: 'matrix',
+            codeChallenge: 'a'.repeat(43),
+            codeChallengeMethod: 'S256',
+          },
+          '90',
+        ),
+    ],
+    ['disconnect own app', (w) => disconnect(ctx, w.actor, w.oauth.ownConnection)],
+    ["list a user's apps", (w) => listUserConnections(ctx, w.actor, w.outsider)],
+    ["disconnect a user's app", (w) => disconnect(ctx, w.actor, w.oauth.othersConnection)],
     [
       'deactivate own account',
       async (w) => {
@@ -1708,6 +1773,10 @@ const READS: ReadonlySet<string> = new Set([
   'view API setting',
   'list own API tokens',
   "list a user's API tokens",
+  'list apps',
+  'view app',
+  'list own apps',
+  "list a user's apps",
   'view company hours (own)',
   'view company hours (other)',
   'list company time (own)',
@@ -2268,6 +2337,19 @@ const EXPECTED: Record<string, string> = {
   'revoke own API token': 'AAAAAAA',
   "list a user's API tokens": 'FFFFFFA',
   "revoke a user's API token": 'NNNNNNA',
+  // Registering apps is a staff setting, like webhooks (decision 0086); everyone allows an app
+  // for themselves and sees and ends their own connections, and staff Admins anyone's.
+  'list apps': 'FFFFFFA',
+  'view app': 'FFFFFFA',
+  'add app': 'FFFFFFA',
+  'change app': 'FFFFFFA',
+  'renew app secret': 'FFFFFFA',
+  'remove app': 'FFFFFFA',
+  'list own apps': 'AAAAAAA',
+  'allow an app': 'AAAAAAA',
+  'disconnect own app': 'AAAAAAA',
+  "list a user's apps": 'FFFFFFA',
+  "disconnect a user's app": 'NNNNNNA',
   // Every staff role reads a company's reserved hours (decision 0068), and its own Admins once it
   // has a bundle, as company A does (decision 0069).
   'view company hours (own)': 'FFAAAAA',
@@ -2413,6 +2495,45 @@ async function storeApiToken(userId: string): Promise<string> {
       .returning({ id: apiToken.id }),
     'the access token',
   ).id;
+}
+
+/**
+ * Stores two registered apps and a connection to the first for two people.
+ *
+ * @param userId - The acting user.
+ * @param outsider - The other person.
+ * @returns The apps' and connections' IDs.
+ */
+async function storeOAuth(userId: string, outsider: string): Promise<World['oauth']> {
+  const apps = await db
+    .insert(oauthApp)
+    .values(
+      ['matrix-kept', 'matrix-removable'].map((hash) => ({
+        ...NEW_APP,
+        scopes: ['read' as const, 'write' as const],
+        kind: 'confidential' as const,
+        secretHash: `${hash}-${userId}`,
+        secretStart: 'ads_matr',
+      })),
+    )
+    .returning({ id: oauthApp.id });
+  const app = defined(apps[0], 'the stored app').id;
+  const connections = await db
+    .insert(oauthGrant)
+    .values(
+      [userId, outsider].map((person) => ({
+        appId: app,
+        userId: person,
+        scopes: ['read' as const],
+      })),
+    )
+    .returning({ id: oauthGrant.id });
+  return {
+    app,
+    removable: defined(apps[1], 'the removable app').id,
+    ownConnection: defined(connections[0], 'the acting user’s connection').id,
+    othersConnection: defined(connections[1], 'the outsider’s connection').id,
+  };
 }
 
 /**
@@ -2605,6 +2726,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       own: await storeApiToken(actor.id),
       others: await storeApiToken(outsider),
     },
+    oauth: await storeOAuth(actor.id, outsider),
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),

@@ -14,6 +14,10 @@ import {
   incomingMail,
   incomingMailAttempt,
   jobRun,
+  oauthApp,
+  oauthCode,
+  oauthGrant,
+  oauthRefreshToken,
   queuedJob,
   signInError,
   webhookDelivery,
@@ -229,5 +233,102 @@ describe('retention', () => {
     expect(await db.select({ key: apiIdempotency.key }).from(apiIdempotency)).toEqual([
       { key: 'new' },
     ]);
+  });
+
+  it('removes an app’s access tokens a week after they expire, and its codes and refresh tokens a day after they expire, used or not', async () => {
+    const ownerId = await createUser(db, 'owner@adiutor.test');
+    const [app] = await db
+      .insert(oauthApp)
+      .values({
+        name: 'Adiutor Tests Sync',
+        kind: 'public',
+        scopes: ['read'],
+        redirectUris: ['http://127.0.0.1/callback'],
+      })
+      .returning({ id: oauthApp.id });
+    const [grant] = await db
+      .insert(oauthGrant)
+      .values({ appId: app?.id ?? '', userId: ownerId, scopes: ['read'] })
+      .returning({ id: oauthGrant.id });
+    const grantId = grant?.id ?? '';
+    /**
+     * An access token that expired a while ago.
+     *
+     * @param name - Its name, also its hash.
+     * @param expired - How long ago it expired, as an interval.
+     * @param ofApp - Whether it's the app's, or a personal one.
+     * @returns Its row.
+     */
+    const token = (name: string, expired: string, ofApp = true) => ({
+      userId: ownerId,
+      grantId: ofApp ? grantId : null,
+      name,
+      tokenHash: name.padEnd(64, '0'),
+      tokenStart: 'ad_test',
+      scopes: ['read' as const],
+      expiresAt: sql`now() - ${sql.raw(`interval '${expired}'`)}`,
+    });
+    await db
+      .insert(apiToken)
+      .values([
+        token('old-app', '8 days'),
+        token('new-app', '6 days'),
+        token('old-personal', '8 days', false),
+      ]);
+    /**
+     * The fields of a code or refresh token.
+     *
+     * @param used - How long ago it was used, or `null` for never.
+     * @param expired - How long ago it expired (negative: in how long it will).
+     * @returns The fields.
+     */
+    const secret = (used: string | null, expired: string) => ({
+      grantId,
+      expiresAt: sql`now() - ${sql.raw(`interval '${expired}'`)}`,
+      usedAt: used === null ? null : sql`now() - ${sql.raw(`interval '${used}'`)}`,
+    });
+    await db.insert(oauthCode).values([
+      {
+        ...secret('26 hours', '25 hours'),
+        codeHash: 'used-code',
+        redirectUri: 'x',
+        codeChallenge: 'y',
+      },
+      {
+        ...secret(null, '25 hours'),
+        codeHash: 'expired-code',
+        redirectUri: 'x',
+        codeChallenge: 'y',
+      },
+      {
+        ...secret('23 hours', '-1 hour'),
+        codeHash: 'recent-code',
+        redirectUri: 'x',
+        codeChallenge: 'y',
+      },
+    ]);
+    await db.insert(oauthRefreshToken).values([
+      // Used long ago but not yet expired: still known, so one sent again ends its connection.
+      { ...secret('30 days', '-60 days'), tokenHash: 'used-refresh' },
+      { ...secret(null, '-80 days'), tokenHash: 'live-refresh' },
+      { ...secret('3 days', '25 hours'), tokenHash: 'expired-refresh' },
+    ]);
+
+    await expect(retention.run(ctx, { deadline: later })).resolves.toMatchObject({
+      summary: { appTokens: 1, oauthCodes: 2, refreshTokens: 1 },
+    });
+    expect(
+      (await db.select({ name: apiToken.name }).from(apiToken)).map(({ name }) => name).sort(),
+    ).toEqual(['new-app', 'old-personal']);
+    expect(await db.select({ hash: oauthCode.codeHash }).from(oauthCode)).toEqual([
+      { hash: 'recent-code' },
+    ]);
+    expect(
+      (await db.select({ hash: oauthRefreshToken.tokenHash }).from(oauthRefreshToken))
+        .map(({ hash }) => hash)
+        .sort(),
+    ).toEqual(['live-refresh', 'used-refresh']);
+    // The connection keeps its row.
+    expect(await db.select({ id: oauthGrant.id }).from(oauthGrant)).toEqual([{ id: grantId }]);
   });
 });

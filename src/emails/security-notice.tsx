@@ -44,8 +44,10 @@ export interface SecurityNoticeEmailProps extends EmailBaseProps {
   role?: Role;
   /** The company's name for company role changes and removals, e.g. "Adiutor". */
   company?: string;
-  /** The staff member who signed in as the recipient, e.g. "Sam Lee". */
+  /** The staff member who signed in as the recipient, or disconnected their app, e.g. "Sam Lee". */
   staffMember?: string;
+  /** The app connected or disconnected (decision 0086), e.g. "Adiutor Sync". */
+  app?: string;
 }
 
 /**
@@ -54,19 +56,22 @@ export interface SecurityNoticeEmailProps extends EmailBaseProps {
  */
 type NoticeNames = Pick<
   SecurityNoticeEmailProps,
-  'provider' | 'role' | 'company' | 'staffMember' | 'brand'
+  'provider' | 'role' | 'company' | 'staffMember' | 'app' | 'brand'
 >;
 
 /**
  * The card of the Security page a notice's button goes to, by kind: the
  * card with sign-ins by staff, after a staff member signed in as the user,
- * and the access tokens after one was made or revoked. Other kinds go to the
- * top of the page.
+ * the access tokens after one was made or revoked, and the apps after one
+ * was connected or disconnected. Other kinds go to the top of the page.
  */
 const NOTICE_SECTIONS: Partial<Record<SecurityNoticeKind, string>> = {
   impersonation_started: 'sign-in',
   api_token_created: 'access-tokens',
   api_token_revoked: 'access-tokens',
+  app_connected: 'apps',
+  app_disconnected: 'apps',
+  app_token_reused: 'apps',
 };
 
 /**
@@ -85,12 +90,12 @@ function sectionOf(kind: SecurityNoticeKind): string {
  * names it was given, and a stand-in for any that's missing.
  *
  * @param locale - The recipient's language.
- * @returns The values for `{provider}`, `{role}`, `{company}`, `{name}`, `{staff}` (the
+ * @returns The values for `{provider}`, `{role}`, `{company}`, `{name}`, `{app}`, `{staff}` (the
  *   staff's name, `emailName`) and `{minutes}` (how long a sign-in as someone lasts).
  */
 function noticeValues(
   locale: Locale,
-  { provider, role, company, staffMember, brand }: NoticeNames,
+  { provider, role, company, staffMember, app, brand }: NoticeNames,
 ) {
   const t = translator(locale, 'emails.securityNotice');
   return {
@@ -98,6 +103,7 @@ function noticeValues(
     role: role ? translator(locale, 'roles')(`${role}.label`) : t('newRole'),
     company: company ?? t('yourCompany'),
     name: staffMember ?? t('someStaffMember'),
+    app: app ?? t('someApp'),
     staff: emailName(brand),
     minutes: IMPERSONATION_MINUTES,
   };
@@ -136,13 +142,14 @@ export default function SecurityNoticeEmail({
   role = undefined,
   company = undefined,
   staffMember = undefined,
+  app = undefined,
   locale,
   logoSrc = undefined,
   brand = undefined,
 }: SecurityNoticeEmailProps) {
   const colours = emailColours(brand);
   const t = translator(locale, 'emails.securityNotice');
-  const values = noticeValues(locale, { provider, role, company, staffMember, brand });
+  const values = noticeValues(locale, { provider, role, company, staffMember, app, brand });
   // Nothing to review in the account of someone who can't sign in (or whose account is gone).
   const withoutAccount = kind === 'account_deactivated' || kind === 'account_deleted';
   let from: string | null = null;

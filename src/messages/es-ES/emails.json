@@ -340,7 +340,23 @@
         "subject": "Se ha revocado uno de tus tokens de acceso en {staff}",
         "heading": "Se ha revocado un token de acceso",
         "body": "{name}, de {staff}, ha revocado uno de tus tokens de acceso. Las herramientas que lo usaban ya no pueden acceder a {staff} como tú. Puedes crear uno nuevo en tu página Seguridad."
-      }
+      },
+      "app_connected": {
+        "subject": "Se ha conectado {app} a tu cuenta en {staff}",
+        "heading": "Se ha conectado {app}",
+        "body": "{app} ya puede usar {staff} como tú, sin hacer nunca más de lo que tú puedes, hasta que termine la conexión o la desconectes. Puedes ver y desconectar tus apps en tu página Seguridad."
+      },
+      "app_disconnected": {
+        "subject": "Se ha desconectado {app} de tu cuenta en {staff}",
+        "heading": "Se ha desconectado {app}",
+        "body": "{name}, de {staff}, ha desconectado {app} de tu cuenta. La app ya no puede acceder a {staff} como tú. Si aún la necesitas, vuelve a conectarla desde la app."
+      },
+      "app_token_reused": {
+        "subject": "Se ha desconectado {app} de tu cuenta en {staff}",
+        "heading": "Se ha desconectado {app} por tu seguridad",
+        "body": "Un token que {app} recibió para tu cuenta se usó dos veces, así que puede que otra persona tenga una copia. La conexión ha terminado: ni la app ni una copia pueden acceder ya a {staff} como tú. Si aún usas la app, vuelve a conectarla desde la app."
+      },
+      "someApp": "Una app"
     },
     "requestUpdate": {
       "subject": "{reference}: {title}",

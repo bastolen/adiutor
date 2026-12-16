@@ -4,22 +4,29 @@
  * 7 days, and the history of job runs, the queued jobs that are done
  * (or given up, or discarded) and the deliveries to webhooks after 30 days,
  * the notes of mails taken from the mailbox for replies after 60, the
- * counts of tries at mails no longer in the mailbox after 7, and the answers
- * kept for changes through the API sent again after 24 hours. It
+ * counts of tries at mails no longer in the mailbox after 7, the answers
+ * kept for changes through the API sent again after 24 hours, and of OAuth
+ * (decision 0086) an app's access tokens a week after they expire, and its
+ * codes and refresh tokens a day after they expire, used or not. It also ends
+ * the connections whose code expired unexchanged, which never gave out a
+ * token. It
  * deletes in chunks until its deadline, so a large backlog is cleared over
  * several runs.
  */
-import { and, lt, ne, type SQL, sql } from 'drizzle-orm';
+import { and, isNotNull, lt, ne, type SQL, sql } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 
 import type { Database } from '@/db';
 import {
   apiIdempotency,
+  apiToken,
   appError,
   auditEvent,
   incomingMail,
   incomingMailAttempt,
   jobRun,
+  oauthCode,
+  oauthRefreshToken,
   queuedJob,
   signInError,
   webhookDelivery,
@@ -29,6 +36,7 @@ import { EXPIRED_REPLY_ADDRESS_DAYS, REPLY_ADDRESS_DAYS } from '@/lib/incoming-m
 import { IDEMPOTENCY_RETENTION_HOURS } from '../../api';
 import { APP_ERROR_RETENTION_DAYS } from '../../app-errors';
 import { SIGN_IN_ERROR_RETENTION_DAYS } from '../../auth/sign-in-errors';
+import { endUnexchangedConnections } from '../../oauth';
 import { defineRecurringJob } from '../define';
 
 /** How long audit events are kept, in days. */
@@ -51,6 +59,22 @@ const INCOMING_MAIL_RETENTION_DAYS = REPLY_ADDRESS_DAYS + EXPIRED_REPLY_ADDRESS_
  * taken out of the mailbox without the job.
  */
 const MAIL_ATTEMPT_RETENTION_DAYS = 7;
+
+/**
+ * How long an app's access token is kept after it expires, in days: past the
+ * 24 hours its `Idempotency-Key`s count (they go with it), and nobody lists
+ * it. A personal token keeps its row.
+ */
+const APP_TOKEN_RETENTION_DAYS = 7;
+
+/**
+ * How long an authorization code or refresh token is kept once it has
+ * expired, in days. A used one is kept until then too, however long ago it was
+ * used: one sent again must still be known as used, and end its connection,
+ * rather than unknown (decision 0086). A code expires within minutes, a
+ * refresh token within 90 days or at its connection's end.
+ */
+const OAUTH_SECRET_RETENTION_DAYS = 1;
 
 /**
  * How many rows one statement deletes at most, so a large backlog never
@@ -179,6 +203,24 @@ export default defineRecurringJob({
         sql`now() - make_interval(hours => ${IDEMPOTENCY_RETENTION_HOURS})`,
       ),
     );
+    // An app's access tokens follow their connection and are never listed (decision 0086).
+    const appTokens = await clean(
+      apiToken,
+      apiToken.id,
+      and(isNotNull(apiToken.grantId), lt(apiToken.expiresAt, daysAgo(APP_TOKEN_RETENTION_DAYS))),
+    );
+    // Before the codes go: an unexchanged connection is known by its expired, unused code.
+    const unexchangedConnections = await endUnexchangedConnections(ctx);
+    const oauthCodes = await clean(
+      oauthCode,
+      oauthCode.id,
+      lt(oauthCode.expiresAt, daysAgo(OAUTH_SECRET_RETENTION_DAYS)),
+    );
+    const refreshTokens = await clean(
+      oauthRefreshToken,
+      oauthRefreshToken.id,
+      lt(oauthRefreshToken.expiresAt, daysAgo(OAUTH_SECRET_RETENTION_DAYS)),
+    );
     return {
       summary: {
         auditEvents,
@@ -190,6 +232,10 @@ export default defineRecurringJob({
         incomingMails,
         mailAttempts,
         idempotencyKeys,
+        appTokens,
+        oauthCodes,
+        refreshTokens,
+        unexchangedConnections,
       },
     };
   },

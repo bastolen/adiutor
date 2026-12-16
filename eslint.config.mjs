@@ -368,6 +368,7 @@ const FOLDER_MODULES = [
   'server/hours',
   'server/incoming-mail',
   'server/jobs',
+  'server/oauth',
   'server/people/invitations',
   'server/people/invite-links',
   'server/people/user-admin',

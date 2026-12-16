@@ -285,6 +285,20 @@
       "keyReused": "Deze Idempotency-Key is gebruikt voor een andere aanroep. Gebruik voor elke wijziging een nieuwe sleutel.",
       "keyUnanswered": "Er is een wijziging gemaakt met deze Idempotency-Key, maar het antwoord is niet bewaard. Lees het verzoek om die te zien.",
       "keyInUse": "Er loopt nog een aanroep met deze Idempotency-Key. Wacht even en probeer het opnieuw."
+    },
+    "oauth": {
+      "name": "Geef de app een naam van hoogstens 100 tekens, op één regel.",
+      "kind": "Kies waar de app draait.",
+      "scopes": "Kies wat de app mag vragen.",
+      "redirectUris": "Voeg 1 tot {max, number} terugstuuradressen toe, één per regel.",
+      "redirectUri": "{problem, select, fragment {{address} heeft een fragment (#), en dat kan een terugstuuradres niet hebben.} credentials {{address} bevat een naam of wachtwoord, en dat kan een terugstuuradres niet hebben.} insecure {{address} gebruikt http, en dat mag alleen een loopbackadres (127.0.0.1 of [::1]). Gebruik https.} scheme {{address} gebruikt een schema dat deze app niet kan gebruiken: een app op een server gebruikt https, en een app op een apparaat mag ook een eigen schema met een punt gebruiken, zoals dev.adiutor.sync:/callback.} other {{address} is geen volledig adres, zoals https://adiutor.dev/callback.}}",
+      "tooManyApps": "Er zijn {count, number} apps geregistreerd, het meeste dat kan. Verwijder eerst een app die niet meer wordt gebruikt.",
+      "request": "Op dit verzoek om een app te koppelen kan geen antwoord worden gegeven. Begin opnieuw vanuit de app.",
+      "lifetime": "Kies hoe lang de app gekoppeld blijft.",
+      "confirmationRequired": "Bevestig eerst met je tweede stap dat jij het bent: een gekoppelde app krijgt toegang tot je account.",
+      "tooManyConnections": "Je hebt {count, number} apps gekoppeld, het meeste dat kan. Ontkoppel eerst op je pagina Beveiliging een app die je niet meer gebruikt.",
+      "appConfirmationRequired": "Bevestig eerst met je tweede stap dat jij het bent voordat je een app toevoegt of wijzigt: de app bepaalt waar de toegang van mensen naartoe gaat.",
+      "mfaRequired": "Je rol vereist verificatie in twee stappen. Stel die eerst in op je pagina Beveiliging en koppel daarna de app."
     }
   }
 }

@@ -340,7 +340,23 @@
         "subject": "One of your access tokens on {staff} was revoked",
         "heading": "An access token was revoked",
         "body": "{name} from {staff} revoked one of your access tokens. Tools that used it can no longer reach {staff} as you. You can make a new one on your Security page."
-      }
+      },
+      "app_connected": {
+        "subject": "{app} was connected to your account on {staff}",
+        "heading": "{app} was connected",
+        "body": "{app} can now use {staff} as you, never doing more than you may, until the connection ends or you disconnect it. You can see and disconnect your apps on your Security page."
+      },
+      "app_disconnected": {
+        "subject": "{app} was disconnected from your account on {staff}",
+        "heading": "{app} was disconnected",
+        "body": "{name} from {staff} disconnected {app} from your account. The app can no longer reach {staff} as you. If you still need it, connect it again from the app."
+      },
+      "app_token_reused": {
+        "subject": "{app} was disconnected from your account on {staff}",
+        "heading": "{app} was disconnected for your safety",
+        "body": "A token {app} got for your account was used twice, so someone else may have a copy of it. The connection ended: neither the app nor a copy can reach {staff} as you any more. If you still use the app, connect it again from the app."
+      },
+      "someApp": "An app"
     },
     "requestUpdate": {
       "subject": "{reference}: {title}",

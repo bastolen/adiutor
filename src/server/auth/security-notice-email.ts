@@ -41,8 +41,10 @@ export interface SecurityNoticeContent {
   role?: Role | undefined;
   /** The company's name, for company role changes and removals. */
   company?: string | undefined;
-  /** The staff member who signed in as the recipient. */
+  /** The staff member who signed in as the recipient, or disconnected their app. */
   staffMember?: string | undefined;
+  /** The app connected or disconnected (decision 0086). */
+  app?: string | undefined;
 }
 
 /**

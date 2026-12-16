@@ -113,13 +113,15 @@ const VIEW_COLUMNS = {
 };
 
 /**
- * Whether a token is still in use: not revoked and not expired.
+ * Whether a personal token is still in use: not revoked and not expired. An
+ * app's tokens (decision 0086) are never listed, counted or revoked here:
+ * they follow their connection.
  *
  * @param now - The current time.
  * @returns The condition.
  */
 function inUse(now: Date) {
-  return and(isNull(apiToken.revokedAt), gt(apiToken.expiresAt, now));
+  return and(isNull(apiToken.grantId), isNull(apiToken.revokedAt), gt(apiToken.expiresAt, now));
 }
 
 /**

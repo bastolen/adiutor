@@ -31,6 +31,9 @@ export const SECURITY_NOTICE_KINDS = [
   'impersonation_started',
   'api_token_created',
   'api_token_revoked',
+  'app_connected',
+  'app_disconnected',
+  'app_token_reused',
 ] as const;
 
 /**

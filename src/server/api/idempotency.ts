@@ -6,11 +6,13 @@
  * answer is noted on it once the change has answered. The same key with the
  * same body gets that answer again, with another body a refusal; two at once
  * meet at the row's unique index, which refuses the second. Rows are kept 24
- * hours (`IDEMPOTENCY_RETENTION_HOURS`, the `retention` job).
+ * hours (`IDEMPOTENCY_RETENTION_HOURS`, the `retention` job). A key counts
+ * per personal token, and per connection for an app's tokens (decision
+ * 0086), so a retry after the app got a new token still counts once.
  */
 import { createHash } from 'node:crypto';
 
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { apiIdempotency } from '@/db/schema';
@@ -28,6 +30,30 @@ const ANSWER_GRACE_SECONDS = 60;
 
 /** A key: 1 to 255 visible ASCII characters. */
 const KEY_PATTERN = /^[\x21-\x7e]{1,255}$/;
+
+/** Whose keys a key is among: a personal token's, or an app's connection's. */
+export interface KeyOwner {
+  /** The token the call came with. */
+  tokenId: string;
+  /** The connection of an app's token, or `null` for a personal one. */
+  grantId: string | null;
+}
+
+/**
+ * Finds a key among its owner's.
+ *
+ * @param owner - Whose keys.
+ * @param key - The key.
+ * @returns The condition.
+ */
+function keyOf(owner: KeyOwner, key: string): SQL {
+  return and(
+    owner.grantId === null
+      ? eq(apiIdempotency.tokenId, owner.tokenId)
+      : eq(apiIdempotency.grantId, owner.grantId),
+    eq(apiIdempotency.key, key),
+  ) as SQL;
+}
 
 /** The answer a change gave, kept for the same call sent again. */
 export interface KeptAnswer {
@@ -73,19 +99,20 @@ export function callHash(method: string, path: string, body: string): string {
 }
 
 /**
- * Looks up a key a token sent before. A key older than
- * {@link IDEMPOTENCY_RETENTION_HOURS} is gone, whether or not the `retention`
- * job has deleted it yet: it's deleted here, and the call counts as new.
+ * Looks up a key a token (or an app's connection) sent before. A key older
+ * than {@link IDEMPOTENCY_RETENTION_HOURS} is gone, whether or not the
+ * `retention` job has deleted it yet: it's deleted here, and the call counts
+ * as new.
  *
  * @param ctx - Service context.
- * @param tokenId - The token.
+ * @param owner - Whose keys.
  * @param key - The key.
  * @param hash - The call's {@link callHash}.
  * @returns Whether it's new, its answer to send again, or why it can't be used.
  */
 export async function keyState(
   ctx: ServiceContext,
-  tokenId: string,
+  owner: KeyOwner,
   key: string,
   hash: string,
 ): Promise<KeyState> {
@@ -99,14 +126,12 @@ export async function keyState(
       recent: sql<boolean>`${apiIdempotency.createdAt} > now() - make_interval(secs => ${ANSWER_GRACE_SECONDS})`,
     })
     .from(apiIdempotency)
-    .where(and(eq(apiIdempotency.tokenId, tokenId), eq(apiIdempotency.key, key)));
+    .where(keyOf(owner, key));
   if (!kept) {
     return { kind: 'new' };
   }
   if (kept.expired) {
-    await ctx.db
-      .delete(apiIdempotency)
-      .where(and(eq(apiIdempotency.tokenId, tokenId), eq(apiIdempotency.key, key)));
+    await ctx.db.delete(apiIdempotency).where(keyOf(owner, key));
     return { kind: 'new' };
   }
   if (kept.requestHash !== hash) {
@@ -127,38 +152,47 @@ export async function keyState(
  * index, and its change is rolled back.
  *
  * @param tx - The change's transaction.
- * @param tokenId - The token.
+ * @param owner - Whose keys.
  * @param key - The key.
  * @param hash - The call's {@link callHash}.
  */
 export async function claimKey(
   tx: DatabaseTransaction,
-  tokenId: string,
+  owner: KeyOwner,
   key: string,
   hash: string,
 ): Promise<void> {
-  await tx.insert(apiIdempotency).values({ tokenId, key, requestHash: hash, status: 0 });
+  await tx.insert(apiIdempotency).values({
+    tokenId: owner.tokenId,
+    grantId: owner.grantId,
+    key,
+    requestHash: hash,
+    status: 0,
+  });
 }
 
 /**
  * Notes the answer a change gave on the key it claimed.
  *
  * @param ctx - Service context.
- * @param tokenId - The token.
+ * @param owner - Whose keys.
  * @param key - The key.
  * @param answer - The answer.
  */
 export async function keepAnswer(
   ctx: ServiceContext,
-  tokenId: string,
+  owner: KeyOwner,
   key: string,
   answer: KeptAnswer,
 ): Promise<void> {
   await ctx.db
     .update(apiIdempotency)
     .set({ status: answer.status, response: answer.body, location: answer.location })
-    .where(and(eq(apiIdempotency.tokenId, tokenId), eq(apiIdempotency.key, key)));
+    .where(keyOf(owner, key));
 }
 
-/** The unique index two calls with the same key at once meet. */
-export const IDEMPOTENCY_KEY_INDEX = 'api_idempotency_key_idx';
+/**
+ * The unique indexes two calls with the same key at once meet: per token, and per connection
+ * for an app's tokens.
+ */
+export const IDEMPOTENCY_KEY_INDEXES = ['api_idempotency_key_idx', 'api_idempotency_grant_key_idx'];

@@ -4,7 +4,9 @@ People's own tools (a script, a dashboard, an assistant) read Adiutor, and with 
 change things also work on requests, through an HTTP API at `/api/v1`, with an access token that
 acts as its owner. Why it works this way is in
 [decision 0081](decisions/0081-access-tokens-for-the-api.md) and, for changes,
-[decision 0082](decisions/0082-changes-through-the-api.md); what people see of it is in the guide
+[decision 0082](decisions/0082-changes-through-the-api.md); apps that people connect without
+copying a token get the same tokens through OAuth ([Apps (OAuth)](#apps-oauth),
+[decision 0086](decisions/0086-oauth-for-registered-apps.md)). What people see of it is in the guide
 (Reference › API). This page is for working on it.
 
 ## Turning it on
@@ -35,7 +37,8 @@ minute) and, once revoked, when and by whom. A revoked token keeps its row.
   gets a security email. Audited as `api_token_revoked`. A token someone can't revoke is
   `not_found`.
 - **Listing:** `listOwnApiTokens` and `listUserApiTokens` (`users:manage`) give the tokens in use,
-  newest first; ended ones are only in the audit log.
+  newest first; ended ones are only in the audit log. An app's tokens (`grant_id` set, below) are
+  never listed, revoked here or counted against the 25: people see the app's connection instead.
 
 ## How a call is checked
 
@@ -48,12 +51,14 @@ Every route is made with `apiRoute(scope, run)` (`src/app/api/v1/_lib/handler.ts
    (`loadActor`, without a session), so a role they lost is lost for the token too. Every refusal is
    the same 401 (`unauthorized`, `WWW-Authenticate: Bearer`).
 2. **The scope.** A token without the route's scope gets a 403 (`insufficient_scope`).
-3. **The rate limits.** `apiCallsPerToken` (120 calls a minute per token) and `apiCallsPerUser`
-   (300 a minute per owner across their tokens), then a 429 (`rate_limited`) with `Retry-After`.
+3. **The rate limits.** `apiCallsPerToken` (120 calls a minute per token, or per connection for an
+   app's tokens) and `apiCallsPerUser` (300 a minute per owner across their tokens), then a 429 (`rate_limited`) with `Retry-After`.
    A call refused in step 1 counts against `apiMissesPerIp` (60 in 15 minutes per IP address), past
    which it gets the 429 instead of the 401.
    A change (a route that needs `write`, decision 0082) also counts against `apiWritesPerToken` (30
-   a minute per token), which a token's reading doesn't share.
+   a minute per token, or per connection), which a token's reading doesn't share. An app's
+   `Idempotency-Key`s count per connection too (`api_idempotency.grant_id`), so a change sent again
+   after the app got a new token still happens once.
 4. **The body,** for a change: JSON only (`Content-Type: application/json`, else a 415,
    `unsupported_media_type`), read up to 64 KiB before it's parsed (else a 413, `payload_too_large`;
    `readJsonBody` in `src/app/api/v1/_lib/body.ts`), then checked with the route's schema.
@@ -138,6 +143,75 @@ entry it writes, so its history shows "via the API" and webhooks get `"via": "ap
   `retention` job deletes the rest. A status change, an answer, a correction or a removal takes no
   key: sent again, it changes nothing or gets a 409.
 
+## Apps (OAuth)
+
+An app built for many people (an integration a company uses, a desktop or command-line tool)
+connects to a person's account through OAuth instead of a pasted token
+([decision 0086](decisions/0086-oauth-for-registered-apps.md)). Adiutor is a small authorization
+server of its own, in `src/server/oauth/` (rules the forms share in `src/lib/oauth/`), that gives out
+the API's own access tokens: an app's access token is an `api_token` row with `grant_id` set, so
+`callerOf`, the scopes, the rate limits and the account's rules work for it unchanged. It's an
+OAuth 2.1 subset: the authorization code grant with PKCE (S256, required of every app) and the
+refresh token grant, nothing else (no implicit, password or client credentials grant, no OpenID
+Connect).
+
+- **Apps** (`oauth_app`, `apps.ts`) are registered by staff Admins (`staff:manage`) on Settings ›
+  Integrations, never by themselves. The client ID is the row's ID. A _confidential_ app runs on a
+  server and gets a client secret (`ads_` and 32 random bytes, kept as a SHA-256 hash, shown once,
+  renewed with `renewAppSecret`); a _public_ app runs on a device, keeps no secret and proves itself
+  with PKCE alone. Its kind is fixed once added. Redirect addresses (at most 10) are checked by
+  `redirectUriProblem`: `https`, or `http` on `127.0.0.1` or `[::1]` only; a public app may also use
+  a scheme of its own with a dot (`dev.adiutor.sync:/callback`). They match exactly, but a loopback
+  address takes any port (RFC 8252). Narrowing an app's scopes ends the connections that held a
+  scope it lost; removing an app (`removeApp`) ends them all and keeps its row. Audited as
+  `oauth_app_added`, `oauth_app_changed`, `oauth_app_secret_renewed` and `oauth_app_removed`.
+- **The consent page** (`/oauth/authorize`, signed in; `authorize.ts`). `checkAuthorizeRequest`
+  shows a fault on the page, sending nobody anywhere, for an unknown or removed app, a redirect
+  address the app didn't register, or the API being off; any other fault goes back to the app as
+  `error`, its `state` and `iss` (RFC 9207). Allowing (`approveApp`) is a lasting way in, like
+  making a token: refused while signed in as someone and until the MFA the role requires is set up,
+  it needs a confirmation from the last 15 minutes or a fresh sign-in, is rate-limited
+  (`oauthApprovalsPerUser`) and allows at most 25 live connections per person
+  (`MAX_CONNECTIONS_PER_USER`), locking the app's row so a staff Admin's change at the same moment
+  is seen. A connection whose code expired unexchanged gave out nothing: it neither shows nor counts
+  (`neverExchanged`), and the retention job ends it (`code_unused`). The person chooses how long it lasts (30 days, 90 days, a year or
+  until they disconnect it). It stores the connection (`oauth_grant`, with the session's MFA facts)
+  and a code that works once for 2 minutes (`oauth_code`, only its hash, bound to the redirect
+  address and the PKCE challenge), audits `oauth_grant_created` and emails the person
+  (`app_connected`). Because the CSP's `form-action` is `'self'`, the action returns the app's
+  address and the page goes there itself.
+- **The token endpoint** (`POST /api/oauth/token`, `token.ts`) takes a form only (8 KiB at most) and
+  answers in JSON nobody keeps, with RFC 6749's errors. A confidential app proves itself with
+  `client_secret_basic` or `client_secret_post` (compared by hash, in constant time). Each exchange
+  checks the person again (active, no MFA left to set up), the app, the connection and the API
+  (off: `temporarily_unavailable`, which leaves the refresh token unused). It gives an access token
+  for an hour (or until the connection ends) and a refresh token (`adr_`, a hash in
+  `oauth_refresh_token`) that works once: every refresh gives a new one. A code or refresh token
+  sent again ends the connection (`code_reused`, `token_reused`), and the person is emailed
+  (`app_token_reused`): someone else may have a copy. Each connection gets at most
+  `oauthTokensPerConnection` tokens an hour; a used or expired code or refresh token doesn't count,
+  so filling the limit never keeps one sent again from ending the connection.
+- **Revoking** (`POST /api/oauth/revoke`, RFC 7009, `revoke.ts`): the app's refresh token ends its
+  connection, its access token only that token. Another app's token, or an unknown one, is left
+  alone, and the answer is always the same 200.
+- **The metadata** (`GET /.well-known/oauth-authorization-server`, RFC 8414, `metadata.ts`) names
+  the endpoints, so a library sets itself up from Adiutor's address. It's a 404 while the API is
+  off, like the OpenAPI description.
+- **Connections** (`connections.ts`): a person sees and disconnects theirs on the Security page
+  (`listOwnConnections`), a staff Admin anyone's on the user's Manage tab (`listUserConnections`,
+  `users:manage`), which emails the person (`app_disconnected`). Ended connections keep their rows,
+  audited as `oauth_grant_revoked` with a `reason`. A connection ends at the end the person chose,
+  and always after 90 days without use (`CONNECTION_IDLE_DAYS`, `connectionLive()`): `callerOf`
+  notes each use at most once a minute, as getting a token does.
+
+The calls that don't count (`invalid_client`, `invalid_grant`) count against
+`oauthTokenMissesPerIp` (60 in 15 minutes per IP address). `/api/oauth` and the metadata are in the
+proxy's `PUBLIC_PATHS`; the consent page isn't, so a signed-out person signs in first and comes
+back. Nothing sends CORS headers: an app that runs only in a browser needs a server of its own. The
+retention job deletes an app's access tokens a week after they expire, and codes and refresh tokens
+a day after they expire, used or not: a used refresh token stays known until then, so one sent again
+weeks later still ends its connection.
+
 ## The OpenAPI description
 
 `openApiDocument` (`src/server/api/openapi.ts`) builds it from the zod schemas in
@@ -160,15 +234,17 @@ the description names every route folder under `src/app/api/v1` and that every r
 
 ## Tokens that end with the account
 
-`src/server/auth/access-tokens.ts` revokes tokens as part of a change to the account, in its
-transaction, with an `api_token_revoked` audit event each (`reason`):
+`src/server/auth/access-tokens.ts` revokes tokens, and ends apps' connections, as part of a change
+to the account, in its transaction, with an `api_token_revoked` or `oauth_grant_revoked` audit event
+each (`reason`):
 
 - **Deactivating** (`deactivate` in `src/server/people/user-admin/`, for a staff Admin and for the
-  owner themself) revokes every token of the account (`revokeTokensOfDeactivated`), so
-  reactivating it brings none back.
+  owner themself) revokes every token of the account and ends every connection
+  (`revokeTokensOfDeactivated`), so reactivating it brings none back.
 - **A promotion to a role that requires MFA** (`withMfaPromotion`) revokes the tokens whose second
   step doesn't count for the new role (`revokeTokensWithoutMfa`, with `isSessionMfaVerified` as for
-  sessions). A token keeps `mfa_verified` and `mfa_method` from the session that made it.
+  sessions), and ends the connections allowed without one. A token keeps `mfa_verified` and
+  `mfa_method` from the session that made it, and a connection from the session that allowed it.
 
 Signing out everywhere and an MFA reset end sessions, not tokens. `/api/v1/openapi.json` is a 404
 while the API is off.

@@ -340,7 +340,23 @@
         "subject": "Een van je toegangstokens bij {staff} is ingetrokken",
         "heading": "Er is een toegangstoken ingetrokken",
         "body": "{name} van {staff} heeft een van je toegangstokens ingetrokken. Tools die het gebruikten, kunnen {staff} niet meer als jou bereiken. Je kunt een nieuw token maken op je pagina Beveiliging."
-      }
+      },
+      "app_connected": {
+        "subject": "{app} is gekoppeld aan je account bij {staff}",
+        "heading": "{app} is gekoppeld",
+        "body": "{app} kan {staff} nu als jou gebruiken, en doet nooit meer dan jij mag, tot de koppeling afloopt of je hem ontkoppelt. Je ziet je apps en ontkoppelt ze op je pagina Beveiliging."
+      },
+      "app_disconnected": {
+        "subject": "{app} is ontkoppeld van je account bij {staff}",
+        "heading": "{app} is ontkoppeld",
+        "body": "{name} van {staff} heeft {app} ontkoppeld van je account. De app kan {staff} niet meer als jou bereiken. Heb je hem nog nodig, koppel hem dan opnieuw vanuit de app."
+      },
+      "app_token_reused": {
+        "subject": "{app} is ontkoppeld van je account bij {staff}",
+        "heading": "{app} is voor de veiligheid ontkoppeld",
+        "body": "Een token dat {app} voor je account kreeg, is twee keer gebruikt, dus misschien heeft iemand anders er een kopie van. De koppeling is beëindigd: de app en een kopie kunnen {staff} niet meer als jou bereiken. Gebruik je de app nog, koppel hem dan opnieuw vanuit de app."
+      },
+      "someApp": "Een app"
     },
     "requestUpdate": {
       "subject": "{reference}: {title}",
