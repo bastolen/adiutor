@@ -196,8 +196,15 @@ test('the staff find every company’s requests, and narrow them down', async ({
   await page.goto('/requests');
   await filters.getByRole('link', { name: 'Closed' }).click();
   await expect(page).toHaveURL('/requests?status=closed');
-  // Other specs close requests of their own, so only the seeded ones are looked for.
+  // Other specs close requests of their own, enough to fill pages, so the seeded ones are searched
+  // for: the search keeps to closed requests.
+  const search = page.getByRole('searchbox', { name: 'Search requests' });
+  await search.fill(SEEDED_REQUESTS.done.title);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/^[^?]*\/requests\?(?=.*status=closed)(?=.*q=)/);
   await expect(requestRows(page).filter({ hasText: SEEDED_REQUESTS.done.title })).toHaveCount(1);
+  await search.fill(SEEDED_REQUESTS.open.title);
+  await page.getByRole('button', { name: 'Search' }).click();
   await expect(main(page).getByText(SEEDED_REQUESTS.open.title)).toHaveCount(0);
 
   await page.goto('/requests');
@@ -246,16 +253,26 @@ test('the staff find every company’s requests, and narrow them down', async ({
   await expect(page).toHaveURL('/requests');
 });
 
-test('a changed prefix shows on every number, and the old one still finds a request', async ({
-  context,
-  page,
-}) => {
-  await context.addCookies(supportCookies());
-  // Changed straight in the database (the field in Settings is tested in `settings.spec.ts`), and
-  // put back whatever happens: every other test reads "AD".
-  await setRequestPrefix('HELP');
-  try {
-    await page.goto('/requests?status=waiting');
+test.describe('with another prefix', () => {
+  /** The waiting requests, oldest raised first, where the seeded one is on the first page. */
+  const WAITING_OLDEST_FIRST = '/requests?status=waiting&sort=raised&dir=asc';
+
+  test.afterEach(async () => {
+    await setRequestPrefix('AD');
+  });
+
+  test('a changed prefix shows on every number, and the old one still finds a request', async ({
+    context,
+    page,
+  }) => {
+    await context.addCookies(supportCookies());
+    // Changed straight in the database (the field in Settings is tested in `settings.spec.ts`), and
+    // put back by the hook above too, which runs even when the test times out (a `finally` doesn't:
+    // the timed-out test is abandoned): every other test reads "AD".
+    await setRequestPrefix('HELP');
+    // Oldest first: a number finds every request whose number starts with it ("AD-1" finds 1,
+    // 10 to 19, 100 to 199), and the seeded one was raised before other specs added theirs.
+    await page.goto(WAITING_OLDEST_FIRST);
     const waiting = requestRows(page).filter({ hasText: SEEDED_REQUESTS.waiting.title });
     await expect(waiting).toContainText(`HELP-${SEEDED_REQUESTS.waiting.number}`);
     await expect(main(page).getByText(/\bAD-\d/)).toHaveCount(0);
@@ -276,7 +293,7 @@ test('a changed prefix shows on every number, and the old one still finds a requ
       await page.goto(address);
       await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     });
-    await page.goto('/requests?status=all');
+    await page.goto(WAITING_OLDEST_FIRST);
     await page
       .getByRole('searchbox', { name: 'Search requests' })
       .fill(`AD-${SEEDED_REQUESTS.waiting.number}`);
@@ -299,12 +316,13 @@ test('a changed prefix shows on every number, and the old one still finds a requ
         .getByText(/\bAD-\d/)
         .filter({ visible: true }),
     ).toHaveCount(0);
-  } finally {
+
+    // Back to "AD" (the hook puts it back too, should the test stop before this).
     await setRequestPrefix('AD');
-  }
-  await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
-  await expect(page).toHaveURL(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
-  await expect(page).toHaveTitle(`Request AD-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`);
+    await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+    await expect(page).toHaveURL(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
+    await expect(page).toHaveTitle(`Request AD-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`);
+  });
 });
 
 test('the number alone, another case and the short links lead to the request’s address', async ({

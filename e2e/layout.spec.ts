@@ -109,7 +109,7 @@ test('the search, Sort and the filters stay put when a longer value is chosen', 
 
   const short = await tops('/requests');
   // A company with its URL name, and the longest sort.
-  const long = await tops(`/requests?company=${COMPANY_SLUG}&sort=created&dir=asc`);
+  const long = await tops(`/requests?company=${COMPANY_SLUG}&sort=activity&dir=asc`);
   expect(long).toEqual(short);
   // Sort shares the search's row; the filters have one of their own under it.
   expect(short.sort).toBeLessThan(short.filter);
