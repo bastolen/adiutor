@@ -47,6 +47,8 @@ import {
   passkeyNameSchema,
   passwordSchema,
   plausibleEmail,
+  projectKeySchema,
+  projectLevelSchema,
   requestCompanySchema,
   requestDescriptionSchema,
   requestPrefixSchema,
@@ -568,6 +570,26 @@ describe('requestPrefixSchema', () => {
     ['', '1AD', 'A-D', 'A D', 'a'.repeat(REQUEST_PREFIX_MAX_LENGTH + 1), 'ÄD'].forEach((prefix) => {
       expect(requestPrefixSchema.safeParse(prefix).success, prefix).toBe(false);
     });
+  });
+});
+
+describe('projectKeySchema and projectLevelSchema', () => {
+  it('saves a key in capitals', () => {
+    expect(projectKeySchema.parse(' web ')).toBe('WEB');
+    expect(projectKeySchema.parse('Web2')).toBe('WEB2');
+    expect(projectKeySchema.parse('a'.repeat(10))).toBe('AAAAAAAAAA');
+  });
+
+  it('refuses anything but two to ten plain letters or digits starting with a letter', () => {
+    ['', 'W', '1WEB', 'WEB-1', 'W B', 'a'.repeat(11), 'ÄB', 'ßa', 'ﬁx', 'ǆa'].forEach((key) => {
+      expect(projectKeySchema.safeParse(key).success, key).toBe(false);
+    });
+  });
+
+  it('takes the two levels only', () => {
+    expect(projectLevelSchema.parse('follow')).toBe('follow');
+    expect(projectLevelSchema.parse('work')).toBe('work');
+    expect(projectLevelSchema.safeParse('manage').success).toBe(false);
   });
 });
 

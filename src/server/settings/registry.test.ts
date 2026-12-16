@@ -26,6 +26,7 @@ const FALLBACKS: SettingValues = {
   'requests.email_type': null,
   'slas.business_hours': { opensAt: 540, closesAt: 1020, workingDays: [1, 2, 3, 4, 5] },
   'hours.enabled': false,
+  'projects.enabled': false,
   'ratings.enabled': false,
   'api.enabled': false,
   'hours.rounding': 1,

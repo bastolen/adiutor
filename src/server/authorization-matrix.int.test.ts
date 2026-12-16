@@ -51,6 +51,9 @@ import {
   companySla,
   oauthApp,
   oauthGrant,
+  project,
+  projectCompany,
+  projectMember,
   requestEntry,
   requestTime,
   savedReply,
@@ -212,6 +215,25 @@ import {
 } from './people/user-admin';
 import { registerUser } from './people/user-registration';
 import { listUsers } from './people/users';
+import {
+  addProjectMember,
+  archiveProject,
+  changeCompanyLevel,
+  createProject,
+  describeProject,
+  getProject,
+  getProjectsEnabled,
+  giveCompanyAccess,
+  listLeadChoices,
+  listProjectChoices,
+  listProjects,
+  removeCompanyAccess,
+  removeProjectMember,
+  renameProject,
+  restoreProject,
+  setProjectLead,
+  setProjectsEnabled,
+} from './projects';
 import { findErrorReference, listRecentErrors } from './recorded-errors';
 import { getRequestsReport } from './reports';
 import {
@@ -444,6 +466,11 @@ interface World {
    * connection of the acting user's and one of the outsider's (decision 0086).
    */
   oauth: { app: string; removable: string; ownConnection: string; othersConnection: string };
+  /**
+   * The keys of two projects (decision 0088): one company A has Work access to, with the acting
+   * user one of its staff members when they're on the staff, and one only company B has access to.
+   */
+  projects: { own: string; other: string };
 }
 
 /**
@@ -1748,6 +1775,70 @@ function listOperations(): Operation[] {
     ['disconnect own app', (w) => disconnect(ctx, w.actor, w.oauth.ownConnection)],
     ["list a user's apps", (w) => listUserConnections(ctx, w.actor, w.outsider)],
     ["disconnect a user's app", (w) => disconnect(ctx, w.actor, w.oauth.othersConnection)],
+    ['list projects', (w) => listProjects(ctx, w.actor)],
+    [
+      'create project',
+      (w) => createProject(ctx, w.actor, { name: 'Website', key: 'WEB', description: '' }),
+    ],
+    ['read project (own)', (w) => getProject(ctx, w.actor, w.projects.own)],
+    ['read project (other)', (w) => getProject(ctx, w.actor, w.projects.other)],
+    [
+      'rename project (own)',
+      (w) => renameProject(ctx, w.actor, { project: w.projects.own, name: 'Renamed' }),
+    ],
+    [
+      'rename project (other)',
+      (w) => renameProject(ctx, w.actor, { project: w.projects.other, name: 'Renamed' }),
+    ],
+    [
+      'describe project (own)',
+      (w) => describeProject(ctx, w.actor, { project: w.projects.own, description: 'About' }),
+    ],
+    [
+      'choose project lead (own)',
+      (w) => setProjectLead(ctx, w.actor, { project: w.projects.own, lead: '' }),
+    ],
+    ['list project choices (own)', (w) => listProjectChoices(ctx, w.actor, w.projects.own)],
+    ['list project lead choices (own)', (w) => listLeadChoices(ctx, w.actor, w.projects.own)],
+    [
+      'add project member (own)',
+      (w) => addProjectMember(ctx, w.actor, { project: w.projects.own, user: w.timeWorker }),
+    ],
+    [
+      'add project member (other)',
+      (w) => addProjectMember(ctx, w.actor, { project: w.projects.other, user: w.timeWorker }),
+    ],
+    [
+      'remove project member (own)',
+      (w) => removeProjectMember(ctx, w.actor, { project: w.projects.own, user: w.timeWorker }),
+    ],
+    // Company B gets access to project A, then Work, then loses it again.
+    [
+      'give a company project access (own)',
+      (w) =>
+        giveCompanyAccess(ctx, w.actor, {
+          project: w.projects.own,
+          company: w.other.id,
+          level: 'follow',
+        }),
+    ],
+    [
+      "change a company's project level (own)",
+      (w) =>
+        changeCompanyLevel(ctx, w.actor, {
+          project: w.projects.own,
+          company: w.other.id,
+          level: 'work',
+        }),
+    ],
+    [
+      "remove a company's project access (own)",
+      (w) => removeCompanyAccess(ctx, w.actor, { project: w.projects.own, company: w.other.id }),
+    ],
+    ['archive project (own)', (w) => archiveProject(ctx, w.actor, { project: w.projects.own })],
+    ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
+    ['view projects setting', (w) => getProjectsEnabled(ctx, w.actor)],
+    ['change projects setting', (w) => setProjectsEnabled(ctx, w.actor, true)],
     [
       'deactivate own account',
       async (w) => {
@@ -1859,6 +1950,12 @@ const READS: ReadonlySet<string> = new Set([
   'count open requests',
   'list who can be subscribed to a request (own)',
   'list who can be subscribed to a request (other)',
+  'list projects',
+  'read project (own)',
+  'read project (other)',
+  'list project choices (own)',
+  'list project lead choices (own)',
+  'view projects setting',
 ]);
 
 /**
@@ -2367,6 +2464,30 @@ const EXPECTED: Record<string, string> = {
   'change bundle (own)': 'FFFFAAA',
   'remove bundle (own)': 'FFFFAAA',
   // Everyone may deactivate their own account (each world has other Admins).
+  // Projects (decision 0088): company A works on project A, where the staff roles are members
+  // (Support works, Finance follows); only company B has access to project B. Staff Admins and
+  // Managers see and manage every project.
+  'list projects': 'AAAAAAA',
+  'create project': 'FFFFFAA',
+  'read project (own)': 'AAAAAAA',
+  'read project (other)': 'NNNNNAA',
+  'rename project (own)': 'FFFFFAA',
+  'rename project (other)': 'NNNNNAA',
+  // Only the lead (nobody here) and the staff who manage projects describe one.
+  'describe project (own)': 'FFFFFAA',
+  'choose project lead (own)': 'FFFFFAA',
+  'list project choices (own)': 'FFFFFAA',
+  'list project lead choices (own)': 'FFFFFAA',
+  'add project member (own)': 'FFFFFAA',
+  'add project member (other)': 'NNNNNAA',
+  'remove project member (own)': 'FFFFFAA',
+  'give a company project access (own)': 'FFFFFAA',
+  "change a company's project level (own)": 'FFFFFAA',
+  "remove a company's project access (own)": 'FFFFFAA',
+  'archive project (own)': 'FFFFFAA',
+  'restore project (own)': 'FFFFFAA',
+  'view projects setting': 'FFFFFFA',
+  'change projects setting': 'FFFFFFA',
   'deactivate own account': 'AAAAAAA',
 };
 
@@ -2498,6 +2619,40 @@ async function storeApiToken(userId: string): Promise<string> {
 }
 
 /**
+ * Stores the matrix's two projects (decision 0088): `MATRIXA`, which company A
+ * has Work access to and the acting user is a staff member of when they're on
+ * the staff, and `MATRIXB`, which only company B has access to.
+ *
+ * @param actor - The acting user.
+ * @param ownId - Company A.
+ * @param otherId - Company B.
+ * @returns The projects' keys.
+ */
+async function storeMatrixProjects(
+  actor: Actor,
+  ownId: string,
+  otherId: string,
+): Promise<World['projects']> {
+  const [own, other] = await db
+    .insert(project)
+    .values([
+      { key: 'MATRIXA', name: 'Adiutor Tests A Website' },
+      { key: 'MATRIXB', name: 'Adiutor Tests B Website' },
+    ])
+    .returning({ id: project.id, key: project.key });
+  const ownProject = defined(own, 'project A');
+  const otherProject = defined(other, 'project B');
+  await db.insert(projectCompany).values([
+    { projectId: ownProject.id, companyId: ownId, level: 'work' },
+    { projectId: otherProject.id, companyId: otherId, level: 'work' },
+  ]);
+  if (actor.platformRole !== null) {
+    await db.insert(projectMember).values({ projectId: ownProject.id, userId: actor.id });
+  }
+  return { own: ownProject.key, other: otherProject.key };
+}
+
+/**
  * Stores two registered apps and a connection to the first for two people.
  *
  * @param userId - The acting user.
@@ -2552,6 +2707,8 @@ async function createWorld(role: MatrixRole): Promise<World> {
   await saveSettings(db, { 'ratings.enabled': true });
   // Access tokens are on (decision 0081).
   await saveSettings(db, { 'api.enabled': true });
+  // Projects are on (decision 0088).
+  await saveSettings(db, { 'projects.enabled': true });
   const own = await createCompany(db, { name: 'Adiutor Tests A' });
   const other = await createCompany(db, { name: 'Adiutor Tests B' });
   // Each company keeps an admin, so changes never hit the last-admin rule.
@@ -2727,6 +2884,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       others: await storeApiToken(outsider),
     },
     oauth: await storeOAuth(actor.id, outsider),
+    projects: await storeMatrixProjects(actor, own.id, other.id),
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),

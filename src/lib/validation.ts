@@ -50,6 +50,7 @@ import {
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
 } from './input-rules';
+import { PROJECT_KEY_INPUT_PATTERN, PROJECT_KEY_PATTERN, PROJECT_LEVELS } from './projects';
 import {
   ACTIVITY_GROUPS,
   ACTIVITY_ORDERS,
@@ -343,7 +344,8 @@ type NameField =
   | 'bundleReference'
   | 'bundleNote'
   | 'webhookName'
-  | 'savedReplyTitle';
+  | 'savedReplyTitle'
+  | 'projectName';
 
 /**
  * Adds the shared character rules to a string schema: no control characters
@@ -698,6 +700,50 @@ export const tagNameSchema = withNameSafety(
 /** A tag's tone, one of `TAG_TONES`. */
 export const tagToneSchema = z.enum(TAG_TONES, {
   error: 'validation.tagTone' satisfies ValidationMessageKey,
+});
+
+/** A project's name (decision 0088): one text for every language. */
+export const projectNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: NAME_MAX_LENGTH,
+    tooShort: 'validation.projectName.empty',
+    tooLong: 'validation.projectName.tooLong',
+  }),
+  'projectName',
+);
+
+/**
+ * A project's key, as typed for a new project or named in an address: 2 to
+ * 10 plain letters or digits starting with a letter, in either case
+ * (`PROJECT_KEY_INPUT_PATTERN`), read in capitals (`PROJECT_KEY_PATTERN`).
+ */
+export const projectKeySchema = z
+  .string()
+  .trim()
+  .regex(PROJECT_KEY_INPUT_PATTERN, {
+    error: 'validation.projectKey' satisfies ValidationMessageKey,
+  })
+  .toUpperCase()
+  .regex(PROJECT_KEY_PATTERN, { error: 'validation.projectKey' satisfies ValidationMessageKey });
+
+/**
+ * A project's description: Markdown text of several lines, cleaned like a
+ * request's (`cleanMultilineText`), at most `REQUEST_TEXT_MAX_LENGTH`
+ * characters. It may be empty: a project needs no description.
+ */
+export const projectDescriptionSchema = z
+  .string()
+  .transform(cleanMultilineText)
+  .pipe(
+    z.string().max(REQUEST_TEXT_MAX_LENGTH, {
+      error: 'validation.projectDescription.tooLong' satisfies ValidationMessageKey,
+    }),
+  );
+
+/** A company's level in a project, one of `PROJECT_LEVELS`. */
+export const projectLevelSchema = z.enum(PROJECT_LEVELS, {
+  error: 'validation.projectLevel' satisfies ValidationMessageKey,
 });
 
 /**

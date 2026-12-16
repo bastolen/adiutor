@@ -35,6 +35,7 @@ import { queueSecurityNotice } from '../auth/security-notices';
 import type { ServiceContext } from '../context';
 import { forbiddenError, notFoundError, ServiceError, parseId } from '../errors';
 import { paginate, peopleOrder } from '../pagination';
+import { endProjectMemberships, lockProjectKeys, projectHasKey } from '../projects';
 import { queueDeadlineSweep } from '../queue';
 import { assertRoleChangeLimit } from '../rate-limit';
 import { unassignFrom, unsubscribeFrom } from '../requests';
@@ -112,6 +113,7 @@ export async function getStaffSettings(
  * @param actor - The acting user; needs `staff:manage`.
  * @param prefix - The prefix, as the form sent it.
  * @returns The saved prefix, in capitals.
+ * @throws {ServiceError} `invalid` when a project has it as its key (`errors.projects.prefixIsKey`).
  * @throws {ZodError} When it isn't one to five letters or digits starting with a letter.
  */
 export async function setRequestPrefix(
@@ -122,7 +124,14 @@ export async function setRequestPrefix(
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
   const requestPrefix = requestPrefixSchema.parse(prefix);
-  await ctx.db.transaction((tx) => writeSettings(tx, { 'requests.prefix': requestPrefix }));
+  await ctx.db.transaction(async (tx) => {
+    // Takes turns with a new project's key, so neither becomes the other (decision 0088).
+    await lockProjectKeys(tx);
+    if (await projectHasKey(tx, requestPrefix)) {
+      throw new ServiceError('invalid', 'errors.projects.prefixIsKey');
+    }
+    await writeSettings(tx, { 'requests.prefix': requestPrefix });
+  });
   return requestPrefix;
 }
 
@@ -319,7 +328,8 @@ const STAFF_NOTICES = {
  * a demotion, removal or deactivation that has since committed (a request
  * already under way) is refused. Then come the invite links they created
  * (`revokeInvitesWithoutManager`) and, for a removal, the per-address lock of
- * their address (see "Lock order" in `docs/security-measures.md`).
+ * their address (see "Lock order" in `docs/security-measures.md`). A removal
+ * also ends their project memberships (`endProjectMemberships`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -423,6 +433,10 @@ async function setStaffRole(
       }
       // And off the requests they followed that they can no longer read.
       await unsubscribeFrom(tx, target.id);
+      // Off the staff, they're no longer one of any project's members (decision 0088).
+      if (newRole === null) {
+        await endProjectMemberships(tx, target.id);
+      }
       await recordEvent(
         ctx,
         {
