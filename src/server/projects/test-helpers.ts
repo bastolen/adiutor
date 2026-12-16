@@ -1,26 +1,28 @@
 /**
  * @file The test context shared by the integration tests of projects, and
- * helpers that turn projects on, store projects and who's in them directly
- * (for tests about reading them), and build the readers a project can have:
- * the staff on it or not, and people at companies with each level.
+ * the shared project helpers of `tests/integration/helpers` bound to its
+ * database: turning projects on, storing projects and who's in them directly
+ * (for tests about reading them), and building the readers a project can
+ * have: the staff on it or not, and people at companies with each level.
  */
-import { randomUUID } from 'node:crypto';
-
-import { eq } from 'drizzle-orm';
-
-import { company, project, projectCompany, projectMember } from '@/db/schema';
+import type { project } from '@/db/schema';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
-import { firstRow } from '@/lib/defined';
 import type { ProjectLevel } from '@/lib/projects';
 
 import {
-  createCompany,
-  memberActor,
+  companyPersonOf as storeCompanyPerson,
+  deactivateCompany as deactivate,
   saveSettings,
   setupTestContext,
-  staffActor,
+  staffMemberOf as storeStaffMember,
+  storeCompanyAccess as storeAccess,
+  storeProject as store,
+  storeProjectMember as storeMember,
+  uniqueProjectKey,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+
+export { signedInAs } from '../../../tests/integration/helpers';
 
 /**
  * The context every projects test file shares: one database client, emptied
@@ -39,7 +41,7 @@ export async function turnOnProjects(): Promise<void> {
  * @returns The key.
  */
 export function uniqueKey(): string {
-  return `T${randomUUID().slice(0, 6).toUpperCase()}`;
+  return uniqueProjectKey();
 }
 
 /**
@@ -49,13 +51,7 @@ export function uniqueKey(): string {
  * @returns The project's row.
  */
 export async function storeProject(values: Partial<typeof project.$inferInsert> = {}) {
-  return firstRow(
-    await db
-      .insert(project)
-      .values({ key: uniqueKey(), name: 'Adiutor Tests Website', ...values })
-      .returning(),
-    'the new project',
-  );
+  return store(db, values);
 }
 
 /**
@@ -65,7 +61,7 @@ export async function storeProject(values: Partial<typeof project.$inferInsert> 
  * @param userId - The person.
  */
 export async function storeProjectMember(projectId: string, userId: string): Promise<void> {
-  await db.insert(projectMember).values({ projectId, userId });
+  await storeMember(db, projectId, userId);
 }
 
 /**
@@ -80,7 +76,7 @@ export async function storeCompanyAccess(
   companyId: string,
   level: ProjectLevel,
 ): Promise<void> {
-  await db.insert(projectCompany).values({ projectId, companyId, level });
+  await storeAccess(db, projectId, companyId, level);
 }
 
 /**
@@ -91,9 +87,7 @@ export async function storeCompanyAccess(
  * @returns The actor.
  */
 export async function staffMemberOf(projectId: string, role: PlatformRole): Promise<Actor> {
-  const actor = await staffActor(db, role);
-  await storeProjectMember(projectId, actor.id);
-  return actor;
+  return storeStaffMember(db, projectId, role);
 }
 
 /**
@@ -109,9 +103,7 @@ export async function companyPersonOf(
   level: ProjectLevel,
   role: CompanyRole,
 ): Promise<{ companyId: string; person: Actor }> {
-  const found = await createCompany(db);
-  await storeCompanyAccess(projectId, found.id, level);
-  return { companyId: found.id, person: await memberActor(db, found.id, role) };
+  return storeCompanyPerson(db, projectId, level, role);
 }
 
 /**
@@ -120,25 +112,5 @@ export async function companyPersonOf(
  * @param companyId - The company.
  */
 export async function deactivateCompany(companyId: string): Promise<void> {
-  await db.update(company).set({ deactivatedAt: new Date() }).where(eq(company.id, companyId));
-}
-
-/**
- * An actor as they are while a staff member is signed in as them.
- *
- * @param actor - The user.
- * @param staff - The staff member signed in as them.
- * @returns The actor, signed in as.
- */
-export function signedInAs(actor: Actor, staff: Actor): Actor {
-  return {
-    ...actor,
-    signedInAs: {
-      staffId: staff.id,
-      staffName: staff.name,
-      endsAt: new Date(Date.now() + 30 * 60_000),
-      returnTo: '/dashboard',
-      staffPermissions: [],
-    },
-  };
+  await deactivate(db, companyId);
 }

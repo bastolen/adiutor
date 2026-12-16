@@ -250,6 +250,15 @@ interface LockOptions {
    * manage projects may do.
    */
   throughCompanies?: boolean;
+  /**
+   * How the project's row is locked: `no key update` (the default) for a
+   * change to the project itself, or to what only one change at a time may
+   * touch (the number its next task takes); `share` for a change to one of
+   * its tasks, so changes to different tasks don't wait for each other while
+   * each still waits for a change to who's in the project, which takes the
+   * row `FOR NO KEY UPDATE`.
+   */
+  projectLock?: 'no key update' | 'share';
 }
 
 /**
@@ -261,7 +270,8 @@ interface LockOptions {
  *
  * 1. the actor's `user` row, with `alsoLock`'s, in ID order, `FOR SHARE`;
  * 2. with `throughCompanies`, the actor's `membership` rows `FOR SHARE`, in ID order;
- * 3. the `project` row `FOR NO KEY UPDATE`.
+ * 3. the `project` row `FOR NO KEY UPDATE`, or `FOR SHARE` for a change to one of its tasks
+ *    (`projectLock`), before the task's own row.
  *
  * Every change to who's in a project (its members, its companies, its lead)
  * takes the project's row first, so the member and company rows read after
@@ -276,6 +286,7 @@ interface LockOptions {
  * @param options - Options.
  * @param options.alsoLock - Other users to lock with the actor.
  * @param options.throughCompanies - Lock and count the actor's memberships too.
+ * @param options.projectLock - How the project's row is locked.
  * @returns The locked project, the actor's permissions and the locked users.
  * @throws {ServiceError} `forbidden` when the actor is gone, deactivated or without the
  *   permission by now, `invalid` (`errors.projects.archived`) when only its being archived stands
@@ -286,7 +297,7 @@ export async function lockProjectForChange(
   actor: Pick<Actor, 'id'>,
   projectId: string,
   permission: ProjectPermission,
-  { alsoLock = [], throughCompanies = false }: LockOptions = {},
+  { alsoLock = [], throughCompanies = false, projectLock = 'no key update' }: LockOptions = {},
 ): Promise<LockedProject> {
   const rows = await tx
     .select({ id: user.id, platformRole: user.platformRole, deactivatedAt: user.deactivatedAt })
@@ -318,11 +329,7 @@ export async function lockProjectForChange(
     });
   }
 
-  const [found] = await tx
-    .select()
-    .from(project)
-    .where(eq(project.id, projectId))
-    .for('no key update');
+  const [found] = await tx.select().from(project).where(eq(project.id, projectId)).for(projectLock);
   if (!found) {
     throw notFoundError();
   }

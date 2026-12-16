@@ -407,6 +407,7 @@ const FOLDER_MODULES = [
   'server/slas',
   'server/smtp',
   'server/storage',
+  'server/tasks',
   'server/webhooks',
 ];
 

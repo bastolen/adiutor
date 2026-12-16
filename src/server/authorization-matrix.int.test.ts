@@ -325,6 +325,7 @@ import {
   saveAttachmentStorage,
   setUpStorage,
 } from './storage';
+import { createTask } from './tasks';
 import {
   addWebhook,
   getWebhook,
@@ -507,6 +508,14 @@ const NEW_BUNDLE = {
   reference: 'INV-2026-12',
   note: '',
 };
+
+/** A task as its form sends it, without its project (decision 0088). */
+const NEW_TASK = {
+  title: 'Replace the hero image',
+  description: 'The new one is in the shared folder.',
+  priority: 'high',
+  due: '2026-12-18',
+} as const;
 
 /**
  * A request as its form sends it, without its company: with the stored
@@ -1835,6 +1844,15 @@ function listOperations(): Operation[] {
       "remove a company's project access (own)",
       (w) => removeCompanyAccess(ctx, w.actor, { project: w.projects.own, company: w.other.id }),
     ],
+    // Tasks (decision 0088), before the project is archived.
+    [
+      'create task (own)',
+      (w) => createTask(ctx, w.actor, { ...NEW_TASK, project: w.projects.own }),
+    ],
+    [
+      'create task (other)',
+      (w) => createTask(ctx, w.actor, { ...NEW_TASK, project: w.projects.other }),
+    ],
     ['archive project (own)', (w) => archiveProject(ctx, w.actor, { project: w.projects.own })],
     ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
     ['view projects setting', (w) => getProjectsEnabled(ctx, w.actor)],
@@ -2484,6 +2502,10 @@ const EXPECTED: Record<string, string> = {
   'give a company project access (own)': 'FFFFFAA',
   "change a company's project level (own)": 'FFFFFAA',
   "remove a company's project access (own)": 'FFFFFAA',
+  // Tasks: whoever works on the project creates them (a Watcher reads, Finance follows); staff
+  // Admins and Managers who aren't members of project B only read it.
+  'create task (own)': 'FAAAFAA',
+  'create task (other)': 'NNNNNFF',
   'archive project (own)': 'FFFFFAA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
