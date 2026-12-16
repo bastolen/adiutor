@@ -1085,6 +1085,97 @@
         "savedOff": "De API staat uit.",
         "turnOffTitle": "De API uitzetten?",
         "turnOffDescription": "Elk toegangstoken wordt geweigerd en er kan geen worden gemaakt totdat je de API weer aanzet. De tokens blijven bewaard."
+      },
+      "apps": {
+        "card": {
+          "title": "Apps",
+          "description": "Apps die mensen met hun eigen account verbinden, zoals een integratie van een bedrijf of een tool die de medewerkers uitdelen. Elke persoon geeft zelf toestemming aan een app, en die doet nooit meer dan diegene mag.",
+          "apiOff": "Apps kunnen pas verbinden als toegangstokens zijn ingeschakeld, verderop op deze pagina.",
+          "listLabel": "Apps",
+          "empty": "Nog geen apps. Voeg er een toe als een tool of integratie namens de mensen die ermee werken bij {staff} moet kunnen."
+        },
+        "summary": "{kind} · {access}",
+        "connections": "{count, plural, =0 {Niemand heeft hem verbonden} one {1 persoon heeft hem verbonden} other {# mensen hebben hem verbonden}}",
+        "kind": {
+          "confidential": "Draait op een server",
+          "public": "Draait op een apparaat"
+        },
+        "access": {
+          "read": "Leest",
+          "write": "Leest en schrijft"
+        },
+        "fields": {
+          "nameLabel": "Naam",
+          "nameHint": "Mensen zien deze naam als hun toestemming voor de app wordt gevraagd.",
+          "kindLegend": "Waar hij draait",
+          "confidential": "Draait op een server, met een geheim",
+          "confidentialHint": "Een integratie op een server die een geheim kan bewaren. Ze krijgt een clientgeheim, dat één keer wordt getoond.",
+          "public": "Draait op een apparaat, zonder geheim",
+          "publicHint": "Een desktop-, telefoon- of opdrachtregeltool die geen geheim kan bewaren. Ze bewijst zich op andere manieren.",
+          "accessLegend": "Wat hij mag vragen",
+          "accessRead": "Lezen",
+          "accessReadHint": "Hij mag vragen om te lezen wat de persoon die toestemming geeft zelf kan lezen.",
+          "accessWrite": "Lezen en schrijven",
+          "accessWriteHint": "Hij mag ook vragen om namens hen verzoeken aan te maken, te reageren, statussen te wijzigen, oplossingen te beantwoorden, notities toe te voegen en tijd te registreren, voor zover zij dat mogen.",
+          "redirectLabel": "Omleidingsadressen",
+          "redirectHint": "Eén per regel, hooguit {max, number}. Gebruik https, of http://127.0.0.1 voor een tool op hetzelfde apparaat. Een app op een apparaat mag ook een eigen schema gebruiken, zoals dev.adiutor.sync:/callback. Mensen worden alleen teruggestuurd naar precies deze adressen."
+        },
+        "add": {
+          "button": "App toevoegen",
+          "title": "Een app toevoegen",
+          "description": "Een app toevoegen verbindt niemand. Mensen geven er zelf toestemming voor en kunnen die weer intrekken.",
+          "confirm": "App toevoegen",
+          "added": "App toegevoegd."
+        },
+        "created": {
+          "clientIdLabel": "Client-ID",
+          "copyClientId": "Client-ID kopiëren",
+          "publicTitle": "Geef de app zijn client-ID.",
+          "publicDescription": "Een app op een apparaat heeft geen geheim. Zet het client-ID in de app."
+        },
+        "secret": {
+          "title": "Kopieer het clientgeheim",
+          "description": "Het wordt niet meer getoond. De app bewijst er zich mee als hij toegang vraagt.",
+          "label": "Clientgeheim",
+          "copy": "Geheim kopiëren"
+        },
+        "page": {
+          "title": "App",
+          "back": "Alle apps",
+          "detailsDescription": "Wat de app mag vragen, en waar mensen naartoe worden teruggestuurd.",
+          "clientId": "Client-ID",
+          "kind": "Draait op",
+          "access": "Mag vragen om",
+          "redirects": "Omleidingsadressen",
+          "connections": "Verbonden door",
+          "added": "Toegevoegd",
+          "secret": "Clientgeheim",
+          "secretStart": "Begint met {start}",
+          "secretNone": "Geen: een app op een apparaat heeft geen geheim",
+          "dangerTitle": "Gevarenzone",
+          "copyClientId": "Kopiëren"
+        },
+        "edit": {
+          "button": "Bewerken",
+          "title": "{name} bewerken",
+          "description": "Als je Lezen en schrijven wegneemt, worden de mensen losgekoppeld die de app toestemming gaven om te schrijven. Andere wijzigingen gelden vanaf nu.",
+          "confirm": "Opslaan",
+          "saved": "{count, plural, =0 {App opgeslagen.} one {App opgeslagen. 1 persoon is losgekoppeld.} other {App opgeslagen. # mensen zijn losgekoppeld.}}"
+        },
+        "renew": {
+          "button": "Geheim vernieuwen",
+          "title": "Het clientgeheim vernieuwen?",
+          "description": "Het oude geheim werkt meteen niet meer, dus de app kan geen nieuwe toegang krijgen tot hij het nieuwe heeft. Mensen die verbonden zijn, blijven verbonden.",
+          "confirm": "Geheim vernieuwen",
+          "renewed": "Clientgeheim vernieuwd."
+        },
+        "remove": {
+          "button": "App verwijderen",
+          "title": "{name} verwijderen?",
+          "description": "Iedereen die deze app heeft verbonden, wordt meteen losgekoppeld, en hij kan niet opnieuw om toegang vragen. Dit kan niet ongedaan worden gemaakt.",
+          "confirm": "App verwijderen",
+          "removedToast": "App verwijderd."
+        }
       }
     },
     "companies": {
