@@ -8,7 +8,9 @@
 # first time or after a failed run.
 #
 # The branch only moves forward (a fast-forward): an older release can't replace a newer one here.
-# To undo a release, publish a new one that fixes it.
+# To undo a release, publish a new one that fixes it. It moves only to a published release (not a
+# draft or a pre-release), and only to the commit of that release's tag, looked up as a tag
+# (refs/tags/…), never as a branch or another ref of the same name.
 #
 # The move is made as Release Please's app (adiutor-releases), with a token from the same app
 # release-please.yml uses (the variable RELEASE_APP_CLIENT_ID and the secret
@@ -57,7 +59,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
       # The tag comes in as an environment variable, never pasted into the script, and must look
-      # like a release tag before it's used.
+      # like a release tag, name a published release and be a tag before it's used.
       - name: Move the production branch to the release
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -68,7 +70,26 @@ jobs:
             echo "Not a release tag: $TAG"
             exit 1
           fi
-          commit=$(gh api "repos/$REPOSITORY/commits/$TAG" --jq .sha)
+          # A published release with exactly this tag: not a draft, not a pre-release.
+          release=$(gh release view "$TAG" --repo "$REPOSITORY" \
+            --json isDraft,isPrerelease,tagName \
+            --jq 'select(.isDraft == false and .isPrerelease == false) | .tagName' || true)
+          if [[ "$release" != "$TAG" ]]; then
+            echo "Not a published release: $TAG"
+            exit 1
+          fi
+          # The tag itself (refs/tags/…), never a branch of the same name. An annotated tag points
+          # at a tag object, which names the commit.
+          read -r type commit < <(gh api "repos/$REPOSITORY/git/ref/tags/$TAG" \
+            --jq '.object.type + " " + .object.sha')
+          if [[ "$type" == tag ]]; then
+            read -r type commit < <(gh api "repos/$REPOSITORY/git/tags/$commit" \
+              --jq '.object.type + " " + .object.sha')
+          fi
+          if [[ "$type" != commit || ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "The tag $TAG doesn't name a commit."
+            exit 1
+          fi
           if gh api "repos/$REPOSITORY/git/ref/heads/production" > /dev/null 2>&1; then
             # force=false: GitHub refuses anything but a fast-forward.
             gh api --method PATCH "repos/$REPOSITORY/git/refs/heads/production" \
