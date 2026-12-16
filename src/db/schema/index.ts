@@ -9,6 +9,7 @@ export * from './hours';
 export * from './incoming-mail';
 export * from './jobs';
 export * from './oauth';
+export * from './projects';
 export * from './request-fields';
 export * from './requests';
 export * from './saved-replies';
