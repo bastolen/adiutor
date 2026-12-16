@@ -103,7 +103,12 @@ configurations in VS Code, which turn the time limit off (see
   Auth (`src/server/auth/password-sign-in.int.test.ts`, and email links in
   `src/server/auth/email-link-chain.int.test.ts`) and the database rules (UUIDv7 IDs, indexed
   foreign keys, a check on every text column with a fixed set of values, no empty yes-or-no
-  column). Run them with `pnpm test:integration`. For the [background jobs](jobs.md),
+  column). A test also fails when it, or its file's hooks, starts a query on a database connection
+  that's still running another (`tests/database/one-query-at-a-time.ts`, installed by
+  `tests/integration/setup.ts`), and the failure names where that query was started from: a
+  transaction holds one connection, which runs one query at a time, so await its queries one after
+  the other. pg 8 only queues them and warns once per process, from the third query; pg 9 refuses
+  the second. Run them with `pnpm test:integration`. For the [background jobs](jobs.md),
   `tests/integration/helpers/` also runs the queue as the next tick would (`sendQueuedEmails`),
   stores a queued job directly (`storeQueuedJob`), gives a context whose mail server is down
   (`mailDown`) and a deadline no test reaches (`later`): use them rather than a copy.
