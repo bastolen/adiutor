@@ -221,6 +221,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main` and `production`, security advisories, releases, dependency updates |
 | [Companies, users and roles](docs/companies-and-roles.md) | Roles and permissions, staff screens, invitations                                         |
 | [Requests](docs/requests.md)                              | Statuses, types and priorities, numbers, text, who may do what, the pages                 |
+| [Projects](docs/projects.md)                              | Keys, who may do what, staff members, companies and their levels, the lead                |
 | [Sign-in and accounts](docs/authentication.md)            | Sign-in methods, sessions, account pages, security emails                                 |
 | [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                         |
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
