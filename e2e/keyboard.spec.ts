@@ -2,6 +2,8 @@
  * @file Keyboard navigation and pointer cursors: everything works without a
  * mouse, focus goes where people expect, and clickable things look clickable.
  */
+import { randomUUID } from 'node:crypto';
+
 import { type Locator, type Page } from '@playwright/test';
 
 import {
@@ -35,6 +37,12 @@ import {
   addOAuthApp,
   removeOAuthAppsNamed,
   setApi,
+  findCompanyId,
+  removeProject,
+  setProjects,
+  storeProject,
+  storeProjectAccess,
+  storeProjectMember,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -2754,4 +2762,88 @@ test('the consent page chooses how long an app stays and allows it with the keyb
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   await expect.poll(() => reached?.searchParams.has('code')).toBe(true);
+});
+
+test.describe('projects', () => {
+  test.beforeEach(async ({ context }) => {
+    await context.addCookies(adminCookies());
+  });
+
+  /**
+   * Turns projects on and stores one the seeded company follows, with
+   * Support among its staff members; the test's `putBack` removes it and
+   * turns projects off again, as every other spec expects them.
+   *
+   * @param putBack - The test's `putBack`.
+   * @returns The project's key.
+   */
+  async function storeProjectToWorkIn(
+    putBack: (step: () => Promise<unknown>) => void,
+  ): Promise<string> {
+    const key = `K${randomUUID().slice(0, 6).toUpperCase()}`;
+    putBack(() => setProjects(false));
+    putBack(() => removeProject(key));
+    await setProjects(true);
+    await storeProject({ key, name: `Adiutor Tests Project ${key}` });
+    await storeProjectAccess(key, await findCompanyId(COMPANY_SLUG), 'follow');
+    await storeProjectMember(key, SUPPORT_STAFF.email);
+    return key;
+  }
+
+  test('a company’s level is only saved when picked with Enter, not while browsing', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await page.goto(`/projects/${key}/settings`);
+    const level = page.getByRole('combobox', { name: `Level of ${COMPANY_NAME}` });
+    const follow = page.getByRole('option', { name: /^Follow/ });
+    const work = page.getByRole('option', { name: /^Work/ });
+
+    // Browse the levels and close: nothing changes. Radix moves focus to the current level on a
+    // timer, so every time the list opens, the first arrow key waits until it's there.
+    await openWithEnter(level);
+    await expect(follow).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(work).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(level).toBeFocused();
+    await page.reload();
+    await expect(level).toHaveText('Follow');
+
+    // Pick Work with Enter: saved, and focus stays on the select.
+    await openWithEnter(level);
+    await expect(follow).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(work).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('The company works on the project now.');
+    await expect(level).toBeFocused();
+    await page.reload();
+    await expect(level).toHaveText('Work');
+  });
+
+  test('removing a staff member moves focus to the Staff members heading', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await page.goto(`/projects/${key}/settings`);
+    const remove = page.getByRole('button', { name: `Remove ${SUPPORT_STAFF.name}` });
+    await remove.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('alertdialog', {
+      name: `Remove ${SUPPORT_STAFF.name} from Adiutor Tests Project ${key}?`,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'Remove' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    // The row (and its button) went: the toast says so, and focus moves to the card's heading.
+    await expect(toasts(page)).toContainText('Staff member removed.');
+    await expect(remove).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Staff members' })).toBeFocused();
+  });
 });

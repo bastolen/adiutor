@@ -78,6 +78,7 @@
       "hours_settings_changed": "Instellingen voor tijd en gereserveerde uren gewijzigd",
       "ratings_settings_changed": "Beoordelingen van afgeronde verzoeken aan- of uitgezet",
       "api_settings_changed": "Toegangstokens voor de API aan- of uitgezet",
+      "projects_settings_changed": "Projecten aan- of uitgezet",
       "api_token_created": "Een toegangstoken gemaakt",
       "api_token_revoked": "Een toegangstoken ingetrokken",
       "hours_bundle_added": "Bundel gereserveerde uren toegevoegd",
@@ -101,6 +102,16 @@
       "oauth_app_changed": "App gewijzigd",
       "oauth_app_secret_renewed": "Clientgeheim van een app vernieuwd",
       "oauth_app_removed": "App verwijderd",
+      "project_created": "Project aangemaakt",
+      "project_changed": "Project gewijzigd",
+      "project_lead_changed": "Projectleider van een project gewijzigd",
+      "project_archived": "Project gearchiveerd",
+      "project_restored": "Project hersteld",
+      "project_member_added": "Medewerker aan een project toegevoegd",
+      "project_member_removed": "Medewerker uit een project gehaald",
+      "project_company_added": "Bedrijf toegang tot een project gegeven",
+      "project_company_changed": "Gewijzigd wat een bedrijf in een project mag doen",
+      "project_company_removed": "Toegang van een bedrijf tot een project ingetrokken",
       "oauth_grant_created": "Een app gekoppeld",
       "oauth_grant_revoked": "Een app ontkoppeld"
     },
@@ -128,6 +139,7 @@
       "accounts": "Accounts",
       "people": "Mensen",
       "companies": "Bedrijven en medewerkers",
+      "projects": "Projecten",
       "jobs": "Achtergrondtaken"
     }
   }

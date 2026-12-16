@@ -78,6 +78,7 @@
       "hours_settings_changed": "Changed the settings of logged time and reserved hours",
       "ratings_settings_changed": "Turned ratings of done requests on or off",
       "api_settings_changed": "Turned access tokens for the API on or off",
+      "projects_settings_changed": "Turned projects on or off",
       "api_token_created": "Made an access token",
       "api_token_revoked": "Revoked an access token",
       "hours_bundle_added": "Added a bundle of reserved hours",
@@ -101,6 +102,16 @@
       "oauth_app_changed": "Changed an app",
       "oauth_app_secret_renewed": "Renewed an app’s client secret",
       "oauth_app_removed": "Removed an app",
+      "project_created": "Created a project",
+      "project_changed": "Changed a project",
+      "project_lead_changed": "Changed a project’s lead",
+      "project_archived": "Archived a project",
+      "project_restored": "Restored a project",
+      "project_member_added": "Added a staff member to a project",
+      "project_member_removed": "Removed a staff member from a project",
+      "project_company_added": "Gave a company access to a project",
+      "project_company_changed": "Changed what a company may do in a project",
+      "project_company_removed": "Took a company’s access to a project away",
       "oauth_grant_created": "Connected an app",
       "oauth_grant_revoked": "Disconnected an app"
     },
@@ -128,6 +139,7 @@
       "accounts": "Accounts",
       "people": "People",
       "companies": "Companies and staff",
+      "projects": "Projects",
       "jobs": "Background jobs"
     }
   }

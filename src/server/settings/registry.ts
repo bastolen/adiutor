@@ -121,6 +121,13 @@ export const SETTINGS = {
    */
   'api.enabled': defineSetting(z.boolean(), false),
   /**
+   * Whether the staff run projects (decision 0088), whose tasks they and the
+   * companies given access work on together: Projects on the General tab of
+   * Settings, off until a staff Admin turns it on. Off, no project shows and
+   * nothing about one can change, and what's stored stays.
+   */
+  'projects.enabled': defineSetting(z.boolean(), false),
+  /**
    * The minutes logged time is rounded up to (`TIME_ROUNDINGS`), set on the
    * Requests tab of Settings: to the minute until a staff Admin chooses
    * another. Each entry keeps the rounding it was logged with.

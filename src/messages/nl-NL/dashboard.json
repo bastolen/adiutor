@@ -31,6 +31,10 @@
         "title": "Te laat",
         "description": "{count, plural, =0 {Geen verzoeken zijn te laat.} one {# verzoek heeft een verstreken deadline.} other {# verzoeken hebben een verstreken deadline.}}"
       },
+      "projects": {
+        "title": "Projecten",
+        "description": "De projecten waar je aan meedoet, en hun taken."
+      },
       "users": {
         "title": "Gebruikers",
         "description": "Medewerkers en de mensen van elk bedrijf."

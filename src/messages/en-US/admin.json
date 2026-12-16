@@ -297,7 +297,7 @@
       "general": {
         "basics": {
           "title": "Basics",
-          "description": "How people see {staff}, and the language and time zone they get."
+          "description": "How people see {staff}, the language and time zone they get, and whether the staff run projects."
         },
         "name": {
           "title": "Name shown to users",
@@ -323,6 +323,14 @@
           "label": "Default time zone",
           "save": "Save default time zone",
           "saved": "Default time zone saved."
+        },
+        "projects": {
+          "title": "Projects",
+          "description": "The staff plan work with companies in projects, apart from requests: each with a key of its own and its own tasks.",
+          "savedOn": "Projects are on.",
+          "savedOff": "Projects are off.",
+          "turnOffTitle": "Turn off projects?",
+          "turnOffDescription": "Nobody sees a project until you turn them on again. The projects and who’s in them are kept."
         }
       },
       "staff": {

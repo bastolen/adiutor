@@ -98,6 +98,19 @@
       "webAddress": "Quita las direcciones web del nombre de la etiqueta."
     },
     "tagTone": "Elige un color para la etiqueta.",
+    "projectName": {
+      "empty": "Escribe un nombre para el proyecto.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre del proyecto.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre del proyecto.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre del proyecto.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre del proyecto.",
+      "webAddress": "Quita las direcciones web del nombre del proyecto."
+    },
+    "projectKey": "Usa de dos a diez letras o cifras para la clave, empezando por una letra, por ejemplo WEB.",
+    "projectDescription": {
+      "tooLong": "Usa como máximo {maximum, number} caracteres para la descripción del proyecto."
+    },
+    "projectLevel": "Elige qué puede hacer la empresa en el proyecto.",
     "field": "Elige un campo.",
     "fieldName": {
       "empty": "Escribe un nombre para el campo.",

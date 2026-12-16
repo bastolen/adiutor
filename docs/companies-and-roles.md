@@ -24,6 +24,7 @@ and screens for company users talk about their company by name and about **reque
 | Manage staff (`staff:manage`)             |   ✓   |    –    |    –    |    –    |
 | Add / edit / (de)activate companies       |   ✓   |    ✓    |    –    |    –    |
 | Manage any company's users                |   ✓   |    ✓    |    –    |    –    |
+| Manage every project (`projects:manage`)  |   ✓   |    ✓    |    –    |    –    |
 | View all companies and their users        |   ✓   |    ✓    |    ✓    |    ✓    |
 | View all users (`/admin/users`)           |   ✓   |    ✓    |    ✓    |    ✓    |
 | Work on every company's requests          |   ✓   |    ✓    |    –    |    ✓    |
@@ -78,6 +79,21 @@ Nobody can give themselves a higher company role either (`isCompanyRoleRaise` in
 `src/lib/authz/guards.ts`): an Admin can step down to Client or Watcher while another Admin remains,
 but nobody raises their own role in a company, not even staff who may manage its members. (Staff
 Admins and Managers who aren't members can still add themselves with any role, as above.)
+
+**Projects**, while they're turned on, have permissions of their own, worked out from these roles
+whenever a project is read (see [Projects](projects.md#who-may-do-what)):
+
+| In a project                   | What they may do                                       |
+| ------------------------------ | ------------------------------------------------------ |
+| Staff Admin or Manager         | See and manage every project; work on it once a member |
+| Its staff member: Support      | Work on it                                             |
+| Its staff member: Finance      | Follow it: read and comment                            |
+| Other Support and Finance      | Don't see it, unless a company of theirs has access    |
+| Company with **Work** access   | Admins and Clients work on it; Watchers read           |
+| Company with **Follow** access | Admins and Clients read and comment; Watchers read     |
+
+Someone at two companies with access gets the higher level, and a project's lead edits its
+description while they work on it.
 
 - **Role descriptions** (`roles.<role>.description` in the `roles` catalogue) are shown when
   choosing a role, and describe the intended request workflow. `roleOptions(roles, t)` in

@@ -67,6 +67,11 @@ export const PERMISSIONS = [
    * 0066). Logging one's own time comes with `requests:manage`.
    */
   'requests:manage-time',
+  /**
+   * See every project, create projects and decide who's in them: their staff members, the
+   * companies given access and their lead (decision 0088).
+   */
+  'projects:manage',
 ] as const;
 
 /** One permission. */
@@ -108,6 +113,7 @@ const STAFF_GLOBAL: Record<PlatformRole, Permission[]> = {
     'jobs:manage',
     'hours:view',
     'hours:manage',
+    'projects:manage',
   ],
   manager: [
     'company:create',
@@ -119,6 +125,7 @@ const STAFF_GLOBAL: Record<PlatformRole, Permission[]> = {
     'jobs:view',
     'hours:view',
     'hours:manage',
+    'projects:manage',
   ],
   finance: ['company:view', 'users:view', 'reports:view', 'hours:view', 'hours:manage'],
   support: ['company:view', 'users:view', 'reports:view', 'hours:view'],

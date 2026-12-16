@@ -299,6 +299,16 @@
       "tooManyConnections": "Je hebt {count, number} apps gekoppeld, het meeste dat kan. Ontkoppel eerst op je pagina Beveiliging een app die je niet meer gebruikt.",
       "appConfirmationRequired": "Bevestig eerst met je tweede stap dat jij het bent voordat je een app toevoegt of wijzigt: de app bepaalt waar de toegang van mensen naartoe gaat.",
       "mfaRequired": "Je rol vereist verificatie in twee stappen. Stel die eerst in op je pagina Beveiliging en koppel daarna de app."
+    },
+    "projects": {
+      "archived": "Dit project is gearchiveerd. Herstel het eerst.",
+      "keyTaken": "Een ander project heeft die sleutel al. Kies een andere.",
+      "keyIsPrefix": "Verzoeknummers beginnen daar al mee. Kies een andere sleutel.",
+      "prefixIsKey": "Een project heeft die sleutel al. Kies een ander voorvoegsel.",
+      "notStaff": "Alleen medewerkers kunnen medewerker van een project zijn.",
+      "hasAccess": "Dat bedrijf heeft al toegang tot het project.",
+      "noAccess": "Dat bedrijf heeft geen toegang meer tot het project.",
+      "leadDoesNotWork": "De projectleider moet aan het project werken: een van de medewerkers van het project die aan taken werkt, of een beheerder of klant bij een bedrijf dat mag meewerken."
     }
   }
 }

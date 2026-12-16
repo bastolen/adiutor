@@ -98,6 +98,19 @@
       "webAddress": "Haal webadressen uit de naam van de tag."
     },
     "tagTone": "Kies een kleur voor de tag.",
+    "projectName": {
+      "empty": "Vul een naam in voor het project.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van het project.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de naam van het project.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de naam van het project.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van het project.",
+      "webAddress": "Haal webadressen uit de naam van het project."
+    },
+    "projectKey": "Gebruik twee tot tien letters of cijfers voor de sleutel, beginnend met een letter, bijvoorbeeld WEB.",
+    "projectDescription": {
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de beschrijving van het project."
+    },
+    "projectLevel": "Kies wat het bedrijf in het project mag doen.",
     "field": "Kies een veld.",
     "fieldName": {
       "empty": "Vul een naam in voor het veld.",

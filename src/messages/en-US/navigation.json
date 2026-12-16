@@ -5,6 +5,7 @@
     "items": {
       "dashboard": "Dashboard",
       "requests": "Requests",
+      "projects": "Projects",
       "users": "Users",
       "companies": "Companies",
       "reports": "Reports",

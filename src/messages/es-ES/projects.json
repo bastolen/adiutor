@@ -1,0 +1,217 @@
+{
+  "projects": {
+    "titleTemplate": "%s · {project} · {staff}",
+    "levels": {
+      "follow": {
+        "label": "Seguir",
+        "description": "Lee el proyecto y comenta sus tareas."
+      },
+      "work": {
+        "label": "Colaborar",
+        "description": "Además crea tareas, las asigna y trabaja en ellas."
+      }
+    },
+    "list": {
+      "title": "Proyectos",
+      "description": "Trabajo planificado en tareas, con una clave propia, aparte de las solicitudes.",
+      "new": "Nuevo proyecto",
+      "searchLabel": "Buscar proyectos",
+      "searchPlaceholder": "Nombre o clave",
+      "filters": {
+        "label": "Filtrar proyectos",
+        "option": "{filter, select, archived {Archivados} other {Activos}}"
+      },
+      "rows": "proyectos",
+      "caption": "{filter, select, archived {{matching, select, yes {Proyectos: archivados que coinciden con “{search}”} other {Proyectos: archivados}}} other {{matching, select, yes {Proyectos que coinciden con “{search}”} other {Proyectos}}}}",
+      "columns": {
+        "key": "Clave",
+        "name": "Nombre",
+        "lead": "Responsable",
+        "companies": "Empresas",
+        "created": "Creado",
+        "open": "Abrir"
+      },
+      "noLead": "Sin responsable",
+      "leadUnderName": "Responsable: {name}",
+      "noLeadUnderName": "Sin responsable",
+      "companiesUnderName": "{count, plural, =0 {Ninguna empresa} one {# empresa} other {# empresas}}",
+      "createdOn": "Creado el {date}",
+      "companiesCount": "{count, plural, =0 {Ninguna} other {#}}",
+      "empty": {
+        "none": {
+          "title": "Aún no hay proyectos",
+          "manager": "Crea un proyecto para planificar trabajo con empresas en tareas.",
+          "description": "Los proyectos en los que participas aparecen aquí, con sus tareas."
+        },
+        "search": {
+          "title": "No hay proyectos que coincidan",
+          "description": "Nada coincide con “{search}”. Prueba con otro nombre o clave."
+        },
+        "archived": {
+          "title": "No hay proyectos archivados",
+          "description": "Los proyectos archivados aparecen aquí, y se pueden seguir leyendo."
+        }
+      }
+    },
+    "new": {
+      "title": "Nuevo proyecto",
+      "heading": "Nuevo proyecto",
+      "description": "Ponle un nombre y elige su clave. El personal y las empresas se añaden una vez creado.",
+      "form": {
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Nueva web",
+        "keyLabel": "Clave",
+        "keyDescription": "De 2 a 10 letras y cifras, empezando por una letra. Las tareas se numeran {key}-1, {key}-2 y así, y la clave no cambia nunca.",
+        "descriptionLabel": "Descripción (opcional)",
+        "descriptionHint": "De qué trata el proyecto, para todos los que lo ven. Da formato al texto con los botones, o escribe Markdown como **negrita**, listas y `código`.",
+        "submit": "Crear proyecto"
+      }
+    },
+    "header": {
+      "tabs": {
+        "overview": "Resumen",
+        "settings": "Ajustes"
+      },
+      "back": "Proyectos",
+      "key": "Clave",
+      "archived": "Archivado",
+      "sections": "Secciones del proyecto"
+    },
+    "overview": {
+      "title": "Resumen · {project}",
+      "created": "Proyecto creado.",
+      "about": {
+        "title": "Acerca del proyecto",
+        "description": "De qué trata el proyecto. Sus tareas reciben números como {key}-1.",
+        "none": "Aún no hay descripción.",
+        "noneEditable": "Aún no hay descripción. <link>Añade una en Ajustes</link>."
+      },
+      "people": {
+        "title": "Personas",
+        "lead": "Responsable",
+        "leadDoesNotCount": "Ya no trabaja en él",
+        "noLead": "Aún no hay responsable.",
+        "members": "Personal",
+        "noMembers": "Aún no hay personal."
+      },
+      "companies": {
+        "title": "Empresas",
+        "none": "Aún no hay ninguna empresa con acceso.",
+        "deactivated": "Desactivada"
+      }
+    },
+    "settings": {
+      "title": "Ajustes",
+      "details": {
+        "title": "Detalles",
+        "intro": "Cómo se llama el proyecto, de qué trata y quién es su responsable.",
+        "archivedDescription": "El proyecto está archivado. Restáuralo para cambiarlo.",
+        "leadDescription": "Como responsable del proyecto, mantienes su descripción al día.",
+        "name": {
+          "title": "Nombre",
+          "description": "Cómo lo llaman todos los que ven el proyecto.",
+          "save": "Guardar nombre",
+          "label": "Nombre",
+          "saved": "Nombre guardado."
+        },
+        "key": {
+          "title": "Clave",
+          "note": "No cambia nunca, así que {key}-12 es siempre la misma tarea."
+        },
+        "description": {
+          "title": "Descripción",
+          "none": "Aún no hay",
+          "description": "De qué trata el proyecto, para todos los que lo ven.",
+          "save": "Guardar descripción",
+          "label": "Descripción",
+          "hint": "Da formato al texto con los botones, o escribe Markdown como **negrita**, listas y `código`.",
+          "saved": "Descripción guardada."
+        },
+        "lead": {
+          "title": "Responsable",
+          "atCompany": "{name} · {company}",
+          "doesNotCount": "Ya no trabaja en él",
+          "doesNotCountNote": "{name} ya no trabaja en el proyecto, así que no cuenta como responsable. Elige a otra persona.",
+          "none": "Sin responsable",
+          "description": "Quién lleva el proyecto. Mientras trabaja en él, mantiene su descripción al día.",
+          "save": "Guardar responsable",
+          "label": "Responsable",
+          "noLead": "Sin responsable",
+          "staff": "Personal",
+          "hint": "El personal que trabaja en el proyecto, y los Administradores y Clientes de las empresas que colaboran.",
+          "saved": "Responsable guardado.",
+          "savedNone": "El proyecto ya no tiene responsable."
+        }
+      },
+      "members": {
+        "title": "Personal",
+        "description": "Participan según su rol: Administradores, Gestores y Soporte trabajan en él, Finanzas lo sigue.",
+        "addYourself": "Añadirme",
+        "add": "Añadir personal",
+        "addTitle": "Añadir a alguien del personal a {project}",
+        "addDescription": "Ve el proyecto a partir de ahora, y participa según su rol.",
+        "addConfirm": "Añadir",
+        "person": "Persona del personal",
+        "personPlaceholder": "Elige a alguien",
+        "noneLeft": "Todo el personal ya forma parte del proyecto.",
+        "emptyTitle": "Aún no hay personal",
+        "emptyDescription": "Añade al personal que participa en el proyecto.",
+        "listLabel": "Personal del proyecto",
+        "remove": "Quitar",
+        "removeLabel": "Quitar a {name}",
+        "removeTitle": "¿Quitar a {name} de {project}?",
+        "removeDescription": "Salvo que gestione proyectos, ya no lo verá.",
+        "removeConfirm": "Quitar",
+        "added": "Persona añadida al proyecto.",
+        "addedYourself": "Ahora formas parte del personal del proyecto.",
+        "removed": "Persona quitada del proyecto."
+      },
+      "companies": {
+        "title": "Empresas",
+        "description": "Todos los de una empresa con acceso ven el proyecto. Sus Administradores y Clientes reciben su nivel; los Observadores solo leen.",
+        "add": "Dar acceso",
+        "addTitle": "Dar acceso a {project} a una empresa",
+        "addDescription": "Todos los de la empresa ven el proyecto a partir de ahora.",
+        "addConfirm": "Dar acceso",
+        "company": "Empresa",
+        "companyPlaceholder": "Elige una empresa",
+        "noneLeft": "Todas las empresas activas ya tienen acceso.",
+        "level": "Nivel",
+        "emptyTitle": "Aún no hay empresas",
+        "emptyDescription": "Da acceso a las empresas con las que trabajas en el proyecto.",
+        "listLabel": "Empresas con acceso",
+        "deactivated": "Desactivada",
+        "levelOf": "Nivel de {company}",
+        "saving": "Guardando…",
+        "remove": "Quitar",
+        "removeLabel": "Quitar a {company}",
+        "removeTitle": "¿Quitar a {company} el acceso a {project}?",
+        "removeDescription": "Nadie de la empresa verá ya el proyecto.",
+        "removeConfirm": "Quitar acceso",
+        "added": "{company} ya tiene acceso.",
+        "levelSaved": "{level, select, work {Ahora la empresa colabora en el proyecto.} other {Ahora la empresa sigue el proyecto.}}",
+        "removed": "Acceso quitado."
+      },
+      "archive": {
+        "title": "Archivar",
+        "restoreTitle": "Restaurar",
+        "description": "Los proyectos archivados se pueden seguir leyendo, pero ya no cambia nada en ellos.",
+        "archivedDescription": "El proyecto está archivado. Al restaurarlo, se puede volver a cambiar.",
+        "archive": {
+          "label": "Archivar proyecto",
+          "title": "¿Archivar {name}?",
+          "description": "Todos los que están en él lo pueden seguir leyendo, pero nadie lo puede cambiar hasta que se restaure.",
+          "confirm": "Archivar"
+        },
+        "restore": {
+          "label": "Restaurar proyecto",
+          "title": "¿Restaurar {name}?",
+          "description": "Se puede volver a cambiar, como antes de archivarlo.",
+          "confirm": "Restaurar"
+        },
+        "archived": "{name} archivado.",
+        "restored": "{name} restaurado."
+      }
+    }
+  }
+}

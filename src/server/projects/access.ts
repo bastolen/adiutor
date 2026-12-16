@@ -1,0 +1,375 @@
+/**
+ * @file Who reads a project and what they may do there (decision 0088): the
+ * project's rows and the reader's roles, worked out with the pure rules of
+ * `src/lib/authz/projects.ts` whenever a project is read or changed, never
+ * stored as a grant. A project someone may not see is "not found" to them,
+ * like a company, and so is every project while projects are off.
+ */
+import { and, asc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
+
+import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
+import { company, membership, project, projectCompany, projectMember, user } from '@/db/schema';
+import {
+  getProjectPermissions,
+  type ProjectPermission,
+  type ProjectReader,
+  type ReaderCompany,
+} from '@/lib/authz/projects';
+import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
+import { projectKeySchema } from '@/lib/validation';
+
+import { assertNotSignedInAs, getGlobalPermissions } from '../access';
+import type { Actor } from '../actor';
+import { forbiddenError, notFoundError, ServiceError } from '../errors';
+import { assertProjectsOn } from './setting';
+
+/** A project as its row holds it. */
+export type ProjectRow = typeof project.$inferSelect;
+
+/** A project together with what the actor may do there. */
+export interface ProjectAccess {
+  /** The project. */
+  project: ProjectRow;
+  /** The actor's permissions there. */
+  permissions: Set<ProjectPermission>;
+  /**
+   * What they could do there if it weren't archived: the same as
+   * `permissions` while it isn't. A change they could make once it's restored
+   * is refused as "archived" rather than "forbidden".
+   */
+  permissionsIfActive: Set<ProjectPermission>;
+}
+
+/**
+ * The key a project's address names, read as a key is stored (trimmed, in
+ * capitals), so `/projects/web` finds WEB. Anything that can't be a key
+ * names no project, without asking the database.
+ *
+ * @param keyRef - The key as given (unvalidated input is fine).
+ * @returns The key, or `null` when it can't be one.
+ */
+function keyNamedBy(keyRef: string): string | null {
+  const parsed = projectKeySchema.safeParse(keyRef);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The companies given access to a project that someone is at, each with
+ * their role there and the company's level, leaving out deactivated
+ * companies (whose members lose access).
+ *
+ * @param db - The database, or the change's transaction.
+ * @param projectId - The project.
+ * @param memberships - Their role per company ID.
+ * @returns Their roles at the project's active companies.
+ */
+async function readerCompanies(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  memberships: Readonly<Record<string, CompanyRole>>,
+): Promise<ReaderCompany[]> {
+  const companyIds = Object.keys(memberships);
+  if (companyIds.length === 0) {
+    return [];
+  }
+  const rows = await db
+    .select({ companyId: projectCompany.companyId, level: projectCompany.level })
+    .from(projectCompany)
+    .innerJoin(company, eq(company.id, projectCompany.companyId))
+    .where(
+      and(
+        eq(projectCompany.projectId, projectId),
+        inArray(projectCompany.companyId, companyIds),
+        isNull(company.deactivatedAt),
+      ),
+    );
+  return rows.flatMap(({ companyId, level }) => {
+    const role = memberships[companyId];
+    return role ? [{ role, level }] : [];
+  });
+}
+
+/**
+ * Whether someone is one of a project's staff members.
+ *
+ * @param db - The database, or the change's transaction.
+ * @param projectId - The project.
+ * @param userId - The person.
+ * @returns Whether they are.
+ */
+async function isMember(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  userId: string,
+): Promise<boolean> {
+  const [found] = await db
+    .select({ id: projectMember.id })
+    .from(projectMember)
+    .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId)));
+  return found !== undefined;
+}
+
+/**
+ * Works out how a project reads someone: their staff role, whether they're
+ * one of its members, their roles at its active companies and whether
+ * they're its lead.
+ *
+ * @param db - The database, or the change's transaction.
+ * @param found - The project.
+ * @param person - Who reads it.
+ * @param person.id - Their user ID.
+ * @param person.platformRole - Their staff role, or `null`.
+ * @param person.memberships - Their role per company ID.
+ * @returns The facts {@link getProjectPermissions} works from.
+ */
+export async function projectReaderOf(
+  db: DatabaseOrTransaction,
+  found: Pick<ProjectRow, 'id' | 'leadId'>,
+  person: {
+    id: string;
+    platformRole: PlatformRole | null;
+    memberships: Readonly<Record<string, CompanyRole>>;
+  },
+): Promise<ProjectReader> {
+  // One after the other: a transaction runs one query at a time.
+  const member = person.platformRole === null ? false : await isMember(db, found.id, person.id);
+  const companies = await readerCompanies(db, found.id, person.memberships);
+  return {
+    platformRole: person.platformRole,
+    member,
+    companies,
+    lead: found.leadId === person.id,
+  };
+}
+
+/**
+ * Loads a project and the actor's permissions in it. A project the actor may
+ * not see is reported as not found, so its existence isn't revealed, and so
+ * is every project while projects are off.
+ *
+ * @param db - The database.
+ * @param actor - The acting user.
+ * @param keyRef - The project's key, as its address names it (unvalidated input is fine).
+ * @returns The project and permissions.
+ * @throws {ServiceError} `not_found` if it doesn't exist or isn't visible.
+ */
+export async function getProjectAccess(
+  db: DatabaseOrTransaction,
+  actor: Actor,
+  keyRef: string,
+): Promise<ProjectAccess> {
+  const key = keyNamedBy(keyRef);
+  if (key === null) {
+    throw notFoundError();
+  }
+  await assertProjectsOn(db);
+  const [found] = await db.select().from(project).where(eq(project.key, key));
+  if (!found) {
+    throw notFoundError();
+  }
+  const reader = await projectReaderOf(db, found, actor);
+  const permissions = getProjectPermissions(reader, { archived: found.archivedAt !== null });
+  if (!permissions.has('project:view')) {
+    throw notFoundError();
+  }
+  return {
+    project: found,
+    permissions,
+    permissionsIfActive: getProjectPermissions(reader, { archived: false }),
+  };
+}
+
+/**
+ * Refuses a change the actor may not make: as "archived" when they could
+ * make it once the project is restored, else as "forbidden".
+ *
+ * @param permissions - What they may do there.
+ * @param permissionsIfActive - What they could do if it weren't archived.
+ * @param permission - The permission the change needs.
+ * @throws {ServiceError} `invalid` with `errors.projects.archived`, or `forbidden`.
+ */
+function assertProjectPermission(
+  permissions: Set<ProjectPermission>,
+  permissionsIfActive: Set<ProjectPermission>,
+  permission: ProjectPermission,
+): void {
+  if (permissions.has(permission)) {
+    return;
+  }
+  if (permissionsIfActive.has(permission)) {
+    throw new ServiceError('invalid', 'errors.projects.archived');
+  }
+  throw forbiddenError();
+}
+
+/**
+ * The condition that keeps the projects someone may see, for lists: every
+ * project for the staff who manage projects, otherwise the ones they're a
+ * staff member of and the ones an active company of theirs has access to.
+ *
+ * @param actor - The acting user.
+ * @returns The condition on `project`.
+ */
+export function visibleProjects(actor: Actor): SQL {
+  if (getGlobalPermissions(actor).has('projects:manage')) {
+    return sql`true`;
+  }
+  const ways: SQL[] = [];
+  if (actor.platformRole !== null) {
+    ways.push(
+      sql`exists (select 1 from ${projectMember} where ${projectMember.projectId} = ${project.id} and ${projectMember.userId} = ${actor.id})`,
+    );
+  }
+  const companyIds = Object.keys(actor.memberships);
+  if (companyIds.length > 0) {
+    ways.push(
+      sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${project.id} and ${company.deactivatedAt} is null and ${inArray(projectCompany.companyId, companyIds)})`,
+    );
+  }
+  return ways.length === 0 ? sql`false` : sql.join(ways, sql` or `);
+}
+
+/** What {@link lockProjectForChange} found inside the change's transaction. */
+export interface LockedProject {
+  /** The project, as locked. */
+  project: ProjectRow;
+  /** The actor's permissions there, worked out from the locked rows. */
+  permissions: Set<ProjectPermission>;
+  /** The users locked with the actor (`alsoLock`), by ID, with their staff role; gone ones are left out. */
+  users: Map<string, { platformRole: PlatformRole | null; deactivatedAt: Date | null }>;
+}
+
+/** Options for {@link lockProjectForChange}. */
+interface LockOptions {
+  /** Other users to lock `FOR SHARE` with the actor, in one statement (see "Lock order"). */
+  alsoLock?: readonly string[];
+  /**
+   * Whether the change may come from someone's company access (the lead
+   * editing a description), so the actor's memberships are locked too.
+   * Without it only their staff role counts, as for what only the staff who
+   * manage projects may do.
+   */
+  throughCompanies?: boolean;
+}
+
+/**
+ * Checks the actor's rights in a project again inside a change's
+ * transaction, as they are now rather than as the request loaded them, and
+ * locks the project for the change. It must be the first statement of the
+ * transaction, and takes its locks in the order every transaction does (see
+ * "Lock order" in `docs/security-measures.md`):
+ *
+ * 1. the actor's `user` row, with `alsoLock`'s, in ID order, `FOR SHARE`;
+ * 2. with `throughCompanies`, the actor's `membership` rows `FOR SHARE`, in ID order;
+ * 3. the `project` row `FOR NO KEY UPDATE`.
+ *
+ * Every change to who's in a project (its members, its companies, its lead)
+ * takes the project's row first, so the member and company rows read after
+ * it are as they'll stay until this change commits. The companies' own rows
+ * are read, not locked (they come first in the lock order), like a request
+ * change reads its company.
+ *
+ * @param tx - The change's transaction.
+ * @param actor - The acting user.
+ * @param projectId - The project (an ID already found through {@link getProjectAccess}).
+ * @param permission - The permission the change needs.
+ * @param options - Options.
+ * @param options.alsoLock - Other users to lock with the actor.
+ * @param options.throughCompanies - Lock and count the actor's memberships too.
+ * @returns The locked project, the actor's permissions and the locked users.
+ * @throws {ServiceError} `forbidden` when the actor is gone, deactivated or without the
+ *   permission by now, `invalid` (`errors.projects.archived`) when only its being archived stands
+ *   in the way; `not_found` when the project is gone or projects are off.
+ */
+export async function lockProjectForChange(
+  tx: DatabaseTransaction,
+  actor: Pick<Actor, 'id'>,
+  projectId: string,
+  permission: ProjectPermission,
+  { alsoLock = [], throughCompanies = false }: LockOptions = {},
+): Promise<LockedProject> {
+  const rows = await tx
+    .select({ id: user.id, platformRole: user.platformRole, deactivatedAt: user.deactivatedAt })
+    .from(user)
+    .where(inArray(user.id, [...new Set([actor.id, ...alsoLock])]))
+    .orderBy(asc(user.id))
+    .for('share');
+  const users = new Map(
+    rows.map(({ id, platformRole, deactivatedAt }) => [
+      id,
+      { platformRole: platformRole ?? null, deactivatedAt },
+    ]),
+  );
+  const self = users.get(actor.id);
+  if (!self || self.deactivatedAt !== null) {
+    throw forbiddenError();
+  }
+
+  const memberships: Record<string, CompanyRole> = {};
+  if (throughCompanies) {
+    const own = await tx
+      .select({ companyId: membership.companyId, role: membership.role })
+      .from(membership)
+      .where(eq(membership.userId, actor.id))
+      .orderBy(asc(membership.id))
+      .for('share');
+    own.forEach(({ companyId, role }) => {
+      memberships[companyId] = role;
+    });
+  }
+
+  const [found] = await tx
+    .select()
+    .from(project)
+    .where(eq(project.id, projectId))
+    .for('no key update');
+  if (!found) {
+    throw notFoundError();
+  }
+  await assertProjectsOn(tx);
+  const reader = await projectReaderOf(tx, found, {
+    id: actor.id,
+    platformRole: self.platformRole,
+    memberships,
+  });
+  const permissions = getProjectPermissions(reader, { archived: found.archivedAt !== null });
+  assertProjectPermission(
+    permissions,
+    getProjectPermissions(reader, { archived: false }),
+    permission,
+  );
+  return { project: found, permissions, users };
+}
+
+/**
+ * Checks that a change may be made: not signed in as someone else (projects
+ * are read-only then), and the permission held as the request loaded it.
+ * The change's transaction checks again with {@link lockProjectForChange}.
+ *
+ * @param actor - The acting user.
+ * @param access - What they may do in the project.
+ * @param permission - The permission the change needs.
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `invalid` (`errors.projects.archived`) when
+ *   only its being archived stands in the way.
+ */
+export function assertMayChange(
+  actor: Actor,
+  access: ProjectAccess,
+  permission: ProjectPermission,
+): void {
+  assertNotSignedInAs(actor);
+  assertProjectPermission(access.permissions, access.permissionsIfActive, permission);
+}
+
+/**
+ * Refuses a change to what an archived project holds or who's in it: it's
+ * only read until it's restored.
+ *
+ * @param found - The project, as locked.
+ * @throws {ServiceError} `invalid` with `errors.projects.archived`.
+ */
+export function assertNotArchived(found: Pick<ProjectRow, 'archivedAt'>): void {
+  if (found.archivedAt !== null) {
+    throw new ServiceError('invalid', 'errors.projects.archived');
+  }
+}

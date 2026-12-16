@@ -299,6 +299,16 @@
       "tooManyConnections": "Tienes {count, number} apps conectadas, el máximo posible. Desconecta primero en tu página Seguridad una que ya no uses.",
       "appConfirmationRequired": "Confirma con tu segundo paso que eres tú antes de añadir o cambiar una app: decide adónde va el acceso de las personas.",
       "mfaRequired": "Tu rol requiere la verificación en dos pasos. Configúrala primero en tu página Seguridad y luego conecta la app."
+    },
+    "projects": {
+      "archived": "Este proyecto está archivado. Restáuralo primero.",
+      "keyTaken": "Otro proyecto ya tiene esa clave. Elige otra.",
+      "keyIsPrefix": "Los números de las solicitudes ya empiezan así. Elige otra clave.",
+      "prefixIsKey": "Un proyecto ya tiene esa clave. Elige otro prefijo.",
+      "notStaff": "Solo alguien del personal puede ser miembro del personal de un proyecto.",
+      "hasAccess": "Esa empresa ya tiene acceso al proyecto.",
+      "noAccess": "Esa empresa ya no tiene acceso al proyecto.",
+      "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar."
     }
   }
 }

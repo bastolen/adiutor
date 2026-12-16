@@ -299,6 +299,16 @@
       "tooManyConnections": "You have {count, number} apps connected, the most you can have. Disconnect one you no longer use on your Security page first.",
       "appConfirmationRequired": "Confirm it’s you with your second step before adding or changing an app: it decides where people’s access goes.",
       "mfaRequired": "Your role requires two-step verification. Set it up on your Security page first, then connect the app."
+    },
+    "projects": {
+      "archived": "This project is archived. Restore it first.",
+      "keyTaken": "Another project already has that key. Choose another one.",
+      "keyIsPrefix": "Request numbers start with that already. Choose another key.",
+      "prefixIsKey": "A project already has that key. Choose another prefix.",
+      "notStaff": "Only someone on the staff can be one of a project’s staff members.",
+      "hasAccess": "That company has access to the project already.",
+      "noAccess": "That company doesn’t have access to the project any more.",
+      "leadDoesNotWork": "The lead has to work on the project: one of its staff members who works on tasks, or an Admin or Client at a company with Work access."
     }
   }
 }

@@ -7,7 +7,7 @@
  * short connection to the test database (`withTestDatabase`). Resetting and
  * seeding the database is `seed.ts`.
  */
-import { symmetricEncrypt } from 'better-auth/crypto';
+import { hashPassword, symmetricEncrypt } from 'better-auth/crypto';
 import { and, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Client } from 'pg';
@@ -21,6 +21,7 @@ import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
 import { HELD_MAIL_DAYS, heldMailPath, type LeftOutFiles } from '../../src/lib/incoming-mail';
 import { INVITATION_VALID_DAYS } from '../../src/lib/invitation-lifetimes';
+import type { ProjectLevel } from '../../src/lib/projects';
 import type { RequestPriority, RequestStatus } from '../../src/lib/requests';
 import { answerLinkPath, TAG_TONES } from '../../src/lib/requests';
 import { EMAIL_LINK_MINUTES, EMAIL_LINK_PATH } from '../../src/lib/sign-in/email-link';
@@ -2082,5 +2083,140 @@ export async function removeOAuthAppsNamed(name: string): Promise<void> {
           ),
         );
     }
+  });
+}
+
+/**
+ * Turns projects on or off (decision 0088), as a staff Admin's switch on the
+ * General tab does. Off is how every other spec expects them: the sidebar
+ * and the dashboard gain Projects while they're on.
+ *
+ * @param enabled - Whether projects are on.
+ */
+export async function setProjects(enabled: boolean): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'projects.enabled': enabled }));
+  });
+}
+
+/**
+ * Stores someone at a company with a password, as the seed stores its
+ * people, for a test that needs people of its own at a company of its own.
+ * Not an Admin: a company's Admin needs MFA to sign in.
+ *
+ * @param person - Name, email and password.
+ * @param person.name - Display name.
+ * @param person.email - Email address.
+ * @param person.password - Password.
+ * @param companyId - Their company.
+ * @param role - Their role there.
+ * @returns The user's ID.
+ */
+export async function storePerson(
+  person: { name: string; email: string; password: string },
+  companyId: string,
+  role: Exclude<CompanyRole, 'admin'>,
+): Promise<string> {
+  const password = await hashPassword(person.password);
+  return withTestDatabase(async (db) =>
+    db.transaction(async (tx) => {
+      const created = firstRow(
+        await tx
+          .insert(schema.user)
+          .values({ name: person.name, email: person.email, emailVerified: true })
+          .returning({ id: schema.user.id }),
+        'the new user',
+      );
+      await tx.insert(schema.account).values({
+        userId: created.id,
+        accountId: created.id,
+        providerId: 'credential',
+        password,
+      });
+      await tx.insert(schema.membership).values({ companyId, userId: created.id, role });
+      return created.id;
+    }),
+  );
+}
+
+/**
+ * Stores a project directly (decision 0088), for a test about what's shown
+ * of one rather than about creating it.
+ *
+ * @param values - Its key and name, and a description when it has one.
+ * @param values.key - Its key, in capitals.
+ * @param values.name - Its name.
+ * @param values.description - Its description in Markdown; none when left out.
+ */
+export async function storeProject(values: {
+  key: string;
+  name: string;
+  description?: string;
+}): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.project).values(values);
+  });
+}
+
+/**
+ * The ID of a project, by its key.
+ *
+ * @param db - The database.
+ * @param key - The project's key.
+ * @returns Its ID.
+ */
+async function projectIdOf(db: Pick<TestDatabase, 'select'>, key: string): Promise<string> {
+  const [found] = await db
+    .select({ id: schema.project.id })
+    .from(schema.project)
+    .where(eq(schema.project.key, key));
+  if (!found) {
+    throw new Error(`No project with key ${key}`);
+  }
+  return found.id;
+}
+
+/**
+ * Gives a company access to a project directly.
+ *
+ * @param key - The project's key.
+ * @param companyId - The company.
+ * @param level - Its level there.
+ */
+export async function storeProjectAccess(
+  key: string,
+  companyId: string,
+  level: ProjectLevel,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db
+      .insert(schema.projectCompany)
+      .values({ projectId: await projectIdOf(db, key), companyId, level });
+  });
+}
+
+/**
+ * Makes a staff member one of a project's staff members directly.
+ *
+ * @param key - The project's key.
+ * @param email - The staff member's email address.
+ */
+export async function storeProjectMember(key: string, email: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db
+      .insert(schema.projectMember)
+      .values({ projectId: await projectIdOf(db, key), userId: await userIdOf(db, email) });
+  });
+}
+
+/**
+ * Removes a project a test made, with who's in it, as a test's `putBack`:
+ * the specs after it never meet it. Nothing happens when there's none.
+ *
+ * @param key - The project's key.
+ */
+export async function removeProject(key: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.delete(schema.project).where(eq(schema.project.key, key));
   });
 }

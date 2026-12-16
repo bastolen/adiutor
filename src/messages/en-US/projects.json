@@ -1,0 +1,217 @@
+{
+  "projects": {
+    "titleTemplate": "%s · {project} · {staff}",
+    "levels": {
+      "follow": {
+        "label": "Follow",
+        "description": "Reads the project and comments on its tasks."
+      },
+      "work": {
+        "label": "Work",
+        "description": "Also creates tasks, assigns them and works on them."
+      }
+    },
+    "list": {
+      "title": "Projects",
+      "description": "Work planned in tasks, with a key of its own, apart from requests.",
+      "new": "New project",
+      "searchLabel": "Search projects",
+      "searchPlaceholder": "Name or key",
+      "filters": {
+        "label": "Filter projects",
+        "option": "{filter, select, archived {Archived} other {Active}}"
+      },
+      "rows": "projects",
+      "caption": "{filter, select, archived {{matching, select, yes {Projects: Archived matching \"{search}\"} other {Projects: Archived}}} other {{matching, select, yes {Projects matching \"{search}\"} other {Projects}}}}",
+      "columns": {
+        "key": "Key",
+        "name": "Name",
+        "lead": "Lead",
+        "companies": "Companies",
+        "created": "Created",
+        "open": "Open"
+      },
+      "noLead": "No lead",
+      "leadUnderName": "Lead: {name}",
+      "noLeadUnderName": "No lead",
+      "companiesUnderName": "{count, plural, =0 {No companies} one {# company} other {# companies}}",
+      "createdOn": "Created {date}",
+      "companiesCount": "{count, plural, =0 {None} other {#}}",
+      "empty": {
+        "none": {
+          "title": "No projects yet",
+          "manager": "Create a project to plan work with companies in tasks.",
+          "description": "Projects you take part in show here, with their tasks."
+        },
+        "search": {
+          "title": "No matching projects",
+          "description": "Nothing matches \"{search}\". Try another name or key."
+        },
+        "archived": {
+          "title": "No archived projects",
+          "description": "Projects that are archived show here, still readable."
+        }
+      }
+    },
+    "new": {
+      "title": "New project",
+      "heading": "New project",
+      "description": "Name it and choose its key. You add staff members and companies once it’s created.",
+      "form": {
+        "nameLabel": "Name",
+        "namePlaceholder": "Website relaunch",
+        "keyLabel": "Key",
+        "keyDescription": "2 to 10 letters and digits, starting with a letter. Tasks are numbered {key}-1, {key}-2 and on, and the key never changes.",
+        "descriptionLabel": "Description (optional)",
+        "descriptionHint": "What the project is about, for everyone who sees it. Format your text with the buttons, or type Markdown such as **bold**, lists and `code`.",
+        "submit": "Create project"
+      }
+    },
+    "header": {
+      "tabs": {
+        "overview": "Overview",
+        "settings": "Settings"
+      },
+      "back": "Projects",
+      "key": "Key",
+      "archived": "Archived",
+      "sections": "Project sections"
+    },
+    "overview": {
+      "title": "Overview · {project}",
+      "created": "Project created.",
+      "about": {
+        "title": "About",
+        "description": "What the project is about. Its tasks get numbers like {key}-1.",
+        "none": "No description yet.",
+        "noneEditable": "No description yet. <link>Add one in Settings</link>."
+      },
+      "people": {
+        "title": "People",
+        "lead": "Lead",
+        "leadDoesNotCount": "No longer works on it",
+        "noLead": "No lead yet.",
+        "members": "Staff members",
+        "noMembers": "No staff members yet."
+      },
+      "companies": {
+        "title": "Companies",
+        "none": "No company has access yet.",
+        "deactivated": "Deactivated"
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "details": {
+        "title": "Details",
+        "intro": "What the project is called and about, and who leads it.",
+        "archivedDescription": "The project is archived. Restore it to change it.",
+        "leadDescription": "As the project’s lead, you keep its description up to date.",
+        "name": {
+          "title": "Name",
+          "description": "What everyone who sees the project calls it.",
+          "save": "Save name",
+          "label": "Name",
+          "saved": "Name saved."
+        },
+        "key": {
+          "title": "Key",
+          "note": "It never changes, so {key}-12 always means the same task."
+        },
+        "description": {
+          "title": "Description",
+          "none": "None yet",
+          "description": "What the project is about, for everyone who sees it.",
+          "save": "Save description",
+          "label": "Description",
+          "hint": "Format your text with the buttons, or type Markdown such as **bold**, lists and `code`.",
+          "saved": "Description saved."
+        },
+        "lead": {
+          "title": "Lead",
+          "atCompany": "{name} · {company}",
+          "doesNotCount": "No longer works on it",
+          "doesNotCountNote": "{name} no longer works on the project, so they don’t count as its lead. Choose someone else.",
+          "none": "No lead",
+          "description": "Who leads the project. While they work on it, they keep its description up to date.",
+          "save": "Save lead",
+          "label": "Lead",
+          "noLead": "No lead",
+          "staff": "Staff",
+          "hint": "Staff members who work on the project, and Admins and Clients at companies with Work access.",
+          "saved": "Lead saved.",
+          "savedNone": "The project has no lead now."
+        }
+      },
+      "members": {
+        "title": "Staff members",
+        "description": "They take part by their staff role: Admins, Managers and Support work on it, Finance follows it.",
+        "addYourself": "Add myself",
+        "add": "Add member",
+        "addTitle": "Add a staff member to {project}",
+        "addDescription": "They see the project from now on, and take part by their staff role.",
+        "addConfirm": "Add member",
+        "person": "Staff member",
+        "personPlaceholder": "Choose someone",
+        "noneLeft": "Everyone on the staff is a staff member of the project already.",
+        "emptyTitle": "No staff members yet",
+        "emptyDescription": "Add the staff who take part in the project.",
+        "listLabel": "Staff members",
+        "remove": "Remove",
+        "removeLabel": "Remove {name}",
+        "removeTitle": "Remove {name} from {project}?",
+        "removeDescription": "Unless they manage projects, they no longer see it.",
+        "removeConfirm": "Remove",
+        "added": "Staff member added.",
+        "addedYourself": "You’re a staff member of the project now.",
+        "removed": "Staff member removed."
+      },
+      "companies": {
+        "title": "Companies",
+        "description": "Everyone at a company with access sees the project. Its Admins and Clients take its level; Watchers only read.",
+        "add": "Give access",
+        "addTitle": "Give a company access to {project}",
+        "addDescription": "Everyone at the company sees the project from now on.",
+        "addConfirm": "Give access",
+        "company": "Company",
+        "companyPlaceholder": "Choose a company",
+        "noneLeft": "Every active company has access already.",
+        "level": "Level",
+        "emptyTitle": "No companies yet",
+        "emptyDescription": "Give the companies you work with on the project access to it.",
+        "listLabel": "Companies with access",
+        "deactivated": "Deactivated",
+        "levelOf": "Level of {company}",
+        "saving": "Saving…",
+        "remove": "Remove",
+        "removeLabel": "Remove {company}",
+        "removeTitle": "Take {company}’s access to {project} away?",
+        "removeDescription": "Nobody at the company sees the project anymore.",
+        "removeConfirm": "Remove access",
+        "added": "{company} has access now.",
+        "levelSaved": "{level, select, work {The company works on the project now.} other {The company follows the project now.}}",
+        "removed": "Access taken away."
+      },
+      "archive": {
+        "title": "Archive",
+        "restoreTitle": "Restore",
+        "description": "Archived projects stay readable for everyone in them, but nothing in them changes.",
+        "archivedDescription": "The project is archived. Restoring it lets people change it again.",
+        "archive": {
+          "label": "Archive project",
+          "title": "Archive {name}?",
+          "description": "Everyone in it can still read it, but nobody can change it until it’s restored.",
+          "confirm": "Archive"
+        },
+        "restore": {
+          "label": "Restore project",
+          "title": "Restore {name}?",
+          "description": "People can change it again, as before it was archived.",
+          "confirm": "Restore"
+        },
+        "archived": "{name} archived.",
+        "restored": "{name} restored."
+      }
+    }
+  }
+}

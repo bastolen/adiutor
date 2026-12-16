@@ -78,6 +78,7 @@
       "hours_settings_changed": "Cambió los ajustes del tiempo y las horas reservadas",
       "ratings_settings_changed": "Activó o desactivó las valoraciones de las solicitudes terminadas",
       "api_settings_changed": "Activó o desactivó los tokens de acceso a la API",
+      "projects_settings_changed": "Activó o desactivó los proyectos",
       "api_token_created": "Creó un token de acceso",
       "api_token_revoked": "Revocó un token de acceso",
       "hours_bundle_added": "Añadió un paquete de horas reservadas",
@@ -101,6 +102,16 @@
       "oauth_app_changed": "Cambió una app",
       "oauth_app_secret_renewed": "Renovó el secreto de cliente de una app",
       "oauth_app_removed": "Eliminó una app",
+      "project_created": "Creó un proyecto",
+      "project_changed": "Cambió un proyecto",
+      "project_lead_changed": "Cambió el responsable de un proyecto",
+      "project_archived": "Archivó un proyecto",
+      "project_restored": "Restauró un proyecto",
+      "project_member_added": "Añadió a un miembro del personal a un proyecto",
+      "project_member_removed": "Quitó a un miembro del personal de un proyecto",
+      "project_company_added": "Dio a una empresa acceso a un proyecto",
+      "project_company_changed": "Cambió lo que una empresa puede hacer en un proyecto",
+      "project_company_removed": "Quitó a una empresa el acceso a un proyecto",
       "oauth_grant_created": "Conectó una app",
       "oauth_grant_revoked": "Desconectó una app"
     },
@@ -128,6 +139,7 @@
       "accounts": "Cuentas",
       "people": "Personas",
       "companies": "Empresas y personal",
+      "projects": "Proyectos",
       "jobs": "Tareas en segundo plano"
     }
   }

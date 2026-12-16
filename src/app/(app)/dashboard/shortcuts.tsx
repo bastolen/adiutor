@@ -2,11 +2,13 @@
  * @file The shortcuts on the dashboard: a tile for Requests, which everyone
  * gets (`requests-section.ts`) and which counts the open requests for the
  * staff, one for the requests assigned to the staff who work on them, one
- * for the overdue requests for the staff (once there are SLAs), then one for
- * each staff section the user may see (`staff-sections.ts`). The tiles that
- * count requests show their number large. A company user has only Requests,
- * as a row across the page. Requests is as wide as the last row of tiles
- * would leave empty, so every row below it is full.
+ * for the overdue requests for the staff (once there are SLAs), one for
+ * Projects for who gets it (`projects-section.ts`), then one for each staff
+ * section the user may see (`staff-sections.ts`). The tiles that count
+ * requests show their number large. A company user has Requests (and
+ * Projects, when they take part in one), as rows across the page. Requests
+ * is as wide as the last row of tiles would leave empty, so every row below
+ * it is full.
  */
 import { AlarmClock, ArrowRight, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
@@ -16,6 +18,7 @@ import IconTile from '@/components/ui/icon-tile';
 import { focusRing } from '@/components/ui/styles';
 import cn from '@/lib/cn';
 
+import PROJECTS_SECTION from '../projects-section';
 import REQUESTS_SECTION from '../requests-section';
 import { type StaffSectionKey, staffSections } from '../staff-sections';
 
@@ -37,12 +40,13 @@ const OVERDUE_TILE = {
 
 /**
  * A tile's section: Requests, the requests assigned to the viewer, the overdue
- * requests, or a staff section.
+ * requests, Projects, or a staff section.
  */
 type ShortcutKey =
   | typeof REQUESTS_SECTION.key
   | typeof ASSIGNED_TILE.key
   | typeof OVERDUE_TILE.key
+  | typeof PROJECTS_SECTION.key
   | StaffSectionKey;
 
 /**
@@ -70,8 +74,14 @@ interface ShortcutsProps {
    */
   overdue?: number | null;
   /**
+   * Whether the user gets the Projects tile (`showsProjects`), after the
+   * request tiles: while projects are on, for the staff who manage them and
+   * everyone who sees one. Left out, they don't.
+   */
+  projects?: boolean;
+  /**
    * Tiles in a grid (the default), or rows across the page, like the rows of
-   * the "Your companies" card, for a company user's single shortcut.
+   * the "Your companies" card, for a company user's few shortcuts.
    */
   layout?: 'tiles' | 'rows';
 }
@@ -155,6 +165,7 @@ export default function Shortcuts({
   openRequests = null,
   assigned = null,
   overdue = null,
+  projects = false,
   layout = 'tiles',
 }: ShortcutsProps) {
   const t = useTranslations('dashboard');
@@ -180,6 +191,10 @@ export default function Shortcuts({
       title: t('shortcuts.overdue.title'),
       description: t('shortcuts.overdue.description', { count: overdue ?? 0 }),
     },
+    projects: {
+      title: t('shortcuts.projects.title'),
+      description: t('shortcuts.projects.description'),
+    },
     users: { title: t('shortcuts.users.title'), description: t('shortcuts.users.description') },
     companies: {
       title: t('shortcuts.companies.title'),
@@ -200,6 +215,7 @@ export default function Shortcuts({
     REQUESTS_SECTION,
     ...(assigned === null ? [] : [ASSIGNED_TILE]),
     ...(overdue === null ? [] : [OVERDUE_TILE]),
+    ...(projects ? [PROJECTS_SECTION] : []),
     ...staffSections(sections),
   ];
   // Requests spans what the last row would leave empty, in two columns and from 1536px.

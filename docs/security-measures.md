@@ -860,7 +860,7 @@ deadlocking:
    account (`reactivateUser` in `src/server/people/user-admin/`); the actor and the target `FOR SHARE`
    (`changeMembership`); the actor `FOR SHARE`, plus the user being added for `addMember`
    (`assertStillManages` in `src/server/access.ts`: creating, resending and revoking invitations
-   and invite links, `addMember` and `registerCompany`), plus the staff members a change assigns to
+   and invite links, `addMember`, `registerCompany` and `createProject`), plus the staff members a change assigns to
    a request (`changeAssignees`, so a role change, deactivation or deletion of one of them takes
    turns with being assigned), the people a change subscribes to one (`changeSubscribers`, for
    the same reason) and the colleague time is logged for (`logTime`, see
@@ -871,13 +871,15 @@ deadlocking:
    meanwhile); the staff
    member and the user `FOR SHARE` (`startImpersonation` in `src/server/auth/impersonation.ts`, so
    a role change or deactivation of either takes turns with signing in as the user, which then
-   decides again with the locked rows).
+   decides again with the locked rows); the actor `FOR SHARE`, plus the staff member a project
+   change adds or removes or the lead it chooses (`lockProjectForChange`, see step 9).
 3. `membership` rows: the actor's own in the company `FOR SHARE` (`assertStillManages`; none for
    an internal request, which has no company and where only the staff role counts:
    [decision 0048](decisions/0048-internal-requests-have-no-company.md)), then
    the membership of the person a request is raised for `FOR SHARE` (`assertStillRaisableFor`, so
    a change of their role or their removal takes turns with raising it), the company's
-   `FOR UPDATE` (`changeMembership`).
+   `FOR UPDATE` (`changeMembership`). A project's lead changing what it holds locks all of their
+   own `FOR SHARE`, in ID order (`lockProjectForChange` with `throughCompanies`, see step 9).
 4. `invite_link` rows: the link a claim uses (or frees again when its email couldn't be sent, before
    it revokes the claim's invitation under the per-address lock), the links whose creator loses
    their rights (`revokeInvitesWithoutManager`), and the link a resend re-points to the new
@@ -918,12 +920,29 @@ deadlocking:
    delivery's attempt (`src/server/webhooks/deliver.ts`, after the send). Nothing above
    locks a webhook: a request change only reads which webhooks hear of it, and a new delivery's
    foreign key takes `FOR KEY SHARE`, which doesn't wait for `FOR NO KEY UPDATE`.
-9. Sessions and audit events, last.
+9. The `project-key` advisory lock (`lockProjectKeys` in `src/server/projects/`), then `project`
+   rows, `FOR NO KEY UPDATE` ([Projects](projects.md)). Creating a project takes the lock after the
+   actor's user row (`assertStillManages`, step 2), and changing the request prefix
+   (`setRequestPrefix` in `src/server/people/staff.ts`) takes it before the `setting` row it writes,
+   so a new key and a new prefix are each checked against the other one at a time. Every other
+   change to a project starts with `lockProjectForChange` (`src/server/projects/access.ts`): the
+   actor's `user` row with the person it adds or removes as a staff member or chooses as the lead
+   (step 2; a reference in its audit event would otherwise lock that row after the project's), with
+   `throughCompanies` (the lead's description edit) the actor's memberships (step 3), then the
+   project's row. It then reads the
+   project's `project_member` and `project_company` rows, the companies and the `projects.enabled`
+   setting without locking them (a company's row would come first, step 1), so every change to
+   who's in a project takes turns on the project's row. Taking someone off the staff deletes their
+   `project_member` rows (`endProjectMemberships`, called by `setStaffRole`) after their user row
+   and locks no project; adding them as a member holds that user row `FOR SHARE`, so the two take
+   turns there.
+10. Sessions and audit events, last.
 
 The other rows of `setting` (the staff's settings and setup's) are locked by settings changes
 (`writeSettings`, `FOR UPDATE` in key order, with the rows a check compares them with) and by setup,
-which adds `setup.completed_at` before it touches any user row; no change locks them after anything
-above, so they take turns only with each other.
+which adds `setup.completed_at` before it touches any user row. The one change that locks one after
+anything above is the request prefix's, after the `project-key` lock (step 9), which nothing takes
+after a `setting` row, so they take turns only with each other.
 
 What a change decides on (how many Admins are left, the acting user's own rights) is read in a new
 statement once the locks are held, so it sees whatever the transaction before it committed. The

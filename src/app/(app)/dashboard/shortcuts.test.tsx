@@ -138,6 +138,48 @@ describe('Shortcuts', () => {
     );
   });
 
+  it('shows the Projects tile after the request tiles, only when asked to', () => {
+    const { rerender } = render(<Shortcuts sections={['users']} assigned={0} overdue={0} />);
+    expect(screen.queryByRole('link', { name: /^Projects/ })).not.toBeInTheDocument();
+
+    rerender(<Shortcuts sections={['users']} assigned={0} overdue={0} projects />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/requests',
+      '/requests?assignee=me',
+      '/requests?deadline=overdue',
+      '/projects',
+      '/admin/users',
+    ]);
+    expect(screen.getByRole('link', { name: /^Projects/ })).toHaveTextContent(
+      'The projects you take part in, and their tasks.',
+    );
+  });
+
+  it('shows a company user the Projects tile after Requests, as a row', () => {
+    render(<Shortcuts sections={[]} layout="rows" projects />);
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/requests',
+      '/projects',
+    ]);
+    expect(screen.getByRole('list').className).not.toMatch(/grid-cols-/);
+  });
+
+  it('counts the Projects tile when Requests fills the last row', () => {
+    // Requests, Projects and four sections: six tiles, so Requests spans one of two columns.
+    const { rerender } = render(
+      <Shortcuts sections={['users', 'companies', 'reports', 'settings']} projects />,
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getAllByRole('listitem')[0]).not.toHaveClass('sm:col-span-2');
+    expect(screen.getByRole('list')).toHaveClass('2xl:grid-cols-3');
+
+    // Without Projects there are five, and Requests spans two columns.
+    rerender(<Shortcuts sections={['users', 'companies', 'reports', 'settings']} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getAllByRole('listitem')[0]).toHaveClass('sm:col-span-2');
+  });
+
   it('leaves out the sections the user may not see', () => {
     render(<Shortcuts sections={['users', 'companies', 'logs']} />);
 

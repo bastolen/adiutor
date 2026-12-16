@@ -74,6 +74,8 @@ describe('database rules', () => {
     'oauth_app_kind_valid',
     'oauth_app_scopes_valid',
     'oauth_grant_scopes_valid',
+    'project_company_level_valid',
+    'project_description_format_valid',
     'queued_job_status_valid',
     'request_answer_link_answer_valid',
     'request_attachment_content_type_valid',

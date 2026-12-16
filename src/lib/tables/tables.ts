@@ -18,6 +18,9 @@ export type PeopleSort = 'name' | 'email' | 'last-active' | 'joined';
 /** How the companies list can be sorted. */
 export type CompanySort = 'name' | 'added';
 
+/** How the projects list can be sorted. */
+export type ProjectSort = 'name' | 'created';
+
 /** How a user's companies can be sorted. */
 export type UserCompanySort = 'name' | 'joined';
 
@@ -113,6 +116,13 @@ export const COMPANIES_TABLE: TableDefinition<CompanySort> = {
   prefix: '',
   defaultSort: 'name',
   sorts: { name: textSort('company'), added: dateSort('added') },
+};
+
+/** The projects list (`/projects`, decision 0088): by name until the viewer picks another order. */
+export const PROJECTS_TABLE: TableDefinition<ProjectSort> = {
+  prefix: '',
+  defaultSort: 'name',
+  sorts: { name: textSort('name'), created: dateSort('created') },
 };
 
 /** The companies of one user, on their page (`/admin/users/[userId]`). */
