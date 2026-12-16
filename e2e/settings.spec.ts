@@ -436,8 +436,14 @@ test('the staff’s name shows instead of Adiutor everywhere, with Powered by Ad
   }
 });
 
-test('an Admin chooses the prefix request numbers are shown with', async ({ page }) => {
-  try {
+test.describe('a saved prefix', () => {
+  // Put back after the test, even one that times out (a `finally` doesn't run then): every other
+  // test reads "AD".
+  test.afterEach(async () => {
+    await setRequestPrefix('AD');
+  });
+
+  test('an Admin chooses the prefix request numbers are shown with', async ({ page }) => {
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings/requests');
 
@@ -463,9 +469,7 @@ test('an Admin chooses the prefix request numbers are shown with', async ({ page
     await expect(row).toContainText('Requests are shown as HELP-142.');
     await page.reload();
     await expect(row).toContainText('Requests are shown as HELP-142.');
-  } finally {
-    await setRequestPrefix('AD');
-  }
+  });
 });
 
 test('an Admin chooses the type requests raised by email get', async ({ page }) => {
