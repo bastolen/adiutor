@@ -35,7 +35,13 @@ The folders of the repository and what belongs in each. Back to the [documentati
   `src/db/schema/columns.ts`), except audit actions, which grow with almost every feature, and
   Better Auth's generated user table. A yes-or-no column is NOT NULL with a default (in Better
   Auth's tables, `required: true` with a `defaultValue` in `src/lib/auth.ts`), except the two that
-  Better Auth's two-step plugin declares. Migrations are in `drizzle/`.
+  Better Auth's two-step plugin declares. Migrations are in `drizzle/`. Helpers take the pool
+  (`Database`), an open transaction (`DatabaseTransaction`) or either (`DatabaseOrTransaction`). A
+  transaction holds one connection, which runs one query at a time, so its queries are awaited one
+  after the other: pg only queues the ones started side by side (`Promise.all`), and pg 9 refuses
+  them. A helper that runs queries side by side takes `Database`, so a transaction can't be handed
+  to it; ESLint refuses a `tx` inside `Promise.all`, and the integration tests fail on a second
+  query on a busy connection (see [Testing](testing.md)).
 - `src/server/`: services. Each takes an explicit context and checks permissions itself, so it can
   be tested against a real database. The services every topic shares (access and permission checks,
   actor and context, the metadata of pages someone may not see, audit log, recorded errors, rate
