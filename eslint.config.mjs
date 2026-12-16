@@ -357,6 +357,7 @@ const FOLDER_MODULES = [
   'lib/branding',
   'lib/hours',
   'lib/incoming-mail',
+  'lib/oauth',
   'lib/reports',
   'lib/requests',
   'lib/slas',

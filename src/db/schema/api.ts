@@ -1,6 +1,7 @@
 /**
  * @file Drizzle schema for the API's access tokens (decision 0081): a token a
- * person makes on their account page and sends as `Authorization: Bearer`,
+ * person makes on their account page, or an app gets for a connection its
+ * person approved (decision 0086), and sends as `Authorization: Bearer`,
  * acting as them. Only its hash is kept; the token itself is shown once.
  * Also the answers kept for a change sent again with its `Idempotency-Key`
  * (decision 0082).
@@ -25,10 +26,13 @@ import {
 import { API_SCOPES } from '../../lib/api-tokens';
 import { user } from './auth';
 import { createdAt, id, timestampTz } from './columns';
+import { oauthGrant } from './oauth';
 
 /**
- * An access token. A revoked or expired one keeps its row, so the account
- * page and the audit log can still name it; it goes with its owner's account.
+ * An access token: a personal one (`grant_id` is `null`) or one an app got for
+ * a connection. A personal one that's revoked or expired keeps its row, so the
+ * account page and the audit log can still name it; an app's is deleted by the
+ * `retention` job a week after it expires. It goes with its owner's account.
  */
 export const apiToken = pgTable(
   'api_token',
@@ -38,8 +42,13 @@ export const apiToken = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    /** What its owner called it, to know what it's for. */
+    /** What its owner called it, to know what it's for; an app's token takes the app's name. */
     name: text('name').notNull(),
+    /**
+     * The connection an app got it for (decision 0086), or `null` for a personal token. It works only
+     * while the connection is live, and goes with it.
+     */
+    grantId: uuid('grant_id').references(() => oauthGrant.id, { onDelete: 'cascade' }),
     /** The SHA-256 hash of the token, in hex: what a call's token is looked up by. */
     tokenHash: text('token_hash').notNull(),
     /** The token's first characters (`API_TOKEN_START_LENGTH`), to tell it apart. */
@@ -74,6 +83,8 @@ export const apiToken = pgTable(
     /** A person's tokens, newest first; also serves the owner foreign key. */
     index('api_token_user_idx').on(table.userId, table.createdAt),
     index('api_token_revoked_by_idx').on(table.revokedBy),
+    /** A connection's tokens; also serves the connection foreign key. */
+    index('api_token_grant_idx').on(table.grantId),
     /** At least one scope, each from the list. */
     check(
       'api_token_scopes_valid',
@@ -86,8 +97,9 @@ export const apiToken = pgTable(
  * The answer to a change through the API that was sent with an
  * `Idempotency-Key` (decision 0082), written in the change's own
  * transaction: the same key with the same body gets this answer again and
- * changes nothing. Kept 24 hours (the `retention` job), and goes with its
- * token.
+ * changes nothing. A key counts per personal token, and per connection for an
+ * app's tokens, so a retry after the app got a new token still counts once.
+ * Kept 24 hours (the `retention` job), and goes with its token.
  */
 export const apiIdempotency = pgTable(
   'api_idempotency',
@@ -97,6 +109,8 @@ export const apiIdempotency = pgTable(
     tokenId: uuid('token_id')
       .notNull()
       .references(() => apiToken.id, { onDelete: 'cascade' }),
+    /** The connection of an app's token, whose keys count across its tokens; `null` for a personal one. */
+    grantId: uuid('grant_id').references(() => oauthGrant.id, { onDelete: 'cascade' }),
     /** The key the caller sent. */
     key: text('key').notNull(),
     /**
@@ -115,6 +129,8 @@ export const apiIdempotency = pgTable(
   (table) => [
     /** One answer per key and token; also serves the token foreign key. */
     uniqueIndex('api_idempotency_key_idx').on(table.tokenId, table.key),
+    /** One answer per key and connection, across its tokens; also serves the connection foreign key. */
+    uniqueIndex('api_idempotency_grant_key_idx').on(table.grantId, table.key),
     /** The retention job's look for answers past their time. */
     index('api_idempotency_created_idx').on(table.createdAt),
   ],
