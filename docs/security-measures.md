@@ -184,7 +184,10 @@ everyone once the operator sets `HEALTH_SHOWS_VERSION=true`; decision
 [Background jobs](jobs.md#the-endpoint)), which runs only with `Authorization: Bearer <CRON_SECRET>`
 (compared in constant time) and answers with counts only; without `CRON_SECRET` it's off. When it
 continues a tick on itself, it sends the secret only to the app's configured address
-(`BETTER_AUTH_URL`), never to a host taken from the request. Staff Admins can pause background jobs,
+(`BETTER_AUTH_URL`), never to a host taken from the request. The sign-in page's request that clears
+the browser's cache after a sign-out (`POST /api/browser/clear-cache`, decision
+[0087](decisions/0087-sign-out-clears-the-cache-in-the-background.md)) reads no session, changes
+nothing on the server and answers only this site's pages. Staff Admins can pause background jobs,
 but not the ones that keep people informed or clean up sign-in data (security notices, new staff
 Admins, leftover provider tokens, finished sign-ins as a user), so a stolen staff Admin session can't
 silence the emails that would give it away. While a staff member is signed in as a user, the guards refuse every
@@ -557,9 +560,9 @@ no-cache` with the ID as `ETag`, since a file's bytes, name and type never chang
   browser ask before each use: the route runs `loadAttachment`'s checks first, and only then
   answers `304` to a copy that's the file (`matchesIfNoneMatch`, without reading the storage), so a
   removed file, or a reader who lost access, is "not found" whatever copy they kept. "Not found"
-  and an unavailable storage are `no-store`. Signing out asks the browser to drop its cache
-  (`Clear-Site-Data: "cache"`, `clearCacheAtSignOut`), so a shared computer keeps no file after
-  sign-out in Chrome, Edge and Safari. Firefox ignores it for now, and a session that ends without
+  and an unavailable storage are `no-store`. After a sign-out the sign-in page asks the browser to
+  drop its cache, in the background (`Clear-Site-Data: "cache"` from `/api/browser/clear-cache`,
+  decision 0087), so a shared computer keeps no file after sign-out in Chrome, Edge and Safari. Firefox ignores it for now, and a session that ends without
   signing out in that browser (it expires, it's signed out from another device, or the account
   deactivates itself) clears nothing: such a copy stays in the browser's cache on disk until the
   browser drops it.
