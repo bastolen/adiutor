@@ -67,48 +67,45 @@ import {
 } from './support/outbox';
 import { expect, test } from './support/test';
 
-test('an Admin changes the name shown to users', async ({ page }) => {
-  try {
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings');
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+test('an Admin changes the name shown to users', async ({ page, putBack }) => {
+  putBack(() => setStaffName(STAFF_NAME));
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 
-    const row = settingRow(page, 'Name shown to users');
-    const name = page.getByRole('textbox', { name: 'Name', exact: true });
-    await expect(row).toContainText(STAFF_NAME);
-    await openSetting(page, 'Name shown to users');
-    await expect(name).toHaveValue(STAFF_NAME);
-    await name.fill('Adiutor Tests Support');
-    await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(toasts(page)).toContainText('Name saved.');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(row).toContainText('Adiutor Tests Support');
-    await page.reload();
-    await expect(row).toContainText('Adiutor Tests Support');
+  const row = settingRow(page, 'Name shown to users');
+  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  await expect(row).toContainText(STAFF_NAME);
+  await openSetting(page, 'Name shown to users');
+  await expect(name).toHaveValue(STAFF_NAME);
+  await name.fill('Adiutor Tests Support');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(toasts(page)).toContainText('Name saved.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(row).toContainText('Adiutor Tests Support');
+  await page.reload();
+  await expect(row).toContainText('Adiutor Tests Support');
 
-    // Put it back for the other tests.
-    await openSetting(page, 'Name shown to users');
-    await name.fill(STAFF_NAME);
-    await page.getByRole('button', { name: 'Save name' }).click();
-    await expect(toasts(page)).toContainText('Name saved.');
+  // Put it back for the other tests.
+  await openSetting(page, 'Name shown to users');
+  await name.fill(STAFF_NAME);
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(toasts(page)).toContainText('Name saved.');
 
-    // Next.js keeps the page alive on navigation, but it shows no message of its own when you come
-    // back (the toast goes away on its own).
-    const nav = page.getByRole('navigation', { name: 'Main' });
-    await nav.getByRole('link', { name: 'Dashboard' }).click();
-    await expect(page).toHaveURL('/dashboard');
-    await nav.getByRole('link', { name: 'Settings' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    await expect(row).toContainText(STAFF_NAME);
-    await expect(page.getByRole('main').getByText('Name saved.')).toHaveCount(0);
-    await page.goBack();
-    await expect(page).toHaveURL('/dashboard');
-    await page.goForward();
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    await expect(page.getByRole('main').getByText('Name saved.')).toHaveCount(0);
-  } finally {
-    await setStaffName(STAFF_NAME);
-  }
+  // Next.js keeps the page alive on navigation, but it shows no message of its own when you come
+  // back (the toast goes away on its own).
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await nav.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await expect(row).toContainText(STAFF_NAME);
+  await expect(page.getByRole('main').getByText('Name saved.')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL('/dashboard');
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('main').getByText('Name saved.')).toHaveCount(0);
 });
 
 /**
@@ -146,109 +143,112 @@ function rgbOf(hex: HexColour): string {
   return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
 }
 
-test('an Admin chooses the brand colours, which every page shows', async ({ page, browser }) => {
+test('an Admin chooses the brand colours, which every page shows', async ({
+  page,
+  browser,
+  putBack,
+}) => {
   const chosen = { accent: '#c2185b', accentDark: null, tint: '#2e7d32' } as const;
   const palette = derivePalette(chosen);
+  putBack(() => setBrandColours());
+  // Without the dialog's fade-in, which axe would measure the contrast in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  const accent = page.getByRole('textbox', { name: 'Accent', exact: true });
+  const accentDark = page.getByRole('textbox', { name: 'Accent in dark mode', exact: true });
+  const tint = page.getByRole('textbox', { name: 'Tint', exact: true });
+  await openSetting(page, 'Brand colours');
+  // The fields show Adiutor's own colours, and the dark accent follows the accent.
+  await expect(accent).toHaveValue(ADIUTOR_COLOURS.accent);
+  await expect(accentDark).toHaveValue(ADIUTOR_COLOURS.accentDark);
+  await expect(tint).toHaveValue(ADIUTOR_COLOURS.tint);
+  expect(await shownColour(page, 'primary', 'light')).toBe(rgbOf(THEME_PALETTE.light.primary));
+  await accent.fill('#1d63dc');
+  await expect(accentDark).toHaveValue('#1d63dc');
+  await accent.fill(ADIUTOR_COLOURS.accent);
+  await expect(accentDark).toHaveValue(ADIUTOR_COLOURS.accentDark);
+
+  // A dark accent on its own changes dark mode only.
+  const darkOnly = derivePalette({ accent: null, accentDark: '#ff80ab', tint: null });
+  await accentDark.fill('#ff80ab');
+  await page.getByRole('button', { name: 'Save colours' }).click();
+  await expect(toasts(page)).toContainText('Colours saved.');
+  await expect
+    .poll(() => shownColour(page, 'primary', 'dark'))
+    .toBe(rgbOf(darkOnly.palette.dark.primary));
+  expect(await shownColour(page, 'primary', 'light')).toBe(rgbOf(THEME_PALETTE.light.primary));
+  await openSetting(page, 'Brand colours');
+  await expect(accent).toHaveValue(ADIUTOR_COLOURS.accent);
+  await expect(accentDark).toHaveValue('#ff80ab');
+
+  // Emptied, the dark accent follows the accent again once saved.
+  await accentDark.fill('');
+  await accent.fill('C2185B');
+  await tint.fill(chosen.tint);
+  await page.getByRole('button', { name: 'Save colours' }).click();
+  await expect(toasts(page)).toContainText('Colours saved.');
+  await openSetting(page, 'Brand colours');
+  await expect(accent).toHaveValue(chosen.accent);
+  await expect(accentDark).toHaveValue(chosen.accent);
+  await expectAccessible(page, '[role="dialog"]');
+  await page.keyboard.press('Escape');
+
+  // This page shows them at once, in both modes, and so does every other page.
+  await expect
+    .poll(() => shownColour(page, 'primary', 'light'))
+    .toBe(rgbOf(palette.palette.light.primary));
+  expect(await shownColour(page, 'primary', 'dark')).toBe(rgbOf(palette.palette.dark.primary));
+  expect(await shownColour(page, 'surface', 'dark')).toBe(rgbOf(palette.palette.dark.surface));
+  await expectAccessible(page);
+  await page.goto('/dashboard');
+  expect(await shownColour(page, 'background', 'light')).toBe(
+    rgbOf(palette.palette.light.background),
+  );
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expectAccessible(page);
+
+  // Signed out too, the brand panel included.
+  const signedOut = await browser.newPage();
   try {
-    // Without the dialog's fade-in, which axe would measure the contrast in.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings');
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    const accent = page.getByRole('textbox', { name: 'Accent', exact: true });
-    const accentDark = page.getByRole('textbox', { name: 'Accent in dark mode', exact: true });
-    const tint = page.getByRole('textbox', { name: 'Tint', exact: true });
-    await openSetting(page, 'Brand colours');
-    // The fields show Adiutor's own colours, and the dark accent follows the accent.
-    await expect(accent).toHaveValue(ADIUTOR_COLOURS.accent);
-    await expect(accentDark).toHaveValue(ADIUTOR_COLOURS.accentDark);
-    await expect(tint).toHaveValue(ADIUTOR_COLOURS.tint);
-    expect(await shownColour(page, 'primary', 'light')).toBe(rgbOf(THEME_PALETTE.light.primary));
-    await accent.fill('#1d63dc');
-    await expect(accentDark).toHaveValue('#1d63dc');
-    await accent.fill(ADIUTOR_COLOURS.accent);
-    await expect(accentDark).toHaveValue(ADIUTOR_COLOURS.accentDark);
-
-    // A dark accent on its own changes dark mode only.
-    const darkOnly = derivePalette({ accent: null, accentDark: '#ff80ab', tint: null });
-    await accentDark.fill('#ff80ab');
-    await page.getByRole('button', { name: 'Save colours' }).click();
-    await expect(toasts(page)).toContainText('Colours saved.');
-    await expect
-      .poll(() => shownColour(page, 'primary', 'dark'))
-      .toBe(rgbOf(darkOnly.palette.dark.primary));
-    expect(await shownColour(page, 'primary', 'light')).toBe(rgbOf(THEME_PALETTE.light.primary));
-    await openSetting(page, 'Brand colours');
-    await expect(accent).toHaveValue(ADIUTOR_COLOURS.accent);
-    await expect(accentDark).toHaveValue('#ff80ab');
-
-    // Emptied, the dark accent follows the accent again once saved.
-    await accentDark.fill('');
-    await accent.fill('C2185B');
-    await tint.fill(chosen.tint);
-    await page.getByRole('button', { name: 'Save colours' }).click();
-    await expect(toasts(page)).toContainText('Colours saved.');
-    await openSetting(page, 'Brand colours');
-    await expect(accent).toHaveValue(chosen.accent);
-    await expect(accentDark).toHaveValue(chosen.accent);
-    await expectAccessible(page, '[role="dialog"]');
-    await page.keyboard.press('Escape');
-
-    // This page shows them at once, in both modes, and so does every other page.
-    await expect
-      .poll(() => shownColour(page, 'primary', 'light'))
-      .toBe(rgbOf(palette.palette.light.primary));
-    expect(await shownColour(page, 'primary', 'dark')).toBe(rgbOf(palette.palette.dark.primary));
-    expect(await shownColour(page, 'surface', 'dark')).toBe(rgbOf(palette.palette.dark.surface));
-    await expectAccessible(page);
-    await page.goto('/dashboard');
-    expect(await shownColour(page, 'background', 'light')).toBe(
-      rgbOf(palette.palette.light.background),
+    await signedOut.goto('/auth');
+    expect(await shownColour(signedOut, 'primary', 'light')).toBe(
+      rgbOf(palette.palette.light.primary),
     );
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expectAccessible(page);
-
-    // Signed out too, the brand panel included.
-    const signedOut = await browser.newPage();
-    try {
-      await signedOut.goto('/auth');
-      expect(await shownColour(signedOut, 'primary', 'light')).toBe(
-        rgbOf(palette.palette.light.primary),
-      );
-      expect(await shownColour(signedOut, 'brand-panel', 'light')).toBe(
-        rgbOf(palette.panel.background),
-      );
-    } finally {
-      await signedOut.close();
-    }
-
-    // Back to Adiutor's own: the page has no colours of its own any more.
-    await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('/admin/settings');
-    await openSetting(page, 'Brand colours');
-    await page.getByRole('button', { name: 'Use Adiutor’s colours' }).click();
-    await expect(accent).toHaveValue(ADIUTOR_COLOURS.accent);
-    await expect(accentDark).toHaveValue(ADIUTOR_COLOURS.accentDark);
-    await expect(tint).toHaveValue(ADIUTOR_COLOURS.tint);
-    await page.getByRole('button', { name: 'Save colours' }).click();
-    await expect(toasts(page)).toContainText('Colours saved.');
-    await expect
-      .poll(() => shownColour(page, 'primary', 'light'))
-      .toBe(rgbOf(THEME_PALETTE.light.primary));
-    await expect(page.locator('head style', { hasText: ':root:root' })).toHaveCount(0);
+    expect(await shownColour(signedOut, 'brand-panel', 'light')).toBe(
+      rgbOf(palette.panel.background),
+    );
   } finally {
-    await setBrandColours();
+    await signedOut.close();
   }
+
+  // Back to Adiutor's own: the page has no colours of its own any more.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/admin/settings');
+  await openSetting(page, 'Brand colours');
+  await page.getByRole('button', { name: 'Use Adiutor’s colours' }).click();
+  await expect(accent).toHaveValue(ADIUTOR_COLOURS.accent);
+  await expect(accentDark).toHaveValue(ADIUTOR_COLOURS.accentDark);
+  await expect(tint).toHaveValue(ADIUTOR_COLOURS.tint);
+  await page.getByRole('button', { name: 'Save colours' }).click();
+  await expect(toasts(page)).toContainText('Colours saved.');
+  await expect
+    .poll(() => shownColour(page, 'primary', 'light'))
+    .toBe(rgbOf(THEME_PALETTE.light.primary));
+  await expect(page.locator('head style', { hasText: ':root:root' })).toHaveCount(0);
 });
 
 test('an Admin uploads a logo, which every page and email shows, with an icon made from it', async ({
+  putBack,
   page,
   browser,
   request,
 }) => {
   const visitor = await browser.newPage();
+  putBack(() => removeBrandImages());
   try {
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings');
@@ -346,62 +346,61 @@ test('an Admin uploads a logo, which every page and email shows, with an icon ma
     expect((await request.get('/favicon.ico', { maxRedirects: 0 })).status()).toBe(307);
   } finally {
     await visitor.close();
-    await removeBrandImages();
   }
 });
 
 test('an Admin keeps every page in light mode, which hides the dark accent, and lets people choose again', async ({
+  putBack,
   page,
 }) => {
-  try {
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings');
-    const html = page.locator('html');
-    await expect(html).toHaveAttribute('data-theme', 'dark');
-    const row = settingRow(page, 'Light and dark mode');
-    await openSetting(page, 'Light and dark mode');
-    await expect(page.getByRole('radio', { name: /^Light and dark mode/ })).toBeChecked();
+  putBack(() => setForcedTheme());
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  const row = settingRow(page, 'Light and dark mode');
+  await openSetting(page, 'Light and dark mode');
+  await expect(page.getByRole('radio', { name: /^Light and dark mode/ })).toBeChecked();
 
-    await page.getByRole('radio', { name: /^Light mode only/ }).check();
-    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-    await expect(toasts(page)).toContainText('Light and dark mode saved.');
+  await page.getByRole('radio', { name: /^Light mode only/ }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(toasts(page)).toContainText('Light and dark mode saved.');
 
-    // Light on a dark system, with nothing to choose and no dark accent to set.
-    await expect(html).toHaveAttribute('data-theme', 'light');
-    await expect(row).toContainText('Light mode only');
-    await openSetting(page, 'Brand colours');
-    await expect(
-      page.getByRole('textbox', { name: 'Accent in dark mode', exact: true }),
-    ).toHaveCount(0);
-    await expect(page.getByTestId('preview-dark')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Cancel' }).click();
-    await page.getByRole('button', { name: /^Account menu/ }).click();
-    await expect(page.getByRole('group', { name: 'Theme' })).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expectAccessible(page);
+  // Light on a dark system, with nothing to choose and no dark accent to set.
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(row).toContainText('Light mode only');
+  await openSetting(page, 'Brand colours');
+  await expect(page.getByRole('textbox', { name: 'Accent in dark mode', exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByTestId('preview-dark')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: /^Account menu/ }).click();
+  await expect(page.getByRole('group', { name: 'Theme' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expectAccessible(page);
 
-    // Both modes again: the system's dark, and the dark accent, are back.
-    await openSetting(page, 'Light and dark mode');
-    await page.getByRole('radio', { name: /^Light and dark mode/ }).check();
-    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-    await expect(toasts(page)).toContainText('Light and dark mode saved.');
-    await expect(html).toHaveAttribute('data-theme', 'dark');
-    await openSetting(page, 'Brand colours');
-    await expect(
-      page.getByRole('textbox', { name: 'Accent in dark mode', exact: true }),
-    ).toBeVisible();
-  } finally {
-    await setForcedTheme();
-  }
+  // Both modes again: the system's dark, and the dark accent, are back.
+  await openSetting(page, 'Light and dark mode');
+  await page.getByRole('radio', { name: /^Light and dark mode/ }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(toasts(page)).toContainText('Light and dark mode saved.');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await openSetting(page, 'Brand colours');
+  await expect(
+    page.getByRole('textbox', { name: 'Accent in dark mode', exact: true }),
+  ).toBeVisible();
 });
 
 test('the staff’s name shows instead of Adiutor everywhere, with Powered by Adiutor', async ({
+  putBack,
   page,
   browser,
 }) => {
   const name = 'Adiutor Tests Support';
   const visitor = await browser.newPage();
+  putBack(() => setStaffName(STAFF_NAME));
   try {
     await setStaffName(name);
     await signIn(page, PLATFORM_ADMIN);
@@ -432,219 +431,204 @@ test('the staff’s name shows instead of Adiutor everywhere, with Powered by Ad
     await expect(visitor.getByText('Powered by Adiutor', { exact: true })).toHaveCount(0);
   } finally {
     await visitor.close();
-    await setStaffName(STAFF_NAME);
   }
 });
 
-test.describe('a saved prefix', () => {
-  // Put back after the test, even one that times out (a `finally` doesn't run then): every other
-  // test reads "AD".
-  test.afterEach(async () => {
-    await setRequestPrefix('AD');
-  });
+test('an Admin chooses the prefix request numbers are shown with', async ({ page, putBack }) => {
+  // Put back for the other tests, even if a step fails or the test times out: every other test
+  // reads "AD".
+  putBack(() => setRequestPrefix('AD'));
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings/requests');
 
-  test('an Admin chooses the prefix request numbers are shown with', async ({ page }) => {
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/requests');
+  const row = settingRow(page, 'Request numbers');
+  await expect(row).toContainText('Requests are shown as AD-142.');
 
-    const row = settingRow(page, 'Request numbers');
-    await expect(row).toContainText('Requests are shown as AD-142.');
+  // Anything but letters and digits is refused, and what was typed stays.
+  const dialog = await openSetting(page, 'Request numbers');
+  const prefix = dialog.getByRole('textbox', { name: 'Prefix' });
+  await expect(prefix).toHaveValue('AD');
+  await prefix.fill('a-d');
+  await dialog.getByRole('button', { name: 'Save prefix' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Use one to five letters or digits for the prefix',
+  );
+  await expect(prefix).toHaveValue('a-d');
 
-    // Anything but letters and digits is refused, and what was typed stays.
-    const dialog = await openSetting(page, 'Request numbers');
-    const prefix = dialog.getByRole('textbox', { name: 'Prefix' });
-    await expect(prefix).toHaveValue('AD');
-    await prefix.fill('a-d');
-    await dialog.getByRole('button', { name: 'Save prefix' }).click();
-    await expect(dialog.getByRole('alert')).toContainText(
-      'Use one to five letters or digits for the prefix',
-    );
-    await expect(prefix).toHaveValue('a-d');
-
-    // Typed in lower case, saved in capitals.
-    await prefix.fill('help');
-    await dialog.getByRole('button', { name: 'Save prefix' }).click();
-    await expect(toasts(page)).toContainText('Prefix saved.');
-    await expect(dialog).toHaveCount(0);
-    await expect(row).toContainText('Requests are shown as HELP-142.');
-    await page.reload();
-    await expect(row).toContainText('Requests are shown as HELP-142.');
-  });
+  // Typed in lower case, saved in capitals.
+  await prefix.fill('help');
+  await dialog.getByRole('button', { name: 'Save prefix' }).click();
+  await expect(toasts(page)).toContainText('Prefix saved.');
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toContainText('Requests are shown as HELP-142.');
+  await page.reload();
+  await expect(row).toContainText('Requests are shown as HELP-142.');
 });
 
-test('an Admin chooses the type requests raised by email get', async ({ page }) => {
+test('an Admin chooses the type requests raised by email get', async ({ page, putBack }) => {
   const chosenBefore = await withTestDatabase((db) => readSettings(db, ['requests.email_type']));
-  try {
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/requests');
+  putBack(() => withTestDatabase((db) => db.transaction((tx) => writeSettings(tx, chosenBefore))));
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings/requests');
 
-    const dialog = await openSetting(page, 'Requests raised by email');
-    await dialog.getByRole('combobox', { name: 'Type' }).click();
-    await page.getByRole('option', { name: 'Bug', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Save type' }).click();
-    await expect(toasts(page)).toContainText('Type saved.');
-    const row = settingRow(page, 'Requests raised by email');
-    await expect(row).toContainText('Bug');
+  const dialog = await openSetting(page, 'Requests raised by email');
+  await dialog.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: 'Bug', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save type' }).click();
+  await expect(toasts(page)).toContainText('Type saved.');
+  const row = settingRow(page, 'Requests raised by email');
+  await expect(row).toContainText('Bug');
 
-    // It's kept.
-    await page.reload();
-    await expect(row).toContainText('Bug');
-  } finally {
-    await withTestDatabase((db) => db.transaction((tx) => writeSettings(tx, chosenBefore)));
-  }
+  // It's kept.
+  await page.reload();
+  await expect(row).toContainText('Bug');
 });
 
 test('an Admin chooses a folder for attached files, which is tried first, turns attaching on and chooses the largest file', async ({
+  putBack,
   page,
 }) => {
   const before = await attachmentSettingRows();
   const folder = await mkdtemp(join(tmpdir(), 'adiutor-e2e-files-'));
-  try {
-    await restoreAttachmentSettings([]);
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/requests');
-    const storage = settingRow(page, 'Where files are kept');
-    await expect(storage).toContainText('No storage is chosen yet, so nobody can attach files.');
-    // Attaching can only be turned on once there's a storage.
-    const attaching = settingRow(page, 'Attaching files');
-    await expect(attaching).toContainText('First choose where files are kept, below.');
-    await expect(attaching.getByRole('button')).toHaveCount(0);
+  putBack(() => rm(folder, { recursive: true, force: true }));
+  putBack(() => restoreAttachmentSettings(before));
+  await restoreAttachmentSettings([]);
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings/requests');
+  const storage = settingRow(page, 'Where files are kept');
+  await expect(storage).toContainText('No storage is chosen yet, so nobody can attach files.');
+  // Attaching can only be turned on once there's a storage.
+  const attaching = settingRow(page, 'Attaching files');
+  await expect(attaching).toContainText('First choose where files are kept, below.');
+  await expect(attaching.getByRole('button')).toHaveCount(0);
 
-    const dialog = await openSetting(page, 'Where files are kept');
-    await dialog.getByRole('combobox', { name: 'Storage' }).click();
-    await page.getByRole('option', { name: /A folder on this server/ }).click();
-    const dir = dialog.getByRole('textbox', { name: 'Folder' });
+  const dialog = await openSetting(page, 'Where files are kept');
+  await dialog.getByRole('combobox', { name: 'Storage' }).click();
+  await page.getByRole('option', { name: /A folder on this server/ }).click();
+  const dir = dialog.getByRole('textbox', { name: 'Folder' });
 
-    // A folder that isn't there fails its test, and what was typed stays.
-    await dir.fill(join(folder, 'missing'));
-    await dialog.getByRole('button', { name: 'Test and save storage' }).click();
-    await expect(dialog.getByRole('alert')).toContainText(
-      "The bucket or the folder doesn't exist. Create it first.",
-    );
-    await expect(dir).toHaveValue(join(folder, 'missing'));
+  // A folder that isn't there fails its test, and what was typed stays.
+  await dir.fill(join(folder, 'missing'));
+  await dialog.getByRole('button', { name: 'Test and save storage' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    "The bucket or the folder doesn't exist. Create it first.",
+  );
+  await expect(dir).toHaveValue(join(folder, 'missing'));
 
-    await dir.fill(folder);
-    await dialog.getByRole('button', { name: 'Test and save storage' }).click();
-    await expect(toasts(page)).toContainText('Storage saved.');
-    await expect(dialog).toHaveCount(0);
-    await expect(storage).toContainText(folder);
-    // The test file is gone; the marker stays.
-    expect(await readdir(folder)).toContain('.adiutor-attachments');
+  await dir.fill(folder);
+  await dialog.getByRole('button', { name: 'Test and save storage' }).click();
+  await expect(toasts(page)).toContainText('Storage saved.');
+  await expect(dialog).toHaveCount(0);
+  await expect(storage).toContainText(folder);
+  // The test file is gone; the marker stays.
+  expect(await readdir(folder)).toContain('.adiutor-attachments');
 
-    await page.getByRole('button', { name: 'Turn on Attaching files' }).click();
-    await expect(toasts(page)).toContainText('People can attach files now.');
+  await page.getByRole('button', { name: 'Turn on Attaching files' }).click();
+  await expect(toasts(page)).toContainText('People can attach files now.');
 
-    const size = await openSetting(page, 'Largest file');
-    const megabytes = size.getByRole('spinbutton', { name: 'Megabytes' });
-    await expect(megabytes).toHaveAccessibleDescription('From 1 to 50.');
-    await megabytes.fill('20');
-    await size.getByRole('button', { name: 'Save size' }).click();
-    await expect(toasts(page)).toContainText('Largest file saved.');
-    await page.reload();
-    await expect(settingRow(page, 'Largest file')).toContainText('20 MB');
-    await expect(page.getByRole('button', { name: 'Turn off Attaching files' })).toBeVisible();
-  } finally {
-    await restoreAttachmentSettings(before);
-    await rm(folder, { recursive: true, force: true });
-  }
+  const size = await openSetting(page, 'Largest file');
+  const megabytes = size.getByRole('spinbutton', { name: 'Megabytes' });
+  await expect(megabytes).toHaveAccessibleDescription('From 1 to 50.');
+  await megabytes.fill('20');
+  await size.getByRole('button', { name: 'Save size' }).click();
+  await expect(toasts(page)).toContainText('Largest file saved.');
+  await page.reload();
+  await expect(settingRow(page, 'Largest file')).toContainText('20 MB');
+  await expect(page.getByRole('button', { name: 'Turn off Attaching files' })).toBeVisible();
 });
 
 test('an Admin who confirmed long ago confirms it’s them before choosing a storage, and comes back to the card', async ({
+  putBack,
   page,
 }) => {
   const before = await attachmentSettingRows();
-  try {
-    await restoreAttachmentSettings([]);
-    await signIn(page, PLATFORM_ADMIN);
-    // Signed in 20 minutes ago, as far as the confirmation window goes.
-    await backdateMfaConfirmation(PLATFORM_ADMIN.email, 20);
-    await page.goto('/admin/settings/requests');
+  putBack(() => restoreAttachmentSettings(before));
+  await restoreAttachmentSettings([]);
+  await signIn(page, PLATFORM_ADMIN);
+  // Signed in 20 minutes ago, as far as the confirmation window goes.
+  await backdateMfaConfirmation(PLATFORM_ADMIN.email, 20);
+  await page.goto('/admin/settings/requests');
 
-    // Saving needs a recent confirmation, so it's asked before anything is typed.
-    const setUp = page.getByRole('button', { name: 'Set up Where files are kept' });
-    await setUp.click();
-    await expect(page).toHaveURL(
-      '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Frequests%23attachments&for=change',
-    );
-    await confirmWithAuthenticator(page, PLATFORM_ADMIN.totpSecret);
+  // Saving needs a recent confirmation, so it's asked before anything is typed.
+  const setUp = page.getByRole('button', { name: 'Set up Where files are kept' });
+  await setUp.click();
+  await expect(page).toHaveURL(
+    '/auth/verify?callbackURL=%2Fadmin%2Fsettings%2Frequests%23attachments&for=change',
+  );
+  await confirmWithAuthenticator(page, PLATFORM_ADMIN.totpSecret);
 
-    // Back on the Attachments card, where the dialog opens now.
-    await expect(page).toHaveURL('/admin/settings/requests#attachments', { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Attachments' })).toBeFocused();
-    const dialog = await openSetting(page, 'Where files are kept');
-    await expect(dialog.getByRole('button', { name: 'Test and save storage' })).toBeEnabled();
-  } finally {
-    await restoreAttachmentSettings(before);
-  }
+  // Back on the Attachments card, where the dialog opens now.
+  await expect(page).toHaveURL('/admin/settings/requests#attachments', { timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Attachments' })).toBeFocused();
+  const dialog = await openSetting(page, 'Where files are kept');
+  await expect(dialog.getByRole('button', { name: 'Test and save storage' })).toBeEnabled();
 });
 
 test('an Admin sets up the mail server, which is tried with a test email first', async ({
+  putBack,
   page,
 }) => {
   const before = await smtpSettingRow();
-  try {
-    await restoreSmtpSetting(null);
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings');
-    // The tests' server runs in production, where a missing mail server means no sign-in links.
-    await expect(
-      page.getByText(
-        'No mail server is set up yet: until one is, nobody gets sign-in links, password resets or invitations.',
-      ),
-    ).toBeVisible();
+  putBack(() => restoreSmtpSetting(before));
+  await restoreSmtpSetting(null);
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings');
+  // The tests' server runs in production, where a missing mail server means no sign-in links.
+  await expect(
+    page.getByText(
+      'No mail server is set up yet: until one is, nobody gets sign-in links, password resets or invitations.',
+    ),
+  ).toBeVisible();
 
-    const dialog = await openSetting(page, 'Mail server');
-    const host = dialog.getByRole('textbox', { name: 'Server' });
-    await host.fill('smtp.adiutor.test');
-    await dialog.getByRole('combobox', { name: 'Security' }).click();
-    await page.getByRole('option', { name: /^None/ }).click();
-    await dialog.getByRole('textbox', { name: 'Username' }).fill('mailer@adiutor.test');
-    await dialog.getByLabel('Password').fill('e2e-mail-password');
-    await dialog.getByRole('textbox', { name: 'Sender name' }).fill('Adiutor Tests');
-    await dialog.getByRole('textbox', { name: 'Sender address' }).fill('no-reply@adiutor.test');
+  const dialog = await openSetting(page, 'Mail server');
+  const host = dialog.getByRole('textbox', { name: 'Server' });
+  await host.fill('smtp.adiutor.test');
+  await dialog.getByRole('combobox', { name: 'Security' }).click();
+  await page.getByRole('option', { name: /^None/ }).click();
+  await dialog.getByRole('textbox', { name: 'Username' }).fill('mailer@adiutor.test');
+  await dialog.getByLabel('Password').fill('e2e-mail-password');
+  await dialog.getByRole('textbox', { name: 'Sender name' }).fill('Adiutor Tests');
+  await dialog.getByRole('textbox', { name: 'Sender address' }).fill('no-reply@adiutor.test');
 
-    // Without TLS to another computer, production refuses it, and what was typed stays.
-    await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
-    await expect(dialog.getByRole('alert')).toContainText(
-      'Use TLS or STARTTLS: without them, the emails and the sign-in links in them would travel unencrypted.',
-    );
-    await expect(host).toHaveValue('smtp.adiutor.test');
+  // Without TLS to another computer, production refuses it, and what was typed stays.
+  await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Use TLS or STARTTLS: without them, the emails and the sign-in links in them would travel unencrypted.',
+  );
+  await expect(host).toHaveValue('smtp.adiutor.test');
 
-    await dialog.getByRole('combobox', { name: 'Security' }).click();
-    await page.getByRole('option', { name: /^STARTTLS/ }).click();
-    await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
-    await expect(toasts(page)).toContainText(
-      'Mail server saved. A test email reached you through it.',
-    );
+  await dialog.getByRole('combobox', { name: 'Security' }).click();
+  await page.getByRole('option', { name: /^STARTTLS/ }).click();
+  await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
+  await expect(toasts(page)).toContainText(
+    'Mail server saved. A test email reached you through it.',
+  );
 
-    // The test email went to the Admin (the tests' outbox stands in for the mail server), and so
-    // did the notice every staff Admin gets, the one who saved it too.
-    const testEmail = await waitForEmailAbout(
-      PLATFORM_ADMIN.email,
-      `${STAFF_NAME} can send email through this mail server`,
-    );
-    expect(testEmail.text).toContain('smtp.adiutor.test:587');
-    const notice = await waitForEmailAbout(
-      PLATFORM_ADMIN.email,
-      `${STAFF_NAME} sends email through another mail server`,
-    );
-    expect(notice.text).toContain('smtp.adiutor.test:587');
+  // The test email went to the Admin (the tests' outbox stands in for the mail server), and so
+  // did the notice every staff Admin gets, the one who saved it too.
+  const testEmail = await waitForEmailAbout(
+    PLATFORM_ADMIN.email,
+    `${STAFF_NAME} can send email through this mail server`,
+  );
+  expect(testEmail.text).toContain('smtp.adiutor.test:587');
+  const notice = await waitForEmailAbout(
+    PLATFORM_ADMIN.email,
+    `${STAFF_NAME} sends email through another mail server`,
+  );
+  expect(notice.text).toContain('smtp.adiutor.test:587');
 
-    // The row shows the server; the password is never shown again.
-    await page.reload();
-    await expect(settingRow(page, 'Mail server')).toContainText('smtp.adiutor.test');
-    await openSetting(page, 'Mail server');
-    await expect(host).toHaveValue('smtp.adiutor.test');
-    await expect(dialog.getByRole('spinbutton', { name: 'Port' })).toHaveValue('587');
-    const password = dialog.getByLabel('Password');
-    await expect(password).toHaveValue('');
-    await expect(password).toHaveAccessibleDescription(
-      'A password is saved. Leave this empty to keep it while the server, port and username stay the same.',
-    );
-    await expect(page.getByText('No mail server is set up yet')).toBeHidden();
-  } finally {
-    await restoreSmtpSetting(before);
-  }
+  // The row shows the server; the password is never shown again.
+  await page.reload();
+  await expect(settingRow(page, 'Mail server')).toContainText('smtp.adiutor.test');
+  await openSetting(page, 'Mail server');
+  await expect(host).toHaveValue('smtp.adiutor.test');
+  await expect(dialog.getByRole('spinbutton', { name: 'Port' })).toHaveValue('587');
+  const password = dialog.getByLabel('Password');
+  await expect(password).toHaveValue('');
+  await expect(password).toHaveAccessibleDescription(
+    'A password is saved. Leave this empty to keep it while the server, port and username stay the same.',
+  );
+  await expect(page.getByText('No mail server is set up yet')).toBeHidden();
 });
 
 test('an Admin adds a request type, which a company raises requests with until it’s archived', async ({
@@ -730,7 +714,7 @@ test('an Admin adds a request type, which a company raises requests with until i
   await expect(details).toContainText(renamed);
 });
 
-test('an Admin adds a tag, edits it, archives it and restores it', async ({ page }) => {
+test('an Admin adds a tag, edits it, archives it and restores it', async ({ page, putBack }) => {
   // A name of this run's own, and its key; the tag is removed after the test.
   const run = randomUUID().slice(0, 6);
   const added = `Billing ${run}`;
@@ -740,52 +724,50 @@ test('an Admin adds a tag, edits it, archives it and restores it', async ({ page
     hasText: run,
   });
 
-  try {
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/requests');
-    await card.getByRole('button', { name: 'Add tag' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Add a tag' });
-    await dialog.getByRole('textbox', { name: 'Name' }).fill(added);
-    await dialog.getByRole('radio', { name: 'Blue' }).check();
-    await dialog.getByRole('button', { name: 'Add tag' }).click();
-    await expect(toasts(page)).toContainText('Tag added.');
-    await expect(tag).toContainText(added);
+  putBack(() => removeTags([`billing_${run}`]));
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings/requests');
+  await card.getByRole('button', { name: 'Add tag' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a tag' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(added);
+  await dialog.getByRole('radio', { name: 'Blue' }).check();
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(toasts(page)).toContainText('Tag added.');
+  await expect(tag).toContainText(added);
 
-    // Another tag can't have the name, in any capitals; the dialog keeps what was typed.
-    await card.getByRole('button', { name: 'Add tag' }).click();
-    await dialog.getByRole('textbox', { name: 'Name' }).fill(added.toUpperCase());
-    await dialog.getByRole('button', { name: 'Add tag' }).click();
-    await expect(dialog.getByRole('alert')).toContainText(
-      'Another tag already has that name. Choose another one.',
-    );
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
+  // Another tag can't have the name, in any capitals; the dialog keeps what was typed.
+  await card.getByRole('button', { name: 'Add tag' }).click();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(added.toUpperCase());
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Another tag already has that name. Choose another one.',
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 
-    // A new name and tone keep the tag.
-    await card.getByRole('button', { name: `Edit ${added}` }).click();
-    const edit = page.getByRole('dialog', { name: `Edit ${added}` });
-    await expect(edit.getByRole('radio', { name: 'Blue' })).toBeChecked();
-    await edit.getByRole('textbox', { name: 'Name' }).fill(renamed);
-    await edit.getByRole('radio', { name: 'Purple' }).check();
-    await edit.getByRole('button', { name: 'Save tag' }).click();
-    await expect(toasts(page)).toContainText('Tag saved.');
-    await expect(tag).toContainText(renamed);
+  // A new name and tone keep the tag.
+  await card.getByRole('button', { name: `Edit ${added}` }).click();
+  const edit = page.getByRole('dialog', { name: `Edit ${added}` });
+  await expect(edit.getByRole('radio', { name: 'Blue' })).toBeChecked();
+  await edit.getByRole('textbox', { name: 'Name' }).fill(renamed);
+  await edit.getByRole('radio', { name: 'Purple' }).check();
+  await edit.getByRole('button', { name: 'Save tag' }).click();
+  await expect(toasts(page)).toContainText('Tag saved.');
+  await expect(tag).toContainText(renamed);
 
-    // Archived after a confirmation, it's marked and can be restored.
-    await card.getByRole('button', { name: `Archive ${renamed}` }).click();
-    const confirm = page.getByRole('alertdialog', { name: `Archive ${renamed}?` });
-    await confirm.getByRole('button', { name: 'Archive tag' }).click();
-    await expect(toasts(page)).toContainText(`${renamed} archived.`);
-    await expect(tag).toContainText('Archived');
-    await card.getByRole('button', { name: `Restore ${renamed}` }).click();
-    await expect(toasts(page)).toContainText(`${renamed} restored.`);
-    await expect(tag).not.toContainText('Archived');
-  } finally {
-    await removeTags([`billing_${run}`]);
-  }
+  // Archived after a confirmation, it's marked and can be restored.
+  await card.getByRole('button', { name: `Archive ${renamed}` }).click();
+  const confirm = page.getByRole('alertdialog', { name: `Archive ${renamed}?` });
+  await confirm.getByRole('button', { name: 'Archive tag' }).click();
+  await expect(toasts(page)).toContainText(`${renamed} archived.`);
+  await expect(tag).toContainText('Archived');
+  await card.getByRole('button', { name: `Restore ${renamed}` }).click();
+  await expect(toasts(page)).toContainText(`${renamed} restored.`);
+  await expect(tag).not.toContainText('Archived');
 });
 
 test('an Admin adds a choice field, edits its options, archives it and restores it', async ({
+  putBack,
   page,
 }) => {
   // A name of this run's own, and its key; the field is removed after the test.
@@ -797,139 +779,132 @@ test('an Admin adds a choice field, edits its options, archives it and restores 
     hasText: run,
   });
 
-  try {
-    await signIn(page, PLATFORM_ADMIN);
-    await page.goto('/admin/settings/requests');
-    await card.getByRole('button', { name: 'Add field' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Add a field' });
-    await dialog.getByRole('textbox', { name: 'Name' }).fill(added);
-    await dialog.getByRole('combobox', { name: 'Kind' }).click();
-    await page.getByRole('option', { name: 'Choice' }).click();
-    const options = dialog.getByRole('group', { name: 'Options' });
-    await options.getByRole('textbox', { name: 'Option 1' }).fill('Production');
-    await options.getByRole('button', { name: 'Add option' }).click();
-    await options.getByRole('textbox', { name: 'Option 2' }).fill('Staging');
-    await dialog.getByRole('checkbox', { name: /^Required when raising/ }).check();
-    await dialog.getByRole('button', { name: 'Add field' }).click();
-    await expect(toasts(page)).toContainText('Field added.');
-    await expect(row).toContainText(`${added}ChoiceRequired`);
+  putBack(() => removeFields([`environment_${run}`]));
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings/requests');
+  await card.getByRole('button', { name: 'Add field' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a field' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(added);
+  await dialog.getByRole('combobox', { name: 'Kind' }).click();
+  await page.getByRole('option', { name: 'Choice' }).click();
+  const options = dialog.getByRole('group', { name: 'Options' });
+  await options.getByRole('textbox', { name: 'Option 1' }).fill('Production');
+  await options.getByRole('button', { name: 'Add option' }).click();
+  await options.getByRole('textbox', { name: 'Option 2' }).fill('Staging');
+  await dialog.getByRole('checkbox', { name: /^Required when raising/ }).check();
+  await dialog.getByRole('button', { name: 'Add field' }).click();
+  await expect(toasts(page)).toContainText('Field added.');
+  await expect(row).toContainText(`${added}ChoiceRequired`);
 
-    // Another field can't have the name, in any capitals; the dialog keeps what was typed.
-    await card.getByRole('button', { name: 'Add field' }).click();
-    await dialog.getByRole('textbox', { name: 'Name' }).fill(added.toUpperCase());
-    await dialog.getByRole('button', { name: 'Add field' }).click();
-    await expect(dialog.getByRole('alert')).toContainText(
-      'Another field already has that name. Choose another one.',
-    );
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
+  // Another field can't have the name, in any capitals; the dialog keeps what was typed.
+  await card.getByRole('button', { name: 'Add field' }).click();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(added.toUpperCase());
+  await dialog.getByRole('button', { name: 'Add field' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Another field already has that name. Choose another one.',
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 
-    // The edit dialog shows what's fixed; options are renamed, moved, added and archived.
-    await card.getByRole('button', { name: `Edit ${added}` }).click();
-    const edit = page.getByRole('dialog', { name: `Edit ${added}` });
-    await expect(edit.getByRole('combobox', { name: 'Kind' })).toHaveCount(0);
-    await edit.getByRole('textbox', { name: 'Name' }).fill(renamed);
-    const editOptions = edit.getByRole('group', { name: 'Options' });
-    await editOptions.getByRole('button', { name: 'Move option 2 up' }).click();
-    await editOptions.getByRole('button', { name: 'Archive option 2' }).click();
-    await editOptions.getByRole('button', { name: 'Add option' }).click();
-    await editOptions.getByRole('textbox', { name: 'Option 3' }).fill('Test');
-    await edit.getByRole('radio', { name: /^In the Fields card/ }).check();
-    await edit.getByRole('button', { name: 'Save field' }).click();
-    await expect(toasts(page)).toContainText('Field saved.');
-    await expect(row).toContainText(renamed);
+  // The edit dialog shows what's fixed; options are renamed, moved, added and archived.
+  await card.getByRole('button', { name: `Edit ${added}` }).click();
+  const edit = page.getByRole('dialog', { name: `Edit ${added}` });
+  await expect(edit.getByRole('combobox', { name: 'Kind' })).toHaveCount(0);
+  await edit.getByRole('textbox', { name: 'Name' }).fill(renamed);
+  const editOptions = edit.getByRole('group', { name: 'Options' });
+  await editOptions.getByRole('button', { name: 'Move option 2 up' }).click();
+  await editOptions.getByRole('button', { name: 'Archive option 2' }).click();
+  await editOptions.getByRole('button', { name: 'Add option' }).click();
+  await editOptions.getByRole('textbox', { name: 'Option 3' }).fill('Test');
+  await edit.getByRole('radio', { name: /^In the Fields card/ }).check();
+  await edit.getByRole('button', { name: 'Save field' }).click();
+  await expect(toasts(page)).toContainText('Field saved.');
+  await expect(row).toContainText(renamed);
 
-    // The options come back in their new order, the archived one marked.
-    await card.getByRole('button', { name: `Edit ${renamed}` }).click();
-    const again = page.getByRole('dialog', { name: `Edit ${renamed}` });
-    const optionNames = again.getByRole('group', { name: 'Options' }).getByRole('textbox');
-    await expect(optionNames).toHaveCount(3);
-    expect(
-      await optionNames.evaluateAll((inputs) =>
-        inputs.map((input) => (input as HTMLInputElement).value),
-      ),
-    ).toEqual(['Staging', 'Production', 'Test']);
-    await expect(again.getByRole('textbox', { name: /^Option 2/ })).toHaveAccessibleDescription(
-      'Archived: it can’t be chosen any more.',
-    );
-    await expect(again.getByRole('radio', { name: /^In the Fields card/ })).toBeChecked();
-    await page.keyboard.press('Escape');
-    await expect(again).toHaveCount(0);
+  // The options come back in their new order, the archived one marked.
+  await card.getByRole('button', { name: `Edit ${renamed}` }).click();
+  const again = page.getByRole('dialog', { name: `Edit ${renamed}` });
+  const optionNames = again.getByRole('group', { name: 'Options' }).getByRole('textbox');
+  await expect(optionNames).toHaveCount(3);
+  expect(
+    await optionNames.evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    ),
+  ).toEqual(['Staging', 'Production', 'Test']);
+  await expect(again.getByRole('textbox', { name: /^Option 2/ })).toHaveAccessibleDescription(
+    'Archived: it can’t be chosen any more.',
+  );
+  await expect(again.getByRole('radio', { name: /^In the Fields card/ })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(again).toHaveCount(0);
 
-    // Archived after a confirmation, it's marked and can be restored.
-    await card.getByRole('button', { name: `Archive ${renamed}` }).click();
-    const confirm = page.getByRole('alertdialog', { name: `Archive ${renamed}?` });
-    await confirm.getByRole('button', { name: 'Archive field' }).click();
-    await expect(toasts(page)).toContainText(`${renamed} archived.`);
-    await expect(row).toContainText('Archived');
-    await card.getByRole('button', { name: `Restore ${renamed}` }).click();
-    await expect(toasts(page)).toContainText(`${renamed} restored.`);
-    await expect(row).not.toContainText('Archived');
-  } finally {
-    await removeFields([`environment_${run}`]);
-  }
+  // Archived after a confirmation, it's marked and can be restored.
+  await card.getByRole('button', { name: `Archive ${renamed}` }).click();
+  const confirm = page.getByRole('alertdialog', { name: `Archive ${renamed}?` });
+  await confirm.getByRole('button', { name: 'Archive field' }).click();
+  await expect(toasts(page)).toContainText(`${renamed} archived.`);
+  await expect(row).toContainText('Archived');
+  await card.getByRole('button', { name: `Restore ${renamed}` }).click();
+  await expect(toasts(page)).toContainText(`${renamed} restored.`);
+  await expect(row).not.toContainText('Archived');
 });
 
 test("an Admin changes Adiutor's default language, which visitors without a choice get", async ({
+  putBack,
   browser,
   page,
 }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings');
-  try {
-    await openSetting(page, 'Languages');
-    const select = page.getByRole('combobox', { name: 'Default language' });
-    await expect(select).toHaveText('English (US)');
-    await select.click();
-    await page.getByRole('option', { name: 'Español' }).click();
-    await page.getByRole('button', { name: 'Save languages' }).click();
-    await expect(toasts(page)).toContainText('Languages saved.');
-    // The Admin hasn't chosen a language of their own (they're on Default), so they follow it too.
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
-    // The row shows the language just saved as the default.
-    await expect(settingRow(page, 'Idiomas')).toContainText('EspañolPredeterminado');
+  // Put it back for the other tests, even if a step fails or the test times out.
+  putBack(() => setDefaultLocale('en-US'));
+  await openSetting(page, 'Languages');
+  const select = page.getByRole('combobox', { name: 'Default language' });
+  await expect(select).toHaveText('English (US)');
+  await select.click();
+  await page.getByRole('option', { name: 'Español' }).click();
+  await page.getByRole('button', { name: 'Save languages' }).click();
+  await expect(toasts(page)).toContainText('Languages saved.');
+  // The Admin hasn't chosen a language of their own (they're on Default), so they follow it too.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
+  // The row shows the language just saved as the default.
+  await expect(settingRow(page, 'Idiomas')).toContainText('EspañolPredeterminado');
 
-    // Someone without a choice gets Spanish, whatever their browser asks for.
-    const visitor = await browser.newContext({ locale: 'nl-NL' });
-    try {
-      const other = await visitor.newPage();
-      await other.goto('/auth');
-      await expect(other.locator('html')).toHaveAttribute('lang', 'es-ES');
-      await expect(
-        other.getByRole('button', { name: 'Tema e idioma: Sistema, Español' }),
-      ).toBeVisible();
-    } finally {
-      await visitor.close();
-    }
+  // Someone without a choice gets Spanish, whatever their browser asks for.
+  const visitor = await browser.newContext({ locale: 'nl-NL' });
+  try {
+    const other = await visitor.newPage();
+    await other.goto('/auth');
+    await expect(other.locator('html')).toHaveAttribute('lang', 'es-ES');
+    await expect(
+      other.getByRole('button', { name: 'Tema e idioma: Sistema, Español' }),
+    ).toBeVisible();
   } finally {
-    // Put it back for the other tests, even if a step failed.
-    await setDefaultLocale('en-US');
+    await visitor.close();
   }
 });
 
-test("an Admin changes Adiutor's default time zone", async ({ page }) => {
+test("an Admin changes Adiutor's default time zone", async ({ page, putBack }) => {
   await signIn(page, PLATFORM_ADMIN);
   await page.goto('/admin/settings');
-  try {
-    const row = settingRow(page, 'Default time zone');
-    await expect(row).toContainText('UTC');
-    await openSetting(page, 'Default time zone');
-    const select = page.getByRole('combobox', { name: 'Default time zone' });
-    await searchSelect(select, 'tokyo');
-    await page.keyboard.press('Enter');
-    await expect(select).toContainText('Tokyo');
-    await page.getByRole('button', { name: 'Save default time zone' }).click();
-    await expect(toasts(page)).toContainText('Default time zone saved.');
-    await expect(row).toContainText('Tokyo');
-    await page.reload();
-    await expect(row).toContainText('Tokyo');
-  } finally {
-    // Put it back for the other tests, even if a step failed.
-    await setDefaultTimeZone('UTC');
-  }
+  // Put it back for the other tests, even if a step fails or the test times out.
+  putBack(() => setDefaultTimeZone('UTC'));
+  const row = settingRow(page, 'Default time zone');
+  await expect(row).toContainText('UTC');
+  await openSetting(page, 'Default time zone');
+  const select = page.getByRole('combobox', { name: 'Default time zone' });
+  await searchSelect(select, 'tokyo');
+  await page.keyboard.press('Enter');
+  await expect(select).toContainText('Tokyo');
+  await page.getByRole('button', { name: 'Save default time zone' }).click();
+  await expect(toasts(page)).toContainText('Default time zone saved.');
+  await expect(row).toContainText('Tokyo');
+  await page.reload();
+  await expect(row).toContainText('Tokyo');
 });
 
 test('an Admin turns languages off, which nobody is offered or gets until they’re on again', async ({
+  putBack,
   browser,
   page,
 }) => {
@@ -951,6 +926,8 @@ test('an Admin turns languages off, which nobody is offered or gets until they�
     await expect(toasts(page)).toContainText('Languages saved.');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   };
+  // Put them back for the other tests, even if a step fails or the test times out.
+  putBack(() => setDefaultLocale('en-US'));
   try {
     const other = await visitor.newPage();
     await other.goto('/auth');
@@ -985,8 +962,6 @@ test('an Admin turns languages off, which nobody is offered or gets until they�
     await expect(other.locator('html')).toHaveAttribute('lang', 'es-ES');
   } finally {
     await visitor.close();
-    // Put them back for the other tests, even if a step failed.
-    await setDefaultLocale('en-US');
   }
 });
 

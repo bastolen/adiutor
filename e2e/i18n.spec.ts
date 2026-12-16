@@ -157,6 +157,7 @@ test("an account's language: saved on the account page, kept at sign-out, winnin
 });
 
 test("an account on Default follows Adiutor's default language, also after it changes", async ({
+  putBack,
   page,
 }) => {
   const email = freshAddress('default-language');
@@ -166,40 +167,37 @@ test("an account on Default follows Adiutor's default language, also after it ch
     password: 'default-language-password',
   });
 
-  try {
-    await page.goto('/account/preferences');
-    await saveAccountLanguage(page, 'Edit Language', 'Language', 'Nederlands', 'Save language');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
+  putBack(() => setDefaultLocale('en-US'));
+  await page.goto('/account/preferences');
+  await saveAccountLanguage(page, 'Edit Language', 'Language', 'Nederlands', 'Save language');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
 
-    // Back to Default: the page reloads in Adiutor's default language, without a cookie of its own.
-    await saveAccountLanguage(page, 'Taal bewerken', 'Taal', /^Standaard/, 'Taal opslaan');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
-    await expect(toasts(page)).toContainText('Language saved.');
-    await expect(page.getByRole('region', { name: 'Language and time zone' })).toContainText(
-      'Default, now English (US)',
-    );
-    const cookies = await page.context().cookies();
-    expect(cookies.find(({ name }) => name === LOCALE_COOKIE)).toBeUndefined();
+  // Back to Default: the page reloads in Adiutor's default language, without a cookie of its own.
+  await saveAccountLanguage(page, 'Taal bewerken', 'Taal', /^Standaard/, 'Taal opslaan');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await expect(toasts(page)).toContainText('Language saved.');
+  await expect(page.getByRole('region', { name: 'Language and time zone' })).toContainText(
+    'Default, now English (US)',
+  );
+  const cookies = await page.context().cookies();
+  expect(cookies.find(({ name }) => name === LOCALE_COOKIE)).toBeUndefined();
 
-    // A staff Admin changes the default language in Settings: the account follows.
-    await setDefaultLocale('es-ES');
-    await page.goto('/account/preferences');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
-    await expect(page.getByRole('region', { name: 'Idioma y zona horaria' })).toContainText(
-      'Predeterminado, ahora Español',
-    );
+  // A staff Admin changes the default language in Settings: the account follows.
+  await setDefaultLocale('es-ES');
+  await page.goto('/account/preferences');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
+  await expect(page.getByRole('region', { name: 'Idioma y zona horaria' })).toContainText(
+    'Predeterminado, ahora Español',
+  );
 
-    // A language they chose that's turned off since: the row says why they get the default one.
-    await saveAccountLanguage(page, 'Editar Idioma', 'Idioma', 'Nederlands', 'Guardar idioma');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
-    await setDefaultLocale('en-US', ['en-US', 'es-ES']);
-    await page.goto('/account/preferences');
-    const card = page.getByRole('region', { name: 'Language and time zone' });
-    await expect(card).toContainText('Default, now English (US)');
-    await expect(card).toContainText("You chose Nederlands, which isn't offered right now");
-  } finally {
-    await setDefaultLocale('en-US');
-  }
+  // A language they chose that's turned off since: the row says why they get the default one.
+  await saveAccountLanguage(page, 'Editar Idioma', 'Idioma', 'Nederlands', 'Guardar idioma');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
+  await setDefaultLocale('en-US', ['en-US', 'es-ES']);
+  await page.goto('/account/preferences');
+  const card = page.getByRole('region', { name: 'Language and time zone' });
+  await expect(card).toContainText('Default, now English (US)');
+  await expect(card).toContainText("You chose Nederlands, which isn't offered right now");
 });
 
 test('a language left in the browser is not saved with an account on Default, and goes at sign-in', async ({

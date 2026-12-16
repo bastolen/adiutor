@@ -10,7 +10,7 @@
 import { randomUUID } from 'node:crypto';
 
 import expectAccessible from './support/axe';
-import { setApi } from './support/db';
+import { revokeApiTokensNamed, setApi } from './support/db';
 import { PLATFORM_ADMIN, REQUESTS_CLIENT } from './support/fixtures';
 import { signIn, toasts } from './support/helpers';
 import { expect, test } from './support/test';
@@ -92,10 +92,13 @@ test('a Client makes a token with the keyboard, reads the API with it and revoke
 
 test('a token made to change things raises a request and replies, marked via the API', async ({
   page,
+  putBack,
   request,
 }) => {
   await setApi(true);
   const name = `Changes ${randomUUID().slice(0, 8)}`;
+  // Revoked after the test, even one that times out, so the token never works after it.
+  putBack(() => revokeApiTokensNamed(name));
   await signIn(page, REQUESTS_CLIENT);
   await page.goto('/account/security');
   const card = page.getByRole('region', { name: 'Access tokens' });
@@ -112,41 +115,31 @@ test('a token made to change things raises a request and replies, marked via the
   await expect(card).toContainText('Reads and writes');
   const headers = { Authorization: `Bearer ${token}` };
 
-  try {
-    const me = (await (await request.get('/api/v1/me', { headers })).json()).data;
-    const types = (await (await request.get('/api/v1/request-types', { headers })).json()).data;
-    const type = types.find((item: { archived: boolean }) => !item.archived);
-    const raised = await request.post('/api/v1/requests', {
-      headers: { ...headers, 'Idempotency-Key': randomUUID() },
-      data: {
-        company: me.user.companies[0].id,
-        title: 'The monitor reports a full disk',
-        description: 'Raised by the **monitor**.',
-        type: type.key,
-      },
-    });
-    expect(raised.status()).toBe(201);
-    const { number } = (await raised.json()).data;
-    const replied = await request.post(`/api/v1/requests/${number}/replies`, {
-      headers,
-      data: { body: 'The disk is full again.' },
-    });
-    expect(replied.status()).toBe(201);
+  const me = (await (await request.get('/api/v1/me', { headers })).json()).data;
+  const types = (await (await request.get('/api/v1/request-types', { headers })).json()).data;
+  const type = types.find((item: { archived: boolean }) => !item.archived);
+  const raised = await request.post('/api/v1/requests', {
+    headers: { ...headers, 'Idempotency-Key': randomUUID() },
+    data: {
+      company: me.user.companies[0].id,
+      title: 'The monitor reports a full disk',
+      description: 'Raised by the **monitor**.',
+      type: type.key,
+    },
+  });
+  expect(raised.status()).toBe(201);
+  const { number } = (await raised.json()).data;
+  const replied = await request.post(`/api/v1/requests/${number}/replies`, {
+    headers,
+    data: { body: 'The disk is full again.' },
+  });
+  expect(replied.status()).toBe(201);
 
-    await page.goto(`/requests/AD-${number}`);
-    await expect(
-      page.getByRole('heading', { name: 'The monitor reports a full disk' }),
-    ).toBeVisible();
-    await expect(page.getByRole('main')).toContainText('The disk is full again.');
-    await expect(page.getByRole('main').getByText('via the API').first()).toBeVisible();
-    await expectAccessible(page);
-  } finally {
-    await page.goto('/account/security');
-    await card.getByRole('button', { name: `Revoke ${name}` }).click();
-    await page
-      .getByRole('alertdialog', { name: `Revoke ${name}?` })
-      .getByRole('button', { name: 'Revoke' })
-      .click();
-    await expect(card).not.toContainText(name);
-  }
+  await page.goto(`/requests/AD-${number}`);
+  await expect(
+    page.getByRole('heading', { name: 'The monitor reports a full disk' }),
+  ).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('The disk is full again.');
+  await expect(page.getByRole('main').getByText('via the API').first()).toBeVisible();
+  await expectAccessible(page);
 });
