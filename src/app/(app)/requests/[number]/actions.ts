@@ -44,7 +44,7 @@ import {
 } from '@/server/requests';
 
 import { sentFields } from '../../_requests/field-form';
-import refreshOnConflict from '../../_requests/refresh-on-conflict';
+import refreshOnConflict from '../../refresh-on-conflict';
 
 /**
  * Replies to a request. The staff's second button sends `status` with it, to

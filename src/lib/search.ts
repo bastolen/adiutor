@@ -1,11 +1,13 @@
 /**
- * @file The search of requests' texts as people see it: the words a search
- * looks for, the plain text of a stored Markdown text, and the short excerpt
- * a list shows of where a search found a request, with the words found
- * marked. Everything is built as text, never as HTML: the page renders the
- * parts. The database side (the indexes and the query) is in `src/db/search.ts`
- * and `src/server/requests/search.ts`; both fold accents and match words
- * from their start, as {@link foldForSearch} and {@link excerptAround} do.
+ * @file The search of what's written (decision 0080) as people see it: the
+ * words a search looks for, the plain text of a stored Markdown text, and
+ * the short excerpt a list shows of where a search found something, with the
+ * words found marked. Everything is built as text, never as HTML: the page
+ * renders the parts. The database side is in `src/db/search.ts` (the
+ * indexes' expression), `src/server/search.ts` (the query) and each topic's
+ * conditions (`src/server/requests/search.ts`); they fold accents and match
+ * words from their start, as {@link foldForSearch} and {@link excerptAround}
+ * do. It's shared by every topic that searches what's written.
  */
 
 /** The most characters of a search that are looked for in what's written; the rest is ignored. */

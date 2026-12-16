@@ -4,7 +4,7 @@
  * costly to read that way, when it's saved, and any text shown as it was
  * written, on a page or in an email. Free of server code, like the rest of
  * the module. The rule for a text that is read as Markdown is on the server
- * (`src/server/requests/staff-links.ts`).
+ * (`src/server/staff-links.ts`).
  */
 import { hostOf, isStaffPage, webAddress } from './text';
 

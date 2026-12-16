@@ -25,6 +25,7 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { forbiddenError, ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
+import withoutStaffPageLinks from '../staff-links';
 import {
   assertChangeLimit,
   CHANGE_MOMENT,
@@ -33,7 +34,6 @@ import {
   requestToChange,
 } from './change';
 import { storeMentions } from './mentions';
-import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
 import { type RequestNews, tellPeopleOnRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';

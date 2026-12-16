@@ -1,6 +1,6 @@
 /**
  * @file Keeps links to Adiutor's own staff pages out of a text the company
- * reads (a description, a reply), before it's saved. A staff member who
+ * reads (a request's description, a reply), before it's saved. A staff member who
  * copies from a staff page (a request's activity, the list of users, the
  * audit log) copies a name as a link to that person's page, with their ID in
  * its address; pasted into a reply, the company would get it. The text is

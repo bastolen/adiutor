@@ -128,7 +128,7 @@ and Cancelled are the closed statuses.
   status select, the buttons and the board's Move menus send the status they showed (`from`), so
   the change is refused when the request has another status by now, also for the staff, who may
   make any move; the action then refreshes the page (`refreshOnConflict` in
-  `src/app/(app)/_requests/`, which the details and text edits use too). A change without `from` is
+  `src/app/(app)/refresh-on-conflict.ts`, which the details and text edits use too). A change without `from` is
   refused only when the move is no longer allowed.
 - The Requests report on Reports counts the changes of status per month: a change from a status
   that's worked on to Done or Cancelled closes a request, one from Done or Cancelled back to a
@@ -736,14 +736,14 @@ title, or by the words of what's written on it that the reader may read
   `request_entry_body_search_idx`), all on `searchVector` (`src/db/search.ts`), which folds the
   accents with `normalize()` and takes out stored mentions' markers, so an ID in a marker is
   never a word to find. The queries (`src/server/requests/search.ts`) use the same expression,
-  and turn the search into a `tsquery` through it, so a word is looked for as the index keeps it
+  and turn the search into a `tsquery` through it (`searchQuery` in `src/server/search.ts`), so a word is looked for as the index keeps it
   and nothing typed is read as an operator.
 - **Where it was found:** when a request matched outside its title and number, the list and the
   board say where, under the title: "In the description:", "In a reply by Ann Smith:", "In your
   reply:" or, for the staff, "In an internal note by Sam:", then an excerpt of about 140
   characters on the list and 80 on a card, with the words found marked (`SearchFound`). The
   description comes first, else the latest reply or note found. The service builds the excerpt
-  from the stored text (`excerptAround` and `plainTextOf` in `src/lib/requests/search.ts`), as
+  from the stored text (`excerptAround` and `plainTextOf` in `src/lib/search.ts`), as
   text: a mention shows as "@", a link its text with its address in brackets (the search looks in
   addresses too), and nothing reaches the page as HTML. Its patterns run in linear time on any
   stored text.
@@ -818,7 +818,7 @@ title, or by the words of what's written on it that the reader may read
   `isStaffPage` in `src/lib/requests/text.ts`) is kept out of a description or reply four times
   over; an internal note, and every text of an internal request, which only the staff read, keep
   such links each time:
-  - **When it's saved** (`withoutStaffPageLinks` in `src/server/requests/staff-links.ts`, applied
+  - **When it's saved** (`withoutStaffPageLinks` in `src/server/staff-links.ts`, applied
     by `raiseRequest`, `replyToRequest`, `answerSolution` for a denial's reason,
     `editRequestDescription` and `editReply` once the text is cleaned and the rate limit taken,
     and before the request is locked). The text is read as the page reads it (`markdownReader`

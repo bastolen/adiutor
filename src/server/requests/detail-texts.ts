@@ -22,6 +22,7 @@ import { mayContribute, type RequestTextFormat, STAFF_ONLY_ENTRY_KINDS } from '@
 
 import type { Company } from '../access';
 import type { ServiceContext } from '../context';
+import { withoutStaffPageLinksToEdit } from '../staff-links';
 import { type RequestPerson, requestPerson, type RequestRow } from './access';
 import {
   type PageReader,
@@ -31,7 +32,6 @@ import {
 } from './detail-reader';
 import { editableText, type TextMention } from './edits';
 import mentionKey from './mention-key';
-import { withoutStaffPageLinksToEdit } from './staff-links';
 
 /** The author of the reply or note a file is attached to, joined beside who removed the file. */
 const entryAuthor = alias(user, 'entry_author');

@@ -13,12 +13,12 @@ import { company, request, requestType } from '@/db/schema';
 import {
   ACTIVE_REQUEST_STATUSES,
   BOARD_LANES,
-  CARD_EXCERPT_LENGTH,
   CLOSED_LANE_LIMIT,
   CLOSED_REQUEST_STATUSES,
   type RequestStatus,
   statusChoices,
 } from '@/lib/requests';
+import { CARD_EXCERPT_LENGTH } from '@/lib/search';
 import type { TableState } from '@/lib/tables/table-state';
 import type { StaffRequestSort } from '@/lib/tables/tables';
 

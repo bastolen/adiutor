@@ -3,8 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import cpuTimeOf from '../../../tests/cpu-time';
-import { storedMentionMarker } from './mentions';
+import cpuTimeOf from '../../tests/cpu-time';
+import { storedMentionMarker } from './requests';
 import {
   excerptAround,
   foldForSearch,

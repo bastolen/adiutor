@@ -17,9 +17,9 @@ import {
   staffActor,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { searchQuery } from '../search';
 import { listBoard } from './board';
 import { listRequests } from './list';
-import { searchQuery } from './search';
 import { ctx, db, storeEntry, storeRequest } from './test-helpers';
 
 /**

@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import cpuTimeOf from '../../../tests/cpu-time';
+import cpuTimeOf from '../../tests/cpu-time';
 import withoutStaffPageLinks, { withoutStaffPageLinksToEdit } from './staff-links';
 
 /** How many times a text was read as Markdown. */
