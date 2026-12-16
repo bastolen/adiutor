@@ -361,11 +361,12 @@ export async function logTime(
     access,
     'requests:manage',
     async (tx, locked, users) => {
-      const [hours, { 'staff.default_time_zone': timeZone }] = await Promise.all([
-        readHoursSettings(tx),
-        readSettings(tx, ['staff.default_time_zone']),
-      ]);
+      // One after the other: the transaction runs one query at a time.
+      const hours = await readHoursSettings(tx);
       assertHoursOn(hours);
+      const { 'staff.default_time_zone': timeZone } = await readSettings(tx, [
+        'staff.default_time_zone',
+      ]);
       assertWorkedDay(day, timeZone);
       if (forSomeoneElse) {
         // The right to log for someone else comes from the staff role alone, as locked by now.
@@ -461,11 +462,12 @@ export async function changeTime(
     access,
     'requests:manage',
     async (tx, locked, users) => {
-      const [hours, { 'staff.default_time_zone': timeZone }] = await Promise.all([
-        readHoursSettings(tx),
-        readSettings(tx, ['staff.default_time_zone']),
-      ]);
+      // One after the other: the transaction runs one query at a time.
+      const hours = await readHoursSettings(tx);
       assertHoursOn(hours);
+      const { 'staff.default_time_zone': timeZone } = await readSettings(tx, [
+        'staff.default_time_zone',
+      ]);
       assertWorkedDay(day, timeZone);
       if (othersTime) {
         assertStillLogsForOthers(users.get(actor.id));
