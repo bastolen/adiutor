@@ -161,8 +161,10 @@ When Release Please publishes a release, `.github/workflows/production-branch.ym
 to the release's commit. It does so as Release Please's app, the one account besides repository admins
 that [Protecting production](#protecting-production) allows. The branch only moves forward (a
 fast-forward), so an older release can't replace a newer one: to undo a release, publish a new one
-that fixes it. To move the branch to an existing release, such as after a failed run, run the workflow
-by hand (Actions → Production branch → Run workflow, with a tag such as `v0.2.0`).
+that fixes it. It moves only to a published release, never a draft or a pre-release, and only to the
+commit of that release's tag, looked up as a tag (`refs/tags/…`), never a branch of the same name. To
+move the branch to an existing release, such as after a failed run, run the workflow by hand (Actions
+→ Production branch → Run workflow, with a tag such as `v0.2.0`).
 
 ## Protecting production
 
@@ -279,6 +281,8 @@ Every release also publishes the Docker image (`.github/workflows/docker.yml`, b
 `Dockerfile`; see [Docker](https://docs.adiutor.dev/self-hosting/docker/) in the guide) to Docker Hub as `bastolen/adiutor` and to GitHub's
 container registry as `ghcr.io/bastolen/adiutor`. Release Please publishes releases with its app's
 token, so they start this workflow (events made with the built-in token don't start workflows).
+It builds only a published release (not a draft or a pre-release), from the commit of its tag
+(`refs/tags/…`), also when it's run by hand.
 
 - **Platforms:** `linux/amd64` and `linux/arm64`, each built natively and at the same time on a
   runner of its own (`ubuntu-latest`, and GitHub's Arm runner `ubuntu-24.04-arm`, free for public
