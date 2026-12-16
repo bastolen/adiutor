@@ -1,6 +1,6 @@
 ---
 title: 'Account security'
-description: 'Passkeys, two-step verification with an authenticator app or email codes, connected accounts, your password, access tokens for your own tools, sign-ins by staff and the security emails.'
+description: 'Passkeys, two-step verification with an authenticator app or email codes, connected accounts, your password, access tokens for your own tools, apps you connect, sign-ins by staff and the security emails.'
 sidebar:
   order: 13
 ---
@@ -86,13 +86,31 @@ Each token in the list shows the start of the token, when it expires ("Expires �
 
 Treat a token like a password: anyone who has it acts as you until it expires or you revoke it. If the staff turn access tokens off, every token stops working, and they work again when it's turned back on. Deactivating your account revokes all your tokens, and they don't come back if it's reactivated. If you're given a role that needs two-step verification, tokens you made without a second step that counts for it are revoked; make new ones once it's set up. How to use a token is on [The API](/reference/api/).
 
+## Apps
+
+When the staff have turned access tokens on, **Apps** lists the apps you allowed to act as you through the API: "An app sees what you see, and works on requests as you if you allowed that." Each row shows when it was connected ("Connected …"), when it ends ("Ends …" or "Until you disconnect it"), when it was last used ("Last used …"), and "Reads" or "Reads and writes". With none connected, the card says no apps are connected.
+
+You never add an app here. An app a staff Admin registered asks to connect from the app itself, and sends you to a page of Adiutor:
+
+<Steps>
+
+1. Sign in if you aren't. The page "Adiutor Sync wants to use your account" shows who you're **Signed in as**, **What it may do** ("See what you see on Adiutor", or also "raise and work on requests as you") and where it **Sends you back to**.
+2. Under **Stays connected**, choose how long: 30 days, 90 days, 365 days or "Until you disconnect it". Whatever you choose, the app is disconnected after 90 days without use.
+3. Press **Allow**, or **Cancel**. If your account has a second step, the app first says "Connecting an app needs you to confirm it’s you first." and asks you to [confirm it's you](#confirm-its-you).
+
+</Steps>
+
+The page refuses an app that isn't registered or was removed, one that asks to send you to an address it didn't register, and any app while the API is off. You get an email when an app is connected, and another when a staff Admin disconnects one. You can't connect an app while a staff member is signed in as you.
+
+To disconnect an app, press **Disconnect** on its row and confirm: "Adiutor Sync can no longer reach your account. You can connect it again from the app." It needs no confirmation of your identity. An app's connection also ends if it's used twice with the same refresh token, which means someone may have a copy: you get an email saying it was disconnected for your safety. Deactivating your account disconnects every app.
+
 ## Sign-ins by staff
 
 The staff can sign in as you to help with your requests, for up to 30 minutes, and only to work on requests. You get an email each time, and your **Recent activity** shows it. This is the second row of the **Sign-in** card, **On** by default; press **Turn off** if you don't want it (the app asks first), and **Turn on** to allow it again.
 
 ## Confirm it's you
 
-When your account has a second step, changing how you sign in needs a confirmation from the last 15 minutes. That covers passkeys (adding and removing, not renaming), connected accounts, access tokens (making one, not revoking), two-step verification, backup codes, a first password and deactivating. Press the button and the app sends you to **Confirm it's you**. Use **Confirm with a passkey**, **Confirm with GitHub** (only offered while you have no passkey or authenticator app), or enter a **Code** and press **Confirm**; with email codes, **Email me a code** sends you one. You come back to the same card. Without a second step, you need to have signed in within the last hour; otherwise the app asks you to sign out and in again.
+When your account has a second step, changing how you sign in needs a confirmation from the last 15 minutes. That covers passkeys (adding and removing, not renaming), connected accounts, access tokens and apps (making one or connecting one, not revoking or disconnecting), two-step verification, backup codes, a first password and deactivating. Press the button and the app sends you to **Confirm it's you**. Use **Confirm with a passkey**, **Confirm with GitHub** (only offered while you have no passkey or authenticator app), or enter a **Code** and press **Confirm**; with email codes, **Email me a code** sends you one. You come back to the same card. Without a second step, you need to have signed in within the last hour; otherwise the app asks you to sign out and in again.
 
 ## Who must use two-step verification
 
@@ -118,7 +136,7 @@ Press **Deactivate**, enter your **Current password** if you have one, and press
 
 ## The security emails
 
-The app emails you when your password, two-step verification, backup codes, passkeys, connected accounts or access tokens change, when your role changes or you're removed from a company, when a staff member signs in as you, when sign-in is paused after too many wrong attempts, when you're signed out everywhere, and when your account is deactivated, reactivated or deleted ([Emails](/reference/emails/#security-notices) lists every one). They usually arrive within a few minutes of the change. Press **Review your security settings** if it wasn't you. The device and IP address show only for changes you made yourself.
+The app emails you when your password, two-step verification, backup codes, passkeys, connected accounts or access tokens change, when an app is connected or a staff Admin disconnects one, when your role changes or you're removed from a company, when a staff member signs in as you, when sign-in is paused after too many wrong attempts, when you're signed out everywhere, and when your account is deactivated, reactivated or deleted ([Emails](/reference/emails/#security-notices) lists every one). They usually arrive within a few minutes of the change. Press **Review your security settings** if it wasn't you. The device and IP address show only for changes you made yourself.
 
 ## Example
 
@@ -126,13 +144,14 @@ Avery Alpha is an Admin at Adiutor Alpha, so their account needs a strong second
 
 ## Who can do this
 
-|                                        | Admin                                                     | Client | Watcher |
-| -------------------------------------- | --------------------------------------------------------- | ------ | ------- |
-| Passkeys, password, connected accounts | Yes                                                       | Yes    | Yes     |
-| Authenticator app                      | Yes (required unless you have another strong second step) | Yes    | Yes     |
-| Email codes as two-step verification   | No                                                        | Yes    | Yes     |
-| Access tokens (when allowed)           | Yes                                                       | Yes    | Yes     |
-| Turn off sign-ins by staff             | Yes                                                       | Yes    | Yes     |
+|                                            | Admin                                                     | Client | Watcher |
+| ------------------------------------------ | --------------------------------------------------------- | ------ | ------- |
+| Passkeys, password, connected accounts     | Yes                                                       | Yes    | Yes     |
+| Authenticator app                          | Yes (required unless you have another strong second step) | Yes    | Yes     |
+| Email codes as two-step verification       | No                                                        | Yes    | Yes     |
+| Access tokens (when allowed)               | Yes                                                       | Yes    | Yes     |
+| Connect and disconnect apps (when allowed) | Yes                                                       | Yes    | Yes     |
+| Turn off sign-ins by staff                 | Yes                                                       | Yes    | Yes     |
 
 ## Good to know
 

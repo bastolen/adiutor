@@ -32,6 +32,9 @@ import {
   storeBundle,
   storeFields,
   storeTags,
+  addOAuthApp,
+  removeOAuthAppsNamed,
+  setApi,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -2705,4 +2708,50 @@ test('the Files card shows all, opens a file and goes to its text with the keybo
   await expect(
     page.getByRole('region', { name: 'Description' }).getByRole('heading', { name: 'Description' }),
   ).toBeFocused();
+});
+
+test('the consent page chooses how long an app stays and allows it with the keyboard alone', async ({
+  context,
+  page,
+  putBack,
+}) => {
+  const name = 'E2E App by keyboard';
+  putBack(() => removeOAuthAppsNamed(name));
+  putBack(() => setApi(false));
+  await setApi(true);
+  const redirectUri = 'http://127.0.0.1:51234/cb';
+  let reached: URL | undefined;
+  await page.route(`${redirectUri}**`, async (route) => {
+    reached = new URL(route.request().url());
+    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'Connected.' });
+  });
+  const query = new URLSearchParams({
+    response_type: 'code',
+    client_id: await addOAuthApp(name, redirectUri),
+    redirect_uri: redirectUri,
+    code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+    code_challenge_method: 'S256',
+  });
+  await context.addCookies(clientState.cookies);
+  await page.goto(`/oauth/authorize?${query}`);
+
+  // Enter opens the choice, the arrows pick an option, and Tab goes on to Allow, then Cancel.
+  const lifetime = page.getByRole('combobox', { name: 'Stays connected' });
+  await lifetime.focus();
+  await openWithEnter(lifetime);
+  await expect(page.getByRole('option', { name: '90 days' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  // Radix moves focus on a timer: Enter before that would pick the current option.
+  await expect(page.getByRole('option', { name: '365 days' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(lifetime).toHaveText('365 days');
+  await expect(lifetime).toBeFocused();
+  await page.keyboard.press('Tab');
+  const allowButton = page.getByRole('button', { name: 'Allow' });
+  await expect(allowButton).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => reached?.searchParams.has('code')).toBe(true);
 });

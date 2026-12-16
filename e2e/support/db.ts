@@ -2035,3 +2035,52 @@ export async function revokeApiTokensNamed(name: string): Promise<void> {
       .where(and(eq(schema.apiToken.name, name), isNull(schema.apiToken.revokedAt)));
   });
 }
+
+/**
+ * Adds an OAuth app that runs on a device (decision 0086), as a staff Admin
+ * would on Settings › Integrations, for a test that connects it.
+ *
+ * @param name - Its name, unique to the test.
+ * @param redirectUri - The one address people are sent back to.
+ * @returns Its client ID.
+ */
+export async function addOAuthApp(name: string, redirectUri: string): Promise<string> {
+  return withTestDatabase(async (db) => {
+    const rows = await db
+      .insert(schema.oauthApp)
+      .values({ name, kind: 'public', scopes: ['read', 'write'], redirectUris: [redirectUri] })
+      .returning({ id: schema.oauthApp.id });
+    return firstRow(rows, 'the app').id;
+  });
+}
+
+/**
+ * Removes the OAuth apps with a name and ends their connections directly, as
+ * a test's `putBack`, so an app a test added never works after it.
+ *
+ * @param name - The apps' name.
+ */
+export async function removeOAuthAppsNamed(name: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const now = new Date();
+    const apps = await db
+      .update(schema.oauthApp)
+      .set({ removedAt: now })
+      .where(and(eq(schema.oauthApp.name, name), isNull(schema.oauthApp.removedAt)))
+      .returning({ id: schema.oauthApp.id });
+    if (apps.length > 0) {
+      await db
+        .update(schema.oauthGrant)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            inArray(
+              schema.oauthGrant.appId,
+              apps.map(({ id }) => id),
+            ),
+            isNull(schema.oauthGrant.revokedAt),
+          ),
+        );
+    }
+  });
+}

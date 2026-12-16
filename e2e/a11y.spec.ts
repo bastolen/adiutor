@@ -39,6 +39,9 @@ import {
   storeFields,
   storeTags,
   storeWebhookToLookAt,
+  addOAuthApp,
+  removeOAuthAppsNamed,
+  setApi,
   findCompanyId,
   findUserId,
   storeAnswerLink,
@@ -1532,6 +1535,14 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
+      test('an app’s page', async ({ page, putBack }) => {
+        const name = 'E2E App looked at';
+        putBack(() => removeOAuthAppsNamed(name));
+        await page.goto(`/admin/settings/apps/${await addOAuthApp(name, 'http://127.0.0.1/cb')}`);
+        await expect(page.getByRole('main')).toContainText('http://127.0.0.1/cb');
+        await expectAccessible(page);
+      });
+
       test('the time zone select, open, searched and with nothing found', async ({ page }) => {
         // Only opened and searched: nothing is saved.
         await page.goto('/account/preferences');
@@ -1662,6 +1673,34 @@ test.describe('in forced-colours mode', () => {
         await context.addCookies(clientState.cookies);
         await page.goto(`/companies/${COMPANY_SLUG}/sla`);
         await expect(page.getByRole('region', { name: 'SLA' })).toContainText(name);
+        await expectAccessible(page);
+      });
+
+      test('the consent page that connects an app, and the one that refuses it, as a Client', async ({
+        context,
+        page,
+        putBack,
+      }) => {
+        const name = 'E2E App to allow';
+        putBack(() => removeOAuthAppsNamed(name));
+        putBack(() => setApi(false));
+        await setApi(true);
+        const query = new URLSearchParams({
+          response_type: 'code',
+          client_id: await addOAuthApp(name, 'http://127.0.0.1/cb'),
+          redirect_uri: 'http://127.0.0.1:51234/cb',
+          code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+          code_challenge_method: 'S256',
+        });
+        await context.addCookies(clientState.cookies);
+        await page.goto(`/oauth/authorize?${query}`);
+        await expect(
+          page.getByRole('heading', { name: `${name} wants to use your account` }),
+        ).toBeVisible();
+        await expectAccessible(page);
+        query.set('redirect_uri', 'https://adiutor.test/elsewhere');
+        await page.goto(`/oauth/authorize?${query}`);
+        await expect(page.getByRole('heading', { name: 'This app can’t connect' })).toBeVisible();
         await expectAccessible(page);
       });
 
