@@ -1,6 +1,6 @@
 /**
  * @file Tests for the navigation links: Dashboard and Requests for everyone,
- * then the user's staff sections (which sections each role gets is tested in
+ * Projects after them for who gets it, then the user's staff sections (which sections each role gets is tested in
  * `staff-sections.test.ts`); Requests stays current on a request's page, and
  * Logs on its Errors tab.
  */
@@ -49,6 +49,32 @@ describe('NavLinks', () => {
       'Dashboard',
       'Requests',
     ]);
+  });
+
+  it('shows Projects right after Requests, only when asked to', () => {
+    const { rerender } = render(<NavLinks sections={['users']} />);
+    expect(screen.queryByRole('link', { name: 'Projects' })).not.toBeInTheDocument();
+
+    rerender(<NavLinks sections={['users']} projects />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/dashboard',
+      '/requests',
+      '/projects',
+      '/admin/users',
+    ]);
+    expect(screen.getByRole('link', { name: 'Projects' })).toHaveTextContent(
+      translator('en-US', 'navigation')('items.projects'),
+    );
+  });
+
+  it('marks Projects as current on a project and on the form for a new one', () => {
+    usePathname.mockReturnValue('/projects/WR');
+    const { rerender } = render(<NavLinks sections={[]} projects />);
+    expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
+
+    usePathname.mockReturnValue('/projects/new');
+    rerender(<NavLinks sections={[]} projects />);
+    expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('marks Requests as current on a request and on the form for a new one', () => {

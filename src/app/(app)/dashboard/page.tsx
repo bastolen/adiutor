@@ -1,9 +1,10 @@
 /**
  * @file Dashboard, served at `/dashboard`. Everyone gets a tile for Requests
  * (for the staff, with how many open requests wait to be picked up), and the
- * staff who work on requests one for what's assigned to them. Staff also get
- * one for each staff section they may see (and Admins a warning when users
- * lost their provider MFA; Admins and Managers one when background jobs
+ * staff who work on requests one for what's assigned to them. Whoever gets
+ * Projects in the navigation gets its tile too (`showsProjects`). Staff also
+ * get one for each staff section they may see (and Admins a warning when
+ * users lost their provider MFA; Admins and Managers one when background jobs
  * aren't running); company users get their companies, each linking to its
  * page. A note says what happened when users were sent here after leaving
  * the staff or a company, or stepping down (`AccessNotice`).
@@ -22,6 +23,7 @@ import { getActor, getGlobalPermissions, getStaffPermissionsInCompanies } from '
 import { getTickWarning } from '@/server/jobs';
 import { isMfaRecommendationDismissed } from '@/server/people/mfa-recommendation';
 import { getProviderMfaWarning } from '@/server/people/users';
+import { showsProjects } from '@/server/projects';
 import {
   countAssignedRequests,
   countOpenRequests,
@@ -70,21 +72,30 @@ async function Dashboard() {
   // whose requests they see, every active company they're in, by name. For the staff who work on
   // requests: how many active requests are assigned to them. For the staff, once Adiutor has any
   // SLA: how many requests have an overdue deadline. For the staff: how many open requests wait to
-  // be picked up.
-  const [dismissed, providerMfaWarning, tickWarning, companies, assigned, overdue, openRequests] =
-    await Promise.all([
-      actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
-      isStaff ? getProviderMfaWarning(appContext, actor) : null,
-      isStaff ? getTickWarning(appContext, actor) : null,
-      isStaff ? [] : listRequestCompanies(appContext, actor),
-      canBeAssigned ? countAssignedRequests(appContext, actor) : null,
-      seesInternal
-        ? slasInUse(appContext.db).then((slas) =>
-            slas ? countOverdueRequests(appContext, actor) : null,
-          )
-        : null,
-      isStaff ? countOpenRequests(appContext, actor) : null,
-    ]);
+  // be picked up. For everyone: whether they get Projects, as in the navigation.
+  const [
+    dismissed,
+    providerMfaWarning,
+    tickWarning,
+    companies,
+    assigned,
+    overdue,
+    openRequests,
+    projects,
+  ] = await Promise.all([
+    actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
+    isStaff ? getProviderMfaWarning(appContext, actor) : null,
+    isStaff ? getTickWarning(appContext, actor) : null,
+    isStaff ? [] : listRequestCompanies(appContext, actor),
+    canBeAssigned ? countAssignedRequests(appContext, actor) : null,
+    seesInternal
+      ? slasInUse(appContext.db).then((slas) =>
+          slas ? countOverdueRequests(appContext, actor) : null,
+        )
+      : null,
+    isStaff ? countOpenRequests(appContext, actor) : null,
+    showsProjects(appContext, actor),
+  ]);
   const recommendation = !dismissed && (
     <ClientMessages namespaces={['dashboard.mfaRecommendation']}>
       <MfaRecommendation />
@@ -110,7 +121,7 @@ async function Dashboard() {
         />
         <AccessNotice />
         {recommendation}
-        <Shortcuts sections={[]} layout="rows" />
+        <Shortcuts sections={[]} projects={projects} layout="rows" />
         {ownCompanies.length > 0 && <YourCompanies companies={ownCompanies} />}
       </>
     );
@@ -128,6 +139,7 @@ async function Dashboard() {
         openRequests={openRequests}
         assigned={assigned}
         overdue={overdue}
+        projects={projects}
       />
     </>
   );

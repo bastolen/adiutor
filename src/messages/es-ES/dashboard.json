@@ -31,6 +31,10 @@
         "title": "Vencidas",
         "description": "{count, plural, =0 {Ninguna solicitud está vencida.} one {# solicitud tiene un plazo vencido.} other {# solicitudes tienen un plazo vencido.}}"
       },
+      "projects": {
+        "title": "Proyectos",
+        "description": "Los proyectos en los que participas, y sus tareas."
+      },
       "users": {
         "title": "Usuarios",
         "description": "El personal y las personas de cada empresa."

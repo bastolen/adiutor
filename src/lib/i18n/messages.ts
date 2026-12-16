@@ -27,6 +27,7 @@ import enUsErrors from '@/messages/en-US/errors.json';
 import enUsJobs from '@/messages/en-US/jobs.json';
 import enUsNavigation from '@/messages/en-US/navigation.json';
 import enUsPeople from '@/messages/en-US/people.json';
+import enUsProjects from '@/messages/en-US/projects.json';
 import enUsRequests from '@/messages/en-US/requests.json';
 import enUsRoles from '@/messages/en-US/roles.json';
 import enUsSlas from '@/messages/en-US/slas.json';
@@ -45,6 +46,7 @@ import esEsErrors from '@/messages/es-ES/errors.json';
 import esEsJobs from '@/messages/es-ES/jobs.json';
 import esEsNavigation from '@/messages/es-ES/navigation.json';
 import esEsPeople from '@/messages/es-ES/people.json';
+import esEsProjects from '@/messages/es-ES/projects.json';
 import esEsRequests from '@/messages/es-ES/requests.json';
 import esEsRoles from '@/messages/es-ES/roles.json';
 import esEsSlas from '@/messages/es-ES/slas.json';
@@ -63,6 +65,7 @@ import nlNlErrors from '@/messages/nl-NL/errors.json';
 import nlNlJobs from '@/messages/nl-NL/jobs.json';
 import nlNlNavigation from '@/messages/nl-NL/navigation.json';
 import nlNlPeople from '@/messages/nl-NL/people.json';
+import nlNlProjects from '@/messages/nl-NL/projects.json';
 import nlNlRequests from '@/messages/nl-NL/requests.json';
 import nlNlRoles from '@/messages/nl-NL/roles.json';
 import nlNlSlas from '@/messages/nl-NL/slas.json';
@@ -86,6 +89,7 @@ const EN_US = {
   ...enUsJobs,
   ...enUsNavigation,
   ...enUsPeople,
+  ...enUsProjects,
   ...enUsRequests,
   ...enUsRoles,
   ...enUsSlas,
@@ -118,6 +122,8 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
     ...nlNlJobs,
     ...nlNlNavigation,
     ...nlNlPeople,
+    ...nlNlProjects,
+    ...nlNlProjects,
     ...nlNlRequests,
     ...nlNlRoles,
     ...nlNlSlas,
@@ -138,6 +144,8 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
     ...esEsJobs,
     ...esEsNavigation,
     ...esEsPeople,
+    ...esEsProjects,
+    ...esEsProjects,
     ...esEsRequests,
     ...esEsRoles,
     ...esEsSlas,

@@ -1,7 +1,8 @@
 /**
  * @file The main navigation links in the sidebar: the dashboard and Requests
- * for everyone (`requests-section.ts`), then the staff sections the user may
- * see (`staff-sections.ts`).
+ * for everyone (`requests-section.ts`), Projects for who gets it
+ * (`projects-section.ts`), then the staff sections the user may see
+ * (`staff-sections.ts`).
  */
 'use client';
 
@@ -13,15 +14,16 @@ import { useTranslations } from 'next-intl';
 import { currentItem, focusRing } from '@/components/ui/styles';
 import cn from '@/lib/cn';
 
+import PROJECTS_SECTION from './projects-section';
 import REQUESTS_SECTION from './requests-section';
 import { type StaffSectionKey, staffSections } from './staff-sections';
 
-/** A navigation item: the dashboard, Requests, then the user's staff sections. */
+/** A navigation item: the dashboard, Requests, Projects, then the user's staff sections. */
 interface NavItem {
   /** Where it goes. The item is current on this path and everything under it. */
   href: string;
   /** Its label (`navigation.items`). */
-  key: 'dashboard' | typeof REQUESTS_SECTION.key | StaffSectionKey;
+  key: 'dashboard' | typeof REQUESTS_SECTION.key | typeof PROJECTS_SECTION.key | StaffSectionKey;
   /** Decorative icon. */
   icon: LucideIcon;
 }
@@ -35,6 +37,12 @@ interface NavLinksProps {
    * dashboard and Requests; none for company users.
    */
   sections: readonly StaffSectionKey[];
+  /**
+   * Whether the user gets the Projects section (`showsProjects`), after
+   * Requests: while projects are on, for the staff who manage them and
+   * everyone who sees one. Left out, they don't.
+   */
+  projects?: boolean;
   /** Called after a link is chosen (closes the mobile menu). */
   onNavigate?: () => void;
 }
@@ -44,12 +52,17 @@ interface NavLinksProps {
  * `aria-current="page"` and highlighted (outlined in forced-colours mode,
  * `currentItem`).
  */
-export default function NavLinks({ sections, onNavigate = undefined }: NavLinksProps) {
+export default function NavLinks({
+  sections,
+  projects = false,
+  onNavigate = undefined,
+}: NavLinksProps) {
   const t = useTranslations('navigation');
   const pathname = usePathname();
   const labels: Record<NavItem['key'], string> = {
     dashboard: t('items.dashboard'),
     requests: t('items.requests'),
+    projects: t('items.projects'),
     users: t('items.users'),
     companies: t('items.companies'),
     reports: t('items.reports'),
@@ -59,6 +72,7 @@ export default function NavLinks({ sections, onNavigate = undefined }: NavLinksP
   const items: NavItem[] = [
     { href: '/dashboard', key: 'dashboard', icon: LayoutDashboard },
     REQUESTS_SECTION,
+    ...(projects ? [PROJECTS_SECTION] : []),
     ...staffSections(sections),
   ];
 

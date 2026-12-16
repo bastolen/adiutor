@@ -1,14 +1,15 @@
 /**
  * @file The General tab of Settings, served at `/admin/settings`: how people
  * see the staff and what they read in. The Basics card has the name the
- * staff shows users, Adiutor's languages, its default time zone and light
- * and dark mode; the Email card (`email/`) the mail server and the mailbox
- * replies come in, high on the first tab since nobody gets a sign-in link
- * without a mail server; the Branding card (`appearance/`) the logo, the browser tab
- * icon and the brand colours. Each is a row with its value now and a dialog
- * that changes it. Platform Admins only (`staff:manage`). The heading and
- * tabs come from the Settings layout; decision 0083 says which settings go
- * on this tab and how they're shown.
+ * staff shows users, Adiutor's languages, its default time zone, light and
+ * dark mode, and whether the staff run projects (decision 0088); the Email
+ * card (`email/`) the mail server and the mailbox replies come in, high on
+ * the first tab since nobody gets a sign-in link without a mail server; the
+ * Branding card (`appearance/`) the logo, the browser tab icon and the brand
+ * colours. Each is a row with its value now and a dialog that changes it.
+ * Platform Admins only (`staff:manage`). The heading and tabs come from the
+ * Settings layout; decision 0083 says which settings go on this tab and how
+ * they're shown.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -18,6 +19,7 @@ import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import SettingDialog from '@/components/ui/setting-dialog';
 import SettingRow, { SettingList } from '@/components/ui/setting-row';
+import SettingSwitch, { OnOffBadge } from '@/components/ui/setting-switch';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import TextField from '@/components/ui/text-field';
 import ClientMessages from '@/lib/i18n/client-messages';
@@ -29,8 +31,9 @@ import { requireGlobalPermission } from '@/server/authz';
 import { getForcedTheme } from '@/server/branding';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 import { getStaffSettings } from '@/server/people/staff';
+import { getProjectsEnabled } from '@/server/projects';
 
-import renameStaffAction from './actions';
+import renameStaffAction, { setProjectsEnabledAction } from './actions';
 import BrandingCard from './appearance/branding-card';
 import ThemeDialog from './appearance/theme-dialog';
 import DefaultTimeZoneDialog from './default-time-zone-dialog';
@@ -53,9 +56,10 @@ async function GeneralSettings() {
   const t = await getTranslations('admin.settings.general');
   const tTheme = await getTranslations('admin.settings.appearance.theme');
   const actor = await requireGlobalPermission('staff:manage');
-  const [settings, forced] = await Promise.all([
+  const [settings, forced, projectsOn] = await Promise.all([
     getStaffSettings(appContext, actor),
     getForcedTheme(appContext, actor),
+    getProjectsEnabled(appContext, actor),
   ]);
   const zones = timeZoneOptions(new Date(), settings.defaultTimeZone);
   const zone = zones.find(({ value }) => value === settings.defaultTimeZone);
@@ -117,6 +121,21 @@ async function GeneralSettings() {
             value={forced ? tTheme(`${forced}.label`) : tTheme('eachChooses')}
           >
             <ThemeDialog saved={forced} />
+          </SettingRow>
+          <SettingRow
+            name={t('projects.title')}
+            value={<OnOffBadge on={projectsOn} />}
+            note={t('projects.description')}
+          >
+            <SettingSwitch
+              name={t('projects.title')}
+              on={projectsOn}
+              action={setProjectsEnabledAction}
+              turnOff={{
+                title: t('projects.turnOffTitle'),
+                description: t('projects.turnOffDescription'),
+              }}
+            />
           </SettingRow>
         </SettingList>
       </Card>{' '}

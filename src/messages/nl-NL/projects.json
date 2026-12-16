@@ -1,0 +1,217 @@
+{
+  "projects": {
+    "titleTemplate": "%s · {project} · {staff}",
+    "levels": {
+      "follow": {
+        "label": "Volgen",
+        "description": "Leest het project en reageert op de taken."
+      },
+      "work": {
+        "label": "Meewerken",
+        "description": "Maakt ook taken aan, wijst ze toe en werkt eraan."
+      }
+    },
+    "list": {
+      "title": "Projecten",
+      "description": "Werk dat in taken is gepland, met een eigen sleutel, los van verzoeken.",
+      "new": "Nieuw project",
+      "searchLabel": "Projecten zoeken",
+      "searchPlaceholder": "Naam of sleutel",
+      "filters": {
+        "label": "Projecten filteren",
+        "option": "{filter, select, archived {Gearchiveerd} other {Actief}}"
+      },
+      "rows": "projecten",
+      "caption": "{filter, select, archived {{matching, select, yes {Projecten: gearchiveerd die overeenkomen met “{search}”} other {Projecten: gearchiveerd}}} other {{matching, select, yes {Projecten die overeenkomen met “{search}”} other {Projecten}}}}",
+      "columns": {
+        "key": "Sleutel",
+        "name": "Naam",
+        "lead": "Projectleider",
+        "companies": "Bedrijven",
+        "created": "Aangemaakt",
+        "open": "Openen"
+      },
+      "noLead": "Geen projectleider",
+      "leadUnderName": "Projectleider: {name}",
+      "noLeadUnderName": "Geen projectleider",
+      "companiesUnderName": "{count, plural, =0 {Geen bedrijven} one {# bedrijf} other {# bedrijven}}",
+      "createdOn": "Aangemaakt op {date}",
+      "companiesCount": "{count, plural, =0 {Geen} other {#}}",
+      "empty": {
+        "none": {
+          "title": "Nog geen projecten",
+          "manager": "Maak een project aan om met bedrijven werk in taken te plannen.",
+          "description": "De projecten waar je aan meedoet, staan hier, met hun taken."
+        },
+        "search": {
+          "title": "Geen projecten gevonden",
+          "description": "Niets komt overeen met “{search}”. Probeer een andere naam of sleutel."
+        },
+        "archived": {
+          "title": "Geen gearchiveerde projecten",
+          "description": "Gearchiveerde projecten staan hier, en blijven leesbaar."
+        }
+      }
+    },
+    "new": {
+      "title": "Nieuw project",
+      "heading": "Nieuw project",
+      "description": "Geef het een naam en kies de sleutel. Medewerkers en bedrijven voeg je toe zodra het is aangemaakt.",
+      "form": {
+        "nameLabel": "Naam",
+        "namePlaceholder": "Nieuwe website",
+        "keyLabel": "Sleutel",
+        "keyDescription": "2 tot 10 letters en cijfers, te beginnen met een letter. Taken krijgen de nummers {key}-1, {key}-2 enzovoort, en de sleutel verandert nooit.",
+        "descriptionLabel": "Beschrijving (optioneel)",
+        "descriptionHint": "Waar het project over gaat, voor iedereen die het ziet. Maak je tekst op met de knoppen, of typ Markdown zoals **vet**, lijsten en `code`.",
+        "submit": "Project aanmaken"
+      }
+    },
+    "header": {
+      "tabs": {
+        "overview": "Overzicht",
+        "settings": "Instellingen"
+      },
+      "back": "Projecten",
+      "key": "Sleutel",
+      "archived": "Gearchiveerd",
+      "sections": "Onderdelen van het project"
+    },
+    "overview": {
+      "title": "Overzicht · {project}",
+      "created": "Project aangemaakt.",
+      "about": {
+        "title": "Over het project",
+        "description": "Waar het project over gaat. De taken krijgen nummers zoals {key}-1.",
+        "none": "Nog geen beschrijving.",
+        "noneEditable": "Nog geen beschrijving. <link>Voeg er een toe in Instellingen</link>."
+      },
+      "people": {
+        "title": "Mensen",
+        "lead": "Projectleider",
+        "leadDoesNotCount": "Werkt er niet meer aan",
+        "noLead": "Nog geen projectleider.",
+        "members": "Medewerkers",
+        "noMembers": "Nog geen medewerkers."
+      },
+      "companies": {
+        "title": "Bedrijven",
+        "none": "Nog geen bedrijf heeft toegang.",
+        "deactivated": "Gedeactiveerd"
+      }
+    },
+    "settings": {
+      "title": "Instellingen",
+      "details": {
+        "title": "Gegevens",
+        "intro": "Hoe het project heet, waar het over gaat en wie het leidt.",
+        "archivedDescription": "Het project is gearchiveerd. Zet het terug om het te wijzigen.",
+        "leadDescription": "Als projectleider houd je de beschrijving bij.",
+        "name": {
+          "title": "Naam",
+          "description": "Hoe iedereen die het project ziet het noemt.",
+          "save": "Naam opslaan",
+          "label": "Naam",
+          "saved": "Naam opgeslagen."
+        },
+        "key": {
+          "title": "Sleutel",
+          "note": "Die verandert nooit, dus {key}-12 is altijd dezelfde taak."
+        },
+        "description": {
+          "title": "Beschrijving",
+          "none": "Nog geen",
+          "description": "Waar het project over gaat, voor iedereen die het ziet.",
+          "save": "Beschrijving opslaan",
+          "label": "Beschrijving",
+          "hint": "Maak je tekst op met de knoppen, of typ Markdown zoals **vet**, lijsten en `code`.",
+          "saved": "Beschrijving opgeslagen."
+        },
+        "lead": {
+          "title": "Projectleider",
+          "atCompany": "{name} · {company}",
+          "doesNotCount": "Werkt er niet meer aan",
+          "doesNotCountNote": "{name} werkt niet meer aan het project en telt dus niet als projectleider. Kies iemand anders.",
+          "none": "Geen projectleider",
+          "description": "Wie het project leidt. Zolang diegene eraan werkt, houdt die de beschrijving bij.",
+          "save": "Projectleider opslaan",
+          "label": "Projectleider",
+          "noLead": "Geen projectleider",
+          "staff": "Medewerker",
+          "hint": "Medewerkers die aan het project werken, en Beheerders en Klanten van bedrijven die meewerken.",
+          "saved": "Projectleider opgeslagen.",
+          "savedNone": "Het project heeft nu geen projectleider."
+        }
+      },
+      "members": {
+        "title": "Medewerkers",
+        "description": "Ze doen mee volgens hun rol: Beheerders, Managers en Support werken eraan, Financiën volgt het.",
+        "addYourself": "Mezelf toevoegen",
+        "add": "Medewerker toevoegen",
+        "addTitle": "Een medewerker toevoegen aan {project}",
+        "addDescription": "Diegene ziet het project vanaf nu, en doet mee volgens de eigen rol.",
+        "addConfirm": "Medewerker toevoegen",
+        "person": "Medewerker",
+        "personPlaceholder": "Kies iemand",
+        "noneLeft": "Alle medewerkers zijn al lid van het project.",
+        "emptyTitle": "Nog geen medewerkers",
+        "emptyDescription": "Voeg de medewerkers toe die aan het project meedoen.",
+        "listLabel": "Medewerkers",
+        "remove": "Verwijderen",
+        "removeLabel": "{name} verwijderen",
+        "removeTitle": "{name} verwijderen uit {project}?",
+        "removeDescription": "Tenzij diegene projecten beheert, ziet die het project niet meer.",
+        "removeConfirm": "Verwijderen",
+        "added": "Medewerker toegevoegd.",
+        "addedYourself": "Je bent nu medewerker van het project.",
+        "removed": "Medewerker verwijderd."
+      },
+      "companies": {
+        "title": "Bedrijven",
+        "description": "Iedereen bij een bedrijf met toegang ziet het project. Beheerders en Klanten krijgen het niveau van het bedrijf; Meekijkers lezen alleen.",
+        "add": "Toegang geven",
+        "addTitle": "Een bedrijf toegang geven tot {project}",
+        "addDescription": "Iedereen bij het bedrijf ziet het project vanaf nu.",
+        "addConfirm": "Toegang geven",
+        "company": "Bedrijf",
+        "companyPlaceholder": "Kies een bedrijf",
+        "noneLeft": "Elk actief bedrijf heeft al toegang.",
+        "level": "Niveau",
+        "emptyTitle": "Nog geen bedrijven",
+        "emptyDescription": "Geef de bedrijven waarmee je aan het project werkt er toegang toe.",
+        "listLabel": "Bedrijven met toegang",
+        "deactivated": "Gedeactiveerd",
+        "levelOf": "Niveau van {company}",
+        "saving": "Opslaan…",
+        "remove": "Verwijderen",
+        "removeLabel": "{company} verwijderen",
+        "removeTitle": "Toegang van {company} tot {project} intrekken?",
+        "removeDescription": "Niemand bij het bedrijf ziet het project nog.",
+        "removeConfirm": "Toegang intrekken",
+        "added": "{company} heeft nu toegang.",
+        "levelSaved": "{level, select, work {Het bedrijf werkt nu mee aan het project.} other {Het bedrijf volgt het project nu.}}",
+        "removed": "Toegang ingetrokken."
+      },
+      "archive": {
+        "title": "Archiveren",
+        "restoreTitle": "Terugzetten",
+        "description": "Gearchiveerde projecten blijven leesbaar voor iedereen erin, maar er verandert niets meer in.",
+        "archivedDescription": "Het project is gearchiveerd. Als je het terugzet, kunnen mensen het weer wijzigen.",
+        "archive": {
+          "label": "Project archiveren",
+          "title": "{name} archiveren?",
+          "description": "Iedereen erin kan het nog lezen, maar niemand kan het wijzigen tot het wordt teruggezet.",
+          "confirm": "Archiveren"
+        },
+        "restore": {
+          "label": "Project terugzetten",
+          "title": "{name} terugzetten?",
+          "description": "Mensen kunnen het weer wijzigen, zoals voor het archiveren.",
+          "confirm": "Terugzetten"
+        },
+        "archived": "{name} gearchiveerd.",
+        "restored": "{name} teruggezet."
+      }
+    }
+  }
+}

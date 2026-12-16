@@ -297,7 +297,7 @@
       "general": {
         "basics": {
           "title": "Datos básicos",
-          "description": "Cómo ven las personas a {staff}, y el idioma y la zona horaria que reciben."
+          "description": "Cómo ven las personas a {staff}, el idioma y la zona horaria que reciben, y si el personal usa proyectos."
         },
         "name": {
           "title": "Nombre que ven los usuarios",
@@ -323,6 +323,14 @@
           "label": "Zona horaria predeterminada",
           "save": "Guardar zona horaria predeterminada",
           "saved": "Zona horaria predeterminada guardada."
+        },
+        "projects": {
+          "title": "Proyectos",
+          "description": "El personal planifica trabajo con empresas en proyectos, aparte de las solicitudes: cada uno con su propia clave y sus propias tareas.",
+          "savedOn": "Los proyectos están activados.",
+          "savedOff": "Los proyectos están desactivados.",
+          "turnOffTitle": "¿Desactivar los proyectos?",
+          "turnOffDescription": "Nadie ve ningún proyecto hasta que los vuelvas a activar. Los proyectos y quién está en ellos se conservan."
         }
       },
       "staff": {

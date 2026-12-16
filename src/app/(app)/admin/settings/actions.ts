@@ -1,7 +1,8 @@
 /**
  * @file Server actions for the General tab of Settings: changing the name
  * shown to users, Adiutor's languages (the default and the ones it offers)
- * and its default time zone. The Requests tab's actions are in
+ * and its default time zone, and turning projects on or off (decision
+ * 0088). The Requests tab's actions are in
  * `requests/actions.ts`; staff roles use `src/app/(app)/_people/staff-actions.ts`,
  * and invitations and invite links `src/app/(app)/_people/invitation-actions.ts`.
  */
@@ -16,6 +17,7 @@ import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { renameStaff, setDefaultTimeZone, setLanguages } from '@/server/people/staff';
+import { setProjectsEnabled } from '@/server/projects';
 
 /**
  * Renames the staff.
@@ -81,5 +83,26 @@ export async function saveDefaultTimeZoneAction(
     refresh();
     const t = await getTranslations('admin.settings.general.timeZone');
     return { ok: true, message: t('saved') };
+  });
+}
+
+/**
+ * Turns projects on or off (decision 0088).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `enabled` (`yes` or `no`).
+ * @returns A confirmation, or why it failed.
+ */
+export async function setProjectsEnabledAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const enabled = field(formData, 'enabled') === 'yes';
+    await setProjectsEnabled(appContext, actor, enabled);
+    refresh();
+    const t = await getTranslations('admin.settings.general.projects');
+    return { ok: true, message: enabled ? t('savedOn') : t('savedOff') };
   });
 }

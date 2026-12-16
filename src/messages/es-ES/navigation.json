@@ -5,6 +5,7 @@
     "items": {
       "dashboard": "Panel",
       "requests": "Solicitudes",
+      "projects": "Proyectos",
       "users": "Usuarios",
       "companies": "Empresas",
       "reports": "Informes",

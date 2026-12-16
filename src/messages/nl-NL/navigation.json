@@ -5,6 +5,7 @@
     "items": {
       "dashboard": "Dashboard",
       "requests": "Verzoeken",
+      "projects": "Projecten",
       "users": "Gebruikers",
       "companies": "Bedrijven",
       "reports": "Rapporten",

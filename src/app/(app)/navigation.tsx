@@ -1,6 +1,7 @@
 /**
  * @file Loads the signed-in user for the navigation, with its text
- * (`navigation`) and, for a staff Admin, which version runs (decision 0067),
+ * (`navigation`), whether they get the Projects section (`showsProjects`)
+ * and, for a staff Admin, which version runs (decision 0067),
  * and saves their browser's time zone the first time they're signed in
  * (`SaveBrowserTimeZone`).
  */
@@ -9,6 +10,7 @@ import appContext from '@/server/app-context';
 import { getActor, getGlobalPermissions } from '@/server/authz';
 import { buildInfoFor } from '@/server/build-info';
 import { loadPictures } from '@/server/people/pictures';
+import { showsProjects } from '@/server/projects';
 
 import AppNavigation from './app-navigation';
 import SaveBrowserTimeZone from './save-browser-time-zone';
@@ -23,13 +25,17 @@ import { staffSectionKeys } from './staff-sections';
  */
 export default async function Navigation() {
   const actor = await getActor({ allowMissingMfa: true });
-  const pictures = await loadPictures(appContext.db, [actor.id]);
+  const [pictures, projects] = await Promise.all([
+    loadPictures(appContext.db, [actor.id]),
+    showsProjects(appContext, actor),
+  ]);
   return (
     <ClientMessages namespaces={['navigation']}>
       <AppNavigation
         name={actor.name}
         email={actor.email}
         sections={staffSectionKeys(getGlobalPermissions(actor))}
+        projects={projects}
         signedInAs={actor.signedInAs !== null}
         picture={pictures.get(actor.id) ?? null}
         build={buildInfoFor(actor)}
