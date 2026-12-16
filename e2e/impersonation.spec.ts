@@ -227,51 +227,47 @@ test('Support is told why they can’t sign in as someone', async ({ page }) => 
 
 // Last in this file: it turns the Watcher's setting off for a moment, and back on.
 test('a user turns sign-ins by staff off, which ends one under way and keeps staff out, and back on', async ({
+  putBack,
   page,
   browser,
 }) => {
+  // Whatever happens, the Watcher lets staff sign in again for the tests after this one.
+  putBack(() => allowStaffSignInOf(CLIENT_WATCHER.email));
+  const card = page.locator('#sign-in');
+  const adminContext = await browser.newContext();
   try {
-    const card = page.locator('#sign-in');
-    const adminContext = await browser.newContext();
-    try {
-      // A staff Admin is signed in as the Watcher when the Watcher turns it off.
-      const admin = await adminContext.newPage();
-      await useOwnClientIp(admin);
-      await signIn(admin, PLATFORM_ADMIN);
-      await signInAsUser(admin, CLIENT_WATCHER.name);
+    // A staff Admin is signed in as the Watcher when the Watcher turns it off.
+    const admin = await adminContext.newPage();
+    await useOwnClientIp(admin);
+    await signIn(admin, PLATFORM_ADMIN);
+    await signInAsUser(admin, CLIENT_WATCHER.name);
 
-      await signIn(page, CLIENT_WATCHER);
-      await page.goto('/account/security');
-      await card.getByRole('button', { name: 'Turn off Sign-ins by staff' }).click();
-      await page
-        .getByRole('alertdialog', { name: 'Turn off sign-ins by staff?' })
-        .getByRole('button', { name: 'Turn off' })
-        .click();
-      await expect(toasts(page)).toContainText('Sign-ins by staff turned off.');
-      await expect(card).toContainText('Off');
+    await signIn(page, CLIENT_WATCHER);
+    await page.goto('/account/security');
+    await card.getByRole('button', { name: 'Turn off Sign-ins by staff' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Turn off sign-ins by staff?' })
+      .getByRole('button', { name: 'Turn off' })
+      .click();
+    await expect(toasts(page)).toContainText('Sign-ins by staff turned off.');
+    await expect(card).toContainText('Off');
 
-      // The Admin's next page within the app ends it, and the tab loads afresh as the Admin.
-      await openAccountSettings(admin);
-      await expect(admin.getByRole('region', { name: 'Signed in as someone else' })).toHaveCount(0);
-      await expect(toasts(admin)).toContainText(
-        "Signing in as the user has ended. You're back in your own account.",
-      );
-      await expect(admin.getByRole('region', { name: 'Profile' })).toContainText(
-        PLATFORM_ADMIN.name,
-      );
+    // The Admin's next page within the app ends it, and the tab loads afresh as the Admin.
+    await openAccountSettings(admin);
+    await expect(admin.getByRole('region', { name: 'Signed in as someone else' })).toHaveCount(0);
+    await expect(toasts(admin)).toContainText(
+      "Signing in as the user has ended. You're back in your own account.",
+    );
+    await expect(admin.getByRole('region', { name: 'Profile' })).toContainText(PLATFORM_ADMIN.name);
 
-      await openUserTab(admin, CLIENT_WATCHER.name, 'Manage');
-      await expect(admin.getByText('This user has turned off sign-ins by staff.')).toBeVisible();
-      await expect(admin.getByRole('button', { name: 'Sign in as user' })).toBeDisabled();
-    } finally {
-      await adminContext.close();
-    }
-
-    await card.getByRole('button', { name: 'Turn on Sign-ins by staff' }).click();
-    await expect(toasts(page)).toContainText('Sign-ins by staff turned on.');
-    await expect(card).toContainText('On');
+    await openUserTab(admin, CLIENT_WATCHER.name, 'Manage');
+    await expect(admin.getByText('This user has turned off sign-ins by staff.')).toBeVisible();
+    await expect(admin.getByRole('button', { name: 'Sign in as user' })).toBeDisabled();
   } finally {
-    // Whatever happened, the Watcher lets staff sign in again for the tests after this one.
-    await allowStaffSignInOf(CLIENT_WATCHER.email);
+    await adminContext.close();
   }
+
+  await card.getByRole('button', { name: 'Turn on Sign-ins by staff' }).click();
+  await expect(toasts(page)).toContainText('Sign-ins by staff turned on.');
+  await expect(card).toContainText('On');
 });

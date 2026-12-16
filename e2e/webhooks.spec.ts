@@ -227,9 +227,11 @@ test('a webhook gets a signed test and a signed delivery of a request’s news, 
 });
 
 test('a webhook that chose logged time hears of time logged on a request, by name only', async ({
+  putBack,
   page,
 }) => {
   const receiver = await startWebhookReceiver();
+  putBack(() => setLoggingTime(false));
   try {
     await setLoggingTime(false);
     await signIn(page, PLATFORM_ADMIN);
@@ -309,7 +311,6 @@ test('a webhook that chose logged time hears of time logged on a request, by nam
     expect(delivery?.body).not.toContain('@adiutor.test');
     expect(signedWith(delivery, secret)).toBe(true);
   } finally {
-    await setLoggingTime(false);
     await receiver.close();
   }
 });
@@ -379,6 +380,7 @@ test('a webhook that chose tags hears of a tag put on a request, with the reques
 });
 
 test('a webhook that chose fields hears of fields filled in, with typed values and the request’s fields', async ({
+  putBack,
   page,
 }) => {
   const receiver = await startWebhookReceiver();
@@ -388,6 +390,7 @@ test('a webhook that chose fields hears of fields filled in, with typed values a
   const [choiceKey, notesKey] = keys;
   const choice = `${prefix} choice`;
   const notes = `${prefix} notes`;
+  putBack(() => removeFields(keys));
   try {
     await signIn(page, PLATFORM_ADMIN);
     await page.goto('/admin/settings/integrations');
@@ -460,6 +463,5 @@ test('a webhook that chose fields hears of fields filled in, with typed values a
     expect(signedWith(delivery, secret)).toBe(true);
   } finally {
     await receiver.close();
-    await removeFields(keys);
   }
 });

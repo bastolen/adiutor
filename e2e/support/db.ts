@@ -2020,3 +2020,18 @@ export async function setApi(enabled: boolean): Promise<void> {
     await db.transaction((tx) => writeSettings(tx, { 'api.enabled': enabled }));
   });
 }
+
+/**
+ * Revokes the access tokens with a name directly, as a test's `putBack`, so
+ * a token a test made never works after it.
+ *
+ * @param name - The tokens' name.
+ */
+export async function revokeApiTokensNamed(name: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db
+      .update(schema.apiToken)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(schema.apiToken.name, name), isNull(schema.apiToken.revokedAt)));
+  });
+}

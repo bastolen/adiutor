@@ -49,10 +49,48 @@ const VIOLATION = new RegExp(
 );
 
 /**
- * Playwright's `test`, failing on CSP violations in any page open during the
- * test, with a client address of its own.
+ * Puts something a test changed back once the test ends, for the tests after
+ * it: see the `putBack` fixture.
  */
-export const test = base.extend<{ cspViolations: string[] }>({
+export type PutBack = (step: () => Promise<unknown>) => void;
+
+/**
+ * Playwright's `test`, failing on CSP violations in any page open during the
+ * test, with a client address of its own, and `putBack` for what a test
+ * changes that other tests read.
+ */
+export const test = base.extend<{ cspViolations: string[]; putBack: PutBack }>({
+  /**
+   * Steps that put back what a test changed that other tests read (a setting,
+   * a row it added, a person's role), run once the test ends, last first. A
+   * test registers each step before it makes the change. Unlike a `finally`,
+   * they also run when the test times out: Playwright abandons a timed-out
+   * test, but still tears its fixtures down. Every step runs even when one
+   * fails; the failures are reported together.
+   *
+   * @param _fixtures - Playwright's fixtures (none needed).
+   * @param runTest - Hands `putBack` to the test (Playwright's `use`, renamed for the hooks lint rule).
+   */
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern, and this one has none.
+  putBack: async ({}, runTest) => {
+    const steps: (() => Promise<unknown>)[] = [];
+    await runTest((step) => {
+      steps.push(step);
+    });
+    const failures: unknown[] = [];
+    // One at a time, last first, as a stack of changes is undone.
+    for (const step of steps.reverse()) {
+      try {
+        // eslint-disable-next-line no-await-in-loop -- the steps run in order, one at a time.
+        await step();
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length > 0) {
+      throw new AggregateError(failures, 'Putting back what the test changed failed.');
+    }
+  },
   /**
    * A fresh client address for each test, under any headers the spec set.
    *

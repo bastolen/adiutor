@@ -253,76 +253,70 @@ test('the staff find every company’s requests, and narrow them down', async ({
   await expect(page).toHaveURL('/requests');
 });
 
-test.describe('with another prefix', () => {
-  /** The waiting requests, oldest raised first, where the seeded one is on the first page. */
-  const WAITING_OLDEST_FIRST = '/requests?status=waiting&sort=raised&dir=asc';
+/** The waiting requests, oldest raised first, where the seeded one is on the first page. */
+const WAITING_OLDEST_FIRST = '/requests?status=waiting&sort=raised&dir=asc';
 
-  test.afterEach(async () => {
-    await setRequestPrefix('AD');
+test('a changed prefix shows on every number, and the old one still finds a request', async ({
+  context,
+  page,
+  putBack,
+}) => {
+  await context.addCookies(supportCookies());
+  // Changed straight in the database (the field in Settings is tested in `settings.spec.ts`), and
+  // put back by `putBack` too, which also runs when the test times out (a `finally` doesn't: the
+  // timed-out test is abandoned): every other test reads "AD".
+  putBack(() => setRequestPrefix('AD'));
+  await setRequestPrefix('HELP');
+  // Oldest first: a number finds every request whose number starts with it ("AD-1" finds 1,
+  // 10 to 19, 100 to 199), and the seeded one was raised before other specs added theirs.
+  await page.goto(WAITING_OLDEST_FIRST);
+  const waiting = requestRows(page).filter({ hasText: SEEDED_REQUESTS.waiting.title });
+  await expect(waiting).toContainText(`HELP-${SEEDED_REQUESTS.waiting.number}`);
+  await expect(main(page).getByText(/\bAD-\d/)).toHaveCount(0);
+
+  // Numbers people noted before the change still find their request.
+  await page
+    .getByRole('searchbox', { name: 'Search requests' })
+    .fill(`AD-${SEEDED_REQUESTS.waiting.number}`);
+  await page.getByRole('button', { name: 'Search' }).click();
+  const found = requestRows(page).filter({ hasText: SEEDED_REQUESTS.waiting.title });
+  await expect(found).toHaveCount(1);
+
+  // An address counts the current prefix only: the old one names no request any more.
+  const { number } = SEEDED_REQUESTS.waiting;
+  await page.goto(`/r/HELP-${number}`);
+  await expect(page).toHaveURL(`/requests/HELP-${number}`);
+  await inOrder([`/r/AD-${number}`, `/requests/AD-${number}`], async (address) => {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
   });
+  await page.goto(WAITING_OLDEST_FIRST);
+  await page
+    .getByRole('searchbox', { name: 'Search requests' })
+    .fill(`AD-${SEEDED_REQUESTS.waiting.number}`);
+  await page.getByRole('button', { name: 'Search' }).click();
 
-  test('a changed prefix shows on every number, and the old one still finds a request', async ({
-    context,
-    page,
-  }) => {
-    await context.addCookies(supportCookies());
-    // Changed straight in the database (the field in Settings is tested in `settings.spec.ts`), and
-    // put back by the hook above too, which runs even when the test times out (a `finally` doesn't:
-    // the timed-out test is abandoned): every other test reads "AD".
-    await setRequestPrefix('HELP');
-    // Oldest first: a number finds every request whose number starts with it ("AD-1" finds 1,
-    // 10 to 19, 100 to 199), and the seeded one was raised before other specs added theirs.
-    await page.goto(WAITING_OLDEST_FIRST);
-    const waiting = requestRows(page).filter({ hasText: SEEDED_REQUESTS.waiting.title });
-    await expect(waiting).toContainText(`HELP-${SEEDED_REQUESTS.waiting.number}`);
-    await expect(main(page).getByText(/\bAD-\d/)).toHaveCount(0);
+  // The request's address, its page and its title all have the new one.
+  await found.getByRole('link').click();
+  await expect(page).toHaveURL(`/requests/HELP-${SEEDED_REQUESTS.waiting.number}`);
+  await expect(page).toHaveTitle(`Request HELP-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`);
+  // Only the page shown counts: Next keeps the list alive, hidden, with the number in its row.
+  await expect(
+    main(page)
+      .getByText(`HELP-${SEEDED_REQUESTS.waiting.number}`, { exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(1);
+  await expect(
+    main(page)
+      .getByText(/\bAD-\d/)
+      .filter({ visible: true }),
+  ).toHaveCount(0);
 
-    // Numbers people noted before the change still find their request.
-    await page
-      .getByRole('searchbox', { name: 'Search requests' })
-      .fill(`AD-${SEEDED_REQUESTS.waiting.number}`);
-    await page.getByRole('button', { name: 'Search' }).click();
-    const found = requestRows(page).filter({ hasText: SEEDED_REQUESTS.waiting.title });
-    await expect(found).toHaveCount(1);
-
-    // An address counts the current prefix only: the old one names no request any more.
-    const { number } = SEEDED_REQUESTS.waiting;
-    await page.goto(`/r/HELP-${number}`);
-    await expect(page).toHaveURL(`/requests/HELP-${number}`);
-    await inOrder([`/r/AD-${number}`, `/requests/AD-${number}`], async (address) => {
-      await page.goto(address);
-      await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
-    });
-    await page.goto(WAITING_OLDEST_FIRST);
-    await page
-      .getByRole('searchbox', { name: 'Search requests' })
-      .fill(`AD-${SEEDED_REQUESTS.waiting.number}`);
-    await page.getByRole('button', { name: 'Search' }).click();
-
-    // The request's address, its page and its title all have the new one.
-    await found.getByRole('link').click();
-    await expect(page).toHaveURL(`/requests/HELP-${SEEDED_REQUESTS.waiting.number}`);
-    await expect(page).toHaveTitle(
-      `Request HELP-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`,
-    );
-    // Only the page shown counts: Next keeps the list alive, hidden, with the number in its row.
-    await expect(
-      main(page)
-        .getByText(`HELP-${SEEDED_REQUESTS.waiting.number}`, { exact: true })
-        .filter({ visible: true }),
-    ).toHaveCount(1);
-    await expect(
-      main(page)
-        .getByText(/\bAD-\d/)
-        .filter({ visible: true }),
-    ).toHaveCount(0);
-
-    // Back to "AD" (the hook puts it back too, should the test stop before this).
-    await setRequestPrefix('AD');
-    await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
-    await expect(page).toHaveURL(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
-    await expect(page).toHaveTitle(`Request AD-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`);
-  });
+  // Back to "AD" (`putBack` puts it back too, should the test stop before this).
+  await setRequestPrefix('AD');
+  await page.goto(`/requests/${SEEDED_REQUESTS.waiting.number}`);
+  await expect(page).toHaveURL(`/requests/AD-${SEEDED_REQUESTS.waiting.number}`);
+  await expect(page).toHaveTitle(`Request AD-${SEEDED_REQUESTS.waiting.number} · ${STAFF_NAME}`);
 });
 
 test('the number alone, another case and the short links lead to the request’s address', async ({
@@ -486,6 +480,7 @@ test('someone at a company raises a request, which the staff then find', async (
 });
 
 test('someone at a company fills in the fields its request starts with, the required one too', async ({
+  putBack,
   page,
 }) => {
   // Fields of the test's own, removed at the end: a required choice, notes only the staff fill
@@ -493,41 +488,38 @@ test('someone at a company fills in the fields its request starts with, the requ
   const prefix = `E2E raise ${randomUUID().slice(0, 8)}`;
   const keys = await storeFields(prefix, { everyKind: true });
   const choice = `${prefix} choice`;
-  try {
-    await signIn(page, REQUESTS_CLIENT);
-    await page.goto('/requests/new');
-    await expect(page.getByRole('combobox', { name: `${choice} (required)` })).toBeVisible();
-    await expect(main(page)).not.toContainText(`${prefix} notes`);
-    await page.getByRole('textbox', { name: 'Title' }).fill('The fields come along');
-    await page.getByRole('combobox', { name: 'Type' }).click();
-    await page.getByRole('option', { name: /^Bug/ }).click();
-    await (await markdownEditor(page, 'Description')).fill('With the fields filled in.');
-    await page.getByRole('textbox', { name: `${prefix} version` }).fill('2.1');
-    await page.getByRole('combobox', { name: `${prefix} systems` }).click();
-    await page.getByRole('option', { name: 'API' }).click();
-    await page.keyboard.press('Escape');
+  putBack(() => removeFields(keys));
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto('/requests/new');
+  await expect(page.getByRole('combobox', { name: `${choice} (required)` })).toBeVisible();
+  await expect(main(page)).not.toContainText(`${prefix} notes`);
+  await page.getByRole('textbox', { name: 'Title' }).fill('The fields come along');
+  await page.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: /^Bug/ }).click();
+  await (await markdownEditor(page, 'Description')).fill('With the fields filled in.');
+  await page.getByRole('textbox', { name: `${prefix} version` }).fill('2.1');
+  await page.getByRole('combobox', { name: `${prefix} systems` }).click();
+  await page.getByRole('option', { name: 'API' }).click();
+  await page.keyboard.press('Escape');
 
-    // The required choice is still Not filled in: refused, with what was filled in kept.
-    await page.getByRole('button', { name: 'Raise request' }).click();
-    await expect(main(page).getByRole('alert')).toContainText(`Fill in ${choice}.`);
-    await expect(page.getByRole('textbox', { name: `${prefix} version` })).toHaveValue('2.1');
-    await page.getByRole('combobox', { name: `${choice} (required)` }).click();
-    // The archived option isn't offered.
-    await expect(page.getByRole('option')).toHaveText(['Not filled in', 'Production']);
-    await page.getByRole('option', { name: 'Production' }).click();
-    await page.getByRole('button', { name: 'Raise request' }).click();
+  // The required choice is still Not filled in: refused, with what was filled in kept.
+  await page.getByRole('button', { name: 'Raise request' }).click();
+  await expect(main(page).getByRole('alert')).toContainText(`Fill in ${choice}.`);
+  await expect(page.getByRole('textbox', { name: `${prefix} version` })).toHaveValue('2.1');
+  await page.getByRole('combobox', { name: `${choice} (required)` }).click();
+  // The archived option isn't offered.
+  await expect(page.getByRole('option')).toHaveText(['Not filled in', 'Production']);
+  await page.getByRole('option', { name: 'Production' }).click();
+  await page.getByRole('button', { name: 'Raise request' }).click();
 
-    // The request starts with them, and its history says nothing of them.
-    await expect(toasts(page)).toContainText('Request raised.');
-    await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
-    await expect(detail(page, choice)).toHaveText('Production');
-    await expect(detail(page, `${prefix} version`)).toHaveText('2.1');
-    await expect(detail(page, `${prefix} systems`)).toHaveText('API');
-    await expect(detail(page, `${prefix} urgent`)).toHaveText('Not filled in');
-    await expect(page.getByRole('region', { name: 'Conversation' })).not.toContainText(prefix);
-  } finally {
-    await removeFields(keys);
-  }
+  // The request starts with them, and its history says nothing of them.
+  await expect(toasts(page)).toContainText('Request raised.');
+  await expect(page).toHaveURL(/\/requests\/AD-\d+$/);
+  await expect(detail(page, choice)).toHaveText('Production');
+  await expect(detail(page, `${prefix} version`)).toHaveText('2.1');
+  await expect(detail(page, `${prefix} systems`)).toHaveText('API');
+  await expect(detail(page, `${prefix} urgent`)).toHaveText('Not filled in');
+  await expect(page.getByRole('region', { name: 'Conversation' })).not.toContainText(prefix);
 });
 
 test('the staff raise a request for a company and choose its priority', async ({
@@ -635,52 +627,50 @@ test('the staff raise a request for someone at a company, who reads it as theirs
 });
 
 test('a staff member who turns on emails about new requests hears of one a company raises', async ({
+  putBack,
   context,
   page,
 }) => {
   const title = `New for the staff ${randomUUID().slice(0, 8)}`;
   // Off to begin with, also when this test is retried.
   await turnOffNewRequestEmails(SUPPORT_STAFF.email);
-  try {
-    await context.addCookies(supportCookies());
-    await page.goto('/account/preferences');
-    const card = settingRow(page, 'Emails about new requests');
-    await card.getByRole('button', { name: 'Turn on' }).click();
-    await expect(toasts(page)).toContainText('Emails about new requests turned on.');
-    await expect(card.getByRole('button', { name: 'Turn off' })).toBeVisible();
+  // Off again, also when a step fails or the test times out.
+  putBack(() => turnOffNewRequestEmails(SUPPORT_STAFF.email));
+  await context.addCookies(supportCookies());
+  await page.goto('/account/preferences');
+  const card = settingRow(page, 'Emails about new requests');
+  await card.getByRole('button', { name: 'Turn on' }).click();
+  await expect(toasts(page)).toContainText('Emails about new requests turned on.');
+  await expect(card.getByRole('button', { name: 'Turn off' })).toBeVisible();
 
-    await context.clearCookies();
-    await context.addCookies(clientCookies());
-    await page.goto(`/requests/new?company=${COMPANY_SLUG}`);
-    await page.getByRole('textbox', { name: 'Title' }).fill(title);
-    await page.getByRole('combobox', { name: 'Type' }).click();
-    await page.getByRole('option', { name: /^Support/ }).click();
-    await (await markdownEditor(page, 'Description')).fill('The printer prints blank pages.');
-    await page.getByRole('button', { name: 'Raise request' }).click();
-    await expect(toasts(page)).toContainText('Request raised.');
+  await context.clearCookies();
+  await context.addCookies(clientCookies());
+  await page.goto(`/requests/new?company=${COMPANY_SLUG}`);
+  await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  await page.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: /^Support/ }).click();
+  await (await markdownEditor(page, 'Description')).fill('The printer prints blank pages.');
+  await page.getByRole('button', { name: 'Raise request' }).click();
+  await expect(toasts(page)).toContainText('Request raised.');
 
-    // The Support member is told, with the description.
-    const email = await waitForEmailAbout(SUPPORT_STAFF.email, title);
-    expect(email.text).toContain(`${REQUESTS_CLIENT.name} raised a new request:`);
-    expect(email.text).toContain('The printer prints blank pages.');
-    // Whoever raised it is told the staff received it.
-    const confirmation = await waitForEmailAbout(REQUESTS_CLIENT.email, title);
-    expect(confirmation.text).toContain('received your request.');
+  // The Support member is told, with the description.
+  const email = await waitForEmailAbout(SUPPORT_STAFF.email, title);
+  expect(email.text).toContain(`${REQUESTS_CLIENT.name} raised a new request:`);
+  expect(email.text).toContain('The printer prints blank pages.');
+  // Whoever raised it is told the staff received it.
+  const confirmation = await waitForEmailAbout(REQUESTS_CLIENT.email, title);
+  expect(confirmation.text).toContain('received your request.');
 
-    // Back off, so the other specs' Support member hears of no new requests.
-    await context.clearCookies();
-    await context.addCookies(supportCookies());
-    await page.goto('/account/preferences');
-    await card.getByRole('button', { name: 'Turn off' }).click();
-    await page
-      .getByRole('alertdialog', { name: 'Turn off emails about new requests?' })
-      .getByRole('button', { name: 'Turn off' })
-      .click();
-    await expect(toasts(page)).toContainText('Emails about new requests turned off.');
-  } finally {
-    // Off again, also when something above failed.
-    await turnOffNewRequestEmails(SUPPORT_STAFF.email);
-  }
+  // Back off, so the other specs' Support member hears of no new requests.
+  await context.clearCookies();
+  await context.addCookies(supportCookies());
+  await page.goto('/account/preferences');
+  await card.getByRole('button', { name: 'Turn off' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Turn off emails about new requests?' })
+    .getByRole('button', { name: 'Turn off' })
+    .click();
+  await expect(toasts(page)).toContainText('Emails about new requests turned off.');
 });
 
 test('the staff raise an internal request, find it under Internal, and no company finds it', async ({
@@ -1187,6 +1177,7 @@ test('the staff find the requests that have every tag chosen, on the list and th
 });
 
 test('the staff fill in a request’s fields, and the company sees and changes only its own', async ({
+  putBack,
   page,
 }) => {
   // Fields of the test's own: a choice the company fills in, and notes only the staff fill in,
@@ -1195,123 +1186,118 @@ test('the staff fill in a request’s fields, and the company sees and changes o
   const keys = await storeFields(prefix);
   const choice = `${prefix} choice`;
   const notes = `${prefix} notes`;
-  try {
-    const number = await storeOwnRequest({ title: 'Fill in my fields' });
-    /**
-     * The Fields card of the request on the page.
-     *
-     * @returns It.
-     */
-    const fieldsCard = () => page.getByRole('region', { name: 'Fields', exact: true });
-    /**
-     * The Details card.
-     *
-     * @returns It.
-     */
-    const details = () => page.getByRole('region', { name: 'Details' });
+  putBack(() => removeFields(keys));
+  const number = await storeOwnRequest({ title: 'Fill in my fields' });
+  /**
+   * The Fields card of the request on the page.
+   *
+   * @returns It.
+   */
+  const fieldsCard = () => page.getByRole('region', { name: 'Fields', exact: true });
+  /**
+   * The Details card.
+   *
+   * @returns It.
+   */
+  const details = () => page.getByRole('region', { name: 'Details' });
 
-    await signIn(page, SUPPORT_STAFF);
-    await page.goto(`/requests/AD-${number}`);
-    await expect(detail(page, choice)).toHaveText('Not filled in');
-    await expect(fieldsCard()).toContainText(`${notes}Not filled in`);
-    // Each card with a field the staff may change has the button; both open the same dialog.
-    await details().getByRole('button', { name: 'Edit fields' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
-    // The archived option isn't offered: the request doesn't have it.
-    await dialog.getByRole('combobox', { name: choice }).click();
-    await expect(page.getByRole('option')).toHaveText(['Not filled in', 'Production']);
-    await page.getByRole('option', { name: 'Production' }).click();
-    await dialog
-      .getByRole('textbox', { name: `${notes} (staff only)` })
-      .fill('A full disk.\nCleared it.');
-    await dialog.getByRole('button', { name: 'Save fields' }).click();
-    await expect(toasts(page)).toContainText('Fields saved.');
-    await expect(dialog).toHaveCount(0);
-    await expect(details().getByRole('button', { name: 'Edit fields' })).toBeFocused();
-    await expect(detail(page, choice)).toHaveText('Production');
-    await expect(fieldsCard()).toContainText('A full disk.');
-    await expect(conversation(page)).toContainText(`Filled in ${choice}: Production.`);
-    await expect(conversation(page)).toContainText(`Filled in ${notes}.`);
-    const fromCard = fieldsCard().getByRole('button', { name: 'Edit fields' });
-    await fromCard.click();
-    await expect(dialog.getByRole('combobox', { name: choice })).toHaveText('Production');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(fromCard).toBeFocused();
-    await signOut(page);
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/requests/AD-${number}`);
+  await expect(detail(page, choice)).toHaveText('Not filled in');
+  await expect(fieldsCard()).toContainText(`${notes}Not filled in`);
+  // Each card with a field the staff may change has the button; both open the same dialog.
+  await details().getByRole('button', { name: 'Edit fields' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
+  // The archived option isn't offered: the request doesn't have it.
+  await dialog.getByRole('combobox', { name: choice }).click();
+  await expect(page.getByRole('option')).toHaveText(['Not filled in', 'Production']);
+  await page.getByRole('option', { name: 'Production' }).click();
+  await dialog
+    .getByRole('textbox', { name: `${notes} (staff only)` })
+    .fill('A full disk.\nCleared it.');
+  await dialog.getByRole('button', { name: 'Save fields' }).click();
+  await expect(toasts(page)).toContainText('Fields saved.');
+  await expect(dialog).toHaveCount(0);
+  await expect(details().getByRole('button', { name: 'Edit fields' })).toBeFocused();
+  await expect(detail(page, choice)).toHaveText('Production');
+  await expect(fieldsCard()).toContainText('A full disk.');
+  await expect(conversation(page)).toContainText(`Filled in ${choice}: Production.`);
+  await expect(conversation(page)).toContainText(`Filled in ${notes}.`);
+  const fromCard = fieldsCard().getByRole('button', { name: 'Edit fields' });
+  await fromCard.click();
+  await expect(dialog.getByRole('combobox', { name: choice })).toHaveText('Production');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(fromCard).toBeFocused();
+  await signOut(page);
 
-    // Someone at the company sees its own field and its history, never the staff's notes.
-    await signIn(page, REQUESTS_CLIENT);
-    await page.goto(`/requests/AD-${number}`);
-    await expect(detail(page, choice)).toHaveText('Production');
-    await expect(conversation(page)).toContainText(`Filled in ${choice}: Production.`);
-    await expect(main(page)).not.toContainText(notes);
-    await expect(main(page)).not.toContainText('A full disk.');
-    await expect(fieldsCard()).toHaveCount(0);
+  // Someone at the company sees its own field and its history, never the staff's notes.
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/requests/AD-${number}`);
+  await expect(detail(page, choice)).toHaveText('Production');
+  await expect(conversation(page)).toContainText(`Filled in ${choice}: Production.`);
+  await expect(main(page)).not.toContainText(notes);
+  await expect(main(page)).not.toContainText('A full disk.');
+  await expect(fieldsCard()).toHaveCount(0);
 
-    // And changes it while the request is open: the dialog holds only the company's field.
-    await page.getByRole('button', { name: 'Edit fields' }).click();
-    await expect(dialog.getByRole('textbox')).toHaveCount(0);
-    await dialog.getByRole('combobox', { name: choice }).click();
-    await page.getByRole('option', { name: 'Not filled in' }).click();
-    await dialog.getByRole('button', { name: 'Save fields' }).click();
-    await expect(toasts(page)).toContainText('Fields saved.');
-    await expect(detail(page, choice)).toHaveText('Not filled in');
-    await expect(conversation(page)).toContainText(`Cleared ${choice}.`);
-  } finally {
-    await removeFields(keys);
-  }
+  // And changes it while the request is open: the dialog holds only the company's field.
+  await page.getByRole('button', { name: 'Edit fields' }).click();
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await dialog.getByRole('combobox', { name: choice }).click();
+  await page.getByRole('option', { name: 'Not filled in' }).click();
+  await dialog.getByRole('button', { name: 'Save fields' }).click();
+  await expect(toasts(page)).toContainText('Fields saved.');
+  await expect(detail(page, choice)).toHaveText('Not filled in');
+  await expect(conversation(page)).toContainText(`Cleared ${choice}.`);
 });
 
 test('a Watcher and a closed request get no Edit fields, and a field changed meanwhile is refused', async ({
+  putBack,
   page,
 }) => {
   const prefix = `E2E refuse ${randomUUID().slice(0, 8)}`;
   const keys = await storeFields(prefix);
   const choice = `${prefix} choice`;
   const notes = `${prefix} notes`;
-  try {
-    const number = await storeOwnRequest({ title: 'Fields someone else changes' });
-    const closed = await storeOwnRequest({ title: 'Fields of a closed request', status: 'done' });
+  putBack(() => removeFields(keys));
+  const number = await storeOwnRequest({ title: 'Fields someone else changes' });
+  const closed = await storeOwnRequest({ title: 'Fields of a closed request', status: 'done' });
 
-    // A Watcher reads the company's field, and changes nothing.
-    await signIn(page, CLIENT_WATCHER);
-    await page.goto(`/requests/AD-${number}`);
-    await expect(detail(page, choice)).toHaveText('Not filled in');
-    await expect(page.getByRole('button', { name: 'Edit fields' })).toHaveCount(0);
-    await signOut(page);
+  // A Watcher reads the company's field, and changes nothing.
+  await signIn(page, CLIENT_WATCHER);
+  await page.goto(`/requests/AD-${number}`);
+  await expect(detail(page, choice)).toHaveText('Not filled in');
+  await expect(page.getByRole('button', { name: 'Edit fields' })).toHaveCount(0);
+  await signOut(page);
 
-    // Nor does a Client, once the request is closed.
-    await signIn(page, REQUESTS_CLIENT);
-    await page.goto(`/requests/AD-${closed}`);
-    await expect(detail(page, choice)).toHaveText('Not filled in');
-    await expect(page.getByRole('button', { name: 'Edit fields' })).toHaveCount(0);
-    await signOut(page);
+  // Nor does a Client, once the request is closed.
+  await signIn(page, REQUESTS_CLIENT);
+  await page.goto(`/requests/AD-${closed}`);
+  await expect(detail(page, choice)).toHaveText('Not filled in');
+  await expect(page.getByRole('button', { name: 'Edit fields' })).toHaveCount(0);
+  await signOut(page);
 
-    // A colleague fills in the notes while the dialog is open: nothing is overwritten.
-    await signIn(page, SUPPORT_STAFF);
-    await page.goto(`/requests/AD-${number}`);
-    await page
-      .getByRole('region', { name: 'Details' })
-      .getByRole('button', { name: 'Edit fields' })
-      .click();
-    const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
-    await dialog.getByRole('textbox', { name: `${notes} (staff only)` }).fill('Mine.');
-    await storeFieldText(number, defined(keys[1], 'the notes field'), 'A colleague’s.');
-    await dialog.getByRole('button', { name: 'Save fields' }).click();
-    await expect(dialog.getByRole('alert')).toHaveText(
-      `Someone changed ${notes} meanwhile. Look at it again, then make your change.`,
-    );
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('region', { name: 'Fields', exact: true })).toContainText(
-      'A colleague’s.',
-    );
-    // Nothing was saved, so the request has no history to show.
-    await expect(page.getByRole('region', { name: 'Conversation' })).not.toContainText(notes);
-  } finally {
-    await removeFields(keys);
-  }
+  // A colleague fills in the notes while the dialog is open: nothing is overwritten.
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/requests/AD-${number}`);
+  await page
+    .getByRole('region', { name: 'Details' })
+    .getByRole('button', { name: 'Edit fields' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Edit this request’s fields' });
+  await dialog.getByRole('textbox', { name: `${notes} (staff only)` }).fill('Mine.');
+  await storeFieldText(number, defined(keys[1], 'the notes field'), 'A colleague’s.');
+  await dialog.getByRole('button', { name: 'Save fields' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(
+    `Someone changed ${notes} meanwhile. Look at it again, then make your change.`,
+  );
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('region', { name: 'Fields', exact: true })).toContainText(
+    'A colleague’s.',
+  );
+  // Nothing was saved, so the request has no history to show.
+  await expect(page.getByRole('region', { name: 'Conversation' })).not.toContainText(notes);
 });
 
 test('people subscribe to a request, and the staff change who else follows it', async ({

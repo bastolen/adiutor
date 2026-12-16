@@ -148,7 +148,7 @@ configurations in VS Code, which turn the time limit off (see
     changes an account) has its own seeded account or a fresh account it makes, starts from a
     known state where it changes a seeded one (`resetMfaOf`, `restoreAuthenticatorOf`,
     `removePasskeysOf`, `reactivateAccount` ... in `e2e/support/db.ts`), and puts back what it
-    changed in a `finally` (like `setMembershipRole`), with what it counted towards a rate limit
+    changed (like `setMembershipRole`) with `putBack` (below), with what it counted towards a rate limit
     (`forgetLimitsOf`), so a failed, retried or repeated run leaves nothing behind (run a test
     twice with `--repeat-each=2 --retries=0` to check). A new seeded person's name mustn't push someone other specs look for off the first
     page of a list sorted by name (the users list, a company's members). The seed includes a
@@ -164,6 +164,13 @@ configurations in VS Code, which turn the time limit off (see
     are assigned to the seeded Support member (one also to the seeded Admin), with the lines that
     say so in their history. Both seeds store their requests with
     `tests/database/store-requests.ts`.
+  - **Putting things back:** a test registers how to undo a change other tests would see (a
+    setting, a switch, a tag, field, SLA or webhook it added, someone's role or picture) with the
+    `putBack` fixture (`e2e/support/test.ts`) before it makes the change, as in
+    `putBack(() => setStaffName(STAFF_NAME))`. The steps run after the test, last first, also
+    when it times out. A `finally` doesn't: Playwright abandons a test that times out, so the
+    `finally` never runs and every test after it sees the change. A `finally` is still fine for
+    closing a page or context the test opened.
   - **Other specs' data:** the specs run one after another on one database, and each leaves what
     it made: a second company called "Adiutor Tests Client", a closed request, the seeded Watcher
     as a Client of another company. So a test looks for its own rows instead of counting a list,
@@ -188,7 +195,7 @@ account)` where a spec needs the state itself) and open each test with those coo
     initials (`avatarSource`), so no page asks the test server to fetch it from Google. The two
     tests about pictures choose it (`choosePictureOf`), answer `/avatars/*` in the browser
     (`answerPictures`, which intercepts the page's requests, so only they do it) and put initials
-    back in a `finally`.
+    back with `putBack`.
   - **A laptop that sleeps** stops the browser but not the clock: tests time out all over, and a
     run takes hours instead of minutes. Keep the lid open while they run.
   - **Tokens:** the invitation and invite-link pages are scanned with real tokens stored straight
