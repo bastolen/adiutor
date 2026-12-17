@@ -115,7 +115,7 @@ function EmailCodesSteps({ email, onDone }: { email: string; onDone: () => void 
         {error}
       </Alert>
       {sent ? (
-        <form className="flex flex-col gap-4" onSubmit={verify}>
+        <form method="post" className="flex flex-col gap-4" onSubmit={verify}>
           <Alert tone="info">{notice}</Alert>
           <CodeField kind="otp" value={code} onChange={(event) => setCode(event.target.value)} />
           <Button type="submit" loading={pending}>

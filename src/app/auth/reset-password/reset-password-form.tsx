@@ -110,7 +110,7 @@ export default function ResetPasswordForm() {
         {error}
       </Alert>
 
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      <form method="post" className="flex flex-col gap-5" onSubmit={handleSubmit}>
         <TextField
           label={welcome ? t('fields.password') : t('resetPassword.newPassword')}
           type="password"

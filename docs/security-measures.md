@@ -991,6 +991,16 @@ the transactions, which changes nothing, and `runAction` (`src/server/action-res
 goes on with the others, keeping the results of those already sent. Both log a warning, without
 request details.
 
+## Forms
+
+No form falls back to a `GET`. A form whose submit only JavaScript handles (`onSubmit`, which
+prevents the browser's own) is a plain HTML form until the page has hydrated, and a submit before
+then would send its fields in the address, where the history, server logs and the `Referer` keep a
+password or a code. So every `<form>` either takes a React action (`action={...}`: a server action
+posts before hydration too, and any other action sends nothing) or says `method="post"`, which
+sends the fields in the body to the page's own address, where Next.js renders the page again; the
+person types again once it has loaded. `src/form-method.test.ts` checks every form in `src/`.
+
 ## Security headers
 
 Set in `next.config.ts`: `X-Frame-Options`, `X-Content-Type-Options`,

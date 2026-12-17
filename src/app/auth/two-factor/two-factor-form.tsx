@@ -158,7 +158,7 @@ export default function TwoFactorForm() {
       {heading}
       {errorAlert}
 
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      <form method="post" className="flex flex-col gap-5" onSubmit={handleSubmit}>
         {mode === 'otp' && <Alert tone="info">{emailCode.notice}</Alert>}
         <CodeField
           key={mode}

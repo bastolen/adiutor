@@ -95,7 +95,7 @@ function PasswordActionForm({
   };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <form method="post" className="flex flex-col gap-4" onSubmit={submit}>
       <Alert tone="error" focusOnShow alsoToast>
         {error}
       </Alert>
