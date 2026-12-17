@@ -80,6 +80,18 @@ describe('TaskDueBadge', () => {
     expect(screen.getByText('Overdue: Fri, Dec 11, 2026')).toHaveClass('text-danger');
   });
 
+  it('keeps the date on one line, or lets it wrap in a narrow place', () => {
+    render(
+      <>
+        <TaskDueBadge due="2026-12-18" status="todo" today={TODAY} />
+        <TaskDueBadge due="2026-12-15" status="todo" today={TODAY} wrap />
+      </>,
+    );
+
+    expect(screen.getByText('Due Fri, Dec 18, 2026')).toHaveClass('whitespace-nowrap');
+    expect(screen.getByText('Overdue: due Tue, Dec 15, 2026')).not.toHaveClass('whitespace-nowrap');
+  });
+
   it('never calls a task overdue on its due date, or once it is closed', () => {
     render(
       <>

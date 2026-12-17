@@ -193,6 +193,15 @@ describe('getTask', () => {
       toValue: 'assigned',
       createdAt: new Date('2026-12-05T10:00:00Z'),
     });
+    // Ann took herself off before that.
+    await storeTaskEntry(db, taskId, {
+      kind: 'assignees',
+      body: null,
+      authorId: world.staff.id,
+      personId: world.staff.id,
+      toValue: 'unassigned',
+      createdAt: new Date('2026-12-04T10:00:00Z'),
+    });
 
     const forCompany = await getTask(ctx, world.follower, ref);
     // The Watcher doesn't work on the project and the outsider doesn't read it: neither counts.
@@ -209,8 +218,16 @@ describe('getTask', () => {
       kind: 'assignees',
       to: 'assigned',
       person: { userId: null, name: 'Zoe Client', staff: false },
+      personIsAuthor: false,
     });
-    expect(forCompany.history.entries[1]?.person).toBeNull();
+    // Without IDs to compare, the reader is told who took themselves off.
+    expect(forCompany.history.entries[1]).toMatchObject({
+      kind: 'assignees',
+      to: 'unassigned',
+      person: { userId: null, name: 'Ann Support' },
+      personIsAuthor: true,
+    });
+    expect(forCompany.history.entries[2]).toMatchObject({ person: null, personIsAuthor: false });
 
     const forStaff = await getTask(ctx, world.staff, ref);
     expect(forStaff.assignees[0]).toMatchObject({ userId: world.staff.id, isViewer: true });

@@ -4,7 +4,8 @@
  * sorted by the table's sort ending with the task's ID, a page at a time,
  * and searched by number, title and what's written (see `./search.ts`).
  * Where a search found a task outside its number and title is told with an
- * excerpt, built as text. Everyone who reads the project reads its tasks.
+ * excerpt, built as text, and each task comes with who it's assigned to.
+ * Everyone who reads the project reads its tasks.
  * My tasks (`./my-tasks.ts`) lists tasks across projects with the same
  * order, filters and search, from the pieces exported here.
  */
@@ -58,6 +59,7 @@ import { loadPictures } from '../people/pictures';
 import { getProjectAccess } from '../projects';
 import containsPattern, { searchQuery } from '../search';
 import { type TaskPerson, taskPerson } from './detail';
+import { loadAssigneesOfTasks } from './participants';
 import {
   taskCommentMatches,
   taskCommentsMatch,
@@ -81,6 +83,12 @@ export interface TaskListItem {
   createdAt: Date;
   /** When it was last active: created, commented on or changed. */
   lastActivityAt: Date;
+  /**
+   * Who it's assigned to, by name: the people who still work on its
+   * project, as its page shows them (IDs only for readers with
+   * `users:view`).
+   */
+  assignees: TaskPerson[];
   /**
    * Where a search found it, when that's outside its number and title: its
    * description or a comment, with an excerpt. `null` without a search, and
@@ -241,7 +249,7 @@ function matchesSearch(term: string, key: string): SQL | undefined {
 }
 
 /** A task as the list selects it. */
-interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found'> {
+interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
@@ -349,7 +357,8 @@ export async function whereFound(
 }
 
 /**
- * Lists a project's tasks for its Tasks table.
+ * Lists a project's tasks for its Tasks table, each with the people it's
+ * assigned to.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -411,9 +420,19 @@ export async function listTasks(
             textSearchWords(term, project.key),
           )
         : new Map<string, TaskSearchFound>();
+      const assignees = await loadAssigneesOfTasks(
+        ctx.db,
+        project.id,
+        rows.map(({ id }) => id),
+      );
+      const pictures = await loadPictures(
+        ctx.db,
+        [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
+      );
       return rows.map(({ id, number, ...row }) => ({
         ...row,
         reference: formatTaskNumber(project.key, number),
+        assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
         found: found.get(id) ?? null,
       }));
     },

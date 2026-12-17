@@ -91,8 +91,9 @@ function emptyKindOf(status: TaskStatusFilter, narrowed: boolean): EmptyKind {
  *
  * Each row is one link to its task (`TaskTableRow`, shared with My tasks):
  * its title, with its number under it and, when a search found it in
- * what's written, where; its status, priority, due date and last activity
- * in columns from the widths where they fit, under the title below them.
+ * what's written, where; its status, priority, due date, who it's assigned
+ * to (a row of avatars, the names for screen readers) and last activity in
+ * columns from the widths where they fit, under the title below them.
  *
  * An empty table says why it's empty ({@link emptyKindOf}) and, unless a
  * search or a filter emptied it, offers "New task" to whoever may create one.
@@ -282,7 +283,7 @@ export default async function TaskList({
               tasks,
             )}
           >
-            <TaskTableHead table={table} />
+            <TaskTableHead table={table} withAssignees />
             <tbody>
               {tasks.items.map((task) => (
                 <TaskTableRow key={task.reference} task={task} today={today} />

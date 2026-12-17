@@ -40,9 +40,12 @@
         "status": "Status",
         "priority": "Priority",
         "due": "Due",
+        "assignees": "Assigned to",
         "activity": "Last activity",
         "open": "Open"
       },
+      "assignedToNames": "Assigned to {names}",
+      "unassigned": "Not assigned",
       "empty": {
         "openTitle": "No open tasks yet",
         "openDescription": "{canCreate, select, yes {Create a task and it shows up here until it’s done.} other {Tasks that are still worked on show up here.}}",
@@ -104,6 +107,14 @@
       "due": "Due date",
       "project": "Project",
       "created": "Created",
+      "assignedTo": "Assigned to",
+      "notAssigned": "Not assigned yet",
+      "subscribers": "Subscribers",
+      "showSubscribers": "{count, plural, one {Show the # subscriber} other {Show the # subscribers}}",
+      "moreSubscribers": "+{count, number}",
+      "noSubscribers": "Nobody yet",
+      "subscribe": "Subscribe",
+      "unsubscribe": "Unsubscribe",
       "codeNote": {
         "source": "Source: {url}",
         "writtenBy": "Written by {name} on {date}"
@@ -134,17 +145,35 @@
         "dueLabel": "Due date (optional)",
         "save": "Save details"
       },
+      "people": {
+        "changeAssignees": "Change assignees",
+        "assigneesTitle": "Change who’s assigned",
+        "assigneesDescription": "Everyone who sees the project sees who’s assigned, and each change shows in the task’s activity. Assigning someone subscribes them too.",
+        "assigneesLabel": "People who work on the project",
+        "saveAssignees": "Save assignees",
+        "changeSubscribers": "Change subscribers",
+        "subscribersTitle": "Change who’s subscribed",
+        "subscribersDescription": "Subscribers follow this task. Everyone who sees the project sees who’s subscribed.",
+        "subscribersLabel": "People in the project",
+        "saveSubscribers": "Save subscribers",
+        "person": "{you, select, yes {{lead, select, yes {{name} (you, lead)} other {{name} (you)}}} other {{lead, select, yes {{name} (lead)} other {{name}}}}}",
+        "noChoices": "Nobody in the project can be chosen yet."
+      },
       "entry": {
         "status": "{self, select, yes {You changed the status from {from} to {to}.} other {<person>{name}</person> changed the status from {from} to {to}.}}",
         "priority": "{self, select, yes {You changed the priority from {from} to {to}.} other {<person>{name}</person> changed the priority from {from} to {to}.}}",
         "due": "{change, select, set {{self, select, yes {You set the due date to {to}.} other {<person>{name}</person> set the due date to {to}.}}} removed {{self, select, yes {You removed the due date.} other {<person>{name}</person> removed the due date.}}} other {{self, select, yes {You changed the due date from {from} to {to}.} other {<person>{name}</person> changed the due date from {from} to {to}.}}}}",
-        "title": "{self, select, yes {You renamed the task from “{from}” to “{to}”.} other {<person>{name}</person> renamed the task from “{from}” to “{to}”.}}"
+        "title": "{self, select, yes {You renamed the task from “{from}” to “{to}”.} other {<person>{name}</person> renamed the task from “{from}” to “{to}”.}}",
+        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {You assigned yourself to this task.} named {You assigned <assignee>{assigneeName}</assignee> to this task.} other {You assigned someone to this task.}}} other {{whom, select, themselves {<person>{name}</person> assigned themselves to this task.} you {<person>{name}</person> assigned you to this task.} named {<person>{name}</person> assigned <assignee>{assigneeName}</assignee> to this task.} other {<person>{name}</person> assigned someone to this task.}}}}} other {{self, select, yes {{whom, select, themselves {You removed yourself from this task.} named {You removed <assignee>{assigneeName}</assignee> from this task.} other {You removed someone from this task.}}} other {{whom, select, themselves {<person>{name}</person> removed themselves from this task.} you {<person>{name}</person> removed you from this task.} named {<person>{name}</person> removed <assignee>{assigneeName}</assignee> from this task.} other {<person>{name}</person> removed someone from this task.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Nothing changed.} other {Status saved.}}",
         "details": "{changed, select, no {Nothing changed.} other {Details saved.}}",
         "comment": "Comment added.",
-        "text": "{changed, select, no {Nothing changed.} other {Changes saved.}}"
+        "text": "{changed, select, no {Nothing changed.} other {Changes saved.}}",
+        "assignees": "{changed, plural, =0 {Nothing changed.} other {Assignees saved.}}",
+        "subscription": "{change, select, subscribed {You’re subscribed to this task.} other {You’re no longer subscribed to this task.}}",
+        "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}"
       }
     }
   }

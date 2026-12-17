@@ -58,8 +58,11 @@ export interface MyTaskProject {
   name: string;
 }
 
-/** A task as My tasks shows it: as a project's Tasks table does, with its project. */
-export interface MyTaskListItem extends TaskListItem {
+/**
+ * A task as My tasks shows it: as a project's Tasks table does, with its
+ * project, and without who else it's assigned to (the reader is).
+ */
+export interface MyTaskListItem extends Omit<TaskListItem, 'assignees'> {
   /** Its project. */
   project: MyTaskProject;
 }
@@ -166,7 +169,7 @@ function namesTask(named: TaskNumberInSearch | null, key: string, number: number
 }
 
 /** A task as My tasks selects it. */
-interface MyTaskRow extends Omit<TaskListItem, 'reference' | 'found'> {
+interface MyTaskRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */

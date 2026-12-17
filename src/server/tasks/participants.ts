@@ -4,7 +4,8 @@
  * or read it, and the people who may be assigned or subscribed. Shared by
  * what changes them (`assignees.ts`, `subscribers.ts`), what subscribes
  * people as they take part (`create.ts`, `comments.ts`, `mentions.ts`), who
- * may be mentioned (`mentions.ts`) and what shows a task (`detail.ts`).
+ * may be mentioned (`mentions.ts`) and what shows a task (`detail.ts`) or a
+ * project's tasks (`list.ts`).
  *
  * A row counts only while its person still works on the project (an
  * assignee) or reads it (a subscriber), worked out whenever it's read
@@ -140,6 +141,43 @@ export async function loadAssignees(
   found: TaskRef,
 ): Promise<TaskPersonRow[]> {
   return loadOnTask(db, found, TASK_ASSIGNED, worksOnProjectSql(user, found.projectId));
+}
+
+/**
+ * Loads the people several tasks of one project are assigned to who still
+ * work on it, by name, for a list of the tasks (a project's Tasks table):
+ * one query for the whole page.
+ *
+ * @param db - Database client.
+ * @param projectId - The tasks' project.
+ * @param taskIds - The tasks.
+ * @returns Each task's assignees by name, by task ID; a task without any is left out.
+ */
+export async function loadAssigneesOfTasks(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  taskIds: readonly string[],
+): Promise<Map<string, TaskPersonRow[]>> {
+  const byTask = new Map<string, TaskPersonRow[]>();
+  if (taskIds.length === 0) {
+    return byTask;
+  }
+  const rows = await db
+    .select({ taskId: taskParticipant.taskId, ...PERSON_COLUMNS })
+    .from(taskParticipant)
+    .innerJoin(user, eq(user.id, taskParticipant.userId))
+    .where(
+      and(
+        inArray(taskParticipant.taskId, [...taskIds]),
+        TASK_ASSIGNED,
+        worksOnProjectSql(user, projectId),
+      ),
+    )
+    .orderBy(...orderTerms('asc', textOrder(user.name), user.id));
+  rows.forEach(({ taskId, ...person }) => {
+    byTask.set(taskId, [...(byTask.get(taskId) ?? []), person]);
+  });
+  return byTask;
 }
 
 /**

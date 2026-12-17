@@ -8,6 +8,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useCallback } from 'react';
 
 import Button from '@/components/ui/button';
 import MarkdownField from '@/components/ui/markdown/markdown-field';
@@ -25,13 +26,15 @@ import {
   TASK_PRIORITIES,
 } from '@/lib/tasks';
 
+import { taskMentionChoicesAction } from '../../../../_tasks/mention-actions';
 import createTaskAction from './actions';
 
 /**
  * Title, description, priority (Normal unless another is chosen) and due
- * date (none unless one is picked). The description takes no mentions and
- * no files: everyone who reads the project reads the task, so its links to
- * the staff's pages are kept as text, as the server does. On success the
+ * date (none unless one is picked). Typing "@" in the description offers the
+ * people in the project to mention; it takes no files. Everyone who reads
+ * the project reads the task, so its links to the staff's pages are kept as
+ * text, as the server does. On success the
  * action goes to the new task's page, so the form only shows a refusal,
  * inline and as a toast (`ResultAlert`), and keeps what was typed.
  *
@@ -45,6 +48,11 @@ export default function NewTaskForm({ projectKey }: { projectKey: string }) {
   // Changes are turned off while a staff member is signed in as the user.
   const changesOff = useSignedInAs();
   const [result, formAction, pending, onSubmit] = useTransientActionState(createTaskAction, null);
+  // Who the description can mention: asked for when someone types "@".
+  const loadMentions = useCallback(
+    () => taskMentionChoicesAction({ project: projectKey }),
+    [projectKey],
+  );
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -66,6 +74,7 @@ export default function NewTaskForm({ projectKey }: { projectKey: string }) {
           maxLength={REQUEST_TEXT_MAX_LENGTH}
           description={t('descriptionHint')}
           disabled={changesOff}
+          mentions={loadMentions}
         />
         <SelectField
           label={t('priorityLabel')}

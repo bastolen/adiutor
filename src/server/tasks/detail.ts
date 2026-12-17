@@ -141,6 +141,13 @@ export interface TaskEntryView {
    * kind.
    */
   person: TaskPerson | null;
+  /**
+   * Whether an `assignees` entry is about who made it: they assigned or
+   * removed themselves. Said apart from `person`, since a reader without
+   * `users:view` gets no IDs to compare. `false` for every other kind, and
+   * once either account is gone.
+   */
+  personIsAuthor: boolean;
 }
 
 /** One task, as its page shows it. */
@@ -457,6 +464,8 @@ export async function getTask(
           row.kind === 'assignees'
             ? person({ id: row.personId, name: row.personName, platformRole: row.personRole })
             : null,
+        personIsAuthor:
+          row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

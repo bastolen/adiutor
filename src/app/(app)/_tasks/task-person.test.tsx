@@ -1,6 +1,7 @@
 /**
  * @file Tests for showing someone on a task: by name, linked for the staff,
- * "You" for the reader and "Someone" for a person without a name.
+ * "You" for the reader and "Someone" for a person without a name, and
+ * several people as a row of avatars.
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { TaskPerson } from '@/server/tasks';
 
 import renderInLocale from '../../../../tests/i18n/render';
-import TaskPersonLine, { TaskAvatar, taskPersonHref } from './task-person';
+import TaskPersonLine, { TaskAvatar, TaskPeopleAvatars, taskPersonHref } from './task-person';
 
 /**
  * Someone on a task.
@@ -76,6 +77,35 @@ describe('TaskAvatar', () => {
     render(<TaskAvatar person={personOf()} />);
 
     expect(screen.getByText('SS')).toBeInTheDocument();
+  });
+});
+
+describe('TaskPeopleAvatars', () => {
+  it('shows an avatar per person with their name on hover, hidden from screen readers', () => {
+    const { container } = render(
+      <TaskPeopleAvatars
+        people={[
+          personOf(),
+          personOf({ name: 'Casey Client', staff: false }),
+          personOf({ name: null }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByTitle('Sam Support')).toBeInTheDocument();
+    expect(screen.getByTitle('Casey Client')).toBeInTheDocument();
+    expect(screen.getByTitle('Someone')).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    // Overlapping a little, in one row.
+    expect(container.firstElementChild).toHaveClass('-space-x-1');
+  });
+
+  it('says how many more there are after the first few, and wraps side by side when asked', () => {
+    const { container } = render(<TaskPeopleAvatars people={[personOf()]} more="+3" wrap />);
+
+    expect(screen.getByText('+3')).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('flex-wrap', 'gap-1');
+    expect(container.firstElementChild).not.toHaveClass('-space-x-1');
   });
 });
 

@@ -1,11 +1,13 @@
 /**
  * @file Tests for the Details card of a task's page: its status (a label or
- * the control it's given), priority, due date, project and who created it.
+ * the control it's given), who it's assigned to and who's subscribed (with
+ * the buttons it's given), priority, due date, project and who created it.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { TaskView } from '@/server/tasks';
+import type { TaskPerson, TaskView } from '@/server/tasks';
 
 import { testLocale } from '../../../../../tests/i18n/next-intl-mocks';
 import TaskDetails from './task-details';
@@ -44,6 +46,22 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
     ...task,
   };
 }
+
+/**
+ * Someone on the task, as someone at a company reads them.
+ *
+ * @param name - Their name, or `null` for none.
+ * @param is - What differs from someone at a company who isn't the reader.
+ * @returns The person.
+ */
+const person = (name: string | null, is: Partial<TaskPerson> = {}): TaskPerson => ({
+  userId: null,
+  name,
+  staff: false,
+  isViewer: false,
+  picture: null,
+  ...is,
+});
 
 /**
  * The value of one of the card's rows.
@@ -133,6 +151,76 @@ describe('TaskDetails', () => {
       'href',
       '/admin/users/user-1',
     );
+  });
+
+  it('says when nobody is assigned or subscribed yet', async () => {
+    await renderDetails({ task: taskOf() });
+
+    expect(valueOf('Assigned to')).toHaveTextContent('Not assigned yet');
+    expect(valueOf('Subscribers')).toHaveTextContent('Nobody yet');
+  });
+
+  it('lists who it’s assigned to by name, “You” for the reader, linked for the staff', async () => {
+    await renderDetails({
+      task: taskOf({
+        assignees: [
+          person('Casey Client', { isViewer: true }),
+          person('Sam Support', { staff: true, userId: 'user-1' }),
+          person(null),
+        ],
+      }),
+    });
+
+    const items = within(valueOf('Assigned to')).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Casey Client'),
+      expect.stringContaining('Sam Support'),
+      expect.stringContaining('Someone'),
+    ]);
+    expect(items[0]).toHaveTextContent('You');
+    expect(
+      within(valueOf('Assigned to')).getByRole('link', { name: 'Sam Support' }),
+    ).toHaveAttribute('href', '/admin/users/user-1');
+  });
+
+  it('shows the first subscribers as avatars, and every name behind its button', async () => {
+    const user = userEvent.setup();
+    const names = ['Ann', 'Ben', 'Cas', 'Dee', 'Eve', 'Fay'];
+    await renderDetails({ task: taskOf({ subscribers: names.map((name) => person(name)) }) });
+
+    const button = within(valueOf('Subscribers')).getByRole('button', {
+      name: 'Show the 6 subscribers',
+    });
+    // Four avatars and how many more there are, for the eye only.
+    expect(within(button).getAllByTitle(/^[A-F]/)).toHaveLength(4);
+    expect(button).toHaveTextContent('+2');
+
+    await user.click(button);
+
+    const panel = screen.getByRole('dialog', { name: 'Subscribers' });
+    expect(
+      within(panel)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(names.map((name) => expect.stringContaining(name)));
+  });
+
+  it('puts the buttons it’s given with the people they change', async () => {
+    await renderDetails({
+      task: taskOf(),
+      changeAssignees: <button type="button">Change assignees</button>,
+      subscription: <button type="button">Subscribe</button>,
+      changeSubscribers: <button type="button">Change subscribers</button>,
+    });
+
+    expect(within(valueOf('Assigned to')).getByRole('button')).toHaveAccessibleName(
+      'Change assignees',
+    );
+    expect(
+      within(valueOf('Subscribers'))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Change subscribers', 'Subscribe']);
   });
 
   it.each([
