@@ -1,10 +1,12 @@
 /**
  * @file Tests for the server's instrumentation hooks: `register` makes the
  * Node.js server's logs drop database values and, in development only,
- * starts the pending-migrations check without waiting for it (in production,
- * the check that it can send email), and
+ * starts the pending-migrations check and the background jobs' tick without
+ * waiting for them (in production, the check that it can send email), and
  * `onRequestError` records the errors the server reports without ever
- * throwing. Both leave other runtimes alone.
+ * throwing. Both leave other runtimes alone. Everything `register` starts in
+ * the background is mocked: `vi.dynamicImportSettled()` waits for every
+ * import it starts, and the jobs alone took seconds to load on CI.
  */
 import { inspect } from 'node:util';
 
@@ -15,12 +17,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defined } from '@/lib/defined';
 
 import { warnIfEmailCantBeSent } from './server/email-check';
+import { startDevTick } from './server/jobs';
 import { checkMigrations } from './server/migration-check';
 import recordRequestError from './server/request-errors';
 
 vi.mock('./server/request-errors', () => ({ default: vi.fn() }));
 vi.mock('./server/migration-check', () => ({ checkMigrations: vi.fn() }));
 vi.mock('./server/email-check', () => ({ warnIfEmailCantBeSent: vi.fn() }));
+vi.mock('./server/jobs', () => ({ startDevTick: vi.fn() }));
 
 /**
  * Builds Drizzle's error for a failed query that was sent an email address.
@@ -55,6 +59,7 @@ afterEach(() => {
   vi.mocked(recordRequestError).mockReset();
   vi.mocked(checkMigrations).mockReset();
   vi.mocked(warnIfEmailCantBeSent).mockReset();
+  vi.mocked(startDevTick).mockReset();
 });
 
 describe('register', () => {
@@ -196,6 +201,53 @@ describe('register: pending migrations', () => {
     await vi.dynamicImportSettled();
 
     expect(checkMigrations).not.toHaveBeenCalled();
+  });
+});
+
+describe('register: background jobs', () => {
+  it('starts ticking the background jobs when the dev server starts', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    vi.stubEnv('NODE_ENV', 'development');
+    const { register } = await import('./instrumentation');
+
+    await register();
+    await vi.dynamicImportSettled();
+
+    expect(startDevTick).toHaveBeenCalledOnce();
+  });
+
+  it('never fails startup, even when the tick fails to start', async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.mocked(startDevTick).mockRejectedValue(new Error('Invalid environment variables'));
+    const { register } = await import('./instrumentation');
+
+    await expect(register()).resolves.toBeUndefined();
+    await vi.dynamicImportSettled();
+
+    expect(startDevTick).toHaveBeenCalledOnce();
+  });
+
+  it.each(['production', 'test'])("doesn't tick outside development (%s)", async (nodeEnv) => {
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    vi.stubEnv('NODE_ENV', nodeEnv);
+    const { register } = await import('./instrumentation');
+
+    await register();
+    await vi.dynamicImportSettled();
+
+    expect(startDevTick).not.toHaveBeenCalled();
+  });
+
+  it("doesn't tick on the edge runtime", async () => {
+    vi.stubEnv('NEXT_RUNTIME', 'edge');
+    vi.stubEnv('NODE_ENV', 'development');
+    const { register } = await import('./instrumentation');
+
+    await register();
+    await vi.dynamicImportSettled();
+
+    expect(startDevTick).not.toHaveBeenCalled();
   });
 });
 
