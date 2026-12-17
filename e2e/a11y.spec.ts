@@ -62,6 +62,7 @@ import {
   storeProjectAccess,
   storeProjectMember,
   storeTask,
+  storeTaskAssignee,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1724,7 +1725,7 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
-      test('the tasks: the table, the new form and a task’s page, with its dialog and versions', async ({
+      test('the tasks: the table, the new form, My tasks and a task’s page, with its people, dialogs and versions', async ({
         page,
         putBack,
       }) => {
@@ -1735,6 +1736,9 @@ test.describe('in forced-colours mode', () => {
           dueOn: '2026-01-05',
         });
         await storeTask(key, { title: 'Check the contact form', status: 'in_review' });
+        // Assigned to the staff Admin: the Tasks table's Assigned to column, My tasks and the
+        // task's Details card show them.
+        await storeTaskAssignee(reference, PLATFORM_ADMIN.email);
 
         await page.goto(`/projects/${key}/tasks`);
         await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
@@ -1744,6 +1748,13 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
         await page.goto(`/projects/${key}/tasks/new`);
         await markdownEditor(page, 'Description (optional)');
+        await expectAccessible(page);
+        // My tasks, with the task assigned to the staff Admin, and empty.
+        await page.goto('/tasks');
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto('/tasks?status=cancelled');
+        await expect(page.getByText('No tasks match')).toBeVisible();
         await expectAccessible(page);
 
         // A task with a comment, a change and an edited description.
@@ -1773,6 +1784,21 @@ test.describe('in forced-colours mode', () => {
         await expect(page.getByRole('dialog')).toBeHidden();
         await page.getByRole('button', { name: 'Edit details' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+
+        // The dialogs that change who's assigned and who's subscribed, and the subscribers' names
+        // (the staff Admin, who commented).
+        await inOrder(['Change assignees', 'Change subscribers'], async (button) => {
+          await page.getByRole('button', { name: button }).click();
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toBeHidden();
+        });
+        await page.getByRole('button', { name: 'Show the 1 subscriber' }).click();
+        await expect(page.getByRole('dialog', { name: 'Subscribers' })).toBeVisible();
         await expectAccessible(page, '[role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();

@@ -2,7 +2,9 @@
  * @file Dashboard, served at `/dashboard`. Everyone gets a tile for Requests
  * (for the staff, with how many open requests wait to be picked up), and the
  * staff who work on requests one for what's assigned to them. Whoever gets
- * Projects in the navigation gets its tile too (`showsProjects`). Staff also
+ * Projects in the navigation gets its tile too (`showsProjects`), and whoever
+ * works on a project one for My tasks, with their open tasks
+ * (`countMyOpenTasks`). Staff also
  * get one for each staff section they may see (and Admins a warning when
  * users lost their provider MFA; Admins and Managers one when background jobs
  * aren't running); company users get their companies, each linking to its
@@ -31,6 +33,7 @@ import {
   listRequestCompanies,
 } from '@/server/requests';
 import { slasInUse } from '@/server/slas';
+import { countMyOpenTasks } from '@/server/tasks';
 
 import TickWarning from '../_jobs/tick-warning';
 import AccessNotice from '../access-notice';
@@ -72,7 +75,8 @@ async function Dashboard() {
   // whose requests they see, every active company they're in, by name. For the staff who work on
   // requests: how many active requests are assigned to them. For the staff, once Adiutor has any
   // SLA: how many requests have an overdue deadline. For the staff: how many open requests wait to
-  // be picked up. For everyone: whether they get Projects, as in the navigation.
+  // be picked up. For everyone: whether they get Projects, as in the navigation, and for whoever
+  // works on a project, how many open tasks are assigned to them.
   const [
     dismissed,
     providerMfaWarning,
@@ -82,6 +86,7 @@ async function Dashboard() {
     overdue,
     openRequests,
     projects,
+    myTasks,
   ] = await Promise.all([
     actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
     isStaff ? getProviderMfaWarning(appContext, actor) : null,
@@ -95,6 +100,7 @@ async function Dashboard() {
       : null,
     isStaff ? countOpenRequests(appContext, actor) : null,
     showsProjects(appContext, actor),
+    countMyOpenTasks(appContext, actor),
   ]);
   const recommendation = !dismissed && (
     <ClientMessages namespaces={['dashboard.mfaRecommendation']}>
@@ -121,7 +127,7 @@ async function Dashboard() {
         />
         <AccessNotice />
         {recommendation}
-        <Shortcuts sections={[]} projects={projects} layout="rows" />
+        <Shortcuts sections={[]} projects={projects} myTasks={myTasks} layout="rows" />
         {ownCompanies.length > 0 && <YourCompanies companies={ownCompanies} />}
       </>
     );
@@ -140,6 +146,7 @@ async function Dashboard() {
         assigned={assigned}
         overdue={overdue}
         projects={projects}
+        myTasks={myTasks}
       />
     </>
   );

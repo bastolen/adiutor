@@ -38,14 +38,19 @@ function permissionsOf(
   return [...getProjectPermissions({ ...nobody, ...reader }, project)].sort();
 }
 
-/** Following: reading and commenting. */
-const FOLLOW: ProjectPermission[] = ['project:comment', 'project:view'];
+/** Following: reading, subscribing and commenting. */
+const FOLLOW: ProjectPermission[] = ['project:comment', 'project:subscribe', 'project:view'];
 
 /** Working on the tasks. */
-const WORK: ProjectPermission[] = ['project:comment', 'project:view', 'project:work'];
+const WORK: ProjectPermission[] = [
+  'project:comment',
+  'project:subscribe',
+  'project:view',
+  'project:work',
+];
 
 describe('staff', () => {
-  it('lets staff Admins and Managers see and manage every project without working on it', () => {
+  it('lets staff Admins and Managers see and manage every project without working on it or following it', () => {
     expect(permissionsOf({ platformRole: 'platform_admin' })).toEqual([
       'project:edit',
       'project:manage',
@@ -70,6 +75,7 @@ describe('staff', () => {
       'project:comment',
       'project:edit',
       'project:manage',
+      'project:subscribe',
       'project:view',
       'project:work',
     ]);
@@ -87,8 +93,9 @@ describe('companies', () => {
     expect(permissionsOf({ companies: [{ role: 'client', level: 'follow' }] })).toEqual(FOLLOW);
   });
 
-  it('lets a Watcher only read, whatever the level', () => {
+  it('lets a Watcher only read and follow, whatever the level', () => {
     expect(permissionsOf({ companies: [{ role: 'watcher', level: 'work' }] })).toEqual([
+      'project:subscribe',
       'project:view',
     ]);
   });
@@ -124,6 +131,7 @@ describe('the lead', () => {
     expect(permissionsOf({ lead: true, companies: [{ role: 'client', level: 'work' }] })).toEqual([
       'project:comment',
       'project:edit',
+      'project:subscribe',
       'project:view',
       'project:work',
     ]);

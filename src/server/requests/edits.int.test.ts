@@ -1,8 +1,10 @@
 /**
  * @file Integration tests for editing a request's description and its
  * replies: who may edit what and when, what an edit keeps (a version for the
- * staff, the time it was edited, the text's mentions), and an edit someone
- * made meanwhile. Which roles may edit is in the authorization matrix.
+ * staff, the time it was edited, the text's mentions), an edit someone
+ * made meanwhile, and the edit count a page's text comes with, also when an
+ * edit is saved while the page is read. Which roles may edit is in the
+ * authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -481,5 +483,71 @@ describe('getRequest: edited texts', () => {
       edits: 0,
     });
     expect(forStaff.entries.find(({ id }) => id === reply.id)?.body?.edit).toBeUndefined();
+  });
+
+  it('gives each text the edit count of that text, also when an edit is saved while it reads', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const raised = await storeRequest(company.id, { description: 'First.' });
+    const reply = await storeEntry(raised.id, { authorId: client.id, body: 'A reply.' });
+    const pool = db.$client;
+    const query = pool.query.bind(pool);
+    const { promise: entries, resolve: entriesRead } = Promise.withResolvers<void>();
+    let edited = false;
+    // The texts are read, then both are edited, then their versions are read: a count taken from
+    // the versions would then belong to the texts as edited, not to the texts the page gives.
+    // Over the pool's own method until the page is read; removed, the pool's own one is back.
+    Reflect.set(pool, 'query', async (config: unknown, values: unknown) => {
+      const text =
+        typeof config === 'string' ? config : String(Reflect.get(Object(config), 'text'));
+      if (/^select .*"request_entry"\."body"/.test(text)) {
+        try {
+          return await query(config as string, values as unknown[]);
+        } finally {
+          // Also when it fails, so the versions never wait for it.
+          entriesRead();
+        }
+      }
+      if (!edited && /^select "request_text_version"\."entry_id"/.test(text)) {
+        edited = true;
+        await entries;
+        await editRequestDescription(ctx, client, {
+          request: raised.id,
+          text: 'Second.',
+          edits: 0,
+        });
+        await editReply(ctx, client, {
+          request: raised.id,
+          entry: reply.id,
+          text: 'A better reply.',
+          edits: 0,
+        });
+      }
+      return query(config as string, values as unknown[]);
+    });
+
+    const page = await getRequest(ctx, client, raised.id).finally(() =>
+      Reflect.deleteProperty(pool, 'query'),
+    );
+
+    expect(edited).toBe(true);
+    // Each text comes with how many edits it had, whether it was read before the edit or after.
+    const { description } = page;
+    expect(description.edit).toEqual(
+      description.text === 'First.'
+        ? { markdown: 'First.', edits: 0 }
+        : { markdown: 'Second.', edits: 1 },
+    );
+    expect(page.entries.find(({ id }) => id === reply.id)?.body?.edit).toEqual({
+      markdown: 'A reply.',
+      edits: 0,
+    });
+    // Read again, both come as edited, once.
+    const again = await getRequest(ctx, client, raised.id);
+    expect(again.description.edit).toEqual({ markdown: 'Second.', edits: 1 });
+    expect(again.entries.find(({ id }) => id === reply.id)?.body?.edit).toEqual({
+      markdown: 'A better reply.',
+      edits: 1,
+    });
   });
 });

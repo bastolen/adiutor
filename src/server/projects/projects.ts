@@ -32,6 +32,7 @@ import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation, notFoundError, ServiceError } from '../errors';
 import getRequestPrefix from '../people/request-prefix';
+import withoutStaffPageLinks from '../staff-links';
 import {
   assertMayChange,
   assertNotArchived,
@@ -104,7 +105,11 @@ export async function createProject(
   assertManagesProjects(actor);
   const name = projectNameSchema.parse(input.name);
   const key = projectKeySchema.parse(input.key);
-  const description = projectDescriptionSchema.parse(input.description);
+  // Companies read it, so links to the staff's pages are kept as their text only.
+  const description = withoutStaffPageLinks(
+    projectDescriptionSchema.parse(input.description),
+    ctx.baseUrl,
+  );
   await assertProjectsOn(ctx.db);
   try {
     return await ctx.db.transaction(async (tx) => {
@@ -203,7 +208,11 @@ export async function describeProject(
   assertNotSignedInAs(actor);
   const access = await getProjectAccess(ctx.db, actor, input.project);
   assertMayChange(actor, access, 'project:edit');
-  const description = projectDescriptionSchema.parse(input.description);
+  // Companies read it, so links to the staff's pages are kept as their text only.
+  const description = withoutStaffPageLinks(
+    projectDescriptionSchema.parse(input.description),
+    ctx.baseUrl,
+  );
   return ctx.db.transaction(async (tx) => {
     const locked = await lockProjectForChange(tx, actor, access.project.id, 'project:edit', {
       throughCompanies: true,

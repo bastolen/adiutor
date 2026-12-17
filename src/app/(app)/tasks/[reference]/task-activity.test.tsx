@@ -1,7 +1,8 @@
 /**
  * @file Tests for a task's activity: its comments, a sentence for each kind
- * of change, the "Edited" mark with the staff's earlier versions, the Edit
- * button a comment's author gets, and the link to earlier activity.
+ * of change and for everyone assigned or removed, the "Edited" mark with the
+ * staff's earlier versions, the Edit button a comment's author gets, and the
+ * link to earlier activity.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,6 +18,8 @@ vi.mock('./actions', () => ({
   editTaskCommentAction: vi.fn(),
   editTaskDescriptionAction: vi.fn(),
 }));
+// The editor asks the server whom its text can mention.
+vi.mock('../../_tasks/mention-actions', () => ({ taskMentionChoicesAction: vi.fn() }));
 // The texts are shown with Adiutor's own address, whose staff pages they don't link to.
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.dev' }));
 
@@ -62,6 +65,8 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     body: null,
     from: 'todo',
     to: 'in_progress',
+    person: null,
+    personIsAuthor: false,
     ...entry,
   };
 }
@@ -82,6 +87,9 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     dueOn: null,
     description: { text: '', format: 'markdown', editedAt: null },
     createdBy: SAM,
+    assignees: [],
+    subscribers: [],
+    subscribed: false,
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view', 'project:comment'],
@@ -175,6 +183,109 @@ describe('TaskActivity', () => {
     );
 
     expect(entryTexts()[0]).toContain(sentence);
+  });
+
+  /** Pat, someone at a company the reader is told of by name. */
+  const PAT: TaskPerson = { ...CASEY, name: 'Pat Client', isViewer: false };
+
+  it.each<[string, Partial<TaskEntryView>, string]>([
+    ['someone assigned', { person: PAT }, 'Sam Support assigned Pat Client to this task.'],
+    [
+      'someone removed',
+      { to: 'unassigned', person: PAT },
+      'Sam Support removed Pat Client from this task.',
+    ],
+    ['the reader assigned', { person: CASEY }, 'Sam Support assigned you to this task.'],
+    [
+      'the reader removed',
+      { to: 'unassigned', person: CASEY },
+      'Sam Support removed you from this task.',
+    ],
+    [
+      'who made it, assigned',
+      { person: SAM, personIsAuthor: true },
+      'Sam Support assigned themselves to this task.',
+    ],
+    [
+      'who made it, removed',
+      { to: 'unassigned', person: SAM, personIsAuthor: true },
+      'Sam Support removed themselves from this task.',
+    ],
+    [
+      'the reader’s own assignment of someone',
+      { author: CASEY, person: PAT },
+      'You assigned Pat Client to this task.',
+    ],
+    [
+      'the reader assigning themselves',
+      { author: CASEY, person: CASEY, personIsAuthor: true },
+      'You assigned yourself to this task.',
+    ],
+    [
+      'the reader removing themselves',
+      { author: CASEY, to: 'unassigned', person: CASEY, personIsAuthor: true },
+      'You removed yourself from this task.',
+    ],
+    [
+      'someone without a name',
+      { person: { ...PAT, name: null } },
+      'Sam Support assigned someone to this task.',
+    ],
+    [
+      'someone without a name, by the reader',
+      { author: CASEY, to: 'unassigned', person: { ...PAT, name: null } },
+      'You removed someone from this task.',
+    ],
+  ])('says whom an assignment is about in one sentence: %s', (_, entry, sentence) => {
+    render(
+      <TaskActivity
+        task={taskOf([entryOf('1', { kind: 'assignees', from: null, to: 'assigned', ...entry })])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()[0]).toContain(sentence);
+  });
+
+  it('links both names of an assignment for a reader who got their IDs', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'assignees',
+            author: { ...SAM, userId: 'user-1' },
+            from: null,
+            to: 'assigned',
+            person: { ...PAT, userId: 'user-2' },
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'Sam Support' })).toHaveAttribute(
+      'href',
+      '/admin/users/user-1',
+    );
+    expect(screen.getByRole('link', { name: 'Pat Client' })).toHaveAttribute(
+      'href',
+      '/admin/users/user-2',
+    );
+  });
+
+  it('leaves out an entry of a kind this version doesn’t know', () => {
+    render(
+      <TaskActivity
+        task={taskOf([entryOf('2', { kind: 'archived' as TaskEntryView['kind'] }), entryOf('1')])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()).toHaveLength(1);
+    expect(entryTexts()[0]).toContain('Sam Support changed the status from To do to In progress.');
   });
 
   it('says “You” for the reader’s own change, and “Someone” for a person without a name', () => {
@@ -336,4 +447,25 @@ describe('TaskActivity', () => {
 
     expect(entryTexts()[0]).toContain(sentence);
   });
+
+  it.each([
+    ['nl-NL', 'Sam Support heeft je aan deze taak toegewezen.'],
+    ['es-ES', 'Sam Support te asignó esta tarea.'],
+  ] as const)(
+    'says whom an assignment is about in the reader’s language: %s',
+    (locale, sentence) => {
+      renderInLocale(
+        locale,
+        <TaskActivity
+          task={taskOf([
+            entryOf('1', { kind: 'assignees', from: null, to: 'assigned', person: CASEY }),
+          ])}
+          address={ADDRESS}
+          earlierHref={null}
+        />,
+      );
+
+      expect(entryTexts()[0]).toContain(sentence);
+    },
+  );
 });

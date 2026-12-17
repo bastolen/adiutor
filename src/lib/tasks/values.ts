@@ -1,7 +1,7 @@
 /**
  * @file The values a project's task can have (decision 0088): its statuses,
- * its priorities, the kinds of entry in its history, and the filters of a
- * project's Tasks table. Free of zod and server code, so the database
+ * its priorities, the kinds of entry in its history, the roles of the people
+ * on it, and the filters of a project's Tasks table. Free of zod and server code, so the database
  * schema, the services and client components can all import them.
  */
 
@@ -97,17 +97,29 @@ export function isTaskDueDay(day: string): boolean {
 }
 
 /**
- * The kinds of entry in a task's history: a comment, or a change of its
- * status, priority, due date or title. Creating a task leaves no entry (its
- * page says who created it and when), and neither does editing a text: the
- * text shows it was edited, and the staff can read what it said before.
+ * The kinds of entry in a task's history: a comment, a change of its
+ * status, priority, due date or title, or someone assigned to it or removed
+ * from it (`assignees`, one entry per person). Creating a task leaves no
+ * entry (its page says who created it and when), and neither does editing a
+ * text (the text shows it was edited, and the staff can read what it said
+ * before) or subscribing (a preference, not work on the task).
  */
-export const TASK_ENTRY_KINDS = ['comment', 'status', 'priority', 'due', 'title'] as const;
+export const TASK_ENTRY_KINDS = [
+  'comment',
+  'status',
+  'priority',
+  'due',
+  'title',
+  'assignees',
+] as const;
 
 /** One kind of task entry. */
 export type TaskEntryKind = (typeof TASK_ENTRY_KINDS)[number];
 
-/** The kinds of entry that record a change: every kind but a comment. */
+/**
+ * The kinds of entry that record a change of one of the task's own values,
+ * from one value to another: every kind but a comment and an assignment.
+ */
 export const TASK_CHANGE_KINDS = [
   'status',
   'priority',
@@ -127,6 +139,36 @@ export type TaskChangeKind = (typeof TASK_CHANGE_KINDS)[number];
 export function isTaskEntryKind(value: unknown): value is TaskEntryKind {
   return isOneOf(TASK_ENTRY_KINDS, value);
 }
+
+/**
+ * Whether a kind of task entry records a change of one of the task's own
+ * values ({@link TASK_CHANGE_KINDS}).
+ *
+ * @param kind - The kind.
+ * @returns Whether it's one of {@link TASK_CHANGE_KINDS}.
+ */
+export function isTaskChangeKind(kind: TaskEntryKind): kind is TaskChangeKind {
+  return isOneOf(TASK_CHANGE_KINDS, kind);
+}
+
+/**
+ * What an `assignees` entry says happened to the person it's about: they
+ * were assigned to the task, or removed from it.
+ */
+export const TASK_ASSIGNMENT_CHANGES = ['assigned', 'unassigned'] as const;
+
+/** One change an `assignees` entry records. */
+export type TaskAssignmentChange = (typeof TASK_ASSIGNMENT_CHANGES)[number];
+
+/**
+ * What someone on a task is there as (`task_participant`): assigned to it,
+ * doing the work, or subscribed to it, following it. Someone can be both,
+ * with a row for each.
+ */
+export const TASK_PARTICIPANT_ROLES = ['assignee', 'subscriber'] as const;
+
+/** One role of someone on a task. */
+export type TaskParticipantRole = (typeof TASK_PARTICIPANT_ROLES)[number];
 
 /**
  * The status filters of a project's Tasks table: the tasks still worked on

@@ -1,7 +1,8 @@
 /**
  * @file The service context for the running app: the real database, real
- * email sending, the configured URL, the file storage chosen now and the
- * current request's origin and language.
+ * email sending, the configured URL, the file storage chosen now, the
+ * tasks' tidying after a change to who's in a project, and the current
+ * request's origin and language.
  */
 import 'server-only';
 import { headers } from 'next/headers';
@@ -15,6 +16,7 @@ import { requestInfoFromHeaders } from '@/lib/request/request-info';
 
 import type { ServiceContext } from './context';
 import { activeStorage } from './storage';
+import { tidyTaskPeople } from './tasks';
 
 /** Service context used by pages and server actions. */
 const appContext: ServiceContext = {
@@ -39,6 +41,8 @@ const appContext: ServiceContext = {
    * @returns The storage, or `null`.
    */
   storage: () => activeStorage(db),
+  // The projects module can't import the tasks, which import it: handed over here.
+  afterProjectPeopleChange: tidyTaskPeople,
 };
 
 export default appContext;

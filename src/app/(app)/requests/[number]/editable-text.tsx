@@ -36,7 +36,10 @@ interface EditableTextProps {
    * request): its editor keeps links to the staff's pages. A note's by default.
    */
   staffOnly?: boolean;
-  /** What the editor starts from, and how many times the text was edited (sent back). */
+  /**
+   * What the editor starts from, and how many times the text was edited (sent back as it was
+   * when the editor opened).
+   */
   edit: { markdown: string; edits: number };
   /** The text as it reads, rendered on the server. */
   children: ReactNode;
@@ -51,7 +54,12 @@ interface EditableTextProps {
  * reply" or "Edit note") beside it. The button swaps the text for a Markdown editor holding
  * it, with Save and Cancel. Saving refreshes the page, so the text shows as
  * saved; a success is a toast, a refusal shows above the editor and as a
- * toast, and the editor stays open with what was typed. Cancel, and a save,
+ * toast, and the editor stays open with what was typed. A save sends how
+ * many times the text had been edited when the editor opened: a refusal
+ * because someone edited it meanwhile refreshes the page behind the open
+ * editor, and saving again is refused again, rather than replacing the edit
+ * the editor doesn't show, until it's opened again from the text as it is
+ * now. Cancel, and a save,
  * put the text back and focus on the Edit button again. A staff member
  * signed in as the user may edit it too (decision 0028). While people can
  * attach files, the editor can add files to the text too (`AttachmentPicker`,
@@ -77,6 +85,8 @@ export default function EditableText({
   const tCommon = useTranslations('common');
   const showToast = useToast();
   const [editing, setEditing] = useTransientState(false);
+  // How many times the text had been edited when the editor opened, which a save sends back.
+  const [startedAt, setStartedAt] = useState(edit.edits);
   // Whether a file is uploading, which Save waits for.
   const [uploading, setUploading] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -125,7 +135,7 @@ export default function EditableText({
       <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-3">
         <input type="hidden" name="request" value={request} />
         <input type="hidden" name="entry" value={entry ?? ''} />
-        <input type="hidden" name="edits" value={edit.edits} />
+        <input type="hidden" name="edits" value={startedAt} />
         <ResultAlert result={result} errorsOnly />
         <MarkdownField
           label={fieldLabel}
@@ -179,7 +189,10 @@ export default function EditableText({
         size="sm"
         aria-label={name}
         title={name}
-        onClick={() => setEditing(true)}
+        onClick={() => {
+          setStartedAt(edit.edits);
+          setEditing(true);
+        }}
       >
         <Pencil aria-hidden="true" />
       </Button>

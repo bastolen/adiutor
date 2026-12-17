@@ -341,7 +341,7 @@ describe("a project's page", () => {
       archived: false,
       lead: { id: null, name: work.person.name, staff: false, counts: true },
       members: [{ id: null, name: support.name, role: null }],
-      permissions: ['project:view'],
+      permissions: ['project:view', 'project:subscribe'],
       mayAddSelf: false,
     });
     expect(forCompany.companies).toHaveLength(2);

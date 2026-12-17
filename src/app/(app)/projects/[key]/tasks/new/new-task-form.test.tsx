@@ -1,24 +1,44 @@
 /**
  * @file Tests for the form that creates a task: its fields and their
- * limits, Normal as the priority until another is chosen, what it sends to
- * the action, a refusal that keeps what was typed, and Cancel back to the
- * project's tasks.
+ * limits, Normal as the priority until another is chosen, whom the
+ * description offers at "@", what it sends to the action, a refusal that
+ * keeps what was typed, and Cancel back to the project's tasks.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import MarkdownField from '@/components/ui/markdown/markdown-field';
 import { defined } from '@/lib/defined';
 import { REQUEST_TEXT_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@/lib/input-rules';
 import { TASK_EARLIEST_DUE, TASK_LATEST_DUE } from '@/lib/tasks';
 
 import renderInLocale from '../../../../../../../tests/i18n/render';
+import { taskMentionChoicesAction } from '../../../../_tasks/mention-actions';
 import NewTaskForm from './new-task-form';
 
 /** The mocked server action. */
 const { createTaskAction } = vi.hoisted(() => ({ createTaskAction: vi.fn() }));
 
 vi.mock('./actions', () => ({ default: createTaskAction }));
+// The list of people at "@" is asked from the server, which isn't here.
+vi.mock('../../../../_tasks/mention-actions', () => ({ taskMentionChoicesAction: vi.fn() }));
+// The field itself, watched for what it's given.
+vi.mock(import('@/components/ui/markdown/markdown-field'), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { default: vi.fn(actual.default) };
+});
+
+/**
+ * Asks the Markdown field for the people its text can mention, as its editor
+ * does when someone types "@".
+ *
+ * @returns What the field's loader gave.
+ */
+async function loadFieldMentions() {
+  const props = defined(vi.mocked(MarkdownField).mock.lastCall, 'the field')[0];
+  return defined(props.mentions, 'the field’s mentions')();
+}
 
 /**
  * What the action was sent last.
@@ -61,6 +81,14 @@ describe('NewTaskForm', () => {
       'href',
       '/projects/WR/tasks',
     );
+  });
+
+  it('offers the people in the project at "@" in the description', async () => {
+    vi.mocked(taskMentionChoicesAction).mockResolvedValue([]);
+    renderInLocale('en-US', <NewTaskForm projectKey="WR" />);
+
+    expect(await loadFieldMentions()).toEqual([]);
+    expect(taskMentionChoicesAction).toHaveBeenCalledWith({ project: 'WR' });
   });
 
   it('offers every priority', async () => {

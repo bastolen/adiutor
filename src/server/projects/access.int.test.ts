@@ -7,13 +7,15 @@
  * Watcher only reads, the higher level wins across two companies, a
  * deactivated company gives none), the lead edits, an archived project is
  * only read and managed, and nothing is found while projects are off. The
- * list of projects shows each reader exactly the projects they may open.
+ * conditions that find who reads a project or works on it in a query agree
+ * with those permissions, and the list of projects shows each reader exactly
+ * the projects they may open.
  */
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { project, user } from '@/db/schema';
-import type { ProjectPermission } from '@/lib/authz/projects';
+import { membership, project, user } from '@/db/schema';
+import { getProjectPermissions, type ProjectPermission } from '@/lib/authz/projects';
 
 import {
   actorFor,
@@ -25,7 +27,13 @@ import {
   staffActor,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
-import { getProjectAccess, lockProjectForChange } from './access';
+import {
+  getProjectAccess,
+  inProjectSql,
+  lockProjectForChange,
+  projectReaderOf,
+  worksOnProjectSql,
+} from './access';
 import { getProject, listProjects } from './read';
 import {
   companyPersonOf,
@@ -42,10 +50,17 @@ import {
 /** What the staff who manage projects may do in one they aren't a member of. */
 const MANAGES: ProjectPermission[] = ['project:edit', 'project:manage', 'project:view'];
 /** What someone who works on a project may do there. */
-const WORKS: ProjectPermission[] = ['project:comment', 'project:view', 'project:work'];
+const WORKS: ProjectPermission[] = [
+  'project:comment',
+  'project:subscribe',
+  'project:view',
+  'project:work',
+];
 /** What someone who follows a project may do there. */
-const FOLLOWS: ProjectPermission[] = ['project:comment', 'project:view'];
-/** What a Watcher may do there. */
+const FOLLOWS: ProjectPermission[] = ['project:comment', 'project:subscribe', 'project:view'];
+/** What a Watcher may do there: read, and follow its tasks. */
+const WATCHES: ProjectPermission[] = ['project:subscribe', 'project:view'];
+/** What everyone in an archived project may do there. */
 const READS: ProjectPermission[] = ['project:view'];
 
 /**
@@ -145,7 +160,7 @@ describe('who reads a project', () => {
     );
   });
 
-  it('gives everyone at a company its level, and a Watcher only reading', async () => {
+  it('gives everyone at a company its level, and a Watcher only reading and following', async () => {
     const found = await storeProject();
     const work = await companyPersonOf(found.id, 'work', 'admin');
     const follow = await companyPersonOf(found.id, 'follow', 'admin');
@@ -155,14 +170,14 @@ describe('who reads a project', () => {
     );
     expect(
       await permissionsOf(await memberActor(db, work.companyId, 'watcher'), found.key),
-    ).toEqual(READS);
+    ).toEqual(WATCHES);
     expect(await permissionsOf(follow.person, found.key)).toEqual(FOLLOWS);
     expect(
       await permissionsOf(await memberActor(db, follow.companyId, 'client'), found.key),
     ).toEqual(FOLLOWS);
     expect(
       await permissionsOf(await memberActor(db, follow.companyId, 'watcher'), found.key),
-    ).toEqual(READS);
+    ).toEqual(WATCHES);
   });
 
   it('hides a project from a company without access and from a deactivated one', async () => {
@@ -233,6 +248,144 @@ describe('who reads a project', () => {
       code: 'not_found',
     });
     await expect(listProjects(ctx, admin)).rejects.toMatchObject({ code: 'not_found' });
+  });
+});
+
+describe('who reads a project or works on it, in a query', () => {
+  /** The kinds of people the conditions must agree with the permissions on. */
+  const KINDS = [
+    'a staff Admin who is not a member',
+    'a Manager who is not a member',
+    'a Manager member',
+    'a Support member',
+    'a Finance member',
+    'a Support who is not a member',
+    'a member who left the staff',
+    'a deactivated Support member',
+    'a Client at a Work company',
+    'an Admin at a Work company',
+    'a Watcher at a Work company',
+    'a Client at a Follow company',
+    'a Watcher at a Follow and a Client at a Work company',
+    'a Client at a deactivated Work company',
+    'a Client at a company without access',
+  ] as const;
+
+  /**
+   * Makes someone of a kind for a project.
+   *
+   * @param kind - Which kind of person.
+   * @param projectId - The project.
+   * @returns Their user ID.
+   */
+  async function personOfKind(kind: (typeof KINDS)[number], projectId: string): Promise<string> {
+    switch (kind) {
+      case 'a staff Admin who is not a member':
+        return (await staffActor(db, 'platform_admin')).id;
+      case 'a Manager who is not a member':
+        return (await staffActor(db, 'manager')).id;
+      case 'a Manager member':
+        return (await staffMemberOf(projectId, 'manager')).id;
+      case 'a Support member':
+        return (await staffMemberOf(projectId, 'support')).id;
+      case 'a Finance member':
+        return (await staffMemberOf(projectId, 'finance')).id;
+      case 'a Support who is not a member':
+        return (await staffActor(db, 'support')).id;
+      case 'a member who left the staff': {
+        const left = await staffMemberOf(projectId, 'support');
+        await db.update(user).set({ platformRole: null }).where(eq(user.id, left.id));
+        return left.id;
+      }
+      case 'a deactivated Support member': {
+        const gone = await staffMemberOf(projectId, 'support');
+        await db.update(user).set({ deactivatedAt: new Date() }).where(eq(user.id, gone.id));
+        return gone.id;
+      }
+      case 'a Client at a Work company':
+        return (await companyPersonOf(projectId, 'work', 'client')).person.id;
+      case 'an Admin at a Work company':
+        return (await companyPersonOf(projectId, 'work', 'admin')).person.id;
+      case 'a Watcher at a Work company':
+        return (await companyPersonOf(projectId, 'work', 'watcher')).person.id;
+      case 'a Client at a Follow company':
+        return (await companyPersonOf(projectId, 'follow', 'client')).person.id;
+      case 'a Watcher at a Follow and a Client at a Work company': {
+        const both = await companyPersonOf(projectId, 'follow', 'watcher');
+        const work = await createCompany(db);
+        await storeCompanyAccess(projectId, work.id, 'work');
+        await addMember(db, work.id, both.person.id, 'client');
+        return both.person.id;
+      }
+      case 'a Client at a deactivated Work company': {
+        const at = await companyPersonOf(projectId, 'work', 'client');
+        await deactivateCompany(at.companyId);
+        return at.person.id;
+      }
+      default:
+        return (await memberActor(db, (await createCompany(db)).id, 'client')).id;
+    }
+  }
+
+  /**
+   * The IDs of the accounts a condition keeps, among some.
+   *
+   * @param condition - The condition on `user`.
+   * @param among - The accounts.
+   * @returns Their IDs.
+   */
+  async function kept(condition: SQL, among: readonly string[]): Promise<Set<string>> {
+    const rows = await db
+      .select({ id: user.id })
+      .from(user)
+      .where(and(condition, inArray(user.id, [...among])));
+    return new Set(rows.map(({ id }) => id));
+  }
+
+  it('agrees with the permissions about every kind of person, archiving aside', async () => {
+    const found = await storeProject({ archivedAt: new Date() });
+    const ids = await inSequence(KINDS, (kind) => personOfKind(kind, found.id));
+    const expected = await inSequence(ids, async (id) => {
+      const [account] = await db
+        .select({ platformRole: user.platformRole, deactivatedAt: user.deactivatedAt })
+        .from(user)
+        .where(eq(user.id, id));
+      const own = await db
+        .select({ companyId: membership.companyId, role: membership.role })
+        .from(membership)
+        .where(eq(membership.userId, id));
+      const reader = await projectReaderOf(db, found, {
+        id,
+        platformRole: account?.platformRole ?? null,
+        memberships: Object.fromEntries(own.map(({ companyId, role }) => [companyId, role])),
+      });
+      const permissions = getProjectPermissions(reader, { archived: false });
+      const active = account?.deactivatedAt === null;
+      return {
+        works: active && permissions.has('project:work'),
+        inProject: active && permissions.has('project:subscribe'),
+        // Seeing it without being in it: the staff who manage every project.
+        onlyReads:
+          active && permissions.has('project:view') && !permissions.has('project:subscribe'),
+      };
+    });
+    const works = await kept(worksOnProjectSql(user, found.id), ids);
+    const inProject = await kept(inProjectSql(user, found.id), ids);
+
+    ids.forEach((id, index) => {
+      expect(
+        {
+          works: works.has(id),
+          inProject: inProject.has(id),
+          onlyReads: expected[index]?.onlyReads ?? false,
+        },
+        KINDS[index],
+      ).toEqual(expected[index]);
+    });
+    // Every kind of answer comes up, so the comparison can't pass by keeping nobody.
+    expect(works.size).toBeGreaterThan(0);
+    expect(inProject.size).toBeGreaterThan(works.size);
+    expect(expected.some(({ onlyReads }) => onlyReads)).toBe(true);
   });
 });
 

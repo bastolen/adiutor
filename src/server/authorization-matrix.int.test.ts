@@ -328,13 +328,23 @@ import {
   setUpStorage,
 } from './storage';
 import {
+  changeTaskAssignees,
   changeTaskStatus,
+  changeTaskSubscribers,
   commentOnTask,
+  countMyOpenTasks,
   createTask,
   editTaskComment,
   editTaskDescription,
   getTask,
+  listAssignable,
+  listMyTaskProjects,
+  listMyTasks,
+  listTaskMentionable,
   listTasks,
+  listTaskSubscribable,
+  subscribeToTask,
+  unsubscribeFromTask,
   updateTaskDetails,
 } from './tasks';
 import {
@@ -1805,6 +1815,9 @@ function listOperations(): Operation[] {
     ['read project (other)', (w) => getProject(ctx, w.actor, w.projects.other)],
     ['list tasks (own)', (w) => listTasks(ctx, w.actor, w.projects.own, { timeZone: 'UTC' })],
     ['list tasks (other)', (w) => listTasks(ctx, w.actor, w.projects.other, { timeZone: 'UTC' })],
+    ['list own tasks', (w) => listMyTasks(ctx, w.actor, { timeZone: 'UTC' })],
+    ['list the projects of own tasks', (w) => listMyTaskProjects(ctx, w.actor)],
+    ['count own open tasks', (w) => countMyOpenTasks(ctx, w.actor)],
     ['read task (own)', (w) => getTask(ctx, w.actor, `${w.projects.own}-1`)],
     ['read task (other)', (w) => getTask(ctx, w.actor, `${w.projects.other}-1`)],
     [
@@ -1869,6 +1882,14 @@ function listOperations(): Operation[] {
       'create task (other)',
       (w) => createTask(ctx, w.actor, { ...NEW_TASK, project: w.projects.other }),
     ],
+    [
+      'list who can be mentioned in a new task (own)',
+      (w) => listTaskMentionable(ctx, w.actor, { project: w.projects.own }),
+    ],
+    [
+      'list who can be mentioned in a new task (other)',
+      (w) => listTaskMentionable(ctx, w.actor, { project: w.projects.other }),
+    ],
     ...((['own', 'other'] as const).flatMap((which) => [
       [
         `change task status (${which})`,
@@ -1902,6 +1923,45 @@ function listOperations(): Operation[] {
             task: `${w.projects[which]}-1`,
             text: 'The new one is in the shared folder.',
             edits: 0,
+          }),
+      ],
+      [
+        `list who can be mentioned in a task (${which})`,
+        (w: World) => listTaskMentionable(ctx, w.actor, { task: `${w.projects[which]}-1` }),
+      ],
+      // The people on a task: changes that name nobody still check who may make them.
+      [
+        `list who a task can be assigned to (${which})`,
+        (w: World) => listAssignable(ctx, w.actor, `${w.projects[which]}-1`),
+      ],
+      [
+        `assign task (${which})`,
+        (w: World) =>
+          changeTaskAssignees(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            add: [],
+            remove: [],
+          }),
+      ],
+      [
+        `subscribe to task (${which})`,
+        (w: World) => subscribeToTask(ctx, w.actor, { task: `${w.projects[which]}-1` }),
+      ],
+      [
+        `unsubscribe from task (${which})`,
+        (w: World) => unsubscribeFromTask(ctx, w.actor, { task: `${w.projects[which]}-1` }),
+      ],
+      [
+        `list who can be subscribed to a task (${which})`,
+        (w: World) => listTaskSubscribable(ctx, w.actor, `${w.projects[which]}-1`),
+      ],
+      [
+        `change task subscribers (${which})`,
+        (w: World) =>
+          changeTaskSubscribers(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            add: [],
+            remove: [],
           }),
       ],
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
@@ -2035,10 +2095,21 @@ const READS: ReadonlySet<string> = new Set([
   'read project (other)',
   'list tasks (own)',
   'list tasks (other)',
+  'list own tasks',
+  'list the projects of own tasks',
+  'count own open tasks',
   'read task (own)',
   'read task (other)',
   'list project choices (own)',
   'list project lead choices (own)',
+  'list who a task can be assigned to (own)',
+  'list who a task can be assigned to (other)',
+  'list who can be subscribed to a task (own)',
+  'list who can be subscribed to a task (other)',
+  'list who can be mentioned in a new task (own)',
+  'list who can be mentioned in a new task (other)',
+  'list who can be mentioned in a task (own)',
+  'list who can be mentioned in a task (other)',
   'view projects setting',
 ]);
 
@@ -2558,6 +2629,10 @@ const EXPECTED: Record<string, string> = {
   // Whoever reads a project reads its tasks.
   'list tasks (own)': 'AAAAAAA',
   'list tasks (other)': 'NNNNNAA',
+  // Everyone gets My tasks while projects are on: the tasks assigned to them, which may be none.
+  'list own tasks': 'AAAAAAA',
+  'list the projects of own tasks': 'AAAAAAA',
+  'count own open tasks': 'AAAAAAA',
   'read task (own)': 'AAAAAAA',
   'read task (other)': 'NNNNNAA',
   'rename project (own)': 'FFFFFAA',
@@ -2577,6 +2652,11 @@ const EXPECTED: Record<string, string> = {
   // Admins and Managers who aren't members of project B only read it.
   'create task (own)': 'FAAAFAA',
   'create task (other)': 'NNNNNFF',
+  // The list at "@" goes to whoever may write there: a new task's description, or a comment.
+  'list who can be mentioned in a new task (own)': 'FAAAFAA',
+  'list who can be mentioned in a new task (other)': 'NNNNNFF',
+  'list who can be mentioned in a task (own)': 'FAAAAAA',
+  'list who can be mentioned in a task (other)': 'NNNNNFF',
   'change task status (own)': 'FAAAFAA',
   'change task status (other)': 'NNNNNFF',
   'change task details (own)': 'FAAAFAA',
@@ -2588,6 +2668,20 @@ const EXPECTED: Record<string, string> = {
   'edit task description (other)': 'NNNNNFF',
   // Their own comment, while they may still comment.
   'edit own task comment (own)': 'FAAAAAA',
+  // Whoever works on a task's project assigns it and changes others' subscriptions; everyone in
+  // it subscribes themselves, never the staff Admins and Managers who only see it.
+  'list who a task can be assigned to (own)': 'FAAAFAA',
+  'list who a task can be assigned to (other)': 'NNNNNFF',
+  'assign task (own)': 'FAAAFAA',
+  'assign task (other)': 'NNNNNFF',
+  'subscribe to task (own)': 'AAAAAAA',
+  'subscribe to task (other)': 'NNNNNFF',
+  'unsubscribe from task (own)': 'AAAAAAA',
+  'unsubscribe from task (other)': 'NNNNNFF',
+  'list who can be subscribed to a task (own)': 'FAAAFAA',
+  'list who can be subscribed to a task (other)': 'NNNNNFF',
+  'change task subscribers (own)': 'FAAAFAA',
+  'change task subscribers (other)': 'NNNNNFF',
   'archive project (own)': 'FFFFFAA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',

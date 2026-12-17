@@ -1,11 +1,13 @@
 /**
  * @file Server actions for a task's page (decision 0088): changing its
- * status, changing its details, commenting on it, and editing its
- * description or a comment. One per service, which checks who may do what;
- * these read the form, refresh the page and word the confirmation in the
- * request's language (`tasks.detail.saved`). A change made from what the
- * page showed refreshes the page also when someone changed the task
- * meanwhile (`refreshOnConflict`), so it then shows the task as it is.
+ * status, changing its details, commenting on it, editing its description
+ * or a comment, changing who it's assigned to, and changing who's
+ * subscribed to it (the reader themselves, or others). One per service,
+ * which checks who may do what; these read the form, refresh the page and
+ * word the confirmation in the request's language (`tasks.detail.saved`). A
+ * change made from what the page showed refreshes the page also when someone
+ * changed the task meanwhile (`refreshOnConflict`), so it then shows the task
+ * as it is.
  */
 'use server';
 
@@ -13,16 +15,20 @@ import { refresh } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 
 import type { ActionResult } from '@/lib/action-result';
-import field from '@/lib/form-data';
+import field, { fieldValues } from '@/lib/form-data';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import {
+  changeTaskAssignees,
   changeTaskStatus,
+  changeTaskSubscribers,
   commentOnTask,
   editTaskComment,
   editTaskDescription,
+  subscribeToTask,
+  unsubscribeFromTask,
   updateTaskDetails,
 } from '@/server/tasks';
 
@@ -210,5 +216,127 @@ export async function editTaskCommentAction(
     refresh();
     const t = await getTranslations('tasks.detail.saved');
     return { ok: true, message: t('text', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * The most keys either list of a dialog of people is read with: who's
+ * ticked, and who was ticked when it opened. The lists hold everyone on the
+ * task in that role, so they may be longer than what one change may add or
+ * remove (the service's `MAX_TASK_PEOPLE_CHANGES`), but never this long:
+ * only a crafted form sends more, and it's refused before anything is
+ * compared, since the form is read before the service checks who sent it.
+ */
+const MAX_LISTED_PEOPLE = 1000;
+
+/**
+ * What a dialog of people changed: who's ticked now and wasn't when it
+ * opened, and who was and isn't any more, each once. Someone a colleague
+ * added or removed meanwhile, whom the dialog's user left alone, stays as
+ * the colleague left them. The lists are compared as sets, so the work
+ * grows with their length, not its square.
+ *
+ * @param formData - The dialog's form.
+ * @param name - The checkboxes' name; who was ticked when it opened is `was_<name>`.
+ * @returns The keys to add and to remove.
+ * @throws {ServiceError} `invalid` ("Check your input.") for a list longer than
+ *   {@link MAX_LISTED_PEOPLE}.
+ */
+function peopleChanges(formData: FormData, name: string): { add: string[]; remove: string[] } {
+  const tickedKeys = fieldValues(formData, name);
+  const wasKeys = fieldValues(formData, `was_${name}`);
+  if (tickedKeys.length > MAX_LISTED_PEOPLE || wasKeys.length > MAX_LISTED_PEOPLE) {
+    throw new ServiceError('invalid', 'validation.checkInput');
+  }
+  const ticked = new Set(tickedKeys);
+  const was = new Set(wasKeys);
+  return {
+    add: [...ticked].filter((key) => !was.has(key)),
+    remove: [...was].filter((key) => !ticked.has(key)),
+  };
+}
+
+/**
+ * Changes who a task is assigned to, from the dialog's checkboxes. It sends
+ * who's ticked (`assignee`) and who was assigned when it opened
+ * (`was_assignee`), each by their key in the project, so only what its user
+ * changed is saved.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `task` (its reference), and `assignee` and `was_assignee`, each a
+ *   person's key (as the dialog got it) and sent once per person.
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeTaskAssigneesAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { added, removed } = await changeTaskAssignees(appContext, actor, {
+      task: field(formData, 'task'),
+      ...peopleChanges(formData, 'assignee'),
+    });
+    refresh();
+    const t = await getTranslations('tasks.detail.saved');
+    return { ok: true, message: t('assignees', { changed: added + removed }) };
+  });
+}
+
+/**
+ * Subscribes the reader to a task, or unsubscribes them, from the one
+ * button that says which.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `task` (its reference) and `subscribe` (`yes` to subscribe; anything
+ *   else unsubscribes).
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeTaskSubscriptionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const input = { task: field(formData, 'task') };
+    const subscribing = field(formData, 'subscribe') === 'yes';
+    if (subscribing) {
+      await subscribeToTask(appContext, actor, input);
+    } else {
+      await unsubscribeFromTask(appContext, actor, input);
+    }
+    refresh();
+    const t = await getTranslations('tasks.detail.saved');
+    return {
+      ok: true,
+      message: t('subscription', { change: subscribing ? 'subscribed' : 'unsubscribed' }),
+    };
+  });
+}
+
+/**
+ * Changes who is subscribed to a task, from the dialog's checkboxes. It
+ * sends who's ticked (`subscriber`) and who was subscribed when it opened
+ * (`was_subscriber`), each by their key in the project, so only what its
+ * user changed is saved.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `task` (its reference), and `subscriber` and `was_subscriber`, each a
+ *   person's key (as the dialog got it) and sent once per person.
+ * @returns A confirmation, or why it failed.
+ */
+export async function changeTaskSubscribersAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { added, removed } = await changeTaskSubscribers(appContext, actor, {
+      task: field(formData, 'task'),
+      ...peopleChanges(formData, 'subscriber'),
+    });
+    refresh();
+    const t = await getTranslations('tasks.detail.saved');
+    return { ok: true, message: t('subscribers', { changed: added + removed }) };
   });
 }

@@ -47,7 +47,7 @@ import {
   type SignedInAsMark,
   signedInAsStaff,
 } from './detail-reader';
-import { type PageContext, requestText, type RequestText } from './detail-texts';
+import { editCountOf, type PageContext, requestText, type RequestText } from './detail-texts';
 
 /** The account an `assignee` entry is about, joined next to its author's. */
 const subjectUser = alias(user, 'subject_user');
@@ -261,6 +261,8 @@ function loadEntries(
       body: requestEntry.body,
       bodyFormat: requestEntry.bodyFormat,
       editedAt: requestEntry.editedAt,
+      // With the text, so the editor never pairs it with a count from after a later edit.
+      edits: editCountOf(requestEntry.requestId, requestEntry.id),
       via: requestEntry.via,
       from: requestEntry.fromValue,
       to: requestEntry.toValue,
@@ -458,6 +460,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     bodyFormat,
     subject,
     editedAt,
+    edits,
     signedInAs,
     signedInAsStaff: staff,
     timeVersion,
@@ -491,6 +494,7 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
             text: body,
             format: bodyFormat,
             editedAt,
+            edits,
             mayEdit: (staffOnly ? mayEditNote : mayEditReply)(
               reader.permissions,
               page.found.status,

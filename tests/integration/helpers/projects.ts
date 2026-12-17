@@ -1,18 +1,28 @@
 /**
- * @file Storing projects, who's in them and their tasks directly (decision
- * 0088), for tests that are about reading or changing them, and building the
- * readers a project can have: the staff on it, and people at companies with
- * each level. Shared by the tests of projects and of tasks.
+ * @file Storing projects, who's in them, their tasks and the people on those
+ * directly (decision 0088), for tests that are about reading or changing
+ * them, and building the readers a project can have: the staff on it, and
+ * people at companies with each level. Shared by the tests of projects and
+ * of tasks.
  */
 import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 
 import type { Database } from '@/db';
-import { company, project, projectCompany, projectMember, task, taskEntry } from '@/db/schema';
+import {
+  company,
+  project,
+  projectCompany,
+  projectMember,
+  task,
+  taskEntry,
+  taskParticipant,
+} from '@/db/schema';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
 import { firstRow } from '@/lib/defined';
 import type { ProjectLevel } from '@/lib/projects';
+import type { TaskParticipantRole } from '@/lib/tasks';
 import type { Actor } from '@/server/actor';
 
 import { createCompany, memberActor, staffActor } from './people';
@@ -214,4 +224,21 @@ export async function storeTaskEntry(
       .returning(),
     'the new entry',
   );
+}
+
+/**
+ * Puts someone on a task directly, assigned or subscribed.
+ *
+ * @param db - Test database.
+ * @param taskId - The task.
+ * @param userId - The person.
+ * @param role - What they're on it as.
+ */
+export async function storeTaskParticipant(
+  db: Database,
+  taskId: string,
+  userId: string,
+  role: TaskParticipantRole,
+): Promise<void> {
+  await db.insert(taskParticipant).values({ taskId, userId, role });
 }

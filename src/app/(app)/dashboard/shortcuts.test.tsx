@@ -1,9 +1,9 @@
 /**
  * @file Tests for the shortcuts on the dashboard: a tile for Requests, one
  * for the requests assigned to the staff who work on them, one for the overdue
- * requests for the staff, then one for each
- * of the user's staff sections, named by its title and followed by its
- * description (which sections each role gets is tested in
+ * requests for the staff, Projects and My tasks for who gets them, then one
+ * for each of the user's staff sections, named by its title and followed by
+ * its description (which sections each role gets is tested in
  * `staff-sections.test.ts`).
  */
 import { render, screen, within } from '@testing-library/react';
@@ -163,6 +163,47 @@ describe('Shortcuts', () => {
       '/projects',
     ]);
     expect(screen.getByRole('list').className).not.toMatch(/grid-cols-/);
+  });
+
+  it('shows My tasks after Projects with the open tasks assigned, only when asked to', () => {
+    const { rerender } = render(<Shortcuts sections={['users']} projects />);
+    expect(screen.queryByRole('link', { name: /^My tasks/ })).not.toBeInTheDocument();
+
+    rerender(<Shortcuts sections={['users']} projects myTasks={3} />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/requests',
+      '/projects',
+      '/tasks',
+      '/admin/users',
+    ]);
+    const tile = screen.getByRole('link', { name: /^My tasks/ });
+    expect(tile).toHaveTextContent('3 open tasks are assigned to you.');
+    // The number is large and plain, hidden from screen readers: the sentence says it.
+    const figure = within(tile).getByText('3', { exact: true });
+    expect(figure).toHaveAttribute('aria-hidden', 'true');
+    expect(figure).toHaveClass('text-foreground');
+  });
+
+  it.each([
+    [1, '1 open task is assigned to you.'],
+    [0, 'No open tasks are assigned to you.'],
+  ])('words %i open tasks', (myTasks, description) => {
+    render(<Shortcuts sections={[]} projects myTasks={myTasks} />);
+
+    expect(screen.getByRole('link', { name: /^My tasks/ })).toHaveTextContent(description);
+  });
+
+  it('shows a company user My tasks as a row, its number in the sentence only', () => {
+    render(<Shortcuts sections={[]} layout="rows" projects myTasks={2} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/requests',
+      '/projects',
+      '/tasks',
+    ]);
+    const tile = screen.getByRole('link', { name: /^My tasks/ });
+    expect(tile).toHaveAccessibleName(/^My tasks ?2 open tasks are assigned to you\.$/);
+    expect(within(tile).queryByText('2', { exact: true })).not.toBeInTheDocument();
   });
 
   it('counts the Projects tile when Requests fills the last row', () => {

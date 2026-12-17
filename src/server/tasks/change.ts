@@ -6,7 +6,8 @@
  * signed in as someone (`assertMayChange`), and in an archived project.
  *
  * The locks follow "Lock order" in `docs/security-measures.md`: the actor's
- * `user` row and `membership` rows `FOR SHARE`, the `project` row `FOR SHARE`
+ * `user` row (with those of the people a change adds to the task) and
+ * `membership` rows `FOR SHARE`, the `project` row `FOR SHARE`
  * (so changes to different tasks of a project don't wait for each other,
  * while each still waits for a change to who's in the project or its
  * archiving, which take it `FOR NO KEY UPDATE`), then the `task` row
@@ -118,6 +119,9 @@ export interface LockedTask {
  * @param access - The task, as {@link taskToChange} loaded it.
  * @param permission - The permission the change needs.
  * @param apply - The change, given the transaction and the locked rows.
+ * @param options - Options.
+ * @param options.alsoLock - Other users to lock with the actor (`FOR SHARE`, in one statement):
+ *   the people a change adds to the task, so a deactivation or a deletion takes turns with it.
  * @returns What the change returns.
  * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
  *   (`errors.projects.archived`) when the project was archived meanwhile, `not_found` when it or
@@ -129,9 +133,11 @@ export function changeTask<T>(
   access: TaskAccess,
   permission: ProjectPermission,
   apply: (tx: DatabaseTransaction, locked: LockedTask) => Promise<T>,
+  { alsoLock = [] }: { alsoLock?: readonly string[] } = {},
 ): Promise<T> {
   return ctx.db.transaction(async (tx) => {
     const locked = await lockProjectForChange(tx, actor, access.project.id, permission, {
+      alsoLock,
       throughCompanies: true,
       projectLock: 'share',
     });

@@ -4,7 +4,8 @@
  * twelfth task of the project with the key ABC, and "DEF-1" the first of
  * another. A key never changes and is never reused, so a number always
  * names the same task. A task's address names it the same way
- * (`/tasks/ABC-12`); the key in other capitals redirects there.
+ * (`/tasks/ABC-12`); the key in other capitals redirects there. My tasks,
+ * the tasks assigned to the reader across their projects, is at `/tasks`.
  */
 import { isProjectKey } from '../projects';
 
@@ -12,10 +13,9 @@ import { isProjectKey } from '../projects';
 const TASK_REFERENCE = /^([A-Za-z][A-Za-z0-9]{1,9})-([1-9]\d{0,8})$/;
 
 /**
- * A task number as someone types it into a project's search field: the
- * digits, on their own or after "#" or the project's key ("12", "#12",
- * "ABC-12", "abc 12"). The key is matched by the caller, which knows the
- * project.
+ * A task number as someone types it into a search of tasks: the digits, on
+ * their own or after "#" or a project's key ("12", "#12", "ABC-12", "abc
+ * 12"). The key is matched by the caller, which knows the projects.
  */
 const NUMBER_IN_SEARCH = /^#?\s*(?:([a-z][a-z0-9]{1,9})[-\s]+)?([1-9]\d{0,8})$/i;
 
@@ -57,6 +57,40 @@ export function parseTaskReference(segment: string): TaskReference | null {
   return isProjectKey(key) ? { key, number: Number(match[2]) } : null;
 }
 
+/** A task number as someone typed it into a search ({@link taskNumberInSearch}). */
+export interface TaskNumberInSearch {
+  /** The key typed before the digits, in capitals; `null` when none was. */
+  key: string | null;
+  /** The digits: the start of the numbers it names (1 to 9 of them, never starting with 0). */
+  digits: string;
+  /** Whether the digits came on their own, without "#" or a key, so they may be words too. */
+  bare: boolean;
+}
+
+/**
+ * Reads a task number in what someone searched tasks for, if what they
+ * typed is one: its digits, on their own or after "#" or a key ("12", "#12",
+ * "ABC-12", "abc 12"), with the key in capitals. Whether a key names a
+ * project is up to the caller, which knows the projects.
+ *
+ * @param term - The search term.
+ * @returns The key and the digits, or `null` when the term is something else.
+ */
+export function taskNumberInSearch(term: string): TaskNumberInSearch | null {
+  const trimmed = term.trim();
+  const match = NUMBER_IN_SEARCH.exec(trimmed);
+  const digits = match?.[2];
+  if (!match || digits === undefined) {
+    return null;
+  }
+  const typedKey = match[1];
+  return {
+    key: typedKey === undefined ? null : typedKey.toUpperCase(),
+    digits,
+    bare: /^\d+$/.test(trimmed),
+  };
+}
+
 /**
  * Finds the start of a task number in what someone searched a project's
  * tasks for, if what they typed is one: its digits, without "#" or the
@@ -70,15 +104,11 @@ export function parseTaskReference(segment: string): TaskReference | null {
  *   something else.
  */
 export function taskNumberStartInSearch(term: string, key: string): string | null {
-  const match = NUMBER_IN_SEARCH.exec(term.trim());
-  if (!match) {
+  const typed = taskNumberInSearch(term);
+  if (typed === null || (typed.key !== null && typed.key !== key)) {
     return null;
   }
-  const [, typedKey, digits] = match;
-  if (typedKey !== undefined && typedKey.toUpperCase() !== key) {
-    return null;
-  }
-  return digits ?? null;
+  return typed.digits;
 }
 
 /**
@@ -91,6 +121,9 @@ export function taskNumberStartInSearch(term: string, key: string): string | nul
 export function taskPath(reference: string): string {
   return `/tasks/${reference}`;
 }
+
+/** The address of My tasks: the tasks assigned to the reader, across their projects. */
+export const MY_TASKS_PATH = '/tasks';
 
 /**
  * The address of a project's Tasks table.

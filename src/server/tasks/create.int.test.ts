@@ -2,7 +2,8 @@
  * @file Integration tests for creating tasks (decision 0088): each project
  * numbers its own tasks from 1, also when two are created at once; who may
  * create one (whoever works on the project), and that everyone else is
- * refused, or told the project doesn't exist when they can't see it; an
+ * refused, or told the project doesn't exist when they can't see it; its
+ * creator subscribed, and nobody else for leading the project; an
  * archived project, signing in as someone and projects being off; links to
  * the staff's pages kept out of the description; and the rate limit.
  */
@@ -10,7 +11,7 @@ import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { project, projectCompany, task } from '@/db/schema';
+import { project, projectCompany, task, taskParticipant } from '@/db/schema';
 import { RATE_LIMITS } from '@/server/rate-limit';
 
 import {
@@ -115,6 +116,34 @@ describe('createTask', () => {
       .where(eq(project.id, world.project.id));
     expect(counted?.lastNumber).toBe(2);
     expect((await taskNumbered(world.project.id, 2))?.dueOn).toBeNull();
+  });
+
+  it('subscribes its creator, and not the project’s lead', async () => {
+    /**
+     * Who's subscribed to one of the project's tasks.
+     *
+     * @param number - Its number there.
+     * @returns Their user IDs, sorted.
+     */
+    const subscribersOf = async (number: number) => {
+      const created = await taskNumbered(world.project.id, number);
+      const rows = await db
+        .select({ userId: taskParticipant.userId, role: taskParticipant.role })
+        .from(taskParticipant)
+        .where(eq(taskParticipant.taskId, created?.id ?? ''));
+      expect(rows.every(({ role }) => role === 'subscriber')).toBe(true);
+      return rows.map(({ userId }) => userId).sort();
+    };
+    await db
+      .update(project)
+      .set({ leadId: world.staff.id })
+      .where(eq(project.id, world.project.id));
+
+    // Leading a project gives more to do in it, and nothing else: they follow what they choose.
+    await createTask(ctx, world.worker, form());
+    expect(await subscribersOf(1)).toEqual([world.worker.id]);
+    await createTask(ctx, world.staff, form());
+    expect(await subscribersOf(2)).toEqual([world.staff.id]);
   });
 
   it('gives two tasks created at the same moment the next two numbers', async () => {

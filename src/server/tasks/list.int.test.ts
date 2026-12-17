@@ -2,14 +2,22 @@
  * @file Integration tests for listing a project's tasks (decision 0088): the
  * status, priority and due-date filters, each sort ending with the task's
  * ID, pages, the search by number, title, description and comment with
- * where it found a task, and a project the reader can't see.
+ * where it found a task, who each task is assigned to, and a project the
+ * reader can't see.
  */
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { task, taskTextVersion } from '@/db/schema';
+import { projectCompany, task, taskTextVersion, user } from '@/db/schema';
 import { todayIn } from '@/lib/calendar';
 
-import { storeProject, storeTask, storeTaskEntry } from '../../../tests/integration/helpers';
+import {
+  inSequence,
+  storeProject,
+  storeTask,
+  storeTaskEntry,
+  storeTaskParticipant,
+} from '../../../tests/integration/helpers';
 import { ServiceError } from '../errors';
 import { type ListTasksOptions, listTasks } from './list';
 import { ctx, db, storeTaskProject, type TaskProject } from './test-helpers';
@@ -172,6 +180,59 @@ describe('listTasks', () => {
       (await listTasks(ctx, world.worker, world.key, { timeZone: ZONE, search: 'hero' })).items[0]
         ?.found,
     ).toBeNull();
+  });
+
+  it('lists who each task is assigned to by name, while they still work on the project', async () => {
+    await db.update(user).set({ name: 'Ann Support' }).where(eq(user.id, world.staff.id));
+    await db.update(user).set({ name: 'Zoe Client' }).where(eq(user.id, world.worker.id));
+    const first = await storeTask(db, world.project.id, { lastActivityAt: new Date('2026-12-01') });
+    const second = await storeTask(db, world.project.id, {
+      lastActivityAt: new Date('2026-12-02'),
+    });
+    await inSequence(
+      [
+        [first.id, world.worker],
+        [first.id, world.staff],
+        // A Watcher doesn't work on the project: their row doesn't count.
+        [first.id, world.watcher],
+      ] as const,
+      ([taskId, person]) => storeTaskParticipant(db, taskId, person.id, 'assignee'),
+    );
+    // A subscriber isn't an assignee.
+    await storeTaskParticipant(db, second.id, world.follower.id, 'subscriber');
+
+    const forCompany = await listTasks(ctx, world.follower, world.key, { timeZone: ZONE });
+    expect(
+      forCompany.items.map(({ reference, assignees }) => [
+        reference,
+        assignees.map(({ name }) => name),
+      ]),
+    ).toEqual([
+      [`${world.key}-2`, []],
+      [`${world.key}-1`, ['Ann Support', 'Zoe Client']],
+    ]);
+    // By name only: no IDs for someone at a company.
+    expect(forCompany.items[1]?.assignees.map(({ userId, staff }) => ({ userId, staff }))).toEqual([
+      { userId: null, staff: true },
+      { userId: null, staff: false },
+    ]);
+
+    const forStaff = await listTasks(ctx, world.staff, world.key, { timeZone: ZONE });
+    expect(forStaff.items[1]?.assignees).toMatchObject([
+      { userId: world.staff.id, isViewer: true },
+      { userId: world.worker.id, isViewer: false },
+    ]);
+
+    // Lowering the company to Follow takes its people off the list's assignees.
+    await db
+      .update(projectCompany)
+      .set({ level: 'follow' })
+      .where(eq(projectCompany.companyId, world.workCompanyId));
+    expect(
+      (await listTasks(ctx, world.follower, world.key, { timeZone: ZONE })).items[1]?.assignees.map(
+        ({ name }) => name,
+      ),
+    ).toEqual(['Ann Support']);
   });
 
   it("lists only the project's own tasks, and finds no project the reader can't see", async () => {

@@ -12,10 +12,14 @@
  * title, priority and due date, and edits its description while it's open;
  * whoever may comment (`mayCommentOnTask`) comments, in any status, and
  * edits their own comments while it's open (the service decides that, with
- * `edit`). An archived project's tasks show no controls, nor does anything
- * while a staff member is signed in as someone: both are only read, which a
- * notice says. Who may do what comes from the rules in `src/lib/tasks`,
- * which the services apply too.
+ * `edit`), mentioning people in what they write. Whoever works on the
+ * project also changes who the task is assigned to (`mayAssign`) and who's
+ * subscribed to it (`maySubscribeOthers`), each in a dialog that names
+ * people by their key; everyone in the project subscribes and unsubscribes
+ * themselves (`maySubscribeToTask`). An archived project's tasks show no
+ * controls, nor does anything while a staff member is signed in as someone:
+ * both are only read, which a notice says. Who may do what comes from the
+ * rules in `src/lib/tasks`, which the services apply too.
  */
 import { notFound, redirect } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -26,6 +30,7 @@ import Alert from '@/components/ui/alert';
 import Card from '@/components/ui/card';
 import PageHeader from '@/components/ui/page-header';
 import RelativeTime from '@/components/ui/relative-time';
+import RowAction from '@/components/ui/row-action';
 import SaveOnPickSelect from '@/components/ui/save-on-pick-select';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
@@ -34,8 +39,11 @@ import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import {
+  mayAssign,
   mayChangeTask,
   mayCommentOnTask,
+  maySubscribeOthers,
+  maySubscribeToTask,
   projectTasksPath,
   TASK_STATUSES,
   taskPath,
@@ -45,11 +53,18 @@ import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
-import { getTask, MAX_EARLIER_TASK_CHUNKS, type TaskView } from '@/server/tasks';
+import {
+  getTask,
+  listAssignable,
+  listTaskSubscribable,
+  MAX_EARLIER_TASK_CHUNKS,
+  type TaskView,
+} from '@/server/tasks';
 
 import TaskPersonLine, { TaskAvatar, useTaskPersonName } from '../../_tasks/task-person';
 import TaskText from '../../_tasks/task-text';
-import { changeTaskStatusAction } from './actions';
+import { changeTaskStatusAction, changeTaskSubscriptionAction } from './actions';
+import { ChangeTaskAssignees, ChangeTaskSubscribers } from './change-task-people';
 import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
@@ -193,7 +208,8 @@ function TaskDescription({ task, address }: { task: TaskView; address: string })
  * Loads and shows a task, with the controls its reader may use. An address
  * that names it another way than its page's own (`abc-12`) redirects there
  * first. The client components below (`EditTaskDetails`,
- * `EditableTaskText`, `CommentForm`) get their part of `tasks.detail`, and
+ * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
+ * `ChangeTaskSubscribers`) get their part of `tasks.detail`, and
  * `tasks.priority`, through `ClientMessages`.
  *
  * @param props - Component props.
@@ -232,6 +248,14 @@ async function TaskContent({
   const readOnly = project.archived || actor.signedInAs !== null;
   const changes = !readOnly && mayChangeTask(permissions);
   const comments = !readOnly && mayCommentOnTask(permissions);
+  const assigns = !readOnly && mayAssign(permissions);
+  const subscribesOthers = !readOnly && maySubscribeOthers(permissions);
+  const subscribes = !readOnly && maySubscribeToTask(permissions);
+  // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
+  const [assignable, subscribable] = await Promise.all([
+    assigns ? listAssignable(appContext, actor, reference) : [],
+    subscribesOthers ? listTaskSubscribable(appContext, actor, reference) : [],
+  ]);
   let notice: string | null = null;
   if (project.archived) {
     notice = t('archived');
@@ -253,6 +277,7 @@ async function TaskContent({
         'tasks.detail.edit',
         'tasks.detail.comment',
         'tasks.detail.editDetails',
+        'tasks.detail.people',
         'tasks.priority',
       ]}
     >
@@ -304,6 +329,23 @@ async function TaskContent({
                   savingLabel={t('saving')}
                 />
               ) : null
+            }
+            changeAssignees={
+              assigns && <ChangeTaskAssignees task={reference} choices={assignable} />
+            }
+            // One button that stays where it is, so the keyboard keeps its place when its text
+            // changes.
+            subscription={
+              subscribes && (
+                <RowAction
+                  action={changeTaskSubscriptionAction}
+                  fields={{ task: reference, subscribe: task.subscribed ? 'no' : 'yes' }}
+                  label={task.subscribed ? t('unsubscribe') : t('subscribe')}
+                />
+              )
+            }
+            changeSubscribers={
+              subscribesOthers && <ChangeTaskSubscribers task={reference} choices={subscribable} />
             }
           />
         </div>
