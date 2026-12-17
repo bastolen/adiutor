@@ -67,15 +67,19 @@ export function descriptionMatches(query: SQL): SQL {
 /**
  * Whether one of a request's replies (and, for readers with
  * `requests:view-internal`, its internal notes) has every word of a search.
- * Written as `request.id in (…)`, so Postgres can read the index once and
- * join, instead of looking per request.
+ * Written as an `exists` on the request's own entries, so Postgres chooses
+ * by how many requests the other conditions leave: for many, it reads the
+ * index (`request_entry_body_search_idx`) once and looks each request up in
+ * what it found; for a few (one company's), it reads only their entries
+ * (`request_entry_request_idx`), never every entry of every company that has
+ * the words.
  *
  * @param query - The search's query (`searchQuery`).
  * @param internal - Whether the reader sees what only the staff see.
  * @returns The condition.
  */
 export function entriesMatch(query: SQL, internal: boolean): SQL {
-  return sql`${request.id} in (select ${requestEntry.requestId} from ${requestEntry} where ${requestEntry.kind} in (${kindList(searchedEntryKinds(internal))}) and ${searchVector(requestEntry.body)} @@ ${query})`;
+  return sql`exists (select 1 from ${requestEntry} where ${requestEntry.requestId} = ${request.id} and ${requestEntry.kind} in (${kindList(searchedEntryKinds(internal))}) and ${searchVector(requestEntry.body)} @@ ${query})`;
 }
 
 /**
