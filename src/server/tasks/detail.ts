@@ -39,6 +39,7 @@ import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
 import { getTaskAccess } from './access';
 import { loadChecklist } from './checklist';
+import { loadLinkedTasks } from './links';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
@@ -197,6 +198,12 @@ export interface TaskSubtaskView extends RelatedTaskView {
   assignees: TaskPerson[];
 }
 
+/** A task linked to the one a page shows, with how, as seen from the shown task. */
+export interface TaskLinkedView extends TaskSubtaskView {
+  /** How it's linked: related to the shown task, blocking it, or blocked by it. */
+  kind: TaskLinkKind;
+}
+
 /** An item of a task's checklist, as its page shows it. */
 export interface TaskChecklistItemView {
   /** Its ID, which the page sends back to change it. */
@@ -238,6 +245,11 @@ export interface TaskView {
   subtasks: TaskSubtaskView[];
   /** Its checklist, in its order: what every reader of the task reads. */
   checklist: TaskChecklistItemView[];
+  /**
+   * The tasks of its project linked to it: those blocking it, those it
+   * blocks, then the related ones, each in the order they were numbered.
+   */
+  links: TaskLinkedView[];
   /** Whether the reader is subscribed to it. */
   subscribed: boolean;
   /** When it was created. */
@@ -336,6 +348,7 @@ export async function getTask(
     parent,
     subtasks,
     checklist,
+    links,
   ] = await Promise.all([
     found.createdBy === null
       ? []
@@ -390,6 +403,7 @@ export async function getTask(
     loadParent(ctx.db, found, project.key),
     loadSubtasks(ctx.db, found, project.key),
     loadChecklist(ctx.db, found.id),
+    loadLinkedTasks(ctx.db, found, project.key),
   ]);
   const description = firstRow(descriptionRows, 'the task');
 
@@ -448,6 +462,7 @@ export async function getTask(
     ...assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
     ...subtasks.flatMap((subtask) => subtask.assignees.map(({ id }) => id)),
+    ...links.flatMap((link) => link.assignees.map(({ id }) => id)),
     ...checklist.map(({ checkedBy }) => checkedBy.id),
   ]);
   /**
@@ -548,6 +563,7 @@ export async function getTask(
     subscribed: subscribers.some(({ id }) => id === actor.id),
     parent,
     subtasks: subtasks.map((subtask) => ({ ...subtask, assignees: subtask.assignees.map(person) })),
+    links: links.map((link) => ({ ...link, assignees: link.assignees.map(person) })),
     checklist: checklist.map(({ checkedBy, ...item }) => ({
       ...item,
       checkedBy: item.checkedAt === null ? null : person(checkedBy),

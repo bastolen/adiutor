@@ -326,6 +326,14 @@
         "hasSubtasks": "{task} has subtasks of its own, so it can’t be a subtask.",
         "full": "A task has at most {maximum, number} subtasks. Remove one first."
       },
+      "links": {
+        "unknown": "There’s no task with that number in this project. Check the number and try again.",
+        "otherProject": "Only a task of this project can be linked. Enter the number of one of its tasks.",
+        "self": "A task can’t be linked to itself. Enter the number of another task.",
+        "alreadyLinked": "{task} is linked to this task already. Remove that link first to change it.",
+        "full": "A task is linked to at most {maximum, number} tasks. Remove a link first.",
+        "otherFull": "{task} is linked to {maximum, number} tasks already, as many as a task may be. Remove one of its links first."
+      },
       "checklist": {
         "gone": "That item isn’t on the checklist anymore.",
         "changed": "Someone changed this item in the meantime. Close this dialog to see it, then edit it again.",

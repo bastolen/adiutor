@@ -132,6 +132,7 @@
     },
     "taskStatus": "Choose a status.",
     "taskPriority": "Choose a priority.",
+    "taskLinkKind": "Choose how the tasks are linked.",
     "taskDue": "Enter a due date that exists, from 2000 to 2099, or leave it empty.",
     "field": "Choose a field.",
     "fieldName": {

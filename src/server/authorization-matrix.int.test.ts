@@ -341,6 +341,7 @@ import {
   editTaskComment,
   editTaskDescription,
   getTask,
+  linkTask,
   listAssignable,
   listMyTaskProjects,
   listMyTasks,
@@ -353,6 +354,7 @@ import {
   subscribeToTask,
   taskForNewSubtask,
   tickChecklistItem,
+  unlinkTask,
   unsubscribeFromTask,
   updateTaskDetails,
 } from './tasks';
@@ -2032,6 +2034,20 @@ function listOperations(): Operation[] {
           subtask: `${w.projects[which]}-2`,
         }),
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Links: task 1 blocks task 2, then the link is removed.
+    ...((['own', 'other'] as const).map((which) => [
+      `link tasks (${which})`,
+      (w: World) =>
+        linkTask(ctx, w.actor, { task: `${w.projects[which]}-1`, other: '2', kind: 'blocks' }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
+      `unlink tasks (${which})`,
+      (w: World) =>
+        unlinkTask(ctx, w.actor, {
+          task: `${w.projects[which]}-1`,
+          other: `${w.projects[which]}-2`,
+        }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     // Checklists: each change to the first task's item, removing it last.
     ...((['own', 'other'] as const).flatMap((which) => [
       [
@@ -2794,6 +2810,11 @@ const EXPECTED: Record<string, string> = {
   'create subtask (other)': 'NNNNNFF',
   'remove subtask (own)': 'FAAAFAA',
   'remove subtask (other)': 'NNNNNFF',
+  // And links them to each other.
+  'link tasks (own)': 'FAAAFAA',
+  'link tasks (other)': 'NNNNNFF',
+  'unlink tasks (own)': 'FAAAFAA',
+  'unlink tasks (other)': 'NNNNNFF',
   // And keeps their checklists, which everyone in it reads.
   'add checklist item (own)': 'FAAAFAA',
   'add checklist item (other)': 'NNNNNFF',

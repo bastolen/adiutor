@@ -326,6 +326,14 @@
         "hasSubtasks": "{task} tiene subtareas propias, así que no puede ser una subtarea.",
         "full": "Una tarea tiene como máximo {maximum, number} subtareas. Quita una primero."
       },
+      "links": {
+        "unknown": "Este proyecto no tiene ninguna tarea con ese número. Revisa el número e inténtalo de nuevo.",
+        "otherProject": "Solo se puede vincular una tarea de este proyecto. Introduce el número de una de sus tareas.",
+        "self": "Una tarea no puede vincularse a sí misma. Introduce el número de otra tarea.",
+        "alreadyLinked": "{task} ya está vinculada a esta tarea. Quita ese vínculo primero para cambiarlo.",
+        "full": "Una tarea está vinculada como máximo a {maximum, number} tareas. Quita un vínculo primero.",
+        "otherFull": "{task} ya está vinculada a {maximum, number} tareas, el máximo para una tarea. Quita primero uno de sus vínculos."
+      },
       "checklist": {
         "gone": "Ese elemento ya no está en la lista de verificación.",
         "changed": "Alguien ha cambiado este elemento mientras tanto. Cierra este diálogo para verlo y vuelve a editarlo.",

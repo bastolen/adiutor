@@ -2,8 +2,8 @@
  * @file A project's tasks (decision 0088). This is the module's public API:
  * creating tasks, changing their status and details, commenting on them
  * and editing their texts (with the people they mention), assigning them
- * and subscribing to them, breaking them down into subtasks and keeping
- * their checklists, reading one and listing a project's, listing the
+ * and subscribing to them, breaking them down into subtasks, keeping
+ * their checklists and linking them to each other, reading one and listing a project's, listing the
  * reader's own across projects (My tasks), and taking people off tasks
  * once they lost their place there. The code lives in the files next to
  * it, and nothing outside this folder imports them directly. Tasks reach
@@ -32,6 +32,7 @@ export {
   TASK_HISTORY_CHUNK,
   type TaskChecklistItemView,
   type TaskEntryView,
+  type TaskLinkedView,
   type TaskMentionedPerson,
   type TaskPerson,
   type TaskSubtaskView,
@@ -40,6 +41,7 @@ export {
   type TaskView,
 } from './detail';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
+export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
 export {
