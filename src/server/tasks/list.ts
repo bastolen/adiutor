@@ -290,13 +290,25 @@ export async function taskListCondition(
   );
 }
 
-/** A task as the list selects it. */
-interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
+/** A task as a list selects it: the Tasks table, the board. */
+export interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
   number: number;
 }
+
+/** The columns a {@link TaskListRow} is selected with. */
+export const TASK_LIST_COLUMNS = {
+  id: task.id,
+  number: task.number,
+  title: task.title,
+  status: task.status,
+  priority: task.priority,
+  dueOn: task.dueOn,
+  createdAt: task.createdAt,
+  lastActivityAt: task.lastActivityAt,
+};
 
 /** A task of a page a search found, as {@link whereFound} reads it. */
 export interface FoundTask {
@@ -399,6 +411,64 @@ export async function whereFound(
 }
 
 /**
+ * Turns the tasks a list selected into what it shows: each with its
+ * reference, who it's assigned to (by name, as `taskPerson` shows them to
+ * the reader) and, with a search, where the search found it. A few queries
+ * for the whole list, whatever its size.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @param project - The tasks' project.
+ * @param project.id - Its ID.
+ * @param project.key - Its key, which the references start with.
+ * @param rows - The tasks, as selected.
+ * @param term - The search, trimmed; empty for none.
+ * @returns Each task as the list shows it, by its ID.
+ */
+export async function loadTaskListItems(
+  ctx: ServiceContext,
+  actor: Actor,
+  project: { id: string; key: string },
+  rows: readonly TaskListRow[],
+  term: string,
+): Promise<Map<string, TaskListItem>> {
+  const digits = taskNumberStartInSearch(term, project.key);
+  const found = term
+    ? await whereFound(
+        ctx,
+        actor,
+        rows.map(({ id, number, title }) => ({
+          id,
+          title,
+          numberMatched: digits !== null && String(number).startsWith(digits),
+        })),
+        term,
+        textSearchWords(term, project.key),
+      )
+    : new Map<string, TaskSearchFound>();
+  const assignees = await loadAssigneesOfTasks(
+    ctx.db,
+    project.id,
+    rows.map(({ id }) => id),
+  );
+  const pictures = await loadPictures(
+    ctx.db,
+    [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
+  );
+  return new Map(
+    rows.map(({ id, number, ...row }) => [
+      id,
+      {
+        ...row,
+        reference: formatTaskNumber(project.key, number),
+        assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
+        found: found.get(id) ?? null,
+      },
+    ]),
+  );
+}
+
+/**
  * Lists a project's tasks for its Tasks table, each with the people it's
  * assigned to, narrowed down by {@link taskListCondition} and the status.
  *
@@ -436,50 +506,14 @@ export async function listTasks(
     () => ctx.db.$count(task, where),
     async (limit, offset) => {
       const rows: TaskListRow[] = await ctx.db
-        .select({
-          id: task.id,
-          number: task.number,
-          title: task.title,
-          status: task.status,
-          priority: task.priority,
-          dueOn: task.dueOn,
-          createdAt: task.createdAt,
-          lastActivityAt: task.lastActivityAt,
-        })
+        .select(TASK_LIST_COLUMNS)
         .from(task)
         .where(where)
         .orderBy(...taskOrder(state))
         .limit(limit)
         .offset(offset);
-      const digits = taskNumberStartInSearch(term, project.key);
-      const found = term
-        ? await whereFound(
-            ctx,
-            actor,
-            rows.map(({ id, number, title }) => ({
-              id,
-              title,
-              numberMatched: digits !== null && String(number).startsWith(digits),
-            })),
-            term,
-            textSearchWords(term, project.key),
-          )
-        : new Map<string, TaskSearchFound>();
-      const assignees = await loadAssigneesOfTasks(
-        ctx.db,
-        project.id,
-        rows.map(({ id }) => id),
-      );
-      const pictures = await loadPictures(
-        ctx.db,
-        [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
-      );
-      return rows.map(({ id, number, ...row }) => ({
-        ...row,
-        reference: formatTaskNumber(project.key, number),
-        assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
-        found: found.get(id) ?? null,
-      }));
+      const items = await loadTaskListItems(ctx, actor, project, rows, term);
+      return rows.flatMap(({ id }) => items.get(id) ?? []);
     },
   );
 }

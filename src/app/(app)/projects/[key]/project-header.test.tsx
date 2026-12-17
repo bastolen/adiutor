@@ -1,23 +1,31 @@
 /**
  * @file Tests for the heading of a project's pages: its name and key, an
  * "Archived" badge, and the tabs: the Overview and the Tasks for every
- * reader, and the Settings for those who manage or edit the project.
+ * reader, and the Settings for those who manage or edit the project; the
+ * Tasks tab stands for the board too.
  */
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectPermission } from '@/lib/authz/projects';
 
 import ProjectHeader from './project-header';
 
+/** The segment the page is on: the Overview, the project's first page, unless a test says. */
+const current = vi.hoisted(() => ({ segment: null as string | null }));
+
 vi.mock('next/navigation', () => ({
   /**
-   * Mocked current segment: the Overview, the project's first page.
+   * Mocked current segment.
    *
-   * @returns No segment.
+   * @returns The segment the test put the page on.
    */
-  useSelectedLayoutSegment: () => null,
+  useSelectedLayoutSegment: () => current.segment,
 }));
+
+afterEach(() => {
+  current.segment = null;
+});
 
 /**
  * Renders the header of the project "Website relaunch".
@@ -64,6 +72,14 @@ describe('ProjectHeader', () => {
       'href',
       '/projects/WR/tasks',
     );
+  });
+
+  it('marks Tasks as the section on its board, which is another page of it', () => {
+    current.segment = 'board';
+    renderHeader(['project:view']);
+
+    expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
   });
 
   it.each<ProjectPermission>(['project:edit', 'project:manage'])(

@@ -246,6 +246,20 @@ describe('the Tasks table’s filters', () => {
     expect(screen.getByRole('button', { name: /Due date/ })).toBeInTheDocument();
   });
 
+  it('links to the board with the filters, but not the status, kept', async () => {
+    await renderList({ searchParams: { status: 'done', priority: 'high', assignee: 'me' } });
+
+    const views = screen.getByRole('navigation', { name: 'View tasks as' });
+    expect(within(views).getByRole('link', { name: 'List' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(views).getByRole('link', { name: 'Board' })).toHaveAttribute(
+      'href',
+      '/projects/WR/board?priority=high&assignee=me',
+    );
+  });
+
   it('keeps the filters when searching, the search itself in its own field', async () => {
     await renderList({ searchParams: { status: 'all', due: 'none', assignee: 'me', q: 'banner' } });
 

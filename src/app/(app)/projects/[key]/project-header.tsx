@@ -18,15 +18,17 @@ type TabSegment = 'tasks' | 'settings';
 
 /**
  * The project's tabs, with the route segment each opens (`null` for the
- * Overview, its first page) and the permissions of which each needs one:
- * everyone who reads the project gets its Overview and its Tasks.
+ * Overview, its first page), the other segments it stands for (Tasks for
+ * the board too, its other view) and the permissions of which each needs
+ * one: everyone who reads the project gets its Overview and its Tasks.
  */
 const TABS: readonly {
   segment: TabSegment | null;
+  alsoOn?: readonly string[];
   anyOf: readonly ProjectPermission[];
 }[] = [
   { segment: null, anyOf: ['project:view'] },
-  { segment: 'tasks', anyOf: ['project:view'] },
+  { segment: 'tasks', alsoOn: ['board'], anyOf: ['project:view'] },
   { segment: 'settings', anyOf: ['project:edit', 'project:manage'] },
 ];
 
@@ -84,10 +86,11 @@ export default function ProjectHeader({
       {tabs.length > 1 && (
         <SegmentTabNav
           label={t('sections')}
-          items={tabs.map(({ segment }) => ({
+          items={tabs.map(({ segment, alsoOn }) => ({
             href: `/projects/${projectKey}${segment ? `/${segment}` : ''}`,
             label: labels[segment ?? 'overview'],
             segment,
+            alsoOn,
           }))}
         />
       )}

@@ -59,6 +59,19 @@
         "noMatchDescription": "Nada coincide con tu búsqueda o tus filtros."
       }
     },
+    "board": {
+      "title": "Tablero",
+      "viewLabel": "Ver tareas como",
+      "view": "{view, select, list {Lista} other {Tablero}}",
+      "closedColumn": "Cerradas",
+      "laneHeading": "{lane}, {count, plural, one {# tarea} other {# tareas}}",
+      "emptyLane": "Ninguna tarea",
+      "seeAllLabel": "Ver las {count, number} tareas de {lane}",
+      "lastActivity": "Última actividad",
+      "moved": "{status, select, todo {{reference} movida a Por hacer.} in_progress {{reference} movida a En curso.} in_review {{reference} movida a En revisión.} done {{reference} movida a Hecha.} cancelled {{reference} movida a Cancelada.} other {{reference} movida.}}",
+      "refused": "{reference} se queda donde está: solo puedes leerla.",
+      "dropHere": "{status, select, done {Suelta para marcarla como hecha} cancelled {Suelta para cancelarla} other {Suelta para moverla aquí}}"
+    },
     "mine": {
       "title": "Mis tareas",
       "description": "Las tareas que tienes asignadas en tus proyectos.",

@@ -59,6 +59,19 @@
         "noMatchDescription": "Niets komt overeen met je zoekopdracht of filters."
       }
     },
+    "board": {
+      "title": "Bord",
+      "viewLabel": "Taken bekijken als",
+      "view": "{view, select, list {Lijst} other {Bord}}",
+      "closedColumn": "Gesloten",
+      "laneHeading": "{lane}, {count, plural, one {# taak} other {# taken}}",
+      "emptyLane": "Geen taken",
+      "seeAllLabel": "Bekijk alle {count, number} taken in {lane}",
+      "lastActivity": "Laatste activiteit",
+      "moved": "{status, select, todo {{reference} verplaatst naar Te doen.} in_progress {{reference} verplaatst naar Bezig.} in_review {{reference} verplaatst naar Ter beoordeling.} done {{reference} verplaatst naar Klaar.} cancelled {{reference} verplaatst naar Geannuleerd.} other {{reference} verplaatst.}}",
+      "refused": "{reference} blijft staan: je kunt deze taak alleen lezen.",
+      "dropHere": "{status, select, done {Laat los om de taak als klaar te markeren} cancelled {Laat los om de taak te annuleren} other {Laat los om de taak hierheen te verplaatsen}}"
+    },
     "mine": {
       "title": "Mijn taken",
       "description": "De taken die in je projecten aan je zijn toegewezen.",

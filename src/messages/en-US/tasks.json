@@ -59,6 +59,19 @@
         "noMatchDescription": "Nothing matches your search or filters."
       }
     },
+    "board": {
+      "title": "Board",
+      "viewLabel": "View tasks as",
+      "view": "{view, select, list {List} other {Board}}",
+      "closedColumn": "Closed",
+      "laneHeading": "{lane}, {count, plural, one {# task} other {# tasks}}",
+      "emptyLane": "No tasks",
+      "seeAllLabel": "See all {count, number} tasks in {lane}",
+      "lastActivity": "Last activity",
+      "moved": "{status, select, todo {{reference} moved to To do.} in_progress {{reference} moved to In progress.} in_review {{reference} moved to In review.} done {{reference} moved to Done.} cancelled {{reference} moved to Cancelled.} other {{reference} moved.}}",
+      "refused": "{reference} stays where it is: you can only read it.",
+      "dropHere": "{status, select, done {Let go to mark it as done} cancelled {Let go to cancel it} other {Let go to move it here}}"
+    },
     "mine": {
       "title": "My tasks",
       "description": "The tasks assigned to you in your projects.",

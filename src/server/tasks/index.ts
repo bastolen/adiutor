@@ -20,6 +20,13 @@ export {
   listAssignable,
   MAX_TASK_PEOPLE_CHANGES,
 } from './assignees';
+export {
+  listTaskBoard,
+  type TaskBoard,
+  type TaskBoardCard,
+  type TaskBoardLane,
+  type TaskBoardOptions,
+} from './board';
 export { commentOnTask } from './comments';
 export { createTask, type NewTask } from './create';
 export {
