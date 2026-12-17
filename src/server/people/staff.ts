@@ -40,6 +40,7 @@ import { queueDeadlineSweep } from '../queue';
 import { assertRoleChangeLimit } from '../rate-limit';
 import { unassignFrom, unsubscribeFrom } from '../requests';
 import { readSettings, writeSettings } from '../settings';
+import { tidyTaskPeople } from '../tasks';
 import { revokeInvitationsTo, revokeInvitesWithoutManager } from './invitations';
 import { loadPictures } from './pictures';
 import notifyStaffAdminAdded from './staff-admin-notice';
@@ -329,7 +330,9 @@ const STAFF_NOTICES = {
  * already under way) is refused. Then come the invite links they created
  * (`revokeInvitesWithoutManager`) and, for a removal, the per-address lock of
  * their address (see "Lock order" in `docs/security-measures.md`). A removal
- * also ends their project memberships (`endProjectMemberships`).
+ * also ends their project memberships (`endProjectMemberships`), and every
+ * change takes them off the tasks where their new role no longer counts
+ * (`tidyTaskPeople`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -437,6 +440,9 @@ async function setStaffRole(
       if (newRole === null) {
         await endProjectMemberships(tx, target.id);
       }
+      // And off the tasks where their new role no longer counts: an assignee who no longer
+      // works on the project, a subscriber who no longer reads it.
+      await tidyTaskPeople(tx, { userId: target.id });
       await recordEvent(
         ctx,
         {

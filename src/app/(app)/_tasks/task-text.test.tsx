@@ -1,7 +1,8 @@
 /**
  * @file Tests for showing a text someone wrote on a task: formatted
- * Markdown, plain text as written, the note above copied code, and that
- * nothing in it is a mention or a link to the staff's pages.
+ * Markdown, plain text as written, the note above copied code, the people
+ * it mentions by name (with their key for a writer, linked for the staff),
+ * a typed marker that names nobody, and no link to the staff's pages.
  */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +23,13 @@ const SOURCE: TaskTextSource = {
 
 /** The ID a typed mention marker names, which no task resolves. */
 const MARKED = '019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6a7b';
+
+/** The IDs of the mention rows the texts below own, as their markers name them. */
+const [M1, M2, M3] = [
+  '019a1b2c-3d4e-7f80-9a1b-000000000001',
+  '019a1b2c-3d4e-7f80-9a1b-000000000002',
+  '019a1b2c-3d4e-7f80-9a1b-000000000003',
+] as const;
 
 describe('TaskText', () => {
   it('formats a text written in Markdown', () => {
@@ -72,6 +80,83 @@ describe('TaskText', () => {
     expect(container.querySelector('blockquote')).not.toBeInTheDocument();
     expect(container.querySelector('p')).toHaveClass('bg-muted', 'whitespace-pre-wrap');
     expect(screen.getByRole('link')).toHaveAttribute('href', 'https://adiutor.dev/docs');
+  });
+
+  it('names the people it mentions, set apart, the reader more clearly', () => {
+    const { container } = render(
+      <TaskText
+        id="text"
+        text={{
+          text: `Ask [@](mention:${M1}) and [@](mention:${M2}), or [@](mention:${M3}).`,
+          format: 'markdown',
+          mentions: {
+            [M1]: { userId: null, name: 'Sam Support', staff: true, isViewer: false, key: null },
+            [M2]: { userId: null, name: 'Casey Client', staff: false, isViewer: true, key: null },
+            [M3]: { userId: null, name: null, staff: false, isViewer: false, key: null },
+          },
+        }}
+        source={SOURCE}
+      />,
+    );
+
+    const mentions = [...container.querySelectorAll('[data-mention]')];
+    expect(mentions.map((mention) => mention.textContent)).toEqual([
+      '@Sam Support',
+      '@Casey Client',
+      '@Someone',
+    ]);
+    expect(mentions[1]?.className).not.toBe(mentions[0]?.className);
+    // No key for a reader who may not write in the task, and no link without an ID.
+    mentions.forEach((mention) => expect(mention).not.toHaveAttribute('data-mention-key'));
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('gives a writer each mention’s key, and the staff a link to the person', () => {
+    const { container } = render(
+      <TaskText
+        id="text"
+        text={{
+          text: `Ask [@](mention:${M1}).`,
+          format: 'markdown',
+          mentions: {
+            [M1]: {
+              userId: 'user-1',
+              name: 'Sam Support',
+              staff: true,
+              isViewer: false,
+              key: 'key-of-sam',
+            },
+          },
+        }}
+        source={SOURCE}
+      />,
+    );
+
+    const mention = screen.getByRole('link', { name: '@Sam Support' });
+    expect(mention).toHaveAttribute('href', '/admin/users/user-1');
+    expect(mention).toHaveAttribute('data-mention-key', 'key-of-sam');
+    expect(container.querySelectorAll('[data-mention]')).toHaveLength(1);
+  });
+
+  it('names its mentions in a text that costs too much to format, and only its own', () => {
+    const text = `${'>'.repeat(500)} ask [@](mention:${M1}), not [@](mention:${MARKED})`;
+    const { container } = render(
+      <TaskText
+        id="text"
+        text={{
+          text,
+          format: 'markdown',
+          mentions: {
+            [M1]: { userId: null, name: 'Sam Support', staff: true, isViewer: false, key: null },
+          },
+        }}
+        source={SOURCE}
+      />,
+    );
+
+    expect(container.querySelector('p')).toHaveTextContent(
+      `ask @Sam Support, not [@](mention:${MARKED})`,
+    );
   });
 
   it('never makes a typed mention marker a mention, nor links it', () => {

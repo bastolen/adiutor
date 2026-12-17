@@ -78,7 +78,7 @@ export type RequestSort = 'activity' | 'raised';
  */
 export type StaffRequestSort = RequestSort | 'priority' | 'due';
 
-/** The sorts of a project's tasks (decision 0088). */
+/** The sorts of a list of tasks: a project's, and My tasks (decision 0088). */
 export type TaskSort = 'activity' | 'created' | 'priority' | 'due';
 
 /**
@@ -340,21 +340,38 @@ export const STAFF_REQUESTS_TABLE: TableDefinition<StaffRequestSort> = {
 };
 
 /**
+ * The sorts of a list of tasks (decision 0088): by the latest activity, by
+ * when they were created, by priority, and by due date, the soonest first,
+ * tasks without one last.
+ */
+const TASK_SORTS: TableDefinition<TaskSort>['sorts'] = {
+  activity: dateSort('activity', { desc: 'mostRecentFirst', asc: 'leastRecentFirst' }),
+  created: dateSort('created'),
+  priority: PRIORITY_SORT,
+  due: {
+    label: 'dueDate',
+    first: 'asc',
+    directions: { asc: 'soonestFirst', desc: 'latestDueFirst' },
+  },
+};
+
+/**
  * A project's tasks (`/projects/[key]/tasks`, decision 0088): by default the
- * task with the latest activity first; also by when they were created, by
- * priority, and by due date, the soonest first, tasks without one last.
+ * task with the latest activity first.
  */
 export const PROJECT_TASKS_TABLE: TableDefinition<TaskSort> = {
   prefix: '',
   defaultSort: 'activity',
-  sorts: {
-    activity: dateSort('activity', { desc: 'mostRecentFirst', asc: 'leastRecentFirst' }),
-    created: dateSort('created'),
-    priority: PRIORITY_SORT,
-    due: {
-      label: 'dueDate',
-      first: 'asc',
-      directions: { asc: 'soonestFirst', desc: 'latestDueFirst' },
-    },
-  },
+  sorts: TASK_SORTS,
+};
+
+/**
+ * My tasks (`/tasks`): the tasks assigned to the reader across their
+ * projects, sorted like a project's tasks, by default the task with the
+ * latest activity first.
+ */
+export const MY_TASKS_TABLE: TableDefinition<TaskSort> = {
+  prefix: '',
+  defaultSort: 'activity',
+  sorts: TASK_SORTS,
 };

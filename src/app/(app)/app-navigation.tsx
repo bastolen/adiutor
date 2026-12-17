@@ -35,6 +35,8 @@ interface AppNavigationProps {
   sections: StaffSectionKey[];
   /** Whether they get the Projects section, after Requests (`showsProjects`). */
   projects: boolean;
+  /** Whether they get My tasks, after Projects (`showsMyTasks`). */
+  myTasks: boolean;
   /** Whether a staff member is signed in as this user (the account menu says so). */
   signedInAs: boolean;
   /** Their picture's address, or `null` for their initials. */
@@ -53,6 +55,7 @@ function NavigationPanel({
   email,
   sections,
   projects,
+  myTasks,
   signedInAs,
   picture,
   build,
@@ -70,7 +73,12 @@ function NavigationPanel({
         <Logo height={26} />
       </Link>
       <nav aria-label={t('main')} className="flex-1">
-        <NavLinks sections={sections} projects={projects} onNavigate={onNavigate} />
+        <NavLinks
+          sections={sections}
+          projects={projects}
+          myTasks={myTasks}
+          onNavigate={onNavigate}
+        />
       </nav>
       <PoweredBy className="px-1.5" build={build} />
       <AccountMenu
@@ -95,6 +103,7 @@ export default function AppNavigation({
   email,
   sections,
   projects,
+  myTasks,
   signedInAs,
   picture,
   build,
@@ -110,6 +119,7 @@ export default function AppNavigation({
           email={email}
           sections={sections}
           projects={projects}
+          myTasks={myTasks}
           signedInAs={signedInAs}
           picture={picture}
           build={build}
@@ -142,6 +152,7 @@ export default function AppNavigation({
             email={email}
             sections={sections}
             projects={projects}
+            myTasks={myTasks}
             signedInAs={signedInAs}
             picture={picture}
             build={build}

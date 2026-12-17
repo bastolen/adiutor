@@ -3,12 +3,14 @@
  * gets (`requests-section.ts`) and which counts the open requests for the
  * staff, one for the requests assigned to the staff who work on them, one
  * for the overdue requests for the staff (once there are SLAs), one for
- * Projects for who gets it (`projects-section.ts`), then one for each staff
- * section the user may see (`staff-sections.ts`). The tiles that count
- * requests show their number large. A company user has Requests (and
- * Projects, when they take part in one), as rows across the page. Requests
- * is as wide as the last row of tiles would leave empty, so every row below
- * it is full.
+ * Projects for who gets it and one for My tasks, with the open tasks
+ * assigned to them, for whoever works on a project (`projects-section.ts`),
+ * then one for each staff section the user may see (`staff-sections.ts`).
+ * The tiles that count show their number large. A company user has
+ * Requests (and Projects and My tasks, when they take part in one), as rows
+ * across the page, where the sentence says the number. Requests is as wide
+ * as the last row of tiles would leave empty, so every row below it is
+ * full.
  */
 import { AlarmClock, ArrowRight, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +20,7 @@ import IconTile from '@/components/ui/icon-tile';
 import { focusRing } from '@/components/ui/styles';
 import cn from '@/lib/cn';
 
-import PROJECTS_SECTION from '../projects-section';
+import PROJECTS_SECTION, { MY_TASKS_SECTION } from '../projects-section';
 import REQUESTS_SECTION from '../requests-section';
 import { type StaffSectionKey, staffSections } from '../staff-sections';
 
@@ -40,13 +42,14 @@ const OVERDUE_TILE = {
 
 /**
  * A tile's section: Requests, the requests assigned to the viewer, the overdue
- * requests, Projects, or a staff section.
+ * requests, Projects, My tasks, or a staff section.
  */
 type ShortcutKey =
   | typeof REQUESTS_SECTION.key
   | typeof ASSIGNED_TILE.key
   | typeof OVERDUE_TILE.key
   | typeof PROJECTS_SECTION.key
+  | typeof MY_TASKS_SECTION.key
   | StaffSectionKey;
 
 /**
@@ -79,6 +82,12 @@ interface ShortcutsProps {
    * everyone who sees one. Left out, they don't.
    */
   projects?: boolean;
+  /**
+   * How many open tasks are assigned to the user, for whoever works on a
+   * project while projects are on (`countMyOpenTasks`), after Projects;
+   * `null` or left out for everyone else, who get no tile for it.
+   */
+  myTasks?: number | null;
   /**
    * Tiles in a grid (the default), or rows across the page, like the rows of
    * the "Your companies" card, for a company user's few shortcuts.
@@ -166,6 +175,7 @@ export default function Shortcuts({
   assigned = null,
   overdue = null,
   projects = false,
+  myTasks = null,
   layout = 'tiles',
 }: ShortcutsProps) {
   const t = useTranslations('dashboard');
@@ -174,6 +184,7 @@ export default function Shortcuts({
     ...(openRequests !== null && { requests: openRequests }),
     ...(assigned !== null && { assigned }),
     ...(overdue !== null && { overdue }),
+    ...(myTasks !== null && { myTasks }),
   };
   const text: Record<ShortcutKey, { title: string; description: string }> = {
     requests: {
@@ -194,6 +205,10 @@ export default function Shortcuts({
     projects: {
       title: t('shortcuts.projects.title'),
       description: t('shortcuts.projects.description'),
+    },
+    myTasks: {
+      title: t('shortcuts.myTasks.title'),
+      description: t('shortcuts.myTasks.description', { count: myTasks ?? 0 }),
     },
     users: { title: t('shortcuts.users.title'), description: t('shortcuts.users.description') },
     companies: {
@@ -216,6 +231,7 @@ export default function Shortcuts({
     ...(assigned === null ? [] : [ASSIGNED_TILE]),
     ...(overdue === null ? [] : [OVERDUE_TILE]),
     ...(projects ? [PROJECTS_SECTION] : []),
+    ...(myTasks === null ? [] : [MY_TASKS_SECTION]),
     ...staffSections(sections),
   ];
   // Requests spans what the last row would leave empty, in two columns and from 1536px.
@@ -262,7 +278,8 @@ export default function Shortcuts({
                 className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
               />
             )}
-            {figures[key] !== undefined && (
+            {/* As rows, the number has no corner of its own: the sentence says it. */}
+            {!rows && figures[key] !== undefined && (
               <Figure count={figures[key]} alarming={key === OVERDUE_TILE.key} />
             )}
           </Link>

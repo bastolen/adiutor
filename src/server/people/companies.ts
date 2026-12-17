@@ -32,6 +32,7 @@ import { orderTerms, paginate, textOrder } from '../pagination';
 import { queueDeadlineSweep } from '../queue';
 import { assertInviteSenderLimit } from '../rate-limit';
 import containsPattern from '../search';
+import { tidyTaskPeople } from '../tasks';
 import { createSentInvitation, visibleStatus } from './invitations';
 
 /**
@@ -304,6 +305,8 @@ export async function setCompanyActive(
           await tx
             .insert(companyInactivePeriod)
             .values({ companyId: access.company.id, startedAt: sql`now()` });
+          // Its people no longer read its projects: off their tasks, unless in them another way.
+          await tidyTaskPeople(tx, { companyId: access.company.id });
         }
         await recordEvent(
           ctx,

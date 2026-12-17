@@ -1,11 +1,13 @@
 /**
- * @file Tests for the values of tasks: closed statuses, the type guards and
- * the statuses each filter of the Tasks table shows.
+ * @file Tests for the values of tasks: closed statuses, the type guards, the
+ * kinds of entry that change a value, and the statuses each filter of the
+ * Tasks table shows.
  */
 import { describe, expect, it } from 'vitest';
 
 import {
   isClosedTaskStatus,
+  isTaskChangeKind,
   isTaskDueFilter,
   isTaskEntryKind,
   isTaskPriority,
@@ -13,6 +15,7 @@ import {
   isTaskStatusFilter,
   OPEN_TASK_STATUSES,
   statusesOfTaskFilter,
+  TASK_ENTRY_KINDS,
   TASK_STATUSES,
 } from './values';
 
@@ -38,10 +41,22 @@ describe('type guards', () => {
     expect(isTaskPriority('urgent')).toBe(false);
     expect(isTaskEntryKind('due')).toBe(true);
     expect(isTaskEntryKind('note')).toBe(false);
+    expect(isTaskEntryKind('assignees')).toBe(true);
     expect(isTaskStatusFilter('open')).toBe(true);
     expect(isTaskStatusFilter('active')).toBe(false);
     expect(isTaskDueFilter('week')).toBe(true);
     expect(isTaskDueFilter('month')).toBe(false);
     expect(isTaskStatus(undefined)).toBe(false);
+  });
+});
+
+describe('entry kinds', () => {
+  it('counts every kind but a comment and an assignment as a change of a value', () => {
+    expect(TASK_ENTRY_KINDS.filter(isTaskChangeKind)).toEqual([
+      'status',
+      'priority',
+      'due',
+      'title',
+    ]);
   });
 });

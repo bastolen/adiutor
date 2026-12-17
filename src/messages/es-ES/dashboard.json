@@ -35,6 +35,10 @@
         "title": "Proyectos",
         "description": "Los proyectos en los que participas, y sus tareas."
       },
+      "myTasks": {
+        "title": "Mis tareas",
+        "description": "{count, plural, =0 {No tienes tareas abiertas asignadas.} one {Tienes # tarea abierta asignada.} other {Tienes # tareas abiertas asignadas.}}"
+      },
       "users": {
         "title": "Usuarios",
         "description": "El personal y las personas de cada empresa."

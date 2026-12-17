@@ -1,7 +1,7 @@
 /**
  * @file Tests for who may do what with a project's tasks, at each level of
- * the project and in each status, and for overdue tasks and the due-date
- * filters' windows.
+ * the project and in each status, who may assign and subscribe people, and
+ * for overdue tasks and the due-date filters' windows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -9,20 +9,23 @@ import type { ProjectPermission } from '../authz/projects';
 import {
   dueWindow,
   isOverdue,
+  mayAssign,
   mayChangeTask,
   mayCommentOnTask,
   mayCreateTask,
   mayEditTaskComment,
   mayEditTaskDescription,
   maySeeTaskVersions,
+  maySubscribeOthers,
+  maySubscribeToTask,
 } from './rules';
 import { TASK_STATUSES } from './values';
 
 /** What each reader of a project may do there. */
 const READERS: Record<string, Set<ProjectPermission>> = {
-  viewer: new Set(['project:view']),
-  follower: new Set(['project:view', 'project:comment']),
-  worker: new Set(['project:view', 'project:comment', 'project:work']),
+  viewer: new Set(['project:view', 'project:subscribe']),
+  follower: new Set(['project:view', 'project:subscribe', 'project:comment']),
+  worker: new Set(['project:view', 'project:subscribe', 'project:comment', 'project:work']),
   manager: new Set(['project:view', 'project:manage', 'project:edit']),
   archived: new Set(['project:view', 'project:manage']),
 };
@@ -39,6 +42,27 @@ describe('what each reader may do', () => {
     expect(mayCommentOnTask(permissions)).toBe(comments);
     expect(mayCreateTask(permissions)).toBe(works);
     expect(mayChangeTask(permissions)).toBe(works);
+  });
+});
+
+describe('the people on a task', () => {
+  it.each([
+    ['viewer', false, true],
+    ['follower', false, true],
+    ['worker', true, true],
+    ['manager', false, false],
+    ['archived', false, false],
+  ] as const)('%s: works with people %s, follows %s', (reader, works, follows) => {
+    const permissions = READERS[reader] ?? new Set();
+    expect(mayAssign(permissions)).toBe(works);
+    expect(maySubscribeOthers(permissions)).toBe(works);
+    expect(maySubscribeToTask(permissions)).toBe(follows);
+  });
+
+  it('lets nobody subscribe themselves who isn’t in the project, nor anyone who can’t read it', () => {
+    // A staff Admin or Manager who only sees the project because they manage every one.
+    expect(maySubscribeToTask(READERS.manager ?? new Set())).toBe(false);
+    expect(maySubscribeToTask(new Set())).toBe(false);
   });
 });
 

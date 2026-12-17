@@ -6,13 +6,17 @@
  * subscribed to a request.
  * Someone at a company never gets a user ID; a key says nothing about who
  * the person is, and is only valid in the company it was made for (or, for
- * an internal request, in the internal requests: decision 0048).
+ * an internal request, in the internal requests: decision 0048). It's made
+ * as the keys of the people on a project's tasks are, with a purpose of its
+ * own (`../person-keys`).
  */
-import { createHmac } from 'node:crypto';
+import { scopedPersonKey } from '../person-keys';
 
-import { MENTION_KEY_LENGTH } from '@/lib/requests';
-
-import derivedSecret from '../derived-secret';
+/**
+ * The order lists of people named by their key are shown in (who may be
+ * mentioned, who may be subscribed).
+ */
+export { byNameThenKey } from '../person-keys';
 
 /**
  * The purpose the keys' secret is worked out for (`derivedSecret`): their
@@ -39,28 +43,5 @@ const INTERNAL_SCOPE = 'internal';
  * @returns Their key there.
  */
 export default function mentionKey(companyId: string | null, userId: string): string {
-  return createHmac('sha256', derivedSecret(KEY_PURPOSE))
-    .update(`${companyId ?? INTERNAL_SCOPE}:${userId}`)
-    .digest('base64url')
-    .slice(0, MENTION_KEY_LENGTH);
-}
-
-/**
- * The order lists of people named by their key are shown in (who may be
- * mentioned, who may be subscribed): by name, ignoring case and accents,
- * then by key, so two people with one name keep their places.
- *
- * @param a - One person.
- * @param a.name - Their name.
- * @param a.key - Their key ({@link mentionKey}).
- * @param b - The other.
- * @param b.name - Their name.
- * @param b.key - Their key.
- * @returns A negative number when `a` comes first, a positive one when `b` does.
- */
-export function byNameThenKey(
-  a: { name: string; key: string },
-  b: { name: string; key: string },
-): number {
-  return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.key.localeCompare(b.key);
+  return scopedPersonKey(KEY_PURPOSE, companyId ?? INTERNAL_SCOPE, userId);
 }
