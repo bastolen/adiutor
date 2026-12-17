@@ -84,6 +84,7 @@ describe('findErrorReference', () => {
       message: 'Cannot read properties of undefined',
       digest: '2828711936',
       code: null,
+      query: null,
       user: { id: admin.id, email: 'admin@adiutor.test' },
     });
     expect(found.errors[0]?.user).toBeNull();
@@ -102,8 +103,35 @@ describe('findErrorReference', () => {
         description: 'State mismatch',
         source: null,
         path: null,
+        query: null,
         user: expect.objectContaining({ id: admin.id }),
       }),
+    ]);
+  });
+
+  it('finds a failed query with why it failed, its code and its SQL', async () => {
+    await db.insert(appError).values({
+      reference: 'Q2KD-7M9X',
+      source: 'server',
+      name: 'Error',
+      message: 'column "parent_id" does not exist',
+      code: '42703',
+      query: 'select "id", "parent_id" from "task" where "id" = $1',
+    });
+
+    const found = await findErrorReference(ctx, admin, 'Q2KD-7M9X');
+
+    expect(found.errors).toEqual([
+      expect.objectContaining({
+        kind: 'app',
+        message: 'column "parent_id" does not exist',
+        code: '42703',
+        query: 'select "id", "parent_id" from "task" where "id" = $1',
+        description: null,
+      }),
+    ]);
+    expect((await listRecentErrors(ctx, admin)).items).toEqual([
+      expect.objectContaining({ reference: 'Q2KD-7M9X', code: '42703', query: expect.any(String) }),
     ]);
   });
 
