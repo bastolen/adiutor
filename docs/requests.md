@@ -737,7 +737,10 @@ title, or by the words of what's written on it that the reader may read
   accents with `normalize()` and takes out stored mentions' markers, so an ID in a marker is
   never a word to find. The queries (`src/server/requests/search.ts`) use the same expression,
   and turn the search into a `tsquery` through it (`searchQuery` in `src/server/search.ts`), so a word is looked for as the index keeps it
-  and nothing typed is read as an operator.
+  and nothing typed is read as an operator. Replies and notes are looked for among each request's
+  own entries (`entriesMatch`, an `exists`), so Postgres chooses by how many requests the other
+  conditions leave: for many, it reads their index once; for a few (one company's), only their
+  entries, never every company's replies that have the words.
 - **Where it was found:** when a request matched outside its title and number, the list and the
   board say where, under the title: "In the description:", "In a reply by Ann Smith:", "In your
   reply:" or, for the staff, "In an internal note by Sam:", then an excerpt of about 140
