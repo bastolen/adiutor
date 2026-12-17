@@ -145,12 +145,16 @@ keyboard support.
 
 ### The board
 
-- **The board** of requests is the one view of records that isn't a table: a lane per status, each
-  card a list item, in columns, two of which (Waiting, Closed) hold two lanes as an upper and a
-  lower half, each half with its own heading (`h3` under the column's `h2`). What it shows, who may
-  move what and how the lanes are laid out is in [The board](requests.md#the-board); this is the
-  pattern, for any board of cards. Lanes have no pagination footer but keep the list's sort, from
-  its Sort menu.
+- **A board** is the one view of records that isn't a table: a lane per status, each card a list
+  item, in columns, some of which hold two lanes as an upper and a lower half, each half with its
+  own heading (`h3` under the column's `h2`): the requests' Waiting and Closed, a project's Closed. Every board is the
+  one in `src/components/ui/board/` (`CardBoard`, generic over the statuses and the cards), with a
+  thin layer of its own on top (the requests': `_requests/board.tsx`; a project's:
+  `_tasks/task-board.tsx`): its columns' halves, its words ("12 requests"), why a drop is refused,
+  which moves ask first, and the server action that saves a move. What the board of requests shows,
+  who may move what and how the lanes are laid out is in [The board](requests.md#the-board), and a
+  project's in [The board](projects.md#the-board); this is the pattern, for any board of cards. Lanes have
+  no pagination footer but keep the list's sort, from its Sort menu.
   - **Moving without dragging:** every card the reader may move has a Move menu (a Radix menu)
     listing the lanes it may go to, which works with a single click or tap, the keyboard and
     screen readers alike. That's WCAG 2.5.7 Dragging Movements: whatever can be dragged can also
@@ -159,8 +163,8 @@ keyboard support.
     Cancelled) ask first, however they're made.
   - **Dragging:** a decorative grip (`aria-hidden`, `cursor-grab`) in the card's corner drags it,
     never its title link (`draggable={false}`). The drag and drop library loads with `import()`
-    once the page is there, from tablet width only (`board-drag.ts`, the one file that imports
-    it). While a card is dragged, the lanes say whether it can go there by more than colour: a
+    once the page is there, from tablet width only (`src/components/ui/board/board-drag.ts`, the
+    one file that imports it). While a card is dragged, the lanes say whether it can go there by more than colour: a
     lane it may go to has a border in the highlight colour, and under the pointer a ring and what
     letting go does; a lane it can't go to has a dashed border, the not-allowed cursor and "Can't
     move here", and doesn't take the card. The card left behind is dashed and flat, its text as it
@@ -171,7 +175,7 @@ keyboard support.
     (`useOptimistic`), and only its Move button is busy (a spinner in its icon's place, its word
     and name kept, focusable, presses ignored); every other card stays usable.
   - **Focus follows the card:** a card that changes lanes is removed and added again, so focus
-    is put back on its Move button in the new lane (`data-request`), or on the lane's heading
+    is put back on its Move button in the new lane (`data-board-card`), or on the lane's heading
     when the card isn't shown anymore; a lane is a `data-card` element for `restoreFocusIfLost`.
   - **Screen readers:** the columns and their halves are named groups (`role="group"` with
     `aria-labelledby` on their heading), not sections: a named section is a landmark, and a board
@@ -185,7 +189,9 @@ keyboard support.
     reaches while it overflows (`tabIndex={0}`, like a wide code block), so the page never
     scrolls sideways. A row of "Jump to a lane" buttons above it, shown by a container query
     (never a measurement after the page runs, so nothing shifts), brings a column out of sight
-    one press away; the sizes are in [The board](requests.md#the-board).
+    one press away; it hides once the board is as wide as its columns side by side (by how many it
+    has, `FITS_FROM` in `board-lane-jump.tsx`), and the sizes are in
+    [The board](requests.md#the-board).
   - **Colours:** a lane is a step back from its cards in both modes (`muted` behind `surface`
     cards in light mode, `surface` behind `raised` ones in dark mode, where `surface` is the darker
     of the two); the count, the empty lane and the card's details use `muted-foreground`.

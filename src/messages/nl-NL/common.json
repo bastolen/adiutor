@@ -262,6 +262,24 @@
     "poweredBy": "Mogelijk gemaakt door Adiutor",
     "poweredByBuild": "Mogelijk gemaakt door Adiutor {build}",
     "adiutorBuild": "Adiutor {build}",
-    "notSetUp": "Niet ingesteld"
+    "notSetUp": "Niet ingesteld",
+    "board": {
+      "lanes": "Kolommen",
+      "jumpLabel": "Spring naar een kolom",
+      "laneCount": "{count, number}",
+      "shownCards": "{order, select, latest {Laatste {shown, number} van {total, number}} other {Eerste {shown, number} van {total, number}}}",
+      "seeAll": "Bekijk alle {count, number}",
+      "move": "Verplaatsen",
+      "moveCard": "{reference} verplaatsen",
+      "movingCard": "{reference} wordt verplaatst naar {lane}…",
+      "moveTo": "Verplaatsen naar",
+      "cantMoveHere": "Kan hier niet heen",
+      "dragStarted": "{reference} opgepakt. Laat los boven een kolom om het daarheen te verplaatsen.",
+      "dragOver": "{state, select, allowed {Boven {lane}: laat los om {reference} daarheen te verplaatsen.} refused {Boven {lane}: {reference} kan hier niet heen.} other {Boven {lane}, waar {reference} nu staat.}}",
+      "dropped": "{reference} losgelaten boven {lane}.",
+      "putBack": "{reference} blijft waar het was.",
+      "cardsPerLane": "Kaarten per kolom",
+      "cardsPerLaneOption": "{size, number} kaarten per kolom"
+    }
   }
 }

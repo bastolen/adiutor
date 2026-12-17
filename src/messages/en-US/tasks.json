@@ -33,7 +33,11 @@
       "dueMenu": "Filter by due date",
       "anyDue": "Any",
       "dueOption": "{due, select, overdue {Overdue} week {Due in the next 7 days} other {No due date}}",
-      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
+      "assigneeFilter": "Assignee",
+      "assigneeMenu": "Filter by assignee",
+      "anyAssignee": "Anyone",
+      "assignedToMe": "Me",
+      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} todo {{matching, select, yes {Tasks to do matching “{search}”} other {Tasks to do}}} in_progress {{matching, select, yes {Tasks in progress matching “{search}”} other {Tasks in progress}}} in_review {{matching, select, yes {Tasks in review matching “{search}”} other {Tasks in review}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
       "columns": {
         "task": "Task",
         "project": "Project",
@@ -55,6 +59,19 @@
         "noMatchTitle": "No tasks match",
         "noMatchDescription": "Nothing matches your search or filters."
       }
+    },
+    "board": {
+      "title": "Board",
+      "viewLabel": "View tasks as",
+      "view": "{view, select, list {List} other {Board}}",
+      "closedColumn": "Closed",
+      "laneHeading": "{lane}, {count, plural, one {# task} other {# tasks}}",
+      "emptyLane": "No tasks",
+      "seeAllLabel": "See all {count, number} tasks in {lane}",
+      "lastActivity": "Last activity",
+      "moved": "{status, select, todo {{reference} moved to To do.} in_progress {{reference} moved to In progress.} in_review {{reference} moved to In review.} done {{reference} moved to Done.} cancelled {{reference} moved to Cancelled.} other {{reference} moved.}}",
+      "refused": "{reference} stays where it is: you can only read it.",
+      "dropHere": "{status, select, done {Let go to mark it as done} cancelled {Let go to cancel it} other {Let go to move it here}}"
     },
     "mine": {
       "title": "My tasks",
