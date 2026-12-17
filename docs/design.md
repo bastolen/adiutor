@@ -145,12 +145,13 @@ keyboard support.
 
 - **A board** is the one view of records that isn't a table: a lane per status, each card a list
   item, in columns, some of which hold two lanes as an upper and a lower half, each half with its
-  own heading (`h3` under the column's `h2`): the requests' Waiting and Closed. Every board is the
+  own heading (`h3` under the column's `h2`): the requests' Waiting and Closed, a project's Closed. Every board is the
   one in `src/components/ui/board/` (`CardBoard`, generic over the statuses and the cards), with a
-  thin layer of its own on top (the requests': `_requests/board.tsx`): its columns' halves, its
-  words ("12 requests"), why a drop is refused, which moves ask first, and the server action that
-  saves a move. What the board of requests shows, who may move what and how the lanes are laid out
-  is in [The board](requests.md#the-board); this is the pattern, for any board of cards. Lanes have
+  thin layer of its own on top (the requests': `_requests/board.tsx`; a project's:
+  `_tasks/task-board.tsx`): its columns' halves, its words ("12 requests"), why a drop is refused,
+  which moves ask first, and the server action that saves a move. What the board of requests shows,
+  who may move what and how the lanes are laid out is in [The board](requests.md#the-board), and a
+  project's in [The board](projects.md#the-board); this is the pattern, for any board of cards. Lanes have
   no pagination footer but keep the list's sort, from its Sort menu.
   - **Moving without dragging:** every card the reader may move has a Move menu (a Radix menu)
     listing the lanes it may go to, which works with a single click or tap, the keyboard and

@@ -73,6 +73,13 @@ How it works is in [Projects](../projects.md). The choices behind it:
   [decision 0023](0023-mentions-as-markers-to-rows.md) has them for requests. My tasks lists the
   reader's assignments only in projects they work on now and that aren't archived. Assignee changes
   are entries in the task's history; subscriptions leave none.
+- **The board:** a project's board follows [decision 0037](0037-a-board-of-requests.md) and shares
+  its browser part with the requests' board (`CardBoard`), each with a thin layer of its own. It
+  has four columns (To do, In progress, In review, and Closed with Done above Cancelled), since a
+  task's statuses are fewer than a request's. A move asks nothing first: any status may follow any
+  other, a task's page changes its status on a pick, and nobody is told of it yet. Its Assignee
+  filter, which the Tasks table shares, lists only the people already assigned to the project's
+  tasks, never everyone who may be, so it shows a company nobody its tasks don't.
 
 ## Consequences
 
