@@ -43,6 +43,7 @@ import {
   storeProject,
   storeProjectAccess,
   storeProjectMember,
+  storeTask,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -2845,5 +2846,79 @@ test.describe('projects', () => {
     await expect(toasts(page)).toContainText('Staff member removed.');
     await expect(remove).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Staff members' })).toBeFocused();
+  });
+
+  test('a task’s assignees dialog is worked with the keyboard, and returns focus', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    // The staff Admin works on the project once they're one of its staff members.
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    await page.goto(`/tasks/${await storeTask(key)}`);
+    const details = page.getByRole('region', { name: 'Details' });
+    const change = details.getByRole('button', { name: 'Change assignees' });
+    const dialog = page.getByRole('dialog', { name: 'Change who’s assigned' });
+    const support = dialog.getByRole('checkbox', { name: SUPPORT_STAFF.name, exact: true });
+
+    // Enter opens it with focus inside; Space ticks; Escape closes it without saving.
+    await change.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await support.focus();
+    await page.keyboard.press('Space');
+    await expect(support).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(change).toBeFocused();
+    await expect(details).toContainText('Not assigned yet');
+
+    // Opened again it starts from the task as it is; Enter in it saves.
+    await page.keyboard.press('Enter');
+    await expect(support).not.toBeChecked();
+    await support.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Assignees saved.');
+    await expect(dialog).toHaveCount(0);
+    await expect(change).toBeFocused();
+    await expect(details).toContainText(SUPPORT_STAFF.name);
+  });
+
+  test('subscribing to a task keeps focus on the one button, and its subscribers open from their avatars', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await page.goto(`/tasks/${await storeTask(key)}`);
+    const details = page.getByRole('region', { name: 'Details' });
+    const subscribe = details.getByRole('button', { name: 'Subscribe', exact: true });
+    const unsubscribe = details.getByRole('button', { name: 'Unsubscribe' });
+
+    // The staff Admin reads every project, so they may follow its tasks.
+    await subscribe.focus();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('You’re subscribed to this task.');
+    // The button says what it does now, and is still where the keyboard is.
+    await expect(subscribe).toHaveCount(0);
+    await expect(unsubscribe).toBeFocused();
+
+    // Enter opens the names, with focus in the panel; Escape closes it and returns focus.
+    const avatars = details.getByRole('button', { name: 'Show the 1 subscriber' });
+    const names = page.getByRole('dialog', { name: 'Subscribers' });
+    await avatars.focus();
+    await page.keyboard.press('Enter');
+    await expect(names).toContainText(PLATFORM_ADMIN.name);
+    await expect(names).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(names).toHaveCount(0);
+    await expect(avatars).toBeFocused();
+
+    await unsubscribe.focus();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('You’re no longer subscribed to this task.');
+    await expect(unsubscribe).toHaveCount(0);
+    await expect(subscribe).toBeFocused();
   });
 });

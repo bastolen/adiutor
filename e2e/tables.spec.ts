@@ -4,11 +4,23 @@
  * sizes, sorting from the Sort menu (with `aria-sort` on the headers), each
  * table keeping its own state in the address, and query parameters it doesn't
  * know. Also checks that no table scrolls sideways from tablet to desktop
- * widths, and that tables have more columns from 1536px.
+ * widths (My tasks and a project's Tasks table too, in a project of the
+ * spec's own), and that tables have more columns from 1536px.
  */
+import { randomUUID } from 'node:crypto';
+
 import { type Page } from '@playwright/test';
 
-import { findUserId, storeOwnRequest } from './support/db';
+import {
+  findUserId,
+  removeProject,
+  setProjects,
+  storeOwnRequest,
+  storeProject,
+  storeProjectMember,
+  storeTask,
+  storeTaskAssignee,
+} from './support/db';
 import {
   CLIENT_WATCHER,
   COMPANY_NAME,
@@ -21,6 +33,7 @@ import {
   PAGING_COMPANY_NAME,
   PAGING_COMPANY_SLUG,
   PLATFORM_ADMIN,
+  SUPPORT_STAFF,
 } from './support/fixtures';
 import { inOrder } from './support/sequence';
 import { signedInOnce } from './support/stored-sign-in';
@@ -248,15 +261,33 @@ test('what sits under the name gets a column of its own from 1536px', async ({ p
   });
 });
 
-test('no table scrolls sideways from tablet to desktop widths', async ({ page }) => {
-  // Twelve pages at six widths, one after another.
-  test.setTimeout(150_000);
+test('no table scrolls sideways from tablet to desktop widths', async ({ page, putBack }) => {
+  // Fourteen pages at six widths, one after another.
+  test.setTimeout(180_000);
   const userId = await findUserId(CLIENT_WATCHER.email);
   // The Admin is signed in, so their own page lists at least one device.
   const adminId = await findUserId(PLATFORM_ADMIN.email);
   // The longest status the staff see, "Waiting for the company", on the first page of every list
   // of requests below: stored now, so its activity is the latest, whatever other specs stored.
   await storeOwnRequest({ title: 'Waiting while the tables are measured', status: 'waiting' });
+  // A project of the spec's own, with a long name, and a task with a long title, a due date and two
+  // people assigned, the Admin one of them, for My tasks and the project's Tasks table. Projects
+  // are on only while this test runs, as every other spec expects them.
+  const key = `W${randomUUID().slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Project with a long name to measure ${key}` });
+  await storeProjectMember(key, PLATFORM_ADMIN.email);
+  await storeProjectMember(key, SUPPORT_STAFF.email);
+  const reference = await storeTask(key, {
+    title: 'Replace the hero image on every page of the website, in each language it is shown in',
+    status: 'in_progress',
+    priority: 'high',
+    dueOn: '2030-12-31',
+  });
+  await storeTaskAssignee(reference, PLATFORM_ADMIN.email);
+  await storeTaskAssignee(reference, SUPPORT_STAFF.email);
   // The staff member with no name and a long address is the widest row.
   const paths = [
     '/admin/users',
@@ -275,9 +306,13 @@ test('no table scrolls sideways from tablet to desktop widths', async ({ page })
     // with the waiting request.
     `/companies/${PAGING_COMPANY_SLUG}`,
     `/companies/${COMPANY_SLUG}`,
+    // The tasks assigned to the Admin, with each one's project, and a project's own Tasks table.
+    '/tasks',
+    `/projects/${key}/tasks`,
   ];
 
-  // From 1536px a page has its full width, which the requests and the users use for more columns.
+  // From 1536px a page has its full width, which the requests, the users and the tasks use for more
+  // columns.
   await inOrder([640, 768, 1024, 1280, 1536, 1920], async (width) => {
     await page.setViewportSize({ width, height: 900 });
     await inOrder(paths, async (path) => {
