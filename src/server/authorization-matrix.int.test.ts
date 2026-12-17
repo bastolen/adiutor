@@ -344,6 +344,8 @@ import {
   listAssignable,
   listMyTaskProjects,
   listMyTasks,
+  listTaskAssigneeChoices,
+  listTaskBoard,
   listTaskMentionable,
   listTasks,
   listTaskSubscribable,
@@ -1845,6 +1847,22 @@ function listOperations(): Operation[] {
     ['read project (other)', (w) => getProject(ctx, w.actor, w.projects.other)],
     ['list tasks (own)', (w) => listTasks(ctx, w.actor, w.projects.own, { timeZone: 'UTC' })],
     ['list tasks (other)', (w) => listTasks(ctx, w.actor, w.projects.other, { timeZone: 'UTC' })],
+    [
+      'list task board (own)',
+      (w) => listTaskBoard(ctx, w.actor, w.projects.own, { timeZone: 'UTC' }),
+    ],
+    [
+      'list task board (other)',
+      (w) => listTaskBoard(ctx, w.actor, w.projects.other, { timeZone: 'UTC' }),
+    ],
+    [
+      'list task assignee choices (own)',
+      (w) => listTaskAssigneeChoices(ctx, w.actor, w.projects.own),
+    ],
+    [
+      'list task assignee choices (other)',
+      (w) => listTaskAssigneeChoices(ctx, w.actor, w.projects.other),
+    ],
     ['list own tasks', (w) => listMyTasks(ctx, w.actor, { timeZone: 'UTC' })],
     ['list the projects of own tasks', (w) => listMyTaskProjects(ctx, w.actor)],
     ['count own open tasks', (w) => countMyOpenTasks(ctx, w.actor)],
@@ -2196,6 +2214,10 @@ const READS: ReadonlySet<string> = new Set([
   'read project (other)',
   'list tasks (own)',
   'list tasks (other)',
+  'list task board (own)',
+  'list task board (other)',
+  'list task assignee choices (own)',
+  'list task assignee choices (other)',
   'list own tasks',
   'list the projects of own tasks',
   'count own open tasks',
@@ -2732,6 +2754,10 @@ const EXPECTED: Record<string, string> = {
   // Whoever reads a project reads its tasks.
   'list tasks (own)': 'AAAAAAA',
   'list tasks (other)': 'NNNNNAA',
+  'list task board (own)': 'AAAAAAA',
+  'list task board (other)': 'NNNNNAA',
+  'list task assignee choices (own)': 'AAAAAAA',
+  'list task assignee choices (other)': 'NNNNNAA',
   // Everyone gets My tasks while projects are on: the tasks assigned to them, which may be none.
   'list own tasks': 'AAAAAAA',
   'list the projects of own tasks': 'AAAAAAA',

@@ -732,3 +732,14 @@ export async function openBoard(page: Page, search: string): Promise<void> {
 export function boardLane(page: Page, name: string): Locator {
   return page.getByRole('group', { name: new RegExp(`^${name}, \\d+ requests?$`) });
 }
+
+/**
+ * A lane of a project's board on the page.
+ *
+ * @param page - The browser page, on a project's board.
+ * @param name - The lane's name.
+ * @returns The lane's group.
+ */
+export function taskBoardLane(page: Page, name: string): Locator {
+  return page.getByRole('group', { name: new RegExp(`^${name}, \\d+ tasks?$`) });
+}

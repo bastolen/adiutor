@@ -6,9 +6,10 @@
  * JavaScript and phones, which move cards with the Move menu, never load it.
  *
  * It only wires the browser's drag and drop to the board: which card is
- * dragged, which lane the pointer is over, and where it's dropped. What a
- * move means (allowed, refused, asked first) is the board's own business
- * (`board.tsx`), as is everything people see and hear.
+ * dragged, which lane the pointer is over, and where it's dropped. A lane
+ * is a status as text (`data-lane`), whichever board it's on: the requests'
+ * or a project's. What a move means (allowed, refused, asked first) is the
+ * board's own business (`board.tsx`), as is everything people see and hear.
  */
 import {
   draggable,
@@ -18,24 +19,32 @@ import {
 import { getElementFromPointWithoutHoneypot } from '@atlaskit/pragmatic-drag-and-drop/get-element-from-point-without-honey-pot';
 import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
 
-import { isRequestStatus, type RequestStatus } from '@/lib/requests';
-
-/** What a dragged card carries: its request and where it may go. */
+/** What a dragged card carries: which card it is and where it may go. */
 export interface DraggedCard {
-  /** The request's ID. */
+  /** The card's ID on the board. */
   id: string;
   /** The lane it's in. */
-  status: RequestStatus;
+  status: string;
   /** The lanes it may go to. */
-  moves: RequestStatus[];
+  moves: string[];
 }
 
 /** Where a dragged card was let go. */
 export interface CardDrop {
   /** The lane that took it: one it may go to, under the pointer. `null` when none did. */
-  accepted: RequestStatus | null;
+  accepted: string | null;
   /** The lane under the pointer, whether it took the card or not; `null` between lanes. */
-  under: RequestStatus | null;
+  under: string | null;
+}
+
+/**
+ * Checks whether a value can be a lane: a status as text.
+ *
+ * @param value - The value.
+ * @returns Whether it is.
+ */
+function isLane(value: unknown): value is string {
+  return typeof value === 'string' && value !== '';
 }
 
 /** What the board hears of a drag. */
@@ -51,7 +60,7 @@ export interface BoardDragEvents {
    *
    * @param lane - The lane, or `null`.
    */
-  onOver: (lane: RequestStatus | null) => void;
+  onOver: (lane: string | null) => void;
   /**
    * The card was let go (also when the drag was given up, e.g. with Escape).
    *
@@ -72,7 +81,7 @@ export interface BoardDrag {
    * @param args - The card.
    * @param args.element - The card's element, which the browser drags.
    * @param args.handle - Its grip, where a drag starts.
-   * @param args.card - The card's request and moves, read when a drag starts; `null` while it
+   * @param args.card - The card's ID, lane and moves, read when a drag starts; `null` while it
    *   can't be dragged (it's being moved).
    * @param args.onDraggingChange - Called when its drag starts and ends.
    * @returns What undoes it.
@@ -92,7 +101,7 @@ export interface BoardDrag {
    * @param args.lane - Its status.
    * @returns What undoes it.
    */
-  lane: (args: { element: HTMLElement; lane: RequestStatus }) => Cleanup;
+  lane: (args: { element: HTMLElement; lane: string }) => Cleanup;
   /**
    * Follows every drag on the board, and scrolls the lanes' row sideways
    * while a card is dragged near its edges.
@@ -114,12 +123,7 @@ export interface BoardDrag {
  */
 function draggedCard(data: Record<string | symbol, unknown>): DraggedCard | null {
   const { id, status, moves } = data;
-  if (
-    typeof id !== 'string' ||
-    !isRequestStatus(status) ||
-    !Array.isArray(moves) ||
-    !moves.every(isRequestStatus)
-  ) {
+  if (typeof id !== 'string' || !isLane(status) || !Array.isArray(moves) || !moves.every(isLane)) {
     return null;
   }
   return { id, status, moves };
@@ -134,10 +138,10 @@ function draggedCard(data: Record<string | symbol, unknown>): DraggedCard | null
  * @param y - Its distance from the top.
  * @returns The lane's status, or `null` when there's no lane there.
  */
-function laneAt(x: number, y: number): RequestStatus | null {
+function laneAt(x: number, y: number): string | null {
   const lane = getElementFromPointWithoutHoneypot({ x, y })?.closest<HTMLElement>('[data-lane]')
     ?.dataset.lane;
-  return isRequestStatus(lane) ? lane : null;
+  return isLane(lane) ? lane : null;
 }
 
 /**
@@ -146,7 +150,7 @@ function laneAt(x: number, y: number): RequestStatus | null {
  * @param args - The card.
  * @param args.element - The card's element, which the browser drags.
  * @param args.handle - Its grip, where a drag starts.
- * @param args.card - The card's request and moves; `null` while it can't be dragged.
+ * @param args.card - The card's ID, lane and moves; `null` while it can't be dragged.
  * @param args.onDraggingChange - Called when its drag starts and ends.
  * @returns What undoes it.
  */
@@ -161,7 +165,7 @@ const card: BoardDrag['card'] = ({ element, handle, card: current, onDraggingCha
      */
     canDrag: () => current() !== null,
     /**
-     * The card's request and moves, which the drag carries.
+     * The card's ID, lane and moves, which the drag carries.
      *
      * @returns The drag's data.
      */
@@ -214,10 +218,10 @@ const lane: BoardDrag['lane'] = ({ element, lane: status }) =>
  */
 const watch: BoardDrag['watch'] = ({ row, events }) => {
   // The lane the board was last told the pointer is over, so it hears only of a change.
-  let over: RequestStatus | null = null;
+  let over: string | null = null;
   // The lane under the pointer at the last `dragover`, which the browser sends with every move,
   // also over a lane that doesn't take the card: where a drop no lane took was let go.
-  let lastUnder: RequestStatus | null = null;
+  let lastUnder: string | null = null;
   /**
    * Notes the lane under the pointer as the card is dragged.
    *
@@ -282,7 +286,7 @@ const watch: BoardDrag['watch'] = ({ row, events }) => {
         return;
       }
       const accepted = location.current.dropTargets[0]?.data.lane;
-      events.onDrop(dragged, { accepted: isRequestStatus(accepted) ? accepted : null, under });
+      events.onDrop(dragged, { accepted: isLane(accepted) ? accepted : null, under });
     },
   });
   const stopScrolling = autoScrollForElements({

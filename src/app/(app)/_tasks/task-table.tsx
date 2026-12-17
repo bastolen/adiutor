@@ -150,6 +150,19 @@ function parentTag(reference: string) {
 }
 
 /**
+ * What a subtask says beside its number, in a table's row and on a board's
+ * card: the task it's a subtask of, linked above the link that covers the
+ * row or card.
+ *
+ * @param props - Component props.
+ * @param props.parent - The parent's number with its key (e.g. `ABC-3`).
+ */
+export function TaskParentNote({ parent }: { parent: string }) {
+  const t = useTranslations('tasks');
+  return <span>{t.rich('list.subtaskOf', { reference: parent, parent: parentTag(parent) })}</span>;
+}
+
+/**
  * The avatars of who a task is assigned to, each with its name on hover.
  * They sit in a copy of the row's link, above the link that covers the row,
  * so hovering one shows its name and clicking one still opens the task; the
@@ -224,14 +237,7 @@ export function TaskTableRow({
           {/* A subtask names its parent beside its number. */}
           <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
             <span className="font-mono">{task.reference}</span>
-            {task.parent && (
-              <span>
-                {t.rich('list.subtaskOf', {
-                  reference: task.parent,
-                  parent: parentTag(task.parent),
-                })}
-              </span>
-            )}
+            {task.parent && <TaskParentNote parent={task.parent} />}
           </span>
           {/* Its project on a line of its own, so a long name never leaves the number behind; from
               1536px the project has its own column. */}

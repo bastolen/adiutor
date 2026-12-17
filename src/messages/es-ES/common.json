@@ -262,6 +262,24 @@
     "poweredBy": "Con la tecnología de Adiutor",
     "poweredByBuild": "Con la tecnología de Adiutor {build}",
     "adiutorBuild": "Adiutor {build}",
-    "notSetUp": "Sin configurar"
+    "notSetUp": "Sin configurar",
+    "board": {
+      "lanes": "Columnas",
+      "jumpLabel": "Ir a una columna",
+      "laneCount": "{count, number}",
+      "shownCards": "{order, select, latest {Las {shown, number} más recientes de {total, number}} other {Las primeras {shown, number} de {total, number}}}",
+      "seeAll": "Ver las {count, number}",
+      "move": "Mover",
+      "moveCard": "Mover {reference}",
+      "movingCard": "Moviendo {reference} a {lane}…",
+      "moveTo": "Mover a",
+      "cantMoveHere": "No se puede mover aquí",
+      "dragStarted": "{reference} recogida. Suéltala sobre una columna para moverla allí.",
+      "dragOver": "{state, select, allowed {Sobre {lane}: suelta para mover {reference} allí.} refused {Sobre {lane}: {reference} no se puede mover aquí.} other {Sobre {lane}, donde está ahora {reference}.}}",
+      "dropped": "{reference} soltada sobre {lane}.",
+      "putBack": "{reference} se queda donde estaba.",
+      "cardsPerLane": "Tarjetas por columna",
+      "cardsPerLaneOption": "{size, number} tarjetas por columna"
+    }
   }
 }

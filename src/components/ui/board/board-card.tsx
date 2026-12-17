@@ -1,39 +1,35 @@
 /**
- * @file A card on the board of requests: what the server rendered of its
- * request (`BoardCardView.body` and `meta`), with its Move menu and, from
- * tablet width, a grip to drag it by. Its text is the Move menu's
- * (`requests.board`).
+ * @file A card on a board (the requests', a project's): what the server
+ * rendered of it (`BoardCardView.body` and `meta`), with its Move menu and,
+ * from tablet width, a grip to drag it by. Its text is the Move menu's
+ * (`common.board`).
  */
 import { GripVertical } from 'lucide-react';
 import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react';
 
-import { useTransientState } from '@/components/ui/use-transient-state';
 import cn from '@/lib/cn';
-import type { RequestAudience, RequestStatus } from '@/lib/requests';
 
+import { useTransientState } from '../use-transient-state';
 import type { BoardDrag } from './board-drag';
 import MoveMenu from './move-menu';
 
-/** A card as the board's browser part gets it: what it needs to move it, and what to show. */
-export interface BoardCardView {
-  /** The request's ID. */
+/**
+ * A card as a board's browser part gets it: what it needs to move it, and
+ * what to show. Each board adds what its own rules need (a request's
+ * number, how the reader takes part in its company).
+ */
+export interface BoardCardView<Status extends string> {
+  /** Its ID on the board, unique there: its Move button and grip carry it. */
   id: string;
-  /** Its number, which a move names. */
-  number: number;
-  /** Its number as people see it ("AD-142"). */
+  /** Its number as people see it ("AD-142", "WEB-12"), which names its Move button. */
   reference: string;
   /** Its status: the lane it's in. */
-  status: RequestStatus;
+  status: Status;
   /** The lanes the reader may move it to; none for a card they only read. */
-  moves: RequestStatus[];
-  /** How the reader takes part in its company, for why a drop is refused (`moveRefusal`). */
-  audience: RequestAudience;
-  /** Whether it's an internal request, which never waits for a company (`moveRefusal`). */
-  internal: boolean;
+  moves: Status[];
   /**
-   * What the card says, rendered on the server: its number, type and title
-   * (a link stretched over the card), and its priority, company and labels
-   * where they apply.
+   * What the card says, rendered on the server: its number and title (a
+   * link stretched over the card), and the labels that apply.
    */
   body: ReactNode;
   /** Its footer, rendered on the server: who it's assigned to and its last activity. */
@@ -43,11 +39,11 @@ export interface BoardCardView {
 /**
  * Props for {@link BoardCard}.
  */
-interface BoardCardProps {
+interface BoardCardProps<Status extends string, Card extends BoardCardView<Status>> {
   /** The card. */
-  card: BoardCardView;
+  card: Card;
   /** Each lane's name, for the Move menu. */
-  names: Readonly<Record<RequestStatus, string>>;
+  names: Readonly<Record<Status, string>>;
   /** Whether it's being moved. */
   busy: boolean;
   /**
@@ -61,13 +57,13 @@ interface BoardCardProps {
    * @param card - The card.
    * @param to - The lane.
    */
-  onChoose: (card: BoardCardView, to: RequestStatus) => void;
+  onChoose: (card: Card, to: Status) => void;
 }
 
 /**
  * One card: its content, and below it its footer next to the Move menu
  * (none for a card the reader can't move). The whole card is one click
- * target for the request, through the title's stretched link; the Move
+ * target for its page, through the title's stretched link; the Move
  * button, the avatars and the grip sit above it. While it's being moved, its
  * Move button is busy (`aria-busy`), and the board's live region says so to
  * screen readers ("Moving AD-142 to In progress…"): a status added to the card already
@@ -82,7 +78,13 @@ interface BoardCardProps {
  *
  * @returns The card, as a list item.
  */
-export default function BoardCard({ card, names, busy, drag, onChoose }: BoardCardProps) {
+export default function BoardCard<Status extends string, Card extends BoardCardView<Status>>({
+  card,
+  names,
+  busy,
+  drag,
+  onChoose,
+}: BoardCardProps<Status, Card>) {
   const cardRef = useRef<HTMLLIElement>(null);
   const gripRef = useRef<HTMLSpanElement>(null);
   const [dragging, setDragging] = useTransientState(false);
@@ -104,7 +106,7 @@ export default function BoardCard({ card, names, busy, drag, onChoose }: BoardCa
       /**
        * The card as it is when a drag starts.
        *
-       * @returns Its request and moves, or `null` while it's being moved.
+       * @returns Its ID, lane and moves, or `null` while it's being moved.
        */
       card: () => dragged(),
       onDraggingChange: setDragging,
