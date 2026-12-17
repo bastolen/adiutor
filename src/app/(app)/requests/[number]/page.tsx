@@ -22,6 +22,11 @@
  * Fields card under them, as each is placed; the staff's own only for the
  * staff.
  *
+ * The tasks linked to it (decision 0089) show in a Tasks card to whoever
+ * also sees their project, and the staff who work on requests and on a
+ * project link one, or turn the request into a task there
+ * (`tasksOfRequestPage`).
+ *
  * Those who take part can reply. The staff who work on requests also pick
  * its status, assign it and edit its title, type and priority; people at the company
  * mark it done, cancel it or reopen it. The fields the reader may change
@@ -77,6 +82,7 @@ import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
+import { tasksOfRequestPage } from '@/server/request-tasks';
 import {
   attachmentsOn,
   findRequest,
@@ -124,6 +130,7 @@ import ReplyForm from './reply-form';
 import RequestDates from './request-dates';
 import RequestDetails from './request-details';
 import RequestFiles from './request-files';
+import RequestTasks from './request-tasks';
 import RequestTime from './request-time';
 import SolutionNotice from './solution-notice';
 import StatusSelect from './status-select';
@@ -255,6 +262,9 @@ async function RequestContent({
     }
     throw error;
   }
+  // The tasks linked to it in projects the reader sees, and where they may link or make one
+  // (decision 0089): none while projects are off.
+  const tasks = await tasksOfRequestPage(appContext, actor, String(number));
   // One chunk more than the page shows: more than asked for when the entry a link points at is
   // further back, since the conversation then shows everything down to it.
   const earlierHref =
@@ -710,6 +720,7 @@ async function RequestContent({
             {detail.links && (
               <RelatedRequests detail={detail} links={detail.links} manages={manages} />
             )}
+            <RequestTasks request={detail.number} prefix={detail.prefix} view={tasks} />
             {detail.time && (
               <RequestTime detail={detail} time={detail.time} workers={timeWorkers} />
             )}

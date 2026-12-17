@@ -3,7 +3,9 @@
  * limits, Normal as the priority until another is chosen, whom the
  * description offers at "@", what it sends to the action, a refusal that
  * keeps what was typed, and Cancel back to the project's tasks; for a
- * subtask, the task it goes under, which Cancel goes back to.
+ * subtask, the task it goes under, which Cancel goes back to; for a task
+ * made from a request, its title and description to start with, the request
+ * it sends, and Cancel back to it.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -140,6 +142,33 @@ describe('NewTaskForm', () => {
 
     await waitFor(() => expect(createTaskAction).toHaveBeenCalledOnce());
     expect(sent()).toMatchObject({ project: 'WR', parent: 'WR-3', title: 'Pick the photos' });
+  });
+
+  it('starts with a request’s title and description, sends it, and goes back to it on Cancel', async () => {
+    const user = userEvent.setup();
+    render(
+      <NewTaskForm
+        projectKey="WR"
+        request={{ reference: 'AD-142', title: 'The banner is cut off', description: 'Ask Pat.' }}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute(
+      'href',
+      '/requests/AD-142',
+    );
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('The banner is cut off');
+    expect(defined(vi.mocked(MarkdownField).mock.lastCall, 'the field')[0].defaultValue).toBe(
+      'Ask Pat.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await waitFor(() => expect(createTaskAction).toHaveBeenCalledOnce());
+    expect(sent()).toMatchObject({
+      project: 'WR',
+      request: 'AD-142',
+      title: 'The banner is cut off',
+    });
   });
 
   it('sends Normal and no due date when neither is chosen', async () => {

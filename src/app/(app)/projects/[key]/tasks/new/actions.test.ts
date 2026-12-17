@@ -1,6 +1,7 @@
 /**
  * @file Tests for the action that creates a task: it sends the form's
- * fields to the service (for a subtask, the task it goes under too), refreshes before it redirects to the new task, so
+ * fields to the service (for a subtask, the task it goes under too; for a
+ * task made from a request, to the one that links them), refreshes before it redirects to the new task, so
  * the pages Next kept alive (this form, the Tasks table) are dropped; a
  * refused task does neither and says why.
  */
@@ -11,6 +12,7 @@ import { z } from 'zod';
 
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
+import { createTaskFromRequest } from '@/server/request-tasks';
 import { createTask } from '@/server/tasks';
 
 import form from '../../../../../../../tests/ui/form';
@@ -25,6 +27,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', () => ({ getActor: vi.fn() }));
 vi.mock('@/server/tasks', () => ({ createTask: vi.fn() }));
+vi.mock('@/server/request-tasks', () => ({ createTaskFromRequest: vi.fn() }));
 
 /** Someone who works on the project. */
 const worker = { id: 'user-1' } as Awaited<ReturnType<typeof getActor>>;
@@ -42,6 +45,7 @@ beforeEach(() => {
   vi.mocked(refresh).mockClear();
   vi.mocked(redirect).mockClear();
   vi.mocked(createTask).mockReset();
+  vi.mocked(createTaskFromRequest).mockReset();
   vi.mocked(getActor).mockResolvedValue(worker);
 });
 
@@ -89,6 +93,23 @@ describe('createTaskAction', () => {
       parent: 'WR-3',
     });
     expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-15?created=1');
+  });
+
+  it('makes a task from a request through the service that links them', async () => {
+    vi.mocked(createTaskFromRequest).mockResolvedValue({ reference: 'WR-16' });
+
+    await expect(createTaskAction(null, form({ ...FIELDS, request: 'AD-142' }))).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
+
+    expect(createTask).not.toHaveBeenCalled();
+    expect(createTaskFromRequest).toHaveBeenCalledWith(
+      { name: 'app context' },
+      worker,
+      { ...FIELDS, parent: '' },
+      'AD-142',
+    );
+    expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-16?created=1');
   });
 
   it('says why a task was refused, and stays on the form as it is', async () => {

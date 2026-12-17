@@ -432,6 +432,7 @@ describe('unlinkRequestAndTask', () => {
     expect(await unlinkRequestAndTask(ctx, world.staff, input)).toEqual({
       changed: true,
       request: number(world.workRequest),
+      task: input.task,
     });
     expect(await unlinkRequestAndTask(ctx, world.staff, input)).toMatchObject({ changed: false });
     expect(await storedLinks()).toEqual([]);

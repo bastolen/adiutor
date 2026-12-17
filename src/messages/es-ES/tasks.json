@@ -94,6 +94,8 @@
       "description": "Recibe el siguiente número del proyecto, y todos los que ven el proyecto pueden leerla.",
       "subtaskTitle": "Nueva subtarea",
       "subtaskDescription": "Pasa a ser una subtarea de {reference} «{title}» y recibe el siguiente número del proyecto.",
+      "requestDescription": "Se ha rellenado a partir de {reference} «{title}», que se queda como está, vinculada a la nueva tarea. Todos los que ven el proyecto pueden leer la tarea, así que revisa lo que dice antes de crearla.",
+      "internalRequestDescription": "Se ha rellenado a partir de la solicitud interna {reference} «{title}», que se queda como está, vinculada a la nueva tarea. Solo el personal lee esa solicitud, pero todos los que ven el proyecto pueden leer la tarea, así que revisa lo que dice antes de crearla.",
       "archived": "Este proyecto está archivado, así que no se pueden crear tareas en él hasta que se restaure.",
       "signedInAs": "Has iniciado sesión como {name}. Mientras tanto, los proyectos solo se pueden leer, así que no puedes crear tareas.",
       "back": "Volver a las tareas",

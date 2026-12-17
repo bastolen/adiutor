@@ -123,7 +123,11 @@ describe('linkRequestAction', () => {
 
 describe('unlinkRequestAction', () => {
   it('removes the link, and names the request as the service does', async () => {
-    vi.mocked(unlinkRequestAndTask).mockResolvedValue({ changed: true, request: 'AD-142' });
+    vi.mocked(unlinkRequestAndTask).mockResolvedValue({
+      changed: true,
+      request: 'AD-142',
+      task: 'WR-12',
+    });
 
     expect(await unlinkRequestAction(null, form({ task: 'WR-12', request: '142' }))).toEqual({
       ok: true,
@@ -134,7 +138,11 @@ describe('unlinkRequestAction', () => {
       request: '142',
     });
 
-    vi.mocked(unlinkRequestAndTask).mockResolvedValue({ changed: false, request: 'AD-142' });
+    vi.mocked(unlinkRequestAndTask).mockResolvedValue({
+      changed: false,
+      request: 'AD-142',
+      task: 'WR-12',
+    });
     expect(await unlinkRequestAction(null, form({ task: 'WR-12', request: '142' }))).toEqual({
       ok: true,
       message: 'Nothing changed.',

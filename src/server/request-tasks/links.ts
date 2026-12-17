@@ -147,7 +147,7 @@ export async function linkTaskToRequest(
  * @param input - What the page sends.
  * @param input.task - The task, as its address names it.
  * @param input.request - The request, by its number or ID.
- * @returns Whether it changed, and the request's number with the prefix.
+ * @returns Whether it changed, and each one's number as its page shows it.
  * @throws {ServiceError} `signed_in_as`, `not_found` when the actor may not see either one,
  *   `forbidden` without `project:work` or `requests:manage`, `invalid` while the project is
  *   archived or the company deactivated, `rate_limited`.
@@ -156,12 +156,16 @@ export async function unlinkRequestAndTask(
   ctx: ServiceContext,
   actor: Actor,
   input: { task: string; request: string },
-): Promise<{ changed: boolean; request: string }> {
+): Promise<{ changed: boolean; request: string; task: string }> {
   const access = await taskToLinkRequest(ctx, actor, input.task);
   assertMayLinkRequests(actor);
   const found = await requestPageToLink(ctx, actor, input.request);
   const result = await unlinkTaskFromRequest(ctx, actor, access, requestSide(actor, found));
-  return { ...result, request: found.reference };
+  return {
+    ...result,
+    request: found.reference,
+    task: formatTaskNumber(access.project.key, access.task.number),
+  };
 }
 
 /**

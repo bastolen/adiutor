@@ -351,7 +351,9 @@
       "fields": "{changed, plural, =0 {Nothing changed.} other {Fields saved.}}",
       "link": "{change, select, unlinked {{changed, select, no {These requests weren’t linked.} other {Link removed.}}} other {{changed, select, no {These requests were linked already.} other {Request linked.}}}}",
       "merged": "Request merged.",
-      "rating": "{changed, select, no {Nothing changed.} other {Thanks for your rating.}}"
+      "rating": "{changed, select, no {Nothing changed.} other {Thanks for your rating.}}",
+      "taskLinked": "{changed, select, no {{reference} is linked to this request already.} other {{reference} linked.}}",
+      "taskUnlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}"
     },
     "edit": {
       "editDescription": "Edit description",
@@ -529,6 +531,22 @@
       "addConfirm": "Link request",
       "numberLabel": "Request number",
       "numberHint": "For example {example}."
+    },
+    "tasks": {
+      "title": "Tasks",
+      "none": "No tasks linked yet.",
+      "listLabel": "Linked tasks",
+      "add": "Link a task",
+      "addTitle": "Link a task",
+      "addDescription": "Link a task of a project you work on to this request. Both show the link, but only to people who can read both. Neither gets an entry in its activity, and nobody is told.",
+      "numberLabel": "Task number",
+      "numberHint": "For example {example}.",
+      "addConfirm": "Link task",
+      "remove": "Remove",
+      "removeLabel": "Remove the link to {reference}",
+      "turn": "Turn into a task",
+      "turnProject": "Choose a project",
+      "full": "No more tasks can be linked to this request: it has as many as a request may have."
     },
     "savedReplies": {
       "cardTitle": "{kind, select, shared {Shared replies} other {Saved replies}}",

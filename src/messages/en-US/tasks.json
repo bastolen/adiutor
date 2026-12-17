@@ -94,6 +94,8 @@
       "description": "It gets the project’s next number, and everyone who sees the project can read it.",
       "subtaskTitle": "New subtask",
       "subtaskDescription": "It becomes a subtask of {reference} “{title}” and gets the project’s next number.",
+      "requestDescription": "It’s filled in from {reference} “{title}”, which stays as it is, linked to the new task. Everyone who sees the project can read the task, so check what it says before you create it.",
+      "internalRequestDescription": "It’s filled in from the internal request {reference} “{title}”, which stays as it is, linked to the new task. Only the staff read that request, but everyone who sees the project can read the task, so check what it says before you create it.",
       "archived": "This project is archived, so no tasks can be created in it until it’s restored.",
       "signedInAs": "You’re signed in as {name}. Projects can only be read while you are, so no task can be created.",
       "back": "Back to the tasks",
