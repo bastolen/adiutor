@@ -154,7 +154,11 @@ Each keeps the signed-in user, if any, and is limited to 20 rows per IP address 
 and over can't fill the table; past the limit an error is only logged. Job errors have no IP
 address and no visitor behind them, so they're never limited. Rows are deleted after 7
 days (the `retention` job, see [Background jobs](jobs.md)). `app_error` stores no database values (the message, cut
-to 500 characters, goes through `redactLogValue`, `src/lib/log-redaction.ts`), no query strings
+to 500 characters with a `…`, goes through `redactLogValue`, `src/lib/log-redaction.ts`; a failed
+query is stored as what failed, by `describeFailedQuery`: its cause's message with the query's
+values taken out wherever they show (however Postgres quotes them, in any language) and any other
+value Postgres quotes, keeping the names the query quotes, its SQL state as `code`, and its SQL as
+`query`, cut to 4,000 characters, with `$1`, `$2`, … where its values went), no query strings
 (they can hold search terms and sign-in tokens) and no secret tokens from paths (`/invite/…`,
 `/join/…`, `/answer/…` and Better Auth's `/api/auth/reset-password/…` are stored with
 `[token]`). The log line

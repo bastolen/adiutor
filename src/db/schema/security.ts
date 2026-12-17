@@ -120,8 +120,16 @@ export const appError = pgTable(
     path: text('path'),
     /** The error's class name, e.g. `TypeError`. */
     name: text('name'),
-    /** The error's message, without database values, shortened. */
+    /**
+     * The error's message, without database values, shortened (a cut one
+     * ends with `…`). For a failed query, the reason Postgres or the driver
+     * gave, e.g. `column "parent_id" does not exist`.
+     */
     message: text('message'),
+    /** A failed query's code: Postgres's SQL state, e.g. `42703`, or the driver's, e.g. `ECONNREFUSED`. */
+    code: text('code'),
+    /** A failed query's SQL, with `$1`, `$2`, … where its values went (never the values), shortened. */
+    query: text('query'),
     /** Who was signed in when it happened, if anyone. */
     userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),

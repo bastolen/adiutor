@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { cutText } from '@/lib/cut-text';
 import { errorDigest, referenceFromDigest } from '@/lib/error-reference';
 import {
   ERROR_MESSAGE_MAX_LENGTH,
@@ -26,7 +27,8 @@ export interface ShownErrorReference {
 
 /**
  * Describes an error that broke the page in the browser, for the report.
- * The name and message are cut to what the server accepts, and the path is
+ * The name and message are cut to what the server accepts (a cut one ends
+ * with `…`, as the server marks the texts it cuts), and the path is
  * sent without its query string.
  *
  * @param error - The thrown value (not always an `Error`).
@@ -40,8 +42,8 @@ function browserReport(error: unknown): BrowserErrorReport {
     // A value that can't be turned into text: the report still says where it happened.
   }
   return {
-    name: error instanceof Error ? error.name.slice(0, ERROR_NAME_MAX_LENGTH) : null,
-    message: message.slice(0, ERROR_MESSAGE_MAX_LENGTH),
+    name: error instanceof Error ? cutText(error.name, ERROR_NAME_MAX_LENGTH) : null,
+    message: cutText(message, ERROR_MESSAGE_MAX_LENGTH),
     path: window.location.pathname.slice(0, ERROR_PATH_MAX_LENGTH),
   };
 }

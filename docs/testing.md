@@ -31,7 +31,10 @@ configurations in VS Code, which turn the time limit off (see
   put back. Vitest's 5-second time limit is wall time, so keep every test's work well under a
   second: give generated cases tests of their own (a test per tint in `palette.test.ts`, `inBatches`
   below), make an input only as large as the check needs, and load code that takes seconds to load
-  (the whole auth config) with the file, not inside a test.
+  (the whole auth config) with the file, not inside a test. Mock what the code under test only
+  starts in the background (`instrumentation.test.ts` mocks the jobs that `register` starts
+  ticking): `vi.dynamicImportSettled()` waits for every import it started, and the jobs alone took
+  up to five seconds to load on CI.
 - **Languages:** unit tests render in English (US) without a request or a provider:
   `vitest.setup.ts` stands in for next-intl (`tests/i18n/next-intl-mocks.ts`), so `useTranslations`,
   `getTranslations`, `getLocale` and `requestLocale()` give English. To check Dutch or Spanish text

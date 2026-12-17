@@ -5,6 +5,7 @@
  * log line (always one line, whatever a request sent), and the limit per IP
  * address.
  */
+import { sql } from 'drizzle-orm';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +13,7 @@ import { appError } from '@/db/schema';
 import { hasControlCharacter } from '@/lib/character-rules';
 import { defined, firstRow } from '@/lib/defined';
 import { referenceFromDigest } from '@/lib/error-reference';
+import { ERROR_MESSAGE_MAX_LENGTH, ERROR_QUERY_MAX_LENGTH } from '@/lib/input-rules';
 
 import { createUser, fromIp, inSequence, setupTestContext } from '../../tests/integration/helpers';
 import { recordAppError, recordedPath } from './app-errors';
@@ -39,18 +41,34 @@ async function stored() {
       path: appError.path,
       name: appError.name,
       message: appError.message,
+      code: appError.code,
+      query: appError.query,
       userId: appError.userId,
     })
     .from(appError);
 }
 
+/**
+ * Runs a query that fails in Postgres: an email address where an ID goes.
+ *
+ * @returns Drizzle's error for it, with Postgres's as its cause.
+ */
+async function failedQuery(): Promise<Error> {
+  try {
+    await db.execute(sql`select "id" from "user" where "id" = ${'jane@adiutor.test'}`);
+  } catch (error) {
+    if (error instanceof Error) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error('The query was meant to fail');
+}
+
 describe('recordAppError', () => {
-  it("stores a server error under its digest's reference, without database values", async () => {
+  it("stores a failed query under its digest's reference by why it failed, without values", async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const error = Object.assign(
-      new DrizzleQueryError('select * from "user" where "email" = $1', ['jane@adiutor.test']),
-      { digest: '2828711936' },
-    );
+    const error = Object.assign(await failedQuery(), { digest: '2828711936' });
 
     const recorded = await recordAppError(fromIp(ctx, '203.0.113.1'), {
       source: 'server',
@@ -72,8 +90,10 @@ describe('recordAppError', () => {
         routePath: '/(app)/companies/page',
         path: '/companies',
         name: 'Error',
-        // On one line: the line break before Drizzle's parameters is a space.
-        message: 'Failed query: select * from "user" where "email" = $1 params: [redacted]',
+        // Postgres's reason, without the value it quotes; the SQL apart, without its values.
+        message: 'invalid input syntax for type uuid: "[redacted]"',
+        code: '22P02',
+        query: 'select "id" from "user" where "id" = $1',
         userId: null,
       },
     ]);
@@ -167,6 +187,45 @@ describe('recordAppError', () => {
     expect(recordedPath('\n')).toBeNull();
   });
 
+  it('keeps the name of a missing column, which the query quotes', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = await db
+      .execute(sql`select "nope" from "user" where "email" = ${'jane@adiutor.test'}`)
+      .then(
+        () => null,
+        (failed: unknown) => failed,
+      );
+
+    await recordAppError(fromIp(ctx, '203.0.113.1'), { source: 'server', error, digest: '18' });
+
+    expect(firstRow(await stored(), 'the stored error')).toMatchObject({
+      message: 'column "nope" does not exist',
+      code: '42703',
+      query: 'select "nope" from "user" where "email" = $1',
+    });
+  });
+
+  it('stores only the SQL of a failed query without a cause, and cuts a long one with a mark', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const columns = Array.from({ length: 400 }, (_, index) => `"column_${index}"`).join(', ');
+
+    await recordAppError(fromIp(ctx, '203.0.113.1'), {
+      source: 'server',
+      error: new DrizzleQueryError(`select ${columns} from "task" where "id" = $1`, ['jane']),
+      digest: '17',
+    });
+
+    const row = firstRow(await stored(), 'the stored error');
+    expect(row).toMatchObject({ name: 'Error', message: 'Failed query', code: null });
+    const query = defined(row.query, 'the query');
+    // Within the limit: a space just before the mark goes, so it may be one shorter.
+    expect(query.length).toBeLessThanOrEqual(ERROR_QUERY_MAX_LENGTH);
+    expect(query.length).toBeGreaterThan(ERROR_QUERY_MAX_LENGTH - 2);
+    expect(query.startsWith('select "column_0", "column_1"')).toBe(true);
+    expect(query.endsWith('…')).toBe(true);
+    expect(JSON.stringify(row)).not.toContain('jane');
+  });
+
   it('gives a browser error a reference of its own and shortens a long message', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -178,8 +237,15 @@ describe('recordAppError', () => {
 
     expect(recorded.reference).toMatch(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     const row = firstRow(await stored(), 'the stored error');
-    expect(row).toMatchObject({ reference: recorded.reference, digest: null, name: null });
-    expect(row.message).toHaveLength(500);
+    expect(row).toMatchObject({
+      reference: recorded.reference,
+      digest: null,
+      name: null,
+      code: null,
+      query: null,
+    });
+    // Cut within the limit, with a mark that there was more.
+    expect(row.message).toBe(`${'x'.repeat(ERROR_MESSAGE_MAX_LENGTH - 1)}…`);
     expect(warn).toHaveBeenCalledWith(`App error ${recorded.reference}: browser /dashboard`);
   });
 

@@ -116,7 +116,10 @@ export function sampleErrors(users: SampleErrorUsers, names: SeedNames): SampleE
         // The token is taken out of stored paths (`recordedPath`).
         path: '/invite/[token]',
         name: 'Error',
-        message: 'Failed query: select "id", "email" from "invitation" where "token_hash" = $1',
+        // A failed query: Postgres's reason, its SQL state and the SQL (`describeFailedQuery`).
+        message: 'column "token_hash" does not exist',
+        code: '42703',
+        query: 'select "id", "email" from "invitation" where "token_hash" = $1',
         userId: null,
         createdAt: hoursAgo(50),
       }),
