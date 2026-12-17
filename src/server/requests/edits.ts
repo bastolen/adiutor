@@ -70,7 +70,7 @@ export interface TextMention {
 }
 
 /** The names that stand in for someone without a name, or whose account is gone. */
-interface SideNames {
+export interface SideNames {
   /** The request's company. */
   company: string;
   /** The name the staff are shown with. */
@@ -84,7 +84,7 @@ interface SideNames {
  * @param names - The names of the two sides.
  * @returns The name.
  */
-function mentionName(mention: TextMention, names: SideNames): string {
+export function mentionName(mention: TextMention, names: SideNames): string {
   return visibleName(mention.person?.name) ?? names[mention.side];
 }
 

@@ -334,6 +334,12 @@
         "full": "Una tarea está vinculada como máximo a {maximum, number} tareas. Quita un vínculo primero.",
         "otherFull": "{task} ya está vinculada a {maximum, number} tareas, el máximo para una tarea. Quita primero uno de sus vínculos."
       },
+      "requests": {
+        "unknownTask": "No hay ninguna tarea con ese número que puedas vincular. Introdúcelo con la clave de su proyecto, como ABC-12.",
+        "full": "Una tarea está vinculada como máximo a {maximum, number} solicitudes. Quita un vínculo primero.",
+        "requestFull": "{request} no se puede vincular a más tareas: tiene tantas como puede tener una solicitud.",
+        "unavailable": "Ya no puedes vincular esta solicitud a una tarea, así que la tarea no se ha creado."
+      },
       "checklist": {
         "gone": "Ese elemento ya no está en la lista de verificación.",
         "changed": "Alguien ha cambiado este elemento mientras tanto. Cierra este diálogo para verlo y vuelve a editarlo.",

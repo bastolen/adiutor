@@ -59,6 +59,7 @@ export {
 } from './read';
 export { default as showsProjects } from './navigation';
 export {
+  projectsSeenBy,
   projectsWorkedOnBy,
   type ProjectsWorkedOn,
   seesProjectWithKey,

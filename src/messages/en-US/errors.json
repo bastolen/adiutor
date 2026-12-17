@@ -334,6 +334,12 @@
         "full": "A task is linked to at most {maximum, number} tasks. Remove a link first.",
         "otherFull": "{task} is linked to {maximum, number} tasks already, as many as a task may be. Remove one of its links first."
       },
+      "requests": {
+        "unknownTask": "There’s no task with that number that you can link. Enter it with its project’s key, such as ABC-12.",
+        "full": "A task is linked to at most {maximum, number} requests. Remove a link first.",
+        "requestFull": "{request} can’t be linked to more tasks: it has as many as a request may have.",
+        "unavailable": "You can’t link this request to a task anymore, so the task wasn’t created."
+      },
       "checklist": {
         "gone": "That item isn’t on the checklist anymore.",
         "changed": "Someone changed this item in the meantime. Close this dialog to see it, then edit it again.",

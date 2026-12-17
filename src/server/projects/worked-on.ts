@@ -1,8 +1,9 @@
 /**
  * @file The projects someone has, for a list outside this module that spans
- * projects (My tasks, decision 0088): the projects they work on now, as a
- * subquery that list joins on, whether they work on any, and whether a key
- * names a project they see. Nothing outside this folder reads `project`
+ * projects (My tasks, decision 0088, and the tasks linked to a request): the
+ * projects they work on now and those they see, as subqueries that list
+ * joins on, whether they work on any, and whether a key names a project they
+ * see. Nothing outside this folder reads `project`
  * itself, so these are how another module learns which projects count.
  */
 import { and, eq, isNull } from 'drizzle-orm';
@@ -36,6 +37,26 @@ export function projectsWorkedOnBy(db: DatabaseOrTransaction, actor: Actor) {
       and(isNull(project.archivedAt), visibleProjects(actor), worksOnProjectSql(user, project.id)),
     )
     .as('worked_on_project');
+}
+
+/**
+ * The projects someone sees now, archived or not, as a subquery for a list
+ * of another module to join on (`seen_project`, with each project's `id`,
+ * `key` and `name`): every project for the staff who manage projects,
+ * otherwise those they're a staff member of and those an active company of
+ * theirs has access to (`visibleProjects`). Whoever sees a project reads its
+ * tasks.
+ *
+ * @param db - The database, which builds the subquery.
+ * @param actor - Whose projects.
+ * @returns The subquery, as `seen_project`.
+ */
+export function projectsSeenBy(db: DatabaseOrTransaction, actor: Actor) {
+  return db
+    .select({ id: project.id, key: project.key, name: project.name })
+    .from(project)
+    .where(visibleProjects(actor))
+    .as('seen_project');
 }
 
 /** The projects someone works on now, as {@link projectsWorkedOnBy} gives them to join on. */

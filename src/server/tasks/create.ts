@@ -23,21 +23,16 @@ import {
   taskTitleSchema,
 } from '@/lib/validation';
 
-import { assertNotSignedInAs } from '../access';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
-import {
-  assertMayChange,
-  getProjectAccess,
-  lockProjectForChange,
-  takeTaskNumber,
-} from '../projects';
+import { lockProjectForChange, takeTaskNumber } from '../projects';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { actingUserId } from '../signed-in-as';
 import withoutStaffPageLinks from '../staff-links';
 import { mentionedInText, storeTaskMentions } from './mentions';
 import { subscribeAutomatically } from './participants';
+import { projectForNewTask, type RequestToLink, storeRequestLink } from './request-links';
 import { assertTakesSubtask, recordSubtaskChange } from './subtasks';
 
 /** A new task as its form sends it. */
@@ -74,24 +69,32 @@ export interface NewTask {
  * refused. The parent's history says it was added, and its last activity
  * moves.
  *
+ * A task made from a request (decision 0089) is linked to it in the same
+ * transaction: the request's side, as the module that links them checked
+ * it, is checked again and its row locked after the new task's
+ * (`options.request`), and the link counts against the request's limit.
+ *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` there.
  * @param input - The form's fields.
+ * @param options - Options.
+ * @param options.request - The request to link the new task to.
  * @returns The new task's number with its project's key, e.g. "ABC-12".
  * @throws {ServiceError} `signed_in_as`, `not_found` when the actor may not see the project,
  *   `forbidden` without `project:work`, `invalid` with `errors.projects.archived` while it's
  *   archived or for a parent that can't take a subtask (`errors.tasks.subtasks.*`; a parent the
- *   project doesn't have is `not_found`), `rate_limited` past `RATE_LIMITS.tasksPerUser`.
+ *   project doesn't have is `not_found`), `rate_limited` past `RATE_LIMITS.tasksPerUser`;
+ *   what the request's lock refuses, and `invalid` past its limit
+ *   (`errors.tasks.requests.requestFull`).
  * @throws {ZodError} When a field isn't valid.
  */
 export async function createTask(
   ctx: ServiceContext,
   actor: Actor,
   input: NewTask,
+  options: { request?: RequestToLink } = {},
 ): Promise<{ reference: string }> {
-  assertNotSignedInAs(actor);
-  const access = await getProjectAccess(ctx.db, actor, input.project);
-  assertMayChange(actor, access, 'project:work');
+  const access = await projectForNewTask(ctx, actor, input.project);
   const title = taskTitleSchema.parse(input.title);
   const typed = taskDescriptionSchema.parse(input.description);
   const priority = taskPrioritySchema.parse(input.priority);
@@ -162,6 +165,11 @@ export async function createTask(
       { projectId: locked.project.id, taskId: created.id, entryId: null },
       description,
     );
+    if (options.request) {
+      // The request's row last, after the new task's: a change to a request never locks a task.
+      await options.request.lock(tx);
+      await storeRequestLink(tx, actor, created.id, options.request);
+    }
     return { reference: formatTaskNumber(locked.project.key, number) };
   });
 }
