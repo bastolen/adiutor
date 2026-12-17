@@ -3,9 +3,10 @@
  * a search finds in descriptions, replies and internal notes, for whom, and
  * where the list says it found a request.
  */
-import { sql } from 'drizzle-orm';
+import { sql, TransactionRollbackError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
+import type { DatabaseOrTransaction } from '@/db';
 import { requestEntry, requestTextVersion } from '@/db/schema';
 import { searchVector } from '@/db/search';
 import { storedMentionMarker } from '@/lib/requests';
@@ -20,6 +21,7 @@ import type { Actor } from '../actor';
 import { searchQuery } from '../search';
 import { listBoard } from './board';
 import { listRequests } from './list';
+import { entriesMatch, titleMatches } from './search';
 import { ctx, db, storeEntry, storeRequest } from './test-helpers';
 
 /**
@@ -212,32 +214,74 @@ describe('listRequests: where a search found a request', () => {
   });
 });
 
+/**
+ * Postgres's plan of a statement, as text.
+ *
+ * @param tx - Where to ask: the transaction that holds the rows planned for.
+ * @param statement - The statement.
+ * @returns The plan.
+ */
+async function planOf(tx: DatabaseOrTransaction, statement: ReturnType<typeof sql>) {
+  return (await tx.execute<{ 'QUERY PLAN': string }>(sql`explain ${statement}`)).rows
+    .map((row) => row['QUERY PLAN'])
+    .join('\n');
+}
+
 describe('the search indexes', () => {
   it('are used for descriptions and written entries', async () => {
     const query = searchQuery('drawer');
     const plans = await db.transaction(async (tx) => {
       await tx.execute(sql`set local enable_seqscan = off`);
-      /**
-       * Postgres's plan of a statement, as text.
-       *
-       * @param statement - The statement.
-       * @returns The plan.
-       */
-      const plan = async (statement: ReturnType<typeof sql>) =>
-        (await tx.execute<{ 'QUERY PLAN': string }>(sql`explain ${statement}`)).rows
-          .map((row) => row['QUERY PLAN'])
-          .join('\n');
       // One after the other: the transaction runs one query at a time.
       return [
-        await plan(
+        await planOf(
+          tx,
           sql`select id from request where ${searchVector(sql.raw('description'))} @@ ${query}`,
         ),
-        await plan(
+        await planOf(
+          tx,
           sql`select id from ${requestEntry} where ${requestEntry.kind} in ('comment') and ${searchVector(requestEntry.body)} @@ ${query}`,
         ),
       ];
     });
     expect(plans[0]).toContain('request_description_search_idx');
     expect(plans[1]).toContain('request_entry_body_search_idx');
+  });
+
+  it('are read once for many requests, and for a few only their own entries are', async () => {
+    const { alpha } = await people();
+    const one = await storeRequest(alpha.id, { title: 'Desk', description: 'Nothing.' });
+    const query = searchQuery('drawer');
+    const plans: string[] = [];
+    const rolledBack = db.transaction(async (tx) => {
+      // Enough requests with the words in a reply that reading the index once pays, and
+      // Postgres's statistics of them; the rows go with the rollback.
+      await tx.execute(sql`
+        insert into request (number, company_id, title, description, description_format, type, priority, status, created_by_side)
+        select 100000 + g, company_id, title, description, description_format, type, priority, status, created_by_side
+        from request, generate_series(1, 2000) g where id = ${one.id}`);
+      await tx.execute(sql`
+        insert into request_entry (request_id, kind, author_side, body)
+        select id, 'comment', 'company', 'The drawer sticks again.' from request where company_id = ${alpha.id}`);
+      await tx.execute(sql`analyze request, request_entry`);
+      // A table this small could be read whole instead of through an index: the plans name the
+      // indexes a real one's would.
+      await tx.execute(sql`set local enable_seqscan = off`);
+      // In one of the texts, as the list asks (`matchesSearch`).
+      const inTexts = sql`(${titleMatches(query)} or ${entriesMatch(query, true)})`;
+      // One after the other: the transaction runs one query at a time.
+      plans.push(await planOf(tx, sql`select count(*) from request where ${inTexts}`));
+      plans.push(
+        await planOf(tx, sql`select count(*) from request where id = ${one.id} and ${inTexts}`),
+      );
+      tx.rollback();
+    });
+    await expect(rolledBack).rejects.toBeInstanceOf(TransactionRollbackError);
+    // Many requests: the index once, each request looked up in what it found.
+    expect(plans[0]).toContain('request_entry_body_search_idx');
+    expect(plans[0]).toContain('hashed SubPlan');
+    // One request: only its own entries, never every entry that has the words.
+    expect(plans[1]).toContain('request_entry_request_idx');
+    expect(plans[1]).not.toContain('request_entry_body_search_idx');
   });
 });

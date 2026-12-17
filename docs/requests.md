@@ -737,7 +737,10 @@ title, or by the words of what's written on it that the reader may read
   accents with `normalize()` and takes out stored mentions' markers, so an ID in a marker is
   never a word to find. The queries (`src/server/requests/search.ts`) use the same expression,
   and turn the search into a `tsquery` through it (`searchQuery` in `src/server/search.ts`), so a word is looked for as the index keeps it
-  and nothing typed is read as an operator.
+  and nothing typed is read as an operator. Replies and notes are looked for among each request's
+  own entries (`entriesMatch`, an `exists`), so Postgres chooses by how many requests the other
+  conditions leave: for many, it reads their index once; for a few (one company's), only their
+  entries, never every company's replies that have the words.
 - **Where it was found:** when a request matched outside its title and number, the list and the
   board say where, under the title: "In the description:", "In a reply by Ann Smith:", "In your
   reply:" or, for the staff, "In an internal note by Sam:", then an excerpt of about 140
@@ -1587,11 +1590,15 @@ Why it works this way is in [decision 0024](decisions/0024-edit-replies-and-desc
   mentions are plain "@Name" text). Nobody at the company sees them. Every version is kept, but
   a page loads at most the 20 newest of a text (`SHOWN_TEXT_VERSIONS` in
   `src/server/requests/detail-texts.ts`) and says how many older ones there are besides; everyone
-  else's page loads only each text's newest, for who made the last edit, and the count. So someone
-  who edits their own text again and again can't make the page read or render all of it.
+  else's page loads only each text's newest, for who made the last edit. So someone who edits
+  their own text again and again can't make the page read or render all of it.
 - **No edit is lost:** the editor sends how many times the text was edited when they started; an
   edit made meanwhile is refused (`errors.requests.textChanged`) and the page shows the text as it
-  is. An unchanged text saves nothing.
+  is. An unchanged text saves nothing. The page reads each text's count in the same statement as
+  the text (`editCountOf` in `src/server/requests/detail-texts.ts`), so an edit saved while the
+  page is read never pairs the text from before it with the count from after it. The open editor
+  keeps the count it opened with while a refusal refreshes the page behind it: saving again is
+  refused again, until the editor is opened again from the text as it is now.
 - **Files:** while people can attach files, the editor can add files to the text too (see
   [Attachments](#attachments)), up to the 10 a text may have. The version check comes first, then
   the files are claimed, then the text is saved; an edit that only adds files keeps no version
