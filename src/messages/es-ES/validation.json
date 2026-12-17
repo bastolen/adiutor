@@ -167,6 +167,7 @@
     "fieldDay": "Escribe una fecha que exista entre 1900 y 2100.",
     "fieldYesNo": "Elige sí o no.",
     "requestReference": "Escribe el número de una solicitud.",
+    "taskReference": "Introduce el número de una tarea.",
     "requestPriority": "Elige una prioridad.",
     "requestStatus": "Elige un estado.",
     "slaName": {

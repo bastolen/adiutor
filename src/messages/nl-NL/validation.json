@@ -167,6 +167,7 @@
     "fieldDay": "Vul een bestaande datum tussen 1900 en 2100 in.",
     "fieldYesNo": "Kies ja of nee.",
     "requestReference": "Vul het nummer van een verzoek in.",
+    "taskReference": "Vul het nummer van een taak in.",
     "requestPriority": "Kies een prioriteit.",
     "requestStatus": "Kies een status.",
     "slaName": {

@@ -67,6 +67,7 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     to: 'in_progress',
     person: null,
     personIsAuthor: false,
+    otherTask: null,
     ...entry,
   };
 }
@@ -90,6 +91,8 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     assignees: [],
     subscribers: [],
     subscribed: false,
+    parent: null,
+    subtasks: [],
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view', 'project:comment'],

@@ -167,6 +167,7 @@
     "fieldDay": "Enter a date between 1900 and 2100 that exists.",
     "fieldYesNo": "Choose yes or no.",
     "requestReference": "Enter the number of a request.",
+    "taskReference": "Enter the number of a task.",
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",
     "slaName": {

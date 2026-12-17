@@ -11,9 +11,10 @@
  * (so changes to different tasks of a project don't wait for each other,
  * while each still waits for a change to who's in the project or its
  * archiving, which take it `FOR NO KEY UPDATE`), then the `task` row
- * `FOR NO KEY UPDATE`.
+ * `FOR NO KEY UPDATE`, with the rows of the other tasks a change writes to
+ * (a subtask and its parent), in ID order in one statement.
  */
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { task } from '@/db/schema';
@@ -102,6 +103,11 @@ export async function assertTaskCommentLimit(
 export interface LockedTask {
   /** The task, as locked. */
   task: TaskRow;
+  /**
+   * The other tasks it locked (`alsoLockTasks`), those of the same project
+   * that are still there; never the task itself.
+   */
+  others: readonly TaskRow[];
   /** Its project, as locked. */
   project: ProjectRow;
   /** What the actor may do there now, worked out from the locked rows. */
@@ -122,6 +128,9 @@ export interface LockedTask {
  * @param options - Options.
  * @param options.alsoLock - Other users to lock with the actor (`FOR SHARE`, in one statement):
  *   the people a change adds to the task, so a deactivation or a deletion takes turns with it.
+ * @param options.alsoLockTasks - Other tasks of the project to lock with it (`FOR NO KEY UPDATE`,
+ *   with it, in ID order in one statement): a subtask and its parent, so two changes to one pair
+ *   take turns and never deadlock.
  * @returns What the change returns.
  * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
  *   (`errors.projects.archived`) when the project was archived meanwhile, `not_found` when it or
@@ -133,7 +142,10 @@ export function changeTask<T>(
   access: TaskAccess,
   permission: ProjectPermission,
   apply: (tx: DatabaseTransaction, locked: LockedTask) => Promise<T>,
-  { alsoLock = [] }: { alsoLock?: readonly string[] } = {},
+  {
+    alsoLock = [],
+    alsoLockTasks = [],
+  }: { alsoLock?: readonly string[]; alsoLockTasks?: readonly string[] } = {},
 ): Promise<T> {
   return ctx.db.transaction(async (tx) => {
     const locked = await lockProjectForChange(tx, actor, access.project.id, permission, {
@@ -141,14 +153,27 @@ export function changeTask<T>(
       throughCompanies: true,
       projectLock: 'share',
     });
-    const [found] = await tx
+    // Postgres locks the rows as the sort hands them over: in ID order.
+    const rows = await tx
       .select()
       .from(task)
-      .where(and(eq(task.id, access.task.id), eq(task.projectId, locked.project.id)))
+      .where(
+        and(
+          inArray(task.id, [access.task.id, ...alsoLockTasks]),
+          eq(task.projectId, locked.project.id),
+        ),
+      )
+      .orderBy(asc(task.id))
       .for('no key update');
+    const found = rows.find(({ id }) => id === access.task.id);
     if (!found) {
       throw notFoundError();
     }
-    return apply(tx, { task: found, project: locked.project, permissions: locked.permissions });
+    return apply(tx, {
+      task: found,
+      others: rows.filter(({ id }) => id !== found.id),
+      project: locked.project,
+      permissions: locked.permissions,
+    });
   });
 }

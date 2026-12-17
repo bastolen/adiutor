@@ -47,6 +47,7 @@ import {
   SLUG_MAX_LENGTH,
   TAG_NAME_MAX_LENGTH,
   TASK_CHECKLIST_ITEM_MAX_LENGTH,
+  TASK_REFERENCE_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
@@ -571,6 +572,20 @@ export const requestReferenceSchema = z
   .min(1, { error: 'validation.requestReference' satisfies ValidationMessageKey })
   .max(REQUEST_REFERENCE_MAX_LENGTH, {
     error: 'validation.requestReference' satisfies ValidationMessageKey,
+  });
+
+/**
+ * A task of a project as someone types it to make it a subtask (decision
+ * 0088): its number, with or without "#" or the project's key ("WEB-12",
+ * "12"). Only its length is checked here; the service reads the number
+ * (`taskNumberInSearch`) and looks the task up.
+ */
+export const taskReferenceSchema = z
+  .string()
+  .trim()
+  .min(1, { error: 'validation.taskReference' satisfies ValidationMessageKey })
+  .max(TASK_REFERENCE_MAX_LENGTH, {
+    error: 'validation.taskReference' satisfies ValidationMessageKey,
   });
 
 /**

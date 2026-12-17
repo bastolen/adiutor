@@ -1,7 +1,8 @@
 /**
  * @file Reading one task as its page shows it (decision 0088): what it is,
- * its description, who it's assigned to and who's subscribed, its history a
- * chunk at a time (newest first), and what the reader may do with it.
+ * its description, who it's assigned to and who's subscribed, its parent or
+ * its subtasks, its history a chunk at a time (newest first), and what the
+ * reader may do with it.
  * Everything on a task is for every reader of its project, but two things:
  * the earlier versions of an edited text, which only the staff who read the
  * project see (`maySeeTaskVersions`), and a person's ID, which only readers
@@ -37,9 +38,13 @@ import { getTaskAccess } from './access';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
+import { loadParent, loadSubtasks, type RelatedTaskView } from './subtasks';
 
 /** The person an `assignees` entry is about, as the history joins their `user` row. */
 const entryPerson = alias(user, 'entry_person');
+
+/** The other task a `subtasks` or `parent` entry is about, as the history joins its row. */
+const entryTask = alias(task, 'entry_task');
 
 /** How many entries of a task's history are loaded at a time: the latest ones first. */
 export const TASK_HISTORY_CHUNK = 50;
@@ -148,6 +153,24 @@ export interface TaskEntryView {
    * once either account is gone.
    */
   personIsAuthor: boolean;
+  /**
+   * The other task a `subtasks` entry (the subtask) or a `parent` entry (the
+   * parent) is about, by its number and its title as it is now: a task of the
+   * same project, which every reader reads. `null` for every other kind.
+   */
+  otherTask: RelatedTaskView | null;
+}
+
+/** A subtask, as its parent's page lists it. */
+export interface TaskSubtaskView extends RelatedTaskView {
+  /** Its status. */
+  status: TaskStatus;
+  /** Its priority. */
+  priority: TaskPriority;
+  /** Its due date (`YYYY-MM-DD`), or `null`. */
+  dueOn: string | null;
+  /** Who it's assigned to, by name: the people who still work on the project. */
+  assignees: TaskPerson[];
 }
 
 /** One task, as its page shows it. */
@@ -170,6 +193,10 @@ export interface TaskView {
   assignees: TaskPerson[];
   /** Who's subscribed to it, by name: the people still in its project. */
   subscribers: TaskPerson[];
+  /** The task it's a subtask of, by number and title; `null` for a task of its own. */
+  parent: RelatedTaskView | null;
+  /** Its subtasks in the order they were numbered; none for a subtask, which has none. */
+  subtasks: TaskSubtaskView[];
   /** Whether the reader is subscribed to it. */
   subscribed: boolean;
   /** When it was created. */
@@ -258,7 +285,7 @@ export async function getTask(
    */
   const editCount = (entryId: SQL | null) =>
     sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
-  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers] =
+  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers, parent, subtasks] =
     await Promise.all([
       found.createdBy === null
         ? []
@@ -282,12 +309,19 @@ export async function getTask(
           personId: entryPerson.id,
           personName: entryPerson.name,
           personRole: entryPerson.platformRole,
+          otherNumber: entryTask.number,
+          otherTitle: entryTask.title,
           createdAt: taskEntry.createdAt,
           edits: editCount(sql`${taskEntry.id}`),
         })
         .from(taskEntry)
         .leftJoin(user, eq(user.id, taskEntry.authorId))
         .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
+        // Only a task of the same project, whatever a row says.
+        .leftJoin(
+          entryTask,
+          and(eq(entryTask.id, taskEntry.otherTaskId), eq(entryTask.projectId, found.projectId)),
+        )
         .where(eq(taskEntry.taskId, found.id))
         .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
         .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
@@ -302,6 +336,8 @@ export async function getTask(
         .where(eq(task.id, found.id)),
       loadAssignees(ctx.db, found),
       loadSubscribers(ctx.db, found),
+      loadParent(ctx.db, found, project.key),
+      loadSubtasks(ctx.db, found, project.key),
     ]);
   const description = firstRow(descriptionRows, 'the task');
 
@@ -341,6 +377,7 @@ export async function getTask(
     ...versions.map(({ editorId }) => editorId),
     ...assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
+    ...subtasks.flatMap((subtask) => subtask.assignees.map(({ id }) => id)),
   ]);
   /**
    * Someone on the task, as the reader sees them.
@@ -431,6 +468,8 @@ export async function getTask(
     assignees: assignees.map(person),
     subscribers: subscribers.map(person),
     subscribed: subscribers.some(({ id }) => id === actor.id),
+    parent,
+    subtasks: subtasks.map((subtask) => ({ ...subtask, assignees: subtask.assignees.map(person) })),
     createdAt: found.createdAt,
     project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
     permissions: [...permissions],
@@ -466,6 +505,10 @@ export async function getTask(
             : null,
         personIsAuthor:
           row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
+        otherTask:
+          row.otherNumber !== null && row.otherTitle !== null
+            ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }
+            : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

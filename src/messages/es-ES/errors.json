@@ -316,7 +316,16 @@
       "textChanged": "Alguien ha editado este texto entretanto. Copia lo que escribiste si quieres conservarlo, luego cierra el editor para ver su versión y vuelve a editarlo.",
       "closedNoEdit": "Esta tarea está hecha o cancelada, así que sus textos no se pueden editar hasta que se vuelva a abrir.",
       "notAssignable": "Solo se puede asignar a personas activas que trabajen en este proyecto. Comprueba a quién has elegido y vuelve a intentarlo.",
-      "notSubscribable": "Solo se puede suscribir a personas activas de este proyecto. Comprueba a quién has elegido y vuelve a intentarlo."
+      "notSubscribable": "Solo se puede suscribir a personas activas de este proyecto. Comprueba a quién has elegido y vuelve a intentarlo.",
+      "subtasks": {
+        "unknown": "Este proyecto no tiene ninguna tarea con ese número. Revisa el número e inténtalo de nuevo.",
+        "otherProject": "Solo una tarea de este proyecto puede ser su subtarea. Introduce el número de una de sus tareas.",
+        "self": "Una tarea no puede ser su propia subtarea. Introduce el número de otra tarea.",
+        "parentIsSubtask": "Esta tarea es una subtarea, así que no puede tener subtareas.",
+        "alreadySubtask": "{task} ya es una subtarea de {parent}. Quítala de allí primero.",
+        "hasSubtasks": "{task} tiene subtareas propias, así que no puede ser una subtarea.",
+        "full": "Una tarea tiene como máximo {maximum, number} subtareas. Quita una primero."
+      }
     }
   }
 }
