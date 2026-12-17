@@ -190,9 +190,12 @@ async function assertStillSignedInAs(tx: DatabaseTransaction, actor: Actor): Pro
  * @param companyId - The request's company (or the one a request is raised in), or `null` for
  *   an internal request, where the actor's staff role alone counts.
  * @param permission - The permission to check again.
- * @param alsoLock - Other users the change is about (the staff members it assigns), locked
- *   `FOR SHARE` in the same statement as the actor, in ID order.
- * @returns The locked user rows, by ID: the actor's and those of `alsoLock` that exist.
+ * @param alsoLock - Other users the change is about (the people it assigns, takes off, subscribes
+ *   or mentions, whose rows its rows point at), locked `FOR SHARE` in the same statement as the
+ *   actor, in ID order, before the request: taking their rows later would deadlock with a change
+ *   of their access, which holds them and then waits for the request's row.
+ * @returns The locked user rows, by ID: the actor's, a staff member's signed in as them, and
+ *   those of `alsoLock` that exist.
  * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
  *   when the company was deactivated meanwhile, `signed_in_as` when the sign-in as the actor
  *   ended meanwhile.
@@ -204,12 +207,17 @@ export async function assertStillMayChange(
   permission: Permission,
   alsoLock: readonly string[] = [],
 ): Promise<Map<string, LockedUser>> {
+  // A staff member signed in as the actor is recorded on every row the change writes
+  // (`signedInAsWork`), so their row is locked with the others too, before the request.
   const { users, companyDeactivatedAt } = await assertStillManages(
     tx,
     actor,
     companyId,
     permission,
-    { alsoLock, internalRequest: companyId === null },
+    {
+      alsoLock: actor.signedInAs ? [...alsoLock, actor.signedInAs.staffId] : alsoLock,
+      internalRequest: companyId === null,
+    },
   );
   if (companyDeactivatedAt) {
     throw companyDeactivatedError();
@@ -283,6 +291,9 @@ export function changeRequest<T>(
  * @param permission - The permission to check again, in both requests' companies.
  * @param apply - Makes the change, given the transaction and the two locked requests, in the
  *   order they were given.
+ * @param options - Options.
+ * @param options.alsoLock - Other users the change is about (a merge's people), locked with the
+ *   actor's before the requests (see {@link assertStillMayChange}).
  * @returns What `apply` returned.
  * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
  *   when a company was deactivated meanwhile, `not_found` when a request is gone.
@@ -294,11 +305,12 @@ export function changeTwoRequests<T>(
   second: RequestAccess,
   permission: Permission,
   apply: (tx: DatabaseTransaction, first: RequestRow, second: RequestRow) => Promise<T>,
+  options: { alsoLock?: readonly string[] } = {},
 ): Promise<T> {
   return ctx.db.transaction(async (tx) => {
     const firstCompany = first.company?.id ?? null;
     const secondCompany = second.company?.id ?? null;
-    await assertStillMayChange(tx, actor, firstCompany, permission);
+    await assertStillMayChange(tx, actor, firstCompany, permission, options.alsoLock);
     if (secondCompany !== firstCompany) {
       await assertStillMayChange(tx, actor, secondCompany, permission);
     }

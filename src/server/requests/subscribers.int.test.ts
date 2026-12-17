@@ -12,7 +12,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { membership, requestEntry, requestMention, requestParticipant, user } from '@/db/schema';
+import { membership, requestEntry, requestMention, user } from '@/db/schema';
 import { writtenMentionMarker } from '@/lib/requests';
 
 import {
@@ -51,23 +51,8 @@ import {
   storedRequest,
   storeRequest,
   storeSubscribers,
+  subscribersOf,
 } from './test-helpers';
-
-/**
- * Who is subscribed to a request.
- *
- * @param requestId - The request.
- * @returns Their user IDs, sorted.
- */
-async function subscribersOf(requestId: string): Promise<string[]> {
-  const rows = await db
-    .select({ userId: requestParticipant.userId })
-    .from(requestParticipant)
-    .where(
-      and(eq(requestParticipant.requestId, requestId), eq(requestParticipant.role, 'subscriber')),
-    );
-  return rows.map(({ userId }) => userId).sort();
-}
 
 /**
  * The keys that stand for people in a company, as the dialog sends them.

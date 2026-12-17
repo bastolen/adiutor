@@ -4,10 +4,11 @@
  * members and the companies given access, each with its level. Everyone who
  * may see the project gets it; people are named, never shown with an
  * address, and linked to their page only for the staff, whom the service
- * gives their IDs.
+ * gives their IDs. Who may edit the description does it here too, with the
+ * pencil beside it (`EditableDescription`).
  */
 import { getTranslations } from 'next-intl/server';
-import { type ReactNode, Suspense } from 'react';
+import { Suspense } from 'react';
 
 import Avatar from '@/components/ui/avatar';
 import Badge from '@/components/ui/badge';
@@ -18,12 +19,14 @@ import { readableWidth } from '@/components/ui/styles';
 import TextLink from '@/components/ui/text-link';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
 import cn from '@/lib/cn';
+import ClientMessages from '@/lib/i18n/client-messages';
 import type { RequestTextFormat } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import type { ProjectCompanyView, ProjectLeadView, ProjectMemberView } from '@/server/projects';
 
 import LevelBadge from '../../_projects/level-badge';
 import { projectPageMetadata, requireProject } from '../../_projects/load-project';
+import EditableDescription from './editable-description';
 
 /**
  * Page metadata: "Overview · <project> · Adiutor" for those who may see the
@@ -84,19 +87,6 @@ function ProjectDescription({ text, format }: { text: string; format: RequestTex
       fallback={asWritten}
     />
   );
-}
-
-/**
- * Makes the renderer of a rich message's `<link>` tag: a link, inside the
- * sentence, to a project's Settings.
- *
- * @param key - The project's key.
- * @returns The renderer `t.rich` takes for the tag.
- */
-function settingsLink(key: string) {
-  return function SettingsLink(chunks: ReactNode) {
-    return <TextLink href={`/projects/${key}/settings`}>{chunks}</TextLink>;
-  };
 }
 
 /**
@@ -229,22 +219,28 @@ async function Overview({
   const { project, permissions } = await requireProject(key);
   // Set by the redirect after the project was created; not part of any link on this page.
   const created = searchParam(query.created) === '1';
-  const edits = permissions.has('project:edit');
+  // As its Settings decide it: an archived project's description stays as it is.
+  const edits = permissions.has('project:edit') && !project.archived;
   const { lead } = project;
+  const description = project.description ? (
+    <ProjectDescription text={project.description} format={project.descriptionFormat} />
+  ) : (
+    <p className="text-sm text-muted-foreground">{t('about.none')}</p>
+  );
 
   return (
     <>
       {created && <ToastOnArrival message={t('created')} param="created" />}
       <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
         <Card title={t('about.title')} description={t('about.description', { key: project.key })}>
-          {project.description ? (
-            <ProjectDescription text={project.description} format={project.descriptionFormat} />
+          {edits ? (
+            <ClientMessages namespaces={['projects.overview.about.edit']}>
+              <EditableDescription project={project.key} markdown={project.description}>
+                {description}
+              </EditableDescription>
+            </ClientMessages>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              {edits
-                ? t.rich('about.noneEditable', { link: settingsLink(project.key) })
-                : t('about.none')}
-            </p>
+            description
           )}
         </Card>
         <div className="flex flex-col gap-6">

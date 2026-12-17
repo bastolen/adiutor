@@ -56,7 +56,7 @@ import {
   workingPermission,
 } from './change';
 import mentionKey from './mention-key';
-import { storeMentions } from './mentions';
+import { mentionedInText, storeMentions } from './mentions';
 import { staffWhoReadNotes, tellMentioned } from './tell-people';
 
 /** Someone a stored text mentions, as its mention row names them. */
@@ -155,6 +155,9 @@ interface EditedText {
  * @param edit - What's edited.
  * @param edit.text - The text as it's stored now.
  * @param edit.written - The new text, as the editor sent it.
+ * @param edit.mentioned - The people {@link mentionedInText} found before the transaction (in
+ *   this text, and for a reply also in its version with the links to the staff's pages), whose
+ *   rows the change locked with the editor's.
  * @param edit.edits - How many times the text had been edited when the editor started.
  * @param edit.allowed - Whether the rules allow the edit on the request as it's locked.
  * @param edit.companyId - The request's company; `null` for an internal request.
@@ -174,6 +177,7 @@ async function applyEdit(
   edit: {
     text: EditedText;
     written: string;
+    mentioned: readonly string[];
     edits: number;
     allowed: boolean;
     companyId: string | null;
@@ -265,6 +269,7 @@ async function applyEdit(
       requestId: text.requestId,
       entryId: text.entryId,
       written,
+      mentioned: edit.mentioned,
       staffOnly: edit.staffOnly,
     },
     before,
@@ -312,24 +317,38 @@ export async function editRequestDescription(
   // as reading the text costs time. Only the staff read an internal request, which keeps them.
   const written = company === null ? typed : withoutStaffPageLinks(typed, appUrl);
   const staff = await getStaffName(ctx.db);
-  return changeRequest(ctx, actor, access, workingPermission(permissions), async (tx, locked) =>
-    applyEdit(tx, actor, {
-      text: {
-        requestId: locked.id,
-        entryId: null,
-        stored: locked.description,
-        format: locked.descriptionFormat,
-      },
-      written,
-      edits: input.edits,
-      allowed: mayEditDescription(permissions, locked.status),
-      companyId: locked.companyId,
-      side: requestSide(permissions),
-      // An internal request has nobody on the company's side to name.
-      names: { company: company?.name ?? staff, staff },
-      staffOnly: false,
-      attachments: input.attachments ?? [],
-    }),
+  // The people it mentions, locked with the editor before the request.
+  const mentioned = await mentionedInText(
+    ctx.db,
+    actor,
+    { companyId: company?.id ?? null, requestId: access.request.id },
+    written,
+  );
+  return changeRequest(
+    ctx,
+    actor,
+    access,
+    workingPermission(permissions),
+    async (tx, locked) =>
+      applyEdit(tx, actor, {
+        text: {
+          requestId: locked.id,
+          entryId: null,
+          stored: locked.description,
+          format: locked.descriptionFormat,
+        },
+        written,
+        mentioned,
+        edits: input.edits,
+        allowed: mayEditDescription(permissions, locked.status),
+        companyId: locked.companyId,
+        side: requestSide(permissions),
+        // An internal request has nobody on the company's side to name.
+        names: { company: company?.name ?? staff, staff },
+        staffOnly: false,
+        attachments: input.attachments ?? [],
+      }),
+    { alsoLock: mentioned },
   );
 }
 
@@ -379,46 +398,64 @@ export async function editReply(
   // entry is read, in the lock. Only the staff read an internal request, which keeps them.
   const forCompany = company === null ? written : withoutStaffPageLinks(written, appUrl);
   const staff = await getStaffName(ctx.db);
-  return changeRequest(ctx, actor, access, workingPermission(permissions), async (tx, locked) => {
-    const [reply] = await tx
-      .select({
-        kind: requestEntry.kind,
-        body: requestEntry.body,
-        bodyFormat: requestEntry.bodyFormat,
-      })
-      .from(requestEntry)
-      .where(
-        and(
-          eq(requestEntry.id, entryId.data),
-          eq(requestEntry.requestId, locked.id),
-          inArray(requestEntry.kind, [...WRITTEN_ENTRY_KINDS]),
-          eq(requestEntry.authorId, actor.id),
+  // The people it mentions, locked with the editor before the request. Whether it's a note, which
+  // keeps the links to the staff's pages, is known only in the lock, and leaving a link out can
+  // change a marker: the people of both texts are locked, and the one stored keeps its own.
+  const place = { companyId: company?.id ?? null, requestId: access.request.id };
+  const mentioned = [
+    ...new Set([
+      ...(await mentionedInText(ctx.db, actor, place, written)),
+      ...(forCompany === written ? [] : await mentionedInText(ctx.db, actor, place, forCompany)),
+    ]),
+  ];
+  return changeRequest(
+    ctx,
+    actor,
+    access,
+    workingPermission(permissions),
+    async (tx, locked) => {
+      const [reply] = await tx
+        .select({
+          kind: requestEntry.kind,
+          body: requestEntry.body,
+          bodyFormat: requestEntry.bodyFormat,
+        })
+        .from(requestEntry)
+        .where(
+          and(
+            eq(requestEntry.id, entryId.data),
+            eq(requestEntry.requestId, locked.id),
+            inArray(requestEntry.kind, [...WRITTEN_ENTRY_KINDS]),
+            eq(requestEntry.authorId, actor.id),
+          ),
+        );
+      if (!reply || reply.body === null) {
+        throw notFoundError();
+      }
+      return applyEdit(tx, actor, {
+        text: {
+          requestId: locked.id,
+          entryId: entryId.data,
+          stored: reply.body,
+          format: reply.bodyFormat,
+        },
+        // A note, which only the staff read, keeps its links to the staff's pages.
+        written: reply.kind === 'note' ? written : forCompany,
+        mentioned,
+        edits: input.edits,
+        // The query above found the reply or note only as the actor's own.
+        allowed: (reply.kind === 'note' ? mayEditNote : mayEditReply)(
+          permissions,
+          locked.status,
+          true,
         ),
-      );
-    if (!reply || reply.body === null) {
-      throw notFoundError();
-    }
-    return applyEdit(tx, actor, {
-      text: {
-        requestId: locked.id,
-        entryId: entryId.data,
-        stored: reply.body,
-        format: reply.bodyFormat,
-      },
-      // A note, which only the staff read, keeps its links to the staff's pages.
-      written: reply.kind === 'note' ? written : forCompany,
-      edits: input.edits,
-      // The query above found the reply or note only as the actor's own.
-      allowed: (reply.kind === 'note' ? mayEditNote : mayEditReply)(
-        permissions,
-        locked.status,
-        true,
-      ),
-      companyId: locked.companyId,
-      side: requestSide(permissions),
-      names: { company: company?.name ?? staff, staff },
-      staffOnly: reply.kind === 'note',
-      attachments: input.attachments ?? [],
-    });
-  });
+        companyId: locked.companyId,
+        side: requestSide(permissions),
+        names: { company: company?.name ?? staff, staff },
+        staffOnly: reply.kind === 'note',
+        attachments: input.attachments ?? [],
+      });
+    },
+    { alsoLock: mentioned },
+  );
 }

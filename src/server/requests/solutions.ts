@@ -33,7 +33,7 @@ import {
   recordStatusChange,
   requestToChange,
 } from './change';
-import { storeMentions } from './mentions';
+import { mentionedInText, storeMentions } from './mentions';
 import { subscribeAutomatically } from './subscribers';
 import { type RequestNews, tellPeopleOnRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';
@@ -90,48 +90,73 @@ export default async function answerSolution(
   // A reply like any other, without links to the staff's pages. Past the limit, as reading the
   // text costs time.
   const reason = written === null ? null : withoutStaffPageLinks(written, appUrl);
+  // The people the reason mentions, locked with the writer before the request.
+  const mentionsFound =
+    reason === null
+      ? []
+      : await mentionedInText(
+          ctx.db,
+          actor,
+          { companyId: access.company?.id ?? null, requestId: access.request.id },
+          reason,
+        );
 
   const side = requestSide(permissions);
-  return changeRequest(ctx, actor, access, 'requests:contribute', async (tx, locked) => {
-    if (!mayAnswerSolution(permissions, locked.status)) {
-      throw new ServiceError('conflict', 'errors.requests.statusChanged');
-    }
-    const news: RequestNews[] = [];
-    let mentioned: string[] = [];
-    if (reason !== null) {
-      const reply = firstRow(
-        await tx
-          .insert(requestEntry)
-          .values({
-            requestId: locked.id,
-            kind: 'comment',
-            authorId: actor.id,
-            authorSide: side,
-            ...signedInAsWork(actor),
-            body: reason,
-            bodyFormat: WRITTEN_TEXT_FORMAT,
-            via: options.via ?? null,
-            createdAt: CHANGE_MOMENT,
-          })
-          .returning({ id: requestEntry.id }),
-        'the reason',
+  return changeRequest(
+    ctx,
+    actor,
+    access,
+    'requests:contribute',
+    async (tx, locked) => {
+      if (!mayAnswerSolution(permissions, locked.status)) {
+        throw new ServiceError('conflict', 'errors.requests.statusChanged');
+      }
+      const news: RequestNews[] = [];
+      let mentioned: string[] = [];
+      if (reason !== null) {
+        const reply = firstRow(
+          await tx
+            .insert(requestEntry)
+            .values({
+              requestId: locked.id,
+              kind: 'comment',
+              authorId: actor.id,
+              authorSide: side,
+              ...signedInAsWork(actor),
+              body: reason,
+              bodyFormat: WRITTEN_TEXT_FORMAT,
+              via: options.via ?? null,
+              createdAt: CHANGE_MOMENT,
+            })
+            .returning({ id: requestEntry.id }),
+          'the reason',
+        );
+        await subscribeAutomatically(tx, locked.id, [actor.id]);
+        mentioned = await storeMentions(tx, actor, {
+          companyId: locked.companyId,
+          requestId: locked.id,
+          entryId: reply.id,
+          written: reason,
+          mentioned: mentionsFound,
+        });
+        news.push({ event: 'reply', entryId: reply.id });
+      }
+      const status = statusAfterAnswer(answer satisfies SolutionAnswer);
+      const changed = await recordStatusChange(
+        tx,
+        locked,
+        status,
+        actor,
+        side,
+        options.via ?? null,
       );
-      await subscribeAutomatically(tx, locked.id, [actor.id]);
-      mentioned = await storeMentions(tx, actor, {
-        companyId: locked.companyId,
-        requestId: locked.id,
-        entryId: reply.id,
-        written: reason,
-      });
-      news.push({ event: 'reply', entryId: reply.id });
-    }
-    const status = statusAfterAnswer(answer satisfies SolutionAnswer);
-    const changed = await recordStatusChange(tx, locked, status, actor, side, options.via ?? null);
-    news.push({ event: 'status', entryId: changed });
-    await options.onAnswered?.(tx);
-    // The people on the request hear of the answer, and the reason with it, in one email.
-    await tellPeopleOnRequest(tx, { request: locked, actorId: actor.id }, news, mentioned);
-    await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, news);
-    return { status };
-  });
+      news.push({ event: 'status', entryId: changed });
+      await options.onAnswered?.(tx);
+      // The people on the request hear of the answer, and the reason with it, in one email.
+      await tellPeopleOnRequest(tx, { request: locked, actorId: actor.id }, news, mentioned);
+      await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, news);
+      return { status };
+    },
+    { alsoLock: mentionsFound },
+  );
 }

@@ -85,7 +85,12 @@
         "title": "Over het project",
         "description": "Waar het project over gaat. De taken krijgen nummers zoals {key}-1.",
         "none": "Nog geen beschrijving.",
-        "noneEditable": "Nog geen beschrijving. <link>Voeg er een toe in Instellingen</link>."
+        "edit": {
+          "button": "Beschrijving bewerken",
+          "label": "Beschrijving",
+          "hint": "Maak je tekst op met de knoppen, of typ Markdown zoals **vet**, lijsten en `code`.",
+          "save": "Beschrijving opslaan"
+        }
       },
       "people": {
         "title": "Mensen",

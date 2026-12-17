@@ -85,7 +85,12 @@
         "title": "About",
         "description": "What the project is about. Its tasks get numbers like {key}-1.",
         "none": "No description yet.",
-        "noneEditable": "No description yet. <link>Add one in Settings</link>."
+        "edit": {
+          "button": "Edit description",
+          "label": "Description",
+          "hint": "Format your text with the buttons, or type Markdown such as **bold**, lists and `code`.",
+          "save": "Save description"
+        }
       },
       "people": {
         "title": "People",

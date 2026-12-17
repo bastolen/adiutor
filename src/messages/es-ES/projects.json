@@ -85,7 +85,12 @@
         "title": "Acerca del proyecto",
         "description": "De qué trata el proyecto. Sus tareas reciben números como {key}-1.",
         "none": "Aún no hay descripción.",
-        "noneEditable": "Aún no hay descripción. <link>Añade una en Ajustes</link>."
+        "edit": {
+          "button": "Editar descripción",
+          "label": "Descripción",
+          "hint": "Da formato al texto con los botones, o escribe Markdown como **negrita**, listas y `código`.",
+          "save": "Guardar descripción"
+        }
       },
       "people": {
         "title": "Personas",

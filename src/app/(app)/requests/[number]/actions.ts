@@ -13,7 +13,7 @@ import { refresh } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 
 import type { ActionResult } from '@/lib/action-result';
-import field, { fieldValues } from '@/lib/form-data';
+import field, { checkboxChanges, fieldValues } from '@/lib/form-data';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
@@ -249,12 +249,11 @@ export async function changeAssigneesAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const ticked = fieldValues(formData, 'assignee');
-    const was = fieldValues(formData, 'was_assignee');
+    const { add, remove } = checkboxChanges(formData, 'assignee');
     const { added, removed } = await changeAssignees(appContext, actor, {
       request: field(formData, 'request'),
-      add: [...fieldValues(formData, 'add'), ...ticked.filter((id) => !was.includes(id))],
-      remove: was.filter((id) => !ticked.includes(id)),
+      add: [...fieldValues(formData, 'add'), ...add],
+      remove,
     });
     refresh();
     const t = await getTranslations('requests.saved');
@@ -279,12 +278,9 @@ export async function changeTagsAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const chosen = fieldValues(formData, 'tag');
-    const was = fieldValues(formData, 'was_tag');
     const { added, removed } = await changeRequestTags(appContext, actor, {
       request: field(formData, 'request'),
-      add: chosen.filter((key) => !was.includes(key)),
-      remove: was.filter((key) => !chosen.includes(key)),
+      ...checkboxChanges(formData, 'tag'),
     });
     refresh();
     const t = await getTranslations('requests.saved');
@@ -592,12 +588,9 @@ export async function changeSubscribersAction(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await getActor();
-    const ticked = fieldValues(formData, 'subscriber');
-    const was = fieldValues(formData, 'was_subscriber');
     const { added, removed } = await changeSubscribers(appContext, actor, {
       request: field(formData, 'request'),
-      add: ticked.filter((id) => !was.includes(id)),
-      remove: was.filter((id) => !ticked.includes(id)),
+      ...checkboxChanges(formData, 'subscriber'),
     });
     refresh();
     const t = await getTranslations('requests.saved');
