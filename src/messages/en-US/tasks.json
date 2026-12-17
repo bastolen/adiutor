@@ -94,6 +94,8 @@
       "description": "It gets the project’s next number, and everyone who sees the project can read it.",
       "subtaskTitle": "New subtask",
       "subtaskDescription": "It becomes a subtask of {reference} “{title}” and gets the project’s next number.",
+      "requestDescription": "It’s filled in from {reference} “{title}”, which stays as it is, linked to the new task. Everyone who sees the project can read the task, so check what it says before you create it.",
+      "internalRequestDescription": "It’s filled in from the internal request {reference} “{title}”, which stays as it is, linked to the new task. Only the staff read that request, but everyone who sees the project can read the task, so check what it says before you create it.",
       "archived": "This project is archived, so no tasks can be created in it until it’s restored.",
       "signedInAs": "You’re signed in as {name}. Projects can only be read while you are, so no task can be created.",
       "back": "Back to the tasks",
@@ -167,9 +169,42 @@
         "numberHint": "For example {example}.",
         "addExistingConfirm": "Add as subtask",
         "remove": "Remove from this task",
-        "full": "This task has {maximum, number} subtasks, as many as a task may have.",
+        "full": "This task has {maximum, number} subtasks, as many as a task may have."
+      },
+      "line": {
         "assignedTo": "Assigned to {names}",
         "moreAssignees": "+{count, number}"
+      },
+      "links": {
+        "title": "Linked tasks",
+        "none": "No linked tasks yet.",
+        "group": "{kind, select, blocked_by {Blocked by} blocks {Blocks} other {Related}}",
+        "add": "Link a task",
+        "addTitle": "Link a task",
+        "addDescription": "Link another task of this project to this one. Both tasks show the link, and their activity says who made it. A link changes nothing by itself: a blocked task can still be started.",
+        "kindLabel": "Link",
+        "kind": "{kind, select, blocked_by {This task is blocked by it} blocks {This task blocks it} other {Related to this task}}",
+        "numberLabel": "Task number",
+        "numberHint": "For example {example}.",
+        "addConfirm": "Link task",
+        "remove": "Remove",
+        "removeLabel": "Remove the link to {reference}",
+        "full": "This task is linked to {maximum, number} tasks, as many as a task may be."
+      },
+      "requests": {
+        "title": "Requests",
+        "none": "No requests linked yet.",
+        "listLabel": "Linked requests",
+        "internal": "Internal",
+        "add": "Link a request",
+        "addTitle": "Link a request",
+        "addDescription": "Both show the link, but only to people who can read both. Neither the request nor the task gets an entry in its activity, and nobody is told.",
+        "numberLabel": "Request number",
+        "numberHint": "For example {example}.",
+        "addConfirm": "Link request",
+        "remove": "Remove",
+        "removeLabel": "Remove the link to {reference}",
+        "full": "This task is linked to {maximum, number} requests, as many as a task may be."
       },
       "showEarlier": "Show earlier activity ({count, number} more)",
       "details": "Details",
@@ -240,7 +275,8 @@
         "title": "{self, select, yes {You renamed the task from “{from}” to “{to}”.} other {<person>{name}</person> renamed the task from “{from}” to “{to}”.}}",
         "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {You assigned yourself to this task.} named {You assigned <assignee>{assigneeName}</assignee> to this task.} other {You assigned someone to this task.}}} other {{whom, select, themselves {<person>{name}</person> assigned themselves to this task.} you {<person>{name}</person> assigned you to this task.} named {<person>{name}</person> assigned <assignee>{assigneeName}</assignee> to this task.} other {<person>{name}</person> assigned someone to this task.}}}}} other {{self, select, yes {{whom, select, themselves {You removed yourself from this task.} named {You removed <assignee>{assigneeName}</assignee> from this task.} other {You removed someone from this task.}}} other {{whom, select, themselves {<person>{name}</person> removed themselves from this task.} you {<person>{name}</person> removed you from this task.} named {<person>{name}</person> removed <assignee>{assigneeName}</assignee> from this task.} other {<person>{name}</person> removed someone from this task.}}}}}}",
         "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {You added the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> added the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You added a subtask.} other {<person>{name}</person> added a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed a subtask.} other {<person>{name}</person> removed a subtask.}}}}}}",
-        "parent": "{change, select, added {{known, select, yes {{self, select, yes {You made this task a subtask of <task>{reference}</task> “{title}”.} other {<person>{name}</person> made this task a subtask of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You made this task a subtask.} other {<person>{name}</person> made this task a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed this task from the subtasks of <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed this task from the subtasks of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed this task from its parent task.} other {<person>{name}</person> removed this task from its parent task.}}}}}}"
+        "parent": "{change, select, added {{known, select, yes {{self, select, yes {You made this task a subtask of <task>{reference}</task> “{title}”.} other {<person>{name}</person> made this task a subtask of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You made this task a subtask.} other {<person>{name}</person> made this task a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed this task from the subtasks of <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed this task from the subtasks of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed this task from its parent task.} other {<person>{name}</person> removed this task from its parent task.}}}}}}",
+        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {You linked this task to <task>{reference}</task> “{title}”.} other {<person>{name}</person> linked this task to <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You unlinked this task from <task>{reference}</task> “{title}”.} other {<person>{name}</person> unlinked this task from <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Nothing changed.} other {Status saved.}}",
@@ -257,7 +293,9 @@
         "checklistTicked": "{changed, select, no {Nothing changed.} other {{checked, select, yes {Item ticked.} other {Item unticked.}}}}",
         "checklistEdited": "{changed, select, no {Nothing changed.} other {Item saved.}}",
         "checklistMoved": "{changed, select, no {Nothing changed.} other {Item moved.}}",
-        "checklistRemoved": "Item removed."
+        "checklistRemoved": "Item removed.",
+        "linked": "{changed, select, no {{reference} is linked to this task already.} other {{reference} linked.}}",
+        "unlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}"
       }
     },
     "attachments": {

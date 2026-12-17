@@ -122,8 +122,10 @@ export function isTaskDueDay(day: string): boolean {
  * The kinds of entry in a task's history: a comment, a change of its
  * status, priority, due date or title, someone assigned to it or removed
  * from it (`assignees`, one entry per person), a subtask added to it or
- * removed from it (`subtasks`, on the parent, one entry per subtask), and
- * the task put under a parent or taken off one (`parent`, on the subtask).
+ * removed from it (`subtasks`, on the parent, one entry per subtask), the
+ * task put under a parent or taken off one (`parent`, on the subtask), and
+ * another task of the project linked to it or unlinked (`link`, on both).
+ * Linking a request leaves no entry: the link shows only to readers of both.
  * Creating a task leaves no entry (its page says who created it and when,
  * and a new subtask names its parent), and neither does editing a text (the
  * text shows it was edited, and the staff can read what it said before),
@@ -139,6 +141,7 @@ export const TASK_ENTRY_KINDS = [
   'assignees',
   'subtasks',
   'parent',
+  'link',
 ] as const;
 
 /** One kind of task entry. */
@@ -147,7 +150,7 @@ export type TaskEntryKind = (typeof TASK_ENTRY_KINDS)[number];
 /**
  * The kinds of entry that record a change of one of the task's own values,
  * from one value to another: every kind but a comment, an assignment and a
- * change of subtasks or parent.
+ * change of subtasks, parent or links.
  */
 export const TASK_CHANGE_KINDS = [
   'status',
@@ -191,12 +194,15 @@ export type TaskAssignmentChange = (typeof TASK_ASSIGNMENT_CHANGES)[number];
 
 /**
  * The kinds of entry about another task of the project: a subtask added to
- * this task or removed from it (`subtasks`), and this task put under a
- * parent or taken off it (`parent`). The entry names the other task.
+ * this task or removed from it (`subtasks`), this task put under a parent or
+ * taken off it (`parent`), and another task linked to it or unlinked
+ * (`link`, with the kind of link as seen from this task). The entry names
+ * the other task.
  */
 export const TASK_RELATION_KINDS = [
   'subtasks',
   'parent',
+  'link',
 ] as const satisfies readonly TaskEntryKind[];
 
 /** One kind of entry about another task. */
@@ -214,13 +220,48 @@ export function isTaskRelationKind(kind: TaskEntryKind): kind is TaskRelationKin
 }
 
 /**
- * What a `subtasks` or `parent` entry says happened: the other task was
- * added (as a subtask, or as the parent), or removed.
+ * What a `subtasks`, `parent` or `link` entry says happened: the other task
+ * was added (as a subtask, as the parent, or as a linked task), or removed.
  */
 export const TASK_RELATION_CHANGES = ['added', 'removed'] as const;
 
-/** One change a `subtasks` or `parent` entry records. */
+/** One change a `subtasks`, `parent` or `link` entry records. */
 export type TaskRelationChange = (typeof TASK_RELATION_CHANGES)[number];
+
+/**
+ * How a task is linked to another task of its project, as seen from it: the
+ * two belong together (`related`, the same from both sides), it holds the
+ * other up (`blocks`), or the other holds it up (`blocked_by`). Nothing
+ * follows from a link by itself: a blocked task can still be started.
+ */
+export const TASK_LINK_KINDS = ['related', 'blocks', 'blocked_by'] as const;
+
+/** One kind of link between two tasks, as seen from one of them. */
+export type TaskLinkKind = (typeof TASK_LINK_KINDS)[number];
+
+/**
+ * Whether a value is a kind of link between tasks.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_LINK_KINDS}.
+ */
+export function isTaskLinkKind(value: unknown): value is TaskLinkKind {
+  return isOneOf(TASK_LINK_KINDS, value);
+}
+
+/**
+ * The same link as seen from the other task: a task that blocks another is
+ * blocked by it, and related tasks are related both ways.
+ *
+ * @param kind - The link as seen from one task.
+ * @returns The link as seen from the other.
+ */
+export function otherSideOfLink(kind: TaskLinkKind): TaskLinkKind {
+  if (kind === 'blocks') {
+    return 'blocked_by';
+  }
+  return kind === 'blocked_by' ? 'blocks' : 'related';
+}
 
 /**
  * What someone on a task is there as (`task_participant`): assigned to it,

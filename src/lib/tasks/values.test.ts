@@ -1,7 +1,8 @@
 /**
  * @file Tests for the values of tasks: closed statuses, how far subtasks
  * are, the type guards, the kinds of entry that change a value or are about
- * another task, and the statuses each filter of the Tasks table shows.
+ * another task, a link as seen from the other task, and the statuses each
+ * filter of the Tasks table shows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -10,11 +11,13 @@ import {
   isTaskChangeKind,
   isTaskDueFilter,
   isTaskEntryKind,
+  isTaskLinkKind,
   isTaskPriority,
   isTaskRelationKind,
   isTaskStatus,
   isTaskStatusFilter,
   OPEN_TASK_STATUSES,
+  otherSideOfLink,
   statusesOfTaskFilter,
   subtaskProgress,
   TASK_ENTRY_KINDS,
@@ -60,6 +63,8 @@ describe('type guards', () => {
     expect(isTaskDueFilter('week')).toBe(true);
     expect(isTaskDueFilter('month')).toBe(false);
     expect(isTaskStatus(undefined)).toBe(false);
+    expect(isTaskLinkKind('blocked_by')).toBe(true);
+    expect(isTaskLinkKind('duplicates')).toBe(false);
   });
 });
 
@@ -73,7 +78,15 @@ describe('entry kinds', () => {
     ]);
   });
 
-  it('counts subtasks and a parent as entries about another task', () => {
-    expect(TASK_ENTRY_KINDS.filter(isTaskRelationKind)).toEqual(['subtasks', 'parent']);
+  it('counts subtasks, a parent and links as entries about another task', () => {
+    expect(TASK_ENTRY_KINDS.filter(isTaskRelationKind)).toEqual(['subtasks', 'parent', 'link']);
+  });
+});
+
+describe('otherSideOfLink', () => {
+  it('turns a blocker round and keeps a related task related', () => {
+    expect(otherSideOfLink('blocks')).toBe('blocked_by');
+    expect(otherSideOfLink('blocked_by')).toBe('blocks');
+    expect(otherSideOfLink('related')).toBe('related');
   });
 });

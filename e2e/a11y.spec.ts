@@ -66,6 +66,8 @@ import {
   storeTask,
   storeTaskAssignee,
   storeTaskAttachment,
+  storeTaskLink,
+  storeTaskRequestLink,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1757,6 +1759,20 @@ test.describe('in forced-colours mode', () => {
         await storeTaskAssignee(subtask, PLATFORM_ADMIN.email);
         await storeChecklistItem(reference, 'Check the contrast', PLATFORM_ADMIN.email);
         await storeChecklistItem(reference, 'Test on phones');
+        // A task it blocks and one it's related to, and a request linked to it: the Linked tasks
+        // and Requests cards show them.
+        const blocked = await storeTask(key, { title: 'Publish the site', status: 'in_progress' });
+        await storeTaskAssignee(blocked, PLATFORM_ADMIN.email);
+        await storeTaskLink(reference, 'blocks', blocked);
+        await storeTaskLink(
+          reference,
+          'related',
+          await storeTask(key, { title: 'Plan the launch' }),
+        );
+        await storeTaskRequestLink(
+          reference,
+          await storeOwnRequest({ title: 'A request a task is linked to' }),
+        );
 
         await page.goto(`/projects/${key}/tasks`);
         await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
@@ -1870,15 +1886,18 @@ test.describe('in forced-colours mode', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
 
-        // The dialogs that change who's assigned and who's subscribed, and the subscribers' names
-        // (the staff Admin, who commented).
-        await inOrder(['Change assignees', 'Change subscribers'], async (button) => {
-          await page.getByRole('button', { name: button }).click();
-          await expect(page.getByRole('dialog')).toBeVisible();
-          await expectAccessible(page, '[role="dialog"]');
-          await page.keyboard.press('Escape');
-          await expect(page.getByRole('dialog')).toBeHidden();
-        });
+        // The dialogs that change who's assigned and who's subscribed and that link a task and a
+        // request, and the subscribers' names (the staff Admin, who commented).
+        await inOrder(
+          ['Change assignees', 'Change subscribers', 'Link a task', 'Link a request'],
+          async (button) => {
+            await page.getByRole('button', { name: button }).click();
+            await expect(page.getByRole('dialog')).toBeVisible();
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog')).toBeHidden();
+          },
+        );
         await page.getByRole('button', { name: 'Show the 1 subscriber' }).click();
         await expect(page.getByRole('dialog', { name: 'Subscribers' })).toBeVisible();
         await expectAccessible(page, '[role="dialog"]');
@@ -1891,6 +1910,37 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="alertdialog"]');
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByRole('alertdialog')).toBeHidden();
+        // The cards with their links, as the dialogs left them.
+        await expect(page.getByRole('region', { name: 'Linked tasks' })).toContainText(
+          'Publish the site',
+        );
+        await expect(page.getByRole('region', { name: 'Requests', exact: true })).toContainText(
+          'A request a task is linked to',
+        );
+      });
+
+      test('a request’s Tasks card with a linked task, and its Turn into a task menu', async ({
+        page,
+        putBack,
+      }) => {
+        const { key } = await storeProjectToLookAt(putBack, 'work');
+        const task = await storeTask(key, { title: 'Fix what the request is about' });
+        const number = await storeOwnRequest({ title: 'A request with a task' });
+        await storeTaskRequestLink(task, number);
+        await page.goto(`/requests/AD-${number}`);
+        const tasks = page.getByRole('region', { name: 'Tasks', exact: true });
+        await expect(tasks).toContainText('Fix what the request is about');
+        await expectAccessible(page);
+        await tasks.getByRole('button', { name: 'Turn into a task' }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await expectAccessible(page, '[role="menu"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toBeHidden();
+        await tasks.getByRole('button', { name: 'Link a task' }).click();
+        await expect(page.getByRole('dialog', { name: 'Link a task' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
       });
 
       test('the board with its row of buttons that jumps to a lane', async ({ page }) => {

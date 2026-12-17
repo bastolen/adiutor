@@ -326,6 +326,20 @@
         "hasSubtasks": "{task} heeft zelf subtaken, dus hij kan geen subtaak zijn.",
         "full": "Een taak heeft maximaal {maximum, number} subtaken. Haal er eerst een weg."
       },
+      "links": {
+        "unknown": "Dit project heeft geen taak met dat nummer. Controleer het nummer en probeer het opnieuw.",
+        "otherProject": "Alleen een taak van dit project kan gekoppeld worden. Vul het nummer van een van zijn taken in.",
+        "self": "Een taak kan niet aan zichzelf gekoppeld worden. Vul het nummer van een andere taak in.",
+        "alreadyLinked": "{task} is al aan deze taak gekoppeld. Verwijder die koppeling eerst om hem te wijzigen.",
+        "full": "Een taak is aan maximaal {maximum, number} taken gekoppeld. Verwijder eerst een koppeling.",
+        "otherFull": "{task} is al aan {maximum, number} taken gekoppeld, zoveel als een taak mag. Verwijder eerst een van zijn koppelingen."
+      },
+      "requests": {
+        "unknownTask": "Er is geen taak met dat nummer die je kunt koppelen. Vul het in met de sleutel van het project, zoals ABC-12.",
+        "full": "Een taak is aan maximaal {maximum, number} verzoeken gekoppeld. Verwijder eerst een koppeling.",
+        "requestFull": "{request} kan niet aan meer taken worden gekoppeld: het heeft er zoveel als een verzoek mag hebben.",
+        "unavailable": "Je kunt dit verzoek niet meer aan een taak koppelen, dus de taak is niet gemaakt."
+      },
       "checklist": {
         "gone": "Dat item staat niet meer op de checklist.",
         "changed": "Iemand heeft dit item intussen gewijzigd. Sluit dit venster om het te zien en bewerk het dan opnieuw.",

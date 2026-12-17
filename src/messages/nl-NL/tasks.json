@@ -94,6 +94,8 @@
       "description": "Hij krijgt het volgende nummer van het project, en iedereen die het project ziet, kan hem lezen.",
       "subtaskTitle": "Nieuwe subtaak",
       "subtaskDescription": "Hij wordt een subtaak van {reference} “{title}” en krijgt het volgende nummer van het project.",
+      "requestDescription": "Hij is ingevuld vanuit {reference} “{title}”, dat blijft zoals het is, gekoppeld aan de nieuwe taak. Iedereen die het project ziet, kan de taak lezen, dus controleer wat erin staat voordat je hem aanmaakt.",
+      "internalRequestDescription": "Hij is ingevuld vanuit het interne verzoek {reference} “{title}”, dat blijft zoals het is, gekoppeld aan de nieuwe taak. Alleen medewerkers lezen dat verzoek, maar iedereen die het project ziet, kan de taak lezen, dus controleer wat erin staat voordat je hem aanmaakt.",
       "archived": "Dit project is gearchiveerd, dus er kunnen pas weer taken in worden aangemaakt als het is hersteld.",
       "signedInAs": "Je bent ingelogd als {name}. Zolang dat zo is, kun je projecten alleen lezen, dus je kunt geen taak aanmaken.",
       "back": "Terug naar de taken",
@@ -167,9 +169,42 @@
         "numberHint": "Bijvoorbeeld {example}.",
         "addExistingConfirm": "Toevoegen als subtaak",
         "remove": "Uit deze taak verwijderen",
-        "full": "Deze taak heeft {maximum, number} subtaken, zoveel als een taak mag hebben.",
+        "full": "Deze taak heeft {maximum, number} subtaken, zoveel als een taak mag hebben."
+      },
+      "line": {
         "assignedTo": "Toegewezen aan {names}",
         "moreAssignees": "+{count, number}"
+      },
+      "links": {
+        "title": "Gekoppelde taken",
+        "none": "Nog geen gekoppelde taken.",
+        "group": "{kind, select, blocked_by {Geblokkeerd door} blocks {Blokkeert} other {Gerelateerd}}",
+        "add": "Taak koppelen",
+        "addTitle": "Taak koppelen",
+        "addDescription": "Koppel een andere taak van dit project aan deze. Beide taken tonen de koppeling, en hun activiteit zegt wie hem maakte. Een koppeling verandert zelf niets: een geblokkeerde taak kan nog steeds worden gestart.",
+        "kindLabel": "Koppeling",
+        "kind": "{kind, select, blocked_by {Deze taak wordt erdoor geblokkeerd} blocks {Deze taak blokkeert hem} other {Gerelateerd aan deze taak}}",
+        "numberLabel": "Taaknummer",
+        "numberHint": "Bijvoorbeeld {example}.",
+        "addConfirm": "Taak koppelen",
+        "remove": "Verwijderen",
+        "removeLabel": "Koppeling met {reference} verwijderen",
+        "full": "Deze taak is aan {maximum, number} taken gekoppeld, zoveel als een taak mag hebben."
+      },
+      "requests": {
+        "title": "Verzoeken",
+        "none": "Nog geen gekoppelde verzoeken.",
+        "listLabel": "Gekoppelde verzoeken",
+        "internal": "Intern",
+        "add": "Verzoek koppelen",
+        "addTitle": "Verzoek koppelen",
+        "addDescription": "Beide tonen de koppeling, maar alleen aan wie ze allebei kan lezen. Het verzoek en de taak krijgen er geen regel in hun activiteit voor, en niemand krijgt een bericht.",
+        "numberLabel": "Verzoeknummer",
+        "numberHint": "Bijvoorbeeld {example}.",
+        "addConfirm": "Verzoek koppelen",
+        "remove": "Verwijderen",
+        "removeLabel": "Koppeling met {reference} verwijderen",
+        "full": "Deze taak is aan {maximum, number} verzoeken gekoppeld, zoveel als een taak mag hebben."
       },
       "showEarlier": "Eerdere activiteit tonen (nog {count, number})",
       "details": "Gegevens",
@@ -240,7 +275,8 @@
         "title": "{self, select, yes {Je hebt de taak hernoemd van “{from}” naar “{to}”.} other {<person>{name}</person> heeft de taak hernoemd van “{from}” naar “{to}”.}}",
         "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Je hebt jezelf aan deze taak toegewezen.} named {Je hebt <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {Je hebt iemand aan deze taak toegewezen.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf aan deze taak toegewezen.} you {<person>{name}</person> heeft je aan deze taak toegewezen.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {<person>{name}</person> heeft iemand aan deze taak toegewezen.}}}}} other {{self, select, yes {{whom, select, themselves {Je hebt jezelf van deze taak gehaald.} named {Je hebt <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {Je hebt iemand van deze taak gehaald.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf van deze taak gehaald.} you {<person>{name}</person> heeft je van deze taak gehaald.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {<person>{name}</person> heeft iemand van deze taak gehaald.}}}}}}",
         "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt de subtaak <task>{reference}</task> “{title}” toegevoegd.} other {<person>{name}</person> heeft de subtaak <task>{reference}</task> “{title}” toegevoegd.}}} other {{self, select, yes {Je hebt een subtaak toegevoegd.} other {<person>{name}</person> heeft een subtaak toegevoegd.}}}}} other {{known, select, yes {{self, select, yes {Je hebt de subtaak <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft de subtaak <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt een subtaak verwijderd.} other {<person>{name}</person> heeft een subtaak verwijderd.}}}}}}",
-        "parent": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.}}} other {{self, select, yes {Je hebt deze taak een subtaak gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak gemaakt.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt deze taak bij zijn hoofdtaak weggehaald.} other {<person>{name}</person> heeft deze taak bij zijn hoofdtaak weggehaald.}}}}}}"
+        "parent": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.}}} other {{self, select, yes {Je hebt deze taak een subtaak gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak gemaakt.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt deze taak bij zijn hoofdtaak weggehaald.} other {<person>{name}</person> heeft deze taak bij zijn hoofdtaak weggehaald.}}}}}}",
+        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak <task>{reference}</task> “{title}” blokkeert.} other {<person>{name}</person> heeft aangegeven dat deze taak <task>{reference}</task> “{title}” blokkeert.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak <task>{reference}</task> “{title}” niet meer blokkeert.} other {<person>{name}</person> heeft aangegeven dat deze taak <task>{reference}</task> “{title}” niet meer blokkeert.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak geblokkeerd wordt door <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft aangegeven dat deze taak geblokkeerd wordt door <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak niet meer geblokkeerd wordt door <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft aangegeven dat deze taak niet meer geblokkeerd wordt door <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak gekoppeld aan <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft deze taak gekoppeld aan <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak losgekoppeld van <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft deze taak losgekoppeld van <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Er is niets gewijzigd.} other {Status opgeslagen.}}",
@@ -257,7 +293,9 @@
         "checklistTicked": "{changed, select, no {Er is niets gewijzigd.} other {{checked, select, yes {Item afgevinkt.} other {Vinkje weggehaald.}}}}",
         "checklistEdited": "{changed, select, no {Er is niets gewijzigd.} other {Item opgeslagen.}}",
         "checklistMoved": "{changed, select, no {Er is niets gewijzigd.} other {Item verplaatst.}}",
-        "checklistRemoved": "Item verwijderd."
+        "checklistRemoved": "Item verwijderd.",
+        "linked": "{changed, select, no {{reference} is al aan deze taak gekoppeld.} other {{reference} gekoppeld.}}",
+        "unlinked": "{changed, select, no {Er is niets gewijzigd.} other {Koppeling met {reference} verwijderd.}}"
       }
     },
     "attachments": {

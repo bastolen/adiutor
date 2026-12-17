@@ -1,10 +1,10 @@
 /**
  * @file A task's page, served at `/tasks/[reference]` (decision 0088): its
  * title and description, with its checklist and subtasks as sections of the
- * Description card (each shown once it has something), its activity
- * (comments and changes, newest first), and next to them its details: the
- * task it's a subtask of, status, priority, due date, project, and who
- * created it and when. Its address names it the way people see it
+ * Description card (each shown once it has something), its linked tasks, its
+ * activity (comments and changes, newest first), and next to them its
+ * details (the task it's a subtask of, status, priority, due date, project,
+ * and who created it and when) and its linked requests. Its address names it the way people see it
  * (`/tasks/ABC-12`); the key in other capitals redirects there. Everyone who may see the task's project
  * may open it; anyone else gets the 404 page, as for a task that doesn't
  * exist, and so does everyone while projects are off. A subtask's Back link
@@ -17,12 +17,15 @@
  * `edit`), mentioning people in what they write. Whoever works on the
  * project also changes who the task is assigned to (`mayAssign`) and who's
  * subscribed to it (`maySubscribeOthers`), each in a dialog that names
- * people by their key, keeps its checklist (`mayChangeChecklist`) and
- * breaks it down into subtasks (`mayChangeSubtasks`): the header's Add menu
- * opens the form of either section (or the dialog that puts an existing task
- * under this one), each section's own Add button does too once it has items,
- * and each line has a "⋯" menu of its actions. Everyone in the project
- * subscribes and unsubscribes themselves (`maySubscribeToTask`). An archived project's
+ * people by their key, keeps its checklist (`mayChangeChecklist`),
+ * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
+ * tasks (`mayLinkTasks`): the header's Add menu opens the form of the
+ * checklist's or the subtasks' section (or the dialog that puts an existing
+ * task under this one), each section's own Add button does too once it has
+ * items, and each line has a "⋯" menu of its actions. The Requests card
+ * shows the linked requests its reader may read, and the staff who work on
+ * requests link more (`requestsOfTask`, decision 0090); everyone in the
+ * project subscribes and unsubscribes themselves (`maySubscribeToTask`). An archived project's
  * tasks show no controls, nor does anything while a staff member is signed
  * in as someone: both are only read, which a notice says. Who may do what
  * comes from the rules in `src/lib/tasks`, which the services apply too.
@@ -57,6 +60,7 @@ import {
   mayChangeSubtasks,
   mayChangeTask,
   mayCommentOnTask,
+  mayLinkTasks,
   maySubscribeOthers,
   maySubscribeToTask,
   formatTaskNumber,
@@ -71,6 +75,7 @@ import { attachmentsOn } from '@/server/attachments';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
+import { requestsOfTask } from '@/server/request-tasks';
 import {
   getTask,
   listAssignable,
@@ -90,12 +95,14 @@ import ChecklistSection from './checklist-section';
 import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
+import LinkedTasksCard from './linked-tasks-card';
 import SubtasksSection, { EXAMPLE_NUMBER } from './subtasks-section';
 import TaskActivity from './task-activity';
 import TaskAttachmentList from './task-attachment-list';
 import TaskDetails from './task-details';
 import TaskEditedNote from './task-edited-note';
 import TaskFiles from './task-files';
+import TaskRequestsCard from './task-requests-card';
 import { AddToTaskMenu, TaskSections } from './task-sections';
 
 /** How many earlier chunks of the activity an address asks for: `?earlier=2`. */
@@ -258,11 +265,11 @@ function TaskDescription({
  * first. The client components below (`EditTaskDetails`, the Add menu,
  * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
  * `ChangeTaskSubscribers`, the Checklist section's controls, the Subtasks
- * section's `QuickAddSubtask` and menus, `AddExistingSubtask`, and the
- * files' tiles, picker and viewer) get their part of `tasks.detail`,
- * `tasks.priority` and `attachments` through `ClientMessages`.
- * `TaskSections` goes around the header and the cards, so the Add menu can
- * open a section's form.
+ * section's `QuickAddSubtask` and menus, `AddExistingSubtask`, the link
+ * dialogs, and the files' tiles, picker and viewer) get their part of
+ * `tasks.detail`, `tasks.priority` and `attachments` through
+ * `ClientMessages`. `TaskSections` goes around the header and the cards, so
+ * the Add menu can open a section's form.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the task's number with its project's key.
@@ -306,12 +313,15 @@ async function TaskContent({
   const subscribes = !readOnly && maySubscribeToTask(permissions);
   const breaksDown = !readOnly && mayChangeSubtasks(permissions);
   const keepsChecklist = !readOnly && mayChangeChecklist(permissions);
+  const links = !readOnly && mayLinkTasks(permissions);
   // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
-  // Files go with what the reader writes, while people can attach files: whoever works on the
-  // project may also comment, so this covers the description's editor too.
-  const [assignable, subscribable, on] = await Promise.all([
+  // The linked requests are the ones the reader may read, with what they may change. Files go
+  // with what the reader writes, while people can attach files: whoever works on the project may
+  // also comment, so this covers the description's editor too.
+  const [assignable, subscribable, requests, on] = await Promise.all([
     assigns ? listAssignable(appContext, actor, reference) : [],
     subscribesOthers ? listTaskSubscribable(appContext, actor, reference) : [],
+    requestsOfTask(appContext, actor, reference),
     comments ? attachmentsOn(appContext) : null,
   ]);
   const attaching = on && { maxFileMb: on.maxFileMb };
@@ -343,6 +353,8 @@ async function TaskContent({
         'tasks.detail.checklist',
         'tasks.detail.people',
         'tasks.detail.subtasks',
+        'tasks.detail.links',
+        'tasks.detail.requests',
         'tasks.priority',
         'attachments',
       ]}
@@ -416,6 +428,7 @@ async function TaskContent({
                   </>
                 }
               />
+              <LinkedTasksCard task={task} today={todayIn(timeZone)} changes={links} />
             </div>
 
             <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
@@ -458,6 +471,7 @@ async function TaskContent({
                   )
                 }
               />
+              <TaskRequestsCard task={reference} view={requests} />
               <TaskFiles task={task} />
             </div>
 

@@ -142,15 +142,19 @@ describe('one change to how a user signs in at a time', () => {
 
   it('only gives back its own lock, not one taken after it expired', async () => {
     const manager = await staffActor(db, 'manager');
-    const expired = await takeSignInChangeLock({ db }, manager.id);
+    const taken = await takeSignInChangeLock({ db }, manager.id);
+    // The lock expired, so it ends in the past, like its row. With only the row moved, its end
+    // would still be the one a lock taken in the same millisecond gets.
+    const past = new Date(Date.now() - 1000);
     await db
       .update(rateLimitBucket)
-      .set({ resetAt: new Date(Date.now() - 1000) })
+      .set({ resetAt: past })
       .where(eq(rateLimitBucket.key, `sign-in-change:user:${manager.id}`));
+    const expired = { ...defined(taken, 'the lock that expired'), until: past };
     const current = await takeSignInChangeLock({ db }, manager.id);
     expect(current).not.toBeNull();
 
-    await releaseSignInChangeLock({ db }, defined(expired, 'the lock that expired'));
+    await releaseSignInChangeLock({ db }, expired);
 
     expect(await takeSignInChangeLock({ db }, manager.id)).toBeNull();
     await releaseSignInChangeLock({ db }, defined(current, 'the current lock'));

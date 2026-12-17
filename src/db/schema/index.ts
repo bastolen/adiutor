@@ -11,6 +11,7 @@ export * from './jobs';
 export * from './oauth';
 export * from './projects';
 export * from './request-fields';
+export * from './request-tasks';
 export * from './requests';
 export * from './saved-replies';
 export * from './security';

@@ -68,6 +68,15 @@ export const REQUEST_TYPE_NAME_MAX_LENGTH = 40;
 /** The longest name of a tag (`tagNameSchema`, and its field's `maxLength`). */
 export const TAG_NAME_MAX_LENGTH = 40;
 
+/** The most tasks of its project one task is linked to (`taskLinkRefusal`, decision 0088). */
+export const MAX_TASK_LINKS = 20;
+
+/** The most requests one task is linked to (`linkRequestToTask`). */
+export const MAX_REQUESTS_PER_TASK = 20;
+
+/** The most tasks one request is linked to (`linkRequestToTask`). */
+export const MAX_TASKS_PER_REQUEST = 20;
+
 /** The most tags one request holds (`changeRequestTags`, decision 0073). */
 export const MAX_TAGS_PER_REQUEST = 10;
 

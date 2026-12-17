@@ -124,6 +124,19 @@ export {
 export { default as changeRequestTags } from './request-tags';
 export { linkRequests, unlinkRequests } from './links';
 export { default as mergeRequest } from './merge';
+export {
+  assertMayLinkRequests,
+  type LinkableRequest,
+  lockRequestToLink,
+  mayLinkRequests,
+  readableRequest,
+  readableRequests,
+  requestAsNewText,
+  type RequestSeenElsewhere,
+  type RequestsSeenElsewhere,
+  requestPageToLink,
+  requestToLink,
+} from './outside-links';
 export { default as rateRequest } from './ratings';
 export { getRatingsEnabled, readRatingsEnabled, setRatingsEnabled } from './ratings-setting';
 export type { LinkedRequestView, MergedIntoView } from './links';
