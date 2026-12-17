@@ -13,7 +13,12 @@ import SettingSwitch, { OnOffBadge } from '@/components/ui/setting-switch';
 import type { HoursNoticeAudience } from '@/lib/hours';
 
 import { EMAILS_SECTION, FORMER_EMAILS_SECTIONS } from '../account-sections';
-import { hoursEmailsAction, newRequestEmailsAction, requestEmailsAction } from '../actions';
+import {
+  hoursEmailsAction,
+  newRequestEmailsAction,
+  requestEmailsAction,
+  taskEmailsAction,
+} from '../actions';
 
 /** Props for {@link EmailsCard}. */
 interface EmailsCardProps {
@@ -21,6 +26,8 @@ interface EmailsCardProps {
   requestEmails: boolean;
   /** Whether the staff member gets emails about new requests; `null` for those who don't choose it. */
   newRequestEmails: boolean | null;
+  /** Whether they get emails about tasks; `null` for those who see no project. */
+  taskEmails: boolean | null;
   /**
    * Whether they get emails about reserved hours, and whether they choose
    * them as staff or as a company's Admin; `null` for those who don't.
@@ -30,7 +37,7 @@ interface EmailsCardProps {
 
 /**
  * The rows: emails about requests (everyone), about new requests (the staff
- * who work on requests) and about reserved hours (the staff who keep them
+ * who work on requests), about tasks (those who see a project) and about reserved hours (the staff who keep them
  * and the Admins of a company with a bundle). Each says what the emails are
  * and whether they're on; turning one off asks first, and the action's
  * message is the toast. The button stays where it is when its text changes,
@@ -39,11 +46,13 @@ interface EmailsCardProps {
  * @param props - Component props.
  * @param props.requestEmails - Whether the user gets emails about requests.
  * @param props.newRequestEmails - Whether they get emails about new requests, or `null`.
+ * @param props.taskEmails - Whether they get emails about tasks, or `null`.
  * @param props.hoursEmails - Whether they get emails about reserved hours, or `null`.
  */
 export default function EmailsCard({
   requestEmails,
   newRequestEmails,
+  taskEmails,
   hoursEmails,
 }: EmailsCardProps) {
   const t = useTranslations('account.profile');
@@ -84,6 +93,23 @@ export default function EmailsCard({
               turnOff={{
                 title: t('newRequestEmailsTurnOffTitle'),
                 description: t('newRequestEmailsTurnOffDescription'),
+              }}
+            />
+          </SettingRow>
+        )}
+        {taskEmails !== null && (
+          <SettingRow
+            name={t('taskEmailsTitle')}
+            value={<OnOffBadge on={taskEmails} />}
+            note={t('taskEmailsDescription')}
+          >
+            <SettingSwitch
+              name={t('taskEmailsTitle')}
+              on={taskEmails}
+              action={taskEmailsAction}
+              turnOff={{
+                title: t('taskEmailsTurnOffTitle'),
+                description: t('taskEmailsTurnOffDescription'),
               }}
             />
           </SettingRow>
