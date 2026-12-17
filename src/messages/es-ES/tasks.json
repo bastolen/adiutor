@@ -36,6 +36,7 @@
       "caption": "{status, select, open {{matching, select, yes {Tareas abiertas que coinciden con «{search}»} other {Tareas abiertas}}} done {{matching, select, yes {Tareas hechas que coinciden con «{search}»} other {Tareas hechas}}} cancelled {{matching, select, yes {Tareas canceladas que coinciden con «{search}»} other {Tareas canceladas}}} other {{matching, select, yes {Todas las tareas que coinciden con «{search}»} other {Todas las tareas}}}}",
       "columns": {
         "task": "Tarea",
+        "project": "Proyecto",
         "status": "Estado",
         "priority": "Prioridad",
         "due": "Fecha límite",
@@ -49,6 +50,22 @@
         "noneDescription": "{canCreate, select, yes {Crea la primera tarea y aparecerá aquí.} other {Las tareas aparecen aquí en cuanto alguien crea una.}}",
         "noMatchTitle": "No hay tareas que coincidan",
         "noMatchDescription": "Nada coincide con tu búsqueda o tus filtros."
+      }
+    },
+    "mine": {
+      "title": "Mis tareas",
+      "description": "Las tareas que tienes asignadas en tus proyectos.",
+      "searchLabel": "Buscar tus tareas",
+      "projectFilter": "Proyecto",
+      "projectMenu": "Filtrar por proyecto",
+      "allProjects": "Todos",
+      "caption": "{status, select, open {{matching, select, yes {Tareas abiertas asignadas a ti que coinciden con «{search}»} other {Tareas abiertas asignadas a ti}}} done {{matching, select, yes {Tareas hechas asignadas a ti que coinciden con «{search}»} other {Tareas hechas asignadas a ti}}} cancelled {{matching, select, yes {Tareas canceladas asignadas a ti que coinciden con «{search}»} other {Tareas canceladas asignadas a ti}}} other {{matching, select, yes {Todas las tareas asignadas a ti que coinciden con «{search}»} other {Todas las tareas asignadas a ti}}}}",
+      "empty": {
+        "openTitle": "No tienes tareas abiertas asignadas",
+        "openDescription": "Las tareas que tienes asignadas en tus proyectos aparecen aquí hasta que estén hechas.",
+        "noneTitle": "No tienes tareas asignadas",
+        "noneDescription": "Las tareas que tienes asignadas en tus proyectos aparecen aquí.",
+        "projects": "Ir a tus proyectos"
       }
     },
     "new": {

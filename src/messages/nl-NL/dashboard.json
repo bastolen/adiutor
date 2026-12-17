@@ -35,6 +35,10 @@
         "title": "Projecten",
         "description": "De projecten waar je aan meedoet, en hun taken."
       },
+      "myTasks": {
+        "title": "Mijn taken",
+        "description": "{count, plural, =0 {Er zijn geen open taken aan je toegewezen.} one {# open taak is aan je toegewezen.} other {# open taken zijn aan je toegewezen.}}"
+      },
       "users": {
         "title": "Gebruikers",
         "description": "Medewerkers en de mensen van elk bedrijf."

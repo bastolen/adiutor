@@ -35,6 +35,10 @@
         "title": "Projects",
         "description": "The projects you take part in, and their tasks."
       },
+      "myTasks": {
+        "title": "My tasks",
+        "description": "{count, plural, =0 {No open tasks are assigned to you.} one {# open task is assigned to you.} other {# open tasks are assigned to you.}}"
+      },
       "users": {
         "title": "Users",
         "description": "Staff and the people of each company."

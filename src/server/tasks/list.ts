@@ -5,6 +5,8 @@
  * and searched by number, title and what's written (see `./search.ts`).
  * Where a search found a task outside its number and title is told with an
  * excerpt, built as text. Everyone who reads the project reads its tasks.
+ * My tasks (`./my-tasks.ts`) lists tasks across projects with the same
+ * order, filters and search, from the pieces exported here.
  */
 import {
   and,
@@ -121,12 +123,12 @@ const PRIORITY_RANK = sql`case ${task.priority} ${sql.join(
 )} end`;
 
 /**
- * The ORDER BY terms of the Tasks table.
+ * The ORDER BY terms of a list of tasks: the Tasks table and My tasks.
  *
  * @param state - The table's state.
  * @returns The terms, ending with the task's ID.
  */
-function taskOrder(state: TableState<TaskSort>): SQL[] {
+export function taskOrder(state: TableState<TaskSort>): SQL[] {
   switch (state.sort) {
     case 'created':
       return orderTerms(state.dir, task.createdAt, task.id);
@@ -146,12 +148,13 @@ function taskOrder(state: TableState<TaskSort>): SQL[] {
 }
 
 /**
- * The statuses a status filter keeps.
+ * The statuses a status filter keeps: a filter (`TASK_STATUS_FILTERS`) or
+ * one status, and anything else the default (the open tasks).
  *
  * @param value - The filter or status asked for.
  * @returns The statuses, or `null` for every status.
  */
-function statusesOf(value: string | null | undefined): readonly TaskStatus[] | null {
+export function statusesOf(value: string | null | undefined): readonly TaskStatus[] | null {
   if (isTaskStatusFilter(value)) {
     return statusesOfTaskFilter(value);
   }
@@ -164,14 +167,16 @@ function statusesOf(value: string | null | undefined): readonly TaskStatus[] | n
 /**
  * The condition of a due-date filter.
  *
- * @param value - The filter asked for.
- * @param today - Today in the reader's time zone.
+ * @param value - The filter asked for (`TASK_DUE_FILTERS`); anything else is none.
+ * @param timeZone - The reader's time zone, for what "today" is.
  * @returns The condition, or nothing for every task.
  */
-function dueCondition(value: string | null | undefined, today: string): SQL | undefined {
+export function dueCondition(value: string | null | undefined, timeZone: string): SQL | undefined {
   if (!isTaskDueFilter(value)) {
     return undefined;
   }
+  const local = todayIn(timeZone);
+  const today = isTaskDueDay(local) ? local : todayIn('UTC');
   const window = dueWindow(value, today);
   if (window.kind === 'none') {
     return isNull(task.dueOn);
@@ -199,6 +204,24 @@ function textSearchWords(term: string, key: string): string[] {
 }
 
 /**
+ * The conditions of a search in a task's texts: the title containing the
+ * term, or, when it has words to look for, every word of it in one text:
+ * the title, the description or a comment.
+ *
+ * @param term - The search, trimmed and not empty.
+ * @param words - The words it looks for in what's written; none for a term that names a task.
+ * @returns The conditions, any of which is a match.
+ */
+export function textConditions(term: string, words: readonly string[]): SQL[] {
+  const inTexts: SQL[] = [ilike(task.title, containsPattern(term))];
+  if (words.length > 0) {
+    const query = searchQuery(term);
+    inTexts.push(taskTitleMatches(query), taskDescriptionMatches(query), taskCommentsMatch(query));
+  }
+  return inTexts;
+}
+
+/**
  * The condition of a search: a number the task's number starts with (bare,
  * with "#" or with the project's key), the title containing the term, or
  * every word of it in one text: the title, the description or a comment.
@@ -208,11 +231,7 @@ function textSearchWords(term: string, key: string): string[] {
  * @returns The condition.
  */
 function matchesSearch(term: string, key: string): SQL | undefined {
-  const inTexts: (SQL | undefined)[] = [ilike(task.title, containsPattern(term))];
-  if (textSearchWords(term, key).length > 0) {
-    const query = searchQuery(term);
-    inTexts.push(taskTitleMatches(query), taskDescriptionMatches(query), taskCommentsMatch(query));
-  }
+  const inTexts = textConditions(term, textSearchWords(term, key));
   const digits = taskNumberStartInSearch(term, key);
   if (digits === null) {
     return or(...inTexts);
@@ -229,6 +248,16 @@ interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found'> {
   number: number;
 }
 
+/** A task of a page a search found, as {@link whereFound} reads it. */
+export interface FoundTask {
+  /** Its ID. */
+  id: string;
+  /** Its title. */
+  title: string;
+  /** Whether the search named it by its number. */
+  numberMatched: boolean;
+}
+
 /**
  * Finds where a search found each task of a page that its number and title
  * don't explain: its description, else its latest comment with every word.
@@ -237,24 +266,21 @@ interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found'> {
  * @param actor - The reader.
  * @param rows - The page's tasks.
  * @param term - The search, trimmed.
- * @param key - The project's key.
+ * @param words - The words it looks for in what's written; none for a term that names a task.
  * @returns Where each was found, by task ID; tasks without one are left out.
  */
-async function whereFound(
+export async function whereFound(
   ctx: ServiceContext,
   actor: Actor,
-  rows: readonly TaskListRow[],
+  rows: readonly FoundTask[],
   term: string,
-  key: string,
+  words: readonly string[],
 ): Promise<Map<string, TaskSearchFound>> {
   const found = new Map<string, TaskSearchFound>();
-  const words = textSearchWords(term, key);
-  const digits = taskNumberStartInSearch(term, key);
   const candidates = rows
     .filter(
-      ({ number, title }) =>
-        !(digits !== null && String(number).startsWith(digits)) &&
-        !title.toLowerCase().includes(term.toLowerCase()),
+      ({ numberMatched, title }) =>
+        !numberMatched && !title.toLowerCase().includes(term.toLowerCase()),
     )
     .map(({ id }) => id);
   if (candidates.length === 0 || words.length === 0) {
@@ -343,13 +369,12 @@ export async function listTasks(
   const { search = '', status, priority, due, timeZone, ...table } = options;
   const state = resolveTableState(PROJECT_TASKS_TABLE, table);
   const term = search.trim();
-  const today = todayIn(timeZone);
   const statuses = statusesOf(status);
   const where = and(
     eq(task.projectId, project.id),
     statuses === null ? undefined : inArray(task.status, [...statuses]),
     isTaskPriority(priority) ? eq(task.priority, priority) : undefined,
-    dueCondition(due, isTaskDueDay(today) ? today : todayIn('UTC')),
+    dueCondition(due, timeZone),
     term ? matchesSearch(term, project.key) : undefined,
   );
   return paginate(
@@ -372,8 +397,19 @@ export async function listTasks(
         .orderBy(...taskOrder(state))
         .limit(limit)
         .offset(offset);
+      const digits = taskNumberStartInSearch(term, project.key);
       const found = term
-        ? await whereFound(ctx, actor, rows, term, project.key)
+        ? await whereFound(
+            ctx,
+            actor,
+            rows.map(({ id, number, title }) => ({
+              id,
+              title,
+              numberMatched: digits !== null && String(number).startsWith(digits),
+            })),
+            term,
+            textSearchWords(term, project.key),
+          )
         : new Map<string, TaskSearchFound>();
       return rows.map(({ id, number, ...row }) => ({
         ...row,

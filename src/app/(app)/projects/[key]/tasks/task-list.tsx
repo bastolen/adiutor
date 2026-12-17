@@ -5,7 +5,7 @@
  * the due date), sorted and a page at a time. Its text comes from
  * `tasks.list`, and the labels' from `tasks`.
  */
-import { ChevronRight, ListTodo, Plus } from 'lucide-react';
+import { ListTodo, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { getTimeZone, getTranslations } from 'next-intl/server';
 
@@ -14,15 +14,12 @@ import Card from '@/components/ui/card';
 import EmptyState from '@/components/ui/empty-state';
 import FilterMenu, { type FilterOption } from '@/components/ui/filter-menu';
 import { paginationFooter } from '@/components/ui/pagination';
-import RelativeTime from '@/components/ui/relative-time';
-import RowLink from '@/components/ui/row-link';
 import SearchForm from '@/components/ui/search-form';
 import SegmentedNav from '@/components/ui/segmented-nav';
 import SortMenu from '@/components/ui/sort-menu';
-import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { Table } from '@/components/ui/table';
 import type { ProjectPermission } from '@/lib/authz/projects';
 import { todayIn } from '@/lib/calendar';
-import cn from '@/lib/cn';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import { createPageUrl } from '@/lib/tables/page-url';
 import { parseTableState } from '@/lib/tables/table-state';
@@ -38,15 +35,13 @@ import {
   TASK_DUE_FILTERS,
   TASK_PRIORITIES,
   TASK_STATUS_FILTERS,
-  taskPath,
   type TaskStatusFilter,
 } from '@/lib/tasks';
 import type { Actor } from '@/server/actor';
 import appContext from '@/server/app-context';
 import { listTasks } from '@/server/tasks';
 
-import { TaskDueBadge, TaskPriorityBadge, TaskStatusBadge } from '../../../_tasks/task-badges';
-import TaskSearchFound from '../../../_tasks/task-search-found';
+import { TaskTableHead, TaskTableRow } from '../../../_tasks/task-table';
 
 /** Props for {@link TaskList}. */
 interface TaskListProps {
@@ -94,11 +89,10 @@ function emptyKindOf(status: TaskStatusFilter, narrowed: boolean): EmptyKind {
  * for the priority and the due date ("today" is the reader's, in their
  * time zone).
  *
- * Each row is one link to its task: its title, with its number under it
- * and, when a search found it in what's written, where. From tablet width
- * the status, the priority and the last activity have columns of their
- * own, and from 1280px the due date, where the table has the room for it;
- * below that they go under the title. A task that's overdue says so.
+ * Each row is one link to its task (`TaskTableRow`, shared with My tasks):
+ * its title, with its number under it and, when a search found it in
+ * what's written, where; its status, priority, due date and last activity
+ * in columns from the widths where they fit, under the title below them.
  *
  * An empty table says why it's empty ({@link emptyKindOf}) and, unless a
  * search or a filter emptied it, offers "New task" to whoever may create one.
@@ -288,94 +282,10 @@ export default async function TaskList({
               tasks,
             )}
           >
-            <thead>
-              <tr>
-                {/* Sorting by when tasks were created is sorting by their numbers. */}
-                <Th aria-sort={table.ariaSort('created')}>{t('columns.task')}</Th>
-                {/* Below tablet width the status, priority and activity go under the title. */}
-                <Th className="hidden md:table-cell">{t('columns.status')}</Th>
-                <Th aria-sort={table.ariaSort('priority')} className="hidden md:table-cell">
-                  {t('columns.priority')}
-                </Th>
-                {/* Below 1280px, where the content is narrowest, the due date goes under the
-                    title too, so the title keeps its room. */}
-                <Th aria-sort={table.ariaSort('due')} className="hidden xl:table-cell">
-                  {t('columns.due')}
-                </Th>
-                {/* Below 1280px this heading and the last activity may wrap, so the table fits;
-                    from there on they stay on one line. */}
-                <Th
-                  aria-sort={table.ariaSort('activity')}
-                  className="hidden md:table-cell xl:whitespace-nowrap"
-                >
-                  {t('columns.activity')}
-                </Th>
-                <Th>
-                  <span className="sr-only">{t('columns.open')}</span>
-                </Th>
-              </tr>
-            </thead>
+            <TaskTableHead table={table} />
             <tbody>
               {tasks.items.map((task) => (
-                <Tr key={task.reference} className="group relative">
-                  <Td>
-                    <div className="flex min-w-0 flex-col gap-1">
-                      {/* The link covers the whole row, so the row is one click target. */}
-                      <RowLink href={taskPath(task.reference)}>
-                        <span className="wrap-anywhere">{task.title}</span>
-                      </RowLink>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {task.reference}
-                      </span>
-                      {/* Where a search found it, when that's outside its title and number. */}
-                      {task.found && <TaskSearchFound found={task.found} />}
-                      {/* Below tablet width the status and the priority; below 1280px the due
-                          date, when it has one. */}
-                      <span
-                        className={cn(
-                          'mt-1 flex flex-wrap items-center gap-2',
-                          task.dueOn ? 'xl:hidden' : 'md:hidden',
-                        )}
-                      >
-                        <span className="contents md:hidden">
-                          <TaskStatusBadge status={task.status} wrap />
-                          <TaskPriorityBadge priority={task.priority} />
-                        </span>
-                        {task.dueOn && (
-                          <TaskDueBadge due={task.dueOn} status={task.status} today={today} />
-                        )}
-                      </span>
-                      <span className="text-xs text-muted-foreground md:hidden">
-                        <RelativeTime date={task.lastActivityAt} />
-                      </span>
-                    </div>
-                  </Td>
-                  <Td className="hidden md:table-cell">
-                    <TaskStatusBadge status={task.status} wrap />
-                  </Td>
-                  <Td className="hidden md:table-cell">
-                    <TaskPriorityBadge priority={task.priority} short />
-                  </Td>
-                  <Td className="hidden xl:table-cell">
-                    {task.dueOn ? (
-                      <TaskDueBadge due={task.dueOn} status={task.status} today={today} short />
-                    ) : (
-                      <span className="text-muted-foreground">
-                        <span aria-hidden="true">—</span>
-                        <span className="sr-only">{tTasks('due.none')}</span>
-                      </span>
-                    )}
-                  </Td>
-                  <Td className="hidden text-muted-foreground md:table-cell xl:whitespace-nowrap">
-                    <RelativeTime date={task.lastActivityAt} />
-                  </Td>
-                  <Td className="w-10 text-right">
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="ml-auto size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    />
-                  </Td>
-                </Tr>
+                <TaskTableRow key={task.reference} task={task} today={today} />
               ))}
             </tbody>
           </Table>

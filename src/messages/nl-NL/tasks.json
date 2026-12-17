@@ -36,6 +36,7 @@
       "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
       "columns": {
         "task": "Taak",
+        "project": "Project",
         "status": "Status",
         "priority": "Prioriteit",
         "due": "Deadline",
@@ -49,6 +50,22 @@
         "noneDescription": "{canCreate, select, yes {Maak de eerste taak aan en hij staat hier.} other {Taken staan hier zodra iemand er een aanmaakt.}}",
         "noMatchTitle": "Geen taken gevonden",
         "noMatchDescription": "Niets komt overeen met je zoekopdracht of filters."
+      }
+    },
+    "mine": {
+      "title": "Mijn taken",
+      "description": "De taken die in je projecten aan je zijn toegewezen.",
+      "searchLabel": "Je taken zoeken",
+      "projectFilter": "Project",
+      "projectMenu": "Filteren op project",
+      "allProjects": "Alle",
+      "caption": "{status, select, open {{matching, select, yes {Open taken die aan je zijn toegewezen en overeenkomen met “{search}”} other {Open taken die aan je zijn toegewezen}}} done {{matching, select, yes {Taken die aan je zijn toegewezen, klaar zijn en overeenkomen met “{search}”} other {Taken die aan je zijn toegewezen en klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die aan je zijn toegewezen en overeenkomen met “{search}”} other {Geannuleerde taken die aan je zijn toegewezen}}} other {{matching, select, yes {Alle taken die aan je zijn toegewezen en overeenkomen met “{search}”} other {Alle taken die aan je zijn toegewezen}}}}",
+      "empty": {
+        "openTitle": "Geen open taken aan je toegewezen",
+        "openDescription": "Taken die in je projecten aan je zijn toegewezen, staan hier tot ze klaar zijn.",
+        "noneTitle": "Geen taken aan je toegewezen",
+        "noneDescription": "Taken die in je projecten aan je zijn toegewezen, staan hier.",
+        "projects": "Naar je projecten"
       }
     },
     "new": {

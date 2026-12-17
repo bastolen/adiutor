@@ -62,6 +62,7 @@ import {
   storeProjectAccess,
   storeProjectMember,
   storeTask,
+  storeTaskAssignee,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1724,7 +1725,7 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
-      test('the tasks: the table, the new form and a task’s page, with its dialog and versions', async ({
+      test('the tasks: the table, the new form, My tasks and a task’s page, with its dialog and versions', async ({
         page,
         putBack,
       }) => {
@@ -1744,6 +1745,14 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
         await page.goto(`/projects/${key}/tasks/new`);
         await markdownEditor(page, 'Description (optional)');
+        await expectAccessible(page);
+        // My tasks, with a task assigned to the staff Admin, and empty.
+        await storeTaskAssignee(reference, PLATFORM_ADMIN.email);
+        await page.goto('/tasks');
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto('/tasks?status=cancelled');
+        await expect(page.getByText('No tasks match')).toBeVisible();
         await expectAccessible(page);
 
         // A task with a comment, a change and an edited description.

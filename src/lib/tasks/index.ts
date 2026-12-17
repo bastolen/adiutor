@@ -9,9 +9,12 @@
  */
 export {
   formatTaskNumber,
+  MY_TASKS_PATH,
   newTaskPath,
   parseTaskReference,
   projectTasksPath,
+  type TaskNumberInSearch,
+  taskNumberInSearch,
   type TaskReference,
   taskNumberStartInSearch,
   taskPath,

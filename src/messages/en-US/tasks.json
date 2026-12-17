@@ -36,6 +36,7 @@
       "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
       "columns": {
         "task": "Task",
+        "project": "Project",
         "status": "Status",
         "priority": "Priority",
         "due": "Due",
@@ -49,6 +50,22 @@
         "noneDescription": "{canCreate, select, yes {Create the first task and it shows up here.} other {Tasks show up here once someone creates one.}}",
         "noMatchTitle": "No tasks match",
         "noMatchDescription": "Nothing matches your search or filters."
+      }
+    },
+    "mine": {
+      "title": "My tasks",
+      "description": "The tasks assigned to you in your projects.",
+      "searchLabel": "Search your tasks",
+      "projectFilter": "Project",
+      "projectMenu": "Filter by project",
+      "allProjects": "All",
+      "caption": "{status, select, open {{matching, select, yes {Open tasks assigned to you matching “{search}”} other {Open tasks assigned to you}}} done {{matching, select, yes {Done tasks assigned to you matching “{search}”} other {Done tasks assigned to you}}} cancelled {{matching, select, yes {Cancelled tasks assigned to you matching “{search}”} other {Cancelled tasks assigned to you}}} other {{matching, select, yes {All tasks assigned to you matching “{search}”} other {All tasks assigned to you}}}}",
+      "empty": {
+        "openTitle": "No open tasks assigned to you",
+        "openDescription": "Tasks assigned to you in your projects show up here until they’re done.",
+        "noneTitle": "No tasks assigned to you",
+        "noneDescription": "Tasks assigned to you in your projects show up here.",
+        "projects": "Go to your projects"
       }
     },
     "new": {

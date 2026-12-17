@@ -1,7 +1,7 @@
 /**
  * @file The main navigation links in the sidebar: the dashboard and Requests
- * for everyone (`requests-section.ts`), Projects for who gets it
- * (`projects-section.ts`), then the staff sections the user may see
+ * for everyone (`requests-section.ts`), Projects and My tasks for who gets
+ * them (`projects-section.ts`), then the staff sections the user may see
  * (`staff-sections.ts`).
  */
 'use client';
@@ -14,20 +14,52 @@ import { useTranslations } from 'next-intl';
 import { currentItem, focusRing } from '@/components/ui/styles';
 import cn from '@/lib/cn';
 
-import PROJECTS_SECTION from './projects-section';
+import PROJECTS_SECTION, { MY_TASKS_SECTION } from './projects-section';
 import REQUESTS_SECTION from './requests-section';
 import { type StaffSectionKey, staffSections } from './staff-sections';
 
-/** A navigation item: the dashboard, Requests, Projects, then the user's staff sections. */
+/**
+ * A navigation item: the dashboard, Requests, Projects, My tasks, then the
+ * user's staff sections.
+ */
 interface NavItem {
-  /** Where it goes. The item is current on this path and everything under it. */
+  /** Where it goes. The item is current on this path and, unless `exact`, everything under it. */
   href: string;
   /** Its label (`navigation.items`). */
-  key: 'dashboard' | typeof REQUESTS_SECTION.key | typeof PROJECTS_SECTION.key | StaffSectionKey;
+  key:
+    | 'dashboard'
+    | typeof REQUESTS_SECTION.key
+    | typeof PROJECTS_SECTION.key
+    | typeof MY_TASKS_SECTION.key
+    | StaffSectionKey;
   /** Decorative icon. */
   icon: LucideIcon;
-  /** Other paths it's current on, with everything under them (a project's tasks, at `/tasks`). */
-  alsoOn?: readonly string[];
+  /** Whether it's current on its own path only, not on what's under it (My tasks). */
+  exact?: boolean;
+  /**
+   * Other paths whose pages under them it's current on, not the paths
+   * themselves (Projects on a task's page, `/tasks/ABC-12`, but not on My
+   * tasks, `/tasks`).
+   */
+  alsoUnder?: readonly string[];
+}
+
+/**
+ * Whether a navigation item is current on a path.
+ *
+ * @param item - The item.
+ * @param item.href - Where it goes.
+ * @param item.exact - Whether it's current on its own path only.
+ * @param item.alsoUnder - Other paths whose pages under them it's current on.
+ * @param pathname - The current path.
+ * @returns Whether it is.
+ */
+function isCurrent({ href, exact = false, alsoUnder = [] }: NavItem, pathname: string): boolean {
+  return (
+    pathname === href ||
+    (!exact && pathname.startsWith(`${href}/`)) ||
+    alsoUnder.some((path) => pathname.startsWith(`${path}/`))
+  );
 }
 
 /**
@@ -45,6 +77,11 @@ interface NavLinksProps {
    * everyone who sees one. Left out, they don't.
    */
   projects?: boolean;
+  /**
+   * Whether the user gets My tasks (`showsMyTasks`), after Projects: while
+   * projects are on, for whoever works on one. Left out, they don't.
+   */
+  myTasks?: boolean;
   /** Called after a link is chosen (closes the mobile menu). */
   onNavigate?: () => void;
 }
@@ -57,6 +94,7 @@ interface NavLinksProps {
 export default function NavLinks({
   sections,
   projects = false,
+  myTasks = false,
   onNavigate = undefined,
 }: NavLinksProps) {
   const t = useTranslations('navigation');
@@ -65,6 +103,7 @@ export default function NavLinks({
     dashboard: t('items.dashboard'),
     requests: t('items.requests'),
     projects: t('items.projects'),
+    myTasks: t('items.myTasks'),
     users: t('items.users'),
     companies: t('items.companies'),
     reports: t('items.reports'),
@@ -75,15 +114,15 @@ export default function NavLinks({
     { href: '/dashboard', key: 'dashboard', icon: LayoutDashboard },
     REQUESTS_SECTION,
     ...(projects ? [PROJECTS_SECTION] : []),
+    ...(myTasks ? [MY_TASKS_SECTION] : []),
     ...staffSections(sections),
   ];
 
   return (
     <ul className="flex flex-col gap-0.5">
-      {items.map(({ href, key, icon: Icon, alsoOn = [] }) => {
-        const current = [href, ...alsoOn].some(
-          (path) => pathname === path || pathname.startsWith(`${path}/`),
-        );
+      {items.map((item) => {
+        const { href, key, icon: Icon } = item;
+        const current = isCurrent(item, pathname);
         return (
           <li key={href}>
             <Link
