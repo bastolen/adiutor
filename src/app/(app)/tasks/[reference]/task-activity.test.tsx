@@ -69,6 +69,7 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     person: null,
     personIsAuthor: false,
     otherTask: null,
+    linkKind: null,
     ...entry,
   };
 }
@@ -310,6 +311,41 @@ describe('TaskActivity', () => {
       'a parent the reader can’t be told of',
       { kind: 'parent', to: 'removed', otherTask: null, author: CASEY },
       'You removed this task from its parent task.',
+    ],
+    [
+      'a related task linked',
+      { kind: 'link', to: 'added', linkKind: 'related' },
+      'Sam Support linked this task to WR-13 “Pick the photos”.',
+    ],
+    [
+      'a related task unlinked',
+      { kind: 'link', to: 'removed', linkKind: 'related', author: CASEY },
+      'You unlinked this task from WR-13 “Pick the photos”.',
+    ],
+    [
+      'a task this one blocks',
+      { kind: 'link', to: 'added', linkKind: 'blocks' },
+      'Sam Support marked this task as blocking WR-13 “Pick the photos”.',
+    ],
+    [
+      'a task this one no longer blocks',
+      { kind: 'link', to: 'removed', linkKind: 'blocks' },
+      'Sam Support marked this task as no longer blocking WR-13 “Pick the photos”.',
+    ],
+    [
+      'a task this one is blocked by',
+      { kind: 'link', to: 'added', linkKind: 'blocked_by', author: CASEY },
+      'You marked this task as blocked by WR-13 “Pick the photos”.',
+    ],
+    [
+      'a task this one is no longer blocked by',
+      { kind: 'link', to: 'removed', linkKind: 'blocked_by' },
+      'Sam Support marked this task as no longer blocked by WR-13 “Pick the photos”.',
+    ],
+    [
+      'a linked task the reader can’t be told of',
+      { kind: 'link', to: 'added', linkKind: 'blocks', otherTask: null },
+      'Sam Support linked this task to another task.',
     ],
   ])('says what %s did, naming the other task', (_, entry, sentence) => {
     render(

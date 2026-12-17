@@ -12,10 +12,12 @@
  * - `project:work` also creates tasks, changes their status, priority, due
  *   date and title, edits their descriptions, assigns them (to whoever works
  *   on the project), changes who else is subscribed (the people in it),
- *   breaks them down into subtasks and changes their checklists.
+ *   breaks them down into subtasks, changes their checklists and links them
+ *   to each other.
  *
  * Subtasks are one level deep and stay in their parent's project
- * ({@link subtaskRefusal}).
+ * ({@link subtaskRefusal}), and links join tasks of one project
+ * ({@link taskLinkRefusal}).
  *
  * A task that's done or cancelled still takes comments, but neither its
  * description nor a comment is edited until it's opened again. Earlier
@@ -24,7 +26,7 @@
  */
 import type { ProjectPermission } from '../authz/projects';
 import type { PlatformRole } from '../authz/roles';
-import { MAX_SUBTASKS } from '../input-rules';
+import { MAX_SUBTASKS, MAX_TASK_LINKS } from '../input-rules';
 import { isClosedTaskStatus, type TaskDueFilter, type TaskStatus } from './values';
 
 /** What a reader may do in a task's project. */
@@ -147,6 +149,59 @@ export function mayChangeSubtasks(permissions: Permissions): boolean {
  */
 export function mayChangeChecklist(permissions: Permissions): boolean {
   return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may link a task to other tasks of its project, and unlink
+ * them: whoever works on the project.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayLinkTasks(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/** A task as {@link taskLinkRefusal} weighs it. */
+export interface LinkCandidate {
+  /** Its ID. */
+  id: string;
+  /** Its project. */
+  projectId: string;
+  /** How many tasks it's linked to now. */
+  links: number;
+}
+
+/**
+ * Why two tasks can't be linked:
+ *
+ * - `self`: it's the same task;
+ * - `otherProject`: they're in different projects;
+ * - `full`: the task holds {@link MAX_TASK_LINKS} links already;
+ * - `otherFull`: the other task does.
+ */
+export type TaskLinkRefusal = 'self' | 'otherProject' | 'full' | 'otherFull';
+
+/**
+ * Why a task can't be linked to another, or `null` when it can. A pair
+ * that's linked already isn't weighed here: the service says so, or
+ * changes nothing when the link is the same.
+ *
+ * @param one - The task the link is made from.
+ * @param other - The task it's linked to.
+ * @returns The refusal, or `null`.
+ */
+export function taskLinkRefusal(one: LinkCandidate, other: LinkCandidate): TaskLinkRefusal | null {
+  if (one.id === other.id) {
+    return 'self';
+  }
+  if (one.projectId !== other.projectId) {
+    return 'otherProject';
+  }
+  if (one.links >= MAX_TASK_LINKS) {
+    return 'full';
+  }
+  return other.links >= MAX_TASK_LINKS ? 'otherFull' : null;
 }
 
 /** A task as {@link subtaskRefusal} weighs it. */

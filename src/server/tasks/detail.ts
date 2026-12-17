@@ -28,6 +28,7 @@ import {
   mayEditTaskDescription,
   maySeeTaskVersions,
   type TaskEntryKind,
+  type TaskLinkKind,
   type TaskPriority,
   type TaskStatus,
 } from '@/lib/tasks';
@@ -171,11 +172,17 @@ export interface TaskEntryView {
    */
   personIsAuthor: boolean;
   /**
-   * The other task a `subtasks` entry (the subtask) or a `parent` entry (the
-   * parent) is about, by its number and its title as it is now: a task of the
-   * same project, which every reader reads. `null` for every other kind.
+   * The other task a `subtasks` entry (the subtask), a `parent` entry (the
+   * parent) or a `link` entry (the task linked or unlinked) is about, by its
+   * number and its title as it is now: a task of the same project, which
+   * every reader reads. `null` for every other kind.
    */
   otherTask: RelatedTaskView | null;
+  /**
+   * How a `link` entry's other task was linked, as seen from this task:
+   * related to it, blocking it or blocked by it. `null` for every other kind.
+   */
+  linkKind: TaskLinkKind | null;
 }
 
 /** A subtask, as its parent's page lists it. */
@@ -354,6 +361,7 @@ export async function getTask(
         personRole: entryPerson.platformRole,
         otherNumber: entryTask.number,
         otherTitle: entryTask.title,
+        linkKind: taskEntry.linkKind,
         createdAt: taskEntry.createdAt,
         edits: editCount(sql`${taskEntry.id}`),
       })
@@ -583,6 +591,7 @@ export async function getTask(
           row.otherNumber !== null && row.otherTitle !== null
             ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }
             : null,
+        linkKind: row.kind === 'link' ? row.linkKind : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,
