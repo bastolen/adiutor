@@ -8,6 +8,14 @@
  * the services and client components can all import it.
  */
 export {
+  CLOSED_TASK_LANE_LIMIT,
+  projectBoardPath,
+  TASK_BOARD_LANES,
+  TASK_GROUPED_LANES,
+  type TaskMoveRefusal,
+  taskMoveRefusal,
+} from './board';
+export {
   formatTaskNumber,
   MY_TASKS_PATH,
   newTaskPath,
@@ -42,6 +50,7 @@ export {
   subtaskRefusal,
   type TaskLinkRefusal,
   taskLinkRefusal,
+  taskStatusMoves,
 } from './rules';
 export {
   CLOSED_TASK_STATUSES,

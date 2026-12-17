@@ -27,7 +27,7 @@
 import type { ProjectPermission } from '../authz/projects';
 import type { PlatformRole } from '../authz/roles';
 import { MAX_SUBTASKS, MAX_TASK_LINKS } from '../input-rules';
-import { isClosedTaskStatus, type TaskDueFilter, type TaskStatus } from './values';
+import { isClosedTaskStatus, TASK_STATUSES, type TaskDueFilter, type TaskStatus } from './values';
 
 /** What a reader may do in a task's project. */
 type Permissions = ReadonlySet<ProjectPermission>;
@@ -50,6 +50,20 @@ export function mayCreateTask(permissions: Permissions): boolean {
  */
 export function mayChangeTask(permissions: Permissions): boolean {
   return permissions.has('project:work');
+}
+
+/**
+ * The statuses someone may move a task to from the one it has, on its
+ * project's board: every other status for whoever may change it (any status
+ * may follow any other, a task that's done can be opened again), none for
+ * everyone else.
+ *
+ * @param permissions - What they may do in the project.
+ * @param status - The task's status.
+ * @returns The statuses, in the board's order.
+ */
+export function taskStatusMoves(permissions: Permissions, status: TaskStatus): TaskStatus[] {
+  return mayChangeTask(permissions) ? TASK_STATUSES.filter((to) => to !== status) : [];
 }
 
 /**

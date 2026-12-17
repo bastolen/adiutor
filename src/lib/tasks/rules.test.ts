@@ -2,7 +2,8 @@
  * @file Tests for who may do what with a project's tasks, at each level of
  * the project and in each status, who may assign and subscribe people,
  * change subtasks, checklists and links, which tasks may become subtasks or
- * be linked, and for overdue tasks and the due-date filters' windows.
+ * be linked, where the board lets someone move a task, and for overdue tasks
+ * and the due-date filters' windows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -25,6 +26,7 @@ import {
   maySubscribeToTask,
   subtaskRefusal,
   taskLinkRefusal,
+  taskStatusMoves,
 } from './rules';
 import { TASK_STATUSES } from './values';
 
@@ -50,6 +52,24 @@ describe('what each reader may do', () => {
     expect(mayCreateTask(permissions)).toBe(works);
     expect(mayChangeTask(permissions)).toBe(works);
   });
+});
+
+describe('moving a task on the board', () => {
+  it.each(TASK_STATUSES)(
+    'lets whoever works move a task from %s to every other status',
+    (status) => {
+      expect(taskStatusMoves(READERS.worker ?? new Set(), status)).toEqual(
+        TASK_STATUSES.filter((to) => to !== status),
+      );
+    },
+  );
+
+  it.each(['viewer', 'follower', 'manager', 'archived'] as const)(
+    'lets a %s move no task',
+    (reader) => {
+      expect(taskStatusMoves(READERS[reader] ?? new Set(), 'todo')).toEqual([]);
+    },
+  );
 });
 
 describe('the people on a task', () => {

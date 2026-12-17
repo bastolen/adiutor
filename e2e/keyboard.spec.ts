@@ -79,6 +79,7 @@ import {
   whenHydrated,
   openSetting,
   boardLane,
+  taskBoardLane,
 } from './support/helpers';
 import { inOrder, repeatInOrder } from './support/sequence';
 import { signedInOnce } from './support/stored-sign-in';
@@ -2887,6 +2888,50 @@ test.describe('projects', () => {
     await expect(toasts(page)).toContainText('Staff member removed.');
     await expect(remove).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Staff members' })).toBeFocused();
+  });
+
+  test.describe('a project’s board', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('a card moves with its Move menu from the keyboard, and focus follows it to its new lane', async ({
+      page,
+      putBack,
+    }) => {
+      const key = await storeProjectToWorkIn(putBack);
+      // The staff Admin works on the project once they're one of its staff members.
+      await storeProjectMember(key, PLATFORM_ADMIN.email);
+      const reference = await storeTask(key, { title: 'Move me with the keyboard' });
+      await page.goto(`/projects/${key}/board`);
+      const move = taskBoardLane(page, 'To do').getByRole('button', { name: `Move ${reference}` });
+      expect(await cursorOf(move)).toBe('pointer');
+
+      // From the card's link, Tab reaches its Move button.
+      await taskBoardLane(page, 'To do')
+        .getByRole('link', { name: 'Move me with the keyboard' })
+        .focus();
+      await page.keyboard.press('Tab');
+      await expect(move).toBeFocused();
+
+      // Escape closes the menu and changes nothing.
+      await openWithEnter(move, 'menu');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toBeHidden();
+      await expect(move).toBeFocused();
+
+      // The arrow keys go through the lanes, and Enter moves the card to one at once.
+      await move.press('Enter');
+      await expect(page.getByRole('menu')).toBeVisible();
+      const inReview = page.getByRole('menuitem', { name: 'In review' });
+      await pressUntilFocused(page, 'ArrowDown', inReview);
+      await page.keyboard.press('Enter');
+      await expect(toasts(page)).toContainText(`${reference} moved to In review.`);
+      const moved = taskBoardLane(page, 'In review').getByRole('button', {
+        name: `Move ${reference}`,
+      });
+      await expect(moved).toBeFocused();
+      await expect(moved).not.toHaveAttribute('aria-busy');
+      await expect(taskBoardLane(page, 'To do')).toContainText('No tasks');
+    });
   });
 
   test('a task’s assignees dialog is worked with the keyboard, and returns focus', async ({

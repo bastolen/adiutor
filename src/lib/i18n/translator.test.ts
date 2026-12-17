@@ -18,10 +18,10 @@ describe('translator', () => {
   });
 
   it('lets a language put the arguments in its own order', () => {
-    expect(translator('en-US', 'requests.board')('moveCard', { reference: 'AD-142' })).toBe(
+    expect(translator('en-US', 'common.board')('moveCard', { reference: 'AD-142' })).toBe(
       'Move AD-142',
     );
-    expect(translator('nl-NL', 'requests.board')('moveCard', { reference: 'AD-142' })).toBe(
+    expect(translator('nl-NL', 'common.board')('moveCard', { reference: 'AD-142' })).toBe(
       'AD-142 verplaatsen',
     );
   });

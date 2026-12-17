@@ -13,11 +13,23 @@
  * `src/server/request-tasks/`.
  */
 export {
+  listTaskAssigneeChoices,
+  type TaskAssigneeChoice,
+  type TaskAssigneeChoices,
+} from './assignee-filter';
+export {
   type AssignableTaskPerson,
   changeTaskAssignees,
   listAssignable,
   MAX_TASK_PEOPLE_CHANGES,
 } from './assignees';
+export {
+  listTaskBoard,
+  type TaskBoard,
+  type TaskBoardCard,
+  type TaskBoardLane,
+  type TaskBoardOptions,
+} from './board';
 export {
   addChecklistItem,
   type ChecklistChangeResult,
