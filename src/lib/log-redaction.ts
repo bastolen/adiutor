@@ -115,9 +115,10 @@ function redactQuotedValues(message: string, names: readonly string[]): string {
  * Postgres error loses the values it quotes ({@link redactQuotedValues}).
  *
  * @param error - The error.
+ * @param alsoNames - Further names that may stay quoted, besides those the error gives.
  * @returns The message to log.
  */
-function redactedMessage(error: Error): string {
+function redactedMessage(error: Error, alsoNames: readonly string[] = []): string {
   if (isDrizzleQueryError(error)) {
     return `Failed query: ${error.query}\nparams: ${REDACTED}`;
   }
@@ -129,7 +130,93 @@ function redactedMessage(error: Error): string {
   const names = POSTGRES_NAME_FIELDS.map((field) => fields[field]).filter(
     (name): name is string => typeof name === 'string' && name !== '',
   );
-  return redactQuotedValues(message, names);
+  return redactQuotedValues(message, [...names, ...alsoNames]);
+}
+
+/** The shortest value of a failed query's that's taken out wherever its cause's message shows it. */
+const MIN_VALUE_LENGTH = 3;
+
+/**
+ * The names a query spells out in double quotes: its tables, columns and
+ * aliases. Drizzle sends every value as a parameter (`$1`), so what a query
+ * quotes is never a value, and Postgres's message may name it: `column
+ * "parent_id" does not exist` gives no column field to recognise it by.
+ *
+ * @param query - The query's SQL.
+ * @returns The names, without their quotes.
+ */
+function quotedNamesIn(query: string): string[] {
+  return [...query.matchAll(/"([^"]+)"/g)].flatMap(([, name]) => (name ? [name] : []));
+}
+
+/**
+ * Takes the values a query was sent out of a text wherever they show,
+ * however they're quoted: Postgres in another language quotes them as
+ * `»…«` or `«…»`, and some messages don't quote them at all. Values shorter
+ * than {@link MIN_VALUE_LENGTH} stay, so a `1` or a `t` can't take out
+ * pieces of words.
+ *
+ * @param text - The text, e.g. the message of the error a query caused.
+ * @param params - The query's values.
+ * @returns The text without them.
+ */
+function withoutParams(text: string, params: unknown): string {
+  const values = (Array.isArray(params) ? params : [])
+    .flatMap((value: unknown) => {
+      if (typeof value === 'string') {
+        return [value];
+      }
+      if (typeof value === 'number' || typeof value === 'bigint') {
+        return [String(value)];
+      }
+      if (value !== null && typeof value === 'object') {
+        return [JSON.stringify(value) ?? ''];
+      }
+      return [];
+    })
+    .filter((value) => value.length >= MIN_VALUE_LENGTH)
+    // The longest first, so a value inside another can't leave the rest of the longer one.
+    .sort((a, b) => b.length - a.length);
+  return values.reduce((cleaned, value) => cleaned.split(value).join(REDACTED), text);
+}
+
+/** A failed query as {@link describeFailedQuery} tells it: what failed, its code and the SQL. */
+export interface FailedQuery {
+  /** Why it failed: the cause's message without database values, if there's a cause with one. */
+  message: string | null;
+  /** The cause's code: Postgres's SQL state (e.g. `42703`), or the driver's (e.g. `ECONNREFUSED`). */
+  code: string | null;
+  /** The query's SQL, with `$1`, `$2`, … where its values go (never the values themselves). */
+  query: string;
+}
+
+/**
+ * Tells what went wrong in a failed query (Drizzle's `DrizzleQueryError`),
+ * whose own message is only the query and its values: the reason is its
+ * cause, the error Postgres or the driver gave. The cause's message loses the
+ * values Postgres quotes ({@link redactedMessage}; the names of the table,
+ * column or constraint stay, and so do the names the query quotes) and the
+ * query's values wherever they show ({@link withoutParams}), and the query
+ * is the SQL alone, so nothing returned holds a value the query was sent.
+ *
+ * @param error - Any thrown value.
+ * @returns What failed, or `null` when it isn't a failed query.
+ */
+export function describeFailedQuery(error: unknown): FailedQuery | null {
+  if (!(error instanceof Error) || !isDrizzleQueryError(error)) {
+    return null;
+  }
+  const { cause } = error;
+  if (!(cause instanceof Error)) {
+    return { message: null, code: null, query: error.query };
+  }
+  const { code } = cause as unknown as Record<string, unknown>;
+  return {
+    message:
+      withoutParams(redactedMessage(cause, quotedNamesIn(error.query)), error.params) || null,
+    code: typeof code === 'string' && code !== '' ? code : null,
+    query: error.query,
+  };
 }
 
 /**

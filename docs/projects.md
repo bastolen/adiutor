@@ -628,7 +628,7 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   `drizzle/0059_task_people.sql`), `task.parent_id`, `task_entry.other_task_id` and
   `task_checklist_item` (migration `drizzle/0060_task_subtasks.sql`); a task's files are rows of
   `request_attachment` (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
-  `drizzle/0061_task_files.sql`).
+  `drizzle/0062_task_files.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead

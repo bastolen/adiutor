@@ -10,7 +10,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defined } from '@/lib/defined';
 
-import { installLogRedaction, REDACTED, redactLogValue } from './log-redaction';
+import {
+  describeFailedQuery,
+  installLogRedaction,
+  REDACTED,
+  redactLogValue,
+} from './log-redaction';
 
 /** Values a failing query could carry. */
 const EMAIL = 'jane@adiutor.test';
@@ -230,6 +235,93 @@ describe('redactLogValue', () => {
       `Sending the email to ${EMAIL} failed`,
     );
     expect(redactLogValue(42)).toBe(42);
+  });
+});
+
+describe('describeFailedQuery', () => {
+  it('tells a failed query by its cause: the reason, its SQL state and the SQL, without values', () => {
+    const described = describeFailedQuery(failedInsert());
+
+    expect(described).toEqual({
+      message: 'duplicate key value violates unique constraint "user_email_unique"',
+      code: '23505',
+      query: 'insert into "user" ("name", "email", "password") values ($1, $2, $3)',
+    });
+    expect(printed(described)).not.toContain(EMAIL);
+    expect(printed(described)).not.toContain(PASSWORD_HASH);
+  });
+
+  it('takes out a value Postgres quotes in the reason', () => {
+    const cause = Object.assign(new Error(`invalid input syntax for type uuid: "${EMAIL}"`), {
+      severity: 'ERROR',
+      code: '22P02',
+    });
+    const described = describeFailedQuery(
+      new DrizzleQueryError('select * from "user" where "id" = $1', [EMAIL], cause),
+    );
+
+    expect(described).toMatchObject({
+      message: `invalid input syntax for type uuid: "${REDACTED}"`,
+      code: '22P02',
+    });
+  });
+
+  it('takes out the values the query was sent however Postgres quotes them, keeping its names', () => {
+    const german = Object.assign(new Error(`ungültige Eingabesyntax für Typ uuid: »${EMAIL}«`), {
+      severity: 'FEHLER',
+      code: '22P02',
+    });
+    const missing = Object.assign(new Error('column "parent_id" does not exist'), {
+      severity: 'ERROR',
+      code: '42703',
+    });
+    const query = 'select "task"."parent_id" from "task" where "id" = $1 and "rank" = $2';
+
+    expect(describeFailedQuery(new DrizzleQueryError(query, [EMAIL, 12345], german))?.message).toBe(
+      `ungültige Eingabesyntax für Typ uuid: »${REDACTED}«`,
+    );
+    expect(describeFailedQuery(new DrizzleQueryError(query, [EMAIL], missing))?.message).toBe(
+      'column "parent_id" does not exist',
+    );
+  });
+
+  it('takes out values of any kind, but no piece of a word for a short one', () => {
+    const cause = Object.assign(
+      new Error(`invalid input: {"name":"Jane"} at 12345 for t and ${EMAIL}`),
+      { code: 'XX000' },
+    );
+    const described = describeFailedQuery(
+      new DrizzleQueryError('select $1, $2, $3, $4', [{ name: 'Jane' }, 12345, 't', EMAIL], cause),
+    );
+
+    expect(described?.message).toBe(
+      `invalid input: ${REDACTED} at ${REDACTED} for t and ${REDACTED}`,
+    );
+  });
+
+  it('tells a failure of the driver by its message and code', () => {
+    const cause = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+
+    expect(describeFailedQuery(new DrizzleQueryError('select 1', [], cause))).toEqual({
+      message: 'connect ECONNREFUSED',
+      code: 'ECONNREFUSED',
+      query: 'select 1',
+    });
+  });
+
+  it('gives only the SQL when there is no cause', () => {
+    expect(describeFailedQuery(new DrizzleQueryError('select $1', [EMAIL]))).toEqual({
+      message: null,
+      code: null,
+      query: 'select $1',
+    });
+  });
+
+  it('leaves other errors alone', () => {
+    expect(describeFailedQuery(duplicateEmailError())).toBeNull();
+    expect(describeFailedQuery(new TypeError('x is undefined'))).toBeNull();
+    expect(describeFailedQuery({ message: 'Failed query: select 1' })).toBeNull();
+    expect(describeFailedQuery('Failed query: select 1')).toBeNull();
   });
 });
 

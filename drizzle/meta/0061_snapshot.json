@@ -1,5 +1,5 @@
 {
-  "id": "b1ef85e1-114d-40ac-9197-ec72eebaaa8c",
+  "id": "ba648f06-413f-46b0-9cc2-8d66c4fe332a",
   "prevId": "6b705ee7-633b-4a87-ab49-4819a5f29cbe",
   "version": "7",
   "dialect": "postgresql",
@@ -5897,18 +5897,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "task_entry_id": {
-          "name": "task_entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "uploaded_by": {
           "name": "uploaded_by",
           "type": "uuid",
@@ -6034,42 +6022,6 @@
           "method": "btree",
           "with": {}
         },
-        "request_attachment_task_idx": {
-          "name": "request_attachment_task_idx",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "task_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "request_attachment_task_entry_idx": {
-          "name": "request_attachment_task_entry_idx",
-          "columns": [
-            {
-              "expression": "task_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "request_attachment_uploaded_by_idx": {
           "name": "request_attachment_uploaded_by_idx",
           "columns": [
@@ -6147,7 +6099,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"request_attachment\".\"request_id\" is null and \"request_attachment\".\"task_id\" is null",
+          "where": "\"request_attachment\".\"request_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6163,7 +6115,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"request_attachment\".\"preview\" is null and (\"request_attachment\".\"request_id\" is not null or \"request_attachment\".\"task_id\" is not null) and \"request_attachment\".\"removed_at\" is null",
+          "where": "\"request_attachment\".\"preview\" is null and \"request_attachment\".\"request_id\" is not null and \"request_attachment\".\"removed_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6189,32 +6141,6 @@
           "tableTo": "request_entry",
           "columnsFrom": [
             "entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "request_attachment_task_id_task_id_fk": {
-          "name": "request_attachment_task_id_task_id_fk",
-          "tableFrom": "request_attachment",
-          "tableTo": "task",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "request_attachment_task_entry_id_task_entry_id_fk": {
-          "name": "request_attachment_task_entry_id_task_entry_id_fk",
-          "tableFrom": "request_attachment",
-          "tableTo": "task_entry",
-          "columnsFrom": [
-            "task_entry_id"
           ],
           "columnsTo": [
             "id"
@@ -6295,17 +6221,9 @@
           "name": "request_attachment_entry_fits",
           "value": "\"request_attachment\".\"entry_id\" is null or \"request_attachment\".\"request_id\" is not null"
         },
-        "request_attachment_one_parent": {
-          "name": "request_attachment_one_parent",
-          "value": "\"request_attachment\".\"request_id\" is null or \"request_attachment\".\"task_id\" is null"
-        },
-        "request_attachment_task_entry_fits": {
-          "name": "request_attachment_task_entry_fits",
-          "value": "\"request_attachment\".\"task_entry_id\" is null or \"request_attachment\".\"task_id\" is not null"
-        },
         "request_attachment_sent_fits": {
           "name": "request_attachment_sent_fits",
-          "value": "((\"request_attachment\".\"request_id\" is null and \"request_attachment\".\"task_id\" is null) or \"request_attachment\".\"uploaded_at\" is not null) and (\"request_attachment\".\"removed_at\" is null or \"request_attachment\".\"request_id\" is not null or \"request_attachment\".\"task_id\" is not null)"
+          "value": "(\"request_attachment\".\"request_id\" is null or \"request_attachment\".\"uploaded_at\" is not null) and (\"request_attachment\".\"removed_at\" is null or \"request_attachment\".\"request_id\" is not null)"
         },
         "request_attachment_signed_in_as_fits": {
           "name": "request_attachment_signed_in_as_fits",
@@ -8292,6 +8210,18 @@
         },
         "message": {
           "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "query": {
+          "name": "query",
           "type": "text",
           "primaryKey": false,
           "notNull": false

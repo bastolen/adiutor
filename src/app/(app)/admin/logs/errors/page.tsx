@@ -21,6 +21,7 @@ import RelativeTime from '@/components/ui/relative-time';
 import SearchForm from '@/components/ui/search-form';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import SortMenu from '@/components/ui/sort-menu';
+import { readableWidth } from '@/components/ui/styles';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import displayName from '@/lib/display-name';
@@ -74,7 +75,8 @@ function summary(error: RecordedError, noMessage: string): string {
 
 /**
  * Everything recorded about one occurrence of an error (text from
- * `admin.errors`).
+ * `admin.errors`). A failed query shows why it failed as its error, with its
+ * code and its SQL in rows of their own.
  *
  * @param props - Component props.
  * @param props.error - The error.
@@ -108,8 +110,18 @@ function ErrorDetails({ error }: { error: RecordedError }) {
             </DescriptionRow>
           )}
           <DescriptionRow term={t('details.error')}>
-            {summary(error, t('noMessage'))}
+            <span className={readableWidth}>{summary(error, t('noMessage'))}</span>
           </DescriptionRow>
+          {error.code && (
+            <DescriptionRow term={t('details.code')}>
+              <span className="font-mono">{error.code}</span>
+            </DescriptionRow>
+          )}
+          {error.query && (
+            <DescriptionRow term={t('details.query')}>
+              <span className="font-mono text-xs">{error.query}</span>
+            </DescriptionRow>
+          )}
           {error.digest && (
             <DescriptionRow term={t('details.digest')}>
               <span className="font-mono">{error.digest}</span>
@@ -275,7 +287,7 @@ async function Errors({ searchParams }: { searchParams: Promise<SearchParams> })
                       </TextLink>
                       <KindBadge error={error} />
                       {/* Below the wider widths, what happened and when go here. */}
-                      <span className="text-sm wrap-anywhere text-muted-foreground md:hidden">
+                      <span className="line-clamp-2 text-sm wrap-anywhere text-muted-foreground md:hidden">
                         {summary(error, t('noMessage'))}
                       </span>
                       <span className="text-xs text-muted-foreground sm:hidden">
@@ -284,7 +296,8 @@ async function Errors({ searchParams }: { searchParams: Promise<SearchParams> })
                     </div>
                   </Td>
                   <Td className="hidden text-sm wrap-anywhere text-muted-foreground md:table-cell">
-                    {summary(error, t('noMessage'))}
+                    {/* Two lines at most, so a long message keeps the row short: the lookup has it all. */}
+                    <span className="line-clamp-2">{summary(error, t('noMessage'))}</span>
                     {error.path && <span className="block font-mono text-xs">{error.path}</span>}
                   </Td>
                   <Td className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">

@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { referenceFromDigest } from '@/lib/error-reference';
+import { ERROR_MESSAGE_MAX_LENGTH } from '@/lib/input-rules';
 
 import reportErrorAction from '../report-error-action';
 import AppError from './error';
@@ -83,6 +84,21 @@ describe('AppError', () => {
       message: 'Cannot read properties of undefined',
       path: '/companies',
     });
+  });
+
+  it('reports a long message cut to what the server takes, marked as cut', async () => {
+    vi.mocked(reportErrorAction).mockResolvedValue(null);
+    const message = `Hydration failed: ${'text that did not match. '.repeat(40)}`;
+
+    render(<AppError error={new Error(message)} retry={vi.fn()} />);
+    await vi.waitFor(() => expect(reportErrorAction).toHaveBeenCalledOnce());
+    // Let the report settle.
+    await act(async () => {});
+
+    const sent = vi.mocked(reportErrorAction).mock.calls[0]?.[0];
+    expect(sent?.message).toHaveLength(ERROR_MESSAGE_MAX_LENGTH);
+    expect(sent?.message.startsWith('Hydration failed: text that did not match.')).toBe(true);
+    expect(sent?.message.endsWith('…')).toBe(true);
   });
 
   it('shows no reference when the report fails or is turned down', async () => {

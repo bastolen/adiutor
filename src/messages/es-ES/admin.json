@@ -1436,6 +1436,7 @@
         "error": "Error",
         "digest": "Digest",
         "code": "Código",
+        "query": "Consulta",
         "description": "Descripción",
         "signedIn": "Sesión iniciada",
         "noOne": "Nadie"

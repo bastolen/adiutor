@@ -9,7 +9,7 @@ import { type Page } from '@playwright/test';
 
 import { defined } from '../src/lib/defined';
 import { TIME_ZONE_COOKIE } from '../src/lib/i18n/time-zones';
-import { findCompanyId, storeAuditEvent } from './support/db';
+import { findCompanyId, storeAppError, storeAuditEvent } from './support/db';
 import {
   CLIENT_WATCHER,
   COMPANY_SLUG,
@@ -32,6 +32,19 @@ const adminCookies = signedInOnce(PLATFORM_ADMIN);
  */
 function auditTable(page: Page) {
   return page.getByRole('table', { name: /^Audit log/ });
+}
+
+/**
+ * The row of the errors table that links to a reference.
+ *
+ * @param page - The browser page.
+ * @param reference - The reference.
+ * @returns The row.
+ */
+function errorRow(page: Page, reference: string) {
+  return page
+    .getByRole('row')
+    .filter({ has: page.getByRole('link', { name: `Look up ${reference}` }) });
 }
 
 test.describe('as a staff Admin', () => {
@@ -158,6 +171,34 @@ test.describe('as a staff Admin', () => {
     await page.getByRole('searchbox', { name: 'Look up a reference' }).fill('not one');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page.getByText('That isn’t a reference')).toBeVisible();
+  });
+
+  test('a failed query shows why it failed, its code and its SQL, and keeps its row short', async ({
+    page,
+  }) => {
+    const columns = Array.from({ length: 60 }, (_, index) => `"task"."column_${index}"`).join(', ');
+    const query = `select ${columns} from "task" where "task"."id" = $1`;
+    const failed = await storeAppError({
+      message: 'column "parent_id" does not exist',
+      code: '42703',
+      query,
+    });
+    const long = await storeAppError({ message: `${'Something went wrong. '.repeat(22)}…` });
+
+    await page.goto(`/admin/logs/errors?q=${failed}`);
+    const result = page.getByRole('region', { name: `Reference ${failed}` });
+    await expect(result).toContainText('Error: column "parent_id" does not exist');
+    await expect(result).toContainText('42703');
+    await expect(result).toContainText(query);
+
+    // The list says what failed, never the SQL, and a long message keeps to two lines.
+    await expect(errorRow(page, failed)).toContainText('column "parent_id" does not exist');
+    await expect(errorRow(page, failed)).not.toContainText('select');
+    const summary = errorRow(page, long).getByRole('cell').nth(1).locator('span').first();
+    await expect(summary).toContainText('Something went wrong.');
+    expect(await summary.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+      true,
+    );
   });
 });
 

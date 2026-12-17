@@ -10,10 +10,13 @@
  * errors draw one here and the page shows what comes back. The admin finds
  * the reference in the server log and, for {@link APP_ERROR_RETENTION_DAYS}
  * days, in the `app_error` table, with where it happened, the error's
- * message (without database values) and who was signed in.
+ * message (without database values) and who was signed in. A failed query
+ * is stored as what failed: the reason Postgres or the driver gave, its code
+ * and the query's SQL (`describeFailedQuery`), never the values it was sent.
  */
 import { type AppErrorRouteType, type AppErrorSource, appError } from '@/db/schema';
 import { withoutControlCharacters } from '@/lib/character-rules';
+import { cutText } from '@/lib/cut-text';
 import { firstRow } from '@/lib/defined';
 import { referenceFromDigest } from '@/lib/error-reference';
 import { HELD_MAIL_PATH } from '@/lib/incoming-mail';
@@ -21,8 +24,9 @@ import {
   ERROR_MESSAGE_MAX_LENGTH,
   ERROR_NAME_MAX_LENGTH,
   ERROR_PATH_MAX_LENGTH,
+  ERROR_QUERY_MAX_LENGTH,
 } from '@/lib/input-rules';
-import { redactLogValue } from '@/lib/log-redaction';
+import { describeFailedQuery, redactLogValue } from '@/lib/log-redaction';
 import { ANSWER_LINK_PATH } from '@/lib/requests';
 
 import type { ServiceContext } from './context';
@@ -76,15 +80,30 @@ export interface RecordedAppError {
  * Makes a text one line, trims it and cuts it to a length. Every run of
  * control characters (line breaks among them) becomes a space, since some of
  * these texts come from whoever sends a request: a path with a line break
- * would otherwise add a line to the log that looks like another error.
+ * would otherwise add a line to the log that looks like another error. A
+ * text that's cut ends with `…`, within the length (`cutText`).
  *
  * @param text - The text, if any.
  * @param length - The longest it may be.
  * @returns The text, or `null` when there's nothing left.
  */
 function shorten(text: string | null | undefined, length: number): string | null {
-  const oneLine = withoutControlCharacters(text ?? '', ' ');
-  return oneLine.trim().slice(0, length) || null;
+  return cutText(withoutControlCharacters(text ?? '', ' ').trim(), length) || null;
+}
+
+/**
+ * Next's digest on one line, trimmed and cut to {@link ERROR_NAME_MAX_LENGTH}
+ * without a mark: the reference is worked out from it, so it stays as it came.
+ *
+ * @param digest - The digest, if any.
+ * @returns The digest, or `null` when there's none.
+ */
+function cleanDigest(digest: string | null | undefined): string | null {
+  return (
+    withoutControlCharacters(digest ?? '', ' ')
+      .trim()
+      .slice(0, ERROR_NAME_MAX_LENGTH) || null
+  );
 }
 
 /**
@@ -106,26 +125,53 @@ export function recordedPath(path: string | null | undefined): string | null {
   return shorten(cleaned, ERROR_PATH_MAX_LENGTH);
 }
 
+/** An error as it's stored: each part `null` when there's none. */
+interface DescribedError {
+  /** The error's class name. */
+  name: string | null;
+  /** What went wrong: the error's message, or for a failed query the reason it failed. */
+  message: string | null;
+  /** A failed query's code: Postgres's SQL state, or the driver's. */
+  code: string | null;
+  /** A failed query's SQL, without its values. */
+  query: string | null;
+}
+
 /**
  * Reads an error's class name and message, with database values taken out
  * (`redactLogValue`): a failed query's parameters, and Postgres's `detail`.
+ * A failed query's own message is only its SQL, so it's told by what failed
+ * instead (`describeFailedQuery`): the reason as the message, with its code
+ * and the SQL apart.
  *
  * @param error - The thrown value, or `{ name, message }` from the browser.
- * @returns The name and message, each `null` when there's none.
+ * @returns The name, message, code and query.
  */
-function describeError(error: unknown): { name: string | null; message: string | null } {
+function describeError(error: unknown): DescribedError {
+  const failedQuery = describeFailedQuery(error);
+  if (failedQuery && error instanceof Error) {
+    // Without a reason (no cause, or one without a message), the list still says what it was.
+    return { name: error.name, ...failedQuery, message: failedQuery.message ?? 'Failed query' };
+  }
   const redacted = redactLogValue(error);
   if (redacted instanceof Error) {
-    return { name: redacted.name, message: redacted.message };
+    return { name: redacted.name, message: redacted.message, code: null, query: null };
   }
   if (typeof redacted === 'object' && redacted !== null) {
     const { name, message } = redacted as Record<string, unknown>;
     return {
       name: typeof name === 'string' ? name : null,
       message: typeof message === 'string' ? message : null,
+      code: null,
+      query: null,
     };
   }
-  return { name: null, message: redacted === undefined ? null : String(redacted) };
+  return {
+    name: null,
+    message: redacted === undefined ? null : String(redacted),
+    code: null,
+    query: null,
+  };
 }
 
 /**
@@ -133,7 +179,8 @@ function describeError(error: unknown): { name: string | null; message: string |
  * reference, where it happened and the digest (nothing personal, and never a
  * line break, whatever the request sent), written first, so it's there even
  * when the database isn't; then a row with the error's name and message
- * (database values taken out, on one line, shortened) and who was signed in.
+ * (database values taken out, on one line, shortened; for a failed query the
+ * reason, with its code and SQL apart) and who was signed in.
  * The rows are limited per IP address
  * (`RATE_LIMITS.appErrorsPerIp`), so errors can't be used to fill the table;
  * past the limit the error is only logged. Errors of background jobs have no
@@ -150,7 +197,7 @@ export async function recordAppError(
   ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
   report: AppErrorReport,
 ): Promise<RecordedAppError & { stored: boolean }> {
-  const digest = shorten(report.digest, ERROR_NAME_MAX_LENGTH);
+  const digest = cleanDigest(report.digest);
   const reference = digest ? referenceFromDigest(digest) : createReference();
   const routePath = shorten(report.routePath, ERROR_NAME_MAX_LENGTH);
   const path = recordedPath(report.path);
@@ -166,7 +213,7 @@ export async function recordAppError(
     return { reference, at: new Date(), stored: false };
   }
 
-  const { name, message } = describeError(report.error);
+  const { name, message, code, query } = describeError(report.error);
   const stored = firstRow(
     await ctx.db
       .insert(appError)
@@ -179,6 +226,8 @@ export async function recordAppError(
         path,
         name: shorten(name, ERROR_NAME_MAX_LENGTH),
         message: shorten(message, ERROR_MESSAGE_MAX_LENGTH),
+        code: shorten(code, ERROR_NAME_MAX_LENGTH),
+        query: shorten(query, ERROR_QUERY_MAX_LENGTH),
         userId: report.userId ?? null,
       })
       .returning({ at: appError.createdAt }),

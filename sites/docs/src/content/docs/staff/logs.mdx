@@ -65,10 +65,10 @@ For each time it was recorded, the result shows:
 - **When**;
 - **Kind**: Sign-in error, Browser error, Job error or Server error;
 - **Where** and **Page**: where in the app it happened;
-- **Error**, **Digest**, **Code** and **Description**: what went wrong, as far as it was recorded;
+- **Error**, **Digest**, **Code**, **Query** and **Description**: what went wrong, as far as it was recorded. For a failed database query, **Error** says why it failed, **Code** is the database's code for it and **Query** is the query, without the values it was sent;
 - **Signed in**: who was signed in, or "No one".
 
-Below it, **Last 7 days** lists the recent errors with their reference, what happened and when. Errors are kept for 7 days, and at most 20 an hour from one address are kept; older ones, and those over the limit, are only in the server's log, under the same reference: ask whoever runs the server ([Logs and error references](/self-hosting/logs-and-errors/)).
+Below it, **Last 7 days** lists the recent errors with their reference, what happened (its first two lines: the reference opens it whole) and when. Errors are kept for 7 days, and at most 20 an hour from one address are kept; older ones, and those over the limit, are only in the server's log, under the same reference: ask whoever runs the server ([Logs and error references](/self-hosting/logs-and-errors/)).
 
 ## Jobs
 

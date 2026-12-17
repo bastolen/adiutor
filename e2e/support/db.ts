@@ -17,6 +17,7 @@ import type { AuditAction } from '../../src/lib/audit-actions';
 import type { CompanyRole } from '../../src/lib/authz/roles';
 import type { HexColour } from '../../src/lib/branding';
 import { firstRow } from '../../src/lib/defined';
+import { REFERENCE_ALPHABET } from '../../src/lib/error-reference';
 import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
 import { HELD_MAIL_DAYS, heldMailPath, type LeftOutFiles } from '../../src/lib/incoming-mail';
@@ -195,6 +196,54 @@ export async function storeAuditEvent({
       .insert(schema.auditEvent)
       .values({ action, actorUserId, targetUserId, companyId, details, at });
   });
+}
+
+/**
+ * Draws half of an error reference: four characters of its alphabet.
+ *
+ * @returns The characters, e.g. `7KQ2`.
+ */
+function referenceHalf(): string {
+  return Array.from(
+    { length: 4 },
+    () => REFERENCE_ALPHABET[Math.floor(Math.random() * REFERENCE_ALPHABET.length)],
+  ).join('');
+}
+
+/**
+ * Stores an error on the server under a reference of its own, as
+ * `recordAppError` would, e.g. a failed query with its code and SQL.
+ *
+ * @param error - What it records.
+ * @param error.message - Why it failed.
+ * @param error.code - The SQL state, if any.
+ * @param error.query - The SQL, if any.
+ * @returns The reference, e.g. `7KQ2-M9XD`.
+ */
+export async function storeAppError({
+  message,
+  code = null,
+  query = null,
+}: {
+  message: string;
+  code?: string | null;
+  query?: string | null;
+}): Promise<string> {
+  const reference = `${referenceHalf()}-${referenceHalf()}`;
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.appError).values({
+      reference,
+      source: 'server',
+      routeType: 'render',
+      routePath: '/(app)/tasks/page',
+      path: '/tasks',
+      name: 'Error',
+      message,
+      code,
+      query,
+    });
+  });
+  return reference;
 }
 
 /**

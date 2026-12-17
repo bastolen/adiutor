@@ -163,11 +163,14 @@ export const SLA_CLOSED_DAY_NAME_MAX_LENGTH = 60;
 /** The longest URL name (`slugSchema`, `slugify`, and the URL name field's `maxLength`). */
 export const SLUG_MAX_LENGTH = 60;
 
-/** The longest error class name that is reported or stored (also the digest and route path of an error). */
+/** The longest error class name that is reported or stored (also the digest, route path and code of an error). */
 export const ERROR_NAME_MAX_LENGTH = 100;
 
 /** The longest error message that is reported or stored (`reportErrorAction` and `recordAppError`). */
 export const ERROR_MESSAGE_MAX_LENGTH = 500;
+
+/** The longest SQL of a failed query that is stored (`recordAppError`); queries run long. */
+export const ERROR_QUERY_MAX_LENGTH = 4000;
 
 /** The longest page path that is reported or stored (`reportErrorAction` and `recordAppError`). */
 export const ERROR_PATH_MAX_LENGTH = 300;
