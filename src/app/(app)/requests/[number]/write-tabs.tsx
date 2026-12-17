@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl';
 
 import Tabs from '@/components/ui/tabs';
 
-import type { Attaching } from '../../_requests/attachment-picker';
+import type { Attaching } from '../../_attachments/attachment-picker';
 import NoteForm from './note-form';
 import ReplyForm from './reply-form';
 

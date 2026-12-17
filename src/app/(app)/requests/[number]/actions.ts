@@ -538,7 +538,7 @@ export async function removeAttachmentAction(
       attachment: field(formData, 'attachment'),
     });
     refresh();
-    const t = await getTranslations('requests.attachments');
+    const t = await getTranslations('attachments');
     return { ok: true, message: t('removedDone', { name }) };
   });
 }

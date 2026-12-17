@@ -19,7 +19,7 @@ import { companyChoiceLabels } from '@/lib/company-choices';
 import { REQUEST_TEXT_MAX_LENGTH, REQUEST_TITLE_MAX_LENGTH } from '@/lib/input-rules';
 import { INTERNAL_CHOICE, REQUEST_PRIORITIES } from '@/lib/requests';
 
-import AttachmentPicker, { type Attaching } from '../../_requests/attachment-picker';
+import AttachmentPicker, { type Attaching } from '../../_attachments/attachment-picker';
 import FieldInput, { type FieldInputField } from '../../_requests/field-inputs';
 import { mentionChoicesAction } from '../../_requests/mention-actions';
 import raiseRequestAction, { raiseForChoicesAction } from './actions';

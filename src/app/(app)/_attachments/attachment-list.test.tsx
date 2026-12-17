@@ -1,5 +1,5 @@
 /**
- * @file Tests for the files under a request's text: a download link each,
+ * @file Tests for the files under a text: a download link each,
  * with its preview when it has one (never the file itself), a removed
  * file's place saying who removed it, and the Remove button with
  * its confirmation for the staff who may remove files.
@@ -8,25 +8,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RequestAttachmentView, RequestPerson } from '@/server/requests';
-
 import renderInLocale from '../../../../tests/i18n/render';
-import AttachmentList from './attachment-list';
-
-/** The names of the two sides. */
-const NAMES = { company: 'Adiutor Tests', staff: 'Adiutor' };
-
-/** The staff member who removed a file. */
-const SAM: RequestPerson = {
-  userId: null,
-  name: 'Sam Support',
-  side: 'staff',
-  isViewer: false,
-  picture: null,
-};
+import AttachmentList, { attachedCount, type ShownAttachment } from './attachment-list';
 
 /** A screenshot, and a log that was removed. */
-const FILES: RequestAttachmentView[] = [
+const FILES: ShownAttachment[] = [
   {
     id: '0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3a',
     name: 'error.png',
@@ -39,13 +25,13 @@ const FILES: RequestAttachmentView[] = [
     name: 'password.txt',
     size: 15,
     preview: false,
-    removed: { by: SAM, at: new Date('2026-11-26T10:00:00Z'), signedInAs: { staffName: 'Ada' } },
+    removed: { by: 'Sam Support', mark: <span>Ada signed in</span> },
   },
 ];
 
 describe('AttachmentList', () => {
   it('links each file to its download, and says who removed a removed one', () => {
-    renderInLocale('en-US', <AttachmentList attachments={FILES} names={NAMES} />);
+    renderInLocale('en-US', <AttachmentList attachments={FILES} />);
 
     const list = screen.getByRole('list', { name: '2 attachments' });
     expect(within(list).getByRole('link', { name: 'Download error.png, 240 kB' })).toHaveAttribute(
@@ -54,14 +40,14 @@ describe('AttachmentList', () => {
     );
     expect(within(list).getByText('Removed by Sam Support')).toBeInTheDocument();
     expect(within(list).queryByRole('link', { name: /password\.txt/ })).toBeNull();
-    // The staff member signed in as the remover, for the readers who are told.
-    expect(within(list).getByText(/Ada/)).toBeInTheDocument();
+    // The mark the caller gives goes after the remover's name.
+    expect(within(list).getByText('Ada signed in')).toBeInTheDocument();
     // Without a removal, there's nothing to remove.
     expect(within(list).queryByRole('button', { name: /^Remove/ })).toBeNull();
   });
 
   it('shows a file’s preview, never the file itself, and an icon without one', () => {
-    const log: RequestAttachmentView = {
+    const log: ShownAttachment = {
       id: '0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3c',
       name: 'printer.log',
       size: 15,
@@ -70,7 +56,7 @@ describe('AttachmentList', () => {
     };
     const { container } = renderInLocale(
       'en-US',
-      <AttachmentList attachments={[FILES[0] ?? log, log]} names={NAMES} />,
+      <AttachmentList attachments={[FILES[0] ?? log, log]} />,
     );
 
     const images = container.querySelectorAll('img');
@@ -102,7 +88,6 @@ describe('AttachmentList', () => {
             removed: null,
           },
         ]}
-        names={NAMES}
       />,
     );
     const images = container.querySelectorAll('img');
@@ -110,11 +95,13 @@ describe('AttachmentList', () => {
     images.forEach((image) => expect(image).toHaveClass('object-top'));
   });
 
+  it('counts the files that are still there', () => {
+    expect(attachedCount(FILES)).toBe(1);
+    expect(attachedCount(undefined)).toBe(0);
+  });
+
   it('shows nothing for a text without files', () => {
-    const { container } = renderInLocale(
-      'en-US',
-      <AttachmentList attachments={[]} names={NAMES} />,
-    );
+    const { container } = renderInLocale('en-US', <AttachmentList attachments={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -123,7 +110,7 @@ describe('AttachmentList', () => {
     const user = userEvent.setup();
     renderInLocale(
       'en-US',
-      <AttachmentList attachments={FILES} names={NAMES} removal={{ request: 142, action }} />,
+      <AttachmentList attachments={FILES} removal={{ fields: { request: '142' }, action }} />,
     );
 
     // Only a file that's still there can be removed.

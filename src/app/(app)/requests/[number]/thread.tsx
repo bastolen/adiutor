@@ -62,11 +62,11 @@ import type {
   RequestPerson,
 } from '@/server/requests';
 
-import AttachmentList, {
-  attachedCount,
-  type AttachmentRemoval,
-} from '../../_requests/attachment-list';
-import type { Attaching } from '../../_requests/attachment-picker';
+import { attachedCount } from '../../_attachments/attachment-list';
+import type { Attaching } from '../../_attachments/attachment-picker';
+import RequestAttachmentList, {
+  type RequestAttachmentRemoval,
+} from '../../_requests/request-attachment-list';
 import PersonLine, {
   PersonAvatar,
   personName,
@@ -395,7 +395,7 @@ export default function Thread({
   address: string;
   earlierHref: string | null;
   attaching?: Attaching | null;
-  removal?: AttachmentRemoval | null;
+  removal?: RequestAttachmentRemoval | null;
 }) {
   const t = useTranslations('requests.detail');
   const tNote = useTranslations('requests.note');
@@ -497,7 +497,7 @@ export default function Thread({
               ) : (
                 text
               )}
-              <AttachmentList
+              <RequestAttachmentList
                 attachments={entry.body?.attachments}
                 names={names}
                 removal={removal}

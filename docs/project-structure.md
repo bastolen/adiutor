@@ -19,10 +19,12 @@ The folders of the repository and what belongs in each. Back to the [documentati
     mode a staff Admin may keep every page in (`ForcedThemeProvider`, `useForcedTheme`).
 - `src/app/`: the routes. Components only one route uses sit next to its page (e.g. the user detail
   page's `*-card.tsx`); what several signed-in pages share is in `src/app/(app)/_people/`, and
-  what the request pages share (the list, the board, the badges, the text, the people, the files
-  and the picker that attaches them, with the frame it draws of a video, `video-frame.ts`, and the
-  viewer they open in, `attachment-viewer.tsx`) in
-  `src/app/(app)/_requests/`. Files are uploaded to `src/app/api/attachments/` and downloaded from
+  what the request pages share (the list, the board, the badges, the text and the people) in
+  `src/app/(app)/_requests/`. The files of any text (the list of tiles, the picker that attaches
+  them, with the frame it draws of a video, `video-frame.ts`, and the viewer they open in,
+  `attachment-viewer.tsx`) are in `src/app/(app)/_attachments/`, with their texts in the
+  `attachments` catalogue; `_requests/request-attachment-list.tsx` feeds a request's files to the
+  list. Files are uploaded to `src/app/api/attachments/` and downloaded from
   `src/app/attachments/[id]/`, their previews from `src/app/attachments/[id]/preview/` and a
   PDF's large first page from `src/app/attachments/[id]/page/`. The logo and the
   browser tab icon made from the brand are served to anyone from `src/app/branding/` (`logo/`,

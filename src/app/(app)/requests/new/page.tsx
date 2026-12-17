@@ -111,7 +111,7 @@ async function NewRequest({ searchParams }: { searchParams: Promise<SearchParams
         back={{ href: '/requests', label: t('back') }}
       />
       <Card>
-        <ClientMessages namespaces={['requests']}>
+        <ClientMessages namespaces={['requests', 'attachments']}>
           <RaiseRequestForm
             // Only the types that can be picked: an archived one is for the requests that have it.
             types={types

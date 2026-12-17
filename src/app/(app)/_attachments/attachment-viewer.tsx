@@ -8,7 +8,7 @@
  * first page drawn large, a text file's start as text, a video playing (a
  * part at a time, with its frame as the poster), an Office file's thumbnail,
  * and for anything else its icon, with Download. Its text comes from
- * `requests.attachments`.
+ * `attachments`.
  */
 'use client';
 
@@ -195,7 +195,7 @@ function ViewerImage({
  * @param props.fallback - What shows when it can't be read.
  */
 function TextContent({ file, fallback }: { file: ViewableFile; fallback: ReactNode }) {
-  const t = useTranslations('requests.attachments.viewer');
+  const t = useTranslations('attachments.viewer');
   const [start, setStart] = useState<TextStart | 'loading' | 'failed'>('loading');
 
   useEffect(() => {
@@ -275,7 +275,7 @@ function VideoContent({ file, fallback }: { file: ViewableFile; fallback: ReactN
  * @param props.file - The file.
  */
 function FileContent({ file }: { file: ViewableFile }) {
-  const t = useTranslations('requests.attachments.viewer');
+  const t = useTranslations('attachments.viewer');
   const href = `/attachments/${file.id}`;
   const preview = file.preview ? `${href}/preview` : null;
   const icon = <IconPanel file={file} note={t('notShown')} />;
@@ -332,7 +332,7 @@ export default function AttachmentViewer({
   files: readonly ViewableFile[];
   children: ReactNode;
 }) {
-  const t = useTranslations('requests.attachments.viewer');
+  const t = useTranslations('attachments.viewer');
   const locale = useLocale();
   const [openId, setOpenId] = useTransientState<string | null>(null);
   // The file last shown, so the dialog keeps it while it closes.
