@@ -2,19 +2,23 @@
  * @file Tests for what the database itself guarantees about the people on a
  * task (decision 0088): an `assignees` entry names who was assigned or
  * removed and nothing else does, someone has each role on a task once, and
- * what outlives an account and what goes with it.
+ * what outlives an account and what goes with it. Also its files (decision
+ * 0089): on a task's text or a request's, never both, and gone with the
+ * task or the comment.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  createCompany,
   createUser,
   setupTestContext,
   storeProject,
+  storeRequest,
   storeTask,
   storeTaskEntry,
 } from '../../tests/integration/helpers';
-import { task, taskEntry, taskMention, taskParticipant, user } from './schema';
+import { requestAttachment, task, taskEntry, taskMention, taskParticipant, user } from './schema';
 
 const { db } = setupTestContext();
 
@@ -138,5 +142,60 @@ describe('the task_mention table', () => {
     expect(await db.select({ entryId: taskMention.entryId }).from(taskMention)).toEqual([
       { entryId: null },
     ]);
+  });
+});
+
+describe('a task’s file', () => {
+  /**
+   * Stores a file's row directly, as a finished upload.
+   *
+   * @param values - Where it is, and what else differs.
+   * @returns The insert.
+   */
+  function storeFile(values: Partial<typeof requestAttachment.$inferInsert>) {
+    return db.insert(requestAttachment).values({
+      name: 'hero.png',
+      contentType: 'image/png',
+      size: 1,
+      uploadedAt: new Date(),
+      ...values,
+    });
+  }
+
+  it('is on a task’s text or a request’s, never both', async () => {
+    const requestId = (await storeRequest(db, (await createCompany(db)).id)).id;
+    const comment = await storeTaskEntry(db, taskId, { authorId });
+
+    await storeFile({ taskId });
+    await storeFile({ taskId, taskEntryId: comment.id });
+    await expect(storeFile({ taskId, requestId })).rejects.toThrow();
+    await expect(storeFile({ taskEntryId: comment.id })).rejects.toThrow();
+  });
+
+  it('is sent only once stored, and removed only once sent', async () => {
+    await storeFile({ taskId, removedAt: new Date() });
+    await expect(storeFile({ taskId, uploadedAt: null })).rejects.toThrow();
+    await expect(storeFile({ removedAt: new Date() })).rejects.toThrow();
+  });
+
+  it('goes with its comment and with its task, and a request’s stays', async () => {
+    const requestId = (await storeRequest(db, (await createCompany(db)).id)).id;
+    const comment = await storeTaskEntry(db, taskId, { authorId });
+    await storeFile({ taskId });
+    await storeFile({ taskId, taskEntryId: comment.id });
+    await storeFile({ requestId });
+
+    await db.delete(taskEntry).where(eq(taskEntry.id, comment.id));
+    expect(
+      await db
+        .select({ taskEntryId: requestAttachment.taskEntryId })
+        .from(requestAttachment)
+        .where(eq(requestAttachment.taskId, taskId)),
+    ).toEqual([{ taskEntryId: null }]);
+
+    await db.delete(task).where(eq(task.id, taskId));
+    expect(
+      await db.select({ requestId: requestAttachment.requestId }).from(requestAttachment),
+    ).toEqual([{ requestId }]);
   });
 });

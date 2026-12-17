@@ -65,7 +65,9 @@ export async function loadAttachment(
   if (!file) {
     return null;
   }
-  if (!(await mayReadRequestFile(ctx.db, actor, file))) {
+  const { place } = file;
+  // Nobody reads a task's files until the tasks decide who may.
+  if (!('requestId' in place) || !(await mayReadRequestFile(ctx.db, actor, place))) {
     return null;
   }
   return fileToServe(ctx, actor, file);

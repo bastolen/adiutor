@@ -23,7 +23,9 @@ import {
   minutesAgo,
   setupTestContext,
   storeAttachment,
+  storeProject,
   storeRequest,
+  storeTask,
 } from '../../../../tests/integration/helpers';
 import { attachmentKey, heldFileKey, pageKey, previewKey, storageFor } from '../../storage';
 import attachmentFiles from './attachment-files';
@@ -99,15 +101,21 @@ describe('attachment-files', () => {
       requestId,
       createdAt: minutesAgo(30 * 24 * 60),
     });
+    const onTask = await storeAttachment(db, storage, {
+      uploadedBy: uploader,
+      taskId: (await storeTask(db, (await storeProject(db)).id)).id,
+      createdAt: minutesAgo(30 * 24 * 60),
+    });
 
     expect(await run()).toEqual({ summary: { unsentFiles: 2, removedFiles: 0, heldFiles: 0 } });
 
-    expect((await left()).sort()).toEqual([recent, uploading, sent].sort());
+    expect((await left()).sort()).toEqual([recent, uploading, sent, onTask].sort());
     expect(await storage.get(attachmentKey(old))).toBeNull();
     expect(await storage.get(previewKey(old))).toBeNull();
     expect(await storage.get(attachmentKey(unfinished))).toBeNull();
     expect(await storage.get(attachmentKey(recent))).not.toBeNull();
     expect(await storage.get(attachmentKey(sent))).not.toBeNull();
+    expect(await storage.get(attachmentKey(onTask))).not.toBeNull();
   });
 
   it('purges an unsent file at once when its uploader’s account is gone', async () => {

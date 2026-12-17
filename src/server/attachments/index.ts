@@ -9,7 +9,13 @@
  * requests or the tasks, which both use it. The code lives in the files
  * next to it, and nothing outside this folder imports them directly.
  */
-export { claimAttachments, ownUnsentUploads, SENT_ATTACHMENT, UNSENT_ATTACHMENT } from './claims';
+export {
+  type AttachmentPlace,
+  claimAttachments,
+  ownUnsentUploads,
+  SENT_ATTACHMENT,
+  UNSENT_ATTACHMENT,
+} from './claims';
 export { setVideoFrame } from './frames';
 export {
   type AttachmentToServe,

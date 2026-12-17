@@ -26,7 +26,7 @@ import {
   type StoredFile,
   type StoredPart,
 } from '../storage';
-import { SENT_ATTACHMENT } from './claims';
+import { type AttachmentPlace, SENT_ATTACHMENT } from './claims';
 
 /** A file a reader may download, as its route serves it. */
 export interface AttachmentToServe {
@@ -78,10 +78,8 @@ export interface SentAttachment {
   contentType: string;
   /** Whether it has a preview. */
   hasPreview: boolean;
-  /** The request whose text it's on. */
-  requestId: string;
-  /** The reply or note it's on; `null` for the request's description. */
-  entryId: string | null;
+  /** The text it's on: a request's or a task's. */
+  place: AttachmentPlace;
 }
 
 /**
@@ -109,6 +107,8 @@ export async function sentAttachment(
       preview: requestAttachment.preview,
       requestId: requestAttachment.requestId,
       entryId: requestAttachment.entryId,
+      taskId: requestAttachment.taskId,
+      taskEntryId: requestAttachment.taskEntryId,
     })
     .from(requestAttachment)
     .where(
@@ -118,7 +118,15 @@ export async function sentAttachment(
         isNull(requestAttachment.removedAt),
       ),
     );
-  if (!row?.requestId) {
+  if (!row) {
+    return null;
+  }
+  let place: AttachmentPlace;
+  if (row.requestId !== null) {
+    place = { requestId: row.requestId, entryId: row.entryId };
+  } else if (row.taskId !== null) {
+    place = { taskId: row.taskId, taskEntryId: row.taskEntryId };
+  } else {
     return null;
   }
   return {
@@ -126,8 +134,7 @@ export async function sentAttachment(
     name: row.name,
     contentType: row.contentType,
     hasPreview: row.preview === 'drawn',
-    requestId: row.requestId,
-    entryId: row.entryId,
+    place,
   };
 }
 
