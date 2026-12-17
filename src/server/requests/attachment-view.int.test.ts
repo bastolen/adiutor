@@ -19,9 +19,9 @@ import {
   storeAttachment,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { loadAttachment } from '../attachment-access';
 import { attachmentKey, previewKey } from '../storage';
 import { setActivityView } from './activity-view';
-import { loadAttachment } from './attachments';
 import { getRequest } from './detail';
 import { ctx, db, storage, storeEntry, storeRequest } from './test-helpers';
 

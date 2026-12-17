@@ -32,18 +32,13 @@ import { attachmentTypeOf, cleanAttachmentName, MAX_ATTACHMENTS_PER_TEXT } from 
 import { maxFileBytes } from '@/lib/storage';
 
 import { type Actor, loadActor } from '../actor';
+import { attachmentsOn, DAILY_UPLOAD_BYTES } from '../attachments';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation } from '../errors';
 import getRequestPrefix from '../people/request-prefix';
 import { heldMailJob, queueJob } from '../queue';
 import { hitRateLimit, RATE_LIMITS } from '../rate-limit';
-import {
-  attachmentsOn,
-  DAILY_UPLOAD_BYTES,
-  listRequestCompanies,
-  replyableRequest,
-  type RequestCompany,
-} from '../requests';
+import { listRequestCompanies, replyableRequest, type RequestCompany } from '../requests';
 import { type FileStorage, heldFileKey } from '../storage';
 import { mailHashOf, mailTextOf, wasTaken } from './mail-text';
 import type { MailSource } from './mailbox';

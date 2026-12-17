@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { useRouter } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import stubLayout from '../../../../../tests/ui/layout';
+import stubLayout from '../../../../tests/ui/layout';
 import TextSourceLink from './text-source-link';
 
 /** The entry's anchor and the page at it. */

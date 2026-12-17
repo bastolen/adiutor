@@ -17,6 +17,7 @@ import { and, asc, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { heldMail, heldMailFile, requestAttachment } from '@/db/schema';
 
+import { UNSENT_ATTACHMENT } from '../../attachments';
 import { attachmentKey, type FileStorage, heldFileKey, pageKey, previewKey } from '../../storage';
 import { defineRecurringJob } from '../define';
 
@@ -31,7 +32,7 @@ const UNFINISHED = sql`now() - interval '1 hour'`;
 
 /** The rows of unsent files to purge. */
 const PURGEABLE = and(
-  isNull(requestAttachment.requestId),
+  UNSENT_ATTACHMENT,
   or(
     lt(requestAttachment.createdAt, UNSENT),
     isNull(requestAttachment.uploadedBy),
@@ -117,7 +118,7 @@ export default defineRecurringJob({
           // eslint-disable-next-line no-await-in-loop -- one row at a time, after its file
           const deleted = await ctx.db
             .delete(requestAttachment)
-            .where(and(eq(requestAttachment.id, row.id), isNull(requestAttachment.requestId)))
+            .where(and(eq(requestAttachment.id, row.id), UNSENT_ATTACHMENT))
             .returning({ id: requestAttachment.id });
           count += deleted.length;
         }

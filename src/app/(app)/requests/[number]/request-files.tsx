@@ -6,7 +6,7 @@
  * internal note, by its author and date), which links to that text; the row
  * opens the file in the page's viewer, and has a Download button of its own.
  * The first few show, then "Show all". Its text comes from
- * `requests.attachments`.
+ * `attachments` and, for where a file was sent, `requests.attachments`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { createElement } from 'react';
@@ -22,10 +22,10 @@ import {
 } from '@/lib/requests';
 import type { RequestDetail, RequestFileView } from '@/server/requests';
 
-import attachmentIcon, { previewLook } from '../../_requests/attachment-icon';
+import attachmentIcon, { previewLook } from '../../_attachments/attachment-icon';
+import TextSourceLink from '../../_attachments/text-source-link';
+import ViewableAttachmentRow from '../../_attachments/viewable-attachment-row';
 import { personName, requestSideNames } from '../../_requests/request-person';
-import ViewableAttachmentRow from '../../_requests/viewable-attachment-row';
-import TextSourceLink from './text-source-link';
 
 /** How many files the card shows until "Show all" is pressed. */
 export const FILES_SHOWN = 5;
@@ -42,11 +42,9 @@ export default async function RequestFiles({ detail }: { detail: RequestDetail }
   if (detail.files.length === 0) {
     return null;
   }
-  const [t, locale, timeZone] = await Promise.all([
-    getTranslations('requests.attachments'),
-    getLocale(),
-    getTimeZone(),
-  ]);
+  const files = await getTranslations('attachments');
+  const t = await getTranslations('requests.attachments');
+  const [locale, timeZone] = await Promise.all([getLocale(), getTimeZone()]);
   const names = requestSideNames(detail);
   const reference = formatRequestNumber(detail.prefix, detail.number);
 
@@ -58,23 +56,23 @@ export default async function RequestFiles({ detail }: { detail: RequestDetail }
    */
   const sentWith = (entry: RequestFileView['entry']): string => {
     if (entry === null) {
-      return t('overview.fromDescription');
+      return files('overview.fromDescription');
     }
     const values = {
       own: entry.author.isViewer ? 'yes' : 'no',
       name: personName(entry.author, names),
       date: formatDate(entry.at, locale, timeZone),
     };
-    return entry.kind === 'note' ? t('overview.fromNote', values) : t('overview.fromReply', values);
+    return entry.kind === 'note' ? t('fromNote', values) : t('fromReply', values);
   };
 
   const count = detail.files.length;
   return (
-    <Card title={t('overview.title', { count })}>
+    <Card title={files('overview.title', { count })}>
       <ShowMoreList
-        label={t('overview.listLabel')}
+        label={t('listLabel')}
         shown={FILES_SHOWN}
-        moreLabel={t('overview.showAll', { count })}
+        moreLabel={files('overview.showAll', { count })}
         items={detail.files.map((file) => {
           const size = formatFileSize(file.size, locale);
           const anchor = file.entry === null ? DESCRIPTION_ANCHOR : entryAnchor(file.entry.id);
@@ -96,8 +94,8 @@ export default async function RequestFiles({ detail }: { detail: RequestDetail }
                 icon={createElement(attachmentIcon(file.name), { 'aria-hidden': true })}
                 thumbnail={file.preview ? `/attachments/${file.id}/preview` : undefined}
                 {...previewLook(file.name)}
-                openLabel={t('open', { name: file.name, size })}
-                downloadLabel={t('download', { name: file.name, size })}
+                openLabel={files('open', { name: file.name, size })}
+                downloadLabel={files('download', { name: file.name, size })}
               />
             ),
           };

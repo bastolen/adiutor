@@ -53,6 +53,7 @@ describe('createTaskAction', () => {
 
     expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
       ...FIELDS,
+      attachments: [],
       parent: '',
     });
     expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-12?created=1');
@@ -73,6 +74,22 @@ describe('createTaskAction', () => {
       description: '',
       priority: 'normal',
       due: '',
+      attachments: [],
+      parent: '',
+    });
+  });
+
+  it('sends the files uploaded for the description', async () => {
+    vi.mocked(createTask).mockResolvedValue({ reference: 'WR-14' });
+    const data = form(FIELDS);
+    data.append('attachment', 'file-1');
+    data.append('attachment', 'file-2');
+
+    await expect(createTaskAction(null, data)).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
+      ...FIELDS,
+      attachments: ['file-1', 'file-2'],
       parent: '',
     });
   });
@@ -86,6 +103,7 @@ describe('createTaskAction', () => {
 
     expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
       ...FIELDS,
+      attachments: [],
       parent: 'WR-3',
     });
     expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-15?created=1');

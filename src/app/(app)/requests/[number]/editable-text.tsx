@@ -19,7 +19,7 @@ import type { ActionResult } from '@/lib/action-result';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
 import { MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 
-import AttachmentPicker, { type Attaching } from '../../_requests/attachment-picker';
+import AttachmentPicker, { type Attaching } from '../../_attachments/attachment-picker';
 import { mentionChoicesAction } from '../../_requests/mention-actions';
 import { editTextAction } from './actions';
 

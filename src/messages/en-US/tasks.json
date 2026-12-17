@@ -255,6 +255,10 @@
         "checklistMoved": "{changed, select, no {Nothing changed.} other {Item moved.}}",
         "checklistRemoved": "Item removed."
       }
+    },
+    "attachments": {
+      "listLabel": "Files on this task",
+      "fromComment": "{own, select, yes {Your comment, {date}} other {Comment by {name}, {date}}}"
     }
   }
 }

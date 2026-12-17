@@ -42,12 +42,12 @@ import {
 import { idSchema, requestDescriptionSchema, requestReplySchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
 import getStaffName from '../people/staff-name';
 import { signedInAsWork } from '../signed-in-as';
 import withoutStaffPageLinks from '../staff-links';
-import claimAttachments from './attachment-claims';
 import {
   assertChangeLimit,
   CHANGE_MOMENT,

@@ -2373,6 +2373,55 @@ export async function storeChecklistItem(
 }
 
 /**
+ * Attaches a file to a task's description directly, row and file, as a sent
+ * upload (decision 0089), for a test about what's shown of a task's files
+ * rather than about attaching them. The file goes to the test server's
+ * storage folder.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param file - The file.
+ * @param file.name - Its name.
+ * @param file.contentType - Its type, from the allow-list.
+ * @param file.bytes - Its bytes.
+ * @returns The attachment's ID.
+ */
+export async function storeTaskAttachment(
+  reference: string,
+  file: { name: string; contentType: string; bytes: Uint8Array<ArrayBuffer> },
+): Promise<string> {
+  const [key, number] = reference.split('-');
+  const id = await withTestDatabase(async (db) => {
+    const found = firstRow(
+      await db
+        .select({ id: schema.task.id })
+        .from(schema.task)
+        .innerJoin(schema.project, eq(schema.project.id, schema.task.projectId))
+        .where(and(eq(schema.project.key, key ?? ''), eq(schema.task.number, Number(number)))),
+      'the task',
+    );
+    return firstRow(
+      await db
+        .insert(schema.requestAttachment)
+        .values({
+          taskId: found.id,
+          name: file.name,
+          contentType: file.contentType,
+          size: file.bytes.byteLength,
+          uploadedAt: new Date(),
+        })
+        .returning({ id: schema.requestAttachment.id }),
+      'the attachment',
+    ).id;
+  });
+  await storageFor({ driver: 'local', dir: ATTACHMENTS_DIR }).put(
+    attachmentKey(id),
+    file.bytes,
+    file.contentType,
+  );
+  return id;
+}
+
+/**
  * Removes a project a test made, with who's in it, as a test's `putBack`:
  * the specs after it never meet it. Nothing happens when there's none.
  *

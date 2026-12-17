@@ -1,15 +1,15 @@
 /**
  * @file The form that creates a task in a project (decision 0088): its
- * title, what it's about, its priority and its due date, and for a subtask
- * the task it goes under. Its text comes
- * from `tasks.new.form` and the priorities' from `tasks.priority`, which
- * the page passes through `ClientMessages`.
+ * title, what it's about with its files, its priority and its due date, and
+ * for a subtask the task it goes under. Its text comes from `tasks.new.form`,
+ * the priorities' from `tasks.priority` and the picker's from `attachments`,
+ * which the page passes through `ClientMessages`.
  */
 'use client';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import Button from '@/components/ui/button';
 import MarkdownField from '@/components/ui/markdown/markdown-field';
@@ -28,30 +28,36 @@ import {
   taskPath,
 } from '@/lib/tasks';
 
+import AttachmentPicker, { type Attaching } from '../../../../_attachments/attachment-picker';
 import { taskMentionChoicesAction } from '../../../../_tasks/mention-actions';
 import createTaskAction from './actions';
 
 /**
  * Title, description, priority (Normal unless another is chosen) and due
  * date (none unless one is picked). Typing "@" in the description offers the
- * people in the project to mention; it takes no files. Everyone who reads
- * the project reads the task, so its links to the staff's pages are kept as
- * text, as the server does. On success the
- * action goes to the new task's page, so the form only shows a refusal,
- * inline and as a toast (`ResultAlert`), and keeps what was typed.
+ * people in the project to mention. While people can attach files, files go
+ * with the description (`AttachmentPicker`, decision 0089), and the task
+ * waits for them to upload. Everyone who reads the project reads the task,
+ * so its links to the staff's pages are kept as text, as the server does.
+ * On success the action goes to the new task's page, so the form only shows
+ * a refusal, inline and as a toast (`ResultAlert`), and keeps what was
+ * typed.
  *
  * @param props - Component props.
  * @param props.projectKey - The project's key, which the form sends and Cancel goes back to (to
  *   the parent, for a subtask).
  * @param props.parent - The task the new one is a subtask of, by its number with its key; left
  *   out for a task of its own.
+ * @param props.attaching - What attaching needs, while people can attach files.
  */
 export default function NewTaskForm({
   projectKey,
   parent = null,
+  attaching = null,
 }: {
   projectKey: string;
   parent?: string | null;
+  attaching?: Attaching | null;
 }) {
   const t = useTranslations('tasks.new.form');
   const tPriority = useTranslations('tasks.priority');
@@ -59,6 +65,8 @@ export default function NewTaskForm({
   // Changes are turned off while a staff member is signed in as the user.
   const changesOff = useSignedInAs();
   const [result, formAction, pending, onSubmit] = useTransientActionState(createTaskAction, null);
+  // Whether a file is uploading, which the task waits for.
+  const [uploading, setUploading] = useState(false);
   // Who the description can mention: asked for when someone types "@".
   const loadMentions = useCallback(
     () => taskMentionChoicesAction({ project: projectKey }),
@@ -88,6 +96,9 @@ export default function NewTaskForm({
           disabled={changesOff}
           mentions={loadMentions}
         />
+        {attaching && !changesOff && (
+          <AttachmentPicker maxFileMb={attaching.maxFileMb} onUploadingChange={setUploading} />
+        )}
         <SelectField
           label={t('priorityLabel')}
           name="priority"
@@ -107,7 +118,12 @@ export default function NewTaskForm({
           disabled={changesOff}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={pending} disabled={changesOff}>
+          <Button
+            type="submit"
+            loading={pending}
+            disabled={changesOff || uploading}
+            focusableWhenDisabled={uploading}
+          >
             {t('submit')}
           </Button>
           <Button asChild variant="secondary">

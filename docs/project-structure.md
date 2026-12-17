@@ -19,10 +19,13 @@ The folders of the repository and what belongs in each. Back to the [documentati
     mode a staff Admin may keep every page in (`ForcedThemeProvider`, `useForcedTheme`).
 - `src/app/`: the routes. Components only one route uses sit next to its page (e.g. the user detail
   page's `*-card.tsx`); what several signed-in pages share is in `src/app/(app)/_people/`, and
-  what the request pages share (the list, the board, the badges, the text, the people, the files
-  and the picker that attaches them, with the frame it draws of a video, `video-frame.ts`, and the
-  viewer they open in, `attachment-viewer.tsx`) in
-  `src/app/(app)/_requests/`. Files are uploaded to `src/app/api/attachments/` and downloaded from
+  what the request pages share (the list, the board, the badges, the text and the people) in
+  `src/app/(app)/_requests/`. The files of any text (the list of tiles, the picker that attaches
+  them, with the frame it draws of a video, `video-frame.ts`, the viewer they open in,
+  `attachment-viewer.tsx`, and the Files card's link to a file's text, `text-source-link.tsx`) are
+  in `src/app/(app)/_attachments/`, with their texts in the `attachments` catalogue;
+  `_requests/request-attachment-list.tsx` feeds a request's files to the list, and
+  `tasks/[reference]/task-attachment-list.tsx` a task's. Files are uploaded to `src/app/api/attachments/` and downloaded from
   `src/app/attachments/[id]/`, their previews from `src/app/attachments/[id]/preview/` and a
   PDF's large first page from `src/app/attachments/[id]/page/`. The logo and the
   browser tab icon made from the brand are served to anyone from `src/app/branding/` (`logo/`,
@@ -66,9 +69,16 @@ The folders of the repository and what belongs in each. Back to the [documentati
     request in `detail.ts` (its texts in `detail-texts.ts`, its conversation in `detail-thread.ts`
     and who reads it in `detail-reader.ts`), who is told what happens to one (`tell-people.ts`)
     and what one person's email about it shows (`read-request-update.ts`, made of the shapes in
-    `request-update.ts` and read from `request-update-context.ts`), and their attachments:
-    uploading, downloading and removing (`attachments.ts`), sending uploads with a text
-    (`attachment-claims.ts`) and taking a video's frame as its preview (`attachment-frames.ts`).
+    `request-update.ts` and read from `request-update-context.ts`), and their side of attached
+    files (`attachments.ts`): who may upload for a request, who reads a request's file, and removing
+    one.
+  - `src/server/attachments/`: attached files, whatever text they're on (a folder module, see
+    [Attachments](requests.md#attachments)): storing and discarding uploads (`upload.ts`), sending
+    them with a text (`claims.ts`), taking a video's frame as its preview (`frames.ts`), and finding
+    a sent file, serving it and deleting a removed one's bytes (`serve.ts`), on a request's text or
+    a task's. It decides nobody's access: `src/server/attachment-access.ts`, above it, the requests
+    and the tasks, asks them who may upload and who reads a file, for the upload and download
+    routes.
   - `src/server/previews/`: the small previews of attached files (a folder module, see
     [Attachments](requests.md#attachments)): drawing an image's (`draw-image.ts`) or a PDF's first
     page (`draw-pdf.ts`, PDFium in a worker thread, `pdf-worker.mts`, with its memory capped,

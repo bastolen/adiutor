@@ -255,6 +255,10 @@
         "checklistMoved": "{changed, select, no {No ha cambiado nada.} other {Elemento movido.}}",
         "checklistRemoved": "Elemento quitado."
       }
+    },
+    "attachments": {
+      "listLabel": "Archivos de esta tarea",
+      "fromComment": "{own, select, yes {Tu comentario, {date}} other {Comentario de {name}, {date}}}"
     }
   }
 }

@@ -255,6 +255,10 @@
         "checklistMoved": "{changed, select, no {Er is niets gewijzigd.} other {Item verplaatst.}}",
         "checklistRemoved": "Item verwijderd."
       }
+    },
+    "attachments": {
+      "listLabel": "Bestanden bij deze taak",
+      "fromComment": "{own, select, yes {Je opmerking, {date}} other {Opmerking van {name}, {date}}}"
     }
   }
 }

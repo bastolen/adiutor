@@ -918,7 +918,7 @@
       },
       "attachments": {
         "title": "Archivos adjuntos",
-        "description": "Los archivos que se adjuntan a las solicitudes, las respuestas y las notas internas.",
+        "description": "Los archivos que se adjuntan a las solicitudes, las respuestas, las notas internas y las tareas.",
         "storage": {
           "title": "Dónde se guardan los archivos",
           "description": "Los archivos adjuntos se guardan aquí, y cada uno se sirve desde este servidor a quien pueda leerlo.",

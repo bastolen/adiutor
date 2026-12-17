@@ -5,7 +5,8 @@
  * comment moves the task's last activity, and every reader of the task reads
  * it, so a link to one of the staff's pages in it is kept as its text.
  * Commenting subscribes the commenter, also one who unsubscribed before, and
- * the people the comment mentions (`storeTaskMentions`).
+ * the people the comment mentions (`storeTaskMentions`). The files the
+ * commenter uploaded go with it (`claimAttachments`, decision 0089).
  */
 import { eq } from 'drizzle-orm';
 
@@ -15,6 +16,7 @@ import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import { taskCommentSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import withoutStaffPageLinks from '../staff-links';
 import { assertTaskCommentLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
@@ -30,15 +32,17 @@ import { subscribeAutomatically } from './participants';
  * @param input - What the comment form sends.
  * @param input.task - The task, as its address names it.
  * @param input.text - The comment, in Markdown.
+ * @param input.attachments - Files the actor uploaded for the comment (`claimAttachments`).
  * @returns The new comment's ID.
  * @throws {ServiceError} `signed_in_as`, `not_found`, `forbidden`, `invalid` while the project is
- *   archived, `rate_limited` past `RATE_LIMITS.taskCommentsPerUser`.
+ *   archived, `rate_limited` past `RATE_LIMITS.taskCommentsPerUser`; `invalid` or `conflict` for
+ *   files that can't be sent with it.
  * @throws {ZodError} When the comment is empty or too long.
  */
 export async function commentOnTask(
   ctx: ServiceContext,
   actor: Actor,
-  input: { task: string; text: string },
+  input: { task: string; text: string; attachments?: readonly string[] },
 ): Promise<{ id: string }> {
   const access = await taskToChange(ctx, actor, input.task, 'project:comment');
   const typed = taskCommentSchema.parse(input.text);
@@ -77,6 +81,12 @@ export async function commentOnTask(
         actor,
         { projectId: locked.project.id, taskId: locked.task.id, entryId: stored.id },
         written,
+      );
+      await claimAttachments(
+        tx,
+        actor,
+        { taskId: locked.task.id, taskEntryId: stored.id },
+        input.attachments ?? [],
       );
       return { id: stored.id };
     },

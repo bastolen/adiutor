@@ -1,7 +1,7 @@
 /**
  * @file Tests for the form that comments on a task: what it sends, that a
- * sent comment empties the field and a refused one keeps it, and whom it
- * offers at "@".
+ * sent comment empties the field and a refused one keeps it, whom it offers
+ * at "@", and its files while people can attach them.
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -40,6 +40,15 @@ afterEach(() => {
 });
 
 describe('CommentForm', () => {
+  it('offers files only while people can attach them', () => {
+    const { unmount } = renderInLocale('en-US', <CommentForm task="WR-12" />);
+    expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull();
+    unmount();
+
+    renderInLocale('en-US', <CommentForm task="WR-12" attaching={{ maxFileMb: 10 }} />);
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument();
+  });
+
   it('sends the comment for the task, then empties the field', async () => {
     vi.mocked(commentOnTaskAction).mockResolvedValue({ ok: true, message: 'Comment added.' });
     const user = userEvent.setup();

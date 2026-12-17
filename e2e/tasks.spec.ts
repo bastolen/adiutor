@@ -28,6 +28,11 @@
  *   following it) and another by dragging it; a lane links to the table of
  *   all its tasks; and a Client at a company that follows the project reads
  *   the board without a Move menu or a grip.
+ * - Files (decision 0089): a Client who works on it creates a task with a
+ *   file, a Client at a company that follows it comments with one; both
+ *   find them in the Files card and the viewer; the follower removes their
+ *   own comment's file but never the description's, which the worker
+ *   removes; and someone at a company without access gets neither file.
  *
  * Projects are turned off again afterwards, as every other spec expects them.
  */
@@ -140,6 +145,19 @@ function assigneesOf(page: Page): Locator {
     .filter({ has: page.locator('dt', { hasText: /^Assigned to$/ }) })
     .getByRole('listitem')
     .getByRole('paragraph');
+}
+
+/**
+ * Chooses a text file with the Attach files button, as the file chooser does.
+ *
+ * @param page - The browser page.
+ * @param name - The file's name.
+ * @param text - What it says.
+ */
+async function chooseFile(page: Page, name: string, text: string): Promise<void> {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Attach files' }).click();
+  await (await chooser).setFiles([{ name, mimeType: 'text/plain', buffer: Buffer.from(text) }]);
 }
 
 /**
@@ -439,6 +457,7 @@ test('workers assign people, readers subscribe, mentions show by name, and assig
   await expect(colleague.page.getByText('No open tasks assigned to you')).toBeVisible();
   await expect(navigation(colleague.page).getByRole('link', { name: 'My tasks' })).toHaveCount(0);
 });
+
 test('workers break a task down and keep its checklist, and a company that follows it only reads them', async ({
   browser,
   putBack,
@@ -680,4 +699,119 @@ test('a project’s board: a worker moves cards with the Move menu and by draggi
   ).toBeVisible();
   await expect(follower.page.getByRole('button', { name: /^Move / })).toHaveCount(0);
   await expect(follower.page.locator('[data-drag-handle]')).toHaveCount(0);
+});
+
+test('files go with a task’s texts, every reader opens them, and workers and a comment’s author remove them', async ({
+  browser,
+  putBack,
+}) => {
+  const suffix = randomUUID().slice(0, 8);
+  const key = `F${suffix.slice(0, 6).toUpperCase()}`;
+  const reference = `${key}-1`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Task Files ${suffix}` });
+
+  const worker = await clientOfNewCompany(browser, `Adiutor Tests Files Works ${suffix}`);
+  const follower = await clientOfNewCompany(browser, `Adiutor Tests Files Follows ${suffix}`);
+  const outsider = await clientOfNewCompany(browser, `Adiutor Tests Files Outside ${suffix}`);
+  await storeProjectAccess(key, worker.companyId, 'work');
+  await storeProjectAccess(key, follower.companyId, 'follow');
+
+  // The Client who works on it creates the task with a file on its description.
+  await worker.page.goto(`/projects/${key}/tasks/new`);
+  await worker.page.getByRole('textbox', { name: 'Title' }).fill('Swap the logo');
+  await typeInto(worker.page, 'Description (optional)', 'The new logo is attached.');
+  await chooseFile(worker.page, 'logo.txt', 'the new logo');
+  await expect(worker.page.getByRole('list', { name: '1 file to send' })).toBeVisible();
+  await worker.page.getByRole('button', { name: 'Create task' }).click();
+  await expect(worker.page).toHaveURL(`/tasks/${reference}`);
+  const logo = worker.page
+    .getByRole('region', { name: 'Description' })
+    .getByRole('link', { name: 'Download logo.txt, 12 bytes' });
+  await expect(logo).toBeVisible();
+  const logoHref = (await logo.getAttribute('href')) ?? '';
+
+  // The Client of the company that follows it comments with a file of their own.
+  await follower.page.goto(`/tasks/${reference}`);
+  await typeInto(follower.page, 'Your comment', 'The old one, to compare.');
+  await chooseFile(follower.page, 'old logo.txt', 'the old logo');
+  await expect(follower.page.getByRole('list', { name: '1 file to send' })).toBeVisible();
+  await follower.page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(toasts(follower.page)).toContainText('Comment added.');
+  const activity = follower.page.getByRole('region', { name: 'Activity' });
+  const oldLogo = activity.getByRole('link', { name: 'Download old logo.txt, 12 bytes' });
+  await expect(oldLogo).toBeVisible();
+  const oldLogoHref = (await oldLogo.getAttribute('href')) ?? '';
+
+  // The follower downloads the description's file, under its name.
+  const download = follower.page.waitForEvent('download');
+  await follower.page
+    .getByRole('region', { name: 'Description' })
+    .getByRole('link', { name: 'Download logo.txt, 12 bytes' })
+    .click();
+  expect((await download).suggestedFilename()).toBe('logo.txt');
+  const served = await follower.page.request.get(logoHref);
+  expect(served.status()).toBe(200);
+  expect(await served.text()).toBe('the new logo');
+
+  // The page loads afresh first: the toast about the comment is a layer, and would take the
+  // viewer's Escape.
+  await follower.page.reload();
+  // The Files card lists both: the description's first, then the comment's, linking to each.
+  const card = follower.page.getByRole('region', { name: 'Files (2)' });
+  const rows = card.getByRole('list', { name: 'Files on this task' }).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('logo.txt');
+  await expect(card.getByRole('link', { name: 'Description' })).toHaveAttribute(
+    'href',
+    `/tasks/${reference}#task-description`,
+  );
+  // Opened from its row, the viewer gives focus back to that row.
+  const row = card.getByRole('button', { name: /^Open old logo\.txt/ });
+  await row.click();
+  await expect(follower.page.getByRole('dialog', { name: 'old logo.txt' })).toContainText('2 of 2');
+  await follower.page.keyboard.press('Escape');
+  await expect(follower.page.getByRole('dialog')).toHaveCount(0);
+  await expect(row).toBeFocused();
+  // The comment is on the page: the link brings it into view and focuses it.
+  await card.getByRole('link', { name: /^Your comment, / }).click();
+  await expect(follower.page.locator('li[id^="comment-"]:focus')).toContainText(
+    'The old one, to compare.',
+  );
+
+  // Someone at a company without access gets neither file, even by its address.
+  expect((await outsider.page.request.get(logoHref)).status()).toBe(404);
+  expect((await outsider.page.request.get(oldLogoHref)).status()).toBe(404);
+
+  // The follower removes their own comment's file, never the description's.
+  await expect(follower.page.getByRole('button', { name: 'Remove logo.txt' })).toHaveCount(0);
+  await activity.getByRole('button', { name: 'Remove old logo.txt' }).click();
+  await follower.page
+    .getByRole('alertdialog', { name: 'Remove old logo.txt?' })
+    .getByRole('button', { name: 'Remove file' })
+    .click();
+  await expect(toasts(follower.page)).toContainText('old logo.txt removed.');
+  await expect(activity.getByText(`Removed by ${follower.name}`)).toBeVisible();
+  await expect(activity.getByRole('heading', { name: 'Activity' })).toBeFocused();
+  await expect(follower.page.getByRole('region', { name: 'Files (1)' })).toBeVisible();
+  expect((await follower.page.request.get(oldLogoHref)).status()).toBe(404);
+
+  // The worker removes the description's file, which leaves the task without files.
+  await worker.page.reload();
+  await worker.page
+    .getByRole('region', { name: 'Description' })
+    .getByRole('button', { name: 'Remove logo.txt' })
+    .click();
+  await worker.page
+    .getByRole('alertdialog', { name: 'Remove logo.txt?' })
+    .getByRole('button', { name: 'Remove file' })
+    .click();
+  await expect(toasts(worker.page)).toContainText('logo.txt removed.');
+  await expect(
+    worker.page.getByRole('region', { name: 'Description' }).getByText(`Removed by ${worker.name}`),
+  ).toBeVisible();
+  await expect(worker.page.getByRole('region', { name: /^Files/ })).toHaveCount(0);
+  expect((await worker.page.request.get(logoHref)).status()).toBe(404);
 });

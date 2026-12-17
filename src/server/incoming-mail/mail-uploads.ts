@@ -9,9 +9,9 @@ import type { LeftOutFile, LeftOutWhy } from '@/lib/incoming-mail';
 import { MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 
 import type { Actor } from '../actor';
+import { uploadAttachment } from '../attachment-access';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
-import { uploadAttachment } from '../requests';
 
 /** A file to upload. */
 export interface FileToUpload {

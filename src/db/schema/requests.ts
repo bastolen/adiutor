@@ -57,6 +57,7 @@ import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
 import { requestField, requestFieldOption } from './request-fields';
+import { task, taskEntry } from './tasks';
 
 /** The kinds of entry that hold a text, as a list for a check constraint. */
 const WRITTEN_KINDS = WRITTEN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', ');
@@ -783,15 +784,17 @@ export const requestTextVersion = pgTable(
 
 /**
  * A file attached to a request's text (decision 0044): its description, a
- * reply or an internal note. The file itself is kept in the storage chosen
+ * reply or an internal note; or to a task's (decision 0089): its
+ * description or a comment. The file itself is kept in the storage chosen
  * for attachments, under a key made from this row's ID (`attachmentKey`);
  * this row is how it's found, named and checked. A file is uploaded on its
- * own first (unsent: no request yet) and claimed by the text it's sent with
- * (`claimAttachments`); one left unsent is purged after a day, file and row.
- * A removed file keeps its row, so its place in the text says who removed
- * it, while the file itself is deleted. A small preview of the file, for its
- * tile, is kept next to it under a key made from the same ID (`previewKey`)
- * and deleted with it. The rows go with the request or the text.
+ * own first (unsent: no request or task yet) and claimed by the text it's
+ * sent with (`claimAttachments`); one left unsent is purged after a day,
+ * file and row. A removed file keeps its row, so its place in the text says
+ * who removed it, while the file itself is deleted. A small preview of the
+ * file, for its tile, is kept next to it under a key made from the same ID
+ * (`previewKey`) and deleted with it. The rows go with the request or the
+ * task, or the text.
  */
 export const requestAttachment = pgTable(
   'request_attachment',
@@ -801,6 +804,10 @@ export const requestAttachment = pgTable(
     requestId: uuid('request_id').references(() => request.id, { onDelete: 'cascade' }),
     /** The reply or note it belongs to; `null` for the description (or while unsent). */
     entryId: uuid('entry_id').references(() => requestEntry.id, { onDelete: 'cascade' }),
+    /** The task it was sent with (decision 0089); `null` for a request's file, or while unsent. */
+    taskId: uuid('task_id').references(() => task.id, { onDelete: 'cascade' }),
+    /** The task's comment it belongs to; `null` for the task's description (or while unsent). */
+    taskEntryId: uuid('task_entry_id').references(() => taskEntry.id, { onDelete: 'cascade' }),
     /** Who uploaded it, while their account exists. */
     uploadedBy: uuid('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
     /**
@@ -845,6 +852,9 @@ export const requestAttachment = pgTable(
     /** A request's files, by text; also serves the request foreign key. */
     index('request_attachment_request_idx').on(table.requestId, table.entryId),
     index('request_attachment_entry_idx').on(table.entryId),
+    /** A task's files, by text; also serves the task foreign key. */
+    index('request_attachment_task_idx').on(table.taskId, table.taskEntryId),
+    index('request_attachment_task_entry_idx').on(table.taskEntryId),
     /** What someone uploaded lately (the day's total); also serves the uploader foreign key. */
     index('request_attachment_uploaded_by_idx').on(table.uploadedBy, table.createdAt),
     index('request_attachment_signed_in_as_staff_idx').on(table.signedInAsStaffId),
@@ -853,12 +863,12 @@ export const requestAttachment = pgTable(
     /** The unsent files the cleanup job purges. */
     index('request_attachment_unsent_idx')
       .on(table.createdAt)
-      .where(sql`${table.requestId} is null`),
+      .where(sql`${table.requestId} is null and ${table.taskId} is null`),
     /** The sent files still without a preview, which the previews job draws. */
     index('request_attachment_undrawn_idx')
       .on(table.createdAt)
       .where(
-        sql`${table.preview} is null and ${table.requestId} is not null and ${table.removedAt} is null`,
+        sql`${table.preview} is null and (${table.requestId} is not null or ${table.taskId} is not null) and ${table.removedAt} is null`,
       ),
     oneOf('request_attachment_content_type_valid', table.contentType, ATTACHMENT_CONTENT_TYPES),
     oneOf('request_attachment_preview_valid', table.preview, ATTACHMENT_PREVIEW_STATES),
@@ -868,10 +878,20 @@ export const requestAttachment = pgTable(
       'request_attachment_entry_fits',
       sql`${table.entryId} is null or ${table.requestId} is not null`,
     ),
+    /** A file is on a request's text or a task's, never both. */
+    check(
+      'request_attachment_one_parent',
+      sql`${table.requestId} is null or ${table.taskId} is null`,
+    ),
+    /** A task comment's file belongs to that comment's task. */
+    check(
+      'request_attachment_task_entry_fits',
+      sql`${table.taskEntryId} is null or ${table.taskId} is not null`,
+    ),
     /** Only a stored file is sent, and only a sent one is removed. */
     check(
       'request_attachment_sent_fits',
-      sql`(${table.requestId} is null or ${table.uploadedAt} is not null) and (${table.removedAt} is null or ${table.requestId} is not null)`,
+      sql`((${table.requestId} is null and ${table.taskId} is null) or ${table.uploadedAt} is not null) and (${table.removedAt} is null or ${table.requestId} is not null or ${table.taskId} is not null)`,
     ),
     /** A staff member is named only for an upload made while signed in as someone. */
     check(

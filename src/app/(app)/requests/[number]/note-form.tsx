@@ -15,7 +15,7 @@ import ResultAlert from '@/components/ui/result-alert';
 import { useTransientActionState } from '@/components/ui/use-transient-state';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
 
-import AttachmentPicker, { type Attaching } from '../../_requests/attachment-picker';
+import AttachmentPicker, { type Attaching } from '../../_attachments/attachment-picker';
 import { mentionChoicesAction } from '../../_requests/mention-actions';
 import useSavedReplies from '../../_requests/use-saved-replies';
 import { noteAction } from './actions';

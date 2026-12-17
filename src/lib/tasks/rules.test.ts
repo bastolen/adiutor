@@ -1,9 +1,9 @@
 /**
  * @file Tests for who may do what with a project's tasks, at each level of
  * the project and in each status, who may assign and subscribe people,
- * change subtasks and checklists, which tasks may become subtasks, where the
- * board lets someone move a task, and for overdue tasks and the due-date
- * filters' windows.
+ * remove files, change subtasks and checklists, which tasks may become
+ * subtasks, where the board lets someone move a task, and for overdue tasks
+ * and the due-date filters' windows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -20,6 +20,7 @@ import {
   mayCreateTask,
   mayEditTaskComment,
   mayEditTaskDescription,
+  mayRemoveTaskFile,
   maySeeTaskVersions,
   maySubscribeOthers,
   maySubscribeToTask,
@@ -156,6 +157,20 @@ describe('editing texts', () => {
     expect(maySeeTaskVersions('finance', viewer)).toBe(true);
     expect(maySeeTaskVersions(null, READERS.worker ?? new Set())).toBe(false);
     expect(maySeeTaskVersions('support', new Set())).toBe(false);
+  });
+});
+
+describe('removing files', () => {
+  it.each([
+    ['viewer', false, false],
+    ['follower', false, true],
+    ['worker', true, true],
+    ['manager', false, false],
+    ['archived', false, false],
+  ] as const)('%s: any file %s, their own comment’s %s', (reader, any, own) => {
+    const permissions = READERS[reader] ?? new Set();
+    expect(mayRemoveTaskFile(permissions, false)).toBe(any);
+    expect(mayRemoveTaskFile(permissions, true)).toBe(own);
   });
 });
 

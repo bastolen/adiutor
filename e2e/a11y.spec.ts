@@ -65,6 +65,7 @@ import {
   storeSubtask,
   storeTask,
   storeTaskAssignee,
+  storeTaskAttachment,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1727,7 +1728,7 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
-      test('the tasks: the table, the board, the new form, My tasks and a task’s page, with its people, checklist, subtasks, dialogs and versions', async ({
+      test('the tasks: the table, the board, the new form, My tasks and a task’s page, with its people, files, checklist, subtasks, dialogs and versions', async ({
         page,
         putBack,
       }) => {
@@ -1741,6 +1742,12 @@ test.describe('in forced-colours mode', () => {
         // Assigned to the staff Admin: the Tasks table's Assigned to column, My tasks and the
         // task's Details card show them.
         await storeTaskAssignee(reference, PLATFORM_ADMIN.email);
+        // A file on the description: its tile under it, and the Files card.
+        await storeTaskAttachment(reference, {
+          name: 'brief.txt',
+          contentType: 'text/plain',
+          bytes: new TextEncoder().encode('the brief'),
+        });
         // A subtask, done and assigned, and a checklist with an item ticked: both cards show.
         const subtask = await storeSubtask(key, reference, {
           title: 'Pick the photos',
@@ -1839,6 +1846,13 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
+
+        // Removing the description's file asks first.
+        await page.getByRole('button', { name: 'Remove brief.txt' }).click();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
+        await expectAccessible(page, '[role="alertdialog"]');
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await expect(page.getByRole('alertdialog')).toBeHidden();
       });
 
       test('the board with its row of buttons that jumps to a lane', async ({ page }) => {
@@ -1922,6 +1936,11 @@ test.describe('in forced-colours mode', () => {
       }) => {
         const { key, name } = await storeProjectToLookAt(putBack, 'follow');
         const reference = await storeTask(key, { description: 'What the **task** is about.' });
+        await storeTaskAttachment(reference, {
+          name: 'brief.txt',
+          contentType: 'text/plain',
+          bytes: new TextEncoder().encode('the brief'),
+        });
         await context.addCookies(clientState.cookies);
         await page.goto('/projects');
         await expect(page.getByRole('link', { name })).toBeVisible();
@@ -1940,6 +1959,7 @@ test.describe('in forced-colours mode', () => {
         await expect(
           page.getByRole('heading', { level: 1, name: 'Replace the hero image' }),
         ).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Files (1)' })).toBeVisible();
         await expectAccessible(page);
       });
 

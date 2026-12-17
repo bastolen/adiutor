@@ -24,7 +24,9 @@ import {
   minutesAgo,
   setupTestContext,
   storeAttachment,
+  storeProject,
   storeRequest,
+  storeTask,
 } from '../../../../tests/integration/helpers';
 import {
   attachmentKey,
@@ -124,14 +126,19 @@ describe('attachment-previews', () => {
   it('draws the previews of sent files that have none, and leaves every other file alone', async () => {
     const older = await screenshot({ createdAt: minutesAgo(60) });
     const newer = await screenshot();
+    const onTask = await screenshot({
+      requestId: null,
+      taskId: (await storeTask(db, (await storeProject(db)).id)).id,
+    });
     const log = await storeAttachment(db, storage, { uploadedBy: uploader, requestId });
     const unsent = await screenshot({ requestId: null });
     const drawn = await screenshot({ preview: 'drawn' });
 
-    expect(await run()).toEqual({ summary: { previews: 2, withoutPreview: 1 } });
+    expect(await run()).toEqual({ summary: { previews: 3, withoutPreview: 1 } });
 
     expect(await previewOf(older)).toBe('drawn');
     expect(await previewOf(newer)).toBe('drawn');
+    expect(await previewOf(onTask)).toBe('drawn');
     const stored = await storage.get(previewKey(newer));
     const preview = new Uint8Array(await new Response(stored?.body).arrayBuffer());
     expect(await sharp(preview).metadata()).toMatchObject({ format: 'webp', width: 480 });

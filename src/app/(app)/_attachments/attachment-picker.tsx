@@ -6,7 +6,7 @@
  * with the text as an `attachment` field holding its ID; the file itself
  * never rides along with the form. An image shows the uploader's own copy,
  * and a video a frame drawn here, which the server then takes as its
- * preview (decision 0057). Its text comes from `requests.attachments`
+ * preview (decision 0057). Its text comes from `attachments`
  * (through `ClientMessages`).
  */
 'use client';
@@ -99,7 +99,7 @@ export default function AttachmentPicker({
   attached?: number;
   onUploadingChange?: (uploading: boolean) => void;
 }) {
-  const t = useTranslations('requests.attachments');
+  const t = useTranslations('attachments');
   const locale = useLocale();
   const [files, setFiles] = useState<WaitingFile[]>([]);
   const [refusal, setRefusal] = useTransientState('');

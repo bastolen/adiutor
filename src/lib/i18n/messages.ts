@@ -17,6 +17,7 @@ import type { NamespaceKeys, NestedKeyOf } from 'use-intl/core';
 
 import enUsAccount from '@/messages/en-US/account.json';
 import enUsAdmin from '@/messages/en-US/admin.json';
+import enUsAttachments from '@/messages/en-US/attachments.json';
 import enUsAudit from '@/messages/en-US/audit.json';
 import enUsAuth from '@/messages/en-US/auth.json';
 import enUsCommon from '@/messages/en-US/common.json';
@@ -37,6 +38,7 @@ import enUsValidation from '@/messages/en-US/validation.json';
 import enUsWebhooks from '@/messages/en-US/webhooks.json';
 import esEsAccount from '@/messages/es-ES/account.json';
 import esEsAdmin from '@/messages/es-ES/admin.json';
+import esEsAttachments from '@/messages/es-ES/attachments.json';
 import esEsAudit from '@/messages/es-ES/audit.json';
 import esEsAuth from '@/messages/es-ES/auth.json';
 import esEsCommon from '@/messages/es-ES/common.json';
@@ -57,6 +59,7 @@ import esEsValidation from '@/messages/es-ES/validation.json';
 import esEsWebhooks from '@/messages/es-ES/webhooks.json';
 import nlNlAccount from '@/messages/nl-NL/account.json';
 import nlNlAdmin from '@/messages/nl-NL/admin.json';
+import nlNlAttachments from '@/messages/nl-NL/attachments.json';
 import nlNlAudit from '@/messages/nl-NL/audit.json';
 import nlNlAuth from '@/messages/nl-NL/auth.json';
 import nlNlCommon from '@/messages/nl-NL/common.json';
@@ -82,6 +85,7 @@ import type { Locale } from './locales';
 const EN_US = {
   ...enUsAccount,
   ...enUsAdmin,
+  ...enUsAttachments,
   ...enUsAudit,
   ...enUsAuth,
   ...enUsCommon,
@@ -116,6 +120,7 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
   'nl-NL': {
     ...nlNlAccount,
     ...nlNlAdmin,
+    ...nlNlAttachments,
     ...nlNlAudit,
     ...nlNlAuth,
     ...nlNlCommon,
@@ -139,6 +144,7 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
   'es-ES': {
     ...esEsAccount,
     ...esEsAdmin,
+    ...esEsAttachments,
     ...esEsAudit,
     ...esEsAuth,
     ...esEsCommon,

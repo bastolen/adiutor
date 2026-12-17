@@ -1768,7 +1768,11 @@ A description, a reply or a note can mention people. Why it's built this way is 
 
 Files attached to a request's texts: its description, its replies and its internal notes. Why
 they're built this way is in [decision 0044](decisions/0044-attachments.md); where they're kept is
-in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide.
+in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the guide. A task's
+texts take files the same way, in the same table, with the project deciding who reads them
+([Files on a task](projects.md#files-on-a-task),
+[decision 0089](decisions/0089-task-files-share-the-attachments-table.md)): what follows holds for
+them too, but for who reads, attaches and removes.
 
 - **A file belongs to a text** (`request_attachment`, with the request and the reply or note, or
   none for the description), so it's read by whoever reads that text: a note's files only by the
@@ -1781,7 +1785,7 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   the reply or note it was sent with, by the text's author and when it was written (where it was
   sent, not who uploaded it). Removed files are left out, and a note's files are only for readers
   with `requests:view-internal`, filtered by the same query as the texts' files and checked again.
-- **Attaching** (`AttachmentPicker` in `src/app/(app)/_requests/`), while "People can attach
+- **Attaching** (`AttachmentPicker` in `src/app/(app)/_attachments/`), while "People can attach
   files" is on in Settings and a storage is chosen (`attachmentsOn`): the forms that raise a
   request, reply and write a note, and a text's editor (see [Editing a text](#editing-a-text)),
   have an "Attach files" button, take files dropped on the form,
@@ -1808,7 +1812,8 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   refuses the whole text, which then stores nothing; one of the writer's own is named ("report.pdf
   is no longer available. Attach it again."), anyone else's isn't.
 - **On a request's page,** each text shows its files under it (`AttachmentList` in
-  `src/app/(app)/_requests/`, a tile each, `ViewableAttachmentTile`): the file's preview, or an
+  `src/app/(app)/_attachments/`, fed by `RequestAttachmentList`, a tile each,
+  `ViewableAttachmentTile`): the file's preview, or an
   icon for its kind, with its name and size. The tile opens the file in the viewer ("Open
   error.png, 240 kB" to screen readers), and its corner has a Download button ("Download
   error.png, 240 kB"), beside Remove for the staff who may remove files.
@@ -1817,7 +1822,7 @@ in [File storage](https://docs.adiutor.dev/self-hosting/file-storage/) in the gu
   (`getRequest`'s `files`), "Files (7)", as a row each (`ViewableAttachmentRow`, a `FileRow`):
   its preview or icon, its name, its size and where it was sent ("Description", "Your reply, Nov
   3, 2026", "Reply by Pat, Nov 3, 2026", "Internal note by Sam, Nov 4, 2026" for the staff). That
-  link goes to the text (`TextSourceLink`): on the page, it brings it into view and focuses it;
+  link goes to the text (`TextSourceLink` in `src/app/(app)/_attachments/`): on the page, it brings it into view and focuses it;
   further back than the page shows or in a group the reader hides, it opens the page at it
   (`?entry=`) and focuses it then (one further back than every chunk the page adds,
   `MAX_EARLIER_CHUNKS`, leaves focus on the link). The row opens the file in the viewer, with a Download button at
@@ -2225,9 +2230,13 @@ no Move menu.
   `request_participant` (who's assigned and who's subscribed), `request_entry`
   (the conversation, its internal notes and the history in one table, ordered by ID),
   `request_mention` (who a text mentions) and `request_link` (related requests). The counter is the `requests.last_number` setting.
-- `src/server/requests/` (a folder module): `attachmentsOn`, `uploadAttachment`,
-  `discardUploads`, `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
-  `claimAttachments`), `listRequestCompanies`, `listRequests` (built from
+- `src/server/attachments/` (a folder module): `attachmentsOn`, `storeUpload`, `discardUploads`,
+  `claimAttachments` (which the services that store a text call), `setVideoFrame`, `sentAttachment`,
+  `fileToServe` and `deleteRemovedFile`: attached files, whatever text they're on, deciding nobody's
+  access. `src/server/attachment-access.ts` holds `uploadAttachment` and `loadAttachment`, which ask
+  the requests (`mayAttachToRequests`, `mayReadRequestFile`) who may upload and who reads a file.
+- `src/server/requests/` (a folder module): `mayAttachToRequests`, `mayReadRequestFile` and
+  `removeAttachment` (a request's side of its files), `listRequestCompanies`, `listRequests` (built from
   `requestListCondition`, the WHERE every view of the requests shares, `requestListOrder`, its
   sort, and `loadRequestListItems`, which turns selected `requestListColumns` rows into
   `RequestListItem`s, with where a search found each, see [Search](#search)), `listBoard` (the board's lanes, see [The board](#the-board)), `findRequest`,

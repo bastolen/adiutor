@@ -45,6 +45,7 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view'],
+    files: [],
     history: { entries: [], total: 0, earlierChunks: 0 },
     ...task,
   };
