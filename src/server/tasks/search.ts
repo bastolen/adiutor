@@ -47,12 +47,17 @@ export function taskCommentMatches(query: SQL): SQL {
 }
 
 /**
- * Whether one of a task's comments has every word of a search. Written as
- * `task.id in (…)`, so Postgres can read the index once and join.
+ * Whether one of a task's comments has every word of a search. Written as an
+ * `exists` on the task's own entries, so Postgres chooses by how many tasks
+ * the other conditions leave: for many, it reads the index
+ * (`task_entry_body_search_idx`) once and looks each task up in what it
+ * found; for a few (one project's), it reads only their entries
+ * (`task_entry_task_idx`), never every comment of every project that has the
+ * words.
  *
  * @param query - The search's query (`searchQuery`).
  * @returns The condition, on `task`.
  */
 export function taskCommentsMatch(query: SQL): SQL {
-  return sql`${task.id} in (select ${taskEntry.taskId} from ${taskEntry} where ${taskCommentMatches(query)})`;
+  return sql`exists (select 1 from ${taskEntry} where ${taskEntry.taskId} = ${task.id} and ${taskCommentMatches(query)})`;
 }

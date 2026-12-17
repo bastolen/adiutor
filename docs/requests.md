@@ -1585,9 +1585,13 @@ Why it works this way is in [decision 0024](decisions/0024-edit-replies-and-desc
   (`editableText` in `src/server/requests/edits.ts`), so they're kept, and stored afresh on save.
 - **"Edited":** an edited text says so after its time, with when on hover
   (`request.description_edited_at`, `request_entry.edited_at`). For the staff it's a button that
-  opens **Earlier versions**: every text the edits replaced, newest first, with who changed it and
+  opens **Earlier versions**: the texts the edits replaced, newest first, with who changed it and
   when (`request_text_version`, given to readers with `requests:view-internal` only; their
-  mentions are plain "@Name" text). Nobody at the company sees them.
+  mentions are plain "@Name" text). Nobody at the company sees them. Every version is kept, but
+  a page loads at most the 20 newest of a text (`SHOWN_TEXT_VERSIONS` in
+  `src/server/requests/detail-texts.ts`) and says how many older ones there are besides; everyone
+  else's page loads only each text's newest, for who made the last edit. So someone who edits
+  their own text again and again can't make the page read or render all of it.
 - **No edit is lost:** the editor sends how many times the text was edited when they started; an
   edit made meanwhile is refused (`errors.requests.textChanged`) and the page shows the text as it
   is. An unchanged text saves nothing. The page reads each text's count in the same statement as

@@ -216,7 +216,10 @@ reaches a request list, a report, logged time, a webhook or the API.
   first.
 - Each edit keeps the text it replaced as a `task_text_version` and notes when the text was edited.
   Everyone sees "Edited"; the earlier versions only the staff who read the project
-  (`maySeeTaskVersions`), the one thing on a task that's for the staff alone.
+  (`maySeeTaskVersions`), the one thing on a task that's for the staff alone. Every version is
+  kept, but a page loads at most the 20 newest of a text (`SHOWN_TASK_TEXT_VERSIONS` in
+  `src/server/tasks/detail.ts`) and says how many older ones there are besides, so someone who
+  edits their comment again and again can't make the page read or render all of it.
 - The editor sends how many times the text had been edited when they started, so an edit that
   crossed another is refused (`errors.tasks.textChanged`) rather than overwriting it.
 
@@ -248,8 +251,11 @@ Its **search** finds a task by its number ("12", "#12" or "WEB-12", each matchin
 start with it), by a title that contains the text, or by every word in one text: the title, the
 description or one comment (`src/server/tasks/search.ts`, on the same `searchVector` expression as
 the request search, [decision 0080](decisions/0080-search-what-is-written.md)). Only current texts
-are searched, never the versions an edit kept. Where the search found a task outside its number and
-title shows under it, with an excerpt built as text.
+are searched, never the versions an edit kept. Comments are looked for among each task's own entries
+(`taskCommentsMatch`, an `exists`), so Postgres chooses by how many tasks the other conditions leave:
+for many, it reads their index once; for a few (a project's), only their comments, never every
+project's comments that have the words. Where the search found a task outside its number and title
+shows under it, with an excerpt built as text.
 
 Each row shows who the task is assigned to, as avatars in an **Assigned to** column from 768px, with
 their names for screen readers, and under the title on a phone: only the people who still work on
