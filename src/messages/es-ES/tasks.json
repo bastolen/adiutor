@@ -176,6 +176,10 @@
         "subscription": "{change, select, subscribed {Te has suscrito a esta tarea.} other {Has cancelado tu suscripción a esta tarea.}}",
         "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}"
       }
+    },
+    "attachments": {
+      "listLabel": "Archivos de esta tarea",
+      "fromComment": "{own, select, yes {Tu comentario, {date}} other {Comentario de {name}, {date}}}"
     }
   }
 }

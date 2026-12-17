@@ -20,6 +20,11 @@
  * controls, nor does anything while a staff member is signed in as someone:
  * both are only read, which a notice says. Who may do what comes from the
  * rules in `src/lib/tasks`, which the services apply too.
+ *
+ * Files (decision 0089): while people can attach files, what the reader
+ * writes takes files; each text shows its files under it, with Remove for
+ * whoever may remove them; the Files card under the details lists every
+ * file on the task, and the viewer steps through them all.
  */
 import { notFound, redirect } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -45,11 +50,13 @@ import {
   maySubscribeOthers,
   maySubscribeToTask,
   projectTasksPath,
+  TASK_DESCRIPTION_ANCHOR,
   TASK_STATUSES,
   taskPath,
 } from '@/lib/tasks';
 import type { Actor } from '@/server/actor';
 import appContext from '@/server/app-context';
+import { attachmentsOn } from '@/server/attachments';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
@@ -61,6 +68,9 @@ import {
   type TaskView,
 } from '@/server/tasks';
 
+import { attachedCount } from '../../_attachments/attachment-list';
+import type { Attaching } from '../../_attachments/attachment-picker';
+import AttachmentViewer from '../../_attachments/attachment-viewer';
 import TaskPersonLine, { TaskAvatar, useTaskPersonName } from '../../_tasks/task-person';
 import TaskText from '../../_tasks/task-text';
 import { changeTaskStatusAction, changeTaskSubscriptionAction } from './actions';
@@ -69,8 +79,10 @@ import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
 import TaskActivity from './task-activity';
+import TaskAttachmentList from './task-attachment-list';
 import TaskDetails from './task-details';
 import TaskEditedNote from './task-edited-note';
+import TaskFiles from './task-files';
 
 /** How many earlier chunks of the activity an address asks for: `?earlier=2`. */
 const EARLIER_PATTERN = /^[1-9]\d?$/;
@@ -157,14 +169,24 @@ function currentAddress(reference: string, query: SearchParams): string {
 
 /**
  * The task's description: who created it and when, then what they wrote,
- * with its Edit button for whoever may edit it now (`description.edit`).
- * An empty description says there is none.
+ * with its Edit button for whoever may edit it now (`description.edit`),
+ * then its files. An empty description says there is none. Its card's
+ * anchor (`TASK_DESCRIPTION_ANCHOR`) is where the Files card links to.
  *
  * @param props - Component props.
  * @param props.task - The task, as its reader gets it.
  * @param props.address - The whole address of the task's page, for the note above copied code.
+ * @param props.attaching - What attaching needs, while people can attach files.
  */
-function TaskDescription({ task, address }: { task: TaskView; address: string }) {
+function TaskDescription({
+  task,
+  address,
+  attaching,
+}: {
+  task: TaskView;
+  address: string;
+  attaching: Attaching | null;
+}) {
   const t = useTranslations('tasks.detail');
   const nameOf = useTaskPersonName();
   const { description } = task;
@@ -181,7 +203,7 @@ function TaskDescription({ task, address }: { task: TaskView; address: string })
       />
     );
   return (
-    <Card title={t('description')}>
+    <Card id={TASK_DESCRIPTION_ANCHOR} title={t('description')}>
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <TaskAvatar person={task.createdBy} />
@@ -193,12 +215,19 @@ function TaskDescription({ task, address }: { task: TaskView; address: string })
           </TaskPersonLine>
         </div>
         {description.edit ? (
-          <EditableTaskText task={task.reference} comment={null} edit={description.edit}>
+          <EditableTaskText
+            task={task.reference}
+            comment={null}
+            edit={description.edit}
+            attaching={attaching}
+            attached={attachedCount(description.attachments)}
+          >
             {text}
           </EditableTaskText>
         ) : (
           text
         )}
+        <TaskAttachmentList task={task.reference} attachments={description.attachments} />
       </div>
     </Card>
   );
@@ -209,8 +238,9 @@ function TaskDescription({ task, address }: { task: TaskView; address: string })
  * that names it another way than its page's own (`abc-12`) redirects there
  * first. The client components below (`EditTaskDetails`,
  * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
- * `ChangeTaskSubscribers`) get their part of `tasks.detail`, and
- * `tasks.priority`, through `ClientMessages`.
+ * `ChangeTaskSubscribers`, and the files' tiles, picker and viewer) get their
+ * part of `tasks.detail`, `tasks.priority` and `attachments` through
+ * `ClientMessages`.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the task's number with its project's key.
@@ -252,10 +282,14 @@ async function TaskContent({
   const subscribesOthers = !readOnly && maySubscribeOthers(permissions);
   const subscribes = !readOnly && maySubscribeToTask(permissions);
   // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
-  const [assignable, subscribable] = await Promise.all([
+  // Files go with what the reader writes, while people can attach files: whoever works on the
+  // project may also comment, so this covers the description's editor too.
+  const [assignable, subscribable, on] = await Promise.all([
     assigns ? listAssignable(appContext, actor, reference) : [],
     subscribesOthers ? listTaskSubscribable(appContext, actor, reference) : [],
+    comments ? attachmentsOn(appContext) : null,
   ]);
+  const attaching = on && { maxFileMb: on.maxFileMb };
   let notice: string | null = null;
   if (project.archived) {
     notice = t('archived');
@@ -279,92 +313,110 @@ async function TaskContent({
         'tasks.detail.editDetails',
         'tasks.detail.people',
         'tasks.priority',
+        'attachments',
       ]}
     >
-      <PageHeader
-        title={<span className="wrap-anywhere">{task.title}</span>}
-        description={<span className="font-mono">{reference}</span>}
-        back={{ href: projectTasksPath(project.key), label: t('back', { project: project.name }) }}
-        actions={
-          changes && (
-            <EditTaskDetails
-              task={reference}
-              details={{ title: task.title, priority: task.priority, due: task.dueOn }}
-            />
-          )
-        }
-      />
+      {/* Every file on the task, in the Files card's order, for the viewer to step through: also
+        those on comments further back than the page shows. */}
+      <AttachmentViewer
+        files={task.files.map(({ id, name, size, preview }) => ({ id, name, size, preview }))}
+      >
+        <PageHeader
+          title={<span className="wrap-anywhere">{task.title}</span>}
+          description={<span className="font-mono">{reference}</span>}
+          back={{
+            href: projectTasksPath(project.key),
+            label: t('back', { project: project.name }),
+          }}
+          actions={
+            changes && (
+              <EditTaskDetails
+                task={reference}
+                details={{ title: task.title, priority: task.priority, due: task.dueOn }}
+              />
+            )
+          }
+        />
 
-      {/* Set by the redirect after the task was created; not part of any link on this page. */}
-      {searchParam(query.created) === '1' && (
-        <ToastOnArrival message={t('justCreated')} param="created" />
-      )}
+        {/* Set by the redirect after the task was created; not part of any link on this page. */}
+        {searchParam(query.created) === '1' && (
+          <ToastOnArrival message={t('justCreated')} param="created" />
+        )}
 
-      {notice && <Alert tone="info">{notice}</Alert>}
+        {notice && <Alert tone="info">{notice}</Alert>}
 
-      {/* On a wide screen the details stand next to the description and the activity; on a
+        {/* On a wide screen the details stand next to the description and the activity; on a
         narrower one they come between the two, in the order they're read. The first row is as
         tall as the description, so no gap opens between it and the activity. */}
-      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
-        <div className="xl:col-start-1 xl:row-start-1">
-          <TaskDescription task={task} address={address} />
-        </div>
+        <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
+          <div className="xl:col-start-1 xl:row-start-1">
+            <TaskDescription task={task} address={address} attaching={attaching} />
+          </div>
 
-        <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <TaskDetails
-            task={task}
-            statusControl={
-              changes ? (
-                <SaveOnPickSelect
-                  action={changeTaskStatusAction}
-                  // The status the page showed: the change is refused when someone changed it first.
-                  fields={{ task: reference, from: task.status }}
-                  name="status"
-                  saved={task.status}
-                  options={TASK_STATUSES.map((status) => ({
-                    value: status,
-                    label: tStatus('label', { status }),
-                  }))}
-                  label={t('status')}
-                  savingLabel={t('saving')}
-                />
-              ) : null
-            }
-            changeAssignees={
-              assigns && <ChangeTaskAssignees task={reference} choices={assignable} />
-            }
-            // One button that stays where it is, so the keyboard keeps its place when its text
-            // changes.
-            subscription={
-              subscribes && (
-                <RowAction
-                  action={changeTaskSubscriptionAction}
-                  fields={{ task: reference, subscribe: task.subscribed ? 'no' : 'yes' }}
-                  label={task.subscribed ? t('unsubscribe') : t('subscribe')}
-                />
-              )
-            }
-            changeSubscribers={
-              subscribesOthers && <ChangeTaskSubscribers task={reference} choices={subscribable} />
-            }
-          />
-        </div>
+          <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            <TaskDetails
+              task={task}
+              statusControl={
+                changes ? (
+                  <SaveOnPickSelect
+                    action={changeTaskStatusAction}
+                    // The status the page showed: the change is refused when someone changed it first.
+                    fields={{ task: reference, from: task.status }}
+                    name="status"
+                    saved={task.status}
+                    options={TASK_STATUSES.map((status) => ({
+                      value: status,
+                      label: tStatus('label', { status }),
+                    }))}
+                    label={t('status')}
+                    savingLabel={t('saving')}
+                  />
+                ) : null
+              }
+              changeAssignees={
+                assigns && <ChangeTaskAssignees task={reference} choices={assignable} />
+              }
+              // One button that stays where it is, so the keyboard keeps its place when its text
+              // changes.
+              subscription={
+                subscribes && (
+                  <RowAction
+                    action={changeTaskSubscriptionAction}
+                    fields={{ task: reference, subscribe: task.subscribed ? 'no' : 'yes' }}
+                    label={task.subscribed ? t('unsubscribe') : t('subscribe')}
+                  />
+                )
+              }
+              changeSubscribers={
+                subscribesOthers && (
+                  <ChangeTaskSubscribers task={reference} choices={subscribable} />
+                )
+              }
+            />
+            <TaskFiles task={task} />
+          </div>
 
-        <div className="xl:col-start-1 xl:row-start-2">
-          <Card title={t('activity')}>
-            {/* The newest entry comes first, so the comment form stands before it, where a new
+          <div className="xl:col-start-1 xl:row-start-2">
+            <Card title={t('activity')}>
+              {/* The newest entry comes first, so the comment form stands before it, where a new
               comment appears, set apart from the entries by a line. */}
-            <div className="flex flex-col gap-6">
-              {comments && (
-                <div className={cn(history.entries.length > 0 && 'border-b border-border pb-6')}>
-                  <CommentForm task={reference} />
-                </div>
-              )}
-              <TaskActivity task={task} address={address} earlierHref={earlierHref} />
-            </div>
-          </Card>
+              <div className="flex flex-col gap-6">
+                {comments && (
+                  <div className={cn(history.entries.length > 0 && 'border-b border-border pb-6')}>
+                    <CommentForm task={reference} attaching={attaching} />
+                  </div>
+                )}
+                <TaskActivity
+                  task={task}
+                  address={address}
+                  earlierHref={earlierHref}
+                  attaching={attaching}
+                />
+              </div>
+            </Card>
+          </div>
         </div>
-      </div>
+      </AttachmentViewer>
     </ClientMessages>
   );
 }

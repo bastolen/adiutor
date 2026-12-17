@@ -176,6 +176,10 @@
         "subscription": "{change, select, subscribed {You’re subscribed to this task.} other {You’re no longer subscribed to this task.}}",
         "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}"
       }
+    },
+    "attachments": {
+      "listLabel": "Files on this task",
+      "fromComment": "{own, select, yes {Your comment, {date}} other {Comment by {name}, {date}}}"
     }
   }
 }

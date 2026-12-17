@@ -140,6 +140,15 @@ describe('NewTaskForm', () => {
     expect(sent()).toMatchObject({ priority: 'normal', due: '', description: '' });
   });
 
+  it('offers files for the description only while people can attach them', () => {
+    const { unmount } = renderInLocale('en-US', <NewTaskForm projectKey="WR" />);
+    expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull();
+    unmount();
+
+    renderInLocale('en-US', <NewTaskForm projectKey="WR" attaching={{ maxFileMb: 10 }} />);
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument();
+  });
+
   it.each([
     ['nl-NL', 'Taak aanmaken', 'Normaal'],
     ['es-ES', 'Crear tarea', 'Normal'],

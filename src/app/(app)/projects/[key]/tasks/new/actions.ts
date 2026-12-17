@@ -7,7 +7,7 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import type { ActionResult } from '@/lib/action-result';
-import field from '@/lib/form-data';
+import field, { fieldValues } from '@/lib/form-data';
 import { taskPath } from '@/lib/tasks';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
@@ -25,7 +25,8 @@ import { createTask } from '@/server/tasks';
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `project` (its key), `title`, `description` (Markdown, may be empty),
- *   `priority` and `due` (`YYYY-MM-DD`, or empty for none).
+ *   `priority`, `due` (`YYYY-MM-DD`, or empty for none) and `attachment` (each file uploaded for
+ *   its description, repeated).
  * @returns Why it failed; on success the browser is sent to the new task.
  */
 export default async function createTaskAction(
@@ -40,6 +41,7 @@ export default async function createTaskAction(
       description: field(formData, 'description'),
       priority: field(formData, 'priority'),
       due: field(formData, 'due'),
+      attachments: fieldValues(formData, 'attachment'),
     });
     refresh();
     redirect(`${taskPath(reference)}?created=1`);

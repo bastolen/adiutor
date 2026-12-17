@@ -1,6 +1,7 @@
 /**
  * @file Tests for the actions of a task's page: each sends the form's fields
- * to its service (the dialogs of people only what their user changed),
+ * to its service (the dialogs of people only what their user changed, the
+ * texts the files uploaded for them), removing a file names it,
  * refreshes the page and confirms in words; a change made
  * from what the page showed refreshes the page also when someone changed
  * the task meanwhile, and nothing else that's refused refreshes it. The
@@ -18,6 +19,7 @@ import {
   commentOnTask,
   editTaskComment,
   editTaskDescription,
+  removeTaskAttachment,
   subscribeToTask,
   unsubscribeFromTask,
   updateTaskDetails,
@@ -32,6 +34,7 @@ import {
   commentOnTaskAction,
   editTaskCommentAction,
   editTaskDescriptionAction,
+  removeTaskAttachmentAction,
   updateTaskDetailsAction,
 } from './actions';
 
@@ -45,6 +48,7 @@ vi.mock('@/server/tasks', () => ({
   commentOnTask: vi.fn(),
   editTaskComment: vi.fn(),
   editTaskDescription: vi.fn(),
+  removeTaskAttachment: vi.fn(),
   subscribeToTask: vi.fn(),
   unsubscribeFromTask: vi.fn(),
   updateTaskDetails: vi.fn(),
@@ -63,6 +67,7 @@ beforeEach(() => {
   vi.mocked(commentOnTask).mockReset();
   vi.mocked(editTaskComment).mockReset();
   vi.mocked(editTaskDescription).mockReset();
+  vi.mocked(removeTaskAttachment).mockReset();
   vi.mocked(updateTaskDetails).mockReset();
   vi.mocked(changeTaskAssignees).mockReset();
   vi.mocked(changeTaskSubscribers).mockReset();
@@ -194,8 +199,26 @@ describe('commentOnTaskAction', () => {
       ok: true,
       message: 'Comment added.',
     });
-    expect(commentOnTask).toHaveBeenCalledWith(CONTEXT, worker, { task: 'WR-12', text: 'On it.' });
+    expect(commentOnTask).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      text: 'On it.',
+      attachments: [],
+    });
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('sends the files uploaded for the comment', async () => {
+    vi.mocked(commentOnTask).mockResolvedValue({ id: 'comment-1' });
+
+    await commentOnTaskAction(
+      null,
+      peopleForm({ task: 'WR-12', text: 'Here.' }, { attachment: ['file-1', 'file-2'] }),
+    );
+    expect(commentOnTask).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      text: 'Here.',
+      attachments: ['file-1', 'file-2'],
+    });
   });
 
   it('says why a comment was refused, without refreshing', async () => {
@@ -221,6 +244,7 @@ describe('editTaskDescriptionAction', () => {
       task: 'WR-12',
       text: 'Wider.',
       edits: 2,
+      attachments: [],
     });
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -235,6 +259,7 @@ describe('editTaskDescriptionAction', () => {
       task: 'WR-12',
       text: '',
       edits: -1,
+      attachments: [],
     });
   });
 
@@ -270,7 +295,19 @@ describe('editTaskCommentAction', () => {
       comment: 'comment-1',
       text: 'On it, today.',
       edits: 0,
+      attachments: [],
     });
+  });
+
+  it('sends the files uploaded to add to it', async () => {
+    vi.mocked(editTaskComment).mockResolvedValue({ changed: true });
+
+    await editTaskCommentAction(null, peopleForm(FIELDS, { attachment: ['file-1'] }));
+    expect(editTaskComment).toHaveBeenCalledWith(
+      CONTEXT,
+      worker,
+      expect.objectContaining({ attachments: ['file-1'] }),
+    );
   });
 
   it('says why an edit of a closed task is refused, and refreshes the page to show it closed', async () => {
@@ -284,6 +321,32 @@ describe('editTaskCommentAction', () => {
         'This task is done or cancelled, so its texts can’t be edited until it’s opened again.',
     });
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('removeTaskAttachmentAction', () => {
+  it('removes the file, refreshes the page and names it', async () => {
+    vi.mocked(removeTaskAttachment).mockResolvedValue({ name: 'error.png' });
+
+    expect(
+      await removeTaskAttachmentAction(null, form({ task: 'WR-12', attachment: 'file-1' })),
+    ).toEqual({ ok: true, message: 'error.png removed.' });
+    expect(removeTaskAttachment).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      attachment: 'file-1',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('says why a removal was refused, without refreshing', async () => {
+    vi.mocked(removeTaskAttachment).mockRejectedValue(
+      new ServiceError('forbidden', 'errors.forbidden'),
+    );
+
+    expect(
+      await removeTaskAttachmentAction(null, form({ task: 'WR-12', attachment: 'file-1' })),
+    ).toMatchObject({ ok: false });
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 

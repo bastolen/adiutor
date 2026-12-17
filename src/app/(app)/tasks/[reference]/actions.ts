@@ -1,7 +1,8 @@
 /**
  * @file Server actions for a task's page (decision 0088): changing its
  * status, changing its details, commenting on it, editing its description
- * or a comment, changing who it's assigned to, and changing who's
+ * or a comment (each with the files uploaded for it, decision 0089),
+ * removing a file, changing who it's assigned to, and changing who's
  * subscribed to it (the reader themselves, or others). One per service,
  * which checks who may do what; these read the form, refresh the page and
  * word the confirmation in the request's language (`tasks.detail.saved`). A
@@ -27,6 +28,7 @@ import {
   commentOnTask,
   editTaskComment,
   editTaskDescription,
+  removeTaskAttachment,
   subscribeToTask,
   unsubscribeFromTask,
   updateTaskDetails,
@@ -139,10 +141,11 @@ export async function updateTaskDetailsAction(
 }
 
 /**
- * Comments on a task.
+ * Comments on a task, with the files uploaded for the comment.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `task` (its reference) and `text` (Markdown).
+ * @param formData - Fields `task` (its reference), `text` (Markdown) and `attachment` (each
+ *   uploaded file's ID, repeated).
  * @returns A confirmation, or why it failed.
  */
 export async function commentOnTaskAction(
@@ -154,6 +157,7 @@ export async function commentOnTaskAction(
     await commentOnTask(appContext, actor, {
       task: field(formData, 'task'),
       text: field(formData, 'text'),
+      attachments: fieldValues(formData, 'attachment'),
     });
     refresh();
     const t = await getTranslations('tasks.detail.saved');
@@ -167,7 +171,8 @@ export async function commentOnTaskAction(
  * refused.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `task` (its reference), `text` (Markdown, may be empty) and `edits`.
+ * @param formData - Fields `task` (its reference), `text` (Markdown, may be empty), `edits` and
+ *   `attachment` (each file uploaded to add to it, repeated).
  * @returns A confirmation, or why it failed.
  */
 export async function editTaskDescriptionAction(
@@ -181,6 +186,7 @@ export async function editTaskDescriptionAction(
         task: field(formData, 'task'),
         text: field(formData, 'text'),
         edits: editsOf(formData),
+        attachments: fieldValues(formData, 'attachment'),
       }),
     );
     refresh();
@@ -195,8 +201,8 @@ export async function editTaskDescriptionAction(
  * crossed another is refused.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `task` (its reference), `comment` (its ID), `text` (Markdown) and
- *   `edits`.
+ * @param formData - Fields `task` (its reference), `comment` (its ID), `text` (Markdown),
+ *   `edits` and `attachment` (each file uploaded to add to it, repeated).
  * @returns A confirmation, or why it failed.
  */
 export async function editTaskCommentAction(
@@ -211,11 +217,36 @@ export async function editTaskCommentAction(
         comment: field(formData, 'comment'),
         text: field(formData, 'text'),
         edits: editsOf(formData),
+        attachments: fieldValues(formData, 'attachment'),
       }),
     );
     refresh();
     const t = await getTranslations('tasks.detail.saved');
     return { ok: true, message: t('text', { changed: changed ? 'yes' : 'no' }) };
+  });
+}
+
+/**
+ * Removes a file from one of a task's texts, from its tile's Remove button
+ * (after the confirmation).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `task` (its reference) and `attachment` (the file's ID).
+ * @returns A confirmation that names the file, or why it failed.
+ */
+export async function removeTaskAttachmentAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { name } = await removeTaskAttachment(appContext, actor, {
+      task: field(formData, 'task'),
+      attachment: field(formData, 'attachment'),
+    });
+    refresh();
+    const t = await getTranslations('attachments');
+    return { ok: true, message: t('removedDone', { name }) };
   });
 }
 

@@ -21,6 +21,8 @@ import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
 import notFoundMetadata from '@/lib/not-found-metadata';
 import { mayCreateTask, projectTasksPath } from '@/lib/tasks';
+import appContext from '@/server/app-context';
+import { attachmentsOn } from '@/server/attachments';
 
 import { projectPageMetadata, requireProject } from '../../../../_projects/load-project';
 import NewTaskForm from './new-task-form';
@@ -55,7 +57,8 @@ export const generateMetadata = projectPageMetadata(async (project) => {
 /**
  * Loads the project and shows the form, or the notice that says why there
  * is none. Its text comes from `tasks.new`; the form is a client component,
- * so `tasks.new.form` and `tasks.priority` go through `ClientMessages`.
+ * so `tasks.new.form`, `tasks.priority` and, for its files, `attachments` go
+ * through `ClientMessages`.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the project's key.
@@ -72,6 +75,8 @@ async function NewTask({ params }: { params: Promise<{ key: string }> }) {
   } else if (actor.signedInAs) {
     notice = t('signedInAs', { name: displayName(actor) });
   }
+  // Files go with the description, while people can attach files (decision 0089).
+  const on = notice === null ? await attachmentsOn(appContext) : null;
 
   return (
     <Card title={t('title')} description={t('description')}>
@@ -85,8 +90,8 @@ async function NewTask({ params }: { params: Promise<{ key: string }> }) {
           </div>
         </div>
       ) : (
-        <ClientMessages namespaces={['tasks.new.form', 'tasks.priority']}>
-          <NewTaskForm projectKey={project.key} />
+        <ClientMessages namespaces={['tasks.new.form', 'tasks.priority', 'attachments']}>
+          <NewTaskForm projectKey={project.key} attaching={on && { maxFileMb: on.maxFileMb }} />
         </ClientMessages>
       )}
     </Card>

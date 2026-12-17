@@ -23,9 +23,9 @@ import {
 import type { RequestDetail, RequestFileView } from '@/server/requests';
 
 import attachmentIcon, { previewLook } from '../../_attachments/attachment-icon';
+import TextSourceLink from '../../_attachments/text-source-link';
 import ViewableAttachmentRow from '../../_attachments/viewable-attachment-row';
 import { personName, requestSideNames } from '../../_requests/request-person';
-import TextSourceLink from './text-source-link';
 
 /** How many files the card shows until "Show all" is pressed. */
 export const FILES_SHOWN = 5;

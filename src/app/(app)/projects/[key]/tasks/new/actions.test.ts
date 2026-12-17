@@ -51,7 +51,10 @@ describe('createTaskAction', () => {
 
     await expect(createTaskAction(null, form(FIELDS))).rejects.toThrow('NEXT_REDIRECT');
 
-    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, FIELDS);
+    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
+      ...FIELDS,
+      attachments: [],
+    });
     expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-12?created=1');
     // A redirect alone would leave the form, still filled in, and the table as they were.
     expect(refresh).toHaveBeenCalledBefore(vi.mocked(redirect));
@@ -70,6 +73,21 @@ describe('createTaskAction', () => {
       description: '',
       priority: 'normal',
       due: '',
+      attachments: [],
+    });
+  });
+
+  it('sends the files uploaded for the description', async () => {
+    vi.mocked(createTask).mockResolvedValue({ reference: 'WR-14' });
+    const data = form(FIELDS);
+    data.append('attachment', 'file-1');
+    data.append('attachment', 'file-2');
+
+    await expect(createTaskAction(null, data)).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
+      ...FIELDS,
+      attachments: ['file-1', 'file-2'],
     });
   });
 

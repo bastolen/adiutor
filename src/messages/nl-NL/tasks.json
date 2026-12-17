@@ -176,6 +176,10 @@
         "subscription": "{change, select, subscribed {Je bent geabonneerd op deze taak.} other {Je bent niet meer geabonneerd op deze taak.}}",
         "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}"
       }
+    },
+    "attachments": {
+      "listLabel": "Bestanden bij deze taak",
+      "fromComment": "{own, select, yes {Je opmerking, {date}} other {Opmerking van {name}, {date}}}"
     }
   }
 }
