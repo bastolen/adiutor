@@ -34,6 +34,7 @@ import { withSignInChangeLock } from '../../auth/sign-in-change-lock';
 import type { ServiceContext } from '../../context';
 import { notFoundError, ServiceError, parseId } from '../../errors';
 import { unassignFrom, unsubscribeFrom } from '../../requests';
+import { tidyTaskPeople } from '../../tasks';
 import { revokeInvitationsTo, revokeInvitesWithoutManager } from '../invitations';
 import notifyStaffAdminAdded from '../staff-admin-notice';
 import loadKeptRoles from './kept-roles';
@@ -204,7 +205,8 @@ export async function signOutUserEverywhere(
  * Deactivates an account: signs it out everywhere and forgets its trusted
  * devices (so a stolen browser that was trusted can't skip the code step
  * after a reactivation), revokes its access tokens for the API, the invitations and invite links it sent,
- * takes it off the requests it's assigned to (`unassignFrom`), and refuses
+ * takes it off the requests it's assigned to (`unassignFrom`) and the tasks
+ * it's on (`tidyTaskPeople`), and refuses
  * new sign-ins until an Admin reactivates it. Call it after the locking last-Admin check
  * (`assertNotSoleAdmin`), which has locked the account's row.
  *
@@ -226,6 +228,8 @@ export async function deactivate(
   await unassignFrom(db, userId);
   // And it follows none.
   await unsubscribeFrom(db, userId);
+  // Nor is it on any task (decision 0088).
+  await tidyTaskPeople(db, { userId });
 }
 
 /**

@@ -17,6 +17,7 @@ import { MFA_PROVIDERS } from '@/lib/sign-in/oauth-providers';
 import { availableProviders, configuredProviders } from '@/lib/sign-in/providers';
 import type { ServiceContext } from '@/server/context';
 import { type FileStorage, storageFor } from '@/server/storage';
+import { tidyTaskPeople } from '@/server/tasks';
 
 import emptyDatabase from '../../database/empty-database';
 
@@ -62,6 +63,8 @@ export function setupTestContext(): TestContext {
      * @returns Its storage.
      */
     storage: async () => storage,
+    // As the running app hands it to the projects module.
+    afterProjectPeopleChange: tidyTaskPeople,
   };
 
   // Set up on purpose, as a staff Admin's test before saving would.

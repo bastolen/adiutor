@@ -6,6 +6,13 @@
  * who's in it take turns. Nothing is stored for a company's people: everyone
  * at the company reads the project, at the company's level, while the
  * company is active and they're at it.
+ *
+ * A change that can take someone's place on the project's tasks away (a
+ * staff member removed, a company's access removed or its level changed)
+ * ends by handing who it was about to the service context's
+ * `afterProjectPeopleChange`, which takes them off the tasks where they no
+ * longer count, in the change's transaction: the tasks import this module,
+ * so it can't import them. Choosing another lead changes nobody's place.
  */
 import { and, asc, eq, isNull, notExists, sql } from 'drizzle-orm';
 
@@ -104,7 +111,8 @@ export async function addProjectMember(
 
 /**
  * Removes one of a project's staff members: they no longer see it, unless
- * they manage projects or a company of theirs has access.
+ * they manage projects or a company of theirs has access, and they're taken
+ * off its tasks where they no longer count (`afterProjectPeopleChange`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:manage` there.
@@ -137,6 +145,8 @@ export async function removeProjectMember(
     if (removed.length === 0) {
       return { changed: false };
     }
+    // Off the project's tasks where they no longer count (another way in may keep them on).
+    await ctx.afterProjectPeopleChange?.(tx, { projectId: locked.project.id, userId });
     const [named] = await tx.select({ name: user.name }).from(user).where(eq(user.id, userId));
     await recordEvent(
       ctx,
@@ -218,7 +228,9 @@ export async function giveCompanyAccess(
 }
 
 /**
- * Changes what a company may do in a project.
+ * Changes what a company may do in a project. At Follow its people are
+ * taken off the tasks they were assigned to, and stay subscribed
+ * (`afterProjectPeopleChange`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:manage` there.
@@ -264,6 +276,8 @@ export async function changeCompanyLevel(
       .update(projectCompany)
       .set({ level, updatedAt: sql`now()` })
       .where(eq(projectCompany.id, found.id));
+    // At Follow its people no longer work on the project: off the tasks they were assigned to.
+    await ctx.afterProjectPeopleChange?.(tx, { projectId: locked.project.id, companyId });
     await recordEvent(
       ctx,
       {
@@ -285,7 +299,8 @@ export async function changeCompanyLevel(
 
 /**
  * Takes a company's access to a project away: its people no longer see the
- * project, unless they're in it another way.
+ * project, unless they're in it another way, and they're taken off its tasks
+ * where they no longer count (`afterProjectPeopleChange`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:manage` there.
@@ -325,6 +340,8 @@ export async function removeCompanyAccess(
     if (removed.length === 0) {
       return { changed: false, name };
     }
+    // Its people are taken off the project's tasks, unless they're in it another way.
+    await ctx.afterProjectPeopleChange?.(tx, { projectId: locked.project.id, companyId });
     await recordEvent(
       ctx,
       {
