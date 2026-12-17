@@ -218,16 +218,19 @@ function referenceHalf(): string {
  * @param error.message - Why it failed.
  * @param error.code - The SQL state, if any.
  * @param error.query - The SQL, if any.
+ * @param error.stack - The stack's frames, if any.
  * @returns The reference, e.g. `7KQ2-M9XD`.
  */
 export async function storeAppError({
   message,
   code = null,
   query = null,
+  stack = null,
 }: {
   message: string;
   code?: string | null;
   query?: string | null;
+  stack?: string | null;
 }): Promise<string> {
   const reference = `${referenceHalf()}-${referenceHalf()}`;
   await withTestDatabase(async (db) => {
@@ -241,6 +244,7 @@ export async function storeAppError({
       message,
       code,
       query,
+      stack,
     });
   });
   return reference;

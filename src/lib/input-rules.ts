@@ -172,6 +172,9 @@ export const ERROR_MESSAGE_MAX_LENGTH = 500;
 /** The longest SQL of a failed query that is stored (`recordAppError`); queries run long. */
 export const ERROR_QUERY_MAX_LENGTH = 4000;
 
+/** The longest stack trace of an error that is stored (`recordAppError`), whole frames only. */
+export const ERROR_STACK_MAX_LENGTH = 4000;
+
 /** The longest page path that is reported or stored (`reportErrorAction` and `recordAppError`). */
 export const ERROR_PATH_MAX_LENGTH = 300;
 

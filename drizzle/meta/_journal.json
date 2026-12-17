@@ -442,6 +442,13 @@
       "when": 1797510413958,
       "tag": "0062_task_files",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797514531359,
+      "tag": "0063_app_error_stack",
+      "breakpoints": true
     }
   ]
 }

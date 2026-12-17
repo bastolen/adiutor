@@ -158,7 +158,19 @@ to 500 characters with a `…`, goes through `redactLogValue`, `src/lib/log-reda
 query is stored as what failed, by `describeFailedQuery`: its cause's message with the query's
 values taken out wherever they show (however Postgres quotes them, in any language) and any other
 value Postgres quotes, keeping the names the query quotes, its SQL state as `code`, and its SQL as
-`query`, cut to 4,000 characters, with `$1`, `$2`, … where its values went), no query strings
+`query`, cut to 4,000 characters, with `$1`, `$2`, … where its values went; a server or job
+error's `stack` is only its frames (`storedStack`, `src/lib/stack-frames.ts`): what comes before
+the end of the message is left out, so nothing in the message can pass for a frame; each frame is
+rebuilt from the parts V8 writes, without a method's alias (`[as …]`) or a name that isn't made of
+identifiers, either of which can come from a value (a value that is one plain word could still pass
+for a name, but only where code names a function after a value); each names the place in `src/` it
+came from through the build's source maps, read only for a row that's stored, only under
+`.next/server` and for one error at a time (`loadBuildSourceMaps`, at most 4 maps of 8 MB in all,
+without their source text, nothing kept afterwards; an error stored meanwhile keeps its frames at
+the chunks; Next.js keeps `error.stack` at the built chunks, and Node's source maps stay off, since
+the whole server would keep every map it parsed); paths are relative to the app's folder, it's cut
+to whole frames within 4,000 characters, and a stack that can't be read stores none rather than
+losing the row; a browser error's stack is never stored, since anyone can send one), no query strings
 (they can hold search terms and sign-in tokens) and no secret tokens from paths (`/invite/…`,
 `/join/…`, `/answer/…` and Better Auth's `/api/auth/reset-password/…` are stored with
 `[token]`). The log line

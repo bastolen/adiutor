@@ -15,6 +15,7 @@ import { Fragment, Suspense } from 'react';
 import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import { DescriptionList, DescriptionRow } from '@/components/ui/description-list';
+import Disclosure from '@/components/ui/disclosure';
 import EmptyState from '@/components/ui/empty-state';
 import { paginationFooter } from '@/components/ui/pagination';
 import RelativeTime from '@/components/ui/relative-time';
@@ -76,7 +77,8 @@ function summary(error: RecordedError, noMessage: string): string {
 /**
  * Everything recorded about one occurrence of an error (text from
  * `admin.errors`). A failed query shows why it failed as its error, with its
- * code and its SQL in rows of their own.
+ * code and its SQL in rows of their own; an error on the server or in a job
+ * shows its stack, folded.
  *
  * @param props - Component props.
  * @param props.error - The error.
@@ -120,6 +122,18 @@ function ErrorDetails({ error }: { error: RecordedError }) {
           {error.query && (
             <DescriptionRow term={t('details.query')}>
               <span className="font-mono text-xs">{error.query}</span>
+            </DescriptionRow>
+          )}
+          {error.stack && (
+            <DescriptionRow term={t('details.stack')}>
+              {/* Folded: it's long, and only needed to find where in the code it happened. */}
+              <Disclosure
+                summary={t('details.showStack', { count: error.stack.split('\n').length })}
+              >
+                <pre className="font-mono text-xs wrap-anywhere whitespace-pre-wrap text-foreground">
+                  {error.stack}
+                </pre>
+              </Disclosure>
             </DescriptionRow>
           )}
           {error.digest && (
