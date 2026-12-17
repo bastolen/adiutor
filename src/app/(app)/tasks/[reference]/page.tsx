@@ -1,10 +1,10 @@
 /**
  * @file A task's page, served at `/tasks/[reference]` (decision 0088): its
- * title and description, its subtasks, its activity (comments and changes,
- * newest first), and next to them its details: the task it's a subtask of,
- * status, priority, due date, project, and who created it and when. Its
- * address names it the way people see it (`/tasks/ABC-12`); the key in
- * other capitals redirects there. Everyone who may see the task's project
+ * title and description, its checklist and subtasks, its activity
+ * (comments and changes, newest first), and next to them its details: the
+ * task it's a subtask of, status, priority, due date, project, and who
+ * created it and when. Its address names it the way people see it
+ * (`/tasks/ABC-12`); the key in other capitals redirects there. Everyone who may see the task's project
  * may open it; anyone else gets the 404 page, as for a task that doesn't
  * exist, and so does everyone while projects are off. A subtask's Back link
  * goes to its parent.
@@ -16,8 +16,8 @@
  * `edit`), mentioning people in what they write. Whoever works on the
  * project also changes who the task is assigned to (`mayAssign`) and who's
  * subscribed to it (`maySubscribeOthers`), each in a dialog that names
- * people by their key, and breaks it down into subtasks
- * (`mayChangeSubtasks`); everyone in the project subscribes and
+ * people by their key, keeps its checklist (`mayChangeChecklist`) and
+ * breaks it down into subtasks (`mayChangeSubtasks`); everyone in the project subscribes and
  * unsubscribes themselves (`maySubscribeToTask`). An archived project's
  * tasks show no controls, nor does anything while a staff member is signed
  * in as someone: both are only read, which a notice says. Who may do what
@@ -43,6 +43,7 @@ import ClientMessages from '@/lib/i18n/client-messages';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import {
   mayAssign,
+  mayChangeChecklist,
   mayChangeSubtasks,
   mayChangeTask,
   mayCommentOnTask,
@@ -69,6 +70,7 @@ import TaskPersonLine, { TaskAvatar, useTaskPersonName } from '../../_tasks/task
 import TaskText from '../../_tasks/task-text';
 import { changeTaskStatusAction, changeTaskSubscriptionAction } from './actions';
 import { ChangeTaskAssignees, ChangeTaskSubscribers } from './change-task-people';
+import ChecklistCard from './checklist-card';
 import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
@@ -214,8 +216,8 @@ function TaskDescription({ task, address }: { task: TaskView; address: string })
  * that names it another way than its page's own (`abc-12`) redirects there
  * first. The client components below (`EditTaskDetails`,
  * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
- * `ChangeTaskSubscribers`, and the Subtasks card's `QuickAddSubtask` and
- * `AddExistingSubtask`) get their part of `tasks.detail`, and
+ * `ChangeTaskSubscribers`, the Checklist card's controls, and the Subtasks
+ * card's `QuickAddSubtask` and `AddExistingSubtask`) get their part of `tasks.detail`, and
  * `tasks.priority`, through `ClientMessages`.
  *
  * @param props - Component props.
@@ -259,6 +261,7 @@ async function TaskContent({
   const subscribesOthers = !readOnly && maySubscribeOthers(permissions);
   const subscribes = !readOnly && maySubscribeToTask(permissions);
   const breaksDown = !readOnly && mayChangeSubtasks(permissions);
+  const keepsChecklist = !readOnly && mayChangeChecklist(permissions);
   // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
   const [assignable, subscribable] = await Promise.all([
     assigns ? listAssignable(appContext, actor, reference) : [],
@@ -285,6 +288,7 @@ async function TaskContent({
         'tasks.detail.edit',
         'tasks.detail.comment',
         'tasks.detail.editDetails',
+        'tasks.detail.checklist',
         'tasks.detail.people',
         'tasks.detail.subtasks',
         'tasks.priority',
@@ -324,6 +328,7 @@ async function TaskContent({
       <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
         <div className="flex flex-col gap-6 xl:col-start-1 xl:row-start-1">
           <TaskDescription task={task} address={address} />
+          <ChecklistCard task={task} changes={keepsChecklist} />
           <SubtasksCard task={task} today={todayIn(timeZone)} changes={breaksDown} />
         </div>
 

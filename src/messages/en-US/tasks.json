@@ -103,6 +103,32 @@
       "noDescription": "No description",
       "activity": "Activity",
       "noActivity": "No comments or changes yet.",
+      "checklist": {
+        "title": "Checklist",
+        "progress": "{done, number} of {total, number} done",
+        "none": "Nothing on the checklist yet.",
+        "listLabel": "Checklist",
+        "tickedBy": "{self, select, yes {Ticked by you} other {Ticked by {name}}}",
+        "saving": "Saving…",
+        "newLabel": "New item",
+        "add": "Add",
+        "edit": "Edit",
+        "editLabel": "Edit “{text}”",
+        "editTitle": "Edit item",
+        "editDescription": "It keeps its place on the list, ticked or not.",
+        "itemLabel": "Item",
+        "save": "Save item",
+        "moveUp": "Up",
+        "moveUpLabel": "Move “{text}” up",
+        "moveDown": "Down",
+        "moveDownLabel": "Move “{text}” down",
+        "remove": "Remove",
+        "removeLabel": "Remove “{text}”",
+        "removeTitle": "Remove this item?",
+        "removeDescription": "“{text}” is taken off the checklist for good.",
+        "removeConfirm": "Remove item",
+        "full": "This checklist has {maximum, number} items, as many as a task may have."
+      },
       "subtasks": {
         "title": "Subtasks",
         "progress": "{done, number} of {total, number} done",
@@ -204,7 +230,12 @@
         "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}",
         "subtaskAdded": "{changed, select, no {{reference} is a subtask of this task already.} other {{reference} added as a subtask.}}",
         "subtaskCreated": "Subtask {reference} created.",
-        "subtaskRemoved": "{changed, select, no {Nothing changed.} other {{reference} removed from the subtasks.}}"
+        "subtaskRemoved": "{changed, select, no {Nothing changed.} other {{reference} removed from the subtasks.}}",
+        "checklistAdded": "Item added.",
+        "checklistTicked": "{changed, select, no {Nothing changed.} other {{checked, select, yes {Item ticked.} other {Item unticked.}}}}",
+        "checklistEdited": "{changed, select, no {Nothing changed.} other {Item saved.}}",
+        "checklistMoved": "{changed, select, no {Nothing changed.} other {Item moved.}}",
+        "checklistRemoved": "Item removed."
       }
     }
   }

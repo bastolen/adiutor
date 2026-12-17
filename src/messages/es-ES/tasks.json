@@ -103,6 +103,32 @@
       "noDescription": "Sin descripción",
       "activity": "Actividad",
       "noActivity": "Aún no hay comentarios ni cambios.",
+      "checklist": {
+        "title": "Lista de verificación",
+        "progress": "{done, number} de {total, number} hechos",
+        "none": "Aún no hay nada en la lista de verificación.",
+        "listLabel": "Lista de verificación",
+        "tickedBy": "{self, select, yes {Marcado por ti} other {Marcado por {name}}}",
+        "saving": "Guardando…",
+        "newLabel": "Nuevo elemento",
+        "add": "Añadir",
+        "edit": "Editar",
+        "editLabel": "Editar «{text}»",
+        "editTitle": "Editar elemento",
+        "editDescription": "Se queda en su sitio de la lista, marcado o no.",
+        "itemLabel": "Elemento",
+        "save": "Guardar elemento",
+        "moveUp": "Subir",
+        "moveUpLabel": "Subir «{text}»",
+        "moveDown": "Bajar",
+        "moveDownLabel": "Bajar «{text}»",
+        "remove": "Quitar",
+        "removeLabel": "Quitar «{text}»",
+        "removeTitle": "¿Quitar este elemento?",
+        "removeDescription": "«{text}» sale de la lista de verificación para siempre.",
+        "removeConfirm": "Quitar elemento",
+        "full": "Esta lista de verificación tiene {maximum, number} elementos, el máximo que puede tener una tarea."
+      },
       "subtasks": {
         "title": "Subtareas",
         "progress": "{done, number} de {total, number} hechas",
@@ -204,7 +230,12 @@
         "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}",
         "subtaskAdded": "{changed, select, no {{reference} ya es una subtarea de esta tarea.} other {{reference} añadida como subtarea.}}",
         "subtaskCreated": "Subtarea {reference} creada.",
-        "subtaskRemoved": "{changed, select, no {No ha cambiado nada.} other {{reference} quitada de las subtareas.}}"
+        "subtaskRemoved": "{changed, select, no {No ha cambiado nada.} other {{reference} quitada de las subtareas.}}",
+        "checklistAdded": "Elemento añadido.",
+        "checklistTicked": "{changed, select, no {No ha cambiado nada.} other {{checked, select, yes {Elemento marcado.} other {Elemento desmarcado.}}}}",
+        "checklistEdited": "{changed, select, no {No ha cambiado nada.} other {Elemento guardado.}}",
+        "checklistMoved": "{changed, select, no {No ha cambiado nada.} other {Elemento movido.}}",
+        "checklistRemoved": "Elemento quitado."
       }
     }
   }

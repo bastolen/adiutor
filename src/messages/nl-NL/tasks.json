@@ -103,6 +103,32 @@
       "noDescription": "Geen beschrijving",
       "activity": "Activiteit",
       "noActivity": "Nog geen opmerkingen of wijzigingen.",
+      "checklist": {
+        "title": "Checklist",
+        "progress": "{done, number} van {total, number} klaar",
+        "none": "Nog niets op de checklist.",
+        "listLabel": "Checklist",
+        "tickedBy": "{self, select, yes {Afgevinkt door jou} other {Afgevinkt door {name}}}",
+        "saving": "Opslaan…",
+        "newLabel": "Nieuw item",
+        "add": "Toevoegen",
+        "edit": "Bewerken",
+        "editLabel": "“{text}” bewerken",
+        "editTitle": "Item bewerken",
+        "editDescription": "Het houdt zijn plek in de lijst, afgevinkt of niet.",
+        "itemLabel": "Item",
+        "save": "Item opslaan",
+        "moveUp": "Omhoog",
+        "moveUpLabel": "“{text}” omhoog",
+        "moveDown": "Omlaag",
+        "moveDownLabel": "“{text}” omlaag",
+        "remove": "Verwijderen",
+        "removeLabel": "“{text}” verwijderen",
+        "removeTitle": "Dit item verwijderen?",
+        "removeDescription": "“{text}” gaat voorgoed van de checklist af.",
+        "removeConfirm": "Item verwijderen",
+        "full": "Deze checklist heeft {maximum, number} items, zoveel als een taak mag hebben."
+      },
       "subtasks": {
         "title": "Subtaken",
         "progress": "{done, number} van {total, number} klaar",
@@ -204,7 +230,12 @@
         "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}",
         "subtaskAdded": "{changed, select, no {{reference} is al een subtaak van deze taak.} other {{reference} toegevoegd als subtaak.}}",
         "subtaskCreated": "Subtaak {reference} aangemaakt.",
-        "subtaskRemoved": "{changed, select, no {Er is niets gewijzigd.} other {{reference} uit de subtaken verwijderd.}}"
+        "subtaskRemoved": "{changed, select, no {Er is niets gewijzigd.} other {{reference} uit de subtaken verwijderd.}}",
+        "checklistAdded": "Item toegevoegd.",
+        "checklistTicked": "{changed, select, no {Er is niets gewijzigd.} other {{checked, select, yes {Item afgevinkt.} other {Vinkje weggehaald.}}}}",
+        "checklistEdited": "{changed, select, no {Er is niets gewijzigd.} other {Item opgeslagen.}}",
+        "checklistMoved": "{changed, select, no {Er is niets gewijzigd.} other {Item verplaatst.}}",
+        "checklistRemoved": "Item verwijderd."
       }
     }
   }
