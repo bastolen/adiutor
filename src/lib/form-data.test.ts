@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import field, { fieldValues, localeField, textFields } from './form-data';
+import cpuTimeOf from '../../tests/cpu-time';
+import field, { checkboxChanges, fieldValues, localeField, textFields } from './form-data';
 
 describe('field', () => {
   it('returns a text value unchanged, without trimming', () => {
@@ -50,6 +51,47 @@ describe('fieldValues', () => {
 
   it('returns nothing for a missing field', () => {
     expect(fieldValues(new FormData(), 'assignee')).toEqual([]);
+  });
+});
+
+describe('checkboxChanges', () => {
+  /**
+   * Builds a dialog's form.
+   *
+   * @param ticked - The values ticked.
+   * @param was - The values ticked when it opened.
+   * @returns The form.
+   */
+  const dialogForm = (ticked: string[], was: string[]) => {
+    const formData = new FormData();
+    ticked.forEach((value) => formData.append('tag', value));
+    was.forEach((value) => formData.append('was_tag', value));
+    return formData;
+  };
+
+  it('gives what was ticked newly and what no longer is, each once, in the order sent', () => {
+    expect(
+      checkboxChanges(dialogForm(['c', 'kept', 'a', 'c'], ['kept', 'gone', 'gone', 'b']), 'tag'),
+    ).toEqual({ add: ['c', 'a'], remove: ['gone', 'b'] });
+  });
+
+  it('changes nothing when the dialog was left as it opened, or sent nothing', () => {
+    expect(checkboxChanges(dialogForm(['a', 'b'], ['b', 'a']), 'tag')).toEqual({
+      add: [],
+      remove: [],
+    });
+    expect(checkboxChanges(new FormData(), 'tag')).toEqual({ add: [], remove: [] });
+  });
+
+  it('compares long lists in linear time', () => {
+    const many = Array.from({ length: 100_000 }, (_, index) => `value-${index}`);
+    const form = dialogForm(many, many.slice(1));
+
+    // Linear work takes a tenth of a second or less; comparing them pair by pair took seconds.
+    const { result, ms } = cpuTimeOf(() => checkboxChanges(form, 'tag'));
+
+    expect(result).toEqual({ add: ['value-0'], remove: [] });
+    expect(ms).toBeLessThan(1000);
   });
 });
 
