@@ -12,7 +12,7 @@
  */
 import { and, eq, min } from 'drizzle-orm';
 
-import { requestEntry, requestParticipant, user } from '@/db/schema';
+import { request, requestEntry, requestParticipant, user } from '@/db/schema';
 import { getGlobalPermissions, type Permission } from '@/lib/authz/permissions';
 import {
   type ActivityView,
@@ -28,6 +28,7 @@ import {
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
+import { notFoundError } from '../errors';
 import { readCompanyBalance, readHoursSettings } from '../hours';
 import { orderTerms, textOrder } from '../pagination';
 import { loadPictures } from '../people/pictures';
@@ -47,6 +48,7 @@ import requestFiles, { type RequestFileView } from './detail-files';
 import { loadRating } from './detail-rating';
 import { type PageReader, signedInAsMark, type SignedInAsMark } from './detail-reader';
 import {
+  editCountOf,
   loadTextRows,
   type PageContext,
   requestText,
@@ -413,6 +415,7 @@ export async function getRequest(
     links,
     original,
     ratingsOn,
+    descriptionRows,
   ] = await Promise.all([
     loadPeople(ctx, found),
     loadTextRows(ctx, found.id, reader.internal),
@@ -436,7 +439,23 @@ export async function getRequest(
     reader.internal ? linkedRequests(ctx.db, found.id) : null,
     mergedInto(ctx.db, found.mergedIntoId),
     readRatingsEnabled(ctx.db),
+    // The description again, with how many times it was edited in the same statement, so its
+    // editor never pairs it with a count from after a later edit.
+    ctx.db
+      .select({
+        text: request.description,
+        format: request.descriptionFormat,
+        editedAt: request.descriptionEditedAt,
+        edits: editCountOf(request.id, null),
+      })
+      .from(request)
+      .where(eq(request.id, found.id)),
   ]);
+  const [description] = descriptionRows;
+  // Gone since its access was checked (its company deleted): as if it never was.
+  if (!description) {
+    throw notFoundError();
+  }
   const ratingRow = ratingsOn ? await loadRating(ctx.db, found.id) : null;
 
   // The subscribers the reader may see: the company's own for someone at the company, and
@@ -511,9 +530,7 @@ export async function getRequest(
     title: found.title,
     description: requestText(page, {
       entryId: null,
-      text: found.description,
-      format: found.descriptionFormat,
-      editedAt: found.descriptionEditedAt,
+      ...description,
       mayEdit: mayEditDescription(permissions, found.status),
       staffOnly: false,
     }),
