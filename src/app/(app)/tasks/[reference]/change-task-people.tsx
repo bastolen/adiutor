@@ -25,15 +25,13 @@ interface PersonChoice {
   name: string;
   /** Whether they're the one who opened the dialog. */
   isViewer: boolean;
-  /** Whether they're the project's lead. */
-  lead: boolean;
   /** Whether they're on the task now: assigned, or subscribed. */
   on: boolean;
 }
 
 /**
  * The checkboxes of a dialog: the viewer first, then everyone else in the
- * order given (the lead, then by name, as the service sorts them). Who was
+ * order given (by name, as the service sorts them). Who was
  * on the task when the dialog opened goes with them (`was_<name>`), so only
  * what its user changed is saved: someone a colleague added or removed since
  * the page loaded, whom they left alone, stays as the colleague left them.
@@ -80,7 +78,6 @@ function PeopleFields({
           label={t('person', {
             name: choice.name,
             you: choice.isViewer ? 'yes' : 'no',
-            lead: choice.lead ? 'yes' : 'no',
           })}
           defaultChecked={choice.on}
         />
@@ -91,7 +88,7 @@ function PeopleFields({
 
 /**
  * A button that opens a dialog to change who a task is assigned to, with a
- * checkbox for everyone who works on its project, the lead first. Each person
+ * checkbox for everyone who works on its project. Each person
  * assigned or removed shows in the task's activity, and assigning someone
  * subscribes them.
  *
@@ -123,11 +120,10 @@ export function ChangeTaskAssignees({
       <PeopleFields
         name="assignee"
         legend={t('assigneesLabel')}
-        choices={choices.map(({ key, name, isViewer, lead, assigned }) => ({
+        choices={choices.map(({ key, name, isViewer, assigned }) => ({
           key,
           name,
           isViewer,
-          lead,
           on: assigned,
         }))}
       />
@@ -175,7 +171,6 @@ export function ChangeTaskSubscribers({
           key,
           name,
           isViewer,
-          lead: false,
           on: subscribed,
         }))}
       />

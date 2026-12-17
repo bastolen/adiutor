@@ -50,17 +50,21 @@ How it works is in [Projects](../projects.md). The choices behind it:
   counts only while someone is on the staff: taking them off ends it, so coming back gives them no
   projects until someone adds them again.
 - **The lead edits what the project holds, never who's in it,** and counts only while they work on
-  it: one of its staff members who works, or an Admin or Client at a Work company.
+  it: one of its staff members who works, or an Admin or Client at a Work company. Leading gives
+  more permissions in the project and nothing else: the lead isn't subscribed to its tasks or put
+  first anywhere.
 - **Signed in as someone, projects are read-only:** every change calls `assertNotSignedInAs`.
 - **A key is 2 to 10 capitals or digits starting with a letter,** fixed once created and never
   reused, so a task's number always names the same task. It's never the request prefix: a new key
   and a new prefix are each checked against the other under the `project-key` advisory lock.
 - **The people on a task follow the project's access, as it is when they're read.** Its assignees
   and subscribers are rows of `task_participant` with a role, like a request's: whoever works on
-  the project assigns anyone who works on it and changes who else is subscribed, everyone who reads
-  it subscribes themselves, and assigning, creating, commenting and being mentioned subscribe. A
-  row counts only while its person still works on the project (an assignee) or reads it (a
-  subscriber), so access stays decided when read; the transaction that takes access away also
+  the project assigns anyone who works on it and changes who else is subscribed, and assigning,
+  creating, commenting and being mentioned subscribe. Only the people in the project follow its
+  tasks (`project:subscribe`: its staff members and everyone at its companies, a Watcher too), so
+  the staff Admins and Managers who see every project join one before they follow its tasks, and a
+  task never shows a follower the project doesn't. A row counts only while its person still works on
+  the project (an assignee) or is in it (a subscriber), so access stays decided when read; the transaction that takes access away also
   deletes the rows that no longer hold, as tidiness. The projects module has that done through the
   service context (`afterProjectPeopleChange`), since the tasks import it. Nothing about who's on a
   task is the staff's alone, so every reader sees them, by name. The browser names people by a key

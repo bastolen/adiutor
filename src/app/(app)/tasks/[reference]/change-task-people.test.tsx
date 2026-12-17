@@ -1,8 +1,7 @@
 /**
  * @file Tests for the dialogs on a task's page that change who it's
  * assigned to and who's subscribed: the people they offer by key, ticked
- * when they're on the task, the viewer and the lead marked, and what they
- * send.
+ * when they're on the task, the viewer marked, and what they send.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -42,7 +41,6 @@ const assignable = (
   name,
   staff: false,
   assigned: false,
-  lead: false,
   isViewer: false,
   ...is,
 });
@@ -68,11 +66,11 @@ const subscribable = (
   ...is,
 });
 
-/** Who works on the project: its lead first, as the service sorts them. */
+/** Who works on the project, by name, as the service sorts them. */
 const WORKERS = [
-  assignable('key-lena', 'Lena Lead', { staff: true, lead: true, assigned: true }),
   assignable('key-anna', 'Anna Admin'),
   assignable('key-casey', 'Casey Client', { assigned: true }),
+  assignable('key-lena', 'Lena Lead', { staff: true, assigned: true }),
   assignable('key-sam', 'Sam Support', { staff: true, isViewer: true }),
 ];
 
@@ -105,9 +103,10 @@ describe('ChangeTaskAssignees', () => {
       within(group)
         .getAllByRole('checkbox')
         .map((box) => box.getAttribute('value')),
-    ).toEqual(['key-sam', 'key-lena', 'key-anna', 'key-casey']);
+    ).toEqual(['key-sam', 'key-anna', 'key-casey', 'key-lena']);
     expect(within(group).getByRole('checkbox', { name: 'Sam Support (you)' })).not.toBeChecked();
-    expect(within(group).getByRole('checkbox', { name: 'Lena Lead (lead)' })).toBeChecked();
+    // Leading the project marks nobody: the lead is one of the people, by name.
+    expect(within(group).getByRole('checkbox', { name: 'Lena Lead' })).toBeChecked();
     expect(within(group).getByRole('checkbox', { name: 'Casey Client' })).toBeChecked();
     expect(dialog).toHaveTextContent(
       'Everyone who sees the project sees who’s assigned, and each change shows in the task’s activity. Assigning someone subscribes them too.',
@@ -131,7 +130,7 @@ describe('ChangeTaskAssignees', () => {
     await waitFor(() => expect(changeTaskAssigneesAction).toHaveBeenCalledTimes(1));
     expect(sent(changeTaskAssigneesAction)).toEqual({
       task: ['WR-12'],
-      was_assignee: ['key-lena', 'key-casey'],
+      was_assignee: ['key-casey', 'key-lena'],
       assignee: ['key-sam', 'key-lena'],
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -171,16 +170,16 @@ describe('ChangeTaskAssignees', () => {
   });
 
   it.each([
-    ['nl-NL', 'Toewijzing wijzigen', 'Lena Lead (projectleider)', 'Sam Support (jij)'],
-    ['es-ES', 'Cambiar asignación', 'Lena Lead (responsable)', 'Sam Support (tú)'],
-  ] as const)('speaks the reader’s language: %s', async (locale, button, lead, viewer) => {
+    ['nl-NL', 'Toewijzing wijzigen', 'Sam Support (jij)'],
+    ['es-ES', 'Cambiar asignación', 'Sam Support (tú)'],
+  ] as const)('speaks the reader’s language: %s', async (locale, button, viewer) => {
     const user = userEvent.setup();
     renderInLocale(locale, <ChangeTaskAssignees task="WR-12" choices={WORKERS} />);
 
     await user.click(screen.getByRole('button', { name: button }));
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('checkbox', { name: lead })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Lena Lead' })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: viewer })).not.toBeChecked();
   });
 });

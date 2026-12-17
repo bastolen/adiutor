@@ -2,8 +2,8 @@
  * @file Integration tests for taking people off tasks once they lost their
  * place there (decision 0088), through every change that can take it away,
  * in that change's transaction: a company's access removed or set to
- * Follow, a staff member taken off a project (the lead's change moves
- * nobody), a staff role changed or ended, a membership changed or removed,
+ * Follow, a staff member taken off a project, a Manager too (the lead's
+ * change moves nobody), a staff role changed or ended, a membership changed or removed,
  * a company deactivated, an account deactivated or deleted. Someone in the
  * project another way keeps their place, tasks of other projects aren't
  * touched, and mentions stay.
@@ -61,8 +61,6 @@ beforeEach(async () => {
   await putOn(world.follower, ['subscriber']);
   await putOn(world.watcher, ['subscriber']);
   await putOn(world.finance, ['subscriber']);
-  // Reads every project as a Manager, without being in this one.
-  await putOn(world.manager, ['subscriber']);
 });
 
 /**
@@ -92,7 +90,6 @@ function everyoneBut(gone: [Actor, TaskParticipantRole[]][]): string[] {
     [world.follower, ['subscriber']],
     [world.watcher, ['subscriber']],
     [world.finance, ['subscriber']],
-    [world.manager, ['subscriber']],
   ];
   return all
     .flatMap(([person, roles]) => {
@@ -146,20 +143,15 @@ describe('a change to who is in a project', () => {
     expect(await onTask()).toEqual(everyoneBut([[world.worker, ['assignee']]]));
   });
 
-  it('takes a staff member taken off the project off its tasks, and a Manager only off their assignments', async () => {
+  it('takes a staff member taken off the project off its tasks, a Manager too', async () => {
     const manager = await staffMemberOf(db, world.project.id, 'manager');
     await putOn(manager, ['assignee', 'subscriber']);
 
     await removeProjectMember(ctx, admin, { project: world.key, user: world.staff.id });
     await removeProjectMember(ctx, admin, { project: world.key, user: manager.id });
 
-    expect(await onTask()).toEqual(
-      [
-        ...everyoneBut([[world.staff, ['assignee', 'subscriber']]]),
-        // A Manager reads every project, without working on one they're not in.
-        `subscriber:${manager.id}`,
-      ].sort(),
-    );
+    // A Manager still sees every project, but follows only the ones they're in.
+    expect(await onTask()).toEqual(everyoneBut([[world.staff, ['assignee', 'subscriber']]]));
   });
 
   it('moves nobody when the lead changes', async () => {
@@ -174,14 +166,11 @@ describe("a change to someone's roles or account", () => {
   it('takes someone whose staff role no longer works off their assignments, and someone off the staff off every task', async () => {
     await changeStaffRole(ctx, admin, { userId: world.staff.id, role: 'finance' });
     await removeFromStaff(ctx, admin, world.finance.id);
-    // A Manager made Support no longer reads a project they're not in.
-    await changeStaffRole(ctx, admin, { userId: world.manager.id, role: 'support' });
 
     expect(await onTask()).toEqual(
       everyoneBut([
         [world.staff, ['assignee']],
         [world.finance, ['subscriber']],
-        [world.manager, ['subscriber']],
       ]),
     );
   });

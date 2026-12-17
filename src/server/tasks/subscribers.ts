@@ -3,22 +3,21 @@
  * next to the people it's assigned to. Everyone on a task (assigned or
  * subscribed, rows of `task_participant`) is who will hear about it.
  *
- * - **Who can be subscribed:** anyone who reads the project (the projects
- *   module's `readsProjectSql`). A subscriber who stops reading it no longer
- *   counts (`loadSubscribers`).
- * - **Who changes it:** everyone who reads the project subscribes and
- *   unsubscribes themselves while it isn't archived (`maySubscribeToTask`);
- *   whoever works on it does so for the people in it, its staff members and
- *   its companies' people (`maySubscribeOthers`, `subscribableIn`).
+ * - **Who can be subscribed:** only the people in the project, its staff
+ *   members and everyone at its companies, a Watcher too (`project:subscribe`,
+ *   the projects module's `inProjectSql`). The staff Admins and Managers who
+ *   only see it because they manage every project join it first. A
+ *   subscriber who leaves the project no longer counts (`loadSubscribers`).
+ * - **Who changes it:** everyone in the project subscribes and unsubscribes
+ *   themselves while it isn't archived (`maySubscribeToTask`); whoever works
+ *   on it does so for the others (`maySubscribeOthers`, `subscribableIn`).
  * - **Automatically:** whoever creates a task, comments on it, is assigned
- *   to it or is mentioned in it is subscribed, and so is the project's lead
- *   to every new task while they work on it (`subscribeAutomatically`); they
- *   can unsubscribe.
+ *   to it or is mentioned in it is subscribed (`subscribeAutomatically`);
+ *   they can unsubscribe. Leading the project subscribes nobody.
  * - **People are named by their key in the project** (`personKey`), never by
  *   a user ID.
  * - **The dialog's list** (`listTaskSubscribable`) has the people in the
- *   project and whoever is subscribed now, so whoever works on it can also
- *   unsubscribe a staff member who isn't in it but subscribed themselves.
+ *   project, each with whether they're subscribed now.
  *
  * Subscribing is a preference, not work on the task: it leaves no entry in
  * the history and doesn't move its last activity. Nothing about a task is
@@ -33,7 +32,6 @@ import { maySubscribeOthers } from '@/lib/tasks';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { forbiddenError, ServiceError } from '../errors';
-import { assertNotArchived } from '../projects';
 import { getTaskAccess } from './access';
 import { personKeysSchema } from './assignees';
 import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
@@ -59,18 +57,18 @@ export interface SubscribableTaskPerson {
 
 /**
  * Loads a task for the actor to subscribe or unsubscribe themselves:
- * anyone who reads the project, while it isn't archived.
+ * anyone in the project, while it isn't archived (`project:subscribe`).
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
  * @param ref - The task, as its address names it.
  * @returns The task and its project.
- * @throws {ServiceError} `signed_in_as`, `not_found`, `invalid` (`errors.projects.archived`)
- *   while the project is archived, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`.
+ * @throws {ServiceError} `signed_in_as`, `not_found`, `forbidden` for whoever only sees the
+ *   project because they manage every one, `invalid` (`errors.projects.archived`) while the
+ *   project is archived, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`.
  */
 async function ownSubscriptionToChange(ctx: ServiceContext, actor: Actor, ref: string) {
-  const access = await taskToChange(ctx, actor, ref, 'project:view');
-  assertNotArchived(access.project);
+  const access = await taskToChange(ctx, actor, ref, 'project:subscribe');
   await assertTaskChangeLimit(ctx, actor);
   return access;
 }
@@ -79,13 +77,13 @@ async function ownSubscriptionToChange(ctx: ServiceContext, actor: Actor, ref: s
  * Subscribes the actor to a task.
  *
  * @param ctx - Service context.
- * @param actor - The acting user; needs `project:view` in the task's project.
+ * @param actor - The acting user; needs `project:subscribe` in the task's project.
  * @param input - What the page sends.
  * @param input.task - The task, as its address names it.
  * @returns Whether they weren't subscribed before.
  * @throws {ServiceError} `signed_in_as`, `not_found` when the actor may not see the task,
- *   `invalid` (`errors.projects.archived`) while the project is archived, `rate_limited` past
- *   `RATE_LIMITS.taskChangesPerUser`.
+ *   `forbidden` when they aren't in its project, `invalid` (`errors.projects.archived`) while
+ *   the project is archived, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`.
  */
 export async function subscribeToTask(
   ctx: ServiceContext,
@@ -93,8 +91,7 @@ export async function subscribeToTask(
   input: { task: string },
 ): Promise<{ subscribed: boolean }> {
   const access = await ownSubscriptionToChange(ctx, actor, input.task);
-  return changeTask(ctx, actor, access, 'project:view', async (tx, locked) => {
-    assertNotArchived(locked.project);
+  return changeTask(ctx, actor, access, 'project:subscribe', async (tx, locked) => {
     const added = await tx
       .insert(taskParticipant)
       .values({
@@ -114,7 +111,7 @@ export async function subscribeToTask(
  * assigned.
  *
  * @param ctx - Service context.
- * @param actor - The acting user; needs `project:view` in the task's project.
+ * @param actor - The acting user; needs `project:subscribe` in the task's project.
  * @param input - What the page sends.
  * @param input.task - The task, as its address names it.
  * @returns Whether they were subscribed before.
@@ -126,8 +123,7 @@ export async function unsubscribeFromTask(
   input: { task: string },
 ): Promise<{ unsubscribed: boolean }> {
   const access = await ownSubscriptionToChange(ctx, actor, input.task);
-  return changeTask(ctx, actor, access, 'project:view', async (tx, locked) => {
-    assertNotArchived(locked.project);
+  return changeTask(ctx, actor, access, 'project:subscribe', async (tx, locked) => {
     const removed = await tx
       .delete(taskParticipant)
       .where(
@@ -150,9 +146,8 @@ export async function unsubscribeFromTask(
  * A key to add must stand for someone in the project (`subscribableIn`: its
  * staff members and its companies' people), who is then locked with the
  * actor (`FOR SHARE`) and checked again as they are by then. A key to remove
- * stands for anyone subscribed, also someone who has lost their access since,
- * or who subscribed themselves while managing every project; one that
- * stands for nobody is left alone.
+ * stands for anyone subscribed, also someone who has left the project since;
+ * one that stands for nobody is left alone.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` in the task's project
@@ -237,13 +232,10 @@ export async function changeTaskSubscribers(
 /**
  * Lists whom the actor may subscribe to a task or unsubscribe, for the
  * dialog that changes its subscribers: the people in its project (its staff
- * members and its companies' people) and whoever is subscribed now, by name,
- * each with their key in the project and whether they're subscribed now. A
- * staff Admin or Manager who subscribed themselves without being one of its
- * staff members is listed while they're subscribed, since the task shows
- * them to every reader: so the dialog can unsubscribe everyone it shows.
- * Never a user ID. Someone without a name to show isn't listed; they can
- * still subscribe themselves.
+ * members and its companies' people), who are everyone who can be
+ * subscribed, by name, each with their key in the project and whether
+ * they're subscribed now. Never a user ID. Someone without a name to show
+ * isn't listed; they can still subscribe themselves.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` in the task's project
@@ -268,8 +260,7 @@ export async function listTaskSubscribable(
     loadSubscribers(ctx.db, found),
   ]);
   const subscribedIds = new Set(subscribers.map(({ id }) => id));
-  const offered = new Map([...people, ...subscribers].map((person) => [person.id, person]));
-  return [...offered.values()]
+  return people
     .flatMap(({ id, name, platformRole }) => {
       const shown = visibleName(name);
       return shown === null

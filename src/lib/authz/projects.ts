@@ -10,6 +10,10 @@
  *   (Follow or Work), within what their company role allows (a Watcher only
  *   reads). Someone at two such companies gets the higher level.
  *
+ * Its staff members and its companies' people are the people in the project
+ * (`project:subscribe`): only they follow its tasks. The staff Admins and
+ * Managers who only see it because they manage every project join it first.
+ *
  * Nothing here is stored as a grant: the services work it out from the
  * project's rows and the reader's roles each time (`getProjectAccess` in
  * `src/server/projects/`), so a role change, a removal or a deactivated
@@ -24,6 +28,12 @@ import { COMPANY_ROLES, type CompanyRole, PLATFORM_ROLES, type PlatformRole } fr
 export const PROJECT_PERMISSIONS = [
   /** See the project, who's in it, and its tasks. */
   'project:view',
+  /**
+   * Subscribe to the project's tasks and be subscribed to them: the people in
+   * the project, its staff members and everyone at its companies, a Watcher
+   * too, never the staff who only see it because they manage every project.
+   */
+  'project:subscribe',
   /** Comment on the project's tasks. */
   'project:comment',
   /** Work on the project's tasks: create them, assign them, be assigned, change them. */
@@ -89,9 +99,12 @@ const COMPANY_ROLE_TAKES_LEVEL: Record<CompanyRole, boolean> = {
 
 /** What a level allows. */
 const LEVEL_PERMISSIONS: Record<ProjectLevel, ProjectPermission[]> = {
-  follow: ['project:view', 'project:comment'],
-  work: ['project:view', 'project:comment', 'project:work'],
+  follow: ['project:view', 'project:subscribe', 'project:comment'],
+  work: ['project:view', 'project:subscribe', 'project:comment', 'project:work'],
 };
+
+/** What a Watcher at a company with access may do, whatever the level: read, and follow. */
+const WATCHER_PERMISSIONS: ProjectPermission[] = ['project:view', 'project:subscribe'];
 
 /** What stays allowed in an archived project. */
 const ARCHIVED_ALLOWS: readonly ProjectPermission[] = ['project:view', 'project:manage'];
@@ -101,11 +114,14 @@ const ARCHIVED_ALLOWS: readonly ProjectPermission[] = ['project:view', 'project:
  *
  * Rules:
  * - Staff Admins and Managers see and manage every project; they work on its
- *   tasks once they're one of its members, like the rest of the staff.
+ *   tasks and follow them once they're one of its members, like the rest of
+ *   the staff.
  * - A staff member works on a project by their staff role (Finance follows).
  *   Being a member counts only while they're staff.
  * - Someone at a company with access gets the company's level, a Watcher
- *   only reads; the highest level of their companies counts.
+ *   only reads and follows; the highest level of their companies counts.
+ * - Only the people in the project (its staff members and its companies'
+ *   people) subscribe to its tasks.
  * - The lead edits what the project holds while they work on it.
  * - An archived project is only read (and managed, to restore it).
  *
@@ -131,7 +147,7 @@ export function getProjectPermissions(
     add(LEVEL_PERMISSIONS[STAFF_MEMBER_LEVEL[reader.platformRole]]);
   }
   reader.companies.forEach(({ role, level }) => {
-    add(COMPANY_ROLE_TAKES_LEVEL[role] ? LEVEL_PERMISSIONS[level] : ['project:view']);
+    add(COMPANY_ROLE_TAKES_LEVEL[role] ? LEVEL_PERMISSIONS[level] : WATCHER_PERMISSIONS);
   });
   if (reader.lead && allowed.has('project:work')) {
     add(['project:edit']);

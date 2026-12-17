@@ -29,9 +29,9 @@ import {
 import type { Actor } from '../actor';
 import {
   getProjectAccess,
+  inProjectSql,
   lockProjectForChange,
   projectReaderOf,
-  readsProjectSql,
   worksOnProjectSql,
 } from './access';
 import { getProject, listProjects } from './read';
@@ -50,10 +50,17 @@ import {
 /** What the staff who manage projects may do in one they aren't a member of. */
 const MANAGES: ProjectPermission[] = ['project:edit', 'project:manage', 'project:view'];
 /** What someone who works on a project may do there. */
-const WORKS: ProjectPermission[] = ['project:comment', 'project:view', 'project:work'];
+const WORKS: ProjectPermission[] = [
+  'project:comment',
+  'project:subscribe',
+  'project:view',
+  'project:work',
+];
 /** What someone who follows a project may do there. */
-const FOLLOWS: ProjectPermission[] = ['project:comment', 'project:view'];
-/** What a Watcher may do there. */
+const FOLLOWS: ProjectPermission[] = ['project:comment', 'project:subscribe', 'project:view'];
+/** What a Watcher may do there: read, and follow its tasks. */
+const WATCHES: ProjectPermission[] = ['project:subscribe', 'project:view'];
+/** What everyone in an archived project may do there. */
 const READS: ProjectPermission[] = ['project:view'];
 
 /**
@@ -153,7 +160,7 @@ describe('who reads a project', () => {
     );
   });
 
-  it('gives everyone at a company its level, and a Watcher only reading', async () => {
+  it('gives everyone at a company its level, and a Watcher only reading and following', async () => {
     const found = await storeProject();
     const work = await companyPersonOf(found.id, 'work', 'admin');
     const follow = await companyPersonOf(found.id, 'follow', 'admin');
@@ -163,14 +170,14 @@ describe('who reads a project', () => {
     );
     expect(
       await permissionsOf(await memberActor(db, work.companyId, 'watcher'), found.key),
-    ).toEqual(READS);
+    ).toEqual(WATCHES);
     expect(await permissionsOf(follow.person, found.key)).toEqual(FOLLOWS);
     expect(
       await permissionsOf(await memberActor(db, follow.companyId, 'client'), found.key),
     ).toEqual(FOLLOWS);
     expect(
       await permissionsOf(await memberActor(db, follow.companyId, 'watcher'), found.key),
-    ).toEqual(READS);
+    ).toEqual(WATCHES);
   });
 
   it('hides a project from a company without access and from a deactivated one', async () => {
@@ -355,27 +362,30 @@ describe('who reads a project or works on it, in a query', () => {
       const permissions = getProjectPermissions(reader, { archived: false });
       const active = account?.deactivatedAt === null;
       return {
-        reads: active && permissions.has('project:view'),
         works: active && permissions.has('project:work'),
-        inProject:
-          active &&
-          ((reader.member && reader.platformRole !== null) || reader.companies.length > 0),
+        inProject: active && permissions.has('project:subscribe'),
+        // Seeing it without being in it: the staff who manage every project.
+        onlyReads:
+          active && permissions.has('project:view') && !permissions.has('project:subscribe'),
       };
     });
-    const reads = await kept(readsProjectSql(user, found.id), ids);
     const works = await kept(worksOnProjectSql(user, found.id), ids);
-    const inProject = await kept(readsProjectSql(user, found.id, { throughManaging: false }), ids);
+    const inProject = await kept(inProjectSql(user, found.id), ids);
 
     ids.forEach((id, index) => {
       expect(
-        { reads: reads.has(id), works: works.has(id), inProject: inProject.has(id) },
+        {
+          works: works.has(id),
+          inProject: inProject.has(id),
+          onlyReads: expected[index]?.onlyReads ?? false,
+        },
         KINDS[index],
       ).toEqual(expected[index]);
     });
     // Every kind of answer comes up, so the comparison can't pass by keeping nobody.
     expect(works.size).toBeGreaterThan(0);
     expect(inProject.size).toBeGreaterThan(works.size);
-    expect(reads.size).toBeGreaterThan(inProject.size);
+    expect(expected.some(({ onlyReads }) => onlyReads)).toBe(true);
   });
 });
 

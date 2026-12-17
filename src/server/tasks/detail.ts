@@ -168,7 +168,7 @@ export interface TaskView {
   createdBy: TaskPerson;
   /** Who it's assigned to, by name: the people who still work on its project. */
   assignees: TaskPerson[];
-  /** Who's subscribed to it, by name: the people who still read its project. */
+  /** Who's subscribed to it, by name: the people still in its project. */
   subscribers: TaskPerson[];
   /** Whether the reader is subscribed to it. */
   subscribed: boolean;

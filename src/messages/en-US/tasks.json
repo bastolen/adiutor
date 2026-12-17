@@ -156,7 +156,7 @@
         "subscribersDescription": "Subscribers follow this task. Everyone who sees the project sees who’s subscribed.",
         "subscribersLabel": "People in the project",
         "saveSubscribers": "Save subscribers",
-        "person": "{you, select, yes {{lead, select, yes {{name} (you, lead)} other {{name} (you)}}} other {{lead, select, yes {{name} (lead)} other {{name}}}}}",
+        "person": "{you, select, yes {{name} (you)} other {{name}}}",
         "noChoices": "Nobody in the project can be chosen yet."
       },
       "entry": {

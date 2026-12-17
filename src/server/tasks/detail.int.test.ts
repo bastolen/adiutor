@@ -97,7 +97,7 @@ describe('getTask', () => {
       description: { text: 'The new one.', format: 'markdown' },
       createdBy: { userId: null, name: expect.any(String), staff: false, isViewer: false },
       project: { key: world.key, archived: false },
-      permissions: ['project:view'],
+      permissions: ['project:view', 'project:subscribe'],
       history: { total: 2, earlierChunks: 0 },
     });
     expect(view.description.editedAt).toEqual(new Date('2026-12-02T10:00:00Z'));
@@ -168,7 +168,7 @@ describe('getTask', () => {
     expect((await getTask(ctx, world.staff, ref, { earlier: -3 })).history.earlierChunks).toBe(0);
   });
 
-  it('shows who is assigned and subscribed by name, as long as they still work on it or read it', async () => {
+  it('shows who is assigned and subscribed by name, as long as they still work on it or are in it', async () => {
     const companyAdmin = await memberActor(db, world.workCompanyId, 'admin');
     await db.update(user).set({ name: 'Ann Support' }).where(eq(user.id, world.staff.id));
     await db.update(user).set({ name: 'Zoe Client' }).where(eq(user.id, world.worker.id));
@@ -210,8 +210,9 @@ describe('getTask', () => {
       { userId: null, staff: true },
       { userId: null, staff: false },
     ]);
+    // A Manager who isn't in the project doesn't follow its tasks, whatever their row says.
     expect(forCompany.subscribers.map(({ name }) => name).sort()).toEqual(
-      [companyAdmin.name, world.follower.name, world.manager.name, 'Zoe Client'].sort(),
+      [companyAdmin.name, world.follower.name, 'Zoe Client'].sort(),
     );
     expect(forCompany.subscribed).toBe(true);
     expect(forCompany.history.entries[0]).toMatchObject({

@@ -5,12 +5,13 @@
  * functions: the services decide with them, and the pages only show what
  * the services allow.
  *
- * - `project:view` reads every task of the project, sees who's on it, and
- *   subscribes to it and unsubscribes;
+ * - `project:view` reads every task of the project and sees who's on it;
+ * - `project:subscribe`, the people in the project (its staff members and
+ *   its companies' people), also subscribe to its tasks and unsubscribe;
  * - `project:comment` also comments, and edits the comments they wrote;
  * - `project:work` also creates tasks, changes their status, priority, due
  *   date and title, edits their descriptions, assigns them (to whoever works
- *   on the project) and changes who else is subscribed (anyone who reads it).
+ *   on the project) and changes who else is subscribed (the people in it).
  *
  * A task that's done or cancelled still takes comments, but neither its
  * description nor a comment is edited until it's opened again. Earlier
@@ -96,19 +97,16 @@ export function mayAssign(permissions: Permissions): boolean {
 
 /**
  * Whether someone may subscribe to a task themselves, and unsubscribe:
- * anyone who reads the project, while it isn't archived (an archived
- * project is only read, so `project:view` alone doesn't say).
+ * the people in the project (its staff members and its companies' people),
+ * while it isn't archived (`project:subscribe`, which an archived project
+ * allows nobody). The staff who only see it because they manage every
+ * project join it first.
  *
  * @param permissions - What they may do in the project.
- * @param project - The project.
- * @param project.archived - Whether it's archived.
  * @returns Whether they may.
  */
-export function maySubscribeToTask(
-  permissions: Permissions,
-  project: { archived: boolean },
-): boolean {
-  return !project.archived && permissions.has('project:view');
+export function maySubscribeToTask(permissions: Permissions): boolean {
+  return permissions.has('project:subscribe');
 }
 
 /**

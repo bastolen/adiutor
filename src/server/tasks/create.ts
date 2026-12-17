@@ -5,12 +5,10 @@
  * while the project's row is locked (`takeTaskNumber`), so `ABC-1` and
  * `DEF-1` both exist and no two tasks of a project share a number. Creating
  * a task leaves no entry in its history: the task says who created it, and
- * when. Its creator is subscribed to it, and so is the project's lead while
- * they work on it, and so is everyone its description mentions.
+ * when. Its creator is subscribed to it, and so is everyone its description
+ * mentions.
  */
-import { and, eq } from 'drizzle-orm';
-
-import { task, user } from '@/db/schema';
+import { task } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import type { TaskPriority } from '@/lib/tasks';
@@ -30,7 +28,6 @@ import {
   getProjectAccess,
   lockProjectForChange,
   takeTaskNumber,
-  worksOnProjectSql,
 } from '../projects';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { actingUserId } from '../signed-in-as';
@@ -59,8 +56,7 @@ export interface NewTask {
  * link to one of the staff's pages in its description is kept as its text
  * (`withoutStaffPageLinks`). The people its description mentions are stored
  * with it (`storeTaskMentions`), each locked with the creator. The creator
- * is subscribed to it, and so are the project's lead while they work on it
- * and the people it mentions.
+ * is subscribed to it, and so are the people it mentions.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` there.
@@ -113,16 +109,7 @@ export async function createTask(
         .returning({ id: task.id }),
       'the new task',
     );
-    // The lead follows every new task of the project, while they count as its lead.
-    const { leadId } = locked.project;
-    const lead =
-      leadId === null
-        ? []
-        : await tx
-            .select({ id: user.id })
-            .from(user)
-            .where(and(eq(user.id, leadId), worksOnProjectSql(user, locked.project.id)));
-    await subscribeAutomatically(tx, created.id, [actor.id, ...lead.map(({ id }) => id)]);
+    await subscribeAutomatically(tx, created.id, [actor.id]);
     // The people the description mentions, once the task it belongs to is there.
     await storeTaskMentions(
       tx,

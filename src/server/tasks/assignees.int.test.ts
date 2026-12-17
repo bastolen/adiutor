@@ -8,7 +8,7 @@
  * for a change that changes nothing; who may assign (whoever works on the
  * project) and who may be assigned (whoever works on it now), an archived
  * project, signing in as someone, the limits; and the list the dialog shows,
- * the lead first, without a user ID.
+ * by name, the lead among the others, without a user ID.
  */
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -333,7 +333,7 @@ describe('changeTaskAssignees', () => {
 });
 
 describe('listAssignable', () => {
-  it('lists who works on the project by key, the lead first, with whether they are assigned', async () => {
+  it('lists who works on the project by key and name, the lead among them, with whether they are assigned', async () => {
     const companyAdmin = await memberActor(db, world.workCompanyId, 'admin');
     const names: [Actor, string][] = [
       [world.staff, 'Ann Support'],
@@ -349,21 +349,13 @@ describe('listAssignable', () => {
       .where(eq(project.id, world.project.id));
     await storeTaskParticipant(db, taskId, world.staff.id, 'assignee');
 
+    // Leading the project puts nobody first: everyone is in the order of their names.
     expect(await listAssignable(ctx, world.staff, ref)).toEqual([
-      {
-        key: keyOf(world.worker),
-        name: 'Zoe Client',
-        staff: false,
-        assigned: false,
-        lead: true,
-        isViewer: false,
-      },
       {
         key: keyOf(world.staff),
         name: 'Ann Support',
         staff: true,
         assigned: true,
-        lead: false,
         isViewer: true,
       },
       {
@@ -371,7 +363,13 @@ describe('listAssignable', () => {
         name: 'Bob Admin',
         staff: false,
         assigned: false,
-        lead: false,
+        isViewer: false,
+      },
+      {
+        key: keyOf(world.worker),
+        name: 'Zoe Client',
+        staff: false,
+        assigned: false,
         isViewer: false,
       },
     ]);

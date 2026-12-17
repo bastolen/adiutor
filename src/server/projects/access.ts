@@ -246,11 +246,6 @@ export interface PersonColumns {
   deactivatedAt: AnyPgColumn;
 }
 
-/** The staff roles that see and manage every project (`projects:manage`) without being in it. */
-const MANAGING_STAFF_ROLES: readonly PlatformRole[] = PLATFORM_ROLES.filter((platformRole) =>
-  getGlobalPermissions({ platformRole }).has('projects:manage'),
-);
-
 /**
  * The condition that someone is one of a project's staff members by a staff
  * role in a list: being a member counts only while they're on the staff.
@@ -305,35 +300,19 @@ export function worksOnProjectSql(person: PersonColumns, projectId: AnyPgColumn 
 }
 
 /**
- * The condition that someone reads a project now (`project:view` as
- * `getProjectPermissions` decides it): an active account on the staff who
- * manages projects, one of its staff members, or someone at an active
- * company with access, a Watcher too. For queries over accounts: who may be
- * subscribed to its tasks, or still counts as a subscriber.
- *
- * Without `throughManaging`, the staff who read it only because they manage
- * every project are left out: the people who are in the project, as its
- * page shows them (its staff members) or as its companies' people, whom
- * others may pick on a task without learning of staff the project doesn't
- * show them.
+ * The condition that someone is in a project now (`project:subscribe` as
+ * `getProjectPermissions` decides it): an active account that's one of its
+ * staff members, or someone at an active company with access, a Watcher
+ * too. Never the staff who only read it because they manage every project.
+ * For queries over accounts: who may be subscribed to its tasks or
+ * mentioned in them, and who still counts as a subscriber.
  *
  * @param person - Their account's columns: `user`, or an alias of it.
  * @param projectId - The project: a column of the query, or its ID.
- * @param options - Options.
- * @param options.throughManaging - Count the staff who manage every project (the default).
  * @returns The condition.
  */
-export function readsProjectSql(
-  person: PersonColumns,
-  projectId: AnyPgColumn | string,
-  { throughManaging = true }: { throughManaging?: boolean } = {},
-): SQL {
-  const ways = [
-    ...(throughManaging ? [inArray(person.platformRole, [...MANAGING_STAFF_ROLES])] : []),
-    staffMemberSql(person, projectId, PLATFORM_ROLES),
-    atCompanySql(person, projectId, false),
-  ];
-  return sql`(${person.deactivatedAt} is null and (${sql.join(ways, sql` or `)}))`;
+export function inProjectSql(person: PersonColumns, projectId: AnyPgColumn | string): SQL {
+  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, PLATFORM_ROLES)} or ${atCompanySql(person, projectId, false)}))`;
 }
 
 /** What {@link lockProjectForChange} found inside the change's transaction. */

@@ -156,7 +156,7 @@
         "subscribersDescription": "Abonnees volgen deze taak. Iedereen die het project ziet, ziet wie geabonneerd is.",
         "subscribersLabel": "Mensen in het project",
         "saveSubscribers": "Abonnees opslaan",
-        "person": "{you, select, yes {{lead, select, yes {{name} (jij, projectleider)} other {{name} (jij)}}} other {{lead, select, yes {{name} (projectleider)} other {{name}}}}}",
+        "person": "{you, select, yes {{name} (jij)} other {{name}}}",
         "noChoices": "Er is in het project nog niemand om te kiezen."
       },
       "entry": {

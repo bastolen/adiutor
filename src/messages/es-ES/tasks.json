@@ -156,7 +156,7 @@
         "subscribersDescription": "Los suscriptores siguen esta tarea. Todos los que ven el proyecto ven quién tiene suscripción.",
         "subscribersLabel": "Personas del proyecto",
         "saveSubscribers": "Guardar suscriptores",
-        "person": "{you, select, yes {{lead, select, yes {{name} (tú, responsable)} other {{name} (tú)}}} other {{lead, select, yes {{name} (responsable)} other {{name}}}}}",
+        "person": "{you, select, yes {{name} (tú)} other {{name}}}",
         "noChoices": "Todavía no hay nadie en el proyecto para elegir."
       },
       "entry": {

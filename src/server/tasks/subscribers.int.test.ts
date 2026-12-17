@@ -1,10 +1,11 @@
 /**
  * @file Integration tests for subscribing to a task (decision 0088): everyone
- * who reads the project subscribes and unsubscribes themselves, without a
- * history entry, while it isn't archived; whoever works on it subscribes the
- * people in it by their key and unsubscribes anyone subscribed, never staff
- * the project doesn't show; signing in as someone and the limits; and the
- * list the dialog shows, without a user ID, with whoever is subscribed.
+ * in the project subscribes and unsubscribes themselves, without a history
+ * entry, while it isn't archived, and a staff Admin or Manager who only sees
+ * it once they've joined it; whoever works on it subscribes the people in it
+ * by their key and unsubscribes anyone subscribed, never staff the project
+ * doesn't show; signing in as someone and the limits; and the list the dialog
+ * shows, without a user ID, of the people in the project.
  */
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -16,6 +17,7 @@ import {
   fillRateLimitBucket,
   inSequence,
   signedInAs,
+  storeProjectMember,
   storeTask,
   storeTaskParticipant,
 } from '../../../tests/integration/helpers';
@@ -23,6 +25,7 @@ import type { Actor } from '../actor';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { MAX_TASK_PEOPLE_CHANGES } from './assignees';
+import { loadSubscribers } from './participants';
 import personKey from './person-key';
 import {
   changeTaskSubscribers,
@@ -94,15 +97,8 @@ function idsOf(...people: Actor[]): string[] {
 }
 
 describe('subscribing yourself', () => {
-  it('subscribes and unsubscribes everyone who reads the project, without a history entry', async () => {
-    const readers = [
-      world.worker,
-      world.watcher,
-      world.follower,
-      world.staff,
-      world.finance,
-      world.manager,
-    ];
+  it('subscribes and unsubscribes everyone in the project, without a history entry', async () => {
+    const readers = [world.worker, world.watcher, world.follower, world.staff, world.finance];
     const [before] = await db.select().from(task).where(eq(task.id, taskId));
     expect(
       await inSequence(readers, (reader) => subscribeToTask(ctx, reader, { task: ref })),
@@ -124,6 +120,20 @@ describe('subscribing yourself', () => {
     expect(await db.select().from(taskEntry).where(eq(taskEntry.taskId, taskId))).toEqual([]);
     const [after] = await db.select().from(task).where(eq(task.id, taskId));
     expect(after?.lastActivityAt).toEqual(before?.lastActivityAt);
+  });
+
+  it('lets a staff Admin or Manager who only sees the project follow its tasks once they join it', async () => {
+    expect(await outcome(() => subscribeToTask(ctx, world.manager, { task: ref }))).toBe(
+      'forbidden: errors.forbidden',
+    );
+    expect(await outcome(() => unsubscribeFromTask(ctx, world.manager, { task: ref }))).toBe(
+      'forbidden: errors.forbidden',
+    );
+    expect(await subscriberIds()).toEqual([]);
+
+    await storeProjectMember(db, world.project.id, world.manager.id);
+    expect(await subscribeToTask(ctx, world.manager, { task: ref })).toEqual({ subscribed: true });
+    expect(await subscriberIds()).toEqual(idsOf(world.manager));
   });
 
   it('keeps someone assigned when they unsubscribe', async () => {
@@ -158,7 +168,7 @@ describe('subscribing yourself', () => {
     expect(await outcome(() => subscribeToTask(ctx, world.watcher, { task: ref }))).toBe(
       'invalid: errors.projects.archived',
     );
-    expect(await outcome(() => unsubscribeFromTask(ctx, world.manager, { task: ref }))).toBe(
+    expect(await outcome(() => unsubscribeFromTask(ctx, world.staff, { task: ref }))).toBe(
       'invalid: errors.projects.archived',
     );
     await db.update(project).set({ archivedAt: null }).where(eq(project.id, world.project.id));
@@ -177,7 +187,6 @@ describe('subscribing yourself', () => {
 
 describe('changeTaskSubscribers', () => {
   it('subscribes the people in the project by their key, and unsubscribes anyone subscribed', async () => {
-    await storeTaskParticipant(db, taskId, world.manager.id, 'subscriber');
     expect(
       await changeTaskSubscribers(ctx, world.worker, {
         task: ref,
@@ -185,11 +194,9 @@ describe('changeTaskSubscribers', () => {
         remove: [],
       }),
     ).toEqual({ added: 3, removed: 0 });
-    expect(await subscriberIds()).toEqual(
-      idsOf(world.watcher, world.follower, world.finance, world.manager),
-    );
+    expect(await subscriberIds()).toEqual(idsOf(world.watcher, world.follower, world.finance));
 
-    // A Manager who subscribed themselves can be unsubscribed, though nobody else may add them.
+    // Someone who has left the project can still be unsubscribed, though nobody may add them.
     await db
       .delete(projectCompany)
       .where(
@@ -202,9 +209,9 @@ describe('changeTaskSubscribers', () => {
       await changeTaskSubscribers(ctx, world.staff, {
         task: ref,
         add: [keyOf(world.watcher)],
-        remove: [keyOf(world.manager), keyOf(world.follower), keyOf(world.worker)],
+        remove: [keyOf(world.follower), keyOf(world.worker)],
       }),
-    ).toEqual({ added: 0, removed: 2 });
+    ).toEqual({ added: 0, removed: 1 });
     expect(await subscriberIds()).toEqual(idsOf(world.watcher, world.finance));
     expect(await db.select().from(taskEntry).where(eq(taskEntry.taskId, taskId))).toEqual([]);
   });
@@ -279,37 +286,19 @@ describe('listTaskSubscribable', () => {
     expect(listed.map(({ key }) => key)).not.toContain(keyOf(world.manager));
   });
 
-  it('lists a staff member it does not show while they are subscribed, so they can be unsubscribed', async () => {
-    // A Manager who isn't one of the project's staff members subscribes themselves.
-    await subscribeToTask(ctx, world.manager, { task: ref });
+  it('never counts or lists a staff member who isn’t in the project, a subscription left from before included', async () => {
+    // A row from before the rule, or one that tidying missed: it never counts.
+    await storeTaskParticipant(db, taskId, world.manager.id, 'subscriber');
+    await storeTaskParticipant(db, taskId, world.follower.id, 'subscriber');
 
+    expect(
+      (await loadSubscribers(db, { id: taskId, projectId: world.project.id })).map(({ id }) => id),
+    ).toEqual([world.follower.id]);
     const listed = await listTaskSubscribable(ctx, world.worker, ref);
-    expect(listed.filter(({ key }) => key === keyOf(world.manager))).toEqual([
-      {
-        key: keyOf(world.manager),
-        name: world.manager.name,
-        staff: true,
-        subscribed: true,
-        isViewer: false,
-      },
+    expect(listed.map(({ key }) => key)).not.toContain(keyOf(world.manager));
+    expect(listed.filter(({ subscribed }) => subscribed).map(({ key }) => key)).toEqual([
+      keyOf(world.follower),
     ]);
-    expect(listed.map(({ name }) => name)).toEqual(
-      [...listed.map(({ name }) => name)].sort((a, b) =>
-        a.localeCompare(b, 'en', { sensitivity: 'base' }),
-      ),
-    );
-
-    // The dialog unticks them; once they're not subscribed, they're not listed.
-    expect(
-      await changeTaskSubscribers(ctx, world.worker, {
-        task: ref,
-        add: [],
-        remove: [keyOf(world.manager)],
-      }),
-    ).toEqual({ added: 0, removed: 1 });
-    expect(
-      (await listTaskSubscribable(ctx, world.worker, ref)).map(({ key }) => key),
-    ).not.toContain(keyOf(world.manager));
   });
 
   it('refuses whoever may only change their own subscription', async () => {

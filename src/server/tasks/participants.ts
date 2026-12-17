@@ -1,16 +1,17 @@
 /**
  * @file Who is on a task (`task_participant`) and who may be: the people it's
  * assigned to and its subscribers, as far as they still work on its project
- * or read it, and the people who may be assigned or subscribed. Shared by
+ * or are in it, and the people who may be assigned or subscribed. Shared by
  * what changes them (`assignees.ts`, `subscribers.ts`), what subscribes
  * people as they take part (`create.ts`, `comments.ts`, `mentions.ts`), who
  * may be mentioned (`mentions.ts`) and what shows a task (`detail.ts`) or a
  * project's tasks (`list.ts`).
  *
  * A row counts only while its person still works on the project (an
- * assignee) or reads it (a subscriber), worked out whenever it's read
- * (`worksOnProjectSql`, `readsProjectSql`): someone who lost their access is
- * never shown or told, whether or not their row was removed yet.
+ * assignee) or is in it (a subscriber: one of its staff members or someone
+ * at one of its companies), worked out whenever it's read
+ * (`worksOnProjectSql`, `inProjectSql`): someone who left it is never shown
+ * or told, whether or not their row was removed yet.
  */
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
 
@@ -19,7 +20,7 @@ import { taskParticipant, user } from '@/db/schema';
 import type { PlatformRole } from '@/lib/authz/roles';
 
 import { orderTerms, textOrder } from '../pagination';
-import { readsProjectSql, worksOnProjectSql } from '../projects';
+import { inProjectSql, worksOnProjectSql } from '../projects';
 import { TASK_CHANGE_MOMENT } from './change';
 
 /** The rows of the people a task is assigned to, among everyone on it. */
@@ -75,11 +76,11 @@ export async function assignableIn(
 }
 
 /**
- * Finds the people whom someone else may subscribe to a project's tasks:
- * active accounts in the project, its staff members and everyone at its
- * active companies, a Watcher too. The staff who only read it because they
- * manage every project subscribe themselves, and aren't offered to others,
- * so nobody learns of staff the project doesn't show them.
+ * Finds the people who may be subscribed to a project's tasks or mentioned
+ * in them: active accounts in the project (`inProjectSql`), its staff
+ * members and everyone at its active companies, a Watcher too. The staff who
+ * only read it because they manage every project aren't in it, so nobody
+ * learns of staff the project doesn't show them.
  *
  * @param db - Database client, or the change's transaction.
  * @param projectId - The project.
@@ -97,12 +98,7 @@ export async function subscribableIn(
   return db
     .select(PERSON_COLUMNS)
     .from(user)
-    .where(
-      and(
-        readsProjectSql(user, projectId, { throughManaging: false }),
-        among ? inArray(user.id, [...among]) : undefined,
-      ),
-    );
+    .where(and(inProjectSql(user, projectId), among ? inArray(user.id, [...among]) : undefined));
 }
 
 /**
@@ -181,10 +177,8 @@ export async function loadAssigneesOfTasks(
 }
 
 /**
- * Loads the people subscribed to a task who still read its project, by
- * name: for whoever shows them, and whoever tells them something later. A
- * staff member who manages every project and subscribed themselves counts
- * too.
+ * Loads the people subscribed to a task who are still in its project, by
+ * name: for whoever shows them, and whoever tells them something later.
  *
  * @param db - Database client, or the change's transaction.
  * @param found - The task.
@@ -194,14 +188,13 @@ export async function loadSubscribers(
   db: DatabaseOrTransaction,
   found: TaskRef,
 ): Promise<TaskPersonRow[]> {
-  return loadOnTask(db, found, TASK_SUBSCRIBED, readsProjectSql(user, found.projectId));
+  return loadOnTask(db, found, TASK_SUBSCRIBED, inProjectSql(user, found.projectId));
 }
 
 /**
  * Subscribes people to a task because of what they did: they created it,
- * commented on it or were assigned to it, or they lead its project, or
- * because a text of it mentions them. Called
- * in the transaction of that change, for people who read the project.
+ * commented on it or were assigned to it, or because a text of it mentions
+ * them. Called in the transaction of that change, for people in the project.
  * Someone subscribed already stays as they are; someone who unsubscribed is
  * subscribed again.
  *

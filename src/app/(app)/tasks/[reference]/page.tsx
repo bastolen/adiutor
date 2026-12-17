@@ -15,7 +15,7 @@
  * `edit`), mentioning people in what they write. Whoever works on the
  * project also changes who the task is assigned to (`mayAssign`) and who's
  * subscribed to it (`maySubscribeOthers`), each in a dialog that names
- * people by their key; everyone who reads it subscribes and unsubscribes
+ * people by their key; everyone in the project subscribes and unsubscribes
  * themselves (`maySubscribeToTask`). An archived project's tasks show no
  * controls, nor does anything while a staff member is signed in as someone:
  * both are only read, which a notice says. Who may do what comes from the
@@ -250,7 +250,7 @@ async function TaskContent({
   const comments = !readOnly && mayCommentOnTask(permissions);
   const assigns = !readOnly && mayAssign(permissions);
   const subscribesOthers = !readOnly && maySubscribeOthers(permissions);
-  const subscribes = !readOnly && maySubscribeToTask(permissions, project);
+  const subscribes = !readOnly && maySubscribeToTask(permissions);
   // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
   const [assignable, subscribable] = await Promise.all([
     assigns ? listAssignable(appContext, actor, reference) : [],

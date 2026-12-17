@@ -2668,16 +2668,16 @@ const EXPECTED: Record<string, string> = {
   'edit task description (other)': 'NNNNNFF',
   // Their own comment, while they may still comment.
   'edit own task comment (own)': 'FAAAAAA',
-  // Whoever works on a task's project assigns it and changes others' subscriptions; everyone who
-  // reads it subscribes themselves.
+  // Whoever works on a task's project assigns it and changes others' subscriptions; everyone in
+  // it subscribes themselves, never the staff Admins and Managers who only see it.
   'list who a task can be assigned to (own)': 'FAAAFAA',
   'list who a task can be assigned to (other)': 'NNNNNFF',
   'assign task (own)': 'FAAAFAA',
   'assign task (other)': 'NNNNNFF',
   'subscribe to task (own)': 'AAAAAAA',
-  'subscribe to task (other)': 'NNNNNAA',
+  'subscribe to task (other)': 'NNNNNFF',
   'unsubscribe from task (own)': 'AAAAAAA',
-  'unsubscribe from task (other)': 'NNNNNAA',
+  'unsubscribe from task (other)': 'NNNNNFF',
   'list who can be subscribed to a task (own)': 'FAAAFAA',
   'list who can be subscribed to a task (other)': 'NNNNNFF',
   'change task subscribers (own)': 'FAAAFAA',

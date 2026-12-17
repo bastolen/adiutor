@@ -2891,12 +2891,13 @@ test.describe('projects', () => {
     putBack,
   }) => {
     const key = await storeProjectToWorkIn(putBack);
+    // Only the people in a project follow its tasks: the staff Admin joins it first.
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
     await page.goto(`/tasks/${await storeTask(key)}`);
     const details = page.getByRole('region', { name: 'Details' });
     const subscribe = details.getByRole('button', { name: 'Subscribe', exact: true });
     const unsubscribe = details.getByRole('button', { name: 'Unsubscribe' });
 
-    // The staff Admin reads every project, so they may follow its tasks.
     await subscribe.focus();
     await page.keyboard.press('Enter');
     await expect(toasts(page)).toContainText('You’re subscribed to this task.');

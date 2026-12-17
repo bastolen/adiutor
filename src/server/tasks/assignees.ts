@@ -58,8 +58,6 @@ export interface AssignableTaskPerson {
   staff: boolean;
   /** Whether the task is assigned to them now. */
   assigned: boolean;
-  /** Whether they're the project's lead, who comes first. */
-  lead: boolean;
   /** Whether they're the one who asked for the list. */
   isViewer: boolean;
 }
@@ -210,9 +208,8 @@ export async function changeTaskAssignees(
 /**
  * Lists who may be assigned to a task, for the dialog that assigns it: the
  * people who work on its project, by name, each with their key in the
- * project and whether the task is assigned to them now, the project's lead
- * first (they count only while they work on it, so they're listed only
- * then). Never a user ID. Someone without a name to show isn't listed.
+ * project and whether the task is assigned to them now. Never a user ID.
+ * Someone without a name to show isn't listed.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` in the task's project (`mayAssign`).
@@ -249,10 +246,9 @@ export async function listAssignable(
               name: shown,
               staff: platformRole !== null,
               assigned: assignedIds.has(id),
-              lead: id === project.leadId,
               isViewer: id === actor.id,
             },
           ];
     })
-    .sort((a, b) => Number(b.lead) - Number(a.lead) || byNameThenKey(a, b));
+    .sort(byNameThenKey);
 }

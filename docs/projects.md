@@ -31,7 +31,8 @@ requests instead of inside them is in
   [The lead](#the-lead)).
 - **Assignee** (of a task): someone who does its work, one of the people who work on the project.
   A task can have several, or none.
-- **Subscriber** (of a task): someone who follows it, anyone who reads the project.
+- **Subscriber** (of a task): someone who follows it, one of the people in the project (its staff
+  members and everyone at its companies).
 
 ## Turning it on
 
@@ -68,21 +69,22 @@ for when it's turned on again.
 
 ## Who may do what
 
-Five permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.ts`), worked out by
+Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.ts`), worked out by
 `getProjectPermissions` from the reader and the project:
 
-| Permission        | What it allows                                                                  | Who has it                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `project:view`    | See the project and who's in it                                                 | Staff Admins and Managers; its staff members; everyone at an active company with access                 |
-| `project:comment` | Comment on its tasks                                                            | Its staff members; Admins and Clients at a company with access                                          |
-| `project:work`    | Work on its tasks: create them, assign them, be assigned and change them        | Its staff members who are Admins, Managers or Support; Admins and Clients at a company with Work access |
-| `project:edit`    | Edit what the project holds: its description                                    | Staff Admins and Managers; its lead, while they work on it                                              |
-| `project:manage`  | Manage the project: its name, its lead, who's in it, archiving and restoring it | Staff Admins and Managers (`projects:manage`)                                                           |
+| Permission          | What it allows                                                                  | Who has it                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `project:view`      | See the project and who's in it                                                 | Staff Admins and Managers; its staff members; everyone at an active company with access                 |
+| `project:subscribe` | Follow its tasks: subscribe to them and be subscribed to them                   | The people in the project: its staff members; everyone at an active company with access                 |
+| `project:comment`   | Comment on its tasks                                                            | Its staff members; Admins and Clients at a company with access                                          |
+| `project:work`      | Work on its tasks: create them, assign them, be assigned and change them        | Its staff members who are Admins, Managers or Support; Admins and Clients at a company with Work access |
+| `project:edit`      | Edit what the project holds: its description                                    | Staff Admins and Managers; its lead, while they work on it                                              |
+| `project:manage`    | Manage the project: its name, its lead, who's in it, archiving and restoring it | Staff Admins and Managers (`projects:manage`)                                                           |
 
 - **Staff Admins and Managers** have the one global permission, `projects:manage`
   (`src/lib/authz/permissions.ts`): they create projects, see and manage every one without being in
-  it, and work on its tasks once they add themselves to its staff members, like the rest of the
-  staff. So a project's members are its real team.
+  it, and work on its tasks and follow them once they add themselves to its staff members, like the
+  rest of the staff. So a project's members are its real team.
 - **A project's staff members** work on it by their staff role: Admins, Managers and Support work,
   and Finance follows (reads and comments). Support and Finance who aren't members don't see the
   project. Being a member counts only while someone is on the staff, and taking someone off the
@@ -92,12 +94,13 @@ Five permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.
   memberships, none of which count while they're deactivated, and reactivating them gives all of
   them back (a staff role that needs it asks the reactivating Admin to confirm first).
 - **Everyone at a company with access** gets the company's level, within what their company role
-  allows: Admins and Clients take the level, a **Watcher** only reads. Someone at two companies with
-  access gets the higher level.
+  allows: Admins and Clients take the level, a **Watcher** only reads and follows tasks. Someone at
+  two companies with access gets the higher level.
 - **A deactivated company's** people lose its access, like they lose its requests; it counts again
   once the company is reactivated.
 - **The lead** edits the description (`project:edit`) while they work on the project, and nothing
-  else: the name, the lead and who's in it are for the staff who manage projects.
+  else: the name, the lead and who's in it are for the staff who manage projects. Leading a project
+  changes nothing about its tasks: the lead isn't subscribed to them or put first anywhere.
 - **An archived project** is only read: `project:view` and `project:manage` are all that's left, so
   the staff who manage projects can restore it. Who's in it doesn't change either (its staff
   members, its companies, its lead), on purpose: people and companies that are deactivated lose
@@ -219,11 +222,12 @@ reaches a request list, a report, logged time, a webhook or the API.
 
 ### Who may do what with tasks
 
-| Permission        | With tasks                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `project:view`    | Read them: the Tasks table, each task, its history and who's on it; subscribe and unsubscribe themselves                                 |
-| `project:comment` | Also comment, mention people, and edit their own comments                                                                                |
-| `project:work`    | Also create tasks, change their status, title, priority and due date, edit descriptions, be assigned, assign them and change subscribers |
+| Permission          | With tasks                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                       |
+| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                   |
+| `project:comment`   | Also comment, mention people, and edit their own comments                                                                                |
+| `project:work`      | Also create tasks, change their status, title, priority and due date, edit descriptions, be assigned, assign them and change subscribers |
 
 The rules are in `src/lib/tasks/rules.ts`, and the services (`src/server/tasks/`) check them
 themselves. An archived project's tasks are only read, and while signed in as someone, so is every
@@ -274,22 +278,19 @@ The people on a task are the rows of `task_participant`, each with a role: `assi
 
 - **Assignees** do the task's work. Whoever works on the project (`project:work`, `mayAssign`)
   assigns anyone who works on it now (`assignableIn`): one of its staff members whose staff
-  role works, or an Admin or Client at an active company with Work access, themselves too. The
-  project's lead, while they count, comes first in the list (`listAssignable`). Each person assigned
-  or removed is an `assignees` entry in the history, naming them (`task_entry.person_id`, shown by
+  role works, or an Admin or Client at an active company with Work access, themselves too, by name
+  (`listAssignable`). Each person assigned or removed is an `assignees` entry in the history, naming them (`task_entry.person_id`, shown by
   name), and moves the task's last activity.
-- **Subscribers** follow the task. Everyone who reads the project subscribes and unsubscribes
-  themselves while it isn't archived (`maySubscribeToTask`), and whoever works on it subscribes and
-  unsubscribes others (`maySubscribeOthers`). The people others may subscribe are the people in the
-  project: its staff members and everyone at its active companies (`subscribableIn`). Staff Admins
-  and Managers who only read it because they manage every project aren't offered, so nobody learns
-  of staff the project doesn't show them; they can subscribe themselves, and then the task shows
-  them, so the dialog lists them too while they're subscribed and can unsubscribe them
-  (`listTaskSubscribable` adds the subscribers to the people in the project). Subscribing leaves no
-  entry in the history and doesn't move the last activity.
+- **Subscribers** follow the task, and only the people in the project do (`project:subscribe`): its
+  staff members and everyone at its active companies, a Watcher too (`subscribableIn`, on the
+  projects module's `inProjectSql`). Each of them subscribes and unsubscribes themselves while it
+  isn't archived (`maySubscribeToTask`), and whoever works on it subscribes and unsubscribes the
+  others (`maySubscribeOthers`, in a dialog that lists the people in the project,
+  `listTaskSubscribable`). Staff Admins and Managers who only see it because they manage every
+  project follow its tasks once they've joined it, so nobody learns of staff the project doesn't
+  show them. Subscribing leaves no entry in the history and doesn't move the last activity.
 - **Subscribed automatically:** whoever creates a task, comments on it, is assigned to it or is
-  mentioned in it, and the project's lead to every new task while they work on it
-  (`subscribeAutomatically`). Any of them can unsubscribe; unassigning someone leaves their
+  mentioned in it (`subscribeAutomatically`); leading the project subscribes nobody. Any of them can unsubscribe; unassigning someone leaves their
   subscription, and unsubscribing leaves their assignment.
 - **Each change is per person,** made while the task is locked: someone assigned or subscribed
   already isn't added again, someone who isn't isn't removed, and what a colleague did meanwhile
@@ -305,9 +306,9 @@ The people on a task are the rows of `task_participant`, each with a role: `assi
 - **Who sees whom:** nothing about who's on a task is the staff's alone, so every reader sees its
   assignees and subscribers, by name only; a person's ID goes only to readers with `users:view`,
   for the link to their page. A row counts only while its person still works on the project (an
-  assignee) or reads it (a subscriber), worked out whenever it's read (`loadAssignees`,
-  `loadSubscribers`, on `worksOnProjectSql` and `readsProjectSql` from the projects module): someone
-  who lost their access is never shown, whether or not their row was removed yet.
+  assignee) or is in it (a subscriber), worked out whenever it's read (`loadAssignees`,
+  `loadSubscribers`, on `worksOnProjectSql` and `inProjectSql` from the projects module): someone
+  who left it is never shown, whether or not their row was removed yet.
 
 ### Mentions
 
@@ -315,7 +316,7 @@ A task's description and comments mention people the way a request's texts do
 ([decision 0023](decisions/0023-mentions-as-markers-to-rows.md)), with code of their own
 (`src/server/tasks/mentions.ts`) that never goes through the requests':
 
-- **Who may be mentioned:** the people others may subscribe (`subscribableIn`), with a name to
+- **Who may be mentioned:** the people in the project (`subscribableIn`), with a name to
   show, never the writer (`listTaskMentionable`, for the list at "@": `project:comment` in a comment
   or an edit, `project:work` in a new task's description). At most 20 people per text
   (`MAX_MENTIONS_PER_TEXT`).
@@ -341,7 +342,8 @@ A task's description and comments mention people the way a request's texts do
 
 Whoever loses their place on a task is taken off it in the transaction that took it away
 (`tidyTaskPeople` in `src/server/tasks/tidy-people.ts`): an assignee who no longer works on the
-project, and a subscriber who no longer reads it. It runs after the change itself, so it goes by
+project, and a subscriber who is no longer in it (a staff Admin or Manager taken off it too). It
+runs after the change itself, so it goes by
 what they may do by then:
 
 - **Changes to who's in a project** (`removeProjectMember`, `changeCompanyLevel`,
@@ -434,7 +436,7 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   **Subscribers** (the first four as avatars and how many more, a button that opens every name),
   the priority, the due date, the project and who created it. Whoever works on the project has a
   **Change** button by Assigned to and by Subscribers, each opening a dialog with a checkbox per
-  person (themselves first, the lead marked); everyone who reads it has **Subscribe** or
+  person (themselves first); everyone in the project has **Subscribe** or
   **Unsubscribe** under the subscribers. Its activity says who assigned or removed whom in one
   sentence each. In an archived project, or while signed in as someone, a notice says why and
   nothing can be changed.
@@ -468,8 +470,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   `task_participant`, `task_mention` and `task_entry.person_id` (migration
   `drizzle/0059_task_people.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
-  and the conditions that find who works on it or reads it in a query over people
-  (`worksOnProjectSql`, `readsProjectSql`; `access.ts`), creating, renaming, describing, the lead
+  and the conditions that find who works on it or is in it in a query over people
+  (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
   and archiving (`projects.ts`), who's in it (`people.ts`), reading it for the pages (`read.ts`),
   the setting (`setting.ts`), the navigation (`navigation.ts`), and the projects someone works on
   for My tasks (`worked-on.ts`). Tasks number themselves only through its `takeTaskNumber`.

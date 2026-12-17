@@ -1,7 +1,7 @@
 /**
  * @file Taking people off tasks once they lost their place there (decision
  * 0088): an assignee who no longer works on the task's project, a
- * subscriber who no longer reads it. Called in the transaction that took the
+ * subscriber who is no longer in it. Called in the transaction that took the
  * access away, after the change itself, so it goes by what they may do by
  * then:
  *
@@ -28,7 +28,7 @@ import { and, asc, eq, inArray, or, type SQL, sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '@/db';
 import { membership, task, taskParticipant, user } from '@/db/schema';
 
-import { readsProjectSql, worksOnProjectSql } from '../projects';
+import { inProjectSql, worksOnProjectSql } from '../projects';
 import { TASK_ASSIGNED, TASK_SUBSCRIBED } from './participants';
 
 /**
@@ -80,8 +80,8 @@ function inScope(scope: TaskPeopleScope, tx: DatabaseTransaction): SQL | undefin
 /**
  * Takes the people a scope names off the tasks where they lost their place:
  * as an assignee where they no longer work on the task's project
- * (`worksOnProjectSql`), as a subscriber where they no longer read it
- * (`readsProjectSql`, the staff who manage every project included). The
+ * (`worksOnProjectSql`), as a subscriber where they're no longer in it
+ * (`inProjectSql`: a staff Admin or Manager taken off it goes too). The
  * other role of someone on a task in both stays as it holds. No entry in the
  * history: they were never taken off by someone.
  *
@@ -103,7 +103,7 @@ export default async function tidyTaskPeople(
         inScope(scope, tx),
         or(
           and(TASK_ASSIGNED, doesNotHold(worksOnProjectSql(user, task.projectId))),
-          and(TASK_SUBSCRIBED, doesNotHold(readsProjectSql(user, task.projectId))),
+          and(TASK_SUBSCRIBED, doesNotHold(inProjectSql(user, task.projectId))),
         ),
       ),
     )

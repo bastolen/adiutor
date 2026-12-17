@@ -13,12 +13,12 @@ export {
   assertMayChange,
   assertNotArchived,
   getProjectAccess,
+  inProjectSql,
   type LockedProject,
   lockProjectForChange,
   type PersonColumns,
   type ProjectAccess,
   type ProjectRow,
-  readsProjectSql,
   visibleProjects,
   worksOnProjectSql,
 } from './access';
