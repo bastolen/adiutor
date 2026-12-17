@@ -2208,15 +2208,18 @@ no Move menu.
   the columns are stacked, each folding away from its heading with its count (a grouped column
   with both its halves).
 - **In the code:** the rules in `src/lib/requests/board.ts` (lanes, closed lanes, the columns
-  and their halves, the lanes' words, why a drop is refused, placing a moved card); `listBoard` in
+  and their halves, the lanes' words, why a drop is refused), on what every board shares in
+  `src/lib/board.ts` (columns of halves, placing a moved card); `listBoard` in
   `src/server/requests/board.ts`, which picks and counts each status's cards in one windowed query
   for the open lanes and one for the closed ones, then loads the cards' rows as the list does
   (`loadRequestListItems`); the pages in `src/app/(app)/requests/board/` and
   `src/app/(app)/companies/[companyId]/board/`, and in
   `src/app/(app)/_requests/` the server part (`request-board.tsx`, which renders each card's
-  content), the browser part (`board.tsx`, `board-lane.tsx`, `board-lane-jump.tsx`,
-  `board-card.tsx`, `move-menu.tsx`),
-  the drag and drop (`board-drag.ts`) and the action (`board-actions.ts`).
+  content), the requests' layer of the browser part (`board.tsx`: the columns, the words, the
+  refusals, Done and Cancelled asking first) and the action (`board-actions.ts`). The browser part
+  itself is the board every board shares, in `src/components/ui/board/` (`board.tsx`,
+  `board-column.tsx`, `board-lane-jump.tsx`, `board-card.tsx`, `move-menu.tsx`, and the drag and
+  drop, `board-drag.ts`), with the words all boards share in `common.board`.
 
 ## In the code
 

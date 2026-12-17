@@ -15,6 +15,19 @@
  *   controls that change other people; a comment mentions them by name; and
  *   once the colleague's company only follows the project, they're no longer
  *   among its assignees, nor have My tasks.
+ * - Subtasks and the checklist: a Client who works on it adds a subtask by
+ *   its title and one with every detail, puts an existing task under it by
+ *   its number (refused, with why, for one with subtasks and for itself),
+ *   takes one off, and both histories say so; the Tasks table names the
+ *   parent; they add, tick, edit, move and remove checklist items, none of
+ *   which goes in the history; and a Client at a company that follows the
+ *   project reads both cards without their controls.
+ * - A project's board: a staff member on the project narrows the Tasks table
+ *   to their own tasks and takes the filter to the board with the toggle,
+ *   under the same Tasks tab; they move a card with its Move menu (focus
+ *   following it) and another by dragging it; a lane links to the table of
+ *   all its tasks; and a Client at a company that follows the project reads
+ *   the board without a Move menu or a grip.
  * - Files (decision 0089): a Client who works on it creates a task with a
  *   file, a Client at a company that follows it comments with one; both
  *   find them in the Files card and the viewer; the follower removes their
@@ -35,6 +48,7 @@ import {
   storeProject,
   storeProjectAccess,
   storeProjectMember,
+  storeSubtask,
   storeTask,
   storeTaskAssignee,
 } from './support/db';
@@ -44,9 +58,11 @@ import {
   markdownEditor,
   randomClientIp,
   signIn,
+  taskBoardLane,
   toasts,
   useOwnClientIp,
 } from './support/helpers';
+import { repeatInOrder } from './support/sequence';
 import { expect, test } from './support/test';
 
 /** The password of the people this spec stores. */
@@ -440,6 +456,249 @@ test('workers assign people, readers subscribe, mentions show by name, and assig
   await colleague.page.goto('/tasks');
   await expect(colleague.page.getByText('No open tasks assigned to you')).toBeVisible();
   await expect(navigation(colleague.page).getByRole('link', { name: 'My tasks' })).toHaveCount(0);
+});
+
+test('workers break a task down and keep its checklist, and a company that follows it only reads them', async ({
+  browser,
+  putBack,
+}) => {
+  // Two people sign in, and the worker goes through every control of both cards.
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const key = `S${suffix.slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Subtasks ${suffix}` });
+  const parent = await storeTask(key, { title: 'Relaunch the website' });
+  const existing = await storeTask(key, { title: 'Write the copy' });
+  const brokenDown = await storeTask(key, { title: 'Redo the menu' });
+  await storeSubtask(key, brokenDown, { title: 'Draw the icons' });
+  const quick = `${key}-5`;
+  const detailed = `${key}-6`;
+
+  const worker = await clientOfNewCompany(browser, `Adiutor Tests Subtasks Works ${suffix}`);
+  const follower = await clientOfNewCompany(browser, `Adiutor Tests Subtasks Follows ${suffix}`);
+  await storeProjectAccess(key, worker.companyId, 'work');
+  await storeProjectAccess(key, follower.companyId, 'follow');
+  const { page } = worker;
+
+  // A subtask by its title alone: the field empties for the next one, and the history says so.
+  await page.goto(`/tasks/${parent}`);
+  const subtasks = page.getByRole('region', { name: 'Subtasks' });
+  const activity = page.getByRole('region', { name: 'Activity' });
+  await expect(subtasks).toContainText('No subtasks yet.');
+  const title = subtasks.getByRole('textbox', { name: 'New subtask' });
+  await title.fill('Pick the photos');
+  await title.press('Enter');
+  await expect(toasts(page)).toContainText(`Subtask ${quick} created.`);
+  await expect(subtasks.getByRole('link', { name: quick })).toHaveAttribute(
+    'href',
+    `/tasks/${quick}`,
+  );
+  await expect(title).toHaveValue('');
+  await expect(activity).toContainText(`You added the subtask ${quick} “Pick the photos”.`);
+
+  // One with every detail, from the new-task form: it names its parent, and goes back to it.
+  await subtasks.getByRole('link', { name: 'Add with details' }).click();
+  await expect(page).toHaveURL(`/projects/${key}/tasks/new?parent=${parent}`);
+  await expect(page.getByRole('main')).toContainText(
+    `It becomes a subtask of ${parent} “Relaunch the website” and gets the project’s next number.`,
+  );
+  await page.getByRole('textbox', { name: 'Title' }).fill('Choose the fonts');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(`/tasks/${detailed}`);
+  await expect(
+    page.getByRole('region', { name: 'Details' }).getByRole('link', { name: parent }),
+  ).toHaveAttribute('href', `/tasks/${parent}`);
+  // A subtask takes no subtasks of its own.
+  await expect(subtasks).toHaveCount(0);
+  await page.getByRole('link', { name: `Back to ${parent}` }).click();
+  await expect(page).toHaveURL(`/tasks/${parent}`);
+
+  // An existing task by its number: the refusals say why, inside the dialog.
+  await subtasks.getByRole('button', { name: 'Add existing task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add an existing task' });
+  const number = dialog.getByRole('textbox', { name: 'Task number' });
+  const add = dialog.getByRole('button', { name: 'Add as subtask' });
+  await number.fill('3');
+  await add.click();
+  await expect(dialog).toContainText(
+    `${brokenDown} has subtasks of its own, so it can’t be a subtask.`,
+  );
+  await number.fill(parent);
+  await add.click();
+  await expect(dialog).toContainText('A task can’t be its own subtask.');
+  await number.fill('#2');
+  await add.click();
+  await expect(dialog).toBeHidden();
+  await expect(toasts(page)).toContainText(`${existing} added as a subtask.`);
+  await expect(subtasks.getByRole('listitem')).toHaveCount(3);
+  await expect(subtasks).toContainText('0 of 3 done');
+
+  // Taking one off leaves it a task of its own; its history tells of both.
+  await subtasks.getByRole('button', { name: `Remove ${existing} from the subtasks` }).click();
+  await expect(toasts(page)).toContainText(`${existing} removed from the subtasks.`);
+  await expect(subtasks.getByRole('listitem')).toHaveCount(2);
+  await page.goto(`/tasks/${existing}`);
+  await expect(activity).toContainText(
+    `You made this task a subtask of ${parent} “Relaunch the website”.`,
+  );
+  await expect(activity).toContainText(
+    `You removed this task from the subtasks of ${parent} “Relaunch the website”.`,
+  );
+
+  // The Tasks table names a subtask's parent beside its number.
+  await page.goto(`/projects/${key}/tasks`);
+  await expect(page.getByRole('row').filter({ hasText: 'Pick the photos' })).toContainText(
+    `Subtask of ${parent}`,
+  );
+
+  // The checklist: items added at the end, one ticked, one edited and moved up, one removed.
+  await page.goto(`/tasks/${parent}`);
+  const checklist = page.getByRole('region', { name: 'Checklist' });
+  await expect(checklist).toContainText('Nothing on the checklist yet.');
+  const item = checklist.getByRole('textbox', { name: 'New item' });
+  await item.fill('Check the contrast');
+  await item.press('Enter');
+  await expect(checklist.getByRole('checkbox')).toHaveCount(1);
+  await expect(item).toHaveValue('');
+  await item.fill('Test on phones');
+  await item.press('Enter');
+  await expect(checklist.getByRole('checkbox')).toHaveCount(2);
+  await expect(toasts(page)).toContainText('Item added.');
+
+  const contrast = checklist.getByRole('checkbox', { name: 'Check the contrast' });
+  await contrast.check();
+  await expect(toasts(page)).toContainText('Item ticked.');
+  await expect(checklist).toContainText('Ticked by you');
+  await expect(checklist).toContainText('1 of 2 done');
+  await page.reload();
+  await expect(contrast).toBeChecked();
+
+  await checklist.getByRole('button', { name: 'Edit “Test on phones”' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit item' });
+  await edit.getByRole('textbox', { name: 'Item' }).fill('Test on phones and tablets');
+  await edit.getByRole('button', { name: 'Save item' }).click();
+  await expect(toasts(page)).toContainText('Item saved.');
+  await checklist.getByRole('button', { name: 'Move “Test on phones and tablets” up' }).click();
+  await expect(toasts(page)).toContainText('Item moved.');
+  await expect(checklist.getByRole('listitem').first()).toContainText('Test on phones and tablets');
+
+  await checklist.getByRole('button', { name: 'Remove “Check the contrast”' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Remove this item?' });
+  await expect(confirm).toContainText('“Check the contrast” is taken off the checklist for good.');
+  await confirm.getByRole('button', { name: 'Remove item' }).click();
+  await expect(toasts(page)).toContainText('Item removed.');
+  await expect(checklist.getByRole('checkbox')).toHaveCount(1);
+  // None of it is in the history.
+  await expect(activity).not.toContainText('Check the contrast');
+
+  // The company that follows the project reads both cards, without their controls.
+  await follower.page.goto(`/tasks/${parent}`);
+  const readChecklist = follower.page.getByRole('region', { name: 'Checklist' });
+  await expect(
+    readChecklist.getByRole('checkbox', { name: 'Test on phones and tablets' }),
+  ).toBeDisabled();
+  await expect(readChecklist.getByRole('button')).toHaveCount(0);
+  await expect(readChecklist.getByRole('textbox')).toHaveCount(0);
+  const readSubtasks = follower.page.getByRole('region', { name: 'Subtasks' });
+  await expect(readSubtasks.getByRole('link', { name: quick })).toBeVisible();
+  await expect(readSubtasks.getByRole('button')).toHaveCount(0);
+  await expect(readSubtasks.getByRole('textbox')).toHaveCount(0);
+});
+
+test('a project’s board: a worker moves cards with the Move menu and by dragging, a reader only reads', async ({
+  page,
+  browser,
+  putBack,
+}) => {
+  const suffix = randomUUID().slice(0, 8);
+  const key = `B${suffix.slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Board ${suffix}` });
+  await storeProjectMember(key, SUPPORT_STAFF.email);
+  const follower = await clientOfNewCompany(browser, `Adiutor Tests Board Follows ${suffix}`);
+  await storeProjectAccess(key, follower.companyId, 'follow');
+  const banner = await storeTask(key, { title: 'Draw the banner' });
+  const copy = await storeTask(key, { title: 'Write the copy' });
+  await storeTask(key, { title: 'Pick the colours', status: 'in_progress' });
+  await storeTaskAssignee(banner, SUPPORT_STAFF.email);
+  await storeTaskAssignee(copy, SUPPORT_STAFF.email);
+  // Six done tasks: one more than the Done half of the Closed column shows.
+  await repeatInOrder(6, async (index) => {
+    await storeTask(key, { title: `Finished task ${index + 1}`, status: 'done' });
+  });
+
+  // The staff member on the project narrows the Tasks table to their own tasks, and the toggle
+  // takes the filter to the board, which stays under the Tasks tab. Wide enough for the four
+  // columns side by side, so every lane is on screen to drag to.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await useOwnClientIp(page);
+  await signIn(page, SUPPORT_STAFF);
+  await page.goto(`/projects/${key}/tasks`);
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Assignee/ })
+    .click();
+  await page.getByRole('menuitemradio', { name: 'Me', exact: true }).click();
+  await expect(page).toHaveURL(`/projects/${key}/tasks?assignee=me`);
+  await page
+    .getByRole('navigation', { name: 'View tasks as' })
+    .getByRole('link', { name: 'Board' })
+    .click();
+  await expect(page).toHaveURL(`/projects/${key}/board?assignee=me`);
+  await expect(
+    page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Tasks' }),
+  ).toHaveAttribute('aria-current', 'true');
+  const todo = taskBoardLane(page, 'To do');
+  await expect(todo.getByRole('link', { name: 'Draw the banner' })).toBeVisible();
+  await expect(todo.getByRole('link', { name: 'Write the copy' })).toBeVisible();
+  // Nobody is assigned to the colours, nor to the finished tasks.
+  await expect(taskBoardLane(page, 'In progress')).toContainText('No tasks');
+  await expect(taskBoardLane(page, 'Done')).toContainText('No tasks');
+
+  // A card moves at once with its Move menu, and focus follows it.
+  await todo.getByRole('button', { name: `Move ${banner}` }).click();
+  await page.getByRole('menuitem', { name: 'In review' }).click();
+  await expect(toasts(page)).toContainText(`${banner} moved to In review.`);
+  const review = taskBoardLane(page, 'In review');
+  await expect(review.getByRole('link', { name: 'Draw the banner' })).toBeVisible();
+  await expect(review.getByRole('button', { name: `Move ${banner}` })).toBeFocused();
+
+  // Another is dragged to Done, without a question first.
+  const grip = todo
+    .getByRole('listitem')
+    .filter({ hasText: 'Write the copy' })
+    .locator('[data-drag-handle]');
+  // The grip comes once the drag and drop has loaded.
+  await expect(grip).toBeVisible();
+  await grip.dragTo(taskBoardLane(page, 'Done'));
+  await expect(toasts(page)).toContainText(`${copy} moved to Done.`);
+  await expect(
+    taskBoardLane(page, 'Done').getByRole('link', { name: 'Write the copy' }),
+  ).toBeVisible();
+  await expect(todo).toContainText('No tasks');
+  await page.goto(`/tasks/${copy}`);
+  await expect(page.getByRole('combobox', { name: 'Status' })).toHaveText('Done');
+
+  // Without the filter, Done shows its latest five of seven, and links to the table of them all.
+  await page.goto(`/projects/${key}/board`);
+  const done = taskBoardLane(page, 'Done');
+  await expect(done.getByRole('listitem')).toHaveCount(5);
+  await done.getByRole('link', { name: 'See all 7 tasks in Done' }).click();
+  await expect(page).toHaveURL(`/projects/${key}/tasks?status=done`);
+  await expect(page.getByRole('main').getByRole('row')).toHaveCount(8);
+
+  // A Client at a company that follows the project reads the board, but moves nothing.
+  await follower.page.goto(`/projects/${key}/board`);
+  await expect(
+    taskBoardLane(follower.page, 'In review').getByRole('link', { name: 'Draw the banner' }),
+  ).toBeVisible();
+  await expect(follower.page.getByRole('button', { name: /^Move / })).toHaveCount(0);
+  await expect(follower.page.locator('[data-drag-handle]')).toHaveCount(0);
 });
 
 test('files go with a task’s texts, every reader opens them, and workers and a comment’s author remove them', async ({

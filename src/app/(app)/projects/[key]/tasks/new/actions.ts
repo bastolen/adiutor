@@ -25,8 +25,9 @@ import { createTask } from '@/server/tasks';
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `project` (its key), `title`, `description` (Markdown, may be empty),
- *   `priority`, `due` (`YYYY-MM-DD`, or empty for none) and `attachment` (each file uploaded for
- *   its description, repeated).
+ *   `priority`, `due` (`YYYY-MM-DD`, or empty for none), `attachment` (each file uploaded for
+ *   its description, repeated) and, for a subtask, `parent` (the task it goes under, e.g.
+ *   `ABC-3`).
  * @returns Why it failed; on success the browser is sent to the new task.
  */
 export default async function createTaskAction(
@@ -42,6 +43,7 @@ export default async function createTaskAction(
       priority: field(formData, 'priority'),
       due: field(formData, 'due'),
       attachments: fieldValues(formData, 'attachment'),
+      parent: field(formData, 'parent'),
     });
     refresh();
     redirect(`${taskPath(reference)}?created=1`);

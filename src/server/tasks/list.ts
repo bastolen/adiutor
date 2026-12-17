@@ -1,8 +1,9 @@
 /**
  * @file A project's tasks, as its Tasks table lists them (decision 0088):
- * narrowed by status (the open ones by default), priority and due date,
- * sorted by the table's sort ending with the task's ID, a page at a time,
- * and searched by number, title and what's written (see `./search.ts`).
+ * narrowed by status (the open ones by default), priority, due date and
+ * assignee (`./assignee-filter.ts`), sorted by the table's sort ending with
+ * the task's ID, a page at a time, and searched by number, title and what's
+ * written (see `./search.ts`).
  * Where a search found a task outside its number and title is told with an
  * excerpt, built as text, and each task comes with who it's assigned to.
  * Everyone who reads the project reads its tasks.
@@ -58,6 +59,7 @@ import { orderTerms, paginate } from '../pagination';
 import { loadPictures } from '../people/pictures';
 import { getProjectAccess } from '../projects';
 import containsPattern, { searchQuery } from '../search';
+import { assigneeCondition } from './assignee-filter';
 import { type TaskPerson, taskPerson } from './detail';
 import { loadAssigneesOfTasks } from './participants';
 import {
@@ -66,6 +68,7 @@ import {
   taskDescriptionMatches,
   taskTitleMatches,
 } from './search';
+import { parentJoin } from './subtasks';
 
 /** A task as the Tasks table shows it. */
 export interface TaskListItem {
@@ -79,6 +82,8 @@ export interface TaskListItem {
   priority: TaskPriority;
   /** Its due date (`YYYY-MM-DD`), or `null`. */
   dueOn: string | null;
+  /** Its parent's number with the project's key (e.g. `ABC-3`) when it's a subtask, else `null`. */
+  parent: string | null;
   /** When it was created. */
   createdAt: Date;
   /** When it was last active: created, commented on or changed. */
@@ -107,21 +112,31 @@ export interface TaskSearchFound {
   excerpt: ExcerptPart[];
 }
 
-/** What {@link listTasks} is asked for, besides the table's state. */
-export interface ListTasksOptions extends Partial<TableState<TaskSort>> {
+/** What narrows a project's tasks down besides their status: the Tasks table's and the board's. */
+export interface TaskFilters {
   /** The search, as typed; empty or left out for none. */
   search?: string;
+  /** One priority, or nothing for every priority; anything else is every priority. */
+  priority?: string | null;
+  /** A due-date filter (`TASK_DUE_FILTERS`), or nothing for every task; anything else is none. */
+  due?: string | null;
+  /**
+   * Who they're assigned to: `me`, `none`, or someone's key in the project
+   * (`personKey`) whom a task of it is assigned to; anything else is
+   * everyone (`./assignee-filter.ts`).
+   */
+  assignee?: string | null;
+  /** The reader's time zone, for what "today" is to the due-date filters. */
+  timeZone: string;
+}
+
+/** What {@link listTasks} is asked for, besides the table's state. */
+export interface ListTasksOptions extends TaskFilters, Partial<TableState<TaskSort>> {
   /**
    * Which statuses: a status filter (`TASK_STATUS_FILTERS`, `open` by
    * default) or one status; anything else is the default.
    */
   status?: string | null;
-  /** One priority, or nothing for every priority; anything else is every priority. */
-  priority?: string | null;
-  /** A due-date filter (`TASK_DUE_FILTERS`), or nothing for every task; anything else is none. */
-  due?: string | null;
-  /** The reader's time zone, for what "today" is to the due-date filters. */
-  timeZone: string;
 }
 
 /** A task's priority as a number, lowest first, to sort by. */
@@ -248,12 +263,73 @@ function matchesSearch(term: string, key: string): SQL | undefined {
   return or(like(sql`${task.number}::text`, `${digits}%`), ...inTexts);
 }
 
-/** A task as the list selects it. */
-interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
+/**
+ * The condition of a project's tasks narrowed down as its Tasks table and
+ * its board narrow them: the search, the priority, the due date and the
+ * assignee. The status is each one's own: the table's status links, the
+ * board's lanes.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader, whom the Assignee filter's `me` stands for.
+ * @param project - The project.
+ * @param project.id - Its ID.
+ * @param project.key - Its key, which a search for a task's number may name.
+ * @param filters - What narrows the tasks down.
+ * @returns The condition.
+ */
+export async function taskListCondition(
+  ctx: ServiceContext,
+  actor: Actor,
+  project: { id: string; key: string },
+  filters: TaskFilters,
+): Promise<SQL | undefined> {
+  const term = filters.search?.trim() ?? '';
+  return and(
+    eq(task.projectId, project.id),
+    isTaskPriority(filters.priority) ? eq(task.priority, filters.priority) : undefined,
+    dueCondition(filters.due, filters.timeZone),
+    await assigneeCondition(ctx.db, actor, project.id, filters.assignee),
+    term ? matchesSearch(term, project.key) : undefined,
+  );
+}
+
+/** A task as a list selects it: the Tasks table, the board. */
+export interface TaskListRow extends Omit<
+  TaskListItem,
+  'reference' | 'found' | 'assignees' | 'parent'
+> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
   number: number;
+  /** Its parent's number in the project, when it's a subtask. */
+  parentNumber: number | null;
+}
+
+/**
+ * Starts the query of a list's tasks as {@link TaskListRow}s, each with its
+ * parent's number when it's a subtask (`parentJoin`); the list adds which
+ * tasks and their order.
+ *
+ * @param ctx - Service context.
+ * @returns The query.
+ */
+export function selectTaskListRows(ctx: ServiceContext) {
+  const { parent, on } = parentJoin();
+  return ctx.db
+    .select({
+      id: task.id,
+      number: task.number,
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      dueOn: task.dueOn,
+      parentNumber: parent.number,
+      createdAt: task.createdAt,
+      lastActivityAt: task.lastActivityAt,
+    })
+    .from(task)
+    .leftJoin(parent, on);
 }
 
 /** A task of a page a search found, as {@link whereFound} reads it. */
@@ -357,8 +433,67 @@ export async function whereFound(
 }
 
 /**
+ * Turns the tasks a list selected into what it shows: each with its
+ * reference, its parent's when it's a subtask, who it's assigned to (by name, as `taskPerson` shows them to
+ * the reader) and, with a search, where the search found it. A few queries
+ * for the whole list, whatever its size.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @param project - The tasks' project.
+ * @param project.id - Its ID.
+ * @param project.key - Its key, which the references start with.
+ * @param rows - The tasks, as selected.
+ * @param term - The search, trimmed; empty for none.
+ * @returns Each task as the list shows it, by its ID.
+ */
+export async function loadTaskListItems(
+  ctx: ServiceContext,
+  actor: Actor,
+  project: { id: string; key: string },
+  rows: readonly TaskListRow[],
+  term: string,
+): Promise<Map<string, TaskListItem>> {
+  const digits = taskNumberStartInSearch(term, project.key);
+  const found = term
+    ? await whereFound(
+        ctx,
+        actor,
+        rows.map(({ id, number, title }) => ({
+          id,
+          title,
+          numberMatched: digits !== null && String(number).startsWith(digits),
+        })),
+        term,
+        textSearchWords(term, project.key),
+      )
+    : new Map<string, TaskSearchFound>();
+  const assignees = await loadAssigneesOfTasks(
+    ctx.db,
+    project.id,
+    rows.map(({ id }) => id),
+  );
+  const pictures = await loadPictures(
+    ctx.db,
+    [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
+  );
+  return new Map(
+    rows.map(({ id, number, parentNumber, ...row }) => [
+      id,
+      {
+        ...row,
+        reference: formatTaskNumber(project.key, number),
+        parent: parentNumber === null ? null : formatTaskNumber(project.key, parentNumber),
+        assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
+        found: found.get(id) ?? null,
+      },
+    ]),
+  );
+}
+
+/**
  * Lists a project's tasks for its Tasks table, each with the people it's
- * assigned to.
+ * assigned to, narrowed down by {@link taskListCondition} and the status.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -375,66 +510,31 @@ export async function listTasks(
   options: ListTasksOptions,
 ): Promise<Paged<TaskListItem>> {
   const { project } = await getProjectAccess(ctx.db, actor, projectKey);
-  const { search = '', status, priority, due, timeZone, ...table } = options;
+  const { search = '', status, priority, due, assignee, timeZone, ...table } = options;
   const state = resolveTableState(PROJECT_TASKS_TABLE, table);
   const term = search.trim();
   const statuses = statusesOf(status);
   const where = and(
-    eq(task.projectId, project.id),
+    await taskListCondition(ctx, actor, project, {
+      search: term,
+      priority,
+      due,
+      assignee,
+      timeZone,
+    }),
     statuses === null ? undefined : inArray(task.status, [...statuses]),
-    isTaskPriority(priority) ? eq(task.priority, priority) : undefined,
-    dueCondition(due, timeZone),
-    term ? matchesSearch(term, project.key) : undefined,
   );
   return paginate(
     state,
     () => ctx.db.$count(task, where),
     async (limit, offset) => {
-      const rows: TaskListRow[] = await ctx.db
-        .select({
-          id: task.id,
-          number: task.number,
-          title: task.title,
-          status: task.status,
-          priority: task.priority,
-          dueOn: task.dueOn,
-          createdAt: task.createdAt,
-          lastActivityAt: task.lastActivityAt,
-        })
-        .from(task)
+      const rows: TaskListRow[] = await selectTaskListRows(ctx)
         .where(where)
         .orderBy(...taskOrder(state))
         .limit(limit)
         .offset(offset);
-      const digits = taskNumberStartInSearch(term, project.key);
-      const found = term
-        ? await whereFound(
-            ctx,
-            actor,
-            rows.map(({ id, number, title }) => ({
-              id,
-              title,
-              numberMatched: digits !== null && String(number).startsWith(digits),
-            })),
-            term,
-            textSearchWords(term, project.key),
-          )
-        : new Map<string, TaskSearchFound>();
-      const assignees = await loadAssigneesOfTasks(
-        ctx.db,
-        project.id,
-        rows.map(({ id }) => id),
-      );
-      const pictures = await loadPictures(
-        ctx.db,
-        [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
-      );
-      return rows.map(({ id, number, ...row }) => ({
-        ...row,
-        reference: formatTaskNumber(project.key, number),
-        assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
-        found: found.get(id) ?? null,
-      }));
+      const items = await loadTaskListItems(ctx, actor, project, rows, term);
+      return rows.flatMap(({ id }) => items.get(id) ?? []);
     },
   );
 }

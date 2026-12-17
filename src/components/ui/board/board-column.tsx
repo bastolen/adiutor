@@ -1,23 +1,23 @@
 'use client';
 
 /**
- * @file A column of the board of requests: one lane (Open, To do, In
- * progress), or the two halves of Waiting and Closed, each half a lane of its
- * own. A lane is a group with a heading with its name and how many requests
- * it has, its cards (a list that says when it shows fewer than the lane
- * holds), and a link to all of them in the list when it holds more than it
- * shows; while a card is dragged, it says whether the card can go there. Its
- * text comes from `requests.board`.
+ * @file A column of a board (the requests', a project's): one lane, or the
+ * two halves of a grouped column (the requests' Waiting and Closed, a
+ * project's Closed), each half a lane of its own. A lane is a group with a
+ * heading with its name and how many cards it has, its cards (a list that
+ * says when it shows fewer than the lane holds), and a link to all of them
+ * in the list when it holds more than it shows; while a card is dragged, it
+ * says whether the card can go there. Its text comes from `common.board`,
+ * and what names the board's cards from the board ({@link BoardWords}).
  */
 import { Ban, ChevronDown, MoveDown } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 
-import { focusRing } from '@/components/ui/styles';
 import cn from '@/lib/cn';
-import { type BoardColumnKey, isClosedStatus, type RequestStatus } from '@/lib/requests';
 
+import { focusRing } from '../styles';
 import type { BoardDrag } from './board-drag';
 
 /**
@@ -27,17 +27,51 @@ import type { BoardDrag } from './board-drag';
  */
 export type LaneDropState = 'origin' | 'allowed' | 'target' | 'refused';
 
+/**
+ * The words of a board that name its cards ("12 requests", "12 tasks"), or
+ * that depend on its lanes, which the board gives its columns.
+ */
+export interface BoardWords<Status extends string> {
+  /**
+   * A lane's or column's heading for screen readers, with its count ("In
+   * progress, 12 requests").
+   *
+   * @param lane - Its name.
+   * @param count - How many cards it has.
+   */
+  laneHeading: (lane: string, count: number) => string;
+  /** What a lane without cards says ("No requests"). */
+  emptyLane: string;
+  /**
+   * The name of a lane's link to all its cards in the list ("See all 132
+   * requests in Done").
+   *
+   * @param lane - Its name.
+   * @param count - How many cards it has.
+   */
+  seeAllLabel: (lane: string, count: number) => string;
+  /**
+   * What letting a dragged card go over a lane does ("Let go to mark it as
+   * done").
+   *
+   * @param status - The lane.
+   */
+  dropHere: (status: Status) => string;
+}
+
 /** A lane as its column shows it: a whole column's, or a half of a grouped one. */
-export interface ColumnLane {
+export interface ColumnLane<Status extends string> {
   /** Its status. */
-  status: RequestStatus;
-  /** Its name, in the words of the reader's strongest part (`laneAudience`). */
+  status: Status;
+  /** Its name, as its heading says it. */
   name: string;
-  /** How many requests have its status, also those it doesn't show. */
+  /** How many cards have its status, also those it doesn't show. */
   total: number;
   /** How many cards it shows. */
   shown: number;
-  /** The list of all its requests, with the board's filters. */
+  /** Whether it shows its latest cards (a closed lane), not the first in the list's sort. */
+  latest: boolean;
+  /** The list of all its cards, with the board's filters. */
   seeAllHref: string;
   /** What it is while a card is dragged; nothing while none is. */
   drop?: LaneDropState;
@@ -71,7 +105,7 @@ function dropClasses(drop: LaneDropState | undefined): string {
  * @param status - The lane's status; `null` for a column of halves, which takes no cards itself.
  * @returns The ref for the lane's element.
  */
-function useLaneDrop(drag: BoardDrag | null, status: RequestStatus | null) {
+function useLaneDrop(drag: BoardDrag | null, status: string | null) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = ref.current;
@@ -84,7 +118,7 @@ function useLaneDrop(drag: BoardDrag | null, status: RequestStatus | null) {
 }
 
 /**
- * How many requests a lane or column has, as a small round count, written
+ * How many cards a lane or column has, as a small round count, written
  * in the reader's language ("1,234", "1.234") like the number in the
  * sentence next to it, which screen readers hear instead (a heading's, or a
  * button's in the row that jumps to a column).
@@ -93,7 +127,7 @@ function useLaneDrop(drag: BoardDrag | null, status: RequestStatus | null) {
  * @param props.total - The count.
  */
 export function LaneCount({ total }: { total: number }) {
-  const t = useTranslations('requests.board');
+  const t = useTranslations('common.board');
   return (
     <span
       aria-hidden="true"
@@ -112,10 +146,19 @@ export function LaneCount({ total }: { total: number }) {
  * @param props - Component props.
  * @param props.drop - What the lane is while a card is dragged.
  * @param props.status - The lane's status.
+ * @param props.words - The board's words, for what letting go does.
  * @returns The line, or nothing.
  */
-function DropNote({ drop, status }: { drop: LaneDropState | undefined; status: RequestStatus }) {
-  const t = useTranslations('requests.board');
+function DropNote<Status extends string>({
+  drop,
+  status,
+  words,
+}: {
+  drop: LaneDropState | undefined;
+  status: Status;
+  words: BoardWords<Status>;
+}) {
+  const t = useTranslations('common.board');
   if (drop === 'refused') {
     return (
       <p className="flex items-center gap-1.5 rounded-md border border-dashed border-border-strong px-2 py-1.5 text-sm font-medium text-foreground">
@@ -128,7 +171,7 @@ function DropNote({ drop, status }: { drop: LaneDropState | undefined; status: R
     return (
       <p className="flex items-center gap-1.5 rounded-md border border-highlight px-2 py-1.5 text-sm font-medium text-foreground">
         <MoveDown aria-hidden="true" className="size-4 shrink-0 text-highlight" />
-        {t('dropHere', { status })}
+        {words.dropHere(status)}
       </p>
     );
   }
@@ -145,20 +188,27 @@ function DropNote({ drop, status }: { drop: LaneDropState | undefined; status: R
  *
  * @param props - Component props.
  * @param props.lane - The lane.
+ * @param props.words - The board's words, for an empty lane and See all's name.
  */
-function LaneCards({ lane }: { lane: ColumnLane }) {
-  const t = useTranslations('requests.board');
+function LaneCards<Status extends string>({
+  lane,
+  words,
+}: {
+  lane: ColumnLane<Status>;
+  words: BoardWords<Status>;
+}) {
+  const t = useTranslations('common.board');
   const partial = lane.total > lane.shown;
   return (
     <>
       {lane.shown === 0 ? (
-        <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t('emptyLane')}</p>
+        <p className="px-2 py-6 text-center text-sm text-muted-foreground">{words.emptyLane}</p>
       ) : (
         <ul
           aria-label={
             partial
               ? t('shownCards', {
-                  order: isClosedStatus(lane.status) ? 'latest' : 'first',
+                  order: lane.latest ? 'latest' : 'first',
                   shown: lane.shown,
                   total: lane.total,
                 })
@@ -178,9 +228,7 @@ function LaneCards({ lane }: { lane: ColumnLane }) {
           )}
         >
           <span aria-hidden="true">{t('seeAll', { count: lane.total })}</span>
-          <span className="sr-only">
-            {t('seeAllLabel', { count: lane.total, lane: lane.name })}
-          </span>
+          <span className="sr-only">{words.seeAllLabel(lane.name, lane.total)}</span>
         </Link>
       )}
     </>
@@ -188,17 +236,25 @@ function LaneCards({ lane }: { lane: ColumnLane }) {
 }
 
 /**
- * A half of a grouped column (Waiting for the company above Waiting for
- * approval, Done above Cancelled): a lane of its own, a group named by its
- * heading ("Done, 2 requests" to screen readers), which takes the cards that
- * may go to it and can take focus from script, like a whole lane's.
+ * A half of a grouped column (Done above Cancelled): a lane of its own, a
+ * group named by its heading ("Done, 2 requests" to screen readers), which
+ * takes the cards that may go to it and can take focus from script, like a
+ * whole lane's.
  *
  * @param props - Component props.
  * @param props.lane - The lane.
  * @param props.drag - The board's drag and drop, once loaded.
+ * @param props.words - The board's words.
  */
-function LaneHalf({ lane, drag }: { lane: ColumnLane; drag: BoardDrag | null }) {
-  const t = useTranslations('requests.board');
+function LaneHalf<Status extends string>({
+  lane,
+  drag,
+  words,
+}: {
+  lane: ColumnLane<Status>;
+  drag: BoardDrag | null;
+  words: BoardWords<Status>;
+}) {
   const headingId = useId();
   const ref = useLaneDrop(drag, lane.status);
   return (
@@ -225,10 +281,10 @@ function LaneHalf({ lane, drag }: { lane: ColumnLane; drag: BoardDrag | null }) 
           {lane.name}
         </span>
         <LaneCount total={lane.total} />
-        <span className="sr-only">{t('laneHeading', { lane: lane.name, count: lane.total })}</span>
+        <span className="sr-only">{words.laneHeading(lane.name, lane.total)}</span>
       </h3>
-      <DropNote drop={lane.drop} status={lane.status} />
-      <LaneCards lane={lane} />
+      <DropNote drop={lane.drop} status={lane.status} words={words} />
+      <LaneCards lane={lane} words={words} />
     </div>
   );
 }
@@ -236,40 +292,43 @@ function LaneHalf({ lane, drag }: { lane: ColumnLane; drag: BoardDrag | null }) 
 /**
  * Props for {@link BoardColumn}.
  */
-interface BoardColumnProps {
-  /** The column: a status, or `waiting` / `closed` for a grouped one. */
-  column: BoardColumnKey;
-  /** Its name: its lane's, or "Waiting" / "Closed". */
+interface BoardColumnProps<Status extends string> {
+  /** The column: its lane's status, or the key of a grouped one (`closed`). */
+  column: string;
+  /** Its name: its lane's, or the grouped column's ("Closed"). */
   name: string;
   /** Its lanes: one, or its two halves, the upper first. */
-  lanes: ColumnLane[];
+  lanes: ColumnLane<Status>[];
   /** Whether its cards are folded away, below tablet width. */
   collapsed: boolean;
   /** Folds its cards away or shows them again, below tablet width. */
   onToggle: () => void;
   /** The board's drag and drop, once it's loaded (from tablet width), to take cards with. */
   drag?: BoardDrag | null;
+  /** The board's words. */
+  words: BoardWords<Status>;
 }
 
 /**
- * A column of the board: a group named by its heading, which says its
- * name and how many requests it has ("In progress, 12 requests", "Closed, 9
- * requests" to screen readers). It's a group, not a section: a named section
+ * A column of a board: a group named by its heading, which says its
+ * name and how many cards it has ("In progress, 12 requests", "Closed, 9
+ * tasks" to screen readers). It's a group, not a section: a named section
  * is a landmark, and the columns and their halves would make about nine of
  * them, crowding the page's landmarks; the headings stay for moving through
  * the board by heading. From tablet width it sits in the board's
- * row, at least 14rem wide (all five fit side by side on a wide screen);
- * below that the columns are stacked, and the
+ * row, at least 14rem wide (the requests' five fit side by side on a wide
+ * screen, a project's four from 1280px); below that the columns are stacked, and the
  * heading is a button that folds the column away and back (`aria-expanded`),
  * both halves of a grouped column together. The heading can take focus from
  * script (`data-card-heading`), where focus goes when a moved card isn't on
  * the board anymore (`restoreFocusIfLost`).
  *
  * A column of one lane is that lane: it takes the cards that may go to it.
- * Waiting and Closed hold two halves, each a lane with its own heading,
+ * A grouped column holds two halves, each a lane with its own heading,
  * count, cards, "See all" and empty text (`LaneHalf`), and each takes cards
  * on its own: a card dropped on Done's half is marked as done, one dropped
- * on Cancelled's is cancelled, and Waiting for approval's never takes one.
+ * on Cancelled's is cancelled (and the requests' Waiting for approval never
+ * takes one).
  *
  * While a card is dragged (from tablet width), a lane it may go to has a
  * border in the highlight colour, and a ring and what letting go does while
@@ -277,21 +336,21 @@ interface BoardColumnProps {
  * not-allowed cursor and says "Can't move here", so its colour is never the
  * only sign.
  */
-export default function BoardColumn({
+export default function BoardColumn<Status extends string>({
   column,
   name,
   lanes,
   collapsed,
   onToggle,
   drag = null,
-}: BoardColumnProps) {
-  const t = useTranslations('requests.board');
+  words,
+}: BoardColumnProps<Status>) {
   const headingId = useId();
   const cardsId = useId();
   const [only] = lanes.length === 1 ? lanes : [];
   const ref = useLaneDrop(drag, only?.status ?? null);
   const total = lanes.reduce((sum, lane) => sum + lane.total, 0);
-  const heading = t('laneHeading', { lane: name, count: total });
+  const heading = words.laneHeading(name, total);
 
   return (
     <div
@@ -348,12 +407,12 @@ export default function BoardColumn({
           <span className="sr-only">{heading}</span>
         </span>
       </h2>
-      {only && <DropNote drop={only.drop} status={only.status} />}
+      {only && <DropNote drop={only.drop} status={only.status} words={words} />}
       <div id={cardsId} className={cn('flex flex-col gap-2', collapsed && 'max-md:hidden')}>
         {only ? (
-          <LaneCards lane={only} />
+          <LaneCards lane={only} words={words} />
         ) : (
-          lanes.map((lane) => <LaneHalf key={lane.status} lane={lane} drag={drag} />)
+          lanes.map((lane) => <LaneHalf key={lane.status} lane={lane} drag={drag} words={words} />)
         )}
       </div>
     </div>

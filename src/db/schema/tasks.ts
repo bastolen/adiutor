@@ -1,10 +1,12 @@
 /**
  * @file Drizzle schema for a project's tasks (decision 0088): the tasks,
- * numbered per project from 1 ("ABC-12"), their history (comments, the
- * changes of status, priority, due date and title, and the people assigned
+ * numbered per project from 1 ("ABC-12"), each a subtask of another or not,
+ * their history (comments, the changes of status, priority, due date and
+ * title, the people assigned and removed, and the subtasks and parent added
  * and removed), the earlier versions of their edited texts, the people on
- * them (assigned or subscribed), and the people their texts mention. Tasks are their own model, apart from requests, so
- * no request list, report, hours sum, webhook or API answer ever holds one.
+ * them (assigned or subscribed), the people their texts mention, and their
+ * checklists. Tasks are their own model, apart from requests, so no request
+ * list, report, hours sum, webhook or API answer ever holds one.
  * Who reads a task is who reads its project (`src/lib/authz/projects.ts`),
  * worked out whenever it's read. The values of the columns live in
  * `src/lib/tasks`.
@@ -14,7 +16,17 @@
  * with time zone.
  */
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  type AnyPgColumn,
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { REQUEST_TEXT_FORMATS, WRITTEN_TEXT_FORMAT } from '../../lib/requests';
 import {
@@ -22,6 +34,8 @@ import {
   TASK_ENTRY_KINDS,
   TASK_PARTICIPANT_ROLES,
   TASK_PRIORITIES,
+  TASK_RELATION_CHANGES,
+  TASK_RELATION_KINDS,
   TASK_STATUSES,
 } from '../../lib/tasks';
 import { searchVector } from '../search';
@@ -34,6 +48,11 @@ import { project } from './projects';
  * counts them out while the project's row is locked), so `ABC-1` and `DEF-1`
  * both exist; with the project's key, which never changes, it always names
  * this task. A task goes with its project, which is never deleted.
+ *
+ * A task may be a subtask of another task of its project (`parent_id`), one
+ * level deep: a subtask has no subtasks of its own. The services keep both
+ * rules while the tasks are locked (`subtaskRefusal`), and every read of a
+ * parent or a subtask also requires it to be in the same project.
  */
 export const task = pgTable(
   'task',
@@ -44,6 +63,12 @@ export const task = pgTable(
       .references(() => project.id, { onDelete: 'cascade' }),
     /** Its number in the project, from 1. */
     number: integer('number').notNull(),
+    /**
+     * The task it's a subtask of, in the same project; `null` for a task of
+     * its own. Tasks aren't deleted, so it's only cleared when it's taken
+     * off its parent (or the project goes with everything in it).
+     */
+    parentId: uuid('parent_id').references((): AnyPgColumn => task.id, { onDelete: 'set null' }),
     /** Its title, one line. */
     title: text('title').notNull(),
     /**
@@ -80,6 +105,8 @@ export const task = pgTable(
     /** A project's tasks by their last activity, as the Tasks table opens. */
     index('task_project_activity_idx').on(table.projectId, table.lastActivityAt, table.id),
     index('task_created_by_idx').on(table.createdBy),
+    /** A task's subtasks in the order they were numbered; also serves the parent foreign key. */
+    index('task_parent_idx').on(table.parentId, table.number),
     /** The words of a task's title and of its description, for the search (`searchVector`). */
     index('task_title_search_idx').using('gin', searchVector(table.title)),
     index('task_description_search_idx').using('gin', searchVector(table.description)),
@@ -87,17 +114,31 @@ export const task = pgTable(
     oneOf('task_priority_valid', table.priority, TASK_PRIORITIES),
     oneOf('task_description_format_valid', table.descriptionFormat, REQUEST_TEXT_FORMATS),
     check('task_number_positive', sql`${table.number} > 0`),
+    check('task_not_own_parent', sql`${table.parentId} <> ${table.id}`),
   ],
 );
 
+/**
+ * Values as SQL literals, for a check.
+ *
+ * @param values - The values, of a fixed list in `src/lib/tasks`.
+ * @returns The literals, separated by commas.
+ */
+const literals = (values: readonly string[]) => values.map((value) => `'${value}'`).join(', ');
+
 /** The changes an `assignees` entry records, as SQL literals for its check. */
-const ASSIGNMENT_CHANGE_LITERALS = TASK_ASSIGNMENT_CHANGES.map((change) => `'${change}'`).join(
-  ', ',
-);
+const ASSIGNMENT_CHANGE_LITERALS = literals(TASK_ASSIGNMENT_CHANGES);
+
+/** The kinds of entry about another task, as SQL literals for their check. */
+const RELATION_KIND_LITERALS = literals(TASK_RELATION_KINDS);
+
+/** The changes a `subtasks` or `parent` entry records, as SQL literals for its check. */
+const RELATION_CHANGE_LITERALS = literals(TASK_RELATION_CHANGES);
 
 /**
  * One entry in a task's history: a comment, a change of its status,
- * priority, due date or title, or someone assigned to it or removed from it
+ * priority, due date or title, someone assigned to it or removed from it, a
+ * subtask added or removed, or a parent added or removed
  * (`TASK_ENTRY_KINDS`). A task's entries in ID order are its history: IDs are
  * time-ordered. Every reader of the task reads every entry; nothing in a task
  * is only the staff's.
@@ -126,13 +167,15 @@ export const taskEntry = pgTable(
     editedAt: timestampTz('edited_at'),
     /**
      * What a change replaced: a status, a priority, a due day or the earlier
-     * title; `null` for none, and for an `assignees` entry.
+     * title; `null` for none, and for an `assignees`, `subtasks` or `parent`
+     * entry.
      */
     fromValue: text('from_value'),
     /**
      * What a change set; `null` for a comment, and for a due date taken off.
      * For an `assignees` entry, whether its person was assigned or removed
-     * (`TASK_ASSIGNMENT_CHANGES`).
+     * (`TASK_ASSIGNMENT_CHANGES`); for a `subtasks` or `parent` entry,
+     * whether the other task was added or removed (`TASK_RELATION_CHANGES`).
      */
     toValue: text('to_value'),
     /**
@@ -142,6 +185,12 @@ export const taskEntry = pgTable(
      * keeps no ID of a deleted account.
      */
     personId: uuid('person_id').references(() => user.id, { onDelete: 'set null' }),
+    /**
+     * The other task a `subtasks` entry (the subtask) or a `parent` entry
+     * (the parent) is about, always in the same project. `null` for every
+     * other kind. Its number and title are read when the entry is shown.
+     */
+    otherTaskId: uuid('other_task_id').references(() => task.id, { onDelete: 'set null' }),
     /**
      * When it was written. The services set the moment of the change (the
      * clock once the task is locked), not this default, which is when the
@@ -154,6 +203,7 @@ export const taskEntry = pgTable(
     index('task_entry_task_idx').on(table.taskId, table.id),
     index('task_entry_author_idx').on(table.authorId),
     index('task_entry_person_idx').on(table.personId),
+    index('task_entry_other_task_idx').on(table.otherTaskId),
     /**
      * The words of comments, for the search (`searchVector`); a query names
      * the kind as a literal, so Postgres sees that it covers it.
@@ -176,6 +226,14 @@ export const taskEntry = pgTable(
     check(
       'task_entry_assignment_fits_values',
       sql`case when ${table.kind} = 'assignees' then ${table.toValue} in (${sql.raw(ASSIGNMENT_CHANGE_LITERALS)}) and ${table.fromValue} is null else ${table.personId} is null end`,
+    ),
+    /**
+     * An entry about another task says whether it was added or removed, and
+     * replaces no value; no other kind names another task.
+     */
+    check(
+      'task_entry_relation_fits_values',
+      sql`case when ${table.kind} in (${sql.raw(RELATION_KIND_LITERALS)}) then ${table.toValue} in (${sql.raw(RELATION_CHANGE_LITERALS)}) and ${table.fromValue} is null else ${table.otherTaskId} is null end`,
     ),
     oneOf('task_entry_kind_valid', table.kind, TASK_ENTRY_KINDS),
     oneOf('task_entry_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
@@ -285,5 +343,49 @@ export const taskMention = pgTable(
     index('task_mention_entry_idx').on(table.entryId),
     /** Where someone is mentioned; also serves the user foreign key. */
     index('task_mention_user_idx').on(table.userId),
+  ],
+);
+
+/**
+ * One item of a task's checklist: a line of plain text, ticked or not. A
+ * task has one checklist, its items in `position` order (the order they
+ * were added, until someone moves one). Ticking one notes who and when;
+ * nothing about a checklist goes in the task's history, and a removed item
+ * is deleted. The items go with the task.
+ */
+export const taskChecklistItem = pgTable(
+  'task_checklist_item',
+  {
+    id: id(),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    /**
+     * Its place in the checklist, from 1 and unique in the task; removed
+     * items leave gaps. Moving an item swaps its place with its neighbour's,
+     * through 0, which no item keeps.
+     */
+    position: integer('position').notNull(),
+    /** What it says (`taskChecklistItemSchema`), shown as written. */
+    text: text('text').notNull(),
+    /** When it was ticked, or `null` while it isn't. */
+    checkedAt: timestampTz('checked_at'),
+    /** Who ticked it, while their account exists; `null` while it isn't ticked. */
+    checkedBy: uuid('checked_by').references(() => user.id, { onDelete: 'set null' }),
+    /** Who added it, while their account exists. */
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    /** When it was added. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** A task's items in order, each place once; also serves the task foreign key. */
+    uniqueIndex('task_checklist_item_task_position_idx').on(table.taskId, table.position),
+    index('task_checklist_item_checked_by_idx').on(table.checkedBy),
+    index('task_checklist_item_created_by_idx').on(table.createdBy),
+    /** Someone ticked it only if it's ticked. */
+    check(
+      'task_checklist_item_checked_by_ticked',
+      sql`${table.checkedBy} is null or ${table.checkedAt} is not null`,
+    ),
   ],
 );

@@ -106,7 +106,10 @@ export const RATE_LIMITS = {
   tasksPerUser: { limit: 60, windowSeconds: 60 * 60 },
   /** Comments one user writes on tasks. */
   taskCommentsPerUser: { limit: 200, windowSeconds: 60 * 60 },
-  /** Changes one user makes to tasks: their status, priority, due date and title, and edits of their texts. */
+  /**
+   * Changes one user makes to tasks: their status, priority, due date and
+   * title, edits of their texts, their subtasks and their checklists.
+   */
   taskChangesPerUser: { limit: 300, windowSeconds: 60 * 60 },
   /**
    * Storages a staff Admin saves on the Requests tab of Settings: each one

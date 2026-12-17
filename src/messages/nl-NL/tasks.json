@@ -33,7 +33,11 @@
       "dueMenu": "Filteren op deadline",
       "anyDue": "Alle",
       "dueOption": "{due, select, overdue {Te laat} week {Deadline binnen 7 dagen} other {Geen deadline}}",
-      "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
+      "assigneeFilter": "Toegewezen aan",
+      "assigneeMenu": "Filteren op toewijzing",
+      "anyAssignee": "Iedereen",
+      "assignedToMe": "Mij",
+      "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} todo {{matching, select, yes {Taken die nog te doen zijn en overeenkomen met “{search}”} other {Taken die nog te doen zijn}}} in_progress {{matching, select, yes {Taken waaraan gewerkt wordt en die overeenkomen met “{search}”} other {Taken waaraan gewerkt wordt}}} in_review {{matching, select, yes {Taken ter beoordeling die overeenkomen met “{search}”} other {Taken ter beoordeling}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
       "columns": {
         "task": "Taak",
         "project": "Project",
@@ -46,6 +50,7 @@
       },
       "assignedToNames": "Toegewezen aan {names}",
       "unassigned": "Niet toegewezen",
+      "subtaskOf": "Subtaak van <parent>{reference}</parent>",
       "empty": {
         "openTitle": "Nog geen open taken",
         "openDescription": "{canCreate, select, yes {Maak een taak aan en hij staat hier tot hij klaar is.} other {Taken waar nog aan wordt gewerkt, staan hier.}}",
@@ -54,6 +59,19 @@
         "noMatchTitle": "Geen taken gevonden",
         "noMatchDescription": "Niets komt overeen met je zoekopdracht of filters."
       }
+    },
+    "board": {
+      "title": "Bord",
+      "viewLabel": "Taken bekijken als",
+      "view": "{view, select, list {Lijst} other {Bord}}",
+      "closedColumn": "Gesloten",
+      "laneHeading": "{lane}, {count, plural, one {# taak} other {# taken}}",
+      "emptyLane": "Geen taken",
+      "seeAllLabel": "Bekijk alle {count, number} taken in {lane}",
+      "lastActivity": "Laatste activiteit",
+      "moved": "{status, select, todo {{reference} verplaatst naar Te doen.} in_progress {{reference} verplaatst naar Bezig.} in_review {{reference} verplaatst naar Ter beoordeling.} done {{reference} verplaatst naar Klaar.} cancelled {{reference} verplaatst naar Geannuleerd.} other {{reference} verplaatst.}}",
+      "refused": "{reference} blijft staan: je kunt deze taak alleen lezen.",
+      "dropHere": "{status, select, done {Laat los om de taak als klaar te markeren} cancelled {Laat los om de taak te annuleren} other {Laat los om de taak hierheen te verplaatsen}}"
     },
     "mine": {
       "title": "Mijn taken",
@@ -74,6 +92,8 @@
     "new": {
       "title": "Nieuwe taak",
       "description": "Hij krijgt het volgende nummer van het project, en iedereen die het project ziet, kan hem lezen.",
+      "subtaskTitle": "Nieuwe subtaak",
+      "subtaskDescription": "Hij wordt een subtaak van {reference} “{title}” en krijgt het volgende nummer van het project.",
       "archived": "Dit project is gearchiveerd, dus er kunnen pas weer taken in worden aangemaakt als het is hersteld.",
       "signedInAs": "Je bent ingelogd als {name}. Zolang dat zo is, kun je projecten alleen lezen, dus je kunt geen taak aanmaken.",
       "back": "Terug naar de taken",
@@ -92,6 +112,7 @@
     "detail": {
       "title": "Taak {reference}",
       "back": "Taken in {project}",
+      "backToParent": "Terug naar {reference}",
       "justCreated": "Taak aangemaakt.",
       "archived": "Dit project is gearchiveerd, dus de taken kunnen alleen worden gelezen tot het is hersteld.",
       "signedInAs": "Je bent ingelogd als {name}. Zolang dat zo is, kun je projecten alleen lezen, dus je kunt deze taak niet wijzigen.",
@@ -99,6 +120,53 @@
       "noDescription": "Geen beschrijving",
       "activity": "Activiteit",
       "noActivity": "Nog geen opmerkingen of wijzigingen.",
+      "checklist": {
+        "title": "Checklist",
+        "progress": "{done, number} van {total, number} klaar",
+        "none": "Nog niets op de checklist.",
+        "listLabel": "Checklist",
+        "tickedBy": "{self, select, yes {Afgevinkt door jou} other {Afgevinkt door {name}}}",
+        "saving": "Opslaan…",
+        "newLabel": "Nieuw item",
+        "add": "Toevoegen",
+        "edit": "Bewerken",
+        "editLabel": "“{text}” bewerken",
+        "editTitle": "Item bewerken",
+        "editDescription": "Het houdt zijn plek in de lijst, afgevinkt of niet.",
+        "itemLabel": "Item",
+        "save": "Item opslaan",
+        "moveUp": "Omhoog",
+        "moveUpLabel": "“{text}” omhoog",
+        "moveDown": "Omlaag",
+        "moveDownLabel": "“{text}” omlaag",
+        "remove": "Verwijderen",
+        "removeLabel": "“{text}” verwijderen",
+        "removeTitle": "Dit item verwijderen?",
+        "removeDescription": "“{text}” gaat voorgoed van de checklist af.",
+        "removeConfirm": "Item verwijderen",
+        "full": "Deze checklist heeft {maximum, number} items, zoveel als een taak mag hebben."
+      },
+      "subtasks": {
+        "title": "Subtaken",
+        "progress": "{done, number} van {total, number} klaar",
+        "none": "Nog geen subtaken.",
+        "listLabel": "Subtaken",
+        "newLabel": "Nieuwe subtaak",
+        "newHint": "De titel. Hij krijgt het volgende nummer van het project; vul de rest in op zijn pagina, of gebruik Toevoegen met details.",
+        "add": "Toevoegen",
+        "addWithDetails": "Toevoegen met details",
+        "addExisting": "Bestaande taak toevoegen",
+        "addExistingTitle": "Een bestaande taak toevoegen",
+        "addExistingDescription": "Die wordt een subtaak van deze taak. Een taak met eigen subtaken, of een die al een subtaak van een andere taak is, kan niet worden toegevoegd.",
+        "numberLabel": "Taaknummer",
+        "numberHint": "Bijvoorbeeld {example}.",
+        "addExistingConfirm": "Toevoegen als subtaak",
+        "remove": "Verwijderen",
+        "removeLabel": "{reference} uit de subtaken verwijderen",
+        "full": "Deze taak heeft {maximum, number} subtaken, zoveel als een taak mag hebben.",
+        "assignedTo": "Toegewezen aan {names}",
+        "moreAssignees": "+{count, number}"
+      },
       "showEarlier": "Eerdere activiteit tonen (nog {count, number})",
       "details": "Gegevens",
       "status": "Status",
@@ -106,6 +174,7 @@
       "priority": "Prioriteit",
       "due": "Deadline",
       "project": "Project",
+      "parent": "Hoofdtaak",
       "created": "Aangemaakt",
       "assignedTo": "Toegewezen aan",
       "notAssigned": "Nog niet toegewezen",
@@ -165,7 +234,9 @@
         "priority": "{self, select, yes {Je hebt de prioriteit gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de prioriteit gewijzigd van {from} naar {to}.}}",
         "due": "{change, select, set {{self, select, yes {Je hebt de deadline op {to} gezet.} other {<person>{name}</person> heeft de deadline op {to} gezet.}}} removed {{self, select, yes {Je hebt de deadline verwijderd.} other {<person>{name}</person> heeft de deadline verwijderd.}}} other {{self, select, yes {Je hebt de deadline gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de deadline gewijzigd van {from} naar {to}.}}}}",
         "title": "{self, select, yes {Je hebt de taak hernoemd van “{from}” naar “{to}”.} other {<person>{name}</person> heeft de taak hernoemd van “{from}” naar “{to}”.}}",
-        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Je hebt jezelf aan deze taak toegewezen.} named {Je hebt <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {Je hebt iemand aan deze taak toegewezen.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf aan deze taak toegewezen.} you {<person>{name}</person> heeft je aan deze taak toegewezen.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {<person>{name}</person> heeft iemand aan deze taak toegewezen.}}}}} other {{self, select, yes {{whom, select, themselves {Je hebt jezelf van deze taak gehaald.} named {Je hebt <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {Je hebt iemand van deze taak gehaald.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf van deze taak gehaald.} you {<person>{name}</person> heeft je van deze taak gehaald.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {<person>{name}</person> heeft iemand van deze taak gehaald.}}}}}}"
+        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Je hebt jezelf aan deze taak toegewezen.} named {Je hebt <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {Je hebt iemand aan deze taak toegewezen.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf aan deze taak toegewezen.} you {<person>{name}</person> heeft je aan deze taak toegewezen.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {<person>{name}</person> heeft iemand aan deze taak toegewezen.}}}}} other {{self, select, yes {{whom, select, themselves {Je hebt jezelf van deze taak gehaald.} named {Je hebt <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {Je hebt iemand van deze taak gehaald.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf van deze taak gehaald.} you {<person>{name}</person> heeft je van deze taak gehaald.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {<person>{name}</person> heeft iemand van deze taak gehaald.}}}}}}",
+        "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt de subtaak <task>{reference}</task> “{title}” toegevoegd.} other {<person>{name}</person> heeft de subtaak <task>{reference}</task> “{title}” toegevoegd.}}} other {{self, select, yes {Je hebt een subtaak toegevoegd.} other {<person>{name}</person> heeft een subtaak toegevoegd.}}}}} other {{known, select, yes {{self, select, yes {Je hebt de subtaak <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft de subtaak <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt een subtaak verwijderd.} other {<person>{name}</person> heeft een subtaak verwijderd.}}}}}}",
+        "parent": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.}}} other {{self, select, yes {Je hebt deze taak een subtaak gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak gemaakt.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt deze taak bij zijn hoofdtaak weggehaald.} other {<person>{name}</person> heeft deze taak bij zijn hoofdtaak weggehaald.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Er is niets gewijzigd.} other {Status opgeslagen.}}",
@@ -174,7 +245,15 @@
         "text": "{changed, select, no {Er is niets gewijzigd.} other {Wijzigingen opgeslagen.}}",
         "assignees": "{changed, plural, =0 {Er is niets gewijzigd.} other {Toewijzing opgeslagen.}}",
         "subscription": "{change, select, subscribed {Je bent geabonneerd op deze taak.} other {Je bent niet meer geabonneerd op deze taak.}}",
-        "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}"
+        "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}",
+        "subtaskAdded": "{changed, select, no {{reference} is al een subtaak van deze taak.} other {{reference} toegevoegd als subtaak.}}",
+        "subtaskCreated": "Subtaak {reference} aangemaakt.",
+        "subtaskRemoved": "{changed, select, no {Er is niets gewijzigd.} other {{reference} uit de subtaken verwijderd.}}",
+        "checklistAdded": "Item toegevoegd.",
+        "checklistTicked": "{changed, select, no {Er is niets gewijzigd.} other {{checked, select, yes {Item afgevinkt.} other {Vinkje weggehaald.}}}}",
+        "checklistEdited": "{changed, select, no {Er is niets gewijzigd.} other {Item opgeslagen.}}",
+        "checklistMoved": "{changed, select, no {Er is niets gewijzigd.} other {Item verplaatst.}}",
+        "checklistRemoved": "Item verwijderd."
       }
     },
     "attachments": {

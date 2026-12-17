@@ -33,7 +33,11 @@
       "dueMenu": "Filter by due date",
       "anyDue": "Any",
       "dueOption": "{due, select, overdue {Overdue} week {Due in the next 7 days} other {No due date}}",
-      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
+      "assigneeFilter": "Assignee",
+      "assigneeMenu": "Filter by assignee",
+      "anyAssignee": "Anyone",
+      "assignedToMe": "Me",
+      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} todo {{matching, select, yes {Tasks to do matching “{search}”} other {Tasks to do}}} in_progress {{matching, select, yes {Tasks in progress matching “{search}”} other {Tasks in progress}}} in_review {{matching, select, yes {Tasks in review matching “{search}”} other {Tasks in review}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
       "columns": {
         "task": "Task",
         "project": "Project",
@@ -46,6 +50,7 @@
       },
       "assignedToNames": "Assigned to {names}",
       "unassigned": "Not assigned",
+      "subtaskOf": "Subtask of <parent>{reference}</parent>",
       "empty": {
         "openTitle": "No open tasks yet",
         "openDescription": "{canCreate, select, yes {Create a task and it shows up here until it’s done.} other {Tasks that are still worked on show up here.}}",
@@ -54,6 +59,19 @@
         "noMatchTitle": "No tasks match",
         "noMatchDescription": "Nothing matches your search or filters."
       }
+    },
+    "board": {
+      "title": "Board",
+      "viewLabel": "View tasks as",
+      "view": "{view, select, list {List} other {Board}}",
+      "closedColumn": "Closed",
+      "laneHeading": "{lane}, {count, plural, one {# task} other {# tasks}}",
+      "emptyLane": "No tasks",
+      "seeAllLabel": "See all {count, number} tasks in {lane}",
+      "lastActivity": "Last activity",
+      "moved": "{status, select, todo {{reference} moved to To do.} in_progress {{reference} moved to In progress.} in_review {{reference} moved to In review.} done {{reference} moved to Done.} cancelled {{reference} moved to Cancelled.} other {{reference} moved.}}",
+      "refused": "{reference} stays where it is: you can only read it.",
+      "dropHere": "{status, select, done {Let go to mark it as done} cancelled {Let go to cancel it} other {Let go to move it here}}"
     },
     "mine": {
       "title": "My tasks",
@@ -74,6 +92,8 @@
     "new": {
       "title": "New task",
       "description": "It gets the project’s next number, and everyone who sees the project can read it.",
+      "subtaskTitle": "New subtask",
+      "subtaskDescription": "It becomes a subtask of {reference} “{title}” and gets the project’s next number.",
       "archived": "This project is archived, so no tasks can be created in it until it’s restored.",
       "signedInAs": "You’re signed in as {name}. Projects can only be read while you are, so no task can be created.",
       "back": "Back to the tasks",
@@ -92,6 +112,7 @@
     "detail": {
       "title": "Task {reference}",
       "back": "Tasks in {project}",
+      "backToParent": "Back to {reference}",
       "justCreated": "Task created.",
       "archived": "This project is archived, so its tasks can only be read until it’s restored.",
       "signedInAs": "You’re signed in as {name}. Projects can only be read while you are, so this task can’t be changed.",
@@ -99,6 +120,53 @@
       "noDescription": "No description",
       "activity": "Activity",
       "noActivity": "No comments or changes yet.",
+      "checklist": {
+        "title": "Checklist",
+        "progress": "{done, number} of {total, number} done",
+        "none": "Nothing on the checklist yet.",
+        "listLabel": "Checklist",
+        "tickedBy": "{self, select, yes {Ticked by you} other {Ticked by {name}}}",
+        "saving": "Saving…",
+        "newLabel": "New item",
+        "add": "Add",
+        "edit": "Edit",
+        "editLabel": "Edit “{text}”",
+        "editTitle": "Edit item",
+        "editDescription": "It keeps its place on the list, ticked or not.",
+        "itemLabel": "Item",
+        "save": "Save item",
+        "moveUp": "Up",
+        "moveUpLabel": "Move “{text}” up",
+        "moveDown": "Down",
+        "moveDownLabel": "Move “{text}” down",
+        "remove": "Remove",
+        "removeLabel": "Remove “{text}”",
+        "removeTitle": "Remove this item?",
+        "removeDescription": "“{text}” is taken off the checklist for good.",
+        "removeConfirm": "Remove item",
+        "full": "This checklist has {maximum, number} items, as many as a task may have."
+      },
+      "subtasks": {
+        "title": "Subtasks",
+        "progress": "{done, number} of {total, number} done",
+        "none": "No subtasks yet.",
+        "listLabel": "Subtasks",
+        "newLabel": "New subtask",
+        "newHint": "Its title. It gets the project’s next number; add the rest on its page, or use Add with details.",
+        "add": "Add",
+        "addWithDetails": "Add with details",
+        "addExisting": "Add existing task",
+        "addExistingTitle": "Add an existing task",
+        "addExistingDescription": "It becomes a subtask of this task. A task with subtasks of its own, or one that’s a subtask of another task already, can’t be added.",
+        "numberLabel": "Task number",
+        "numberHint": "For example {example}.",
+        "addExistingConfirm": "Add as subtask",
+        "remove": "Remove",
+        "removeLabel": "Remove {reference} from the subtasks",
+        "full": "This task has {maximum, number} subtasks, as many as a task may have.",
+        "assignedTo": "Assigned to {names}",
+        "moreAssignees": "+{count, number}"
+      },
       "showEarlier": "Show earlier activity ({count, number} more)",
       "details": "Details",
       "status": "Status",
@@ -106,6 +174,7 @@
       "priority": "Priority",
       "due": "Due date",
       "project": "Project",
+      "parent": "Parent task",
       "created": "Created",
       "assignedTo": "Assigned to",
       "notAssigned": "Not assigned yet",
@@ -165,7 +234,9 @@
         "priority": "{self, select, yes {You changed the priority from {from} to {to}.} other {<person>{name}</person> changed the priority from {from} to {to}.}}",
         "due": "{change, select, set {{self, select, yes {You set the due date to {to}.} other {<person>{name}</person> set the due date to {to}.}}} removed {{self, select, yes {You removed the due date.} other {<person>{name}</person> removed the due date.}}} other {{self, select, yes {You changed the due date from {from} to {to}.} other {<person>{name}</person> changed the due date from {from} to {to}.}}}}",
         "title": "{self, select, yes {You renamed the task from “{from}” to “{to}”.} other {<person>{name}</person> renamed the task from “{from}” to “{to}”.}}",
-        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {You assigned yourself to this task.} named {You assigned <assignee>{assigneeName}</assignee> to this task.} other {You assigned someone to this task.}}} other {{whom, select, themselves {<person>{name}</person> assigned themselves to this task.} you {<person>{name}</person> assigned you to this task.} named {<person>{name}</person> assigned <assignee>{assigneeName}</assignee> to this task.} other {<person>{name}</person> assigned someone to this task.}}}}} other {{self, select, yes {{whom, select, themselves {You removed yourself from this task.} named {You removed <assignee>{assigneeName}</assignee> from this task.} other {You removed someone from this task.}}} other {{whom, select, themselves {<person>{name}</person> removed themselves from this task.} you {<person>{name}</person> removed you from this task.} named {<person>{name}</person> removed <assignee>{assigneeName}</assignee> from this task.} other {<person>{name}</person> removed someone from this task.}}}}}}"
+        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {You assigned yourself to this task.} named {You assigned <assignee>{assigneeName}</assignee> to this task.} other {You assigned someone to this task.}}} other {{whom, select, themselves {<person>{name}</person> assigned themselves to this task.} you {<person>{name}</person> assigned you to this task.} named {<person>{name}</person> assigned <assignee>{assigneeName}</assignee> to this task.} other {<person>{name}</person> assigned someone to this task.}}}}} other {{self, select, yes {{whom, select, themselves {You removed yourself from this task.} named {You removed <assignee>{assigneeName}</assignee> from this task.} other {You removed someone from this task.}}} other {{whom, select, themselves {<person>{name}</person> removed themselves from this task.} you {<person>{name}</person> removed you from this task.} named {<person>{name}</person> removed <assignee>{assigneeName}</assignee> from this task.} other {<person>{name}</person> removed someone from this task.}}}}}}",
+        "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {You added the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> added the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You added a subtask.} other {<person>{name}</person> added a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed a subtask.} other {<person>{name}</person> removed a subtask.}}}}}}",
+        "parent": "{change, select, added {{known, select, yes {{self, select, yes {You made this task a subtask of <task>{reference}</task> “{title}”.} other {<person>{name}</person> made this task a subtask of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You made this task a subtask.} other {<person>{name}</person> made this task a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed this task from the subtasks of <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed this task from the subtasks of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed this task from its parent task.} other {<person>{name}</person> removed this task from its parent task.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Nothing changed.} other {Status saved.}}",
@@ -174,7 +245,15 @@
         "text": "{changed, select, no {Nothing changed.} other {Changes saved.}}",
         "assignees": "{changed, plural, =0 {Nothing changed.} other {Assignees saved.}}",
         "subscription": "{change, select, subscribed {You’re subscribed to this task.} other {You’re no longer subscribed to this task.}}",
-        "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}"
+        "subscribers": "{changed, plural, =0 {Nothing changed.} other {Subscribers saved.}}",
+        "subtaskAdded": "{changed, select, no {{reference} is a subtask of this task already.} other {{reference} added as a subtask.}}",
+        "subtaskCreated": "Subtask {reference} created.",
+        "subtaskRemoved": "{changed, select, no {Nothing changed.} other {{reference} removed from the subtasks.}}",
+        "checklistAdded": "Item added.",
+        "checklistTicked": "{changed, select, no {Nothing changed.} other {{checked, select, yes {Item ticked.} other {Item unticked.}}}}",
+        "checklistEdited": "{changed, select, no {Nothing changed.} other {Item saved.}}",
+        "checklistMoved": "{changed, select, no {Nothing changed.} other {Item moved.}}",
+        "checklistRemoved": "Item removed."
       }
     },
     "attachments": {

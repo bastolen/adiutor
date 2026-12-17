@@ -6,10 +6,10 @@ The staff run projects beside requests. A project has a name, a **key** of its o
 tasks are numbered with ("WEB-1"), a description in Markdown, a **lead**, its **staff members** and
 the **companies** given access, each with a **level**: Follow or Work. Projects are being built in a
 series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
-[people on tasks](#people-on-a-task), [files on a task](#files-on-a-task) and
-[My tasks](#my-tasks), and grows a section with each part that follows (the board, emails and the
-rest). Why projects and tasks sit beside
-requests instead of inside them is in
+[people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks), [subtasks](#subtasks),
+[checklists](#checklists) and [the board](#the-board), and grows a section with each part that
+follows (emails and the rest). Why projects and tasks sit beside requests instead of
+inside them is in
 [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
 
 ## Words
@@ -34,6 +34,10 @@ requests instead of inside them is in
   A task can have several, or none.
 - **Subscriber** (of a task): someone who follows it, one of the people in the project (its staff
   members and everyone at its companies).
+- **Subtask:** a task of the project put under another, its **parent** (`task.parent_id`), one level
+  deep: a subtask has no subtasks of its own.
+- **Checklist:** a task's one list of short items to tick (`task_checklist_item`), kept beside its
+  subtasks for steps too small to be tasks.
 
 ## Turning it on
 
@@ -200,10 +204,12 @@ reaches a request list, a report, logged time, a webhook or the API.
 ### History and comments
 
 - A task's **history** holds its comments, every change of its status, priority, due date and
-  title, and everyone assigned to it or removed from it, each with who made it and when
-  (`task_entry`). Creating a task adds no entry: the task says who created it, and when. Its page
-  loads the history newest first, 50 entries at a time (`TASK_HISTORY_CHUNK`; **Show earlier
-  activity** adds a chunk, up to 1,000 entries).
+  title, everyone assigned to it or removed from it, and every subtask added or removed (on the
+  parent, `subtasks`) or parent taken or left (on the subtask, `parent`), each with who made it and
+  when (`task_entry`; a subtask's entry names the other task in `other_task_id`). Creating a task
+  adds no entry: the task says who created it, and when. Its page loads the history newest first, 50
+  entries at a time (`TASK_HISTORY_CHUNK`; **Show earlier activity** adds a chunk, up to 1,000
+  entries).
 - A comment and a change move the task's **last activity**; an edit doesn't.
 - A change is made from what the page showed (the status, or the details the Edit details dialog
   started from), and refused when someone changed the task meanwhile (`errors.tasks.changed`).
@@ -268,16 +274,18 @@ A task's description and comments take files, as a request's texts do
 
 ### Who may do what with tasks
 
-| Permission          | With tasks                                                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                                            |
-| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                                        |
-| `project:comment`   | Also comment, mention people, attach files, edit their own comments and remove their files                                                                    |
-| `project:work`      | Also create tasks, change their status, title, priority and due date, edit descriptions, be assigned, assign them and change subscribers, and remove any file |
+| Permission          | With tasks                                                                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                                                               |
+| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                                                           |
+| `project:comment`   | Also comment, mention people, attach files, edit their own comments and remove their files                                                                                       |
+| `project:work`      | Also create tasks, change their status (on the board too), title, priority and due date, edit descriptions, be assigned, assign them and change subscribers, and remove any file |
 
-The rules are in `src/lib/tasks/rules.ts`, and the services (`src/server/tasks/`) check them
-themselves. An archived project's tasks are only read, and while signed in as someone, so is every
-task. A person's ID goes only to readers with `users:view`, for the link to their page.
+`project:work` also breaks tasks down into [subtasks](#subtasks) and keeps their
+[checklists](#checklists). The rules are in `src/lib/tasks/rules.ts`, and the services
+(`src/server/tasks/`) check them themselves. An archived project's tasks are only read, and while
+signed in as someone, so is every task. A person's ID goes only to readers with `users:view`, for
+the link to their page.
 
 ### The Tasks table
 
@@ -285,10 +293,20 @@ task. A person's ID goes only to readers with `users:view`, for the link to thei
 they were created, priority or due date (the soonest first, tasks without one last), each sort
 ending with the task's ID. Its filters:
 
-- the **status**: Open (the default), Done, Cancelled or All;
+- the **status**: Open (the default), Done, Cancelled or All, or any one status, which a lane of
+  [the board](#the-board) links to (`?status=in_review`) and the table's caption names;
 - the **priority**: one priority;
 - the **due date**: Overdue, due this week (today and the next seven days, open tasks only) or no
-  due date, worked out in the reader's time zone.
+  due date, worked out in the reader's time zone;
+- the **assignee** (`assignee-filter.ts`): Me, for whoever works on the project; Not assigned; or one
+  of the people the project's tasks are assigned to who still work on it
+  (`listTaskAssigneeChoices`), named in the address by their key in the project (`personKey`), never
+  a user ID. An assignment counts only while its person still works on the project, as the
+  Assigned to column shows them. The menu never lists everyone who may be assigned, so a Watcher
+  or a company that follows the project learns of nobody its tasks don't show, and a key the menu
+  doesn't offer is no filter.
+
+The filters are one condition (`taskListCondition` in `list.ts`), which the board shares.
 
 Its **search** finds a task by its number ("12", "#12" or "WEB-12", each matching the numbers that
 start with it), by a title that contains the text, or by every word in one text: the title, the
@@ -304,7 +322,35 @@ Each row shows who the task is assigned to, as avatars in an **Assigned to** col
 their names for screen readers, and under the title on a phone: only the people who still work on
 the project (`loadAssigneesOfTasks`). The due date has a column of its own from 1536px, and sits
 under the title below that, so the title keeps its room at 1280px; there it may wrap, so the table
-fits beside the sidebar at 1024px.
+fits beside the sidebar at 1024px. A subtask names its parent beside its number ("Subtask of
+WEB-1"), a link of its own; My tasks does too.
+
+### The board
+
+A project's **board** (`listTaskBoard` in `src/server/tasks/board.ts`) shows its tasks in a lane
+per status, built on the shared `CardBoard` as the requests' board is
+([decision 0037](decisions/0037-a-board-of-requests.md), "The board" in
+[Design](design.md#the-board)): four columns, To do, In progress, In review and Closed, whose halves
+are Done above Cancelled (`TASK_GROUPED_LANES` in `src/lib/tasks/board.ts`).
+
+- It's narrowed as the Tasks table is (the search, the priority, the due date and the assignee),
+  and a **List | Board** toggle on both keeps the search, the filters, the sort and the size while
+  dropping the status and the page.
+- An open lane shows its first cards in the table's sort, as many as the cards per lane (25, 50
+  or 100); Done and Cancelled show their latest five by last activity (`CLOSED_TASK_LANE_LIMIT`).
+  Each lane is picked and counted in one windowed query, and the cards load as the table's rows. A
+  lane with more tasks than it shows links to the Tasks table at its status (**See all**).
+- A card shows the task's number (and a subtask's parent beside it, as the table does), its title
+  (the link to it), its priority and due date, where a search found it, and its assignees' avatars,
+  with their names for screen readers.
+- Whoever works on the project (`project:work`) moves a card to any other lane with its **Move**
+  menu or, from tablet width, by dragging it: at once, without a question first, as a task's
+  status select saves when a status is picked (`taskStatusMoves` gives a card its lanes). The move
+  (`moveTaskAction`) goes through `changeTaskStatus` from the lane the card was in, so a move from
+  a board that's out of date is refused and the board shows the task as it is now. A move is a
+  status change like any other: one entry in the task's history.
+- Someone who only reads the project, an archived project and anyone signed in as someone get no
+  Move menu or grip; a card they drop stays where it is, and the board says why.
 
 ### Changing a task
 
@@ -316,9 +362,11 @@ assignee, a subscriber, a mention) names them in `alsoLock`, so their `user` row
 `FOR SHARE` with the actor's and checked again as they are by then: a deactivation, a deletion or a
 change of their role takes turns with it. So does one that writes a row pointing at someone it
 doesn't add: the assignees it removes (their history entry names them) and the people an edited
-text mentioned already. Changes to different tasks of a project don't wait for
-each other, and each still waits for a change to who's in the project or its archiving (see "Lock
-order" in [Security measures](security-measures.md#lock-order)).
+text mentioned already. A change that writes to other tasks of the project too (a subtask and its
+parent) names them in `alsoLockTasks`, so their rows are locked with the task's, in ID order in one
+statement, and two changes to one pair take turns. Changes to different tasks of a project don't
+wait for each other, and each still waits for a change to who's in the project or its archiving
+(see "Lock order" in [Security measures](security-measures.md#lock-order)).
 
 ### People on a task
 
@@ -433,6 +481,48 @@ to the reader across the projects they see, with each task's project (`MY_TASKS_
   them.
 - While projects are off it's the 404 page, and there's no item or tile.
 
+### Subtasks
+
+A task is broken down into **subtasks**: tasks of the same project, with numbers of their own, put
+under it (`src/server/tasks/subtasks.ts`). Whoever works on the project (`mayChangeSubtasks`):
+
+- creates a subtask by its title alone (the defaults of a new task otherwise) or with every detail
+  from the new-task form (`createTask` with `parent`);
+- puts an existing task of the project under it by its number ("12", "#12" or "WEB-12",
+  `addSubtask`);
+- takes a subtask off it (`removeSubtask`): it stays a task of the project, of its own.
+
+The rules (`subtaskRefusal` in `src/lib/tasks/rules.ts`) are checked while both tasks are locked:
+only a task of the same project, never the task itself, one level deep (a subtask takes no subtasks,
+and a task with subtasks can't become one), at most `MAX_SUBTASKS` (50) per task, and a task that's
+a subtask of another already is refused with its parent named, so nothing moves without saying so.
+Each is allowed in every status of either task, and nothing follows from a status: a parent closes
+with open subtasks, and a subtask closes on its own.
+
+The parent's history says which subtask was added or removed (`subtasks`), and a task put under a
+parent or taken off one says so in its own (`parent`); a new subtask gets no entry of its own, as
+creating leaves none. Each entry moves its task's last activity, and names the other task by its
+number and its title as it is now, a link to its page; `getTask` gives only a task of the same
+project there, so a wrong row could never show another project's task.
+
+### Checklists
+
+Each task has one **checklist**, its items in order (`src/server/tasks/checklist.ts`). Whoever works
+on the project (`mayChangeChecklist`) adds an item at the end (one line, at most
+`TASK_CHECKLIST_ITEM_MAX_LENGTH`, 200, characters, and at most `MAX_CHECKLIST_ITEMS`, 50, items),
+ticks and unticks it, edits what it says, moves it up or down and removes it, in every status of the
+task. Each change waits for the task's lock (`changeTask`):
+
+- Ticking sends the state wanted, so pressing twice changes nothing the second time; a ticked item
+  keeps who ticked it and when (`checked_by`, `checked_at`).
+- Editing sends the text it started from, and is refused when someone changed the item meanwhile
+  (`errors.tasks.checklist.changed`).
+- Moving swaps the item's place with its neighbour's, through 0, which no item keeps, so the unique
+  place per task always holds; removing deletes the row, after asking.
+
+A checklist is a working list, not a record: its changes leave no history entry and don't move the
+task's last activity. Every reader of the task sees it, with who ticked each item, by name.
+
 ## Archiving
 
 `archiveProject` and `restoreProject` (`project:manage`). An archived project is read by everyone
@@ -472,11 +562,17 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   gets a pencil beside it, named "Edit description", which swaps it for the Markdown editor in
   place, with Save description and Cancel; it saves as the Description row on Settings does
   (`describeProject`), and focus goes back to the pencil.
-- `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: the table of its
-  tasks ("The Tasks table" above) with **New task** for whoever may create one, and an empty state
-  that offers it.
+- `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: a **List | Board**
+  toggle, then the table of its tasks ("The Tasks table" above) with **New task** for whoever may
+  create one, and an empty state that offers it.
+- `/projects/<key>/board`: the **Board**, under the same Tasks tab, for everyone who reads the
+  project ([The board](#the-board)): the toggle, the search with Sort beside it, the Priority, Due
+  date and Assignee menus with the cards per lane, then the lanes.
 - `/projects/<key>/tasks/new`: the title, the description with its files, the priority (Normal
-  unless picked) and the due date, for whoever may create a task; creating one opens its page with a toast. In an
+  unless picked) and the due date, for whoever may create a task; creating one opens its page with a
+  toast. With
+  `?parent=WEB-1` (**Add with details**) it creates a subtask of that task, which it names, and
+  Cancel goes back to it; a parent the reader can't add one to is left out. In an
   archived project, or while signed in as someone, it says why no task can be created instead.
 - `/tasks/<KEY-n>`: a task's page, for everyone who reads its project (anyone else gets the 404
   page), at the number in capitals (`/tasks/web-12` goes to `/tasks/WEB-12`). Its title and number,
@@ -491,8 +587,15 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   person (themselves first); everyone in the project has **Subscribe** or
   **Unsubscribe** under the subscribers. Its activity says who assigned or removed whom in one
   sentence each. Each text shows its files, and a **Files** card under the Details lists them all
-  ([Files on a task](#files-on-a-task)). In an archived project, or while signed in as someone, a notice says why and
-  nothing can be changed.
+  ([Files on a task](#files-on-a-task)). Under the description, its **Checklist** (each item's box, who ticked it and when,
+  and for whoever works on the project Edit, Up, Down, Remove and the field that adds one; the box
+  saves as soon as it's pressed) and its **Subtasks** (each by its number and title, with its
+  status, due date and who it's assigned to, how many are done, cancelled ones left out, and for
+  whoever works on the project a field that adds one by its title, **Add with details**, **Add
+  existing task** and Remove), each shown to everyone else only once it has something. A subtask
+  has no Subtasks card: its Details start with its **Parent task**, and its Back link goes there.
+  In an archived project, or while signed in as someone, a notice says why and nothing can be
+  changed.
 - `/projects/<key>/settings`: its **Settings** tab, for whoever may edit or manage it
   (`project:edit`, `project:manage`; everyone else gets the 404 page). Its cards, for the staff who
   manage the project:
@@ -514,30 +617,33 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 - `src/lib/tasks/`: a task's statuses, priorities, kinds of entry, the roles of the people on it
   and the table's filters (`values.ts`), its number, addresses and a number with its key in a search
   (`number.ts`) and who may do what with it, assigning and subscribing too (`rules.ts`), free of zod
-  and server code; the anchors of its page (`anchors.ts`).
+  and server code; the board's lanes, its Closed column, its address and why a drop is refused
+  (`board.ts`); the anchors of its page (`anchors.ts`).
 - `src/lib/authz/projects.ts`: `getProjectPermissions`, `mayLeadProject`, `mayBeProjectMember` and
   the roles that work (`WORKING_STAFF_ROLES`, `WORKING_COMPANY_ROLES`).
 - `src/db/schema/projects.ts`: `project`, `project_member` and `project_company` (migration
   `drizzle/0057_projects.sql`); `src/db/schema/tasks.ts`: `task`, `task_entry` and
   `task_text_version`, with `project.last_number` (migration `drizzle/0058_tasks.sql`), and
   `task_participant`, `task_mention` and `task_entry.person_id` (migration
-  `drizzle/0059_task_people.sql`); a task's files are rows of `request_attachment`
-  (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
-  `drizzle/0060_task_files.sql`).
+  `drizzle/0059_task_people.sql`), `task.parent_id`, `task_entry.other_task_id` and
+  `task_checklist_item` (migration `drizzle/0060_task_subtasks.sql`); a task's files are rows of
+  `request_attachment` (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
+  `drizzle/0061_task_files.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
   and archiving (`projects.ts`), who's in it (`people.ts`), reading it for the pages (`read.ts`),
   the setting (`setting.ts`), the navigation (`navigation.ts`), and the projects someone works on
   for My tasks (`worked-on.ts`). Tasks number themselves only through its `takeTaskNumber`.
-- `src/server/tasks/` (its `index.ts` is the public API): reading a task (`access.ts`,
-  `detail.ts`), how every change is made (`change.ts`), creating (`create.ts`), status and details
-  (`status.ts`), comments (`comments.ts`), edits (`edits.ts`), the Tasks table (`list.ts`) and its
-  search (`search.ts`); who's on a task (`participants.ts`), assigning (`assignees.ts`),
-  subscribing (`subscribers.ts`), the people's keys (`person-key.ts`, made as a request's mention
-  keys are with `src/server/person-keys.ts`), mentions (`mentions.ts`),
-  taking people off tasks once they lost their place (`tidy-people.ts`), My tasks
-  (`my-tasks.ts`) and a task's files (`attachments.ts`: who may upload and read one, removing one,
+- `src/server/tasks/` (its `index.ts` is the public API): reading a task (`access.ts`, `detail.ts`),
+  how every change is made (`change.ts`), creating (`create.ts`), status and details (`status.ts`),
+  comments (`comments.ts`), edits (`edits.ts`), the Tasks table (`list.ts`), its search
+  (`search.ts`) and its Assignee filter (`assignee-filter.ts`), the board (`board.ts`); who's on a
+  task (`participants.ts`), assigning (`assignees.ts`), subscribing
+  (`subscribers.ts`), the people's keys (`person-key.ts`, made as a request's mention keys are with
+  `src/server/person-keys.ts`), mentions (`mentions.ts`), taking people off tasks once they lost
+  their place (`tidy-people.ts`), My tasks (`my-tasks.ts`), subtasks (`subtasks.ts`), checklists
+  (`checklist.ts`) and a task's files (`attachments.ts`: who may upload and read one, removing one,
   and the files `getTask` gives). Storing, claiming and serving files is
   `src/server/attachments/`'s, and `src/server/attachment-access.ts` asks the tasks who reads a
   task's file. It reaches projects only through `src/server/projects/`, and never imports
@@ -546,9 +652,15 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   after a change to who's in a project; `src/server/app-context.ts` hands it `tidyTaskPeople`.
 - `src/app/(app)/projects/[key]/tasks/`: the Tasks table and the new task form;
   `src/app/(app)/tasks/`: My tasks; `src/app/(app)/tasks/[reference]/`: a task's page, with the
-  dialogs that change who's on it (`change-task-people.tsx`); `src/app/(app)/_tasks/`: what they
+  dialogs that change who's on it (`change-task-people.tsx`), its Checklist card
+  (`checklist-card.tsx`, `checklist-controls.tsx`, `checklist-actions.ts`) and its Subtasks card
+  (`subtasks-card.tsx`, `add-subtask.tsx`, `subtask-actions.ts`); `src/app/(app)/_tasks/`: what they
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
-  excerpt, people and texts; the people to mention at "@", `mention-actions.ts`). The task page
+  excerpt, people and texts; the people to mention at "@", `mention-actions.ts`; the filters of the
+  table and the board, `task-filters.tsx`, and the toggle between them, `task-view-toggle.tsx`);
+  `src/app/(app)/projects/[key]/board/`: the board's page, with its cards drawn on the server
+  (`_tasks/task-board-view.tsx`), the layer over `CardBoard` (`_tasks/task-board.tsx`) and the move
+  (`_tasks/board-actions.ts`). The task page
   shares the request page's `SaveOnPickSelect`, `DetailRow` and `ShowEarlierLink`
   (`src/components/ui/`) and its attachment pieces (`src/app/(app)/_attachments/`), with a task's
   own files under each text (`task-attachment-list.tsx`) and its Files card (`task-files.tsx`).

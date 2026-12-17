@@ -159,13 +159,16 @@ async function UserList({ searchParams }: { searchParams: Promise<SearchParams> 
       {deleted && <ToastOnArrival message={t('deleted')} param="deleted" />}
 
       <div className="flex flex-col gap-4">
-        <SearchForm
-          id="user-search"
-          label={t('search.label')}
-          placeholder={t('search.placeholder')}
-          defaultValue={search}
-          hiddenFields={{ ...(filter === 'all' ? {} : { filter }), ...table.hiddenFields() }}
-        />
+        {/* A row of its own: in the column, the search's basis would become its height. */}
+        <div className="flex">
+          <SearchForm
+            id="user-search"
+            label={t('search.label')}
+            placeholder={t('search.placeholder')}
+            defaultValue={search}
+            hiddenFields={{ ...(filter === 'all' ? {} : { filter }), ...table.hiddenFields() }}
+          />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SegmentedNav
             label={t('filters.label')}

@@ -1,7 +1,8 @@
 /**
  * @file Reading one task as its page shows it (decision 0088): what it is,
- * its description, who it's assigned to and who's subscribed, its history a
- * chunk at a time (newest first), and what the reader may do with it.
+ * its description, who it's assigned to and who's subscribed, its parent or
+ * its subtasks, its history a chunk at a time (newest first), and what the
+ * reader may do with it.
  * Everything on a task is for every reader of its project, but two things:
  * the earlier versions of an edited text, which only the staff who read the
  * project see (`maySeeTaskVersions`; at most the 20 newest of each,
@@ -43,12 +44,17 @@ import {
   type TaskAttachmentView,
   type TaskFileView,
 } from './attachments';
+import { loadChecklist } from './checklist';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
+import { loadParent, loadSubtasks, type RelatedTaskView } from './subtasks';
 
 /** The person an `assignees` entry is about, as the history joins their `user` row. */
 const entryPerson = alias(user, 'entry_person');
+
+/** The other task a `subtasks` or `parent` entry is about, as the history joins its row. */
+const entryTask = alias(task, 'entry_task');
 
 /** How many entries of a task's history are loaded at a time: the latest ones first. */
 export const TASK_HISTORY_CHUNK = 50;
@@ -173,6 +179,39 @@ export interface TaskEntryView {
    * once either account is gone.
    */
   personIsAuthor: boolean;
+  /**
+   * The other task a `subtasks` entry (the subtask) or a `parent` entry (the
+   * parent) is about, by its number and its title as it is now: a task of the
+   * same project, which every reader reads. `null` for every other kind.
+   */
+  otherTask: RelatedTaskView | null;
+}
+
+/** A subtask, as its parent's page lists it. */
+export interface TaskSubtaskView extends RelatedTaskView {
+  /** Its status. */
+  status: TaskStatus;
+  /** Its priority. */
+  priority: TaskPriority;
+  /** Its due date (`YYYY-MM-DD`), or `null`. */
+  dueOn: string | null;
+  /** Who it's assigned to, by name: the people who still work on the project. */
+  assignees: TaskPerson[];
+}
+
+/** An item of a task's checklist, as its page shows it. */
+export interface TaskChecklistItemView {
+  /** Its ID, which the page sends back to change it. */
+  id: string;
+  /** What it says. */
+  text: string;
+  /** When it was ticked, or `null` while it isn't. */
+  checkedAt: Date | null;
+  /**
+   * Who ticked it, by name (a person without a name once their account is
+   * gone); `null` while it isn't ticked.
+   */
+  checkedBy: TaskPerson | null;
 }
 
 /** One task, as its page shows it. */
@@ -195,6 +234,12 @@ export interface TaskView {
   assignees: TaskPerson[];
   /** Who's subscribed to it, by name: the people still in its project. */
   subscribers: TaskPerson[];
+  /** The task it's a subtask of, by number and title; `null` for a task of its own. */
+  parent: RelatedTaskView | null;
+  /** Its subtasks in the order they were numbered; none for a subtask, which has none. */
+  subtasks: TaskSubtaskView[];
+  /** Its checklist, in its order: what every reader of the task reads. */
+  checklist: TaskChecklistItemView[];
   /** Whether the reader is subscribed to it. */
   subscribed: boolean;
   /** When it was created. */
@@ -288,52 +333,72 @@ export async function getTask(
    */
   const editCount = (entryId: SQL | null) =>
     sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
-  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers, fileRows] =
-    await Promise.all([
-      found.createdBy === null
-        ? []
-        : ctx.db
-            .select({ id: user.id, name: user.name, platformRole: user.platformRole })
-            .from(user)
-            .where(eq(user.id, found.createdBy)),
-      ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
-      ctx.db
-        .select({
-          id: taskEntry.id,
-          kind: taskEntry.kind,
-          authorId: user.id,
-          authorName: user.name,
-          authorRole: user.platformRole,
-          body: taskEntry.body,
-          bodyFormat: taskEntry.bodyFormat,
-          editedAt: taskEntry.editedAt,
-          from: taskEntry.fromValue,
-          to: taskEntry.toValue,
-          personId: entryPerson.id,
-          personName: entryPerson.name,
-          personRole: entryPerson.platformRole,
-          createdAt: taskEntry.createdAt,
-          edits: editCount(sql`${taskEntry.id}`),
-        })
-        .from(taskEntry)
-        .leftJoin(user, eq(user.id, taskEntry.authorId))
-        .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
-        .where(eq(taskEntry.taskId, found.id))
-        .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
-        .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
-      ctx.db
-        .select({
-          text: task.description,
-          format: task.descriptionFormat,
-          editedAt: task.descriptionEditedAt,
-          edits: editCount(null),
-        })
-        .from(task)
-        .where(eq(task.id, found.id)),
-      loadAssignees(ctx.db, found),
-      loadSubscribers(ctx.db, found),
-      loadTaskFiles(ctx.db, found.id),
-    ]);
+  const [
+    creatorRows,
+    counted,
+    entries,
+    descriptionRows,
+    assignees,
+    subscribers,
+    parent,
+    subtasks,
+    checklist,
+    fileRows,
+  ] = await Promise.all([
+    found.createdBy === null
+      ? []
+      : ctx.db
+          .select({ id: user.id, name: user.name, platformRole: user.platformRole })
+          .from(user)
+          .where(eq(user.id, found.createdBy)),
+    ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
+    ctx.db
+      .select({
+        id: taskEntry.id,
+        kind: taskEntry.kind,
+        authorId: user.id,
+        authorName: user.name,
+        authorRole: user.platformRole,
+        body: taskEntry.body,
+        bodyFormat: taskEntry.bodyFormat,
+        editedAt: taskEntry.editedAt,
+        from: taskEntry.fromValue,
+        to: taskEntry.toValue,
+        personId: entryPerson.id,
+        personName: entryPerson.name,
+        personRole: entryPerson.platformRole,
+        otherNumber: entryTask.number,
+        otherTitle: entryTask.title,
+        createdAt: taskEntry.createdAt,
+        edits: editCount(sql`${taskEntry.id}`),
+      })
+      .from(taskEntry)
+      .leftJoin(user, eq(user.id, taskEntry.authorId))
+      .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
+      // Only a task of the same project, whatever a row says.
+      .leftJoin(
+        entryTask,
+        and(eq(entryTask.id, taskEntry.otherTaskId), eq(entryTask.projectId, found.projectId)),
+      )
+      .where(eq(taskEntry.taskId, found.id))
+      .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
+      .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
+    ctx.db
+      .select({
+        text: task.description,
+        format: task.descriptionFormat,
+        editedAt: task.descriptionEditedAt,
+        edits: editCount(null),
+      })
+      .from(task)
+      .where(eq(task.id, found.id)),
+    loadAssignees(ctx.db, found),
+    loadSubscribers(ctx.db, found),
+    loadParent(ctx.db, found, project.key),
+    loadSubtasks(ctx.db, found, project.key),
+    loadChecklist(ctx.db, found.id),
+    loadTaskFiles(ctx.db, found.id),
+  ]);
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
@@ -390,6 +455,8 @@ export async function getTask(
     ...versions.map(({ editorId }) => editorId),
     ...assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
+    ...subtasks.flatMap((subtask) => subtask.assignees.map(({ id }) => id)),
+    ...checklist.map(({ checkedBy }) => checkedBy.id),
   ]);
   /**
    * Someone on the task, as the reader sees them.
@@ -504,6 +571,12 @@ export async function getTask(
     assignees: assignees.map(person),
     subscribers: subscribers.map(person),
     subscribed: subscribers.some(({ id }) => id === actor.id),
+    parent,
+    subtasks: subtasks.map((subtask) => ({ ...subtask, assignees: subtask.assignees.map(person) })),
+    checklist: checklist.map(({ checkedBy, ...item }) => ({
+      ...item,
+      checkedBy: item.checkedAt === null ? null : person(checkedBy),
+    })),
     createdAt: found.createdAt,
     project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
     permissions: [...permissions],
@@ -541,6 +614,10 @@ export async function getTask(
             : null,
         personIsAuthor:
           row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
+        otherTask:
+          row.otherNumber !== null && row.otherTitle !== null
+            ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }
+            : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

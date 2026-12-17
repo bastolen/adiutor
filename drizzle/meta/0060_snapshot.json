@@ -1,5 +1,5 @@
 {
-  "id": "86f93268-ef6b-4fbd-be9a-dacf19ea478c",
+  "id": "6b705ee7-633b-4a87-ab49-4819a5f29cbe",
   "prevId": "e7756f6e-2939-4e5c-83c7-727f8d04fee1",
   "version": "7",
   "dialect": "postgresql",
@@ -5897,18 +5897,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "task_entry_id": {
-          "name": "task_entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "uploaded_by": {
           "name": "uploaded_by",
           "type": "uuid",
@@ -6034,42 +6022,6 @@
           "method": "btree",
           "with": {}
         },
-        "request_attachment_task_idx": {
-          "name": "request_attachment_task_idx",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "task_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "request_attachment_task_entry_idx": {
-          "name": "request_attachment_task_entry_idx",
-          "columns": [
-            {
-              "expression": "task_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "request_attachment_uploaded_by_idx": {
           "name": "request_attachment_uploaded_by_idx",
           "columns": [
@@ -6147,7 +6099,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"request_attachment\".\"request_id\" is null and \"request_attachment\".\"task_id\" is null",
+          "where": "\"request_attachment\".\"request_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6163,7 +6115,7 @@
             }
           ],
           "isUnique": false,
-          "where": "\"request_attachment\".\"preview\" is null and (\"request_attachment\".\"request_id\" is not null or \"request_attachment\".\"task_id\" is not null) and \"request_attachment\".\"removed_at\" is null",
+          "where": "\"request_attachment\".\"preview\" is null and \"request_attachment\".\"request_id\" is not null and \"request_attachment\".\"removed_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6189,32 +6141,6 @@
           "tableTo": "request_entry",
           "columnsFrom": [
             "entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "request_attachment_task_id_task_id_fk": {
-          "name": "request_attachment_task_id_task_id_fk",
-          "tableFrom": "request_attachment",
-          "tableTo": "task",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "request_attachment_task_entry_id_task_entry_id_fk": {
-          "name": "request_attachment_task_entry_id_task_entry_id_fk",
-          "tableFrom": "request_attachment",
-          "tableTo": "task_entry",
-          "columnsFrom": [
-            "task_entry_id"
           ],
           "columnsTo": [
             "id"
@@ -6295,17 +6221,9 @@
           "name": "request_attachment_entry_fits",
           "value": "\"request_attachment\".\"entry_id\" is null or \"request_attachment\".\"request_id\" is not null"
         },
-        "request_attachment_one_parent": {
-          "name": "request_attachment_one_parent",
-          "value": "\"request_attachment\".\"request_id\" is null or \"request_attachment\".\"task_id\" is null"
-        },
-        "request_attachment_task_entry_fits": {
-          "name": "request_attachment_task_entry_fits",
-          "value": "\"request_attachment\".\"task_entry_id\" is null or \"request_attachment\".\"task_id\" is not null"
-        },
         "request_attachment_sent_fits": {
           "name": "request_attachment_sent_fits",
-          "value": "((\"request_attachment\".\"request_id\" is null and \"request_attachment\".\"task_id\" is null) or \"request_attachment\".\"uploaded_at\" is not null) and (\"request_attachment\".\"removed_at\" is null or \"request_attachment\".\"request_id\" is not null or \"request_attachment\".\"task_id\" is not null)"
+          "value": "(\"request_attachment\".\"request_id\" is null or \"request_attachment\".\"uploaded_at\" is not null) and (\"request_attachment\".\"removed_at\" is null or \"request_attachment\".\"request_id\" is not null)"
         },
         "request_attachment_signed_in_as_fits": {
           "name": "request_attachment_signed_in_as_fits",
@@ -9792,6 +9710,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "title": {
           "name": "title",
           "type": "text",
@@ -9923,6 +9847,27 @@
           "method": "btree",
           "with": {}
         },
+        "task_parent_idx": {
+          "name": "task_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "task_title_search_idx": {
           "name": "task_title_search_idx",
           "columns": [
@@ -9968,6 +9913,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "task_parent_id_task_id_fk": {
+          "name": "task_parent_id_task_id_fk",
+          "tableFrom": "task",
+          "tableTo": "task",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "task_created_by_user_id_fk": {
           "name": "task_created_by_user_id_fk",
           "tableFrom": "task",
@@ -10001,6 +9959,170 @@
         "task_number_positive": {
           "name": "task_number_positive",
           "value": "\"task\".\"number\" > 0"
+        },
+        "task_not_own_parent": {
+          "name": "task_not_own_parent",
+          "value": "\"task\".\"parent_id\" <> \"task\".\"id\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.task_checklist_item": {
+      "name": "task_checklist_item",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checked_by": {
+          "name": "checked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "task_checklist_item_task_position_idx": {
+          "name": "task_checklist_item_task_position_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_checklist_item_checked_by_idx": {
+          "name": "task_checklist_item_checked_by_idx",
+          "columns": [
+            {
+              "expression": "checked_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_checklist_item_created_by_idx": {
+          "name": "task_checklist_item_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_checklist_item_task_id_task_id_fk": {
+          "name": "task_checklist_item_task_id_task_id_fk",
+          "tableFrom": "task_checklist_item",
+          "tableTo": "task",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "task_checklist_item_checked_by_user_id_fk": {
+          "name": "task_checklist_item_checked_by_user_id_fk",
+          "tableFrom": "task_checklist_item",
+          "tableTo": "user",
+          "columnsFrom": [
+            "checked_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "task_checklist_item_created_by_user_id_fk": {
+          "name": "task_checklist_item_created_by_user_id_fk",
+          "tableFrom": "task_checklist_item",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "task_checklist_item_checked_by_ticked": {
+          "name": "task_checklist_item_checked_by_ticked",
+          "value": "\"task_checklist_item\".\"checked_by\" is null or \"task_checklist_item\".\"checked_at\" is not null"
         }
       },
       "isRLSEnabled": false
@@ -10071,6 +10193,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "other_task_id": {
+          "name": "other_task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10121,6 +10249,21 @@
           "columns": [
             {
               "expression": "person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_entry_other_task_idx": {
+          "name": "task_entry_other_task_idx",
+          "columns": [
+            {
+              "expression": "other_task_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10187,6 +10330,19 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "task_entry_other_task_id_task_id_fk": {
+          "name": "task_entry_other_task_id_task_id_fk",
+          "tableFrom": "task_entry",
+          "tableTo": "task",
+          "columnsFrom": [
+            "other_task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10201,9 +10357,13 @@
           "name": "task_entry_assignment_fits_values",
           "value": "case when \"task_entry\".\"kind\" = 'assignees' then \"task_entry\".\"to_value\" in ('assigned', 'unassigned') and \"task_entry\".\"from_value\" is null else \"task_entry\".\"person_id\" is null end"
         },
+        "task_entry_relation_fits_values": {
+          "name": "task_entry_relation_fits_values",
+          "value": "case when \"task_entry\".\"kind\" in ('subtasks', 'parent') then \"task_entry\".\"to_value\" in ('added', 'removed') and \"task_entry\".\"from_value\" is null else \"task_entry\".\"other_task_id\" is null end"
+        },
         "task_entry_kind_valid": {
           "name": "task_entry_kind_valid",
-          "value": "\"task_entry\".\"kind\" in ('comment', 'status', 'priority', 'due', 'title', 'assignees')"
+          "value": "\"task_entry\".\"kind\" in ('comment', 'status', 'priority', 'due', 'title', 'assignees', 'subtasks', 'parent')"
         },
         "task_entry_body_format_valid": {
           "name": "task_entry_body_format_valid",

@@ -1,9 +1,9 @@
 /**
  * @file The form that creates a task in a project (decision 0088): its
- * title, what it's about with its files, its priority and its due date. Its
- * text comes from `tasks.new.form`, the priorities' from `tasks.priority`
- * and the picker's from `attachments`, which the page passes through
- * `ClientMessages`.
+ * title, what it's about with its files, its priority and its due date, and
+ * for a subtask the task it goes under. Its text comes from `tasks.new.form`,
+ * the priorities' from `tasks.priority` and the picker's from `attachments`,
+ * which the page passes through `ClientMessages`.
  */
 'use client';
 
@@ -21,10 +21,11 @@ import { useTransientActionState } from '@/components/ui/use-transient-state';
 import { REQUEST_TEXT_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@/lib/input-rules';
 import {
   DEFAULT_TASK_PRIORITY,
-  projectTasksPath,
   TASK_EARLIEST_DUE,
   TASK_LATEST_DUE,
+  projectTasksPath,
   TASK_PRIORITIES,
+  taskPath,
 } from '@/lib/tasks';
 
 import AttachmentPicker, { type Attaching } from '../../../../_attachments/attachment-picker';
@@ -43,14 +44,19 @@ import createTaskAction from './actions';
  * typed.
  *
  * @param props - Component props.
- * @param props.projectKey - The project's key, which the form sends and Cancel goes back to.
+ * @param props.projectKey - The project's key, which the form sends and Cancel goes back to (to
+ *   the parent, for a subtask).
+ * @param props.parent - The task the new one is a subtask of, by its number with its key; left
+ *   out for a task of its own.
  * @param props.attaching - What attaching needs, while people can attach files.
  */
 export default function NewTaskForm({
   projectKey,
+  parent = null,
   attaching = null,
 }: {
   projectKey: string;
+  parent?: string | null;
   attaching?: Attaching | null;
 }) {
   const t = useTranslations('tasks.new.form');
@@ -72,6 +78,7 @@ export default function NewTaskForm({
       <ChangesFieldset>
         <ResultAlert result={result} errorsOnly />
         <input type="hidden" name="project" value={projectKey} />
+        {parent && <input type="hidden" name="parent" value={parent} />}
         <TextField
           label={t('titleLabel')}
           name="title"
@@ -120,7 +127,9 @@ export default function NewTaskForm({
             {t('submit')}
           </Button>
           <Button asChild variant="secondary">
-            <Link href={projectTasksPath(projectKey)}>{tCommon('cancel')}</Link>
+            <Link href={parent ? taskPath(parent) : projectTasksPath(projectKey)}>
+              {tCommon('cancel')}
+            </Link>
           </Button>
         </div>
       </ChangesFieldset>

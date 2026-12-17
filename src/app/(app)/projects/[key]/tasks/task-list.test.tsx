@@ -1,7 +1,8 @@
 /**
  * @file Tests for a project's Tasks table: what it asks the service for
- * (the filters as the address gives them, anything else as the default),
- * its links (the default status left out, the filters kept by the search),
+ * (the filters as the address gives them, an assignee only when its menu
+ * offers it, one status too, anything else as the default), its links (the
+ * default status left out, the filters kept by the search),
  * who gets "New task", what an empty table says, and each task's row: its
  * title as the link to it, its number, where a search found it and its due
  * date, overdue or none.
@@ -11,13 +12,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectPermission } from '@/lib/authz/projects';
 import type { Actor } from '@/server/actor';
-import { listTasks, type TaskListItem } from '@/server/tasks';
+import { listTaskAssigneeChoices, listTasks, type TaskListItem } from '@/server/tasks';
 
 import { testTimeZone } from '../../../../../../tests/i18n/next-intl-mocks';
 import TaskList from './task-list';
 
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
-vi.mock('@/server/tasks', () => ({ listTasks: vi.fn() }));
+vi.mock('@/server/tasks', () => ({ listTasks: vi.fn(), listTaskAssigneeChoices: vi.fn() }));
 
 /** Someone at a company with Work access. */
 const worker = { id: 'user-1', signedInAs: null } as Actor;
@@ -35,6 +36,7 @@ const TASK: TaskListItem = {
   status: 'in_progress',
   priority: 'high',
   dueOn: '2000-01-03',
+  parent: null,
   createdAt: new Date('2026-12-01T09:00:00Z'),
   lastActivityAt: new Date('2026-12-02T09:00:00Z'),
   assignees: [],
@@ -89,6 +91,11 @@ const asked = () => vi.mocked(listTasks).mock.calls.at(-1)?.[3];
 beforeEach(() => {
   vi.mocked(listTasks).mockReset();
   vi.mocked(listTasks).mockResolvedValue({ items: [], total: 0, page: 1, size: 25 });
+  vi.mocked(listTaskAssigneeChoices).mockReset();
+  vi.mocked(listTaskAssigneeChoices).mockResolvedValue({
+    mayBeAssigned: true,
+    people: [{ key: 'key-ann', name: 'Ann Support' }],
+  });
 });
 
 describe('the Tasks table without tasks', () => {
@@ -117,7 +124,9 @@ describe('the Tasks table without tasks', () => {
     ['a search', { q: 'banner' }],
     ['a priority', { priority: 'high' }],
     ['a due date', { due: 'overdue' }],
+    ['an assignee', { assignee: 'none' }],
     ['the Done link', { status: 'done' }],
+    ['one status', { status: 'in_review' }],
   ])('says nothing matches %s, without inviting a task there', async (_name, searchParams) => {
     await renderList({ searchParams });
 
@@ -147,14 +156,23 @@ describe('the Tasks table’s filters', () => {
     // The setup puts the zone back after each test.
     testTimeZone.current = 'Europe/Amsterdam';
     await renderList({
-      searchParams: { status: 'done', priority: 'low', due: 'week', q: ' banner ', sort: 'due' },
+      searchParams: {
+        status: 'done',
+        priority: 'low',
+        due: 'week',
+        assignee: 'key-ann',
+        q: ' banner ',
+        sort: 'due',
+      },
     });
 
+    expect(listTaskAssigneeChoices).toHaveBeenCalledWith({ name: 'app context' }, worker, 'WR');
     expect(listTasks).toHaveBeenCalledWith({ name: 'app context' }, worker, 'WR', {
       search: 'banner',
       status: 'done',
       priority: 'low',
       due: 'week',
+      assignee: 'key-ann',
       timeZone: 'Europe/Amsterdam',
       sort: 'due',
       dir: 'asc',
@@ -163,10 +181,50 @@ describe('the Tasks table’s filters', () => {
     });
   });
 
-  it('takes anything else as the default: open tasks, every priority and due date', async () => {
-    await renderList({ searchParams: { status: 'todo', priority: 'urgent', due: 'later' } });
+  it('takes anything else as the default: open tasks, every priority, due date and assignee', async () => {
+    await renderList({
+      searchParams: { status: 'later', priority: 'urgent', due: 'later', assignee: 'key-zoe' },
+    });
 
-    expect(asked()).toMatchObject({ status: 'open', priority: undefined, due: undefined });
+    expect(asked()).toMatchObject({
+      status: 'open',
+      priority: undefined,
+      due: undefined,
+      assignee: undefined,
+    });
+  });
+
+  it.each([
+    ['Me', 'me', 'Assignee: Me'],
+    ['Not assigned', 'none', 'Assignee: Not assigned'],
+    ['someone a task is assigned to, by their key', 'key-ann', 'Assignee: Ann Support'],
+  ])('filters by %s', async (_name, assignee, button) => {
+    await renderList({ searchParams: { assignee } });
+
+    expect(asked()).toMatchObject({ assignee });
+    expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
+  });
+
+  it('offers no "Me" to someone who doesn’t work on the project', async () => {
+    vi.mocked(listTaskAssigneeChoices).mockResolvedValue({ mayBeAssigned: false, people: [] });
+    await renderList({ searchParams: { assignee: 'me' }, permissions: READS });
+
+    expect(asked()).toMatchObject({ assignee: undefined });
+    expect(screen.getByRole('button', { name: 'Assignee' })).toBeInTheDocument();
+  });
+
+  it('shows one status, which no status link is, with a caption for it', async () => {
+    vi.mocked(listTasks).mockResolvedValue({ items: [TASK], total: 1, page: 1, size: 25 });
+    await renderList({ searchParams: { status: 'in_review', assignee: 'none' } });
+
+    expect(asked()).toMatchObject({ status: 'in_review' });
+    expect(screen.getByRole('table', { name: /^Tasks in review, sorted by/ })).toBeInTheDocument();
+    const statuses = screen.getByRole('navigation', { name: 'Filter tasks by status' });
+    expect(within(statuses).queryByRole('link', { current: 'page' })).toBeNull();
+    expect(within(statuses).getByRole('link', { name: 'Open' })).toHaveAttribute(
+      'href',
+      '/projects/WR/tasks?assignee=none',
+    );
   });
 
   it('leaves the default status out of its links, and keeps the filters in them', async () => {
@@ -189,8 +247,22 @@ describe('the Tasks table’s filters', () => {
     expect(screen.getByRole('button', { name: /Due date/ })).toBeInTheDocument();
   });
 
+  it('links to the board with the filters, but not the status, kept', async () => {
+    await renderList({ searchParams: { status: 'done', priority: 'high', assignee: 'me' } });
+
+    const views = screen.getByRole('navigation', { name: 'View tasks as' });
+    expect(within(views).getByRole('link', { name: 'List' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(views).getByRole('link', { name: 'Board' })).toHaveAttribute(
+      'href',
+      '/projects/WR/board?priority=high&assignee=me',
+    );
+  });
+
   it('keeps the filters when searching, the search itself in its own field', async () => {
-    await renderList({ searchParams: { status: 'all', due: 'none', q: 'banner' } });
+    await renderList({ searchParams: { status: 'all', due: 'none', assignee: 'me', q: 'banner' } });
 
     const search = screen.getByRole('search', { name: 'Search tasks' });
     expect(within(search).getByRole('searchbox')).toHaveValue('banner');
@@ -200,6 +272,7 @@ describe('the Tasks table’s filters', () => {
     expect(hidden).toEqual([
       ['status', 'all'],
       ['due', 'none'],
+      ['assignee', 'me'],
     ]);
   });
 });

@@ -1,12 +1,13 @@
 /**
  * @file A task's page, served at `/tasks/[reference]` (decision 0088): its
- * title and description, its activity (comments and changes, newest
- * first), and next to them its details: status, priority, due date,
- * project, and who created it and when. Its address names it the way people
- * see it (`/tasks/ABC-12`); the key in other capitals redirects there.
- * Everyone who may see the task's project may open it; anyone else gets the
- * 404 page, as for a task that doesn't exist, and so does everyone while
- * projects are off.
+ * title and description, its checklist and subtasks, its activity
+ * (comments and changes, newest first), and next to them its details: the
+ * task it's a subtask of, status, priority, due date, project, and who
+ * created it and when. Its address names it the way people see it
+ * (`/tasks/ABC-12`); the key in other capitals redirects there. Everyone who may see the task's project
+ * may open it; anyone else gets the 404 page, as for a task that doesn't
+ * exist, and so does everyone while projects are off. A subtask's Back link
+ * goes to its parent.
  *
  * Whoever works on the project (`mayChangeTask`) changes the task's status,
  * title, priority and due date, and edits its description while it's open;
@@ -15,11 +16,12 @@
  * `edit`), mentioning people in what they write. Whoever works on the
  * project also changes who the task is assigned to (`mayAssign`) and who's
  * subscribed to it (`maySubscribeOthers`), each in a dialog that names
- * people by their key; everyone in the project subscribes and unsubscribes
- * themselves (`maySubscribeToTask`). An archived project's tasks show no
- * controls, nor does anything while a staff member is signed in as someone:
- * both are only read, which a notice says. Who may do what comes from the
- * rules in `src/lib/tasks`, which the services apply too.
+ * people by their key, keeps its checklist (`mayChangeChecklist`) and
+ * breaks it down into subtasks (`mayChangeSubtasks`); everyone in the project subscribes and
+ * unsubscribes themselves (`maySubscribeToTask`). An archived project's
+ * tasks show no controls, nor does anything while a staff member is signed
+ * in as someone: both are only read, which a notice says. Who may do what
+ * comes from the rules in `src/lib/tasks`, which the services apply too.
  *
  * Files (decision 0089): while people can attach files, what the reader
  * writes takes files; each text shows its files under it, with Remove for
@@ -28,7 +30,7 @@
  */
 import { notFound, redirect } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { getTranslations } from 'next-intl/server';
+import { getTimeZone, getTranslations } from 'next-intl/server';
 import { cache, Suspense } from 'react';
 
 import Alert from '@/components/ui/alert';
@@ -39,12 +41,15 @@ import RowAction from '@/components/ui/row-action';
 import SaveOnPickSelect from '@/components/ui/save-on-pick-select';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
+import { todayIn } from '@/lib/calendar';
 import cn from '@/lib/cn';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import {
   mayAssign,
+  mayChangeChecklist,
+  mayChangeSubtasks,
   mayChangeTask,
   mayCommentOnTask,
   maySubscribeOthers,
@@ -75,9 +80,11 @@ import TaskPersonLine, { TaskAvatar, useTaskPersonName } from '../../_tasks/task
 import TaskText from '../../_tasks/task-text';
 import { changeTaskStatusAction, changeTaskSubscriptionAction } from './actions';
 import { ChangeTaskAssignees, ChangeTaskSubscribers } from './change-task-people';
+import ChecklistCard from './checklist-card';
 import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
+import SubtasksCard from './subtasks-card';
 import TaskActivity from './task-activity';
 import TaskAttachmentList from './task-attachment-list';
 import TaskDetails from './task-details';
@@ -238,8 +245,9 @@ function TaskDescription({
  * that names it another way than its page's own (`abc-12`) redirects there
  * first. The client components below (`EditTaskDetails`,
  * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
- * `ChangeTaskSubscribers`, and the files' tiles, picker and viewer) get their
- * part of `tasks.detail`, `tasks.priority` and `attachments` through
+ * `ChangeTaskSubscribers`, the Checklist card's controls, the Subtasks
+ * card's `QuickAddSubtask` and `AddExistingSubtask`, and the files' tiles, picker and viewer)
+ * get their part of `tasks.detail`, `tasks.priority` and `attachments` through
  * `ClientMessages`.
  *
  * @param props - Component props.
@@ -255,9 +263,10 @@ async function TaskContent({
   params: Promise<{ reference: string }>;
   searchParams: Promise<SearchParams>;
 }) {
-  const [t, tStatus, actor, { reference: segment }, query] = await Promise.all([
+  const [t, tStatus, timeZone, actor, { reference: segment }, query] = await Promise.all([
     getTranslations('tasks.detail'),
     getTranslations('tasks.status'),
+    getTimeZone(),
     getActor(),
     params,
     searchParams,
@@ -281,6 +290,8 @@ async function TaskContent({
   const assigns = !readOnly && mayAssign(permissions);
   const subscribesOthers = !readOnly && maySubscribeOthers(permissions);
   const subscribes = !readOnly && maySubscribeToTask(permissions);
+  const breaksDown = !readOnly && mayChangeSubtasks(permissions);
+  const keepsChecklist = !readOnly && mayChangeChecklist(permissions);
   // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
   // Files go with what the reader writes, while people can attach files: whoever works on the
   // project may also comment, so this covers the description's editor too.
@@ -311,7 +322,9 @@ async function TaskContent({
         'tasks.detail.edit',
         'tasks.detail.comment',
         'tasks.detail.editDetails',
+        'tasks.detail.checklist',
         'tasks.detail.people',
+        'tasks.detail.subtasks',
         'tasks.priority',
         'attachments',
       ]}
@@ -324,10 +337,17 @@ async function TaskContent({
         <PageHeader
           title={<span className="wrap-anywhere">{task.title}</span>}
           description={<span className="font-mono">{reference}</span>}
-          back={{
-            href: projectTasksPath(project.key),
-            label: t('back', { project: project.name }),
-          }}
+          back={
+            task.parent
+              ? {
+                  href: taskPath(task.parent.reference),
+                  label: t('backToParent', { reference: task.parent.reference }),
+                }
+              : {
+                  href: projectTasksPath(project.key),
+                  label: t('back', { project: project.name }),
+                }
+          }
           actions={
             changes && (
               <EditTaskDetails
@@ -349,8 +369,10 @@ async function TaskContent({
         narrower one they come between the two, in the order they're read. The first row is as
         tall as the description, so no gap opens between it and the activity. */}
         <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
-          <div className="xl:col-start-1 xl:row-start-1">
+          <div className="flex flex-col gap-6 xl:col-start-1 xl:row-start-1">
             <TaskDescription task={task} address={address} attaching={attaching} />
+            <ChecklistCard task={task} changes={keepsChecklist} />
+            <SubtasksCard task={task} today={todayIn(timeZone)} changes={breaksDown} />
           </div>
 
           <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">

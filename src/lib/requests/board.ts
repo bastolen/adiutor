@@ -3,10 +3,17 @@
  * a request moves through them, in five columns (Waiting and Closed each hold
  * two lanes, a half each), and cards that move between lanes. Which
  * moves a reader may make comes from the server with each card (`moves`,
- * from `statusChoices`); these rules only order the lanes, word them, say
- * why a drop is refused, and place a moved card until the server confirms.
- * Free of server code, so the board's client components use them too.
+ * from `statusChoices`); these rules only order the lanes, word them and say
+ * why a drop is refused. What every board shares (columns of halves, placing
+ * a moved card until the server confirms) is in `src/lib/board.ts`. Free of
+ * server code, so the board's client components use them too.
  */
+import {
+  type BoardColumn as SharedBoardColumn,
+  boardColumnOf as sharedColumnOf,
+  boardColumns as sharedColumns,
+  type BoardLaneState as SharedLaneState,
+} from '../board';
 import type { RequestAudience } from './rules';
 import { REQUEST_STATUSES, type RequestStatus } from './values';
 
@@ -44,12 +51,7 @@ export type BoardColumnKey =
   | keyof typeof GROUPED_LANES;
 
 /** A column of the board, with its lanes: one, or the two halves of a grouped column. */
-export interface BoardColumn<Lane> {
-  /** The column: a status, or `waiting` / `closed` for a grouped one. */
-  key: BoardColumnKey;
-  /** Its lanes, the upper half first. */
-  lanes: Lane[];
-}
+export type BoardColumn<Lane> = SharedBoardColumn<Lane> & { key: BoardColumnKey };
 
 /**
  * The column a status's lane is in: its own, or the grouped column it's a
@@ -59,10 +61,7 @@ export interface BoardColumn<Lane> {
  * @returns The column's key.
  */
 export function boardColumnOf(status: RequestStatus): BoardColumnKey {
-  const grouped = (Object.keys(GROUPED_LANES) as (keyof typeof GROUPED_LANES)[]).find((key) =>
-    (GROUPED_LANES[key] as readonly RequestStatus[]).includes(status),
-  );
-  return grouped ?? (status as BoardColumnKey);
+  return sharedColumnOf(status, GROUPED_LANES) as BoardColumnKey;
 }
 
 /**
@@ -78,15 +77,7 @@ export function boardColumnOf(status: RequestStatus): BoardColumnKey {
 export function boardColumns<Lane extends { status: RequestStatus }>(
   lanes: readonly Lane[],
 ): BoardColumn<Lane>[] {
-  return lanes.reduce<BoardColumn<Lane>[]>((columns, lane) => {
-    const key = boardColumnOf(lane.status);
-    const column = columns.find((each) => each.key === key);
-    if (column) {
-      column.lanes.push(lane);
-      return columns;
-    }
-    return [...columns, { key, lanes: [lane] }];
-  }, []);
+  return sharedColumns(lanes, GROUPED_LANES) as BoardColumn<Lane>[];
 }
 
 /** How strongly each audience takes part, to word a lane for the reader's strongest. */
@@ -172,47 +163,4 @@ export function moveRefusal(
 }
 
 /** A lane as the board holds it: its status, how many requests it has, and the cards it shows. */
-export interface BoardLaneState<Card> {
-  /** The lane's status. */
-  status: RequestStatus;
-  /** How many requests have that status, also those the lane doesn't show. */
-  total: number;
-  /** The cards it shows, in the board's sort. */
-  items: Card[];
-}
-
-/**
- * Moves a card to another lane until the server confirms it: out of its
- * lane, onto the top of the new one (a move is activity, so under the
- * default sort it's the newest there), with both counts adjusted. A card
- * that isn't on the board, or a move to its own lane, leaves the lanes as
- * they are.
- *
- * @param lanes - The lanes.
- * @param cardId - The card's request ID.
- * @param to - The lane it moves to.
- * @returns The lanes after the move.
- */
-export function placeMovedCard<Card extends { id: string; status: RequestStatus }>(
-  lanes: readonly BoardLaneState<Card>[],
-  cardId: string,
-  to: RequestStatus,
-): BoardLaneState<Card>[] {
-  const card = lanes.flatMap(({ items }) => items).find(({ id }) => id === cardId);
-  if (!card || card.status === to) {
-    return [...lanes];
-  }
-  return lanes.map((lane) => {
-    if (lane.status === card.status) {
-      return {
-        ...lane,
-        total: Math.max(0, lane.total - 1),
-        items: lane.items.filter(({ id }) => id !== cardId),
-      };
-    }
-    if (lane.status === to) {
-      return { ...lane, total: lane.total + 1, items: [{ ...card, status: to }, ...lane.items] };
-    }
-    return lane;
-  });
-}
+export type BoardLaneState<Card> = SharedLaneState<RequestStatus, Card>;

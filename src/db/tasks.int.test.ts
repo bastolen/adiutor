@@ -1,8 +1,10 @@
 /**
- * @file Tests for what the database itself guarantees about the people on a
- * task (decision 0088): an `assignees` entry names who was assigned or
- * removed and nothing else does, someone has each role on a task once, and
- * what outlives an account and what goes with it. Also its files (decision
+ * @file Tests for what the database itself guarantees about tasks
+ * (decision 0088): an `assignees` entry names who was assigned or removed
+ * and nothing else does, someone has each role on a task once, a task isn't
+ * its own parent, only `subtasks` and `parent` entries name another task, a
+ * checklist holds each place once and only a ticked item says who ticked it,
+ * and what outlives an account and what goes with it. Also its files (decision
  * 0089): on a task's text or a request's, never both, and gone with the
  * task or the comment.
  */
@@ -18,16 +20,26 @@ import {
   storeTask,
   storeTaskEntry,
 } from '../../tests/integration/helpers';
-import { requestAttachment, task, taskEntry, taskMention, taskParticipant, user } from './schema';
+import {
+  requestAttachment,
+  task,
+  taskChecklistItem,
+  taskEntry,
+  taskMention,
+  taskParticipant,
+  user,
+} from './schema';
 
 const { db } = setupTestContext();
 
+let projectId: string;
 let taskId: string;
 let authorId: string;
 let personId: string;
 
 beforeEach(async () => {
   const project = await storeProject(db);
+  projectId = project.id;
   taskId = (await storeTask(db, project.id)).id;
   authorId = await createUser(db, 'lead@adiutor.test');
   personId = await createUser(db, 'pat@adiutor.test');
@@ -197,5 +209,112 @@ describe('a task’s file', () => {
     expect(
       await db.select({ requestId: requestAttachment.requestId }).from(requestAttachment),
     ).toEqual([{ requestId }]);
+  });
+});
+
+describe('a subtask', () => {
+  it('points at its parent, and a task is never its own', async () => {
+    const subtask = await storeTask(db, projectId, { parentId: taskId });
+    expect(subtask.parentId).toBe(taskId);
+
+    await expect(
+      db.update(task).set({ parentId: taskId }).where(eq(task.id, taskId)),
+    ).rejects.toThrow();
+  });
+});
+
+describe('an entry about another task', () => {
+  it('names the subtask or the parent, added or removed', async () => {
+    const other = await storeTask(db, projectId);
+    await storeTaskEntry(db, taskId, {
+      kind: 'subtasks',
+      body: null,
+      authorId,
+      otherTaskId: other.id,
+      toValue: 'added',
+    });
+    await storeTaskEntry(db, other.id, {
+      kind: 'parent',
+      body: null,
+      authorId,
+      otherTaskId: taskId,
+      toValue: 'removed',
+    });
+
+    expect(
+      await db
+        .select({ kind: taskEntry.kind, other: taskEntry.otherTaskId, to: taskEntry.toValue })
+        .from(taskEntry)
+        .orderBy(taskEntry.id),
+    ).toEqual([
+      { kind: 'subtasks', other: other.id, to: 'added' },
+      { kind: 'parent', other: taskId, to: 'removed' },
+    ]);
+  });
+
+  it.each([
+    ['without saying what happened', { toValue: null }],
+    ['with an assignment', { toValue: 'assigned' }],
+    ['with a value it replaced', { fromValue: 'added', toValue: 'removed' }],
+  ])('is refused %s', async (_name, values) => {
+    const other = await storeTask(db, projectId);
+    await expect(
+      storeTaskEntry(db, taskId, {
+        kind: 'subtasks',
+        body: null,
+        otherTaskId: other.id,
+        ...values,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('is the only kind that names another task', async () => {
+    const other = await storeTask(db, projectId);
+    await expect(storeTaskEntry(db, taskId, { otherTaskId: other.id })).rejects.toThrow();
+    await expect(
+      storeTaskEntry(db, taskId, {
+        kind: 'assignees',
+        body: null,
+        personId,
+        toValue: 'assigned',
+        otherTaskId: other.id,
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe('the task_checklist_item table', () => {
+  it('holds each place in a task once', async () => {
+    await db.insert(taskChecklistItem).values({ taskId, position: 1, text: 'Write the copy' });
+    await expect(
+      db.insert(taskChecklistItem).values({ taskId, position: 1, text: 'Pick the photos' }),
+    ).rejects.toThrow();
+  });
+
+  it('says who ticked an item only when it’s ticked', async () => {
+    await expect(
+      db
+        .insert(taskChecklistItem)
+        .values({ taskId, position: 1, text: 'Write the copy', checkedBy: personId }),
+    ).rejects.toThrow();
+  });
+
+  it('forgets a deleted account and goes with the task', async () => {
+    await db.insert(taskChecklistItem).values({
+      taskId,
+      position: 1,
+      text: 'Write the copy',
+      checkedAt: new Date(),
+      checkedBy: personId,
+      createdBy: personId,
+    });
+
+    await db.delete(user).where(eq(user.id, personId));
+    const [item] = await db.select().from(taskChecklistItem);
+    expect(item).toMatchObject({ checkedBy: null, createdBy: null });
+    expect(item?.checkedAt).not.toBeNull();
+
+    await db.delete(task).where(eq(task.id, taskId));
+    expect(await db.select().from(taskChecklistItem)).toEqual([]);
   });
 });

@@ -262,6 +262,24 @@
     "poweredBy": "Powered by Adiutor",
     "poweredByBuild": "Powered by Adiutor {build}",
     "adiutorBuild": "Adiutor {build}",
-    "notSetUp": "Not set up"
+    "notSetUp": "Not set up",
+    "board": {
+      "lanes": "Lanes",
+      "jumpLabel": "Jump to a lane",
+      "laneCount": "{count, number}",
+      "shownCards": "{order, select, latest {Latest {shown, number} of {total, number}} other {First {shown, number} of {total, number}}}",
+      "seeAll": "See all {count, number}",
+      "move": "Move",
+      "moveCard": "Move {reference}",
+      "movingCard": "Moving {reference} to {lane}…",
+      "moveTo": "Move to",
+      "cantMoveHere": "Can’t move here",
+      "dragStarted": "{reference} picked up. Let go over a lane to move it there.",
+      "dragOver": "{state, select, allowed {Over {lane}: let go to move {reference} there.} refused {Over {lane}: {reference} can’t move here.} other {Over {lane}, where {reference} is now.}}",
+      "dropped": "{reference} let go over {lane}.",
+      "putBack": "{reference} stays where it was.",
+      "cardsPerLane": "Cards per lane",
+      "cardsPerLaneOption": "{size, number} cards per lane"
+    }
   }
 }

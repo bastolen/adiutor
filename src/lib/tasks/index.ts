@@ -9,6 +9,14 @@
  */
 export { TASK_DESCRIPTION_ANCHOR, taskCommentAnchor, taskPathAt } from './anchors';
 export {
+  CLOSED_TASK_LANE_LIMIT,
+  projectBoardPath,
+  TASK_BOARD_LANES,
+  TASK_GROUPED_LANES,
+  type TaskMoveRefusal,
+  taskMoveRefusal,
+} from './board';
+export {
   formatTaskNumber,
   MY_TASKS_PATH,
   newTaskPath,
@@ -26,6 +34,8 @@ export {
   dueWindow,
   isOverdue,
   mayAssign,
+  mayChangeChecklist,
+  mayChangeSubtasks,
   mayChangeTask,
   mayCommentOnTask,
   mayCreateTask,
@@ -35,6 +45,10 @@ export {
   maySeeTaskVersions,
   maySubscribeOthers,
   maySubscribeToTask,
+  type SubtaskCandidate,
+  type SubtaskRefusal,
+  subtaskRefusal,
+  taskStatusMoves,
 } from './rules';
 export {
   CLOSED_TASK_STATUSES,
@@ -47,10 +61,13 @@ export {
   isTaskDueFilter,
   isTaskEntryKind,
   isTaskPriority,
+  isTaskRelationKind,
   isTaskStatus,
   isTaskStatusFilter,
   OPEN_TASK_STATUSES,
   statusesOfTaskFilter,
+  subtaskProgress,
+  type SubtaskProgress,
   TASK_ASSIGNMENT_CHANGES,
   TASK_CHANGE_KINDS,
   TASK_DUE_FILTERS,
@@ -59,6 +76,8 @@ export {
   TASK_LATEST_DUE,
   TASK_PARTICIPANT_ROLES,
   TASK_PRIORITIES,
+  TASK_RELATION_CHANGES,
+  TASK_RELATION_KINDS,
   TASK_STATUS_FILTERS,
   TASK_STATUSES,
   type TaskAssignmentChange,
@@ -67,6 +86,8 @@ export {
   type TaskEntryKind,
   type TaskParticipantRole,
   type TaskPriority,
+  type TaskRelationChange,
+  type TaskRelationKind,
   type TaskStatus,
   type TaskStatusFilter,
 } from './values';

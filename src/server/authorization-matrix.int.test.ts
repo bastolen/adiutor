@@ -60,6 +60,7 @@ import {
   sla,
   slaClosedDay,
   task,
+  taskChecklistItem,
   taskEntry,
   user,
   webhookDelivery,
@@ -327,23 +328,33 @@ import {
   setUpStorage,
 } from './storage';
 import {
+  addChecklistItem,
+  addSubtask,
   changeTaskAssignees,
   changeTaskStatus,
   changeTaskSubscribers,
   commentOnTask,
   countMyOpenTasks,
   createTask,
+  editChecklistItem,
   editTaskComment,
   editTaskDescription,
   getTask,
   listAssignable,
   listMyTaskProjects,
   listMyTasks,
+  listTaskAssigneeChoices,
+  listTaskBoard,
   listTaskMentionable,
   listTasks,
   listTaskSubscribable,
+  moveChecklistItem,
+  removeChecklistItem,
+  removeSubtask,
   removeTaskAttachment,
   subscribeToTask,
+  taskForNewSubtask,
+  tickChecklistItem,
   unsubscribeFromTask,
   updateTaskDetails,
 } from './tasks';
@@ -372,6 +383,21 @@ const { ctx, db, sent, storage } = setupTestContext();
  */
 async function download(actor: Actor, id: string): Promise<void> {
   if (!(await loadAttachment(ctx, actor, id))) {
+    throw notFoundError();
+  }
+}
+
+/**
+ * Finds the task the new-task form would create a subtask under, refusing as
+ * "not found" when there's none for the reader (`taskForNewSubtask` answers
+ * nothing then), as the page leaves the parent out.
+ *
+ * @param actor - The reader.
+ * @param key - The project's key.
+ * @param parent - The parent, as the form's address names it.
+ */
+async function newSubtaskParent(actor: Actor, key: string, parent: string): Promise<void> {
+  if (!(await taskForNewSubtask(ctx, actor, key, parent))) {
     throw notFoundError();
   }
 }
@@ -491,14 +517,16 @@ interface World {
   /**
    * The keys of two projects (decision 0088): one company A has Work access to, with the acting
    * user one of its staff members when they're on the staff, and one only company B has access to.
-   * Each has a task, number 1, and the acting user commented on project A's (`ownComment`).
-   * Their files (decision 0089): one on each task's description, one more on project A's to
-   * remove, and one on the acting user's comment.
+   * Each has two tasks, numbers 1 and 2, the first with a checklist item (`items`), and the
+   * acting user commented on project A's first (`ownComment`). Their files (decision 0089): one
+   * on each first task's description, one more on project A's to remove, and one on the acting
+   * user's comment.
    */
   projects: {
     own: string;
     other: string;
     ownComment: string;
+    items: { own: string; other: string };
     files: { own: string; other: string; removable: string; onOwnComment: string };
   };
 }
@@ -1824,6 +1852,22 @@ function listOperations(): Operation[] {
     ['read project (other)', (w) => getProject(ctx, w.actor, w.projects.other)],
     ['list tasks (own)', (w) => listTasks(ctx, w.actor, w.projects.own, { timeZone: 'UTC' })],
     ['list tasks (other)', (w) => listTasks(ctx, w.actor, w.projects.other, { timeZone: 'UTC' })],
+    [
+      'list task board (own)',
+      (w) => listTaskBoard(ctx, w.actor, w.projects.own, { timeZone: 'UTC' }),
+    ],
+    [
+      'list task board (other)',
+      (w) => listTaskBoard(ctx, w.actor, w.projects.other, { timeZone: 'UTC' }),
+    ],
+    [
+      'list task assignee choices (own)',
+      (w) => listTaskAssigneeChoices(ctx, w.actor, w.projects.own),
+    ],
+    [
+      'list task assignee choices (other)',
+      (w) => listTaskAssigneeChoices(ctx, w.actor, w.projects.other),
+    ],
     ['list own tasks', (w) => listMyTasks(ctx, w.actor, { timeZone: 'UTC' })],
     ['list the projects of own tasks', (w) => listMyTaskProjects(ctx, w.actor)],
     ['count own open tasks', (w) => countMyOpenTasks(ctx, w.actor)],
@@ -1984,6 +2028,77 @@ function listOperations(): Operation[] {
           edits: 0,
         }),
     ],
+    // Subtasks: the new-task form names task 1 as the parent, task 2 is put under it, a new one
+    // created under it, then task 2 taken off.
+    ...((['own', 'other'] as const).map((which) => [
+      `name a new subtask's parent (${which})`,
+      (w: World) => newSubtaskParent(w.actor, w.projects[which], `${w.projects[which]}-1`),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
+      `add subtask (${which})`,
+      (w: World) => addSubtask(ctx, w.actor, { task: `${w.projects[which]}-1`, subtask: '2' }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
+      `create subtask (${which})`,
+      (w: World) =>
+        createTask(ctx, w.actor, {
+          ...NEW_TASK,
+          project: w.projects[which],
+          parent: `${w.projects[which]}-1`,
+        }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
+      `remove subtask (${which})`,
+      (w: World) =>
+        removeSubtask(ctx, w.actor, {
+          task: `${w.projects[which]}-1`,
+          subtask: `${w.projects[which]}-2`,
+        }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Checklists: each change to the first task's item, removing it last.
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `add checklist item (${which})`,
+        (w: World) =>
+          addChecklistItem(ctx, w.actor, { task: `${w.projects[which]}-1`, text: 'Check it' }),
+      ],
+      [
+        `tick checklist item (${which})`,
+        (w: World) =>
+          tickChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+            checked: 'yes',
+          }),
+      ],
+      [
+        `edit checklist item (${which})`,
+        (w: World) =>
+          editChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+            was: 'Pick the photos',
+            text: 'Pick three photos',
+          }),
+      ],
+      [
+        `move checklist item (${which})`,
+        (w: World) =>
+          moveChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+            direction: 'down',
+          }),
+      ],
+      [
+        `remove checklist item (${which})`,
+        (w: World) =>
+          removeChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+          }),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     [
       'remove a file from a task (own)',
       (w) =>
@@ -2130,11 +2245,17 @@ const READS: ReadonlySet<string> = new Set([
   'read project (other)',
   'list tasks (own)',
   'list tasks (other)',
+  'list task board (own)',
+  'list task board (other)',
+  'list task assignee choices (own)',
+  'list task assignee choices (other)',
   'list own tasks',
   'list the projects of own tasks',
   'count own open tasks',
   'read task (own)',
   'read task (other)',
+  "name a new subtask's parent (own)",
+  "name a new subtask's parent (other)",
   'list project choices (own)',
   'list project lead choices (own)',
   'list who a task can be assigned to (own)',
@@ -2668,6 +2789,10 @@ const EXPECTED: Record<string, string> = {
   // Whoever reads a project reads its tasks.
   'list tasks (own)': 'AAAAAAA',
   'list tasks (other)': 'NNNNNAA',
+  'list task board (own)': 'AAAAAAA',
+  'list task board (other)': 'NNNNNAA',
+  'list task assignee choices (own)': 'AAAAAAA',
+  'list task assignee choices (other)': 'NNNNNAA',
   // Everyone gets My tasks while projects are on: the tasks assigned to them, which may be none.
   'list own tasks': 'AAAAAAA',
   'list the projects of own tasks': 'AAAAAAA',
@@ -2726,6 +2851,26 @@ const EXPECTED: Record<string, string> = {
   'list who can be subscribed to a task (other)': 'NNNNNFF',
   'change task subscribers (own)': 'FAAAFAA',
   'change task subscribers (other)': 'NNNNNFF',
+  // Whoever works on the project breaks its tasks down; the form names the parent only to them.
+  "name a new subtask's parent (own)": 'NAAANAA',
+  "name a new subtask's parent (other)": 'NNNNNNN',
+  'add subtask (own)': 'FAAAFAA',
+  'add subtask (other)': 'NNNNNFF',
+  'create subtask (own)': 'FAAAFAA',
+  'create subtask (other)': 'NNNNNFF',
+  'remove subtask (own)': 'FAAAFAA',
+  'remove subtask (other)': 'NNNNNFF',
+  // And keeps their checklists, which everyone in it reads.
+  'add checklist item (own)': 'FAAAFAA',
+  'add checklist item (other)': 'NNNNNFF',
+  'tick checklist item (own)': 'FAAAFAA',
+  'tick checklist item (other)': 'NNNNNFF',
+  'edit checklist item (own)': 'FAAAFAA',
+  'edit checklist item (other)': 'NNNNNFF',
+  'move checklist item (own)': 'FAAAFAA',
+  'move checklist item (other)': 'NNNNNFF',
+  'remove checklist item (own)': 'FAAAFAA',
+  'remove checklist item (other)': 'NNNNNFF',
   'archive project (own)': 'FFFFFAA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
@@ -2878,8 +3023,8 @@ async function storeMatrixProjects(
   const [own, other] = await db
     .insert(project)
     .values([
-      { key: 'MATRIXA', name: 'Adiutor Tests A Website', lastNumber: 1 },
-      { key: 'MATRIXB', name: 'Adiutor Tests B Website', lastNumber: 1 },
+      { key: 'MATRIXA', name: 'Adiutor Tests A Website', lastNumber: 2 },
+      { key: 'MATRIXB', name: 'Adiutor Tests B Website', lastNumber: 2 },
     ])
     .returning({ id: project.id, key: project.key });
   const ownProject = defined(own, 'project A');
@@ -2894,9 +3039,21 @@ async function storeMatrixProjects(
   const tasks = await db
     .insert(task)
     .values(
-      [ownProject, otherProject].map(({ id }) => ({ projectId: id, number: 1, title: 'Hero' })),
+      [1, 2].flatMap((number) =>
+        [ownProject, otherProject].map(({ id }) => ({ projectId: id, number, title: 'Hero' })),
+      ),
     )
     .returning({ id: task.id });
+  const items = await db
+    .insert(taskChecklistItem)
+    .values(
+      [tasks[0], tasks[1]].map((first) => ({
+        taskId: defined(first, 'a first task').id,
+        position: 1,
+        text: 'Pick the photos',
+      })),
+    )
+    .returning({ id: taskChecklistItem.id });
   const comment = firstRow(
     await db
       .insert(taskEntry)
@@ -2922,7 +3079,16 @@ async function storeMatrixProjects(
       taskEntryId: comment.id,
     }),
   };
-  return { own: ownProject.key, other: otherProject.key, ownComment: comment.id, files };
+  return {
+    own: ownProject.key,
+    other: otherProject.key,
+    ownComment: comment.id,
+    items: {
+      own: defined(items[0], 'project A’s item').id,
+      other: defined(items[1], 'project B’s item').id,
+    },
+    files,
+  };
 }
 
 /**

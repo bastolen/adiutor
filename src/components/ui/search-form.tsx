@@ -58,12 +58,14 @@ function SearchButton() {
  * Search button. In a row it takes the room left, up to 448px, and gives it
  * up first, so the controls beside it never move to another line (in a row
  * that wraps, it goes to a line of its own rather than below 320px, where
- * its placeholder would be cut); on phones
- * it takes a line of its own, so its placeholder is never cut. Built on `next/form`: the text goes in the `q` query
- * parameter of the same page, which loads within the app (focus, the typed
- * text and the pages kept alive stay, and the page doesn't scroll). Without
- * JavaScript it's a normal GET request, so the results can be bookmarked
- * either way.
+ * its placeholder would be cut); on phones it takes a line of its own, so its
+ * placeholder is never cut. It's always a flex item of a row: a page with
+ * nothing beside it gives it a row of its own (`flex`), since in a column its
+ * basis would become its height. Built on `next/form`: the text goes in the
+ * `q` query parameter of the same page, which loads within the app (focus,
+ * the typed text and the pages kept alive stay, and the page doesn't scroll).
+ * Without JavaScript it's a normal GET request, so the results can be
+ * bookmarked either way.
  */
 export default function SearchForm({
   id,

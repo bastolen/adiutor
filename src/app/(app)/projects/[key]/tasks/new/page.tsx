@@ -1,7 +1,9 @@
 /**
  * @file The page that creates a task in a project, served at
  * `/projects/[key]/tasks/new` (decision 0088), under the project's header
- * (which keeps its Tasks tab current). For whoever works on the project
+ * (which keeps its Tasks tab current). With `?parent=ABC-3` (Add with
+ * details on a task's Subtasks card) it creates a subtask of that task,
+ * when the reader may add one to it; any other parent is left out. For whoever works on the project
  * (`project:work`, `mayCreateTask`). In an archived project nobody does, so
  * everyone who reads it gets the page with a notice that says why there's
  * no form, and so does a staff member signed in as someone, since projects
@@ -20,9 +22,11 @@ import type { ProjectPermission } from '@/lib/authz/projects';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
 import notFoundMetadata from '@/lib/not-found-metadata';
+import { searchParam, type SearchParams } from '@/lib/search-params';
 import { mayCreateTask, projectTasksPath } from '@/lib/tasks';
 import appContext from '@/server/app-context';
 import { attachmentsOn } from '@/server/attachments';
+import { taskForNewSubtask } from '@/server/tasks';
 
 import { projectPageMetadata, requireProject } from '../../../../_projects/load-project';
 import NewTaskForm from './new-task-form';
@@ -62,13 +66,29 @@ export const generateMetadata = projectPageMetadata(async (project) => {
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the project's key.
+ * @param props.searchParams - Query parameters: `parent`, the task the new one is a subtask of.
  */
-async function NewTask({ params }: { params: Promise<{ key: string }> }) {
-  const [{ key }, t] = await Promise.all([params, getTranslations('tasks.new')]);
+async function NewTask({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ key: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ key }, query, t] = await Promise.all([
+    params,
+    searchParams,
+    getTranslations('tasks.new'),
+  ]);
   const { project, permissions, actor } = await requireProject(key);
   if (!opensNewTask(permissions, project.archived)) {
     notFound();
   }
+  const asked = searchParam(query.parent);
+  const parent =
+    asked && mayCreateTask(permissions)
+      ? await taskForNewSubtask(appContext, actor, project.key, asked)
+      : null;
   let notice: string | null = null;
   if (project.archived) {
     notice = t('archived');
@@ -79,7 +99,14 @@ async function NewTask({ params }: { params: Promise<{ key: string }> }) {
   const on = notice === null ? await attachmentsOn(appContext) : null;
 
   return (
-    <Card title={t('title')} description={t('description')}>
+    <Card
+      title={parent ? t('subtaskTitle') : t('title')}
+      description={
+        parent
+          ? t('subtaskDescription', { reference: parent.reference, title: parent.title })
+          : t('description')
+      }
+    >
       {notice ? (
         <div className="flex flex-col gap-4">
           <Alert tone="info">{notice}</Alert>
@@ -91,7 +118,11 @@ async function NewTask({ params }: { params: Promise<{ key: string }> }) {
         </div>
       ) : (
         <ClientMessages namespaces={['tasks.new.form', 'tasks.priority', 'attachments']}>
-          <NewTaskForm projectKey={project.key} attaching={on && { maxFileMb: on.maxFileMb }} />
+          <NewTaskForm
+            projectKey={project.key}
+            parent={parent?.reference ?? null}
+            attaching={on && { maxFileMb: on.maxFileMb }}
+          />
         </ClientMessages>
       )}
     </Card>
@@ -102,11 +133,14 @@ async function NewTask({ params }: { params: Promise<{ key: string }> }) {
  * The new-task page: a form as wide as it needs, against the column's left
  * edge.
  */
-export default function NewTaskPage({ params }: PageProps<'/projects/[key]/tasks/new'>) {
+export default function NewTaskPage({
+  params,
+  searchParams,
+}: PageProps<'/projects/[key]/tasks/new'>) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <Suspense fallback={<FormSkeleton />}>
-        <NewTask params={params} />
+        <NewTask params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );

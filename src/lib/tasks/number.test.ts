@@ -100,10 +100,11 @@ describe('taskNumberInSearch', () => {
 });
 
 describe('addresses', () => {
-  it('builds My tasks, the task page, the Tasks table and the new-task form', () => {
+  it('builds My tasks, the task page, the Tasks table and the new-task form, also for a subtask', () => {
     expect(MY_TASKS_PATH).toBe('/tasks');
     expect(taskPath('ABC-12')).toBe('/tasks/ABC-12');
     expect(projectTasksPath('ABC')).toBe('/projects/ABC/tasks');
     expect(newTaskPath('ABC')).toBe('/projects/ABC/tasks/new');
+    expect(newTaskPath('ABC', 'ABC-3')).toBe('/projects/ABC/tasks/new?parent=ABC-3');
   });
 });
