@@ -15,7 +15,7 @@ import ShowEarlierLink from '@/components/ui/show-earlier-link';
 import TextLink from '@/components/ui/text-link';
 import { isCalendarDay } from '@/lib/calendar';
 import { formatCalendarDay } from '@/lib/format';
-import { isTaskPriority, isTaskStatus, type TaskChangeKind } from '@/lib/tasks';
+import { isTaskChangeKind, isTaskPriority, isTaskStatus, type TaskChangeKind } from '@/lib/tasks';
 import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
 
 import TaskPersonLine, {
@@ -228,13 +228,17 @@ export default function TaskActivity({
   }
   return (
     <ol className="flex flex-col gap-5">
-      {entries.map((entry) =>
-        entry.kind === 'comment' ? (
-          <CommentEntry key={entry.id} task={task.reference} entry={entry} address={address} />
-        ) : (
+      {entries.map((entry) => {
+        if (entry.kind === 'comment') {
+          return (
+            <CommentEntry key={entry.id} task={task.reference} entry={entry} address={address} />
+          );
+        }
+        // Only the changes of the task's own values: who was assigned or removed isn't listed.
+        return isTaskChangeKind(entry.kind) ? (
           <ChangeEntry key={entry.id} entry={entry} kind={entry.kind} />
-        ),
-      )}
+        ) : null;
+      })}
       {earlierHref && (
         <li>
           <ShowEarlierLink href={earlierHref}>

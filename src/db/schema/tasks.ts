@@ -1,8 +1,9 @@
 /**
  * @file Drizzle schema for a project's tasks (decision 0088): the tasks,
- * numbered per project from 1 ("ABC-12"), their history (comments and the
- * changes of status, priority, due date and title), and the earlier versions
- * of their edited texts. Tasks are their own model, apart from requests, so
+ * numbered per project from 1 ("ABC-12"), their history (comments, the
+ * changes of status, priority, due date and title, and the people assigned
+ * and removed), the earlier versions of their edited texts, the people on
+ * them (assigned or subscribed), and the people their texts mention. Tasks are their own model, apart from requests, so
  * no request list, report, hours sum, webhook or API answer ever holds one.
  * Who reads a task is who reads its project (`src/lib/authz/projects.ts`),
  * worked out whenever it's read. The values of the columns live in
@@ -16,7 +17,13 @@ import { sql } from 'drizzle-orm';
 import { check, date, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { REQUEST_TEXT_FORMATS, WRITTEN_TEXT_FORMAT } from '../../lib/requests';
-import { TASK_ENTRY_KINDS, TASK_PRIORITIES, TASK_STATUSES } from '../../lib/tasks';
+import {
+  TASK_ASSIGNMENT_CHANGES,
+  TASK_ENTRY_KINDS,
+  TASK_PARTICIPANT_ROLES,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+} from '../../lib/tasks';
 import { searchVector } from '../search';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
@@ -83,11 +90,17 @@ export const task = pgTable(
   ],
 );
 
+/** The changes an `assignees` entry records, as SQL literals for its check. */
+const ASSIGNMENT_CHANGE_LITERALS = TASK_ASSIGNMENT_CHANGES.map((change) => `'${change}'`).join(
+  ', ',
+);
+
 /**
- * One entry in a task's history: a comment, or a change of its status,
- * priority, due date or title (`TASK_ENTRY_KINDS`). A task's entries in ID
- * order are its history: IDs are time-ordered. Every reader of the task reads
- * every entry; nothing in a task is only the staff's.
+ * One entry in a task's history: a comment, a change of its status,
+ * priority, due date or title, or someone assigned to it or removed from it
+ * (`TASK_ENTRY_KINDS`). A task's entries in ID order are its history: IDs are
+ * time-ordered. Every reader of the task reads every entry; nothing in a task
+ * is only the staff's.
  */
 export const taskEntry = pgTable(
   'task_entry',
@@ -111,10 +124,24 @@ export const taskEntry = pgTable(
       .default(WRITTEN_TEXT_FORMAT),
     /** When a comment was last edited, or `null` while it's as it was written. */
     editedAt: timestampTz('edited_at'),
-    /** What a change replaced: a status, a priority, a due day or the earlier title; `null` for none. */
+    /**
+     * What a change replaced: a status, a priority, a due day or the earlier
+     * title; `null` for none, and for an `assignees` entry.
+     */
     fromValue: text('from_value'),
-    /** What a change set; `null` for a comment, and for a due date taken off. */
+    /**
+     * What a change set; `null` for a comment, and for a due date taken off.
+     * For an `assignees` entry, whether its person was assigned or removed
+     * (`TASK_ASSIGNMENT_CHANGES`).
+     */
     toValue: text('to_value'),
+    /**
+     * Who an `assignees` entry is about: the person assigned or removed,
+     * while their account exists. `null` for every other kind, and once the
+     * account is gone: the history then names them in general terms, and
+     * keeps no ID of a deleted account.
+     */
+    personId: uuid('person_id').references(() => user.id, { onDelete: 'set null' }),
     /**
      * When it was written. The services set the moment of the change (the
      * clock once the task is locked), not this default, which is when the
@@ -126,6 +153,7 @@ export const taskEntry = pgTable(
     /** A task's entries in order; also serves the task foreign key. */
     index('task_entry_task_idx').on(table.taskId, table.id),
     index('task_entry_author_idx').on(table.authorId),
+    index('task_entry_person_idx').on(table.personId),
     /**
      * The words of comments, for the search (`searchVector`); a query names
      * the kind as a literal, so Postgres sees that it covers it.
@@ -140,6 +168,14 @@ export const taskEntry = pgTable(
     check(
       'task_entry_kind_fits_values',
       sql`(${table.kind} = 'comment') = (${table.body} is not null) and (${table.kind} <> 'comment' or (${table.fromValue} is null and ${table.toValue} is null)) and (${table.kind} in ('comment', 'due') or ${table.toValue} is not null)`,
+    ),
+    /**
+     * An assignment entry says whether its person was assigned or removed,
+     * and replaces no value; no other kind is about a person.
+     */
+    check(
+      'task_entry_assignment_fits_values',
+      sql`case when ${table.kind} = 'assignees' then ${table.toValue} in (${sql.raw(ASSIGNMENT_CHANGE_LITERALS)}) and ${table.fromValue} is null else ${table.personId} is null end`,
     ),
     oneOf('task_entry_kind_valid', table.kind, TASK_ENTRY_KINDS),
     oneOf('task_entry_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
@@ -175,5 +211,79 @@ export const taskTextVersion = pgTable(
     index('task_text_version_entry_idx').on(table.entryId),
     index('task_text_version_edited_by_idx').on(table.editedBy),
     oneOf('task_text_version_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
+  ],
+);
+
+/**
+ * Someone on a task, in one role: assigned to it, or subscribed to it
+ * (`TASK_PARTICIPANT_ROLES`). Someone with both roles has two rows; every
+ * query on the table names the role.
+ *
+ * - **An assignee** does the work: someone who works on the project
+ *   (`project:work`), on the staff or at a company with Work access. A task
+ *   can have several, or none. Assigning someone subscribes them too, and
+ *   each change leaves an `assignees` entry in the history.
+ * - **A subscriber** follows the task: anyone who reads the project.
+ *   Whoever creates a task or comments on it is subscribed, and so is the
+ *   project's lead, while they work on it, to every new task. Subscribing
+ *   leaves nothing in the history.
+ *
+ * A row counts only while its person still works on the project (an
+ * assignee) or reads it (a subscriber): the services read it that way,
+ * whatever happened since, so removing rows when someone loses access is
+ * tidying up, never the check. The rows go with the task or the account.
+ */
+export const taskParticipant = pgTable(
+  'task_participant',
+  {
+    id: id(),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** What they're on the task as. */
+    role: text('role', { enum: TASK_PARTICIPANT_ROLES }).notNull(),
+    /** When they were assigned, or subscribed. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** Someone has a role on a task once; also serves the task foreign key. */
+    uniqueIndex('task_participant_task_user_role_idx').on(table.taskId, table.userId, table.role),
+    /** The tasks someone is on, per role (My tasks); also serves the user foreign key. */
+    index('task_participant_user_idx').on(table.userId, table.role, table.taskId),
+    oneOf('task_participant_role_valid', table.role, TASK_PARTICIPANT_ROLES),
+  ],
+);
+
+/**
+ * Someone a task's text mentions: its description, or one of its comments.
+ * The text itself holds only a marker with this row's ID, never a name or a
+ * user ID: who is mentioned is read from here when the text is shown, so a
+ * mention follows a renamed account and forgets a deleted one. A text
+ * mentions someone once, however often it names them. The rows go with the
+ * task or the comment.
+ */
+export const taskMention = pgTable(
+  'task_mention',
+  {
+    id: id(),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    /** The comment that mentions them; `null` for the task's description. */
+    entryId: uuid('entry_id').references(() => taskEntry.id, { onDelete: 'cascade' }),
+    /** Who is mentioned, while their account exists. */
+    userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+    /** When they were mentioned. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** A task's mentions; also serves the task foreign key. */
+    index('task_mention_task_idx').on(table.taskId),
+    index('task_mention_entry_idx').on(table.entryId),
+    /** Where someone is mentioned; also serves the user foreign key. */
+    index('task_mention_user_idx').on(table.userId),
   ],
 );

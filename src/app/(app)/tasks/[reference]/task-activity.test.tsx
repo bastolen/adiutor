@@ -177,6 +177,22 @@ describe('TaskActivity', () => {
     expect(entryTexts()[0]).toContain(sentence);
   });
 
+  it('lists only the changes of the task’s own values, not who was assigned', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('2', { kind: 'assignees', from: null, to: 'assigned' }),
+          entryOf('1'),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()).toHaveLength(1);
+    expect(entryTexts()[0]).toContain('Sam Support changed the status from To do to In progress.');
+  });
+
   it('says “You” for the reader’s own change, and “Someone” for a person without a name', () => {
     render(
       <TaskActivity

@@ -1,7 +1,7 @@
 /**
  * @file Tests for who may do what with a project's tasks, at each level of
- * the project and in each status, and for overdue tasks and the due-date
- * filters' windows.
+ * the project and in each status, who may assign and subscribe people, and
+ * for overdue tasks and the due-date filters' windows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -9,12 +9,15 @@ import type { ProjectPermission } from '../authz/projects';
 import {
   dueWindow,
   isOverdue,
+  mayAssign,
   mayChangeTask,
   mayCommentOnTask,
   mayCreateTask,
   mayEditTaskComment,
   mayEditTaskDescription,
   maySeeTaskVersions,
+  maySubscribeOthers,
+  maySubscribeToTask,
 } from './rules';
 import { TASK_STATUSES } from './values';
 
@@ -39,6 +42,27 @@ describe('what each reader may do', () => {
     expect(mayCommentOnTask(permissions)).toBe(comments);
     expect(mayCreateTask(permissions)).toBe(works);
     expect(mayChangeTask(permissions)).toBe(works);
+  });
+});
+
+describe('the people on a task', () => {
+  it.each([
+    ['viewer', false, true],
+    ['follower', false, true],
+    ['worker', true, true],
+    ['manager', false, true],
+    ['archived', false, true],
+  ] as const)('%s: works with people %s, follows %s', (reader, works, reads) => {
+    const permissions = READERS[reader] ?? new Set();
+    expect(mayAssign(permissions)).toBe(works);
+    expect(maySubscribeOthers(permissions)).toBe(works);
+    expect(maySubscribeToTask(permissions, { archived: false })).toBe(reads);
+  });
+
+  it('lets nobody subscribe themselves in an archived project, nor anyone who can’t read it', () => {
+    expect(maySubscribeToTask(READERS.archived ?? new Set(), { archived: true })).toBe(false);
+    expect(maySubscribeToTask(READERS.worker ?? new Set(), { archived: true })).toBe(false);
+    expect(maySubscribeToTask(new Set(), { archived: false })).toBe(false);
   });
 });
 

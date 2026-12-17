@@ -106,6 +106,7 @@ describe('database rules', () => {
     'task_description_format_valid',
     'task_entry_body_format_valid',
     'task_entry_kind_valid',
+    'task_participant_role_valid',
     'task_priority_valid',
     'task_status_valid',
     'task_text_version_body_format_valid',

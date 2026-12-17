@@ -5,10 +5,12 @@
  * functions: the services decide with them, and the pages only show what
  * the services allow.
  *
- * - `project:view` reads every task of the project;
+ * - `project:view` reads every task of the project, sees who's on it, and
+ *   subscribes to it and unsubscribes;
  * - `project:comment` also comments, and edits the comments they wrote;
  * - `project:work` also creates tasks, changes their status, priority, due
- *   date and title, and edits their descriptions.
+ *   date and title, edits their descriptions, assigns them (to whoever works
+ *   on the project) and changes who else is subscribed (anyone who reads it).
  *
  * A task that's done or cancelled still takes comments, but neither its
  * description nor a comment is edited until it's opened again. Earlier
@@ -79,6 +81,45 @@ export function mayEditTaskComment(
   own: boolean,
 ): boolean {
   return own && permissions.has('project:comment') && !isClosedTaskStatus(status);
+}
+
+/**
+ * Whether someone may assign people to a task and remove its assignees:
+ * whoever works on the project. Assigning someone subscribes them too.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayAssign(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may subscribe to a task themselves, and unsubscribe:
+ * anyone who reads the project, while it isn't archived (an archived
+ * project is only read, so `project:view` alone doesn't say).
+ *
+ * @param permissions - What they may do in the project.
+ * @param project - The project.
+ * @param project.archived - Whether it's archived.
+ * @returns Whether they may.
+ */
+export function maySubscribeToTask(
+  permissions: Permissions,
+  project: { archived: boolean },
+): boolean {
+  return !project.archived && permissions.has('project:view');
+}
+
+/**
+ * Whether someone may subscribe others to a task and unsubscribe them:
+ * whoever works on the project.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function maySubscribeOthers(permissions: Permissions): boolean {
+  return permissions.has('project:work');
 }
 
 /**
