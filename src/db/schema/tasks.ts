@@ -224,9 +224,9 @@ export const taskTextVersion = pgTable(
  *   can have several, or none. Assigning someone subscribes them too, and
  *   each change leaves an `assignees` entry in the history.
  * - **A subscriber** follows the task: anyone who reads the project.
- *   Whoever creates a task or comments on it is subscribed, and so is the
- *   project's lead, while they work on it, to every new task. Subscribing
- *   leaves nothing in the history.
+ *   Whoever creates a task, comments on it or is mentioned in it is
+ *   subscribed, and so is the project's lead, while they work on it, to
+ *   every new task. Subscribing leaves nothing in the history.
  *
  * A row counts only while its person still works on the project (an
  * assignee) or reads it (a subscriber): the services read it that way,

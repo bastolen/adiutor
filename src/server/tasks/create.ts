@@ -6,7 +6,7 @@
  * `DEF-1` both exist and no two tasks of a project share a number. Creating
  * a task leaves no entry in its history: the task says who created it, and
  * when. Its creator is subscribed to it, and so is the project's lead while
- * they work on it.
+ * they work on it, and so is everyone its description mentions.
  */
 import { and, eq } from 'drizzle-orm';
 
@@ -35,6 +35,7 @@ import {
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { actingUserId } from '../signed-in-as';
 import withoutStaffPageLinks from '../staff-links';
+import { mentionedInText, storeTaskMentions } from './mentions';
 import { subscribeAutomatically } from './participants';
 
 /** A new task as its form sends it. */
@@ -56,8 +57,10 @@ export interface NewTask {
  *
  * Everyone who reads the project reads the task, companies included, so a
  * link to one of the staff's pages in its description is kept as its text
- * (`withoutStaffPageLinks`). The creator is subscribed to it, and so is the
- * project's lead while they work on it.
+ * (`withoutStaffPageLinks`). The people its description mentions are stored
+ * with it (`storeTaskMentions`), each locked with the creator. The creator
+ * is subscribed to it, and so are the project's lead while they work on it
+ * and the people it mentions.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` there.
@@ -83,8 +86,11 @@ export async function createTask(
   await assertRateLimit(ctx, `task:user:${actingUserId(actor)}`, RATE_LIMITS.tasksPerUser);
   // Past the limit, as reading the text costs time.
   const description = withoutStaffPageLinks(typed, ctx.baseUrl);
+  // The people it mentions are locked with the creator, so a deactivation takes turns with it.
+  const mentioned = await mentionedInText(ctx.db, actor.id, access.project.id, description);
   return ctx.db.transaction(async (tx) => {
     const locked = await lockProjectForChange(tx, actor, access.project.id, 'project:work', {
+      alsoLock: mentioned,
       throughCompanies: true,
     });
     const { number, takenAt } = await takeTaskNumber(tx, locked.project.id);
@@ -117,6 +123,13 @@ export async function createTask(
             .from(user)
             .where(and(eq(user.id, leadId), worksOnProjectSql(user, locked.project.id)));
     await subscribeAutomatically(tx, created.id, [actor.id, ...lead.map(({ id }) => id)]);
+    // The people the description mentions, once the task it belongs to is there.
+    await storeTaskMentions(
+      tx,
+      actor,
+      { projectId: locked.project.id, taskId: created.id, entryId: null },
+      description,
+    );
     return { reference: formatTaskNumber(locked.project.key, number) };
   });
 }

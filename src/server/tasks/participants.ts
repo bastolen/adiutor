@@ -3,8 +3,8 @@
  * assigned to and its subscribers, as far as they still work on its project
  * or read it, and the people who may be assigned or subscribed. Shared by
  * what changes them (`assignees.ts`, `subscribers.ts`), what subscribes
- * people as they take part (`create.ts`, `comments.ts`) and what shows a
- * task (`detail.ts`).
+ * people as they take part (`create.ts`, `comments.ts`, `mentions.ts`), who
+ * may be mentioned (`mentions.ts`) and what shows a task (`detail.ts`).
  *
  * A row counts only while its person still works on the project (an
  * assignee) or reads it (a subscriber), worked out whenever it's read
@@ -161,7 +161,8 @@ export async function loadSubscribers(
 
 /**
  * Subscribes people to a task because of what they did: they created it,
- * commented on it or were assigned to it, or they lead its project. Called
+ * commented on it or were assigned to it, or they lead its project, or
+ * because a text of it mentions them. Called
  * in the transaction of that change, for people who read the project.
  * Someone subscribed already stays as they are; someone who unsubscribed is
  * subscribed again.

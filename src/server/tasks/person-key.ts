@@ -1,7 +1,9 @@
 /**
  * @file The key that stands for a person on a project's tasks, wherever the
  * browser has to name someone whose user ID it may not get: in the dialogs
- * that assign a task and change who is subscribed to it. Someone at a
+ * that assign a task and change who is subscribed to it, in a text that's
+ * being written (a mention), and on a mention shown to someone who may
+ * write in the task (so a copy of it stays one). Someone at a
  * company never gets a user ID; a key says nothing about who the person is,
  * and is only valid in the project it was made for, so a key from a request,
  * from another project or from a company means nothing here. It's made as a

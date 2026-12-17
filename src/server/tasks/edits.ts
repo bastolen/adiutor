@@ -9,6 +9,14 @@
  * corrects what's there. The editor sends how many times the text had been
  * edited when they started, so an edit that crossed another is refused
  * (`errors.tasks.textChanged`) rather than overwriting it.
+ *
+ * A text's mentions are rows that belong to the text as it is. An edit
+ * gives them back to the editor as mentions that are being written
+ * (`editableTaskText`), and stores them afresh with the new text, also a
+ * mention of the editor themselves or of someone who has left the project,
+ * whom a new text couldn't mention (`peopleMentionedIn`); the version keeps
+ * them as plain "@Name" text. Someone the edit mentions newly is subscribed
+ * to the task; someone it mentioned already isn't again.
  */
 import { and, count, eq, isNull } from 'drizzle-orm';
 
@@ -24,6 +32,15 @@ import type { ServiceContext } from '../context';
 import { forbiddenError, notFoundError, parseId, ServiceError } from '../errors';
 import withoutStaffPageLinks from '../staff-links';
 import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
+import {
+  editableTaskText,
+  forgetTextMentions,
+  loadTextMentions,
+  mentionedInText,
+  peopleMentionedIn,
+  storeTaskMentions,
+  versionText,
+} from './mentions';
 
 /** What an edit did. */
 export interface TaskEditResult {
@@ -33,6 +50,8 @@ export interface TaskEditResult {
 
 /** The text an edit is about: the description (no entry), or a comment. */
 interface EditedText {
+  /** The task's project, which the mentions' keys are for. */
+  projectId: string;
   /** The task. */
   taskId: string;
   /** The comment; `null` for the description. */
@@ -71,14 +90,15 @@ async function editsOf(tx: DatabaseTransaction, text: EditedText): Promise<numbe
  * Makes an edit inside its change's transaction: refuses an edit the rules
  * don't allow on the task as it's locked (by then that can only be a closed
  * task: the rest was checked before), and a text someone edited meanwhile.
- * A changed text keeps the stored one as a version and notes when it was
- * edited; an unchanged text stays as it was.
+ * A changed text keeps the stored one as a version, its mentions as names,
+ * is stored with its mentions afresh, and notes when it was edited. A text
+ * that's the same as the one its editor started from stays as it was.
  *
  * @param tx - The change's transaction, with the task locked.
  * @param actor - The editor.
  * @param edit - What's edited.
  * @param edit.text - The text as it's stored now.
- * @param edit.written - The new text, as it's to be stored.
+ * @param edit.written - The new text, as it's to be stored, its mentions as the editor sent them.
  * @param edit.edits - How many times the text had been edited when the editor started.
  * @param edit.allowed - Whether the rules allow the edit on the task as it's locked.
  * @returns Whether the text changed.
@@ -97,13 +117,18 @@ async function applyTaskEdit(
   if ((await editsOf(tx, text)) !== edit.edits) {
     throw new ServiceError('conflict', 'errors.tasks.textChanged');
   }
-  if (text.stored === written && text.format === WRITTEN_TEXT_FORMAT) {
+  const mentions = await loadTextMentions(tx, text);
+  if (
+    editableTaskText(text.stored, mentions, text.projectId) === written &&
+    text.format === WRITTEN_TEXT_FORMAT
+  ) {
     return { changed: false };
   }
+  // The version keeps its mentions as names: their rows go with the text as it was.
   await tx.insert(taskTextVersion).values({
     taskId: text.taskId,
     entryId: text.entryId,
-    body: text.stored,
+    body: versionText(text.stored, mentions),
     bodyFormat: text.format,
     editedBy: actor.id,
     createdAt: TASK_CHANGE_MOMENT,
@@ -123,6 +148,15 @@ async function applyTaskEdit(
       .set({ body: written, bodyFormat: WRITTEN_TEXT_FORMAT, editedAt: TASK_CHANGE_MOMENT })
       .where(eq(taskEntry.id, text.entryId));
   }
+  await forgetTextMentions(tx, text);
+  // Whoever the text mentioned already isn't subscribed again for an edit.
+  await storeTaskMentions(
+    tx,
+    actor,
+    text,
+    written,
+    mentions.flatMap(({ person }) => (person?.id ? [person.id] : [])),
+  );
   return { changed: true };
 }
 
@@ -153,18 +187,28 @@ export async function editTaskDescription(
   // Everyone who reads the project reads it: a link to one of the staff's pages is kept as its
   // text. Past the limit, as reading the text costs time.
   const written = withoutStaffPageLinks(typed, ctx.baseUrl);
-  return changeTask(ctx, actor, access, 'project:work', async (tx, locked) =>
-    applyTaskEdit(tx, actor, {
-      text: {
-        taskId: locked.task.id,
-        entryId: null,
-        stored: locked.task.description,
-        format: locked.task.descriptionFormat,
-      },
-      written,
-      edits: input.edits,
-      allowed: mayEditTaskDescription(locked.permissions, locked.task.status),
-    }),
+  // Whoever the description mentions now may still be mentioned by it, and is locked too.
+  const already = await peopleMentionedIn(ctx.db, { taskId: access.task.id, entryId: null });
+  const mentioned = await mentionedInText(ctx.db, actor.id, access.project.id, written, already);
+  return changeTask(
+    ctx,
+    actor,
+    access,
+    'project:work',
+    async (tx, locked) =>
+      applyTaskEdit(tx, actor, {
+        text: {
+          projectId: locked.project.id,
+          taskId: locked.task.id,
+          entryId: null,
+          stored: locked.task.description,
+          format: locked.task.descriptionFormat,
+        },
+        written,
+        edits: input.edits,
+        allowed: mayEditTaskDescription(locked.permissions, locked.task.status),
+      }),
+    { alsoLock: mentioned },
   );
 }
 
@@ -196,38 +240,50 @@ export async function editTaskComment(
   const typed = taskCommentSchema.parse(input.text);
   await assertTaskChangeLimit(ctx, actor);
   const written = withoutStaffPageLinks(typed, ctx.baseUrl);
-  return changeTask(ctx, actor, access, 'project:comment', async (tx, locked) => {
-    const [comment] = await tx
-      .select({
-        id: taskEntry.id,
-        authorId: taskEntry.authorId,
-        body: taskEntry.body,
-        format: taskEntry.bodyFormat,
-      })
-      .from(taskEntry)
-      .where(
-        and(
-          eq(taskEntry.id, commentId),
-          eq(taskEntry.taskId, locked.task.id),
-          eq(taskEntry.kind, 'comment'),
-        ),
-      );
-    if (!comment || comment.body === null) {
-      throw notFoundError();
-    }
-    if (comment.authorId !== actor.id) {
-      throw forbiddenError();
-    }
-    return applyTaskEdit(tx, actor, {
-      text: {
-        taskId: locked.task.id,
-        entryId: comment.id,
-        stored: comment.body,
-        format: comment.format,
-      },
-      written,
-      edits: input.edits,
-      allowed: mayEditTaskComment(locked.permissions, locked.task.status, true),
-    });
-  });
+  // Whoever the comment mentions now may still be mentioned by it, and is locked too. Its author is
+  // checked in the change: until then nothing is read but the comment's mentions.
+  const already = await peopleMentionedIn(ctx.db, { taskId: access.task.id, entryId: commentId });
+  const mentioned = await mentionedInText(ctx.db, actor.id, access.project.id, written, already);
+  return changeTask(
+    ctx,
+    actor,
+    access,
+    'project:comment',
+    async (tx, locked) => {
+      const [comment] = await tx
+        .select({
+          id: taskEntry.id,
+          authorId: taskEntry.authorId,
+          body: taskEntry.body,
+          format: taskEntry.bodyFormat,
+        })
+        .from(taskEntry)
+        .where(
+          and(
+            eq(taskEntry.id, commentId),
+            eq(taskEntry.taskId, locked.task.id),
+            eq(taskEntry.kind, 'comment'),
+          ),
+        );
+      if (!comment || comment.body === null) {
+        throw notFoundError();
+      }
+      if (comment.authorId !== actor.id) {
+        throw forbiddenError();
+      }
+      return applyTaskEdit(tx, actor, {
+        text: {
+          projectId: locked.project.id,
+          taskId: locked.task.id,
+          entryId: comment.id,
+          stored: comment.body,
+          format: comment.format,
+        },
+        written,
+        edits: input.edits,
+        allowed: mayEditTaskComment(locked.permissions, locked.task.status, true),
+      });
+    },
+    { alsoLock: mentioned },
+  );
 }

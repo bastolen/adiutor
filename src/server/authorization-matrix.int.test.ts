@@ -337,6 +337,7 @@ import {
   editTaskDescription,
   getTask,
   listAssignable,
+  listTaskMentionable,
   listTasks,
   listTaskSubscribable,
   subscribeToTask,
@@ -1875,6 +1876,14 @@ function listOperations(): Operation[] {
       'create task (other)',
       (w) => createTask(ctx, w.actor, { ...NEW_TASK, project: w.projects.other }),
     ],
+    [
+      'list who can be mentioned in a new task (own)',
+      (w) => listTaskMentionable(ctx, w.actor, { project: w.projects.own }),
+    ],
+    [
+      'list who can be mentioned in a new task (other)',
+      (w) => listTaskMentionable(ctx, w.actor, { project: w.projects.other }),
+    ],
     ...((['own', 'other'] as const).flatMap((which) => [
       [
         `change task status (${which})`,
@@ -1909,6 +1918,10 @@ function listOperations(): Operation[] {
             text: 'The new one is in the shared folder.',
             edits: 0,
           }),
+      ],
+      [
+        `list who can be mentioned in a task (${which})`,
+        (w: World) => listTaskMentionable(ctx, w.actor, { task: `${w.projects[which]}-1` }),
       ],
       // The people on a task: changes that name nobody still check who may make them.
       [
@@ -2084,6 +2097,10 @@ const READS: ReadonlySet<string> = new Set([
   'list who a task can be assigned to (other)',
   'list who can be subscribed to a task (own)',
   'list who can be subscribed to a task (other)',
+  'list who can be mentioned in a new task (own)',
+  'list who can be mentioned in a new task (other)',
+  'list who can be mentioned in a task (own)',
+  'list who can be mentioned in a task (other)',
   'view projects setting',
 ]);
 
@@ -2622,6 +2639,11 @@ const EXPECTED: Record<string, string> = {
   // Admins and Managers who aren't members of project B only read it.
   'create task (own)': 'FAAAFAA',
   'create task (other)': 'NNNNNFF',
+  // The list at "@" goes to whoever may write there: a new task's description, or a comment.
+  'list who can be mentioned in a new task (own)': 'FAAAFAA',
+  'list who can be mentioned in a new task (other)': 'NNNNNFF',
+  'list who can be mentioned in a task (own)': 'FAAAAAA',
+  'list who can be mentioned in a task (other)': 'NNNNNFF',
   'change task status (own)': 'FAAAFAA',
   'change task status (other)': 'NNNNNFF',
   'change task details (own)': 'FAAAFAA',

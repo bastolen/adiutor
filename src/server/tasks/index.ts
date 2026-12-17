@@ -1,8 +1,8 @@
 /**
  * @file A project's tasks (decision 0088). This is the module's public API:
  * creating tasks, changing their status and details, commenting on them
- * and editing their texts, assigning them and subscribing to them, reading
- * one and listing a project's. The code lives in the files next to it, and
+ * and editing their texts (with the people they mention), assigning them
+ * and subscribing to them, reading one and listing a project's. The code lives in the files next to it, and
  * nothing outside this folder imports them directly. Tasks reach their
  * project only through the projects module's own API, and have nothing to
  * do with requests.
@@ -20,6 +20,7 @@ export {
   MAX_EARLIER_TASK_CHUNKS,
   TASK_HISTORY_CHUNK,
   type TaskEntryView,
+  type TaskMentionedPerson,
   type TaskPerson,
   type TaskTextVersion,
   type TaskTextView,
@@ -27,6 +28,7 @@ export {
 } from './detail';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
+export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
 export {
   changeTaskSubscribers,
   listTaskSubscribable,

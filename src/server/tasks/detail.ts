@@ -6,7 +6,9 @@
  * the earlier versions of an edited text, which only the staff who read the
  * project see (`maySeeTaskVersions`), and a person's ID, which only readers
  * who may open a user's page get (`users:view`), for the link. People are
- * shown by name and picture, never by address.
+ * shown by name and picture, never by address. A text's mentions come with
+ * it, by name, and, for a reader who may write in the task, with each
+ * person's key, so a mention they copy into a text stays one.
  */
 import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -18,6 +20,7 @@ import { visibleName } from '@/lib/display-name';
 import type { RequestTextFormat } from '@/lib/requests';
 import {
   formatTaskNumber,
+  mayCommentOnTask,
   mayEditTaskComment,
   mayEditTaskDescription,
   maySeeTaskVersions,
@@ -31,7 +34,9 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
 import { getTaskAccess } from './access';
+import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
+import personKey from './person-key';
 
 /** The person an `assignees` entry is about, as the history joins their `user` row. */
 const entryPerson = alias(user, 'entry_person');
@@ -60,6 +65,20 @@ export interface TaskPerson {
   picture: string | null;
 }
 
+/** Someone a task's text mentions, as its reader sees them: by name, never by picture. */
+export interface TaskMentionedPerson extends Omit<TaskPerson, 'picture'> {
+  /**
+   * Their key in the task's project (`personKey`), the one a text that's
+   * being written names them with, for a reader who may write in the task
+   * now (`mayCommentOnTask`, the readers the list at "@" is for): a mention
+   * they copy into a text stays one. `null` for every other reader, and for
+   * someone without an account or a name to show. On its own a key says
+   * nothing about who someone is; who a writer may mention is checked when
+   * the text is sent.
+   */
+  key: string | null;
+}
+
 /** An earlier version of a task's text, as the staff read it. */
 export interface TaskTextVersion {
   /** The text as it was before the edit. */
@@ -78,10 +97,17 @@ export interface TaskTextView {
   text: string;
   /** Its format. */
   format: RequestTextFormat;
+  /**
+   * The people the text mentions, by the ID their marker in the text names
+   * (`storedMentionId`). Only the text's own: a marker with another text's
+   * ID names nobody. Left out for a text that mentions nobody.
+   */
+  mentions?: Record<string, TaskMentionedPerson>;
   /** When it was last edited; `null` while it's as it was written. */
   editedAt: Date | null;
   /**
    * For a reader who may edit it now: the text as the editor starts from it,
+   * with its mentions as ones that are being written (`editableTaskText`),
    * and how many times it was edited, which the edit sends back so an edit
    * someone made meanwhile isn't overwritten.
    */
@@ -273,30 +299,33 @@ export async function getTask(
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
-  const versions = seesVersions
-    ? await ctx.db
-        .select({
-          entryId: taskTextVersion.entryId,
-          body: taskTextVersion.body,
-          format: taskTextVersion.bodyFormat,
-          editorId: user.id,
-          editorName: user.name,
-          editorRole: user.platformRole,
-          at: taskTextVersion.createdAt,
-        })
-        .from(taskTextVersion)
-        .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
-        .where(
-          and(
-            eq(taskTextVersion.taskId, found.id),
-            or(
-              isNull(taskTextVersion.entryId),
-              commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+  const [versions, mentionRows] = await Promise.all([
+    seesVersions
+      ? ctx.db
+          .select({
+            entryId: taskTextVersion.entryId,
+            body: taskTextVersion.body,
+            format: taskTextVersion.bodyFormat,
+            editorId: user.id,
+            editorName: user.name,
+            editorRole: user.platformRole,
+            at: taskTextVersion.createdAt,
+          })
+          .from(taskTextVersion)
+          .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
+          .where(
+            and(
+              eq(taskTextVersion.taskId, found.id),
+              or(
+                isNull(taskTextVersion.entryId),
+                commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+              ),
             ),
-          ),
-        )
-        .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
-    : [];
+          )
+          .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
+      : [],
+    loadTaskMentions(ctx.db, found.id, commentIds),
+  ]);
 
   const creator = creatorRows[0] ?? { id: null, name: null, platformRole: null };
   const pictures = await loadPictures(ctx.db, [
@@ -335,6 +364,46 @@ export async function getTask(
           }))
       : undefined;
 
+  // A reader who may write in the task gets each mentioned person's key (nothing while signed in
+  // as someone, or in an archived project, where nothing is written).
+  const writes = edits && mayCommentOnTask(permissions);
+  const mentions = new Map<string | null, TaskTextMention[]>();
+  mentionRows.forEach(({ entryId, ...mention }) => {
+    mentions.set(entryId, [...(mentions.get(entryId) ?? []), mention]);
+  });
+  /**
+   * The people a text mentions, as the reader sees them.
+   *
+   * @param entryId - The comment, or `null` for the description.
+   * @returns Them, by the ID their marker names, or nothing for a text that mentions nobody.
+   */
+  const mentionsOf = (entryId: string | null): Record<string, TaskMentionedPerson> | undefined => {
+    const ofText = mentions.get(entryId);
+    return ofText
+      ? Object.fromEntries(
+          ofText.map(({ id, person: row }) => {
+            // A mention shows a name, never a picture.
+            const { userId, name, staff, isViewer } = person({
+              id: row?.id ?? null,
+              name: row?.name ?? null,
+              platformRole: row?.platformRole ?? null,
+            });
+            const key = writes && row?.id && name !== null ? personKey(project.id, row.id) : null;
+            return [id, { userId, name, staff, isViewer, key }];
+          }),
+        )
+      : undefined;
+  };
+  /**
+   * A text as its editor starts from it.
+   *
+   * @param text - The text as it's stored.
+   * @param entryId - The comment, or `null` for the description.
+   * @returns The text to edit.
+   */
+  const editable = (text: string, entryId: string | null): string =>
+    editableTaskText(text, mentions.get(entryId) ?? [], project.id);
+
   return {
     reference: formatTaskNumber(project.key, found.number),
     title: found.title,
@@ -344,9 +413,10 @@ export async function getTask(
     description: {
       text: description.text,
       format: description.format,
+      mentions: mentionsOf(null),
       editedAt: description.editedAt,
       ...(edits && mayEditTaskDescription(permissions, found.status)
-        ? { edit: { markdown: description.text, edits: description.edits } }
+        ? { edit: { markdown: editable(description.text, null), edits: description.edits } }
         : {}),
       ...(seesVersions ? { versions: versionsOf(null) } : {}),
     },
@@ -368,6 +438,7 @@ export async function getTask(
             ? {
                 text: row.body,
                 format: row.bodyFormat,
+                mentions: mentionsOf(row.id),
                 editedAt: row.editedAt,
                 ...(edits &&
                 mayEditTaskComment(
@@ -375,7 +446,7 @@ export async function getTask(
                   found.status,
                   row.authorId !== null && row.authorId === actor.id,
                 )
-                  ? { edit: { markdown: row.body, edits: row.edits } }
+                  ? { edit: { markdown: editable(row.body, row.id), edits: row.edits } }
                   : {}),
                 ...(seesVersions ? { versions: versionsOf(row.id) } : {}),
               }

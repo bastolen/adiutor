@@ -4,7 +4,8 @@
  * staff on the project) comments on a task in any status, a done one too. A
  * comment moves the task's last activity, and every reader of the task reads
  * it, so a link to one of the staff's pages in it is kept as its text.
- * Commenting subscribes the commenter, also one who unsubscribed before.
+ * Commenting subscribes the commenter, also one who unsubscribed before, and
+ * the people the comment mentions (`storeTaskMentions`).
  */
 import { eq } from 'drizzle-orm';
 
@@ -17,10 +18,12 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import withoutStaffPageLinks from '../staff-links';
 import { assertTaskCommentLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
+import { mentionedInText, storeTaskMentions } from './mentions';
 import { subscribeAutomatically } from './participants';
 
 /**
- * Adds a comment to a task, and subscribes its author to it.
+ * Adds a comment to a task, with the people it mentions, and subscribes its
+ * author and them to it. The people it mentions are locked with the author.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:comment` in the task's project.
@@ -42,26 +45,41 @@ export async function commentOnTask(
   await assertTaskCommentLimit(ctx, actor);
   // Past the limit, as reading the text costs time.
   const written = withoutStaffPageLinks(typed, ctx.baseUrl);
-  return changeTask(ctx, actor, access, 'project:comment', async (tx, locked) => {
-    const stored = firstRow(
+  const mentioned = await mentionedInText(ctx.db, actor.id, access.project.id, written);
+  return changeTask(
+    ctx,
+    actor,
+    access,
+    'project:comment',
+    async (tx, locked) => {
+      const stored = firstRow(
+        await tx
+          .insert(taskEntry)
+          .values({
+            taskId: locked.task.id,
+            kind: 'comment',
+            authorId: actor.id,
+            body: written,
+            bodyFormat: WRITTEN_TEXT_FORMAT,
+            createdAt: TASK_CHANGE_MOMENT,
+          })
+          .returning({ id: taskEntry.id, createdAt: taskEntry.createdAt }),
+        'the comment',
+      );
       await tx
-        .insert(taskEntry)
-        .values({
-          taskId: locked.task.id,
-          kind: 'comment',
-          authorId: actor.id,
-          body: written,
-          bodyFormat: WRITTEN_TEXT_FORMAT,
-          createdAt: TASK_CHANGE_MOMENT,
-        })
-        .returning({ id: taskEntry.id, createdAt: taskEntry.createdAt }),
-      'the comment',
-    );
-    await tx
-      .update(task)
-      .set({ lastActivityAt: stored.createdAt })
-      .where(eq(task.id, locked.task.id));
-    await subscribeAutomatically(tx, locked.task.id, [actor.id]);
-    return { id: stored.id };
-  });
+        .update(task)
+        .set({ lastActivityAt: stored.createdAt })
+        .where(eq(task.id, locked.task.id));
+      await subscribeAutomatically(tx, locked.task.id, [actor.id]);
+      // The people the comment mentions, once the comment they belong to is there.
+      await storeTaskMentions(
+        tx,
+        actor,
+        { projectId: locked.project.id, taskId: locked.task.id, entryId: stored.id },
+        written,
+      );
+      return { id: stored.id };
+    },
+    { alsoLock: mentioned },
+  );
 }

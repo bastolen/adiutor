@@ -10,9 +10,10 @@
  *   unsubscribes themselves while it isn't archived (`maySubscribeToTask`);
  *   whoever works on it does so for the people in it, its staff members and
  *   its companies' people (`maySubscribeOthers`, `subscribableIn`).
- * - **Automatically:** whoever creates a task, comments on it or is assigned
- *   to it is subscribed, and so is the project's lead to every new task
- *   while they work on it (`subscribeAutomatically`); they can unsubscribe.
+ * - **Automatically:** whoever creates a task, comments on it, is assigned
+ *   to it or is mentioned in it is subscribed, and so is the project's lead
+ *   to every new task while they work on it (`subscribeAutomatically`); they
+ *   can unsubscribe.
  * - **People are named by their key in the project** (`personKey`), never by
  *   a user ID.
  * - **The dialog's list** (`listTaskSubscribable`) has the people in the
