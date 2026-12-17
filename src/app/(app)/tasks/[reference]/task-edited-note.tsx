@@ -18,8 +18,9 @@ import TaskText, { type TaskTextSource } from '../../_tasks/task-text';
  * "· Edited" after a text's time, with when on hover, or nothing for a text
  * that was never edited. The staff who read the project, who get the text's
  * versions from the service (`maySeeTaskVersions`), get a button that opens
- * them, newest first, each as it read and with who changed it and when;
- * everyone else gets the word.
+ * them, newest first, each as it read and with who changed it and when, and
+ * after them how many older ones there are besides (the service gives at
+ * most `SHOWN_TASK_TEXT_VERSIONS`); everyone else gets the word.
  *
  * @param props - Component props.
  * @param props.text - The text, with when it was edited and (for the staff) its versions.
@@ -44,25 +45,32 @@ export default function TaskEditedNote({
     return null;
   }
   const versions = text.versions && text.versions.length > 0 && (
-    <ol className="flex flex-col gap-5">
-      {text.versions.map((version, index) => (
-        // eslint-disable-next-line react/no-array-index-key -- Versions only ever come newest first, and none has an ID of its own on the page.
-        <li key={index} className="flex flex-col gap-2">
-          <p className="text-xs text-muted-foreground">
-            {t('versionLine', {
-              name: nameOf(version.editedBy),
-              time: formatDateTime(version.at, locale, timeZone),
-            })}
-          </p>
-          <TaskText
-            text={version}
-            id={`${id}-version-${index}`}
-            className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
-            source={source}
-          />
-        </li>
-      ))}
-    </ol>
+    <div className="flex flex-col gap-5">
+      <ol className="flex flex-col gap-5">
+        {text.versions.map((version, index) => (
+          // eslint-disable-next-line react/no-array-index-key -- Versions only ever come newest first, and none has an ID of its own on the page.
+          <li key={index} className="flex flex-col gap-2">
+            <p className="text-xs text-muted-foreground">
+              {t('versionLine', {
+                name: nameOf(version.editedBy),
+                time: formatDateTime(version.at, locale, timeZone),
+              })}
+            </p>
+            <TaskText
+              text={version}
+              id={`${id}-version-${index}`}
+              className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
+              source={source}
+            />
+          </li>
+        ))}
+      </ol>
+      {text.olderVersions !== undefined && (
+        <p className="text-xs text-muted-foreground">
+          {t('olderVersions', { count: text.olderVersions })}
+        </p>
+      )}
+    </div>
   );
   return (
     <>
