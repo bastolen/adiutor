@@ -861,9 +861,16 @@ deadlocking:
    (`changeMembership`); the actor `FOR SHARE`, plus the user being added for `addMember`
    (`assertStillManages` in `src/server/access.ts`: creating, resending and revoking invitations
    and invite links, `addMember`, `registerCompany` and `createProject`), plus the staff members a change assigns to
-   a request (`changeAssignees`, so a role change, deactivation or deletion of one of them takes
-   turns with being assigned), the people a change subscribes to one (`changeSubscribers`, for
-   the same reason) and the colleague time is logged for (`logTime`, see
+   or takes off a request (`changeAssignees`, so a role change, deactivation or deletion of one of
+   them takes turns with being assigned, and with being taken off, whose entry points at them: had
+   their row been taken for it after the request's, it would deadlock with that change, which
+   holds the row and then waits for the request's), the people a change subscribes to one (`changeSubscribers`, for
+   the same reason), the people a request's text mentions (`mentionedInText` before the change:
+   `raiseRequest`, `replyToRequest`, `answerSolution`, `addNote`, `editRequestDescription` and
+   `editReply`, for the same reason as those taken off; `storeMentions` then stores only people
+   it locked), the duplicate's people a merge subscribes to the original (`mergeRequest`, through
+   `changeTwoRequests`), a staff member signed in as the actor, whom every row of the change
+   records (`assertStillMayChange`), and the colleague time is logged for (`logTime`, see
    [Logged time](hours.md)); the link's creator `FOR KEY SHARE`
    (`claimInviteLink` in `src/server/people/invite-links/claim.ts`, before it uses the link up), or
    `FOR SHARE` with their rights checked again when a claim is undone because its email couldn't
