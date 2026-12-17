@@ -1,7 +1,7 @@
 /**
  * @file Integration tests for uploading a file to attach: off until a
- * storage is chosen and attaching is turned on, for whoever may write
- * requests somewhere, its name, size and bytes checked (nothing read before
+ * storage is chosen and attaching is turned on, for whoever the caller found
+ * may write a text that takes files, its name, size and bytes checked (nothing read before
  * the checks that don't need it), the limits per hour, per day and at once,
  * the row and the file kept together, and work done while signed in as
  * someone recorded.
@@ -10,7 +10,7 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { company as companyTable, requestAttachment } from '@/db/schema';
+import { requestAttachment } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { UPLOADS_AT_ONCE } from '@/lib/requests';
 
@@ -29,12 +29,11 @@ import {
   storeRequest,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
-import { uploadAttachment } from '../attachment-access';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { attachmentKey, type FileStorage, pageKey, previewKey, StorageError } from '../storage';
-import { DAILY_UPLOAD_BYTES, discardUploads } from './upload';
+import { DAILY_UPLOAD_BYTES, discardUploads, storeUpload } from './upload';
 
 const { ctx, db, storage } = setupTestContext();
 
@@ -70,6 +69,23 @@ function withStorage(chosen: FileStorage | null): ServiceContext {
 }
 
 /**
+ * Stores an upload for someone who may write a text that takes files (the
+ * gate itself is `uploadAttachment`'s, tested in `attachment-access.int.test.ts`).
+ *
+ * @param context - Service context.
+ * @param actor - Who uploads it.
+ * @param input - The file: its name, announced size and how to read it.
+ * @returns The uploaded file.
+ */
+function storeFile(
+  context: ServiceContext,
+  actor: Actor,
+  input: Parameters<typeof storeUpload>[2],
+) {
+  return storeUpload(context, actor, input, async () => true);
+}
+
+/**
  * Uploads a file as the route does: announced with its size, then read.
  *
  * @param context - Service context.
@@ -84,7 +100,7 @@ function upload(
   name: string,
   bytes: Uint8Array<ArrayBuffer>,
 ) {
-  return uploadAttachment(context, actor, {
+  return storeFile(context, actor, {
     name,
     size: bytes.byteLength,
     /**
@@ -124,7 +140,7 @@ async function storedText(id: string): Promise<string | null> {
   return file ? new Response(file.body).text() : null;
 }
 
-describe('uploadAttachment', () => {
+describe('storeUpload', () => {
   it('stores a file and its row, unsent, with its cleaned name and type', async () => {
     const uploaded = await upload(ctx, client, 'C:\\Users\\Ann\\Screenshot\u202E.png', PNG);
 
@@ -268,26 +284,26 @@ describe('uploadAttachment', () => {
     );
   });
 
-  it('is for whoever may write requests somewhere, staff who work on them included', async () => {
-    const company = await createCompany(db, { name: 'Adiutor Tests B' });
-    const watcher = await memberActor(db, company.id, 'watcher');
-    const finance = await staffActor(db, 'finance');
-    const support = await staffActor(db, 'support');
-    const refusals = await Promise.all(
-      [watcher, finance].map((actor) => refusal(() => upload(ctx, actor, 'a.png', PNG))),
+  it('is for whoever the caller found may write a text that takes files', async () => {
+    const refused = await refusal(() =>
+      storeUpload(
+        ctx,
+        client,
+        {
+          name: 'a.png',
+          size: PNG.byteLength,
+          /**
+           * Reads the file's bytes.
+           *
+           * @returns The bytes.
+           */
+          read: async () => PNG,
+        },
+        async () => false,
+      ),
     );
-    expect(refusals.map((error) => error.code)).toEqual(['forbidden', 'forbidden']);
-    await expect(upload(ctx, support, 'a.png', PNG)).resolves.toMatchObject({
-      name: 'a.png',
-    });
-  });
-
-  it('lets the staff upload for their internal requests without a company to raise one in', async () => {
-    // No company the staff could raise a request in, only their internal requests.
-    await db.update(companyTable).set({ deactivatedAt: new Date() });
-    const support = await staffActor(db, 'support');
-    await expect(upload(ctx, support, 'a.png', PNG)).resolves.toBeTruthy();
-    expect((await refusal(() => upload(ctx, client, 'a.png', PNG))).code).toBe('forbidden');
+    expect(refused.code).toBe('forbidden');
+    expect(await db.select().from(requestAttachment)).toEqual([]);
   });
 
   it('refuses a type off the list, an empty file, one too large and one that isn\u2019t its type', async () => {
@@ -384,21 +400,15 @@ describe('uploadAttachment', () => {
   it('reads nothing of a file before the checks that don’t need it pass', async () => {
     const read = vi.fn(async () => PNG);
     await saveSettings(db, { 'attachments.enabled': false });
-    await refusal(() =>
-      uploadAttachment(ctx, client, { name: 'a.png', size: PNG.byteLength, read }),
-    );
+    await refusal(() => storeFile(ctx, client, { name: 'a.png', size: PNG.byteLength, read }));
     await saveSettings(db, { 'attachments.enabled': true });
-    await refusal(() =>
-      uploadAttachment(ctx, client, { name: 'setup.exe', size: PNG.byteLength, read }),
-    );
+    await refusal(() => storeFile(ctx, client, { name: 'setup.exe', size: PNG.byteLength, read }));
     await fillRateLimitBucket(
       db,
       `attachment-upload:user:${client.id}`,
       RATE_LIMITS.attachmentUploadsPerUser.limit,
     );
-    await refusal(() =>
-      uploadAttachment(ctx, client, { name: 'a.png', size: PNG.byteLength, read }),
-    );
+    await refusal(() => storeFile(ctx, client, { name: 'a.png', size: PNG.byteLength, read }));
     expect(read).not.toHaveBeenCalled();
     expect(await db.select().from(requestAttachment)).toEqual([]);
   });
@@ -419,7 +429,7 @@ describe('uploadAttachment', () => {
 
   it('refuses a file that comes shorter than it said, and keeps no row', async () => {
     const short = await refusal(() =>
-      uploadAttachment(ctx, client, {
+      storeFile(ctx, client, {
         name: 'a.png',
         size: PNG.byteLength + 5,
         /**
@@ -432,7 +442,7 @@ describe('uploadAttachment', () => {
     );
     expect(short.key).toBe('errors.attachments.incomplete');
     const stopped = await refusal(() =>
-      uploadAttachment(ctx, client, {
+      storeFile(ctx, client, {
         name: 'a.png',
         size: PNG.byteLength,
         /**
@@ -463,7 +473,7 @@ describe('uploadAttachment', () => {
       return PNG;
     };
     const underWay = Array.from({ length: UPLOADS_AT_ONCE }, () =>
-      uploadAttachment(ctx, client, { name: 'a.png', size: PNG.byteLength, read: slowly }),
+      storeFile(ctx, client, { name: 'a.png', size: PNG.byteLength, read: slowly }),
     );
     // Each has reached its read once its row is there.
     await vi.waitFor(async () =>
