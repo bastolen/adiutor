@@ -709,7 +709,7 @@ while signed-in pages still show their loading placeholders, and that no field's
 The pages are scanned as the staff Admin, and the ones that look different to someone at a company
 (the dashboard, the requests) also as a Client and as a Watcher.
 `e2e/keyboard.spec.ts` checks the skip link, menus, selects (also a searchable one and a multi-select), dialogs, the mobile menu, the request
-controls, the board (its Move menus, its row and the buttons that jump to a column) and cursors using only the keyboard, that a button keeps focus while its form saves, and
+and task controls, the board (its Move menus, its row and the buttons that jump to a column) and cursors using only the keyboard, that a button keeps focus while its form saves, and
 that an error in a dialog takes focus each time it comes and leaves the dialog one Escape away.
 `e2e/board-a11y.spec.ts` pins down what the board tells assistive technology with snapshots of its
 accessibility tree (`toMatchAriaSnapshot`): the row that jumps to a lane, the columns and their

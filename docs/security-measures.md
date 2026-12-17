@@ -872,7 +872,10 @@ deadlocking:
    member and the user `FOR SHARE` (`startImpersonation` in `src/server/auth/impersonation.ts`, so
    a role change or deactivation of either takes turns with signing in as the user, which then
    decides again with the locked rows); the actor `FOR SHARE`, plus the staff member a project
-   change adds or removes or the lead it chooses (`lockProjectForChange`, see step 9).
+   change adds or removes or the lead it chooses, or the people a change to a task adds to it or
+   writes a row about: the people it assigns, removes as assignees, subscribes or mentions, and
+   those an edited text mentioned already (`lockProjectForChange`, through `changeTask`'s
+   `alsoLock` for a task, see step 9).
 3. `membership` rows: the actor's own in the company `FOR SHARE` (`assertStillManages`; none for
    an internal request, which has no company and where only the staff role counts:
    [decision 0048](decisions/0048-internal-requests-have-no-company.md)), then
@@ -943,7 +946,28 @@ deadlocking:
    `throughCompanies` and the project's row `FOR SHARE` instead, then takes the `task` row
    `FOR NO KEY UPDATE`: changes to different tasks of a project don't wait for each other, and each
    still waits for a change to who's in the project or its archiving, which take the row
-   `FOR NO KEY UPDATE`. Nothing locks a request and a task in one transaction.
+   `FOR NO KEY UPDATE`. A change that adds people to the task (assigning them, subscribing them,
+   or mentioning them in a text it stores, also when creating a task) names them in `alsoLock`, so
+   their `user` rows are locked `FOR SHARE` with the actor's (step 2) and checked again as they are
+   by then: a role change, a deactivation or a deletion of one of them takes turns with it. So
+   does one that writes a row pointing at someone it doesn't add: the assignees it removes (their
+   history entry names them; found before the transaction, and only they are removed) and the
+   people an edited text mentioned already. Writing such a row takes the person's `user` row
+   `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
+   task's rows, it would deadlock with that change tidying the same person's places (below). Its
+   `task_participant` and `task_mention` rows are written under the task's lock. Nothing locks a
+   request and a task in one transaction.
+
+   Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
+   comes last in the change that took it away: after a change to who's in a project (through the
+   service context's `afterProjectPeopleChange`, under the project's row), or after a people
+   service's own locks and the requests' `unsubscribeFrom` (`setStaffRole`, `changeMembership`,
+   `setCompanyActive`, deactivating an account). It locks only the `task_participant` rows it
+   deletes, `FOR UPDATE` in ID order, and no task or project, so it takes no lock out of this
+   order. A change that adds someone to a task at the moment their membership or their company's
+   access is removed shares only their user row with it (`FOR SHARE` both), so a row can be left
+   behind then; who's on a task is read with the person's access by then, so it never counts (see
+   [People on a task](projects.md#people-on-a-task)).
 
 10. Sessions and audit events, last.
 
