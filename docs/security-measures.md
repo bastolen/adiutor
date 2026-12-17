@@ -962,8 +962,10 @@ deadlocking:
    people an edited text mentioned already. Writing such a row takes the person's `user` row
    `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
    task's rows, it would deadlock with that change tidying the same person's places (below). Its
-   `task_participant` and `task_mention` rows are written under the task's lock. Nothing locks a
-   request and a task in one transaction.
+   `task_participant` and `task_mention` rows are written under the task's lock, and so are its
+   files' `request_attachment` rows: sending a text's files (`claimAttachments`) and removing one
+   (`removeTaskAttachment`) update them after the task's row, as a request's text does after the
+   request's. Nothing locks a request and a task in one transaction.
 
    Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
    comes last in the change that took it away: after a change to who's in a project (through the

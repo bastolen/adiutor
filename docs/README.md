@@ -26,8 +26,8 @@ detail, one topic each.
 - [Requests](requests.md): what a request is, its statuses, types and priorities, numbers and
   their prefix, text, who may do what, and the pages.
 - [Projects](projects.md): projects beside requests, turning them on, their keys, who may do what,
-  the staff members, companies and levels, the lead, what people see, their tasks and the people on
-  them, My tasks, archiving and the audit log.
+  the staff members, companies and levels, the lead, what people see, their tasks with the people
+  on them and their files, My tasks, archiving and the audit log.
 - [Sign-in and accounts](authentication.md): sign-in methods, email links, sessions, deactivated
   accounts, the account pages and security emails.
 - [Multi-factor authentication](mfa.md): second steps, who must have them, and when a session

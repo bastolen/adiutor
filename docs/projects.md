@@ -6,8 +6,9 @@ The staff run projects beside requests. A project has a name, a **key** of its o
 tasks are numbered with ("WEB-1"), a description in Markdown, a **lead**, its **staff members** and
 the **companies** given access, each with a **level**: Follow or Work. Projects are being built in a
 series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
-[people on tasks](#people-on-a-task) and [My tasks](#my-tasks), and grows a section with each part
-that follows (the board, attachments, emails and the rest). Why projects and tasks sit beside
+[people on tasks](#people-on-a-task), [files on a task](#files-on-a-task) and
+[My tasks](#my-tasks), and grows a section with each part that follows (the board, emails and the
+rest). Why projects and tasks sit beside
 requests instead of inside them is in
 [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
 
@@ -223,14 +224,56 @@ reaches a request list, a report, logged time, a webhook or the API.
 - The editor sends how many times the text had been edited when they started, so an edit that
   crossed another is refused (`errors.tasks.textChanged`) rather than overwriting it.
 
+### Files on a task
+
+A task's description and comments take files, as a request's texts do
+([Attachments](requests.md#attachments)). Why they share a request's machinery is in
+[decision 0089](decisions/0089-task-files-share-the-attachments-table.md).
+
+- **A file belongs to a text:** a row of `request_attachment` with the task (`task_id`) and, for a
+  comment's, the comment (`task_entry_id`), never a request too (a check). So the upload, its
+  limits and daily total, the previews, the viewer, `/attachments/<id>` and the jobs that draw
+  previews and purge what's unsent or removed are a request's, unchanged.
+- **Attaching**, while "People can attach files" is on in Settings and a storage is chosen
+  (`attachmentsOn`): the new task form, the comment form and the editors of a description and a
+  comment have **Attach files** (`AttachmentPicker`), and take files dropped on the form or pasted
+  into it, at most `MAX_ATTACHMENTS_PER_TEXT` (10) per text. The form waits, still focusable, while
+  one uploads. Uploading is for whoever may write requests somewhere or comment in a project now
+  (`mayAttachToTasks`, so Finance on a project uploads too); the text's service checks its own
+  permission when it claims the file (`claimAttachments`, in the transaction that stores the text,
+  after the task's row). While signed in as someone, a task's text takes no files: its services
+  refuse every change.
+- **An edit that only adds files** saves without "Edited" and without a version; adding a file
+  leaves no history entry. A comment with files moves the last activity as any comment does.
+- **Reading:** whoever reads the project reads every file on its tasks (`mayReadTaskFile`, worked
+  out when the file is asked for: `getTaskAccessById`); nothing on a task is for the staff alone.
+  For anyone else a file is "not found", as one that doesn't exist, and so is every task's file
+  while projects are off.
+- **Removing:** whoever works on the project removes any file on its tasks, and a comment's author
+  their own comment's files while they may comment, in any status (`mayRemoveTaskFile`,
+  `removeTaskAttachment`, through `changeTask`). The row stays as the mark of who removed it and
+  when, and the file is deleted once the removal is saved; nobody is told, and the history gets no
+  entry. An archived project's files, and every file while signed in as someone, are only read.
+- **On the task's page,** each text shows its files under it as tiles (`TaskAttachmentList`, the
+  shared `AttachmentList`): the preview or an icon, the name and size, Download, and Remove (which
+  asks first, then moves focus to the card's heading) for whoever may remove them; a removed one's
+  place says who removed it. The **Files** card under the Details (`TaskFiles`) lists every file
+  that isn't removed (`getTask`'s `files`): the description's first, then each comment's, newest
+  first, each text's oldest first, with a link to the text it was sent with ("Description", "Your
+  comment, Dec 3, 2026", "Comment by Pat, Dec 3, 2026"). The link brings the text into view and
+  focuses it (`TextSourceLink`), and opens the page with the earlier chunks of history it needs
+  when the comment is further back than the page shows (`taskPathAt`, `?earlier=`). The viewer
+  (`AttachmentViewer`) steps through every file on the task, also those on comments the page
+  doesn't show.
+
 ### Who may do what with tasks
 
-| Permission          | With tasks                                                                                                                               |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                       |
-| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                   |
-| `project:comment`   | Also comment, mention people, and edit their own comments                                                                                |
-| `project:work`      | Also create tasks, change their status, title, priority and due date, edit descriptions, be assigned, assign them and change subscribers |
+| Permission          | With tasks                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                                            |
+| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                                        |
+| `project:comment`   | Also comment, mention people, attach files, edit their own comments and remove their files                                                                    |
+| `project:work`      | Also create tasks, change their status, title, priority and due date, edit descriptions, be assigned, assign them and change subscribers, and remove any file |
 
 The rules are in `src/lib/tasks/rules.ts`, and the services (`src/server/tasks/`) check them
 themselves. An archived project's tasks are only read, and while signed in as someone, so is every
@@ -432,8 +475,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 - `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: the table of its
   tasks ("The Tasks table" above) with **New task** for whoever may create one, and an empty state
   that offers it.
-- `/projects/<key>/tasks/new`: the title, the description, the priority (Normal unless picked) and
-  the due date, for whoever may create a task; creating one opens its page with a toast. In an
+- `/projects/<key>/tasks/new`: the title, the description with its files, the priority (Normal
+  unless picked) and the due date, for whoever may create a task; creating one opens its page with a toast. In an
   archived project, or while signed in as someone, it says why no task can be created instead.
 - `/tasks/<KEY-n>`: a task's page, for everyone who reads its project (anyone else gets the 404
   page), at the number in capitals (`/tasks/web-12` goes to `/tasks/WEB-12`). Its title and number,
@@ -447,7 +490,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   **Change** button by Assigned to and by Subscribers, each opening a dialog with a checkbox per
   person (themselves first); everyone in the project has **Subscribe** or
   **Unsubscribe** under the subscribers. Its activity says who assigned or removed whom in one
-  sentence each. In an archived project, or while signed in as someone, a notice says why and
+  sentence each. Each text shows its files, and a **Files** card under the Details lists them all
+  ([Files on a task](#files-on-a-task)). In an archived project, or while signed in as someone, a notice says why and
   nothing can be changed.
 - `/projects/<key>/settings`: its **Settings** tab, for whoever may edit or manage it
   (`project:edit`, `project:manage`; everyone else gets the 404 page). Its cards, for the staff who
@@ -470,14 +514,16 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 - `src/lib/tasks/`: a task's statuses, priorities, kinds of entry, the roles of the people on it
   and the table's filters (`values.ts`), its number, addresses and a number with its key in a search
   (`number.ts`) and who may do what with it, assigning and subscribing too (`rules.ts`), free of zod
-  and server code.
+  and server code; the anchors of its page (`anchors.ts`).
 - `src/lib/authz/projects.ts`: `getProjectPermissions`, `mayLeadProject`, `mayBeProjectMember` and
   the roles that work (`WORKING_STAFF_ROLES`, `WORKING_COMPANY_ROLES`).
 - `src/db/schema/projects.ts`: `project`, `project_member` and `project_company` (migration
   `drizzle/0057_projects.sql`); `src/db/schema/tasks.ts`: `task`, `task_entry` and
   `task_text_version`, with `project.last_number` (migration `drizzle/0058_tasks.sql`), and
   `task_participant`, `task_mention` and `task_entry.person_id` (migration
-  `drizzle/0059_task_people.sql`).
+  `drizzle/0059_task_people.sql`); a task's files are rows of `request_attachment`
+  (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
+  `drizzle/0060_task_files.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
@@ -490,8 +536,11 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   search (`search.ts`); who's on a task (`participants.ts`), assigning (`assignees.ts`),
   subscribing (`subscribers.ts`), the people's keys (`person-key.ts`, made as a request's mention
   keys are with `src/server/person-keys.ts`), mentions (`mentions.ts`),
-  taking people off tasks once they lost their place (`tidy-people.ts`) and My tasks
-  (`my-tasks.ts`). It reaches projects only through `src/server/projects/`, and never imports
+  taking people off tasks once they lost their place (`tidy-people.ts`), My tasks
+  (`my-tasks.ts`) and a task's files (`attachments.ts`: who may upload and read one, removing one,
+  and the files `getTask` gives). Storing, claiming and serving files is
+  `src/server/attachments/`'s, and `src/server/attachment-access.ts` asks the tasks who reads a
+  task's file. It reaches projects only through `src/server/projects/`, and never imports
   requests. Nothing else writes `task_participant` or `task_mention`.
 - `src/server/context.ts`: `afterProjectPeopleChange`, how the projects module has the tasks tidied
   after a change to who's in a project; `src/server/app-context.ts` hands it `tidyTaskPeople`.
@@ -501,7 +550,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
   excerpt, people and texts; the people to mention at "@", `mention-actions.ts`). The task page
   shares the request page's `SaveOnPickSelect`, `DetailRow` and `ShowEarlierLink`
-  (`src/components/ui/`).
+  (`src/components/ui/`) and its attachment pieces (`src/app/(app)/_attachments/`), with a task's
+  own files under each text (`task-attachment-list.tsx`) and its Files card (`task-files.tsx`).
 - `src/lib/validation.ts`: `projectNameSchema`, `projectKeySchema`, `projectDescriptionSchema`,
   `projectLevelSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`,
   `PROJECT_TASKS_TABLE` and `MY_TASKS_TABLE`.
