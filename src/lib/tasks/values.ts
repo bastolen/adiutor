@@ -1,8 +1,9 @@
 /**
  * @file The values a project's task can have (decision 0088): its statuses,
  * its priorities, the kinds of entry in its history, the roles of the people
- * on it, and the filters of a project's Tasks table. Free of zod and server code, so the database
- * schema, the services and client components can all import them.
+ * on it, and the filters of a project's Tasks table. Free of zod and server
+ * code, so the database schema, the services and client components can all
+ * import them.
  */
 
 /**
@@ -48,6 +49,27 @@ export function isClosedTaskStatus(status: TaskStatus): boolean {
 export const OPEN_TASK_STATUSES: readonly TaskStatus[] = TASK_STATUSES.filter(
   (status) => !isClosedTaskStatus(status),
 );
+
+/** How far a task's subtasks are: how many are done, of those that count. */
+export interface SubtaskProgress {
+  /** How many are done. */
+  done: number;
+  /** How many count: every subtask but the cancelled ones. */
+  total: number;
+}
+
+/**
+ * How far a task's subtasks are, as its Subtasks card says it ("2 of 4
+ * done"): a cancelled subtask isn't work left, nor work done, so it doesn't
+ * count.
+ *
+ * @param statuses - The subtasks' statuses.
+ * @returns How many are done, of how many that count.
+ */
+export function subtaskProgress(statuses: readonly TaskStatus[]): SubtaskProgress {
+  const counted = statuses.filter((status) => status !== 'cancelled');
+  return { done: counted.filter((status) => status === 'done').length, total: counted.length };
+}
 
 /**
  * Whether a value is a task status.
@@ -98,11 +120,15 @@ export function isTaskDueDay(day: string): boolean {
 
 /**
  * The kinds of entry in a task's history: a comment, a change of its
- * status, priority, due date or title, or someone assigned to it or removed
- * from it (`assignees`, one entry per person). Creating a task leaves no
- * entry (its page says who created it and when), and neither does editing a
- * text (the text shows it was edited, and the staff can read what it said
- * before) or subscribing (a preference, not work on the task).
+ * status, priority, due date or title, someone assigned to it or removed
+ * from it (`assignees`, one entry per person), a subtask added to it or
+ * removed from it (`subtasks`, on the parent, one entry per subtask), and
+ * the task put under a parent or taken off one (`parent`, on the subtask).
+ * Creating a task leaves no entry (its page says who created it and when,
+ * and a new subtask names its parent), and neither does editing a text (the
+ * text shows it was edited, and the staff can read what it said before),
+ * subscribing (a preference, not work on the task) or changing its
+ * checklist (a ticked item says who ticked it).
  */
 export const TASK_ENTRY_KINDS = [
   'comment',
@@ -111,6 +137,8 @@ export const TASK_ENTRY_KINDS = [
   'due',
   'title',
   'assignees',
+  'subtasks',
+  'parent',
 ] as const;
 
 /** One kind of task entry. */
@@ -118,7 +146,8 @@ export type TaskEntryKind = (typeof TASK_ENTRY_KINDS)[number];
 
 /**
  * The kinds of entry that record a change of one of the task's own values,
- * from one value to another: every kind but a comment and an assignment.
+ * from one value to another: every kind but a comment, an assignment and a
+ * change of subtasks or parent.
  */
 export const TASK_CHANGE_KINDS = [
   'status',
@@ -159,6 +188,39 @@ export const TASK_ASSIGNMENT_CHANGES = ['assigned', 'unassigned'] as const;
 
 /** One change an `assignees` entry records. */
 export type TaskAssignmentChange = (typeof TASK_ASSIGNMENT_CHANGES)[number];
+
+/**
+ * The kinds of entry about another task of the project: a subtask added to
+ * this task or removed from it (`subtasks`), and this task put under a
+ * parent or taken off it (`parent`). The entry names the other task.
+ */
+export const TASK_RELATION_KINDS = [
+  'subtasks',
+  'parent',
+] as const satisfies readonly TaskEntryKind[];
+
+/** One kind of entry about another task. */
+export type TaskRelationKind = (typeof TASK_RELATION_KINDS)[number];
+
+/**
+ * Whether a kind of task entry is about another task of the project
+ * ({@link TASK_RELATION_KINDS}).
+ *
+ * @param kind - The kind.
+ * @returns Whether it's one of {@link TASK_RELATION_KINDS}.
+ */
+export function isTaskRelationKind(kind: TaskEntryKind): kind is TaskRelationKind {
+  return isOneOf(TASK_RELATION_KINDS, kind);
+}
+
+/**
+ * What a `subtasks` or `parent` entry says happened: the other task was
+ * added (as a subtask, or as the parent), or removed.
+ */
+export const TASK_RELATION_CHANGES = ['added', 'removed'] as const;
+
+/** One change a `subtasks` or `parent` entry records. */
+export type TaskRelationChange = (typeof TASK_RELATION_CHANGES)[number];
 
 /**
  * What someone on a task is there as (`task_participant`): assigned to it,

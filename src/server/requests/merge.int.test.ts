@@ -16,12 +16,14 @@ import { queuedJob, request, requestEntry, user } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 
 import {
+  atTheSameMoment,
   createCompany,
   memberActor,
   staffActor,
   storeWebhook,
 } from '../../../tests/integration/helpers';
 import { getRequestsReport } from '../reports';
+import { unassignFrom } from './assignees';
 import { getRequest } from './detail';
 import mergeRequest from './merge';
 import { loadPeopleOn } from './participants';
@@ -135,6 +137,36 @@ describe('mergeRequest', () => {
     // Not whoever merged it, and nobody on the original.
     expect(await newsFor(support.id)).toEqual([]);
     expect(await newsFor(onOriginal.id)).toEqual([]);
+  });
+
+  it('locks the duplicate’s people first, so a role change that takes one off requests takes turns', async () => {
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const support = await staffActor(db, 'support');
+    const original = await storeRequest(company.id);
+    const duplicate = await storeRequest(company.id);
+    await storeAssignees(duplicate.id, [support.id]);
+
+    const { second } = await atTheSameMoment(
+      db,
+      async (tx) => {
+        // A role change, as `setStaffRole` makes it: the person's row first, ...
+        await tx.select({ id: user.id }).from(user).where(eq(user.id, support.id)).for('update');
+        await tx.update(user).set({ platformRole: 'finance' }).where(eq(user.id, support.id));
+      },
+      () => mergeRequest(ctx, manager, { request: duplicate.id, into: String(original.number) }),
+      // ... then their places on requests, while the merge waits for it. Had the merge taken the
+      // person's row only to subscribe them to the original, after both requests', the two would
+      // deadlock here.
+      async (tx) => {
+        await unassignFrom(tx, support.id);
+      },
+    );
+
+    // The role change took them off the duplicate, so the merge carries nobody over.
+    expect(second).toEqual({ status: 'fulfilled', value: { number: original.number } });
+    expect(await loadPeopleOn(db, original)).toEqual([]);
+    expect((await storedRequest(duplicate.id))?.mergedIntoId).toBe(original.id);
   });
 
   it('queues the status change and the merge for webhooks that chose them', async () => {

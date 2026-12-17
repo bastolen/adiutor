@@ -33,7 +33,7 @@ import {
   type WrittenTextOptions,
 } from './change';
 import syncDeadlines from './deadlines';
-import { storeMentions } from './mentions';
+import { mentionedInText, storeMentions } from './mentions';
 import { subscribeAutomatically } from './subscribers';
 import { tellPeopleOnRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';
@@ -139,76 +139,99 @@ export default async function replyToRequest(
   const body = place === 'internal' ? written : withoutStaffPageLinks(written, appUrl);
   // A reply by email's files, now that the reply is known to be theirs to send.
   const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
+  // The people it mentions, locked with the writer before the request.
+  const mentionsFound = await mentionedInText(
+    ctx.db,
+    actor,
+    { companyId: access.company?.id ?? null, requestId: access.request.id },
+    body,
+  );
 
   const side = requestSide(permissions);
-  return changeRequest(ctx, actor, access, workingPermission(permissions), async (tx, locked) => {
-    const entry = {
-      requestId: locked.id,
-      authorId: actor.id,
-      authorSide: side,
-      ...signedInAsWork(actor),
-      createdAt: CHANGE_MOMENT,
-    };
-    const reply = firstRow(
-      await tx
-        .insert(requestEntry)
-        .values({
-          ...entry,
-          kind: 'comment',
-          body,
-          bodyFormat: WRITTEN_TEXT_FORMAT,
-          via: options.via ?? null,
-        })
-        .returning({ id: requestEntry.id }),
-      'the new reply',
-    );
-    await options.onStored?.(tx);
-    await claimAttachments(tx, actor, { requestId: locked.id, entryId: reply.id }, attachments);
-    // Whoever replies follows the request from then on, and so do the people the reply mentions.
-    await subscribeAutomatically(tx, locked.id, [actor.id]);
-    // The people the reply mentions, once the reply they belong to is there.
-    const mentioned = await storeMentions(tx, actor, {
-      companyId: locked.companyId,
-      requestId: locked.id,
-      entryId: reply.id,
-      written: body,
-    });
-    // A status the request can't move to as it is by now is left alone: the reply still counts. A
-    // reply sent as the solution makes it wait for the company's approval (decision 0033).
-    const allowed = asked !== null && mayReplyWithStatus(permissions, locked.status, asked, place);
-    const status = asked && allowed ? asked : statusAfterReply(side, locked.status);
-    const told = { request: locked, actorId: actor.id };
-    if (status === locked.status) {
-      await tx
-        .update(request)
-        .set({ lastActivityAt: CHANGE_MOMENT })
-        .where(eq(request.id, locked.id));
-      // The staff's first reply decides the response deadline.
-      if (side === 'staff') {
-        await syncDeadlines(tx, locked.id);
+  return changeRequest(
+    ctx,
+    actor,
+    access,
+    workingPermission(permissions),
+    async (tx, locked) => {
+      const entry = {
+        requestId: locked.id,
+        authorId: actor.id,
+        authorSide: side,
+        ...signedInAsWork(actor),
+        createdAt: CHANGE_MOMENT,
+      };
+      const reply = firstRow(
+        await tx
+          .insert(requestEntry)
+          .values({
+            ...entry,
+            kind: 'comment',
+            body,
+            bodyFormat: WRITTEN_TEXT_FORMAT,
+            via: options.via ?? null,
+          })
+          .returning({ id: requestEntry.id }),
+        'the new reply',
+      );
+      await options.onStored?.(tx);
+      await claimAttachments(tx, actor, { requestId: locked.id, entryId: reply.id }, attachments);
+      // Whoever replies follows the request from then on, and so do the people the reply mentions.
+      await subscribeAutomatically(tx, locked.id, [actor.id]);
+      // The people the reply mentions, once the reply they belong to is there.
+      const mentioned = await storeMentions(tx, actor, {
+        companyId: locked.companyId,
+        requestId: locked.id,
+        entryId: reply.id,
+        written: body,
+        mentioned: mentionsFound,
+      });
+      // A status the request can't move to as it is by now is left alone: the reply still counts. A
+      // reply sent as the solution makes it wait for the company's approval (decision 0033).
+      const allowed =
+        asked !== null && mayReplyWithStatus(permissions, locked.status, asked, place);
+      const status = asked && allowed ? asked : statusAfterReply(side, locked.status);
+      const told = { request: locked, actorId: actor.id };
+      if (status === locked.status) {
+        await tx
+          .update(request)
+          .set({ lastActivityAt: CHANGE_MOMENT })
+          .where(eq(request.id, locked.id));
+        // The staff's first reply decides the response deadline.
+        if (side === 'staff') {
+          await syncDeadlines(tx, locked.id);
+        }
+        await tellPeopleOnRequest(tx, told, [{ event: 'reply', entryId: reply.id }], mentioned);
+        await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, [
+          { event: 'reply', entryId: reply.id },
+        ]);
+        return { status };
       }
-      await tellPeopleOnRequest(tx, told, [{ event: 'reply', entryId: reply.id }], mentioned);
+      // After the reply, so the history reads: the reply, then what it did to the status.
+      const changed = await recordStatusChange(
+        tx,
+        locked,
+        status,
+        actor,
+        side,
+        options.via ?? null,
+      );
+      // The people on the request hear of both, in one email.
+      await tellPeopleOnRequest(
+        tx,
+        told,
+        [
+          { event: 'reply', entryId: reply.id },
+          { event: 'status', entryId: changed },
+        ],
+        mentioned,
+      );
       await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, [
         { event: 'reply', entryId: reply.id },
+        { event: 'status', entryId: changed },
       ]);
       return { status };
-    }
-    // After the reply, so the history reads: the reply, then what it did to the status.
-    const changed = await recordStatusChange(tx, locked, status, actor, side, options.via ?? null);
-    // The people on the request hear of both, in one email.
-    await tellPeopleOnRequest(
-      tx,
-      told,
-      [
-        { event: 'reply', entryId: reply.id },
-        { event: 'status', entryId: changed },
-      ],
-      mentioned,
-    );
-    await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, [
-      { event: 'reply', entryId: reply.id },
-      { event: 'status', entryId: changed },
-    ]);
-    return { status };
-  });
+    },
+    { alsoLock: mentionsFound },
+  );
 }

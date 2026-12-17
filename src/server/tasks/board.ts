@@ -33,7 +33,7 @@ import { getProjectAccess } from '../projects';
 import {
   type ListTasksOptions,
   loadTaskListItems,
-  TASK_LIST_COLUMNS,
+  selectTaskListRows,
   type TaskListItem,
   taskListCondition,
   taskOrder,
@@ -152,18 +152,15 @@ export async function listTaskBoard(
   const rows =
     picked.length === 0
       ? []
-      : await ctx.db
-          .select(TASK_LIST_COLUMNS)
-          .from(task)
-          .where(
-            and(
-              eq(task.projectId, project.id),
-              inArray(
-                task.id,
-                picked.map(({ id }) => id),
-              ),
+      : await selectTaskListRows(ctx).where(
+          and(
+            eq(task.projectId, project.id),
+            inArray(
+              task.id,
+              picked.map(({ id }) => id),
             ),
-          );
+          ),
+        );
   const items = await loadTaskListItems(ctx, actor, project, rows, term);
   const mayMove = actor.signedInAs === null;
   return {

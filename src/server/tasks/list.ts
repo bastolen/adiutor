@@ -68,6 +68,7 @@ import {
   taskDescriptionMatches,
   taskTitleMatches,
 } from './search';
+import { parentJoin } from './subtasks';
 
 /** A task as the Tasks table shows it. */
 export interface TaskListItem {
@@ -81,6 +82,8 @@ export interface TaskListItem {
   priority: TaskPriority;
   /** Its due date (`YYYY-MM-DD`), or `null`. */
   dueOn: string | null;
+  /** Its parent's number with the project's key (e.g. `ABC-3`) when it's a subtask, else `null`. */
+  parent: string | null;
   /** When it was created. */
   createdAt: Date;
   /** When it was last active: created, commented on or changed. */
@@ -291,24 +294,43 @@ export async function taskListCondition(
 }
 
 /** A task as a list selects it: the Tasks table, the board. */
-export interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
+export interface TaskListRow extends Omit<
+  TaskListItem,
+  'reference' | 'found' | 'assignees' | 'parent'
+> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
   number: number;
+  /** Its parent's number in the project, when it's a subtask. */
+  parentNumber: number | null;
 }
 
-/** The columns a {@link TaskListRow} is selected with. */
-export const TASK_LIST_COLUMNS = {
-  id: task.id,
-  number: task.number,
-  title: task.title,
-  status: task.status,
-  priority: task.priority,
-  dueOn: task.dueOn,
-  createdAt: task.createdAt,
-  lastActivityAt: task.lastActivityAt,
-};
+/**
+ * Starts the query of a list's tasks as {@link TaskListRow}s, each with its
+ * parent's number when it's a subtask (`parentJoin`); the list adds which
+ * tasks and their order.
+ *
+ * @param ctx - Service context.
+ * @returns The query.
+ */
+export function selectTaskListRows(ctx: ServiceContext) {
+  const { parent, on } = parentJoin();
+  return ctx.db
+    .select({
+      id: task.id,
+      number: task.number,
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      dueOn: task.dueOn,
+      parentNumber: parent.number,
+      createdAt: task.createdAt,
+      lastActivityAt: task.lastActivityAt,
+    })
+    .from(task)
+    .leftJoin(parent, on);
+}
 
 /** A task of a page a search found, as {@link whereFound} reads it. */
 export interface FoundTask {
@@ -412,7 +434,7 @@ export async function whereFound(
 
 /**
  * Turns the tasks a list selected into what it shows: each with its
- * reference, who it's assigned to (by name, as `taskPerson` shows them to
+ * reference, its parent's when it's a subtask, who it's assigned to (by name, as `taskPerson` shows them to
  * the reader) and, with a search, where the search found it. A few queries
  * for the whole list, whatever its size.
  *
@@ -456,11 +478,12 @@ export async function loadTaskListItems(
     [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
   );
   return new Map(
-    rows.map(({ id, number, ...row }) => [
+    rows.map(({ id, number, parentNumber, ...row }) => [
       id,
       {
         ...row,
         reference: formatTaskNumber(project.key, number),
+        parent: parentNumber === null ? null : formatTaskNumber(project.key, parentNumber),
         assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
         found: found.get(id) ?? null,
       },
@@ -505,9 +528,7 @@ export async function listTasks(
     state,
     () => ctx.db.$count(task, where),
     async (limit, offset) => {
-      const rows: TaskListRow[] = await ctx.db
-        .select(TASK_LIST_COLUMNS)
-        .from(task)
+      const rows: TaskListRow[] = await selectTaskListRows(ctx)
         .where(where)
         .orderBy(...taskOrder(state))
         .limit(limit)

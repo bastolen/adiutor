@@ -73,6 +73,13 @@ How it works is in [Projects](../projects.md). The choices behind it:
   [decision 0023](0023-mentions-as-markers-to-rows.md) has them for requests. My tasks lists the
   reader's assignments only in projects they work on now and that aren't archived. Assignee changes
   are entries in the task's history; subscriptions leave none.
+- **Subtasks are tasks, one level deep, within one project.** A subtask is a task of the same
+  project with a parent (`task.parent_id`), so it keeps its own number, people, history and place
+  in every list; deeper trees and subtasks across projects would need their own access rules and
+  views. Nothing moves by itself: a task that's a subtask already is refused with its parent named
+  rather than moved, and no status follows from another's. Each change locks both tasks with the
+  task's (`alsoLockTasks`), in ID order. **Each task has one checklist,** a working list rather
+  than a record: its items say who ticked them and when, and their changes leave no history entry.
 - **The board:** a project's board follows [decision 0037](0037-a-board-of-requests.md) and shares
   its browser part with the requests' board (`CardBoard`), each with a thin layer of its own. It
   has four columns (To do, In progress, In review, and Closed with Done above Cancelled), since a

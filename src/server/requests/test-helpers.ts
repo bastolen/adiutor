@@ -9,13 +9,14 @@
  * the shared helpers of `tests/integration/helpers`, bound to this context's
  * database.
  */
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 import {
   company,
   queuedJob,
   request,
   requestEntry,
+  requestParticipant,
   requestTime,
   requestType,
   user,
@@ -181,6 +182,22 @@ export async function storeSubscribers(
   userIds: readonly string[],
 ): Promise<void> {
   await storeParticipants(db, requestId, userIds, 'subscriber');
+}
+
+/**
+ * Who is subscribed to a request, as stored.
+ *
+ * @param requestId - The request.
+ * @returns Their user IDs, sorted.
+ */
+export async function subscribersOf(requestId: string): Promise<string[]> {
+  const rows = await db
+    .select({ userId: requestParticipant.userId })
+    .from(requestParticipant)
+    .where(
+      and(eq(requestParticipant.requestId, requestId), eq(requestParticipant.role, 'subscriber')),
+    );
+  return rows.map(({ userId }) => userId).sort();
 }
 
 /**

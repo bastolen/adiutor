@@ -2,10 +2,10 @@
  * @file Tests for a project's board on the server: it asks the service for
  * the page's filters, sort and size (an assignee only when the menu offers
  * it), shows the toggle on Board and the cards per lane instead of the
- * status links, names the lanes, shows what each card says (its number, its
- * title as the link to it, its priority and due date, who it's assigned to
- * and where a search found it), and links each lane to the Tasks table of
- * all its tasks, with the board's filters.
+ * status links, names the lanes, shows what each card says (its number and
+ * a subtask's parent, its title as the link to it, its priority and due
+ * date, who it's assigned to and where a search found it), and links each
+ * lane to the Tasks table of all its tasks, with the board's filters.
  */
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,6 +36,7 @@ function card(values: Partial<TaskBoardCard> & { reference: string }): TaskBoard
     status: 'todo',
     priority: 'normal',
     dueOn: null,
+    parent: null,
     createdAt: new Date('2026-12-01T09:00:00Z'),
     lastActivityAt: new Date('2026-12-02T09:00:00Z'),
     assignees: [],
@@ -179,6 +180,18 @@ describe('a project’s board', () => {
     expect(within(todo).getByText('Overdue: due Mon, Jan 3, 2000')).toBeInTheDocument();
     expect(within(todo).getByText('Assigned to Sam Support')).toHaveClass('sr-only');
     expect(within(todo).getByRole('button', { name: 'Move WEB-3' })).toBeInTheDocument();
+  });
+
+  it('names a subtask’s parent beside its number, linked to it', async () => {
+    boardOf([card({ reference: 'WEB-4', parent: 'WEB-1' })]);
+    await renderBoard();
+
+    const todo = lane('To do');
+    expect(todo).toHaveTextContent('Subtask of WEB-1');
+    expect(within(todo).getByRole('link', { name: 'WEB-1' })).toHaveAttribute(
+      'href',
+      '/tasks/WEB-1',
+    );
   });
 
   it('gives a card the reader can’t move no Move menu', async () => {

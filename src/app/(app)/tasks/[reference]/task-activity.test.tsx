@@ -1,6 +1,7 @@
 /**
  * @file Tests for a task's activity: its comments, a sentence for each kind
- * of change and for everyone assigned or removed, the "Edited" mark with the
+ * of change, for everyone assigned or removed and for every subtask or
+ * parent added or removed, the "Edited" mark with the
  * staff's earlier versions, the Edit button a comment's author gets, and the
  * link to earlier activity.
  */
@@ -67,6 +68,7 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     to: 'in_progress',
     person: null,
     personIsAuthor: false,
+    otherTask: null,
     ...entry,
   };
 }
@@ -90,6 +92,9 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     assignees: [],
     subscribers: [],
     subscribed: false,
+    parent: null,
+    subtasks: [],
+    checklist: [],
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view', 'project:comment'],
@@ -275,6 +280,61 @@ describe('TaskActivity', () => {
     );
   });
 
+  it.each<[string, Partial<TaskEntryView>, string]>([
+    [
+      'a subtask added',
+      { kind: 'subtasks', to: 'added' },
+      'Sam Support added the subtask WR-13 “Pick the photos”.',
+    ],
+    [
+      'a subtask removed',
+      { kind: 'subtasks', to: 'removed' },
+      'Sam Support removed the subtask WR-13 “Pick the photos”.',
+    ],
+    [
+      'the task put under a parent',
+      { kind: 'parent', to: 'added' },
+      'Sam Support made this task a subtask of WR-13 “Pick the photos”.',
+    ],
+    [
+      'the task taken off its parent',
+      { kind: 'parent', to: 'removed' },
+      'Sam Support removed this task from the subtasks of WR-13 “Pick the photos”.',
+    ],
+    [
+      'a subtask the reader can’t be told of',
+      { kind: 'subtasks', to: 'added', otherTask: null },
+      'Sam Support added a subtask.',
+    ],
+    [
+      'a parent the reader can’t be told of',
+      { kind: 'parent', to: 'removed', otherTask: null, author: CASEY },
+      'You removed this task from its parent task.',
+    ],
+  ])('says what %s did, naming the other task', (_, entry, sentence) => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            from: null,
+            otherTask: { reference: 'WR-13', title: 'Pick the photos' },
+            ...entry,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()[0]).toContain(sentence);
+    const link = screen.queryByRole('link', { name: 'WR-13' });
+    if (entry.otherTask === null) {
+      expect(link).not.toBeInTheDocument();
+    } else {
+      expect(link).toHaveAttribute('href', '/tasks/WR-13');
+    }
+  });
+
   it('leaves out an entry of a kind this version doesn’t know', () => {
     render(
       <TaskActivity
@@ -393,6 +453,45 @@ describe('TaskActivity', () => {
     const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
     expect(dialog).toHaveTextContent('Sam Support changed this on Dec 16, 2026, 11:00 AM.');
     expect(dialog).toHaveTextContent('On it.');
+    // Every version is there: nothing says some aren't.
+    expect(dialog).not.toHaveTextContent('older version');
+  });
+
+  it('says how many older versions there are besides the ones it shows', async () => {
+    const user = userEvent.setup();
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'comment',
+            body: {
+              text: 'On it, today.',
+              format: 'markdown',
+              editedAt: new Date('2026-12-16T11:00:00Z'),
+              versions: [
+                {
+                  text: 'On it.',
+                  format: 'markdown',
+                  editedBy: SAM,
+                  at: new Date('2026-12-16T11:00:00Z'),
+                },
+              ],
+              olderVersions: 31,
+            },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edited' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
+    expect(dialog.querySelectorAll('li')).toHaveLength(1);
+    expect(dialog).toHaveTextContent("31 older versions aren't shown.");
   });
 
   it('marks an edited comment with a word for a reader without its versions', () => {

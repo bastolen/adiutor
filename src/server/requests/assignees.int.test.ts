@@ -193,6 +193,34 @@ describe('changeAssignees', () => {
     expect(await assigneesOf(raised.id)).toEqual([]);
   });
 
+  it('locks whom it removes first, so a role change that takes them off requests takes turns', async () => {
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    await storeAssignees(raised.id, [support.id]);
+
+    const { second } = await atTheSameMoment(
+      db,
+      async (tx) => {
+        // A role change, as `setStaffRole` makes it: the person's row first, ...
+        await tx.select({ id: user.id }).from(user).where(eq(user.id, support.id)).for('update');
+        await tx.update(user).set({ platformRole: 'finance' }).where(eq(user.id, support.id));
+      },
+      () => changeAssignees(ctx, manager, { request: raised.id, add: [], remove: [support.id] }),
+      // ... then their places on requests, while the removal waits for it. Had the removal taken
+      // the person's row only for its entry, after the request's, the two would deadlock here.
+      async (tx) => {
+        await unassignFrom(tx, support.id);
+      },
+    );
+
+    // The role change took them off already, so the removal finds nothing left to do.
+    expect(second).toEqual({ status: 'fulfilled', value: { added: 0, removed: 0 } });
+    expect(await assigneesOf(raised.id)).toEqual([]);
+    expect(await assignmentsOf(raised.id)).toEqual([['unassigned', support.id, null]]);
+  });
+
   it('refuses a change to a request of a deactivated company, also from the staff', async () => {
     const company = await createCompany(db, { deactivated: true });
     const manager = await staffActor(db, 'manager');

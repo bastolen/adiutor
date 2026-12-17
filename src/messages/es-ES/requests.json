@@ -364,6 +364,7 @@
       "versionsTitle": "Versiones anteriores",
       "versionsDescription": "Lo que decía este texto antes de editarlo, la más reciente primero. Solo el personal las ve.",
       "versionLine": "{name} lo cambió el {time}.",
+      "olderVersions": "{count, plural, one {No se muestra # versión más antigua.} other {No se muestran # versiones más antiguas.}}",
       "editNote": "Editar nota",
       "noteLabel": "Nota"
     },

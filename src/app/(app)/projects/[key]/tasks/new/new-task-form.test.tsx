@@ -2,7 +2,8 @@
  * @file Tests for the form that creates a task: its fields and their
  * limits, Normal as the priority until another is chosen, whom the
  * description offers at "@", what it sends to the action, a refusal that
- * keeps what was typed, and Cancel back to the project's tasks.
+ * keeps what was typed, and Cancel back to the project's tasks; for a
+ * subtask, the task it goes under, which Cancel goes back to.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -127,6 +128,18 @@ describe('NewTaskForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Refused.');
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Draw the new banner');
     expect(dueField()).toHaveValue('2026-12-18');
+  });
+
+  it('sends the task a subtask goes under, and goes back to it on Cancel', async () => {
+    const user = userEvent.setup();
+    render(<NewTaskForm projectKey="WR" parent="WR-3" />);
+
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/tasks/WR-3');
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Pick the photos');
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await waitFor(() => expect(createTaskAction).toHaveBeenCalledOnce());
+    expect(sent()).toMatchObject({ project: 'WR', parent: 'WR-3', title: 'Pick the photos' });
   });
 
   it('sends Normal and no due date when neither is chosen', async () => {

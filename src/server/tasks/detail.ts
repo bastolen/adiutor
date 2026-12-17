@@ -1,16 +1,19 @@
 /**
  * @file Reading one task as its page shows it (decision 0088): what it is,
- * its description, who it's assigned to and who's subscribed, its history a
- * chunk at a time (newest first), and what the reader may do with it.
+ * its description, who it's assigned to and who's subscribed, its parent or
+ * its subtasks, its history a chunk at a time (newest first), and what the
+ * reader may do with it.
  * Everything on a task is for every reader of its project, but two things:
  * the earlier versions of an edited text, which only the staff who read the
- * project see (`maySeeTaskVersions`), and a person's ID, which only readers
- * who may open a user's page get (`users:view`), for the link. People are
- * shown by name and picture, never by address. A text's mentions come with
- * it, by name, and, for a reader who may write in the task, with each
- * person's key, so a mention they copy into a text stays one.
+ * project see (`maySeeTaskVersions`; at most the 20 newest of each,
+ * `SHOWN_TASK_TEXT_VERSIONS`, with how many older ones there are), and a
+ * person's ID, which only readers who may open a user's page get
+ * (`users:view`), for the link. People are shown by name and picture, never
+ * by address. A text's mentions come with it, by name, and, for a reader who
+ * may write in the task, with each person's key, so a mention they copy into
+ * a text stays one.
  */
-import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { task, taskEntry, taskTextVersion, user } from '@/db/schema';
@@ -34,18 +37,32 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
 import { getTaskAccess } from './access';
+import { loadChecklist } from './checklist';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
+import { loadParent, loadSubtasks, type RelatedTaskView } from './subtasks';
 
 /** The person an `assignees` entry is about, as the history joins their `user` row. */
 const entryPerson = alias(user, 'entry_person');
+
+/** The other task a `subtasks` or `parent` entry is about, as the history joins its row. */
+const entryTask = alias(task, 'entry_task');
 
 /** How many entries of a task's history are loaded at a time: the latest ones first. */
 export const TASK_HISTORY_CHUNK = 50;
 
 /** How many earlier chunks a reader can add to the latest one. */
 export const MAX_EARLIER_TASK_CHUNKS = 19;
+
+/**
+ * How many of a text's earlier versions the staff are given, newest first.
+ * The rest are counted, never loaded: every edit keeps one, and a comment's
+ * author may edit it again and again, so a page never reads or renders more
+ * than this many of one text's versions. Stored versions are kept, all of
+ * them.
+ */
+export const SHOWN_TASK_TEXT_VERSIONS = 20;
 
 /** Someone on a task, as its readers see them: their name and picture, never their address. */
 export interface TaskPerson {
@@ -112,8 +129,13 @@ export interface TaskTextView {
    * someone made meanwhile isn't overwritten.
    */
   edit?: { markdown: string; edits: number };
-  /** Its earlier versions, newest first, for the staff who read the project only. */
+  /**
+   * Its earlier versions, newest first, for the staff who read the project only: at most
+   * {@link SHOWN_TASK_TEXT_VERSIONS} of them.
+   */
   versions?: TaskTextVersion[];
+  /** For the staff: how many older versions there are besides `versions`; left out for none. */
+  olderVersions?: number;
 }
 
 /** One entry of a task's history. */
@@ -148,6 +170,39 @@ export interface TaskEntryView {
    * once either account is gone.
    */
   personIsAuthor: boolean;
+  /**
+   * The other task a `subtasks` entry (the subtask) or a `parent` entry (the
+   * parent) is about, by its number and its title as it is now: a task of the
+   * same project, which every reader reads. `null` for every other kind.
+   */
+  otherTask: RelatedTaskView | null;
+}
+
+/** A subtask, as its parent's page lists it. */
+export interface TaskSubtaskView extends RelatedTaskView {
+  /** Its status. */
+  status: TaskStatus;
+  /** Its priority. */
+  priority: TaskPriority;
+  /** Its due date (`YYYY-MM-DD`), or `null`. */
+  dueOn: string | null;
+  /** Who it's assigned to, by name: the people who still work on the project. */
+  assignees: TaskPerson[];
+}
+
+/** An item of a task's checklist, as its page shows it. */
+export interface TaskChecklistItemView {
+  /** Its ID, which the page sends back to change it. */
+  id: string;
+  /** What it says. */
+  text: string;
+  /** When it was ticked, or `null` while it isn't. */
+  checkedAt: Date | null;
+  /**
+   * Who ticked it, by name (a person without a name once their account is
+   * gone); `null` while it isn't ticked.
+   */
+  checkedBy: TaskPerson | null;
 }
 
 /** One task, as its page shows it. */
@@ -170,6 +225,12 @@ export interface TaskView {
   assignees: TaskPerson[];
   /** Who's subscribed to it, by name: the people still in its project. */
   subscribers: TaskPerson[];
+  /** The task it's a subtask of, by number and title; `null` for a task of its own. */
+  parent: RelatedTaskView | null;
+  /** Its subtasks in the order they were numbered; none for a subtask, which has none. */
+  subtasks: TaskSubtaskView[];
+  /** Its checklist, in its order: what every reader of the task reads. */
+  checklist: TaskChecklistItemView[];
   /** Whether the reader is subscribed to it. */
   subscribed: boolean;
   /** When it was created. */
@@ -258,54 +319,97 @@ export async function getTask(
    */
   const editCount = (entryId: SQL | null) =>
     sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
-  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers] =
-    await Promise.all([
-      found.createdBy === null
-        ? []
-        : ctx.db
-            .select({ id: user.id, name: user.name, platformRole: user.platformRole })
-            .from(user)
-            .where(eq(user.id, found.createdBy)),
-      ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
-      ctx.db
-        .select({
-          id: taskEntry.id,
-          kind: taskEntry.kind,
-          authorId: user.id,
-          authorName: user.name,
-          authorRole: user.platformRole,
-          body: taskEntry.body,
-          bodyFormat: taskEntry.bodyFormat,
-          editedAt: taskEntry.editedAt,
-          from: taskEntry.fromValue,
-          to: taskEntry.toValue,
-          personId: entryPerson.id,
-          personName: entryPerson.name,
-          personRole: entryPerson.platformRole,
-          createdAt: taskEntry.createdAt,
-          edits: editCount(sql`${taskEntry.id}`),
-        })
-        .from(taskEntry)
-        .leftJoin(user, eq(user.id, taskEntry.authorId))
-        .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
-        .where(eq(taskEntry.taskId, found.id))
-        .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
-        .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
-      ctx.db
-        .select({
-          text: task.description,
-          format: task.descriptionFormat,
-          editedAt: task.descriptionEditedAt,
-          edits: editCount(null),
-        })
-        .from(task)
-        .where(eq(task.id, found.id)),
-      loadAssignees(ctx.db, found),
-      loadSubscribers(ctx.db, found),
-    ]);
+  const [
+    creatorRows,
+    counted,
+    entries,
+    descriptionRows,
+    assignees,
+    subscribers,
+    parent,
+    subtasks,
+    checklist,
+  ] = await Promise.all([
+    found.createdBy === null
+      ? []
+      : ctx.db
+          .select({ id: user.id, name: user.name, platformRole: user.platformRole })
+          .from(user)
+          .where(eq(user.id, found.createdBy)),
+    ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
+    ctx.db
+      .select({
+        id: taskEntry.id,
+        kind: taskEntry.kind,
+        authorId: user.id,
+        authorName: user.name,
+        authorRole: user.platformRole,
+        body: taskEntry.body,
+        bodyFormat: taskEntry.bodyFormat,
+        editedAt: taskEntry.editedAt,
+        from: taskEntry.fromValue,
+        to: taskEntry.toValue,
+        personId: entryPerson.id,
+        personName: entryPerson.name,
+        personRole: entryPerson.platformRole,
+        otherNumber: entryTask.number,
+        otherTitle: entryTask.title,
+        createdAt: taskEntry.createdAt,
+        edits: editCount(sql`${taskEntry.id}`),
+      })
+      .from(taskEntry)
+      .leftJoin(user, eq(user.id, taskEntry.authorId))
+      .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
+      // Only a task of the same project, whatever a row says.
+      .leftJoin(
+        entryTask,
+        and(eq(entryTask.id, taskEntry.otherTaskId), eq(entryTask.projectId, found.projectId)),
+      )
+      .where(eq(taskEntry.taskId, found.id))
+      .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
+      .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
+    ctx.db
+      .select({
+        text: task.description,
+        format: task.descriptionFormat,
+        editedAt: task.descriptionEditedAt,
+        edits: editCount(null),
+      })
+      .from(task)
+      .where(eq(task.id, found.id)),
+    loadAssignees(ctx.db, found),
+    loadSubscribers(ctx.db, found),
+    loadParent(ctx.db, found, project.key),
+    loadSubtasks(ctx.db, found, project.key),
+    loadChecklist(ctx.db, found.id),
+  ]);
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
+  // Each version of the texts shown: its place among its text's, newest first, and how many
+  // its text has.
+  const ranked = ctx.db
+    .select({
+      id: taskTextVersion.id,
+      place:
+        sql<number>`row_number() over (partition by ${taskTextVersion.entryId} order by ${taskTextVersion.createdAt} desc, ${taskTextVersion.id} desc)`.as(
+          'place',
+        ),
+      total: sql<number>`(count(*) over (partition by ${taskTextVersion.entryId}))::int`.as(
+        'total',
+      ),
+    })
+    .from(taskTextVersion)
+    .where(
+      and(
+        eq(taskTextVersion.taskId, found.id),
+        or(
+          isNull(taskTextVersion.entryId),
+          commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+        ),
+      ),
+    )
+    .as('ranked');
   const [versions, mentionRows] = await Promise.all([
     seesVersions
       ? ctx.db
@@ -317,18 +421,12 @@ export async function getTask(
             editorName: user.name,
             editorRole: user.platformRole,
             at: taskTextVersion.createdAt,
+            total: ranked.total,
           })
-          .from(taskTextVersion)
+          .from(ranked)
+          .innerJoin(taskTextVersion, eq(taskTextVersion.id, ranked.id))
           .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
-          .where(
-            and(
-              eq(taskTextVersion.taskId, found.id),
-              or(
-                isNull(taskTextVersion.entryId),
-                commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
-              ),
-            ),
-          )
+          .where(lte(ranked.place, SHOWN_TASK_TEXT_VERSIONS))
           .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
       : [],
     loadTaskMentions(ctx.db, found.id, commentIds),
@@ -341,6 +439,8 @@ export async function getTask(
     ...versions.map(({ editorId }) => editorId),
     ...assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
+    ...subtasks.flatMap((subtask) => subtask.assignees.map(({ id }) => id)),
+    ...checklist.map(({ checkedBy }) => checkedBy.id),
   ]);
   /**
    * Someone on the task, as the reader sees them.
@@ -350,26 +450,33 @@ export async function getTask(
    */
   const person = (row: PersonRow): TaskPerson => taskPerson(row, actor, pictures);
   /**
-   * A text's earlier versions, newest first, for the staff who read the project.
+   * A text's earlier versions, newest first, and how many older ones there are besides, for
+   * the staff who read the project.
    *
    * @param entryId - The comment, or `null` for the description.
-   * @returns The versions, or nothing for everyone else.
+   * @returns What the text's view adds: nothing for everyone else.
    */
-  const versionsOf = (entryId: string | null): TaskTextVersion[] | undefined =>
-    seesVersions
-      ? versions
-          .filter((row) => row.entryId === entryId)
-          .map((row) => ({
-            text: row.body,
-            format: row.format,
-            editedBy: person({
-              id: row.editorId,
-              name: row.editorName,
-              platformRole: row.editorRole,
-            }),
-            at: row.at,
-          }))
-      : undefined;
+  const versionsOf = (entryId: string | null): Pick<TaskTextView, 'versions' | 'olderVersions'> => {
+    if (!seesVersions) {
+      return {};
+    }
+    const ofText = versions.filter((row) => row.entryId === entryId);
+    // Every row carries its text's total.
+    const older = (ofText[0]?.total ?? 0) - ofText.length;
+    return {
+      versions: ofText.map((row) => ({
+        text: row.body,
+        format: row.format,
+        editedBy: person({
+          id: row.editorId,
+          name: row.editorName,
+          platformRole: row.editorRole,
+        }),
+        at: row.at,
+      })),
+      ...(older > 0 ? { olderVersions: older } : {}),
+    };
+  };
 
   // A reader who may write in the task gets each mentioned person's key (nothing while signed in
   // as someone, or in an archived project, where nothing is written).
@@ -425,12 +532,18 @@ export async function getTask(
       ...(edits && mayEditTaskDescription(permissions, found.status)
         ? { edit: { markdown: editable(description.text, null), edits: description.edits } }
         : {}),
-      ...(seesVersions ? { versions: versionsOf(null) } : {}),
+      ...versionsOf(null),
     },
     createdBy: person(creator),
     assignees: assignees.map(person),
     subscribers: subscribers.map(person),
     subscribed: subscribers.some(({ id }) => id === actor.id),
+    parent,
+    subtasks: subtasks.map((subtask) => ({ ...subtask, assignees: subtask.assignees.map(person) })),
+    checklist: checklist.map(({ checkedBy, ...item }) => ({
+      ...item,
+      checkedBy: item.checkedAt === null ? null : person(checkedBy),
+    })),
     createdAt: found.createdAt,
     project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
     permissions: [...permissions],
@@ -455,7 +568,7 @@ export async function getTask(
                 )
                   ? { edit: { markdown: editable(row.body, row.id), edits: row.edits } }
                   : {}),
-                ...(seesVersions ? { versions: versionsOf(row.id) } : {}),
+                ...versionsOf(row.id),
               }
             : null,
         from: row.from,
@@ -466,6 +579,10 @@ export async function getTask(
             : null,
         personIsAuthor:
           row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
+        otherTask:
+          row.otherNumber !== null && row.otherTitle !== null
+            ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }
+            : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

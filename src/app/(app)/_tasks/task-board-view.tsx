@@ -37,6 +37,7 @@ import TaskBoard, { type TaskBoardCardView } from './task-board';
 import { loadTaskFilters, TaskFilterBar, taskFilterParams } from './task-filters';
 import { TaskPeopleAvatars, useTaskPersonName } from './task-person';
 import TaskSearchFound from './task-search-found';
+import { TaskParentNote } from './task-table';
 import TaskViewToggle from './task-view-toggle';
 
 /**
@@ -52,14 +53,16 @@ import TaskViewToggle from './task-view-toggle';
 function CardBody({ card, today }: { card: TaskBoardCard; today: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
+      {/* A subtask names its parent beside its number, as the Tasks table does. */}
       <span
         className={cn(
-          'font-mono text-xs wrap-anywhere text-muted-foreground',
+          'flex flex-wrap gap-x-2 text-xs text-muted-foreground',
           // Room for the grip a card that can be dragged gets from tablet width, in its corner.
           card.moves.length > 0 && 'md:pr-7',
         )}
       >
-        {card.reference}
+        <span className="font-mono wrap-anywhere">{card.reference}</span>
+        {card.parent && <TaskParentNote parent={card.parent} />}
       </span>
       {/* The link covers the whole card, so the card is one click target. It isn't dragged
           itself: a drag from the grip moves the card, never the link's address. */}

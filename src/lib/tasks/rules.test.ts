@@ -1,16 +1,20 @@
 /**
  * @file Tests for who may do what with a project's tasks, at each level of
- * the project and in each status, who may assign and subscribe people, where
- * the board lets someone move a task, and for overdue tasks and the
- * due-date filters' windows.
+ * the project and in each status, who may assign and subscribe people,
+ * change subtasks and checklists, which tasks may become subtasks, where the
+ * board lets someone move a task, and for overdue tasks and the due-date
+ * filters' windows.
  */
 import { describe, expect, it } from 'vitest';
 
 import type { ProjectPermission } from '../authz/projects';
+import { MAX_SUBTASKS } from '../input-rules';
 import {
   dueWindow,
   isOverdue,
   mayAssign,
+  mayChangeChecklist,
+  mayChangeSubtasks,
   mayChangeTask,
   mayCommentOnTask,
   mayCreateTask,
@@ -19,6 +23,7 @@ import {
   maySeeTaskVersions,
   maySubscribeOthers,
   maySubscribeToTask,
+  subtaskRefusal,
   taskStatusMoves,
 } from './rules';
 import { TASK_STATUSES } from './values';
@@ -83,6 +88,48 @@ describe('the people on a task', () => {
     // A staff Admin or Manager who only sees the project because they manage every one.
     expect(maySubscribeToTask(READERS.manager ?? new Set())).toBe(false);
     expect(maySubscribeToTask(new Set())).toBe(false);
+  });
+});
+
+describe('subtasks and checklists', () => {
+  it.each([
+    ['viewer', false],
+    ['follower', false],
+    ['worker', true],
+    ['manager', false],
+    ['archived', false],
+  ] as const)('%s: changes them %s', (reader, works) => {
+    const permissions = READERS[reader] ?? new Set();
+    expect(mayChangeSubtasks(permissions)).toBe(works);
+    expect(mayChangeChecklist(permissions)).toBe(works);
+  });
+
+  /** A task of a project that isn't a subtask. */
+  const parent = { id: 'parent', projectId: 'web', parentId: null };
+  /** Another task of the project, without subtasks or a parent. */
+  const free = { id: 'free', projectId: 'web', parentId: null, hasSubtasks: false };
+
+  it('takes a new subtask, and a task of the project of its own', () => {
+    expect(subtaskRefusal(parent, 0)).toBeNull();
+    expect(subtaskRefusal(parent, MAX_SUBTASKS - 1, free)).toBeNull();
+  });
+
+  it('refuses the task itself, another project’s task and a parent past the limit', () => {
+    expect(subtaskRefusal(parent, 0, { ...free, id: 'parent' })).toBe('self');
+    expect(subtaskRefusal(parent, 0, { ...free, projectId: 'app' })).toBe('otherProject');
+    expect(subtaskRefusal(parent, MAX_SUBTASKS)).toBe('full');
+    expect(subtaskRefusal(parent, MAX_SUBTASKS, free)).toBe('full');
+  });
+
+  it('keeps subtasks one level deep', () => {
+    const subtask = { ...parent, parentId: 'other' };
+    expect(subtaskRefusal(subtask, 0)).toBe('parentIsSubtask');
+    expect(subtaskRefusal(subtask, 0, free)).toBe('parentIsSubtask');
+    expect(subtaskRefusal(parent, 0, { ...free, hasSubtasks: true })).toBe('hasSubtasks');
+  });
+
+  it('refuses a task that’s a subtask of another task already', () => {
+    expect(subtaskRefusal(parent, 0, { ...free, parentId: 'other' })).toBe('alreadySubtask');
   });
 });
 

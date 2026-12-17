@@ -88,7 +88,10 @@ async function recordMergeSide(
  * original, as do the requests that were merged into it before, both get a
  * `merge` entry, the original's last activity moves,
  * and the people on the duplicate who can read the original are subscribed
- * to it (without an entry, like any subscription).
+ * to it (without an entry, like any subscription). Those people are found
+ * before the transaction and locked with the actor before the requests, so a
+ * change of their access, which holds their row and then waits for a
+ * request's, takes turns with the merge instead of deadlocking.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `requests:manage` in the requests' company.
@@ -111,6 +114,13 @@ export default async function mergeRequest(
   const access = await requestToChange(ctx, actor, input.request, 'requests:manage');
   const into = await otherRequestToChange(ctx, actor, input.into, 'errors.merge.unknown');
   await assertChangeLimit(ctx, actor);
+  // The duplicate's people, who follow the original from then on: locked with the actor before the
+  // requests, since their subscriptions point at their rows. Someone who joins the duplicate
+  // meanwhile still follows it, but isn't carried over.
+  const peopleFirst = await loadPeopleOn(ctx.db, {
+    id: access.request.id,
+    companyId: access.company?.id ?? null,
+  });
   return changeTwoRequests(
     ctx,
     actor,
@@ -144,7 +154,8 @@ export default async function mergeRequest(
       await tellPeopleOnRequest(tx, { request: duplicate, actorId: actor.id }, [
         { event: 'merged', entryId: intoEntry },
       ]);
-      const people = await loadPeopleOn(tx, duplicate);
+      const lockedFirst = new Set(peopleFirst);
+      const people = (await loadPeopleOn(tx, duplicate)).filter((id) => lockedFirst.has(id));
       const readers = await subscribable(tx, original.companyId, people);
       await subscribeAutomatically(
         tx,
@@ -168,5 +179,6 @@ export default async function mergeRequest(
       ]);
       return { number: original.number };
     },
+    { alsoLock: peopleFirst },
   );
 }

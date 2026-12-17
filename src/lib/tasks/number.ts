@@ -136,11 +136,14 @@ export function projectTasksPath(key: string): string {
 }
 
 /**
- * The address of a project's new-task form.
+ * The address of a project's new-task form, for a task of its own or a
+ * subtask of one of the project's tasks.
  *
  * @param key - The project's key.
- * @returns The path, e.g. `/projects/ABC/tasks/new`.
+ * @param parent - The task the new one is a subtask of, by its number with its key ("ABC-3").
+ * @returns The path, e.g. `/projects/ABC/tasks/new` or `/projects/ABC/tasks/new?parent=ABC-3`.
  */
-export function newTaskPath(key: string): string {
-  return `${projectTasksPath(key)}/new`;
+export function newTaskPath(key: string, parent?: string): string {
+  const path = `${projectTasksPath(key)}/new`;
+  return parent ? `${path}?${new URLSearchParams({ parent })}` : path;
 }

@@ -1,6 +1,7 @@
 /**
  * @file Integration tests for reading a task (decision 0088): what every
- * reader of the project sees, the earlier versions only the staff see, a
+ * reader of the project sees, the earlier versions only the staff see (at
+ * most the newest of each text, with how many older ones there are), a
  * person's ID only with `users:view`, who's assigned and subscribed (only
  * while they still work on the project or read it), where an edit may start
  * (never while signed in as someone, nor once the task is closed), the
@@ -22,7 +23,7 @@ import {
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { ServiceError } from '../errors';
-import { getTask, TASK_HISTORY_CHUNK } from './detail';
+import { getTask, SHOWN_TASK_TEXT_VERSIONS, TASK_HISTORY_CHUNK } from './detail';
 import { ctx, db, storeTaskProject, type TaskProject } from './test-helpers';
 
 let world: TaskProject;
@@ -128,6 +129,41 @@ describe('getTask', () => {
       expect.objectContaining({ text: 'Looks fine.' }),
     ]);
     expect(forStaff.createdBy.userId).toBe(world.worker.id);
+  });
+
+  it('gives the staff a text’s newest versions with how many older ones there are, and everyone the count', async () => {
+    // One version of each text is stored before each test; these come after it, in one
+    // statement, so each one's ID comes after the one before.
+    const added = SHOWN_TASK_TEXT_VERSIONS + 4;
+    await db.insert(taskTextVersion).values(
+      Array.from({ length: added }, (_, index) => ({
+        taskId,
+        body: `Version ${index + 1}.`,
+        bodyFormat: 'markdown' as const,
+        editedBy: world.worker.id,
+      })),
+    );
+
+    const forStaff = await getTask(ctx, world.manager, ref);
+    const shown = forStaff.description.versions?.map(({ text }) => text);
+    expect(shown).toHaveLength(SHOWN_TASK_TEXT_VERSIONS);
+    expect(shown?.[0]).toBe(`Version ${added}.`);
+    expect(shown?.at(-1)).toBe('Version 5.');
+    expect(forStaff.description.olderVersions).toBe(5);
+    const comment = forStaff.history.entries[1]?.body;
+    expect(comment?.versions?.map(({ text }) => text)).toEqual(['Looks fine.']);
+    expect(comment?.olderVersions).toBeUndefined();
+
+    // Someone at a company gets no versions, but the count their edit sends back.
+    const forWorker = await getTask(ctx, world.worker, ref);
+    expect(forWorker.description.versions).toBeUndefined();
+    expect(forWorker.description.olderVersions).toBeUndefined();
+    expect(forWorker.description.edit).toEqual({ markdown: 'The new one.', edits: added + 1 });
+    const forFollower = await getTask(ctx, world.follower, ref);
+    expect(forFollower.history.entries[1]?.body?.edit).toEqual({
+      markdown: 'Looks good.',
+      edits: 1,
+    });
   });
 
   it('lets an edit start only where the reader may make it', async () => {

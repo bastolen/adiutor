@@ -93,6 +93,32 @@ describe('EditedNote', () => {
     // Someone without a name, or whose account is gone, is named by their side.
     expect(versions[1]).toContain('Adiutor Tests Alpha changed this on Nov 13, 2026, 12:00 PM.');
     expect(versions[1]).toContain('First.');
+    // Every version is there: nothing says some aren't.
+    expect(dialog).not.toHaveTextContent('older version');
+  });
+
+  it('says how many older versions there are besides the ones it shows', async () => {
+    const user = userEvent.setup();
+    renderNote({
+      text: 'Third.',
+      format: 'markdown',
+      editedAt: new Date('2026-11-14T10:30:00Z'),
+      versions: [
+        {
+          text: 'Second.',
+          format: 'markdown',
+          editedBy: { userId: null, name: null, side: 'company', isViewer: false, picture: null },
+          at: new Date('2026-11-14T10:30:00Z'),
+        },
+      ],
+      olderVersions: 31,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Edited' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
+    expect(dialog.querySelectorAll('li')).toHaveLength(1);
+    expect(dialog).toHaveTextContent("31 older versions aren't shown.");
   });
 
   it('says when the last edit and a version were made while signed in as the editor', async () => {

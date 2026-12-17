@@ -32,6 +32,31 @@ export function fieldValues(formData: FormData, name: string): string[] {
 }
 
 /**
+ * Reads what a dialog's checkboxes changed: it sends the values ticked
+ * (`name`) and those that were ticked when it opened (`was_<name>`), so only
+ * what its user changed is saved, and something a colleague changed
+ * meanwhile, which the user left alone, stays as the colleague left it. The
+ * lists are compared as sets, so the work grows with their length, never its
+ * square, however long a crafted form makes them.
+ *
+ * @param formData - The submitted form.
+ * @param name - The checkboxes' name.
+ * @returns The values ticked newly (`add`) and those no longer ticked (`remove`), each once, in
+ * the order submitted.
+ */
+export function checkboxChanges(
+  formData: FormData,
+  name: string,
+): { add: string[]; remove: string[] } {
+  const ticked = new Set(fieldValues(formData, name));
+  const was = new Set(fieldValues(formData, `was_${name}`));
+  return {
+    add: [...ticked].filter((value) => !was.has(value)),
+    remove: [...was].filter((value) => !ticked.has(value)),
+  };
+}
+
+/**
  * Reads every text field of a form in one pass, for an action that looks up
  * many fields by names it builds (`counting.<key>`): `FormData.get` scans
  * the entries each time, so many lookups in a large form would cost the

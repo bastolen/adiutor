@@ -11,7 +11,11 @@
  * - `project:comment` also comments, and edits the comments they wrote;
  * - `project:work` also creates tasks, changes their status, priority, due
  *   date and title, edits their descriptions, assigns them (to whoever works
- *   on the project) and changes who else is subscribed (the people in it).
+ *   on the project), changes who else is subscribed (the people in it),
+ *   breaks them down into subtasks and changes their checklists.
+ *
+ * Subtasks are one level deep and stay in their parent's project
+ * ({@link subtaskRefusal}).
  *
  * A task that's done or cancelled still takes comments, but neither its
  * description nor a comment is edited until it's opened again. Earlier
@@ -20,6 +24,7 @@
  */
 import type { ProjectPermission } from '../authz/projects';
 import type { PlatformRole } from '../authz/roles';
+import { MAX_SUBTASKS } from '../input-rules';
 import { isClosedTaskStatus, TASK_STATUSES, type TaskDueFilter, type TaskStatus } from './values';
 
 /** What a reader may do in a task's project. */
@@ -132,6 +137,89 @@ export function maySubscribeToTask(permissions: Permissions): boolean {
  */
 export function maySubscribeOthers(permissions: Permissions): boolean {
   return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may add subtasks to a task (new ones, or tasks of the
+ * project that aren't subtasks yet) and remove them: whoever works on the
+ * project.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayChangeSubtasks(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may change a task's checklist: add, tick, untick, edit,
+ * move and remove its items, in any status of the task. Whoever works on
+ * the project.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayChangeChecklist(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/** A task as {@link subtaskRefusal} weighs it. */
+export interface SubtaskCandidate {
+  /** Its ID. */
+  id: string;
+  /** Its project. */
+  projectId: string;
+  /** Its parent, or `null` when it isn't a subtask. */
+  parentId: string | null;
+}
+
+/**
+ * Why a task can't become a subtask of another:
+ *
+ * - `self`: it's the same task;
+ * - `otherProject`: they're in different projects;
+ * - `parentIsSubtask`: the parent is a subtask itself (one level deep);
+ * - `alreadySubtask`: it's a subtask of another task already, which it's
+ *   taken off first, so nothing moves without being seen;
+ * - `hasSubtasks`: it has subtasks of its own;
+ * - `full`: the parent holds {@link MAX_SUBTASKS} subtasks already.
+ */
+export type SubtaskRefusal =
+  'self' | 'otherProject' | 'parentIsSubtask' | 'alreadySubtask' | 'hasSubtasks' | 'full';
+
+/**
+ * Why a task can't take a subtask: a new one or one of the project's tasks,
+ * or `null` when it can. A subtask of a subtask is refused, and so is a
+ * parent with {@link MAX_SUBTASKS} subtasks.
+ *
+ * @param parent - The task that would take the subtask.
+ * @param subtaskCount - How many subtasks it has now.
+ * @param candidate - The task that would become its subtask, with whether it has subtasks of its
+ *   own; left out for a new task. One that's a subtask of this parent already isn't weighed here:
+ *   nothing changes for it.
+ * @returns The refusal, or `null`.
+ */
+export function subtaskRefusal(
+  parent: SubtaskCandidate,
+  subtaskCount: number,
+  candidate?: SubtaskCandidate & { hasSubtasks: boolean },
+): SubtaskRefusal | null {
+  if (candidate?.id === parent.id) {
+    return 'self';
+  }
+  if (candidate && candidate.projectId !== parent.projectId) {
+    return 'otherProject';
+  }
+  if (parent.parentId !== null) {
+    return 'parentIsSubtask';
+  }
+  if (candidate && candidate.parentId !== null) {
+    return 'alreadySubtask';
+  }
+  if (candidate?.hasSubtasks) {
+    return 'hasSubtasks';
+  }
+  return subtaskCount >= MAX_SUBTASKS ? 'full' : null;
 }
 
 /**

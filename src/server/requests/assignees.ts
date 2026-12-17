@@ -102,11 +102,15 @@ function assignmentEntry(
  * refused because the request changed, and two people who both add the same
  * colleague both get what they asked for. Someone in both lists is added.
  *
- * Whoever is added is locked with the actor (`FOR SHARE`, one statement, in
- * ID order) and checked as they are by then: an active account whose staff
- * role works on requests (`mayBeAssigned`). So a role change, a deactivation
- * or a deletion takes turns with being assigned, and its removal from
- * every request (`unassignFrom`) finds this one too.
+ * Whoever is added or removed is locked with the actor (`FOR SHARE`, one
+ * statement, in ID order), before the request, and whoever is added is
+ * checked as they are by then: an active account whose staff role works on
+ * requests (`mayBeAssigned`). So a role change, a deactivation or a deletion
+ * takes turns with being assigned, and its removal from every request
+ * (`unassignFrom`) finds this one too. Whoever is removed is locked first
+ * as well, though their entry only points at them: taking their row for it
+ * after the request's would deadlock with such a change, which holds their
+ * row and then waits for the request's.
  *
  * Every person added or removed gets an entry in the history, and the
  * request's last activity moves: the company sees who's on its requests.
@@ -213,7 +217,8 @@ export async function changeAssignees(
         .where(eq(request.id, locked.id));
       return { added: adding.length, removed: removing.length };
     },
-    { alsoLock: add },
+    // The people the change adds or removes, whose rows its rows point at.
+    { alsoLock: [...add, ...remove] },
   );
 }
 

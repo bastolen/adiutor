@@ -2243,6 +2243,26 @@ export async function storeTask(
 }
 
 /**
+ * The ID of a task, by its number with its key.
+ *
+ * @param db - The test database.
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @returns Its ID.
+ */
+async function taskIdOf(db: Pick<TestDatabase, 'select'>, reference: string): Promise<string> {
+  const [key, number] = reference.split('-');
+  const found = firstRow(
+    await db
+      .select({ id: schema.task.id })
+      .from(schema.task)
+      .innerJoin(schema.project, eq(schema.project.id, schema.task.projectId))
+      .where(and(eq(schema.project.key, key ?? ''), eq(schema.task.number, Number(number)))),
+    'the task',
+  );
+  return found.id;
+}
+
+/**
  * Assigns a task to someone directly, for a test about what's shown of the
  * tasks assigned to them (My tasks) rather than about assigning.
  *
@@ -2250,19 +2270,56 @@ export async function storeTask(
  * @param email - The person's email address.
  */
 export async function storeTaskAssignee(reference: string, email: string): Promise<void> {
-  const [key, number] = reference.split('-');
   await withTestDatabase(async (db) => {
-    const found = firstRow(
-      await db
-        .select({ id: schema.task.id })
-        .from(schema.task)
-        .innerJoin(schema.project, eq(schema.project.id, schema.task.projectId))
-        .where(and(eq(schema.project.key, key ?? ''), eq(schema.task.number, Number(number)))),
-      'the task',
-    );
-    await db
-      .insert(schema.taskParticipant)
-      .values({ taskId: found.id, userId: await userIdOf(db, email), role: 'assignee' });
+    await db.insert(schema.taskParticipant).values({
+      taskId: await taskIdOf(db, reference),
+      userId: await userIdOf(db, email),
+      role: 'assignee',
+    });
+  });
+}
+
+/**
+ * Stores a task of a project as a subtask of another, directly, for a test
+ * about what's shown of subtasks rather than about adding them: no history.
+ *
+ * @param key - The project's key.
+ * @param parent - The parent's number with its key, e.g. `KEY-1`.
+ * @param values - Anything that differs from a task of its own.
+ * @returns The subtask's number with its key.
+ */
+export async function storeSubtask(
+  key: string,
+  parent: string,
+  values: Partial<Omit<typeof schema.task.$inferInsert, 'projectId' | 'number' | 'parentId'>> = {},
+): Promise<string> {
+  const parentId = await withTestDatabase((db) => taskIdOf(db, parent));
+  return storeTask(key, { ...values, parentId });
+}
+
+/**
+ * Adds an item at the end of a task's checklist, directly, ticked by the
+ * person given or not ticked.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param text - What it says.
+ * @param tickedBy - The email address of who ticked it, or nothing for an item that isn't.
+ */
+export async function storeChecklistItem(
+  reference: string,
+  text: string,
+  tickedBy?: string,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const taskId = await taskIdOf(db, reference);
+    const checkedBy = tickedBy ? await userIdOf(db, tickedBy) : null;
+    await db.insert(schema.taskChecklistItem).values({
+      taskId,
+      position: sql`(select coalesce(max(${schema.taskChecklistItem.position}), 0) + 1 from ${schema.taskChecklistItem} where ${schema.taskChecklistItem.taskId} = ${taskId})`,
+      text,
+      checkedBy,
+      checkedAt: checkedBy ? new Date() : null,
+    });
   });
 }
 

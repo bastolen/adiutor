@@ -49,6 +49,7 @@ import {
   whereFound,
 } from './list';
 import { TASK_ASSIGNED } from './participants';
+import { parentJoin } from './subtasks';
 
 /** A project as My tasks names it: in its filter, and beside each task. */
 export interface MyTaskProject {
@@ -169,11 +170,13 @@ function namesTask(named: TaskNumberInSearch | null, key: string, number: number
 }
 
 /** A task as My tasks selects it. */
-interface MyTaskRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
+interface MyTaskRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees' | 'parent'> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
   number: number;
+  /** Its parent's number in the project, when it's a subtask. */
+  parentNumber: number | null;
   /** Its project's key. */
   projectKey: string;
   /** Its project's name. */
@@ -207,6 +210,7 @@ export async function listMyTasks(
   const words = named !== null && !named.bare ? [] : searchWords(term);
   const statuses = statusesOf(status);
   const workedOn = projectsWorkedOnBy(ctx.db, actor);
+  const { parent, on: parentOn } = parentJoin();
   const where = and(
     statuses === null ? undefined : inArray(task.status, [...statuses]),
     dueCondition(due, timeZone),
@@ -239,6 +243,7 @@ export async function listMyTasks(
           status: task.status,
           priority: task.priority,
           dueOn: task.dueOn,
+          parentNumber: parent.number,
           createdAt: task.createdAt,
           lastActivityAt: task.lastActivityAt,
           projectKey: workedOn.key,
@@ -247,6 +252,7 @@ export async function listMyTasks(
         .from(task)
         .innerJoin(workedOn, inProject(workedOn))
         .innerJoin(taskParticipant, assignedTo(actor))
+        .leftJoin(parent, parentOn)
         .where(where)
         .orderBy(...taskOrder(state))
         .limit(limit)
@@ -264,9 +270,10 @@ export async function listMyTasks(
             words,
           )
         : new Map<string, TaskSearchFound>();
-      return rows.map(({ id, number, projectKey: key, projectName, ...row }) => ({
+      return rows.map(({ id, number, parentNumber, projectKey: key, projectName, ...row }) => ({
         ...row,
         reference: formatTaskNumber(key, number),
+        parent: parentNumber === null ? null : formatTaskNumber(key, parentNumber),
         project: { key, name: projectName },
         found: found.get(id) ?? null,
       }));

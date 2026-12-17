@@ -1,8 +1,9 @@
 /**
  * @file The Details card of a task's page (decision 0088), next to its
- * description and activity: its status, who it's assigned to and who's
- * subscribed, its priority, due date and project, and who created it and
- * when, each with the button that changes it. Its text comes from
+ * description and activity: the task it's a subtask of, its status, who
+ * it's assigned to and who's subscribed, its priority, due date and
+ * project, and who created it and when, each with the button that changes
+ * it. Its text comes from
  * `tasks.detail` and `tasks.due`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
@@ -14,6 +15,7 @@ import Popover from '@/components/ui/popover';
 import TextLink from '@/components/ui/text-link';
 import { todayIn } from '@/lib/calendar';
 import { formatDateTime } from '@/lib/format';
+import { taskPath } from '@/lib/tasks';
 import type { TaskView } from '@/server/tasks';
 
 import { TaskDueBadge, TaskPriorityBadge, TaskStatusBadge } from '../../_tasks/task-badges';
@@ -27,6 +29,7 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  * or a value of two lines below it (`DetailRow`), and each button stands
  * with what it changes.
  *
+ * - A subtask's parent task, by its number (a link to its page) and title.
  * - The status is a select for whoever may change the task now, a label for
  *   everyone else.
  * - Everyone who reads the project sees who it's assigned to, one person per
@@ -75,6 +78,16 @@ export default async function TaskDetails({
   return (
     <Card title={t('details')}>
       <dl className={detailList}>
+        {task.parent && (
+          <DetailRow term={t('parent')} layout="below">
+            <p className="wrap-anywhere">
+              <TextLink href={taskPath(task.parent.reference)} className="font-mono">
+                {task.parent.reference}
+              </TextLink>{' '}
+              {task.parent.title}
+            </p>
+          </DetailRow>
+        )}
         <DetailRow term={t('status')} layout={statusControl ? 'below' : 'beside'}>
           {statusControl || <TaskStatusBadge status={task.status} wrap />}
         </DetailRow>

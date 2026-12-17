@@ -50,6 +50,7 @@
       },
       "assignedToNames": "Asignada a {names}",
       "unassigned": "Sin asignar",
+      "subtaskOf": "Subtarea de <parent>{reference}</parent>",
       "empty": {
         "openTitle": "Aún no hay tareas abiertas",
         "openDescription": "{canCreate, select, yes {Crea una tarea y aparecerá aquí hasta que esté hecha.} other {Aquí aparecen las tareas en las que aún se trabaja.}}",
@@ -91,6 +92,8 @@
     "new": {
       "title": "Nueva tarea",
       "description": "Recibe el siguiente número del proyecto, y todos los que ven el proyecto pueden leerla.",
+      "subtaskTitle": "Nueva subtarea",
+      "subtaskDescription": "Pasa a ser una subtarea de {reference} «{title}» y recibe el siguiente número del proyecto.",
       "archived": "Este proyecto está archivado, así que no se pueden crear tareas en él hasta que se restaure.",
       "signedInAs": "Has iniciado sesión como {name}. Mientras tanto, los proyectos solo se pueden leer, así que no puedes crear tareas.",
       "back": "Volver a las tareas",
@@ -109,6 +112,7 @@
     "detail": {
       "title": "Tarea {reference}",
       "back": "Tareas de {project}",
+      "backToParent": "Volver a {reference}",
       "justCreated": "Tarea creada.",
       "archived": "Este proyecto está archivado, así que sus tareas solo se pueden leer hasta que se restaure.",
       "signedInAs": "Has iniciado sesión como {name}. Mientras tanto, los proyectos solo se pueden leer, así que no puedes cambiar esta tarea.",
@@ -116,6 +120,53 @@
       "noDescription": "Sin descripción",
       "activity": "Actividad",
       "noActivity": "Aún no hay comentarios ni cambios.",
+      "checklist": {
+        "title": "Lista de verificación",
+        "progress": "{done, number} de {total, number} hechos",
+        "none": "Aún no hay nada en la lista de verificación.",
+        "listLabel": "Lista de verificación",
+        "tickedBy": "{self, select, yes {Marcado por ti} other {Marcado por {name}}}",
+        "saving": "Guardando…",
+        "newLabel": "Nuevo elemento",
+        "add": "Añadir",
+        "edit": "Editar",
+        "editLabel": "Editar «{text}»",
+        "editTitle": "Editar elemento",
+        "editDescription": "Se queda en su sitio de la lista, marcado o no.",
+        "itemLabel": "Elemento",
+        "save": "Guardar elemento",
+        "moveUp": "Subir",
+        "moveUpLabel": "Subir «{text}»",
+        "moveDown": "Bajar",
+        "moveDownLabel": "Bajar «{text}»",
+        "remove": "Quitar",
+        "removeLabel": "Quitar «{text}»",
+        "removeTitle": "¿Quitar este elemento?",
+        "removeDescription": "«{text}» sale de la lista de verificación para siempre.",
+        "removeConfirm": "Quitar elemento",
+        "full": "Esta lista de verificación tiene {maximum, number} elementos, el máximo que puede tener una tarea."
+      },
+      "subtasks": {
+        "title": "Subtareas",
+        "progress": "{done, number} de {total, number} hechas",
+        "none": "Aún no hay subtareas.",
+        "listLabel": "Subtareas",
+        "newLabel": "Nueva subtarea",
+        "newHint": "Su título. Recibe el siguiente número del proyecto; completa el resto en su página o usa Añadir con detalles.",
+        "add": "Añadir",
+        "addWithDetails": "Añadir con detalles",
+        "addExisting": "Añadir una tarea existente",
+        "addExistingTitle": "Añadir una tarea existente",
+        "addExistingDescription": "Pasa a ser una subtarea de esta tarea. No se puede añadir una tarea con subtareas propias ni una que ya sea subtarea de otra tarea.",
+        "numberLabel": "Número de tarea",
+        "numberHint": "Por ejemplo, {example}.",
+        "addExistingConfirm": "Añadir como subtarea",
+        "remove": "Quitar",
+        "removeLabel": "Quitar {reference} de las subtareas",
+        "full": "Esta tarea tiene {maximum, number} subtareas, el máximo que puede tener una tarea.",
+        "assignedTo": "Asignada a {names}",
+        "moreAssignees": "+{count, number}"
+      },
       "showEarlier": "Mostrar actividad anterior ({count, number} más)",
       "details": "Datos",
       "status": "Estado",
@@ -123,6 +174,7 @@
       "priority": "Prioridad",
       "due": "Fecha límite",
       "project": "Proyecto",
+      "parent": "Tarea principal",
       "created": "Creada",
       "assignedTo": "Asignada a",
       "notAssigned": "Sin asignar todavía",
@@ -146,7 +198,8 @@
         "editedAt": "Editado el {time}",
         "versionsTitle": "Versiones anteriores",
         "versionsDescription": "Lo que decía este texto antes de editarlo, la más reciente primero. Solo el personal las ve.",
-        "versionLine": "{name} lo cambió el {time}."
+        "versionLine": "{name} lo cambió el {time}.",
+        "olderVersions": "{count, plural, one {No se muestra # versión más antigua.} other {No se muestran # versiones más antiguas.}}"
       },
       "comment": {
         "label": "Tu comentario",
@@ -181,7 +234,9 @@
         "priority": "{self, select, yes {Cambiaste la prioridad de {from} a {to}.} other {<person>{name}</person> cambió la prioridad de {from} a {to}.}}",
         "due": "{change, select, set {{self, select, yes {Fijaste la fecha límite para el {to}.} other {<person>{name}</person> fijó la fecha límite para el {to}.}}} removed {{self, select, yes {Quitaste la fecha límite.} other {<person>{name}</person> quitó la fecha límite.}}} other {{self, select, yes {Cambiaste la fecha límite del {from} al {to}.} other {<person>{name}</person> cambió la fecha límite del {from} al {to}.}}}}",
         "title": "{self, select, yes {Cambiaste el nombre de la tarea de «{from}» a «{to}».} other {<person>{name}</person> cambió el nombre de la tarea de «{from}» a «{to}».}}",
-        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Te asignaste esta tarea.} named {Asignaste esta tarea a <assignee>{assigneeName}</assignee>.} other {Asignaste esta tarea a alguien.}}} other {{whom, select, themselves {<person>{name}</person> se asignó esta tarea.} you {<person>{name}</person> te asignó esta tarea.} named {<person>{name}</person> asignó esta tarea a <assignee>{assigneeName}</assignee>.} other {<person>{name}</person> asignó esta tarea a alguien.}}}}} other {{self, select, yes {{whom, select, themselves {Te quitaste de esta tarea.} named {Quitaste a <assignee>{assigneeName}</assignee> de esta tarea.} other {Quitaste a alguien de esta tarea.}}} other {{whom, select, themselves {<person>{name}</person> se quitó de esta tarea.} you {<person>{name}</person> te quitó de esta tarea.} named {<person>{name}</person> quitó a <assignee>{assigneeName}</assignee> de esta tarea.} other {<person>{name}</person> quitó a alguien de esta tarea.}}}}}}"
+        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Te asignaste esta tarea.} named {Asignaste esta tarea a <assignee>{assigneeName}</assignee>.} other {Asignaste esta tarea a alguien.}}} other {{whom, select, themselves {<person>{name}</person> se asignó esta tarea.} you {<person>{name}</person> te asignó esta tarea.} named {<person>{name}</person> asignó esta tarea a <assignee>{assigneeName}</assignee>.} other {<person>{name}</person> asignó esta tarea a alguien.}}}}} other {{self, select, yes {{whom, select, themselves {Te quitaste de esta tarea.} named {Quitaste a <assignee>{assigneeName}</assignee> de esta tarea.} other {Quitaste a alguien de esta tarea.}}} other {{whom, select, themselves {<person>{name}</person> se quitó de esta tarea.} you {<person>{name}</person> te quitó de esta tarea.} named {<person>{name}</person> quitó a <assignee>{assigneeName}</assignee> de esta tarea.} other {<person>{name}</person> quitó a alguien de esta tarea.}}}}}}",
+        "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {Añadiste la subtarea <task>{reference}</task> «{title}».} other {<person>{name}</person> añadió la subtarea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Añadiste una subtarea.} other {<person>{name}</person> añadió una subtarea.}}}}} other {{known, select, yes {{self, select, yes {Quitaste la subtarea <task>{reference}</task> «{title}».} other {<person>{name}</person> quitó la subtarea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Quitaste una subtarea.} other {<person>{name}</person> quitó una subtarea.}}}}}}",
+        "parent": "{change, select, added {{known, select, yes {{self, select, yes {Convertiste esta tarea en una subtarea de <task>{reference}</task> «{title}».} other {<person>{name}</person> convirtió esta tarea en una subtarea de <task>{reference}</task> «{title}».}}} other {{self, select, yes {Convertiste esta tarea en una subtarea.} other {<person>{name}</person> convirtió esta tarea en una subtarea.}}}}} other {{known, select, yes {{self, select, yes {Quitaste esta tarea de las subtareas de <task>{reference}</task> «{title}».} other {<person>{name}</person> quitó esta tarea de las subtareas de <task>{reference}</task> «{title}».}}} other {{self, select, yes {Quitaste esta tarea de su tarea principal.} other {<person>{name}</person> quitó esta tarea de su tarea principal.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {No ha cambiado nada.} other {Estado guardado.}}",
@@ -190,7 +245,15 @@
         "text": "{changed, select, no {No ha cambiado nada.} other {Cambios guardados.}}",
         "assignees": "{changed, plural, =0 {No ha cambiado nada.} other {Asignación guardada.}}",
         "subscription": "{change, select, subscribed {Te has suscrito a esta tarea.} other {Has cancelado tu suscripción a esta tarea.}}",
-        "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}"
+        "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}",
+        "subtaskAdded": "{changed, select, no {{reference} ya es una subtarea de esta tarea.} other {{reference} añadida como subtarea.}}",
+        "subtaskCreated": "Subtarea {reference} creada.",
+        "subtaskRemoved": "{changed, select, no {No ha cambiado nada.} other {{reference} quitada de las subtareas.}}",
+        "checklistAdded": "Elemento añadido.",
+        "checklistTicked": "{changed, select, no {No ha cambiado nada.} other {{checked, select, yes {Elemento marcado.} other {Elemento desmarcado.}}}}",
+        "checklistEdited": "{changed, select, no {No ha cambiado nada.} other {Elemento guardado.}}",
+        "checklistMoved": "{changed, select, no {No ha cambiado nada.} other {Elemento movido.}}",
+        "checklistRemoved": "Elemento quitado."
       }
     }
   }

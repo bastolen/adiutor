@@ -17,6 +17,7 @@ import {
   SLA_CLOSED_DAY_NAME_MAX_LENGTH,
   SLA_NAME_MAX_LENGTH,
   SLUG_MAX_LENGTH,
+  TASK_CHECKLIST_ITEM_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
@@ -72,6 +73,7 @@ import {
   taskDueSchema,
   taskPrioritySchema,
   taskStatusSchema,
+  taskChecklistItemSchema,
   taskTitleSchema,
   timeDaySchema,
   timeDescriptionSchema,
@@ -608,6 +610,16 @@ describe('task schemas', () => {
     expect(taskTitleSchema.safeParse('Two\nlines').success).toBe(false);
     expect(taskDescriptionSchema.parse('')).toBe('');
     expect(taskDescriptionSchema.parse('Line\r\nnext')).toBe('Line\nnext');
+  });
+
+  it('takes a checklist item of one line, trimmed', () => {
+    expect(taskChecklistItemSchema.parse('  Write the copy ')).toBe('Write the copy');
+    expect(taskChecklistItemSchema.safeParse('  ').success).toBe(false);
+    expect(
+      taskChecklistItemSchema.safeParse('a'.repeat(TASK_CHECKLIST_ITEM_MAX_LENGTH + 1)).success,
+    ).toBe(false);
+    expect(taskChecklistItemSchema.safeParse('Two\nlines').success).toBe(false);
+    expect(taskChecklistItemSchema.safeParse('Hidden\u202emark').success).toBe(false);
   });
 
   it('needs a comment to say something', () => {
