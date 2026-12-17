@@ -60,6 +60,7 @@ import {
   sla,
   slaClosedDay,
   task,
+  taskChecklistItem,
   taskEntry,
   user,
   webhookDelivery,
@@ -328,6 +329,7 @@ import {
   setUpStorage,
 } from './storage';
 import {
+  addChecklistItem,
   addSubtask,
   changeTaskAssignees,
   changeTaskStatus,
@@ -335,6 +337,7 @@ import {
   commentOnTask,
   countMyOpenTasks,
   createTask,
+  editChecklistItem,
   editTaskComment,
   editTaskDescription,
   getTask,
@@ -344,9 +347,12 @@ import {
   listTaskMentionable,
   listTasks,
   listTaskSubscribable,
+  moveChecklistItem,
+  removeChecklistItem,
   removeSubtask,
   subscribeToTask,
   taskForNewSubtask,
+  tickChecklistItem,
   unsubscribeFromTask,
   updateTaskDetails,
 } from './tasks';
@@ -509,10 +515,15 @@ interface World {
   /**
    * The keys of two projects (decision 0088): one company A has Work access to, with the acting
    * user one of its staff members when they're on the staff, and one only company B has access to.
-   * Each has two tasks, numbers 1 and 2, and the acting user commented on project A's first
-   * (`ownComment`).
+   * Each has two tasks, numbers 1 and 2, the first with a checklist item (`items`), and the
+   * acting user commented on project A's first (`ownComment`).
    */
-  projects: { own: string; other: string; ownComment: string };
+  projects: {
+    own: string;
+    other: string;
+    ownComment: string;
+    items: { own: string; other: string };
+  };
 }
 
 /**
@@ -2021,6 +2032,50 @@ function listOperations(): Operation[] {
           subtask: `${w.projects[which]}-2`,
         }),
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Checklists: each change to the first task's item, removing it last.
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `add checklist item (${which})`,
+        (w: World) =>
+          addChecklistItem(ctx, w.actor, { task: `${w.projects[which]}-1`, text: 'Check it' }),
+      ],
+      [
+        `tick checklist item (${which})`,
+        (w: World) =>
+          tickChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+            checked: 'yes',
+          }),
+      ],
+      [
+        `edit checklist item (${which})`,
+        (w: World) =>
+          editChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+            was: 'Pick the photos',
+            text: 'Pick three photos',
+          }),
+      ],
+      [
+        `move checklist item (${which})`,
+        (w: World) =>
+          moveChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+            direction: 'down',
+          }),
+      ],
+      [
+        `remove checklist item (${which})`,
+        (w: World) =>
+          removeChecklistItem(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            item: w.projects.items[which],
+          }),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     ['archive project (own)', (w) => archiveProject(ctx, w.actor, { project: w.projects.own })],
     ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
     ['view projects setting', (w) => getProjectsEnabled(ctx, w.actor)],
@@ -2739,6 +2794,17 @@ const EXPECTED: Record<string, string> = {
   'create subtask (other)': 'NNNNNFF',
   'remove subtask (own)': 'FAAAFAA',
   'remove subtask (other)': 'NNNNNFF',
+  // And keeps their checklists, which everyone in it reads.
+  'add checklist item (own)': 'FAAAFAA',
+  'add checklist item (other)': 'NNNNNFF',
+  'tick checklist item (own)': 'FAAAFAA',
+  'tick checklist item (other)': 'NNNNNFF',
+  'edit checklist item (own)': 'FAAAFAA',
+  'edit checklist item (other)': 'NNNNNFF',
+  'move checklist item (own)': 'FAAAFAA',
+  'move checklist item (other)': 'NNNNNFF',
+  'remove checklist item (own)': 'FAAAFAA',
+  'remove checklist item (other)': 'NNNNNFF',
   'archive project (own)': 'FFFFFAA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
@@ -2912,6 +2978,16 @@ async function storeMatrixProjects(
       ),
     )
     .returning({ id: task.id });
+  const items = await db
+    .insert(taskChecklistItem)
+    .values(
+      [tasks[0], tasks[1]].map((first) => ({
+        taskId: defined(first, 'a first task').id,
+        position: 1,
+        text: 'Pick the photos',
+      })),
+    )
+    .returning({ id: taskChecklistItem.id });
   const comment = firstRow(
     await db
       .insert(taskEntry)
@@ -2924,7 +3000,15 @@ async function storeMatrixProjects(
       .returning({ id: taskEntry.id }),
     'the acting user’s comment',
   );
-  return { own: ownProject.key, other: otherProject.key, ownComment: comment.id };
+  return {
+    own: ownProject.key,
+    other: otherProject.key,
+    ownComment: comment.id,
+    items: {
+      own: defined(items[0], 'project A’s item').id,
+      other: defined(items[1], 'project B’s item').id,
+    },
+  };
 }
 
 /**

@@ -325,6 +325,11 @@
         "alreadySubtask": "{task} is al een subtaak van {parent}. Haal hem daar eerst weg.",
         "hasSubtasks": "{task} heeft zelf subtaken, dus hij kan geen subtaak zijn.",
         "full": "Een taak heeft maximaal {maximum, number} subtaken. Haal er eerst een weg."
+      },
+      "checklist": {
+        "gone": "Dat item staat niet meer op de checklist.",
+        "changed": "Iemand heeft dit item intussen gewijzigd. Sluit dit venster om het te zien en bewerk het dan opnieuw.",
+        "full": "Een checklist heeft maximaal {maximum, number} items. Haal er eerst een weg."
       }
     }
   }

@@ -325,6 +325,11 @@
         "alreadySubtask": "{task} is a subtask of {parent} already. Remove it there first.",
         "hasSubtasks": "{task} has subtasks of its own, so it can’t be a subtask.",
         "full": "A task has at most {maximum, number} subtasks. Remove one first."
+      },
+      "checklist": {
+        "gone": "That item isn’t on the checklist anymore.",
+        "changed": "Someone changed this item in the meantime. Close this dialog to see it, then edit it again.",
+        "full": "A checklist holds at most {maximum, number} items. Remove one first."
       }
     }
   }

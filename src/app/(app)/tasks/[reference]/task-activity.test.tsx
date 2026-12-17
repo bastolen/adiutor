@@ -93,6 +93,7 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     subscribed: false,
     parent: null,
     subtasks: [],
+    checklist: [],
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view', 'project:comment'],
