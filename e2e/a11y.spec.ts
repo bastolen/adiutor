@@ -1725,7 +1725,7 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
-      test('the tasks: the table, the new form, My tasks and a task’s page, with its people, dialogs and versions', async ({
+      test('the tasks: the table, the board, the new form, My tasks and a task’s page, with its people, dialogs and versions', async ({
         page,
         putBack,
       }) => {
@@ -1746,6 +1746,15 @@ test.describe('in forced-colours mode', () => {
         await page.goto(`/projects/${key}/tasks?status=all&q=hero`);
         await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
         await expectAccessible(page);
+        // The board, with a card's Move menu open.
+        await page.goto(`/projects/${key}/board`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await page.getByRole('button', { name: `Move ${reference}` }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await expectAccessible(page, '[role="menu"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toBeHidden();
         await page.goto(`/projects/${key}/tasks/new`);
         await markdownEditor(page, 'Description (optional)');
         await expectAccessible(page);
@@ -1878,7 +1887,7 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
-      test('the projects list, a project’s page, its tasks and a task, as a Client', async ({
+      test('the projects list, a project’s page, its tasks, its board and a task, as a Client', async ({
         context,
         page,
         putBack,
@@ -1893,6 +1902,10 @@ test.describe('in forced-colours mode', () => {
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await expectAccessible(page);
         await page.goto(`/projects/${key}/tasks`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        // The board, which they only read.
+        await page.goto(`/projects/${key}/board`);
         await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
         await expectAccessible(page);
         await page.goto(`/tasks/${reference}`);
