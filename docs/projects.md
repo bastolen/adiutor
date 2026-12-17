@@ -216,7 +216,10 @@ reaches a request list, a report, logged time, a webhook or the API.
   first.
 - Each edit keeps the text it replaced as a `task_text_version` and notes when the text was edited.
   Everyone sees "Edited"; the earlier versions only the staff who read the project
-  (`maySeeTaskVersions`), the one thing on a task that's for the staff alone.
+  (`maySeeTaskVersions`), the one thing on a task that's for the staff alone. Every version is
+  kept, but a page loads at most the 20 newest of a text (`SHOWN_TASK_TEXT_VERSIONS` in
+  `src/server/tasks/detail.ts`) and says how many older ones there are besides, so someone who
+  edits their comment again and again can't make the page read or render all of it.
 - The editor sends how many times the text had been edited when they started, so an edit that
   crossed another is refused (`errors.tasks.textChanged`) rather than overwriting it.
 

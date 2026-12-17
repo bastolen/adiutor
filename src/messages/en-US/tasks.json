@@ -129,7 +129,8 @@
         "editedAt": "Edited {time}",
         "versionsTitle": "Earlier versions",
         "versionsDescription": "What this text said before its edits, newest first. Only the staff see these.",
-        "versionLine": "{name} changed this on {time}."
+        "versionLine": "{name} changed this on {time}.",
+        "olderVersions": "{count, plural, one {# older version isn't shown.} other {# older versions aren't shown.}}"
       },
       "comment": {
         "label": "Your comment",
