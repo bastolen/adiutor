@@ -248,8 +248,11 @@ Its **search** finds a task by its number ("12", "#12" or "WEB-12", each matchin
 start with it), by a title that contains the text, or by every word in one text: the title, the
 description or one comment (`src/server/tasks/search.ts`, on the same `searchVector` expression as
 the request search, [decision 0080](decisions/0080-search-what-is-written.md)). Only current texts
-are searched, never the versions an edit kept. Where the search found a task outside its number and
-title shows under it, with an excerpt built as text.
+are searched, never the versions an edit kept. Comments are looked for among each task's own entries
+(`taskCommentsMatch`, an `exists`), so Postgres chooses by how many tasks the other conditions leave:
+for many, it reads their index once; for a few (a project's), only their comments, never every
+project's comments that have the words. Where the search found a task outside its number and title
+shows under it, with an excerpt built as text.
 
 Each row shows who the task is assigned to, as avatars in an **Assigned to** column from 768px, with
 their names for screen readers, and under the title on a phone: only the people who still work on
