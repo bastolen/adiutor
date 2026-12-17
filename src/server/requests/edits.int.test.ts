@@ -1,8 +1,9 @@
 /**
  * @file Integration tests for editing a request's description and its
  * replies: who may edit what and when, what an edit keeps (a version for the
- * staff, the time it was edited, the text's mentions), and an edit someone
- * made meanwhile. Which roles may edit is in the authorization matrix.
+ * staff, the time it was edited, the text's mentions), an edit someone
+ * made meanwhile, and how many of a text's versions a page gets. Which roles
+ * may edit is in the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +29,7 @@ import {
   storeAttachment,
 } from '../../../tests/integration/helpers';
 import { getRequest } from './detail';
+import { SHOWN_TEXT_VERSIONS } from './detail-texts';
 import { editReply, editRequestDescription } from './edits';
 import mentionKey from './mention-key';
 import { ctx, db, storage, storeEntry, storeRequest, storedRequest } from './test-helpers';
@@ -481,5 +483,55 @@ describe('getRequest: edited texts', () => {
       edits: 0,
     });
     expect(forStaff.entries.find(({ id }) => id === reply.id)?.body?.edit).toBeUndefined();
+  });
+
+  it('gives the staff a text’s newest versions with how many older ones there are, and everyone the count', async () => {
+    const company = await createCompany(db);
+    const client = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id, { description: 'Now.' });
+    const reply = await storeEntry(raised.id, { authorId: client.id, body: 'A reply.' });
+    const stored = SHOWN_TEXT_VERSIONS + 5;
+    const version = {
+      requestId: raised.id,
+      bodyFormat: 'markdown',
+      editedBy: client.id,
+      editedBySide: 'company',
+    } as const;
+    // One statement, so each version's ID comes after the one before.
+    await db.insert(requestTextVersion).values(
+      Array.from({ length: stored }, (_, index) => ({
+        ...version,
+        entryId: null,
+        body: `Version ${index + 1}.`,
+      })),
+    );
+    await db
+      .insert(requestTextVersion)
+      .values({ ...version, entryId: reply.id, body: 'A first reply.' });
+    await db
+      .update(request)
+      .set({ descriptionEditedAt: minutesAgo(1) })
+      .where(eq(request.id, raised.id));
+
+    const forStaff = await getRequest(ctx, support, raised.id);
+    const forClient = await getRequest(ctx, client, raised.id);
+
+    const shown = forStaff.description.versions?.map(({ text }) => text);
+    expect(shown).toHaveLength(SHOWN_TEXT_VERSIONS);
+    expect(shown?.[0]).toBe(`Version ${stored}.`);
+    expect(shown?.at(-1)).toBe('Version 6.');
+    expect(forStaff.description.olderVersions).toBe(5);
+    const staffReply = forStaff.entries.find(({ id }) => id === reply.id)?.body;
+    expect(staffReply?.versions?.map(({ text }) => text)).toEqual(['A first reply.']);
+    expect(staffReply?.olderVersions).toBeUndefined();
+    // Someone at the company gets no versions, but the count their edit sends back.
+    expect(forClient.description.versions).toBeUndefined();
+    expect(forClient.description.olderVersions).toBeUndefined();
+    expect(forClient.description.edit).toEqual({ markdown: 'Now.', edits: stored });
+    expect(forClient.entries.find(({ id }) => id === reply.id)?.body?.edit).toEqual({
+      markdown: 'A reply.',
+      edits: 1,
+    });
   });
 });

@@ -380,6 +380,7 @@
       "versionsTitle": "Eerdere versies",
       "versionsDescription": "Wat deze tekst zei voor de bewerkingen, de nieuwste eerst. Alleen medewerkers zien deze.",
       "versionLine": "{name} heeft dit gewijzigd op {time}.",
+      "olderVersions": "{count, plural, one {# oudere versie wordt niet getoond.} other {# oudere versies worden niet getoond.}}",
       "editNote": "Notitie bewerken",
       "noteLabel": "Notitie"
     },

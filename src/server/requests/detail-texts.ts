@@ -7,7 +7,7 @@
  * request (`getRequest` in `detail.ts`); the entries the replies and notes
  * belong to are in `detail-thread.ts`.
  */
-import { and, asc, desc, eq, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lte, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import {
@@ -35,6 +35,15 @@ import mentionKey from './mention-key';
 
 /** The author of the reply or note a file is attached to, joined beside who removed the file. */
 const entryAuthor = alias(user, 'entry_author');
+
+/**
+ * How many of a text's earlier versions the staff are given, newest first.
+ * The rest are counted, never loaded: every edit keeps one, and someone at a
+ * company may edit their own text again and again, so a page never reads or
+ * renders more than this many of one text's versions. Stored versions are
+ * kept, all of them.
+ */
+export const SHOWN_TEXT_VERSIONS = 20;
 
 /** Someone a text mentions, as its reader sees them. */
 export interface MentionedPerson extends RequestPerson {
@@ -107,8 +116,13 @@ export interface RequestText {
    * internal note keeps them.
    */
   edit?: { markdown: string; edits: number };
-  /** Its earlier versions, newest first, for the staff (`requests:view-internal`) only. */
+  /**
+   * Its earlier versions, newest first, for the staff (`requests:view-internal`) only: at most
+   * {@link SHOWN_TEXT_VERSIONS} of them.
+   */
   versions?: TextVersion[];
+  /** For the staff: how many older versions there are besides `versions`; left out for none. */
+  olderVersions?: number;
   /** The files attached to it, oldest first; left out for a text without any. */
   attachments?: RequestAttachmentView[];
 }
@@ -150,13 +164,16 @@ function ofShownText(
 
 /**
  * Loads what the texts the reader is shown come with ({@link ofShownText}):
- * the people each mentions, each one's earlier versions, newest first, and
+ * the people each mentions, each one's earlier versions, newest first (at
+ * most {@link SHOWN_TEXT_VERSIONS} of them, each with how many the text has
+ * in all), and
  * the files attached to each, oldest first (sent ones only), with the reply
  * or note each is on (its kind, author and time; none for the description's),
  * for the list of every file on the request (`requestFiles`).
- * Every reader gets the versions' rows, since the newest says who made the
- * last edit and how and their number is what an edit sends back; only the
- * staff get the versions themselves ({@link requestText}).
+ * Every reader gets each text's newest version, since it says who made the
+ * last edit and how, and the count, which is what an edit sends back; only
+ * the staff get the versions themselves ({@link requestText}), and only they
+ * get more than the newest.
  *
  * @param ctx - Service context.
  * @param requestId - The request.
@@ -164,6 +181,27 @@ function ofShownText(
  * @returns The mentions', the versions' and the attachments' rows.
  */
 export async function loadTextRows(ctx: ServiceContext, requestId: string, internal: boolean) {
+  // Each version's place among its text's, newest first, and how many its text has.
+  const ranked = ctx.db
+    .select({
+      id: requestTextVersion.id,
+      place:
+        sql<number>`row_number() over (partition by ${requestTextVersion.entryId} order by ${requestTextVersion.id} desc)`.as(
+          'place',
+        ),
+      total: sql<number>`(count(*) over (partition by ${requestTextVersion.entryId}))::int`.as(
+        'total',
+      ),
+    })
+    .from(requestTextVersion)
+    .leftJoin(requestEntry, eq(requestTextVersion.entryId, requestEntry.id))
+    .where(
+      and(
+        eq(requestTextVersion.requestId, requestId),
+        ofShownText(internal, requestTextVersion.entryId),
+      ),
+    )
+    .as('ranked');
   const [mentioned, versions, attached] = await Promise.all([
     ctx.db
       .select({
@@ -188,17 +226,13 @@ export async function loadTextRows(ctx: ServiceContext, requestId: string, inter
         editedBy: { id: user.id, name: user.name },
         signedInAs: requestTextVersion.signedInAs,
         signedInAsStaff: { name: signedInAsStaff.name },
+        total: ranked.total,
       })
-      .from(requestTextVersion)
+      .from(ranked)
+      .innerJoin(requestTextVersion, eq(requestTextVersion.id, ranked.id))
       .leftJoin(user, eq(requestTextVersion.editedBy, user.id))
       .leftJoin(signedInAsStaff, eq(requestTextVersion.signedInAsStaffId, signedInAsStaff.id))
-      .leftJoin(requestEntry, eq(requestTextVersion.entryId, requestEntry.id))
-      .where(
-        and(
-          eq(requestTextVersion.requestId, requestId),
-          ofShownText(internal, requestTextVersion.entryId),
-        ),
-      )
+      .where(lte(ranked.place, internal ? SHOWN_TEXT_VERSIONS : 1))
       .orderBy(desc(requestTextVersion.id)),
     ctx.db
       .select({
@@ -243,8 +277,10 @@ interface ShownTexts {
   mentions: Map<string | null, Record<string, MentionedPerson>>;
   /** Each text's mentions as stored, which the text its editor starts from names again. */
   storedMentions: Map<string | null, TextMention[]>;
-  /** Each text's earlier versions, newest first. */
+  /** Each text's earlier versions, newest first (at most {@link SHOWN_TEXT_VERSIONS}). */
   versions: Map<string | null, TextVersion[]>;
+  /** How many earlier versions each text has in all. */
+  versionCounts: Map<string | null, number>;
   /** The files attached to each text, oldest first. */
   attachments: Map<string | null, RequestAttachmentView[]>;
 }
@@ -275,6 +311,7 @@ export function shownTexts(
     mentions: new Map(),
     storedMentions: new Map(),
     versions: new Map(),
+    versionCounts: new Map(),
     attachments: new Map(),
   };
   rows.mentioned.forEach(({ entryId, ...mention }) => {
@@ -289,7 +326,16 @@ export function shownTexts(
     texts.storedMentions.set(entryId, [...(texts.storedMentions.get(entryId) ?? []), mention]);
   });
   rows.versions.forEach(
-    ({ entryId, editedBy, editedBySide, signedInAs, signedInAsStaff: staff, ...version }) => {
+    ({
+      entryId,
+      editedBy,
+      editedBySide,
+      signedInAs,
+      signedInAsStaff: staff,
+      total,
+      ...version
+    }) => {
+      texts.versionCounts.set(entryId, total);
       const ofText = texts.versions.get(entryId) ?? [];
       const mark = signedInAsMark(reader, { signedInAs, staff }, editedBy?.id);
       ofText.push({
@@ -377,6 +423,7 @@ export function requestText(
 ): RequestText {
   const { reader, texts, company } = page;
   const versions = texts.versions.get(stored.entryId) ?? [];
+  const edits = texts.versionCounts.get(stored.entryId) ?? 0;
   const attachments = texts.attachments.get(stored.entryId);
   // The newest version is the last edit's.
   const lastEdit = versions[0];
@@ -404,10 +451,11 @@ export function requestText(
             // An internal request has nobody on the company's side to name.
             { company: company?.name ?? page.staffName, staff: page.staffName },
           ),
-          edits: versions.length,
+          edits,
         },
       }),
     ...(reader.internal && versions.length > 0 && { versions }),
+    ...(reader.internal && edits > versions.length && { olderVersions: edits - versions.length }),
     ...(attachments && { attachments }),
   };
 }
