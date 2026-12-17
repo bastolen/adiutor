@@ -19,7 +19,9 @@ import EditedMark from './edited-mark';
 /**
  * "· Edited" after a text's time, or nothing for a text that was never
  * edited. The staff, who get the text's versions from the service, get them
- * here too, newest first, each as it read and with who changed it and when.
+ * here too, newest first, each as it read and with who changed it and when,
+ * and after them how many older ones there are besides (the service gives
+ * at most `SHOWN_TEXT_VERSIONS`).
  * An edit a staff member made while signed in as its editor says so, after
  * "Edited" for the last edit and under its line for a version, to the
  * readers the service tells.
@@ -53,38 +55,45 @@ export default function EditedNote({
     return null;
   }
   const versions = text.versions && (
-    <ol className="flex flex-col gap-5">
-      {text.versions.map((version, index) => (
-        // eslint-disable-next-line react/no-array-index-key -- Versions only ever come newest first, and none has an ID of its own on the page.
-        <li key={index} className="flex flex-col gap-2">
-          <p className="text-xs text-muted-foreground">
-            {t('versionLine', {
-              name: personName(version.editedBy, names),
-              time: formatDateTime(version.at, locale, timeZone),
-            })}
-          </p>
-          {version.signedInAs && (
-            <p className="text-xs">
-              <SignedInAsMark
-                mark={version.signedInAs}
-                author={version.editedBy}
-                names={names}
-                kind="edit"
-                separated={false}
-              />
+    <div className="flex flex-col gap-5">
+      <ol className="flex flex-col gap-5">
+        {text.versions.map((version, index) => (
+          // eslint-disable-next-line react/no-array-index-key -- Versions only ever come newest first, and none has an ID of its own on the page.
+          <li key={index} className="flex flex-col gap-2">
+            <p className="text-xs text-muted-foreground">
+              {t('versionLine', {
+                name: personName(version.editedBy, names),
+                time: formatDateTime(version.at, locale, timeZone),
+              })}
             </p>
-          )}
-          <RequestText
-            text={{ text: version.text, format: version.format }}
-            id={`${id}-version-${index}`}
-            className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
-            source={source}
-            names={names}
-            staffOnly={staffOnly}
-          />
-        </li>
-      ))}
-    </ol>
+            {version.signedInAs && (
+              <p className="text-xs">
+                <SignedInAsMark
+                  mark={version.signedInAs}
+                  author={version.editedBy}
+                  names={names}
+                  kind="edit"
+                  separated={false}
+                />
+              </p>
+            )}
+            <RequestText
+              text={{ text: version.text, format: version.format }}
+              id={`${id}-version-${index}`}
+              className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
+              source={source}
+              names={names}
+              staffOnly={staffOnly}
+            />
+          </li>
+        ))}
+      </ol>
+      {text.olderVersions !== undefined && (
+        <p className="text-xs text-muted-foreground">
+          {t('olderVersions', { count: text.olderVersions })}
+        </p>
+      )}
+    </div>
   );
   return (
     <>
