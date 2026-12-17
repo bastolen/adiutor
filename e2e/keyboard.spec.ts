@@ -2826,6 +2826,45 @@ test.describe('projects', () => {
     await expect(level).toHaveText('Work');
   });
 
+  test('a project’s description is edited on its Overview with the keyboard, and focus returns to the pencil', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await page.goto(`/projects/${key}`);
+    const about = page.getByRole('region', { name: 'About' });
+    const pencil = about.getByRole('button', { name: 'Edit description' });
+    const editor = about.getByRole('textbox', { name: 'Description' });
+    const save = about.getByRole('button', { name: 'Save description' });
+    const cancel = about.getByRole('button', { name: 'Cancel' });
+
+    // The pencil opens the editor with focus in the text; Tab goes on to Save, then Cancel, which
+    // puts the text back as it was and focus on the pencil.
+    await pencil.focus();
+    await page.keyboard.press('Enter');
+    await expect(editor).toHaveAttribute('contenteditable', 'true');
+    await expect(editor).toBeFocused();
+    await page.keyboard.type('Not kept.');
+    await page.keyboard.press('Tab');
+    await expect(save).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(pencil).toBeFocused();
+    await expect(about).toContainText('No description yet.');
+
+    // Saved with Enter on Save: a toast, the text, and focus back on the pencil.
+    await page.keyboard.press('Enter');
+    await expect(editor).toBeFocused();
+    await page.keyboard.type('Kept.');
+    await page.keyboard.press('Tab');
+    await expect(save).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Description saved.');
+    await expect(about).toContainText('Kept.');
+    await expect(pencil).toBeFocused();
+  });
+
   test('removing a staff member moves focus to the Staff members heading', async ({
     page,
     putBack,

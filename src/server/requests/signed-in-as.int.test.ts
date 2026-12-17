@@ -22,6 +22,7 @@ import {
 import { defined, firstRow } from '@/lib/defined';
 
 import {
+  atTheSameMoment,
   createCompany,
   memberActor,
   saveSettings,
@@ -30,7 +31,7 @@ import {
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { listOwnActivity } from '../audit';
-import { changeAssignees } from './assignees';
+import { changeAssignees, unassignFrom } from './assignees';
 import { getRequest } from './detail';
 import updateRequestDetails from './details';
 import { editReply, editRequestDescription } from './edits';
@@ -40,7 +41,7 @@ import raiseRequest from './raise';
 import replyToRequest from './reply';
 import changeRequestStatus from './status';
 import { subscribe, unsubscribe } from './subscribers';
-import { ctx, db, storeRequest, entriesOf } from './test-helpers';
+import { ctx, db, storeAssignees, storeRequest, entriesOf } from './test-helpers';
 import { changeTime, logTime, removeTime } from './time';
 import { addRequestType } from './types';
 
@@ -90,6 +91,36 @@ async function entries(requestId: string) {
 }
 
 describe('request work while a staff member is signed in as a user', () => {
+  it('locks the staff member first, so a change of their role takes turns with the work', async () => {
+    const company = await createCompany(db);
+    const support = await staffActor(db, 'support');
+    const client = await memberActor(db, company.id, 'client');
+    const raised = await storeRequest(company.id);
+    await storeAssignees(raised.id, [support.id]);
+    const asClient = await signInAs(support, client);
+
+    const { second } = await atTheSameMoment(
+      db,
+      async (tx) => {
+        // A role change of the staff member, as `setStaffRole` makes it: their row first, ...
+        await tx.select({ id: user.id }).from(user).where(eq(user.id, support.id)).for('update');
+        await tx.update(user).set({ platformRole: 'finance' }).where(eq(user.id, support.id));
+      },
+      () => replyToRequest(ctx, asClient, { request: raised.id, body: 'Any news?' }),
+      // ... then their places on requests, while the reply waits for it. Had the reply taken the
+      // staff member's row only for the entry that records them, after the request's, the two
+      // would deadlock here.
+      async (tx) => {
+        await unassignFrom(tx, support.id);
+      },
+    );
+
+    expect(second).toMatchObject({ status: 'fulfilled' });
+    expect((await entries(raised.id)).filter(({ kind }) => kind === 'comment')).toEqual([
+      { kind: 'comment', authorId: client.id, signedInAs: true, signedInAsStaffId: support.id },
+    ]);
+  });
+
   it('raises a request in the user’s name, and records the staff member', async () => {
     const company = await createCompany(db);
     const admin = await staffActor(db, 'platform_admin');

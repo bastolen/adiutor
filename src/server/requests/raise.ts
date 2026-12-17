@@ -28,7 +28,7 @@ import withoutStaffPageLinks from '../staff-links';
 import claimAttachments from './attachment-claims';
 import { assertStillMayChange } from './change';
 import syncDeadlines from './deadlines';
-import { storeMentions } from './mentions';
+import { mentionedInText, storeMentions } from './mentions';
 import { assertStillRaisableFor, personToRaiseFor, raisedForSchema } from './raise-for';
 import { checkRaisedFieldValues, storeRaisedFieldValues } from './request-fields';
 import { subscribeAutomatically } from './subscribers';
@@ -116,7 +116,10 @@ async function placeToRaise(
  * The transaction first checks the actor's right and the company again as
  * they are by then (`assertStillMayChange`; for a request raised for
  * someone, that the actor still works on requests), so someone who lost the
- * right while the request was under way raises nothing. A staff member signed in
+ * right while the request was under way raises nothing. Whoever it's raised
+ * for and the people the description mentions (`mentionedInText`, found
+ * before it) are locked with the actor then, before anything points at
+ * them. A staff member signed in
  * as the actor may raise it for them, and is recorded (decision 0028). The
  * description is stored without links to the staff's pages
  * (`withoutStaffPageLinks`): the company reads it.
@@ -216,6 +219,13 @@ export default async function raiseRequest(
   const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
 
   const work = signedInAsWork(actor);
+  // The people the description mentions, locked with the writer (and whoever it's raised for).
+  const mentionsFound = await mentionedInText(
+    ctx.db,
+    actor,
+    { companyId, requestId: null },
+    description,
+  );
 
   return ctx.db.transaction(async (tx) => {
     // Raising it for someone takes working on requests, by then too.
@@ -224,7 +234,7 @@ export default async function raiseRequest(
       actor,
       companyId,
       raisedFor ? 'requests:manage' : 'requests:contribute',
-      raisedFor ? [raisedFor] : [],
+      [...(raisedFor ? [raisedFor] : []), ...mentionsFound],
     );
     if (raisedFor && companyId) {
       await assertStillRaisableFor(tx, companyId, raisedFor);
@@ -270,6 +280,7 @@ export default async function raiseRequest(
       requestId: raised.id,
       entryId: null,
       written: description,
+      mentioned: mentionsFound,
     });
     // A new request emails whoever it's raised for, the people its description mentions and the
     // staff who chose emails about new requests (decision 0064). Whoever it's raised for reads

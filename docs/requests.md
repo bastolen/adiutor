@@ -467,8 +467,9 @@ learn how their work landed. Why it's built this way is in
   removes only what its editor changed, so nothing is refused because the request changed.
 - **Whoever is added is checked as they are by then:** their user row is locked with the actor's
   (`FOR SHARE`, in one statement, in ID order) and must be an active account whose staff role works
-  on requests, or the change is refused (`errors.requests.notAssignable`). So a role change, a
-  deactivation or a deletion takes turns with being assigned (see
+  on requests, or the change is refused (`errors.requests.notAssignable`). Whoever is removed is
+  locked with them, since their entry points at them. So a role change, a deactivation or a
+  deletion takes turns with being assigned or taken off (see
   [Lock order](security-measures.md#lock-order)).
 - **The history:** every person assigned or removed is an entry (`request_entry.kind` `assignee`):
   "Assigned Sam Support to this request.", "Assigned themselves to this request.", "Removed Sam
@@ -1585,9 +1586,13 @@ Why it works this way is in [decision 0024](decisions/0024-edit-replies-and-desc
   (`editableText` in `src/server/requests/edits.ts`), so they're kept, and stored afresh on save.
 - **"Edited":** an edited text says so after its time, with when on hover
   (`request.description_edited_at`, `request_entry.edited_at`). For the staff it's a button that
-  opens **Earlier versions**: every text the edits replaced, newest first, with who changed it and
+  opens **Earlier versions**: the texts the edits replaced, newest first, with who changed it and
   when (`request_text_version`, given to readers with `requests:view-internal` only; their
-  mentions are plain "@Name" text). Nobody at the company sees them.
+  mentions are plain "@Name" text). Nobody at the company sees them. Every version is kept, but
+  a page loads at most the 20 newest of a text (`SHOWN_TEXT_VERSIONS` in
+  `src/server/requests/detail-texts.ts`) and says how many older ones there are besides; everyone
+  else's page loads only each text's newest, for who made the last edit. So someone who edits
+  their own text again and again can't make the page read or render all of it.
 - **No edit is lost:** the editor sends how many times the text was edited when they started; an
   edit made meanwhile is refused (`errors.requests.textChanged`) and the page shows the text as it
   is. An unchanged text saves nothing. The page reads each text's count in the same statement as
@@ -1687,9 +1692,12 @@ A description, a reply or a note can mention people. Why it's built this way is 
   raised yet, someone at the company gets their colleagues only. Never the writer themselves, a
   deactivated account, or someone without a name to show; someone on the staff who is also in the
   company is listed once. The list gives a key, a name and whether they're staff, by name.
-- **Storing** (`storeMentions`, in the transaction of `raiseRequest`, `replyToRequest` and `addNote`, right
-  after the text's row): the markers of people the writer may mention there become rows, one per
-  person however often the text names them, and the text's markers are pointed at them. At most
+- **Storing** (`storeMentions`, in the transaction of `raiseRequest`, `replyToRequest`,
+  `answerSolution`, `addNote`, `editRequestDescription` and `editReply`, right after the text's row): the markers of people the writer may mention there become rows, one per
+  person however often the text names them, and the text's markers are pointed at them. The
+  change finds them first (`mentionedInText`) and locks them with the writer before the request,
+  and only those it locked count, as they're found again then
+  ([Lock order](security-measures.md#lock-order)). At most
   20 people per text (`MAX_MENTIONS_PER_TEXT`). Every other marker stays as it was typed (another
   company's key, a key nobody has, a marker typed with a row's ID): nothing is refused.
 - **Reading** (`getRequest`): each text comes with the people it mentions, by the ID its markers

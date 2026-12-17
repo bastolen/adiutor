@@ -5,13 +5,15 @@
  * reader may do with it.
  * Everything on a task is for every reader of its project, but two things:
  * the earlier versions of an edited text, which only the staff who read the
- * project see (`maySeeTaskVersions`), and a person's ID, which only readers
- * who may open a user's page get (`users:view`), for the link. People are
- * shown by name and picture, never by address. A text's mentions come with
- * it, by name, and, for a reader who may write in the task, with each
- * person's key, so a mention they copy into a text stays one.
+ * project see (`maySeeTaskVersions`; at most the 20 newest of each,
+ * `SHOWN_TASK_TEXT_VERSIONS`, with how many older ones there are), and a
+ * person's ID, which only readers who may open a user's page get
+ * (`users:view`), for the link. People are shown by name and picture, never
+ * by address. A text's mentions come with it, by name, and, for a reader who
+ * may write in the task, with each person's key, so a mention they copy into
+ * a text stays one.
  */
-import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { task, taskEntry, taskTextVersion, user } from '@/db/schema';
@@ -52,6 +54,15 @@ export const TASK_HISTORY_CHUNK = 50;
 
 /** How many earlier chunks a reader can add to the latest one. */
 export const MAX_EARLIER_TASK_CHUNKS = 19;
+
+/**
+ * How many of a text's earlier versions the staff are given, newest first.
+ * The rest are counted, never loaded: every edit keeps one, and a comment's
+ * author may edit it again and again, so a page never reads or renders more
+ * than this many of one text's versions. Stored versions are kept, all of
+ * them.
+ */
+export const SHOWN_TASK_TEXT_VERSIONS = 20;
 
 /** Someone on a task, as its readers see them: their name and picture, never their address. */
 export interface TaskPerson {
@@ -118,8 +129,13 @@ export interface TaskTextView {
    * someone made meanwhile isn't overwritten.
    */
   edit?: { markdown: string; edits: number };
-  /** Its earlier versions, newest first, for the staff who read the project only. */
+  /**
+   * Its earlier versions, newest first, for the staff who read the project only: at most
+   * {@link SHOWN_TASK_TEXT_VERSIONS} of them.
+   */
   versions?: TaskTextVersion[];
+  /** For the staff: how many older versions there are besides `versions`; left out for none. */
+  olderVersions?: number;
 }
 
 /** One entry of a task's history. */
@@ -370,6 +386,30 @@ export async function getTask(
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
+  // Each version of the texts shown: its place among its text's, newest first, and how many
+  // its text has.
+  const ranked = ctx.db
+    .select({
+      id: taskTextVersion.id,
+      place:
+        sql<number>`row_number() over (partition by ${taskTextVersion.entryId} order by ${taskTextVersion.createdAt} desc, ${taskTextVersion.id} desc)`.as(
+          'place',
+        ),
+      total: sql<number>`(count(*) over (partition by ${taskTextVersion.entryId}))::int`.as(
+        'total',
+      ),
+    })
+    .from(taskTextVersion)
+    .where(
+      and(
+        eq(taskTextVersion.taskId, found.id),
+        or(
+          isNull(taskTextVersion.entryId),
+          commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+        ),
+      ),
+    )
+    .as('ranked');
   const [versions, mentionRows] = await Promise.all([
     seesVersions
       ? ctx.db
@@ -381,18 +421,12 @@ export async function getTask(
             editorName: user.name,
             editorRole: user.platformRole,
             at: taskTextVersion.createdAt,
+            total: ranked.total,
           })
-          .from(taskTextVersion)
+          .from(ranked)
+          .innerJoin(taskTextVersion, eq(taskTextVersion.id, ranked.id))
           .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
-          .where(
-            and(
-              eq(taskTextVersion.taskId, found.id),
-              or(
-                isNull(taskTextVersion.entryId),
-                commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
-              ),
-            ),
-          )
+          .where(lte(ranked.place, SHOWN_TASK_TEXT_VERSIONS))
           .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
       : [],
     loadTaskMentions(ctx.db, found.id, commentIds),
@@ -416,26 +450,33 @@ export async function getTask(
    */
   const person = (row: PersonRow): TaskPerson => taskPerson(row, actor, pictures);
   /**
-   * A text's earlier versions, newest first, for the staff who read the project.
+   * A text's earlier versions, newest first, and how many older ones there are besides, for
+   * the staff who read the project.
    *
    * @param entryId - The comment, or `null` for the description.
-   * @returns The versions, or nothing for everyone else.
+   * @returns What the text's view adds: nothing for everyone else.
    */
-  const versionsOf = (entryId: string | null): TaskTextVersion[] | undefined =>
-    seesVersions
-      ? versions
-          .filter((row) => row.entryId === entryId)
-          .map((row) => ({
-            text: row.body,
-            format: row.format,
-            editedBy: person({
-              id: row.editorId,
-              name: row.editorName,
-              platformRole: row.editorRole,
-            }),
-            at: row.at,
-          }))
-      : undefined;
+  const versionsOf = (entryId: string | null): Pick<TaskTextView, 'versions' | 'olderVersions'> => {
+    if (!seesVersions) {
+      return {};
+    }
+    const ofText = versions.filter((row) => row.entryId === entryId);
+    // Every row carries its text's total.
+    const older = (ofText[0]?.total ?? 0) - ofText.length;
+    return {
+      versions: ofText.map((row) => ({
+        text: row.body,
+        format: row.format,
+        editedBy: person({
+          id: row.editorId,
+          name: row.editorName,
+          platformRole: row.editorRole,
+        }),
+        at: row.at,
+      })),
+      ...(older > 0 ? { olderVersions: older } : {}),
+    };
+  };
 
   // A reader who may write in the task gets each mentioned person's key (nothing while signed in
   // as someone, or in an archived project, where nothing is written).
@@ -491,7 +532,7 @@ export async function getTask(
       ...(edits && mayEditTaskDescription(permissions, found.status)
         ? { edit: { markdown: editable(description.text, null), edits: description.edits } }
         : {}),
-      ...(seesVersions ? { versions: versionsOf(null) } : {}),
+      ...versionsOf(null),
     },
     createdBy: person(creator),
     assignees: assignees.map(person),
@@ -527,7 +568,7 @@ export async function getTask(
                 )
                   ? { edit: { markdown: editable(row.body, row.id), edits: row.edits } }
                   : {}),
-                ...(seesVersions ? { versions: versionsOf(row.id) } : {}),
+                ...versionsOf(row.id),
               }
             : null,
         from: row.from,

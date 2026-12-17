@@ -20,7 +20,7 @@ import {
   requestToChange,
   type WrittenTextOptions,
 } from './change';
-import { storeMentions } from './mentions';
+import { mentionedInText, storeMentions } from './mentions';
 import { subscribeAutomatically } from './subscribers';
 import { tellStaffOnRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';
@@ -73,42 +73,57 @@ export default async function addNote(
   await assertReplyLimit(ctx, actor);
   // A reply by email's files, now that the note is known to be theirs to write.
   const attachments = options.uploadFiles ? await options.uploadFiles() : (input.attachments ?? []);
+  // The people it mentions, locked with the writer before the request.
+  const mentionsFound = await mentionedInText(
+    ctx.db,
+    actor,
+    { companyId: access.company?.id ?? null, requestId: access.request.id },
+    body,
+  );
 
-  await changeRequest(ctx, actor, access, 'requests:manage', async (tx, locked) => {
-    const note = firstRow(
-      await tx
-        .insert(requestEntry)
-        .values({
-          requestId: locked.id,
-          kind: 'note',
-          authorId: actor.id,
-          authorSide: 'staff',
-          ...signedInAsWork(actor),
-          body,
-          bodyFormat: WRITTEN_TEXT_FORMAT,
-          via: options.via ?? null,
-          createdAt: CHANGE_MOMENT,
-        })
-        .returning({ id: requestEntry.id }),
-      'the new note',
-    );
-    await options.onStored?.(tx);
-    await claimAttachments(tx, actor, { requestId: locked.id, entryId: note.id }, attachments);
-    // Whoever writes a note follows the request; of the people it mentions, only the staff do.
-    await subscribeAutomatically(tx, locked.id, [actor.id]);
-    // The people the note mentions, once the note they belong to is there.
-    const mentioned = await storeMentions(tx, actor, {
-      companyId: locked.companyId,
-      requestId: locked.id,
-      entryId: note.id,
-      written: body,
-      staffOnly: true,
-    });
-    // The staff on the request, and the staff it mentions, hear of it by email; nobody else does.
-    await tellStaffOnRequest(tx, { request: locked, actorId: actor.id }, note.id, mentioned);
-    // Webhooks are the staff's: those that chose internal notes hear of it (decision 0046).
-    await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, [
-      { event: 'note', entryId: note.id },
-    ]);
-  });
+  await changeRequest(
+    ctx,
+    actor,
+    access,
+    'requests:manage',
+    async (tx, locked) => {
+      const note = firstRow(
+        await tx
+          .insert(requestEntry)
+          .values({
+            requestId: locked.id,
+            kind: 'note',
+            authorId: actor.id,
+            authorSide: 'staff',
+            ...signedInAsWork(actor),
+            body,
+            bodyFormat: WRITTEN_TEXT_FORMAT,
+            via: options.via ?? null,
+            createdAt: CHANGE_MOMENT,
+          })
+          .returning({ id: requestEntry.id }),
+        'the new note',
+      );
+      await options.onStored?.(tx);
+      await claimAttachments(tx, actor, { requestId: locked.id, entryId: note.id }, attachments);
+      // Whoever writes a note follows the request; of the people it mentions, only the staff do.
+      await subscribeAutomatically(tx, locked.id, [actor.id]);
+      // The people the note mentions, once the note they belong to is there.
+      const mentioned = await storeMentions(tx, actor, {
+        companyId: locked.companyId,
+        requestId: locked.id,
+        entryId: note.id,
+        written: body,
+        mentioned: mentionsFound,
+        staffOnly: true,
+      });
+      // The staff on the request, and the staff it mentions, hear of it by email; nobody else does.
+      await tellStaffOnRequest(tx, { request: locked, actorId: actor.id }, note.id, mentioned);
+      // Webhooks are the staff's: those that chose internal notes hear of it (decision 0046).
+      await tellWebhooks(tx, { requestId: locked.id, typeKey: locked.type }, [
+        { event: 'note', entryId: note.id },
+      ]);
+    },
+    { alsoLock: mentionsFound },
+  );
 }

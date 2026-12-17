@@ -453,6 +453,45 @@ describe('TaskActivity', () => {
     const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
     expect(dialog).toHaveTextContent('Sam Support changed this on Dec 16, 2026, 11:00 AM.');
     expect(dialog).toHaveTextContent('On it.');
+    // Every version is there: nothing says some aren't.
+    expect(dialog).not.toHaveTextContent('older version');
+  });
+
+  it('says how many older versions there are besides the ones it shows', async () => {
+    const user = userEvent.setup();
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'comment',
+            body: {
+              text: 'On it, today.',
+              format: 'markdown',
+              editedAt: new Date('2026-12-16T11:00:00Z'),
+              versions: [
+                {
+                  text: 'On it.',
+                  format: 'markdown',
+                  editedBy: SAM,
+                  at: new Date('2026-12-16T11:00:00Z'),
+                },
+              ],
+              olderVersions: 31,
+            },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edited' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
+    expect(dialog.querySelectorAll('li')).toHaveLength(1);
+    expect(dialog).toHaveTextContent("31 older versions aren't shown.");
   });
 
   it('marks an edited comment with a word for a reader without its versions', () => {
