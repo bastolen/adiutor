@@ -165,7 +165,7 @@ function AuthenticatorSteps({
         {error}
       </Alert>
       {step === 'password' && (
-        <form className="flex flex-col gap-4" onSubmit={start}>
+        <form method="post" className="flex flex-col gap-4" onSubmit={start}>
           {hasPassword && <PasswordField value={password} onChange={setPassword} />}
           <Button type="submit" loading={pending}>
             {t('security.authenticator.continue')}
@@ -173,7 +173,7 @@ function AuthenticatorSteps({
         </form>
       )}
       {step === 'scan' && (
-        <form className="flex flex-col gap-4" onSubmit={submitCode}>
+        <form method="post" className="flex flex-col gap-4" onSubmit={submitCode}>
           <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm text-foreground">
             <li>
               {t('security.authenticator.scan')}

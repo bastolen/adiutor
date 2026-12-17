@@ -192,7 +192,7 @@ function LinkForm({
   };
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={save} noValidate className="flex flex-col gap-4">
       {refused && <Alert tone="error">{t(refused)}</Alert>}
       <TextField
         label={t('address')}

@@ -111,6 +111,11 @@ function LastUsedBadge({ show, onPrimary = false }: { show: boolean; onPrimary?:
  * or a button still busy from that sign-in. A page the browser restores from
  * its back/forward cache (e.g. Back from GitHub) is made usable again too.
  *
+ * The form posts (`method="post"`), like every form whose submit only
+ * JavaScript handles (`src/form-method.test.ts`): sent before the page has
+ * hydrated, it renders the page again rather than putting the address and
+ * password in the address bar.
+ *
  * Errors are worded in the reader's language from their code
  * (`authErrorText`), never Better Auth's English message, except the
  * refusals the server words itself (a paused password sign-in, too many
@@ -327,7 +332,7 @@ export default function SignInForm({ providers }: SignInFormProps) {
           })}
         </div>
         <AuthDivider>{t('signIn.orEmail')}</AuthDivider>
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+        <form method="post" className="flex flex-col gap-5" onSubmit={handleSubmit}>
           <TextField
             label={t('fields.email')}
             type="email"

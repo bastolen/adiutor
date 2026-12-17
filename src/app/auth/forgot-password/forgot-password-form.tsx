@@ -67,7 +67,7 @@ export default function ForgotPasswordForm() {
       </Alert>
       <Alert tone="success">{sent ? t('forgotPassword.sent', { email }) : null}</Alert>
 
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      <form method="post" className="flex flex-col gap-5" onSubmit={handleSubmit}>
         <TextField
           label={t('fields.email')}
           type="email"

@@ -125,7 +125,7 @@ function SaveForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
       {refusal && <Alert tone="error">{refusal}</Alert>}
       <TextField
         label={t('titleLabel')}
