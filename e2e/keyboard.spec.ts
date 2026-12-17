@@ -22,6 +22,7 @@ import {
   storeRequest,
   choosePictureOf,
   storeAttachment,
+  storeChecklistItem,
   setRatings,
   storeOwnRequest,
   storeSavedReply,
@@ -43,6 +44,7 @@ import {
   storeProject,
   storeProjectAccess,
   storeProjectMember,
+  storeSubtask,
   storeTask,
 } from './support/db';
 import {
@@ -2884,6 +2886,76 @@ test.describe('projects', () => {
     await expect(dialog).toHaveCount(0);
     await expect(change).toBeFocused();
     await expect(details).toContainText(SUPPORT_STAFF.name);
+  });
+
+  test('a task’s checklist is worked with the keyboard: editing, ticking and moving keep focus, removing moves it to the heading', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    // The staff Admin works on the project once they're one of its staff members.
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    const reference = await storeTask(key);
+    await storeChecklistItem(reference, 'Check the contrast');
+    await storeChecklistItem(reference, 'Test on phones');
+    await page.goto(`/tasks/${reference}`);
+    const checklist = page.getByRole('region', { name: 'Checklist' });
+
+    // Enter opens the Edit dialog with focus inside; Escape closes it and returns focus. First,
+    // while no toast is open: an open toast takes the first Escape.
+    const edit = checklist.getByRole('button', { name: 'Edit “Test on phones”' });
+    const dialog = page.getByRole('dialog', { name: 'Edit item' });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(edit).toBeFocused();
+
+    // Space ticks the box, which saves at once and keeps focus.
+    const contrast = checklist.getByRole('checkbox', { name: 'Check the contrast' });
+    await contrast.focus();
+    await page.keyboard.press('Space');
+    await expect(toasts(page)).toContainText('Item ticked.');
+    await expect(contrast).toBeChecked();
+    await expect(contrast).toBeFocused();
+
+    // Down moves the item, and focus stays on its button, which is off at the end of the list.
+    const down = checklist.getByRole('button', { name: 'Move “Check the contrast” down' });
+    await down.focus();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Item moved.');
+    await expect(checklist.getByRole('listitem').last()).toContainText('Check the contrast');
+    await expect(down).toBeFocused();
+    await expect(down).toHaveAttribute('aria-disabled', 'true');
+
+    // Removing asks first; the item (and its button) go, and focus moves to the card's heading.
+    const remove = checklist.getByRole('button', { name: 'Remove “Test on phones”' });
+    await remove.focus();
+    await page.keyboard.press('Enter');
+    const question = page.getByRole('alertdialog', { name: 'Remove this item?' });
+    await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(question.getByRole('button', { name: 'Remove item' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Item removed.');
+    await expect(remove).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Checklist' })).toBeFocused();
+  });
+
+  test('removing a subtask moves focus to the Subtasks heading', async ({ page, putBack }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    const parent = await storeTask(key);
+    const subtask = await storeSubtask(key, parent, { title: 'Pick the photos' });
+    await page.goto(`/tasks/${parent}`);
+
+    const remove = page.getByRole('button', { name: `Remove ${subtask} from the subtasks` });
+    await remove.focus();
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText(`${subtask} removed from the subtasks.`);
+    await expect(remove).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Subtasks' })).toBeFocused();
   });
 
   test('subscribing to a task keeps focus on the one button, and its subscribers open from their avatars', async ({

@@ -18,6 +18,7 @@ import {
   storeOwnRequest,
   storeProject,
   storeProjectMember,
+  storeSubtask,
   storeTask,
   storeTaskAssignee,
 } from './support/db';
@@ -288,6 +289,15 @@ test('no table scrolls sideways from tablet to desktop widths', async ({ page, p
   });
   await storeTaskAssignee(reference, PLATFORM_ADMIN.email);
   await storeTaskAssignee(reference, SUPPORT_STAFF.email);
+  // A subtask of it, which names its parent beside its number.
+  await storeTaskAssignee(
+    await storeSubtask(key, reference, {
+      title: 'Pick the photos for the hero image on every page, in each language it is shown in',
+      priority: 'high',
+      dueOn: '2030-12-30',
+    }),
+    PLATFORM_ADMIN.email,
+  );
   // The staff member with no name and a long address is the widest row.
   const paths = [
     '/admin/users',

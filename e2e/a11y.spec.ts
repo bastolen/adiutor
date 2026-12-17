@@ -49,6 +49,7 @@ import {
   storeAnswerLink,
   storeAttachment,
   storeAuditEvent,
+  storeChecklistItem,
   storeHeldMail,
   storeInvitation,
   storeInviteLink,
@@ -61,6 +62,7 @@ import {
   storeProject,
   storeProjectAccess,
   storeProjectMember,
+  storeSubtask,
   storeTask,
   storeTaskAssignee,
   storeOwnRequest,
@@ -1725,7 +1727,7 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
-      test('the tasks: the table, the new form, My tasks and a task’s page, with its people, dialogs and versions', async ({
+      test('the tasks: the table, the new form, My tasks and a task’s page, with its people, checklist, subtasks, dialogs and versions', async ({
         page,
         putBack,
       }) => {
@@ -1739,6 +1741,15 @@ test.describe('in forced-colours mode', () => {
         // Assigned to the staff Admin: the Tasks table's Assigned to column, My tasks and the
         // task's Details card show them.
         await storeTaskAssignee(reference, PLATFORM_ADMIN.email);
+        // A subtask, done and assigned, and a checklist with an item ticked: both cards show.
+        const subtask = await storeSubtask(key, reference, {
+          title: 'Pick the photos',
+          status: 'done',
+          dueOn: '2026-01-04',
+        });
+        await storeTaskAssignee(subtask, PLATFORM_ADMIN.email);
+        await storeChecklistItem(reference, 'Check the contrast', PLATFORM_ADMIN.email);
+        await storeChecklistItem(reference, 'Test on phones');
 
         await page.goto(`/projects/${key}/tasks`);
         await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
@@ -1748,6 +1759,14 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
         await page.goto(`/projects/${key}/tasks/new`);
         await markdownEditor(page, 'Description (optional)');
+        await expectAccessible(page);
+        // The form for a subtask, and the subtask's page with its parent.
+        await page.goto(`/projects/${key}/tasks/new?parent=${reference}`);
+        await markdownEditor(page, 'Description (optional)');
+        await expect(page.getByRole('heading', { name: 'New subtask' })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/tasks/${subtask}`);
+        await expect(page.getByRole('link', { name: `Back to ${reference}` })).toBeVisible();
         await expectAccessible(page);
         // My tasks, with the task assigned to the staff Admin, and empty.
         await page.goto('/tasks');
@@ -1788,15 +1807,24 @@ test.describe('in forced-colours mode', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
 
-        // The dialogs that change who's assigned and who's subscribed, and the subscribers' names
-        // (the staff Admin, who commented).
-        await inOrder(['Change assignees', 'Change subscribers'], async (button) => {
-          await page.getByRole('button', { name: button }).click();
-          await expect(page.getByRole('dialog')).toBeVisible();
-          await expectAccessible(page, '[role="dialog"]');
-          await page.keyboard.press('Escape');
-          await expect(page.getByRole('dialog')).toBeHidden();
-        });
+        // The dialogs that change who's assigned and who's subscribed, add an existing task as a
+        // subtask and edit a checklist item, the question before an item is removed, and the
+        // subscribers' names (the staff Admin, who commented).
+        await page.getByRole('button', { name: 'Remove “Test on phones”' }).click();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
+        await expectAccessible(page, '[role="alertdialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('alertdialog')).toBeHidden();
+        await inOrder(
+          ['Change assignees', 'Change subscribers', 'Add existing task', 'Edit “Test on phones”'],
+          async (button) => {
+            await page.getByRole('button', { name: button }).click();
+            await expect(page.getByRole('dialog')).toBeVisible();
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog')).toBeHidden();
+          },
+        );
         await page.getByRole('button', { name: 'Show the 1 subscriber' }).click();
         await expect(page.getByRole('dialog', { name: 'Subscribers' })).toBeVisible();
         await expectAccessible(page, '[role="dialog"]');
