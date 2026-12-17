@@ -1,20 +1,26 @@
 /**
  * @file Projects (decision 0088). This is the module's public API: whether
  * projects are on, who reads a project and what they may do there (and the
- * checks and locks a change to one of its tasks starts with), creating and
- * changing projects, who's in them, reading them for the pages, and
+ * checks and locks a change to one of its tasks starts with, and the
+ * conditions that find who reads it or works on it now), creating and
+ * changing projects, who's in them, reading them for the pages, the
+ * projects someone works on for a list that spans them (My tasks), and
  * whether someone gets the Projects section of the navigation. The code
  * lives in the files next to it, and nothing outside this folder imports
  * them directly.
  */
 export {
   assertMayChange,
+  assertNotArchived,
   getProjectAccess,
+  inProjectSql,
   type LockedProject,
   lockProjectForChange,
+  type PersonColumns,
   type ProjectAccess,
   type ProjectRow,
   visibleProjects,
+  worksOnProjectSql,
 } from './access';
 export {
   addProjectMember,
@@ -52,4 +58,15 @@ export {
   type ProjectView,
 } from './read';
 export { default as showsProjects } from './navigation';
-export { getProjectsEnabled, readProjectsEnabled, setProjectsEnabled } from './setting';
+export {
+  projectsWorkedOnBy,
+  type ProjectsWorkedOn,
+  seesProjectWithKey,
+  worksOnAnyProject,
+} from './worked-on';
+export {
+  assertProjectsOn,
+  getProjectsEnabled,
+  readProjectsEnabled,
+  setProjectsEnabled,
+} from './setting';

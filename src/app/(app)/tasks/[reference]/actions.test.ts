@@ -1,6 +1,7 @@
 /**
  * @file Tests for the actions of a task's page: each sends the form's fields
- * to its service, refreshes the page and confirms in words; a change made
+ * to its service (the dialogs of people only what their user changed),
+ * refreshes the page and confirms in words; a change made
  * from what the page showed refreshes the page also when someone changed
  * the task meanwhile, and nothing else that's refused refreshes it. The
  * services' own rules are in `src/server/tasks`.
@@ -11,16 +12,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import {
+  changeTaskAssignees,
   changeTaskStatus,
+  changeTaskSubscribers,
   commentOnTask,
   editTaskComment,
   editTaskDescription,
+  subscribeToTask,
+  unsubscribeFromTask,
   updateTaskDetails,
 } from '@/server/tasks';
 
 import form from '../../../../../tests/ui/form';
 import {
+  changeTaskAssigneesAction,
   changeTaskStatusAction,
+  changeTaskSubscribersAction,
+  changeTaskSubscriptionAction,
   commentOnTaskAction,
   editTaskCommentAction,
   editTaskDescriptionAction,
@@ -31,10 +39,14 @@ vi.mock('next/cache', () => ({ refresh: vi.fn() }));
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', () => ({ getActor: vi.fn() }));
 vi.mock('@/server/tasks', () => ({
+  changeTaskAssignees: vi.fn(),
   changeTaskStatus: vi.fn(),
+  changeTaskSubscribers: vi.fn(),
   commentOnTask: vi.fn(),
   editTaskComment: vi.fn(),
   editTaskDescription: vi.fn(),
+  subscribeToTask: vi.fn(),
+  unsubscribeFromTask: vi.fn(),
   updateTaskDetails: vi.fn(),
 }));
 
@@ -52,7 +64,30 @@ beforeEach(() => {
   vi.mocked(editTaskComment).mockReset();
   vi.mocked(editTaskDescription).mockReset();
   vi.mocked(updateTaskDetails).mockReset();
+  vi.mocked(changeTaskAssignees).mockReset();
+  vi.mocked(changeTaskSubscribers).mockReset();
+  vi.mocked(subscribeToTask).mockReset();
+  vi.mocked(unsubscribeFromTask).mockReset();
 });
+
+/**
+ * Builds a dialog's form, where a checkbox's name comes once per person
+ * ticked.
+ *
+ * @param fields - The fields with one value.
+ * @param lists - The fields with a value per person.
+ * @returns The form data.
+ */
+function peopleForm(
+  fields: Record<string, string>,
+  lists: Record<string, readonly string[]>,
+): FormData {
+  const data = form(fields);
+  Object.entries(lists).forEach(([name, values]) => {
+    values.forEach((value) => data.append(name, value));
+  });
+  return data;
+}
 
 describe('changeTaskStatusAction', () => {
   /** A status change: done, from what the page showed. */
@@ -249,5 +284,161 @@ describe('editTaskCommentAction', () => {
         'This task is done or cancelled, so its texts can’t be edited until it’s opened again.',
     });
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('changeTaskAssigneesAction', () => {
+  it('adds who was ticked and removes who was unticked, leaving the rest alone', async () => {
+    vi.mocked(changeTaskAssignees).mockResolvedValue({ added: 1, removed: 1 });
+
+    expect(
+      await changeTaskAssigneesAction(
+        null,
+        peopleForm(
+          { task: 'WR-12' },
+          { assignee: ['key-ann', 'key-pat'], was_assignee: ['key-pat', 'key-sam'] },
+        ),
+      ),
+    ).toEqual({ ok: true, message: 'Assignees saved.' });
+    expect(changeTaskAssignees).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      add: ['key-ann'],
+      remove: ['key-sam'],
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('says so when nothing changed', async () => {
+    vi.mocked(changeTaskAssignees).mockResolvedValue({ added: 0, removed: 0 });
+
+    expect(
+      await changeTaskAssigneesAction(
+        null,
+        peopleForm({ task: 'WR-12' }, { assignee: ['key-pat'], was_assignee: ['key-pat'] }),
+      ),
+    ).toEqual({ ok: true, message: 'Nothing changed.' });
+    expect(changeTaskAssignees).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      add: [],
+      remove: [],
+    });
+  });
+
+  it('sends each person once, also from the longest lists a task has', async () => {
+    vi.mocked(changeTaskAssignees).mockResolvedValue({ added: 1, removed: 1 });
+    // 999 people, and each list sends someone twice: 1,000 keys a list, the most it's read with.
+    const many = Array.from({ length: 999 }, (_, n) => `key-${n}`);
+
+    await changeTaskAssigneesAction(
+      null,
+      peopleForm(
+        { task: 'WR-12' },
+        { assignee: [...many.slice(1), 'key-new', 'key-new'], was_assignee: [...many, 'key-0'] },
+      ),
+    );
+    expect(changeTaskAssignees).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      add: ['key-new'],
+      remove: ['key-0'],
+    });
+  });
+
+  it('refuses a list longer than a task has, before anything is compared or saved', async () => {
+    const tooMany = Array.from({ length: 1001 }, (_, n) => `key-${n}`);
+
+    expect(
+      await changeTaskAssigneesAction(null, peopleForm({ task: 'WR-12' }, { assignee: tooMany })),
+    ).toEqual({ ok: false, message: 'Check your input.' });
+    expect(
+      await changeTaskSubscribersAction(
+        null,
+        peopleForm({ task: 'WR-12' }, { was_subscriber: tooMany }),
+      ),
+    ).toEqual({ ok: false, message: 'Check your input.' });
+    expect(changeTaskAssignees).not.toHaveBeenCalled();
+    expect(changeTaskSubscribers).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('says why it was refused, without refreshing', async () => {
+    vi.mocked(changeTaskAssignees).mockRejectedValue(
+      new ServiceError('invalid', 'errors.tasks.notAssignable'),
+    );
+
+    expect(
+      await changeTaskAssigneesAction(null, peopleForm({ task: 'WR-12' }, { assignee: ['key'] })),
+    ).toEqual({ ok: false, message: expect.any(String) });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('changeTaskSubscriptionAction', () => {
+  it('subscribes the reader, refreshes the page and confirms', async () => {
+    vi.mocked(subscribeToTask).mockResolvedValue({ subscribed: true });
+
+    expect(
+      await changeTaskSubscriptionAction(null, form({ task: 'WR-12', subscribe: 'yes' })),
+    ).toEqual({ ok: true, message: 'You’re subscribed to this task.' });
+    expect(subscribeToTask).toHaveBeenCalledWith(CONTEXT, worker, { task: 'WR-12' });
+    expect(unsubscribeFromTask).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('unsubscribes the reader for anything but yes', async () => {
+    vi.mocked(unsubscribeFromTask).mockResolvedValue({ unsubscribed: true });
+
+    expect(
+      await changeTaskSubscriptionAction(null, form({ task: 'WR-12', subscribe: 'no' })),
+    ).toEqual({ ok: true, message: 'You’re no longer subscribed to this task.' });
+    expect(unsubscribeFromTask).toHaveBeenCalledWith(CONTEXT, worker, { task: 'WR-12' });
+    expect(subscribeToTask).not.toHaveBeenCalled();
+  });
+
+  it('says why it was refused, without refreshing', async () => {
+    vi.mocked(subscribeToTask).mockRejectedValue(
+      new ServiceError('invalid', 'errors.projects.archived'),
+    );
+
+    expect(
+      await changeTaskSubscriptionAction(null, form({ task: 'WR-12', subscribe: 'yes' })),
+    ).toEqual({ ok: false, message: expect.stringContaining('archived') });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('changeTaskSubscribersAction', () => {
+  it('subscribes who was ticked and unsubscribes who was unticked', async () => {
+    vi.mocked(changeTaskSubscribers).mockResolvedValue({ added: 2, removed: 0 });
+
+    expect(
+      await changeTaskSubscribersAction(
+        null,
+        peopleForm(
+          { task: 'WR-12' },
+          { subscriber: ['key-ann', 'key-pat', 'key-sam'], was_subscriber: ['key-sam'] },
+        ),
+      ),
+    ).toEqual({ ok: true, message: 'Subscribers saved.' });
+    expect(changeTaskSubscribers).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      add: ['key-ann', 'key-pat'],
+      remove: [],
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('unsubscribes everyone who was unticked', async () => {
+    vi.mocked(changeTaskSubscribers).mockResolvedValue({ added: 0, removed: 2 });
+
+    await changeTaskSubscribersAction(
+      null,
+      peopleForm({ task: 'WR-12' }, { was_subscriber: ['key-ann', 'key-sam'] }),
+    );
+
+    expect(changeTaskSubscribers).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      add: [],
+      remove: ['key-ann', 'key-sam'],
+    });
   });
 });

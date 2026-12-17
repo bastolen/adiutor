@@ -27,7 +27,7 @@ import type { ServiceContext } from '../context';
 import { forbiddenError } from '../errors';
 import { orderTerms, paginate, textOrder } from '../pagination';
 import containsPattern from '../search';
-import { getProjectAccess, projectReaderOf, visibleProjects } from './access';
+import { getProjectAccess, projectReaderOf, visibleProjects, worksOnProjectSql } from './access';
 import { assertProjectsOn } from './setting';
 
 /** A project's lead, as the list joins their `user` row. */
@@ -67,10 +67,7 @@ export interface ListProjectsOptions extends Partial<TableState<ProjectSort>> {
  * @returns The condition.
  */
 function leadCountsSql(): SQL {
-  return sql`(${leadUser.deactivatedAt} is null and (
-    (${inArray(leadUser.platformRole, [...WORKING_STAFF_ROLES])} and exists (select 1 from ${projectMember} where ${projectMember.projectId} = ${project.id} and ${projectMember.userId} = ${leadUser.id}))
-    or exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} inner join ${membership} on ${membership.companyId} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${project.id} and ${projectCompany.level} = ${WORK_LEVEL} and ${company.deactivatedAt} is null and ${membership.userId} = ${leadUser.id} and ${inArray(membership.role, [...WORKING_COMPANY_ROLES])})
-  ))`;
+  return worksOnProjectSql(leadUser, project.id);
 }
 
 /**

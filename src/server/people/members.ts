@@ -39,6 +39,7 @@ import { paginate, peopleOrder } from '../pagination';
 import { addedToCompanyJob, queueJob } from '../queue';
 import { assertInviteSenderLimit, assertRoleChangeLimit } from '../rate-limit';
 import { unsubscribeFrom } from '../requests';
+import { tidyTaskPeople } from '../tasks';
 import { revokeInvitationsTo, revokeInvitesWithoutManager } from './invitations';
 import { loadPictures } from './pictures';
 
@@ -309,6 +310,8 @@ async function changeMembership(
           // After the invitations, since requests come last in the lock order.
           await unsubscribeFrom(tx, target.userId);
         }
+        // Off the tasks where they no longer count: out of the company, or a Watcher there now.
+        await tidyTaskPeople(tx, { userId: target.userId });
         await recordEvent(
           ctx,
           {

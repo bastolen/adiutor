@@ -84,24 +84,28 @@ export function TaskPriorityBadge({
  * @param props.status - The task's status: a closed task is never overdue.
  * @param props.today - Today in the reader's time zone (`todayIn`).
  * @param props.short - Leave "Due" out of the label.
+ * @param props.wrap - Let the label wrap, in a narrow place like under a task's title in the
+ *   Tasks table beside a sidebar.
  */
 export function TaskDueBadge({
   due,
   status,
   today,
   short = false,
+  wrap = false,
 }: {
   due: string;
   status: TaskStatus;
   today: string;
   short?: boolean;
+  wrap?: boolean;
 }) {
   const t = useTranslations('tasks.due');
   const locale = useLocale();
   const overdue = isOverdue(due, status, today);
   const words = { overdue: overdue ? 'yes' : 'no', date: formatCalendarDay(due, locale) };
   return (
-    <Badge tone={overdue ? 'danger' : 'neutral'}>
+    <Badge tone={overdue ? 'danger' : 'neutral'} wrap={wrap}>
       {short ? t('short', words) : t('badge', words)}
     </Badge>
   );

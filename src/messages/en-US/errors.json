@@ -314,7 +314,9 @@
       "changed": "This task changed in the meantime. Check it and try again.",
       "detailsChanged": "This task changed in the meantime. Close this dialog to see it, then edit its details again.",
       "textChanged": "Someone edited this text in the meantime. Copy what you wrote if you want to keep it, then close the editor to see their version and edit it again.",
-      "closedNoEdit": "This task is done or cancelled, so its texts can’t be edited until it’s opened again."
+      "closedNoEdit": "This task is done or cancelled, so its texts can’t be edited until it’s opened again.",
+      "notAssignable": "Only active people who work on this project can be assigned. Check who you chose and try again.",
+      "notSubscribable": "Only active people in this project can be subscribed. Check who you chose and try again."
     }
   }
 }

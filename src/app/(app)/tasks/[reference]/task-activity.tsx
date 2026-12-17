@@ -1,12 +1,22 @@
 /**
- * @file A task's activity (decision 0088): its comments, and every change of
- * its status, priority, due date and title, newest first, as the service
- * gives them a chunk at a time. Each comment names who wrote it and when,
- * and each change is one sentence that names who made it. Creating the task
- * and editing a text leave no entry: the page says who created it, and an
- * edited text says so itself. Its text comes from the `tasks` namespace.
+ * @file A task's activity (decision 0088): its comments, every change of
+ * its status, priority, due date and title, and everyone assigned to it or
+ * removed, newest first, as the service gives them a chunk at a time. Each
+ * comment names who wrote it and when, and each change is one sentence that
+ * names who made it (and whom they assigned or removed). Creating the task,
+ * editing a text and subscribing leave no entry: the page says who created
+ * it, an edited text says so itself, and who's subscribed is in its details.
+ * Its text comes from the `tasks` namespace.
  */
-import { CalendarClock, CircleDot, Flag, type LucideIcon, Pencil } from 'lucide-react';
+import {
+  CalendarClock,
+  CircleDot,
+  Flag,
+  type LucideIcon,
+  Pencil,
+  UserMinus,
+  UserPlus,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -15,7 +25,7 @@ import ShowEarlierLink from '@/components/ui/show-earlier-link';
 import TextLink from '@/components/ui/text-link';
 import { isCalendarDay } from '@/lib/calendar';
 import { formatCalendarDay } from '@/lib/format';
-import { isTaskPriority, isTaskStatus, type TaskChangeKind } from '@/lib/tasks';
+import { isTaskChangeKind, isTaskPriority, isTaskStatus, type TaskChangeKind } from '@/lib/tasks';
 import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
 
 import TaskPersonLine, {
@@ -36,16 +46,17 @@ const CHANGE_ICONS: Record<TaskChangeKind, LucideIcon> = {
 };
 
 /**
- * Makes the renderer of the `<person>` tag in a change's sentence: the name
- * of who made it, as a link to their user page for the readers who got
- * their ID, plain text for everyone else. Defined outside the component, so
- * React never sees a new component type on a render.
+ * Makes the renderer of a person's tag in a change's sentence (`<person>`
+ * for who made it, `<assignee>` for whom they assigned or removed): their
+ * name, as a link to their user page for the readers who got their ID,
+ * plain text for everyone else. Defined outside the component, so React
+ * never sees a new component type on a render.
  *
- * @param person - Who made the change.
+ * @param person - The person; `null` for nobody the reader can be told of.
  * @returns The renderer `t.rich` takes for the tag.
  */
-function personTag(person: TaskPerson) {
-  const href = taskPersonHref(person);
+function personTag(person: TaskPerson | null) {
+  const href = person && taskPersonHref(person);
   return function PersonName(chunks: ReactNode) {
     return href ? (
       <TextLink href={href}>{chunks}</TextLink>
@@ -122,6 +133,48 @@ function ChangeText({ entry, kind }: { entry: TaskEntryView; kind: TaskChangeKin
 }
 
 /**
+ * Whom an `assignees` entry is about, as its sentence says it: the one who
+ * made it (themselves), the reader (you), someone by name, or someone whose
+ * name the reader can't be given.
+ *
+ * @param entry - The entry.
+ * @returns The choice its sentence takes (`whom`).
+ */
+function whomOf(entry: TaskEntryView): 'themselves' | 'you' | 'named' | 'someone' {
+  if (entry.personIsAuthor) {
+    return 'themselves';
+  }
+  if (entry.person?.isViewer) {
+    return 'you';
+  }
+  return entry.person?.name ? 'named' : 'someone';
+}
+
+/**
+ * Someone assigned to the task or removed from it: one sentence that names
+ * who did it and whom ("Ann assigned Pat to this task.", "You removed
+ * yourself from this task."), each name a link to their user page for the
+ * readers who got their ID.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry.
+ */
+function AssigneeText({ entry }: { entry: TaskEntryView }) {
+  const t = useTranslations('tasks.detail.entry');
+  const nameOf = useTaskPersonName();
+  const { person } = entry;
+  return t.rich('assignees', {
+    change: entry.to === 'assigned' ? 'assigned' : 'unassigned',
+    self: entry.author.isViewer ? 'yes' : 'no',
+    whom: whomOf(entry),
+    name: nameOf(entry.author),
+    person: personTag(entry.author),
+    assigneeName: person ? nameOf(person) : '',
+    assignee: personTag(person),
+  });
+}
+
+/**
  * A comment: the author's avatar, their name and when, "Edited" for an
  * edited one, and the text, with its Edit button for the author while they
  * may edit it (`body.edit`).
@@ -174,25 +227,31 @@ function CommentEntry({
 }
 
 /**
- * A change: its icon, its sentence and when.
+ * An entry told in one sentence: its icon, the sentence and when.
  *
  * @param props - Component props.
- * @param props.entry - The change.
- * @param props.kind - What it changed.
+ * @param props.icon - What kind of entry it is, at a glance.
+ * @param props.at - When it happened.
+ * @param props.children - The sentence.
  */
-function ChangeEntry({ entry, kind }: { entry: TaskEntryView; kind: TaskChangeKind }) {
-  const Icon = CHANGE_ICONS[kind];
+function SentenceEntry({
+  icon: Icon,
+  at,
+  children,
+}: {
+  icon: LucideIcon;
+  at: Date;
+  children: ReactNode;
+}) {
   return (
     <li className="flex gap-3">
       <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground">
         <Icon aria-hidden="true" className="size-4" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="text-sm wrap-anywhere text-muted-foreground">
-          <ChangeText entry={entry} kind={kind} />
-        </p>
+        <p className="text-sm wrap-anywhere text-muted-foreground">{children}</p>
         <span className="text-sm text-muted-foreground">
-          <RelativeTime date={entry.createdAt} />
+          <RelativeTime date={at} />
         </span>
       </div>
     </li>
@@ -228,13 +287,31 @@ export default function TaskActivity({
   }
   return (
     <ol className="flex flex-col gap-5">
-      {entries.map((entry) =>
-        entry.kind === 'comment' ? (
-          <CommentEntry key={entry.id} task={task.reference} entry={entry} address={address} />
-        ) : (
-          <ChangeEntry key={entry.id} entry={entry} kind={entry.kind} />
-        ),
-      )}
+      {entries.map((entry) => {
+        if (entry.kind === 'comment') {
+          return (
+            <CommentEntry key={entry.id} task={task.reference} entry={entry} address={address} />
+          );
+        }
+        if (entry.kind === 'assignees') {
+          // Someone assigned or removed: a person with a plus or a minus.
+          return (
+            <SentenceEntry
+              key={entry.id}
+              icon={entry.to === 'assigned' ? UserPlus : UserMinus}
+              at={entry.createdAt}
+            >
+              <AssigneeText entry={entry} />
+            </SentenceEntry>
+          );
+        }
+        // A change of one of the task's own values; a kind this version doesn't know isn't listed.
+        return isTaskChangeKind(entry.kind) ? (
+          <SentenceEntry key={entry.id} icon={CHANGE_ICONS[entry.kind]} at={entry.createdAt}>
+            <ChangeText entry={entry} kind={entry.kind} />
+          </SentenceEntry>
+        ) : null;
+      })}
       {earlierHref && (
         <li>
           <ShowEarlierLink href={earlierHref}>

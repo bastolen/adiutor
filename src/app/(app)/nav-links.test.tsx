@@ -1,7 +1,9 @@
 /**
  * @file Tests for the navigation links: Dashboard and Requests for everyone,
- * Projects after them for who gets it, then the user's staff sections (which sections each role gets is tested in
- * `staff-sections.test.ts`); Requests stays current on a request's page, and
+ * Projects and My tasks after them for who gets them, then the user's staff
+ * sections (which sections each role gets is tested in
+ * `staff-sections.test.ts`); Requests stays current on a request's page,
+ * Projects on a task's page while My tasks is current only on its own, and
  * Logs on its Errors tab.
  */
 import { render, screen } from '@testing-library/react';
@@ -79,6 +81,48 @@ describe('NavLinks', () => {
     usePathname.mockReturnValue('/tasks/WR-12');
     rerender(<NavLinks sections={[]} projects />);
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows My tasks right after Projects, only when asked to', () => {
+    const { rerender } = render(<NavLinks sections={['users']} projects />);
+    expect(screen.queryByRole('link', { name: 'My tasks' })).not.toBeInTheDocument();
+
+    rerender(<NavLinks sections={['users']} projects myTasks />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/dashboard',
+      '/requests',
+      '/projects',
+      '/tasks',
+      '/admin/users',
+    ]);
+    expect(screen.getByRole('link', { name: 'My tasks' })).toHaveTextContent(
+      translator('en-US', 'navigation')('items.myTasks'),
+    );
+  });
+
+  it.each([
+    ['/tasks', 'My tasks'],
+    ['/tasks/WR-12', 'Projects'],
+    ['/projects/WR/tasks', 'Projects'],
+  ])('marks only the right one of Projects and My tasks as current on %s', (path, current) => {
+    usePathname.mockReturnValue(path);
+    render(<NavLinks sections={[]} projects myTasks />);
+
+    ['Projects', 'My tasks'].forEach((name) => {
+      const link = screen.getByRole('link', { name });
+      if (name === current) {
+        expect(link).toHaveAttribute('aria-current', 'page');
+      } else {
+        expect(link).not.toHaveAttribute('aria-current');
+      }
+    });
+  });
+
+  it('keeps Projects from being current on My tasks without the My tasks link', () => {
+    usePathname.mockReturnValue('/tasks');
+    render(<NavLinks sections={[]} projects />);
+
+    expect(screen.getByRole('link', { name: 'Projects' })).not.toHaveAttribute('aria-current');
   });
 
   it('marks Requests as current on a request and on the form for a new one', () => {

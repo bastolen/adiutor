@@ -1,16 +1,18 @@
 /**
  * @file Tests for a task's editable description or comment: the Edit button,
- * the editor it opens with the text, saving with the right action and
- * cancelling, and where focus goes.
+ * the editor it opens with the text and whom it offers at "@", saving with
+ * the right action and cancelling, and where focus goes.
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import MarkdownField from '@/components/ui/markdown/markdown-field';
 import { defined } from '@/lib/defined';
 
 import renderInLocale from '../../../../../tests/i18n/render';
+import { taskMentionChoicesAction } from '../../_tasks/mention-actions';
 import { editTaskCommentAction, editTaskDescriptionAction } from './actions';
 import EditableTaskText from './editable-task-text';
 
@@ -18,6 +20,24 @@ vi.mock('./actions', () => ({
   editTaskCommentAction: vi.fn(),
   editTaskDescriptionAction: vi.fn(),
 }));
+// The list of people at "@" is asked from the server, which isn't here.
+vi.mock('../../_tasks/mention-actions', () => ({ taskMentionChoicesAction: vi.fn() }));
+// The field itself, watched for what it's given.
+vi.mock(import('@/components/ui/markdown/markdown-field'), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { default: vi.fn(actual.default) };
+});
+
+/**
+ * Asks the Markdown field for the people its text can mention, as its editor
+ * does when someone types "@".
+ *
+ * @returns What the field's loader gave.
+ */
+async function loadFieldMentions() {
+  const props = defined(vi.mocked(MarkdownField).mock.lastCall, 'the field')[0];
+  return defined(props.mentions, 'the field’s mentions')();
+}
 
 afterEach(() => {
   vi.mocked(editTaskCommentAction).mockReset();
@@ -44,6 +64,20 @@ describe('EditableTaskText', () => {
 
     expect(screen.getByText('On it.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit comment' })).toBeInTheDocument();
+  });
+
+  it('opens the editor with the text and its mentions, offering whom it can mention', async () => {
+    vi.mocked(taskMentionChoicesAction).mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderEditable();
+
+    await user.click(screen.getByRole('button', { name: 'Edit comment' }));
+
+    expect(vi.mocked(MarkdownField).mock.lastCall?.[0]).toMatchObject({
+      defaultValue: 'On it.',
+    });
+    expect(await loadFieldMentions()).toEqual([]);
+    expect(taskMentionChoicesAction).toHaveBeenCalledWith({ task: 'WR-12' });
   });
 
   it('saves a comment with its ID and how many edits it started from', async () => {

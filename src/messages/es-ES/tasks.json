@@ -36,12 +36,16 @@
       "caption": "{status, select, open {{matching, select, yes {Tareas abiertas que coinciden con «{search}»} other {Tareas abiertas}}} done {{matching, select, yes {Tareas hechas que coinciden con «{search}»} other {Tareas hechas}}} cancelled {{matching, select, yes {Tareas canceladas que coinciden con «{search}»} other {Tareas canceladas}}} other {{matching, select, yes {Todas las tareas que coinciden con «{search}»} other {Todas las tareas}}}}",
       "columns": {
         "task": "Tarea",
+        "project": "Proyecto",
         "status": "Estado",
         "priority": "Prioridad",
         "due": "Fecha límite",
+        "assignees": "Asignada a",
         "activity": "Última actividad",
         "open": "Abrir"
       },
+      "assignedToNames": "Asignada a {names}",
+      "unassigned": "Sin asignar",
       "empty": {
         "openTitle": "Aún no hay tareas abiertas",
         "openDescription": "{canCreate, select, yes {Crea una tarea y aparecerá aquí hasta que esté hecha.} other {Aquí aparecen las tareas en las que aún se trabaja.}}",
@@ -49,6 +53,22 @@
         "noneDescription": "{canCreate, select, yes {Crea la primera tarea y aparecerá aquí.} other {Las tareas aparecen aquí en cuanto alguien crea una.}}",
         "noMatchTitle": "No hay tareas que coincidan",
         "noMatchDescription": "Nada coincide con tu búsqueda o tus filtros."
+      }
+    },
+    "mine": {
+      "title": "Mis tareas",
+      "description": "Las tareas que tienes asignadas en tus proyectos.",
+      "searchLabel": "Buscar tus tareas",
+      "projectFilter": "Proyecto",
+      "projectMenu": "Filtrar por proyecto",
+      "allProjects": "Todos",
+      "caption": "{status, select, open {{matching, select, yes {Tareas abiertas asignadas a ti que coinciden con «{search}»} other {Tareas abiertas asignadas a ti}}} done {{matching, select, yes {Tareas hechas asignadas a ti que coinciden con «{search}»} other {Tareas hechas asignadas a ti}}} cancelled {{matching, select, yes {Tareas canceladas asignadas a ti que coinciden con «{search}»} other {Tareas canceladas asignadas a ti}}} other {{matching, select, yes {Todas las tareas asignadas a ti que coinciden con «{search}»} other {Todas las tareas asignadas a ti}}}}",
+      "empty": {
+        "openTitle": "No tienes tareas abiertas asignadas",
+        "openDescription": "Las tareas que tienes asignadas en tus proyectos aparecen aquí hasta que estén hechas.",
+        "noneTitle": "No tienes tareas asignadas",
+        "noneDescription": "Las tareas que tienes asignadas en tus proyectos aparecen aquí.",
+        "projects": "Ir a tus proyectos"
       }
     },
     "new": {
@@ -87,6 +107,14 @@
       "due": "Fecha límite",
       "project": "Proyecto",
       "created": "Creada",
+      "assignedTo": "Asignada a",
+      "notAssigned": "Sin asignar todavía",
+      "subscribers": "Suscriptores",
+      "showSubscribers": "{count, plural, one {Mostrar el # suscriptor} other {Mostrar los # suscriptores}}",
+      "moreSubscribers": "+{count, number}",
+      "noSubscribers": "Nadie todavía",
+      "subscribe": "Suscribirme",
+      "unsubscribe": "Cancelar suscripción",
       "codeNote": {
         "source": "Fuente: {url}",
         "writtenBy": "Escrito por {name} el {date}"
@@ -117,17 +145,35 @@
         "dueLabel": "Fecha límite (opcional)",
         "save": "Guardar datos"
       },
+      "people": {
+        "changeAssignees": "Cambiar asignación",
+        "assigneesTitle": "Cambiar a quién está asignada",
+        "assigneesDescription": "Todos los que ven el proyecto ven a quién está asignada la tarea, y cada cambio aparece en su actividad. Asignar a alguien también le suscribe.",
+        "assigneesLabel": "Personas que trabajan en el proyecto",
+        "saveAssignees": "Guardar asignación",
+        "changeSubscribers": "Cambiar suscriptores",
+        "subscribersTitle": "Cambiar quién tiene suscripción",
+        "subscribersDescription": "Los suscriptores siguen esta tarea. Todos los que ven el proyecto ven quién tiene suscripción.",
+        "subscribersLabel": "Personas del proyecto",
+        "saveSubscribers": "Guardar suscriptores",
+        "person": "{you, select, yes {{name} (tú)} other {{name}}}",
+        "noChoices": "Todavía no hay nadie en el proyecto para elegir."
+      },
       "entry": {
         "status": "{self, select, yes {Cambiaste el estado de {from} a {to}.} other {<person>{name}</person> cambió el estado de {from} a {to}.}}",
         "priority": "{self, select, yes {Cambiaste la prioridad de {from} a {to}.} other {<person>{name}</person> cambió la prioridad de {from} a {to}.}}",
         "due": "{change, select, set {{self, select, yes {Fijaste la fecha límite para el {to}.} other {<person>{name}</person> fijó la fecha límite para el {to}.}}} removed {{self, select, yes {Quitaste la fecha límite.} other {<person>{name}</person> quitó la fecha límite.}}} other {{self, select, yes {Cambiaste la fecha límite del {from} al {to}.} other {<person>{name}</person> cambió la fecha límite del {from} al {to}.}}}}",
-        "title": "{self, select, yes {Cambiaste el nombre de la tarea de «{from}» a «{to}».} other {<person>{name}</person> cambió el nombre de la tarea de «{from}» a «{to}».}}"
+        "title": "{self, select, yes {Cambiaste el nombre de la tarea de «{from}» a «{to}».} other {<person>{name}</person> cambió el nombre de la tarea de «{from}» a «{to}».}}",
+        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Te asignaste esta tarea.} named {Asignaste esta tarea a <assignee>{assigneeName}</assignee>.} other {Asignaste esta tarea a alguien.}}} other {{whom, select, themselves {<person>{name}</person> se asignó esta tarea.} you {<person>{name}</person> te asignó esta tarea.} named {<person>{name}</person> asignó esta tarea a <assignee>{assigneeName}</assignee>.} other {<person>{name}</person> asignó esta tarea a alguien.}}}}} other {{self, select, yes {{whom, select, themselves {Te quitaste de esta tarea.} named {Quitaste a <assignee>{assigneeName}</assignee> de esta tarea.} other {Quitaste a alguien de esta tarea.}}} other {{whom, select, themselves {<person>{name}</person> se quitó de esta tarea.} you {<person>{name}</person> te quitó de esta tarea.} named {<person>{name}</person> quitó a <assignee>{assigneeName}</assignee> de esta tarea.} other {<person>{name}</person> quitó a alguien de esta tarea.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {No ha cambiado nada.} other {Estado guardado.}}",
         "details": "{changed, select, no {No ha cambiado nada.} other {Datos guardados.}}",
         "comment": "Comentario añadido.",
-        "text": "{changed, select, no {No ha cambiado nada.} other {Cambios guardados.}}"
+        "text": "{changed, select, no {No ha cambiado nada.} other {Cambios guardados.}}",
+        "assignees": "{changed, plural, =0 {No ha cambiado nada.} other {Asignación guardada.}}",
+        "subscription": "{change, select, subscribed {Te has suscrito a esta tarea.} other {Has cancelado tu suscripción a esta tarea.}}",
+        "subscribers": "{changed, plural, =0 {No ha cambiado nada.} other {Suscriptores guardados.}}"
       }
     }
   }

@@ -1,14 +1,17 @@
 /**
  * @file Tests for a task's number: how it's written, read from an address,
- * found in a search, and the addresses built from it.
+ * found in a search (one project's, and across projects), and the addresses
+ * built from it.
  */
 import { describe, expect, it } from 'vitest';
 
 import {
   formatTaskNumber,
+  MY_TASKS_PATH,
   newTaskPath,
   parseTaskReference,
   projectTasksPath,
+  taskNumberInSearch,
   taskNumberStartInSearch,
   taskPath,
 } from './number';
@@ -76,8 +79,29 @@ describe('taskNumberStartInSearch', () => {
   );
 });
 
+describe('taskNumberInSearch', () => {
+  it.each([
+    ['12', { key: null, digits: '12', bare: true }],
+    [' 12 ', { key: null, digits: '12', bare: true }],
+    ['#12', { key: null, digits: '12', bare: false }],
+    ['ABC-12', { key: 'ABC', digits: '12', bare: false }],
+    ['web 3', { key: 'WEB', digits: '3', bare: false }],
+    ['#web2-30', { key: 'WEB2', digits: '30', bare: false }],
+  ])('reads %j with the key in capitals', (term, typed) => {
+    expect(taskNumberInSearch(term)).toEqual(typed);
+  });
+
+  it.each(['012', 'ABC-0', 'drawer', 'ABC', '12 drawers', 'A-12', ''])(
+    'reads no number in %j',
+    (term) => {
+      expect(taskNumberInSearch(term)).toBeNull();
+    },
+  );
+});
+
 describe('addresses', () => {
-  it('builds the task page, the Tasks table and the new-task form', () => {
+  it('builds My tasks, the task page, the Tasks table and the new-task form', () => {
+    expect(MY_TASKS_PATH).toBe('/tasks');
     expect(taskPath('ABC-12')).toBe('/tasks/ABC-12');
     expect(projectTasksPath('ABC')).toBe('/projects/ABC/tasks');
     expect(newTaskPath('ABC')).toBe('/projects/ABC/tasks/new');

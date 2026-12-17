@@ -37,6 +37,7 @@ const TASK: TaskListItem = {
   dueOn: '2000-01-03',
   createdAt: new Date('2026-12-01T09:00:00Z'),
   lastActivityAt: new Date('2026-12-02T09:00:00Z'),
+  assignees: [],
   found: null,
 };
 
@@ -206,7 +207,18 @@ describe('the Tasks table’s filters', () => {
 describe('the Tasks table’s rows', () => {
   it('links each task by its title, with its number, labels and caption', async () => {
     vi.mocked(listTasks).mockResolvedValue({
-      items: [TASK, { ...TASK, reference: 'WR-4', title: 'Check the links', dueOn: null }],
+      items: [
+        TASK,
+        {
+          ...TASK,
+          reference: 'WR-4',
+          title: 'Check the links',
+          dueOn: null,
+          assignees: [
+            { userId: null, name: 'Sam Support', staff: true, isViewer: false, picture: null },
+          ],
+        },
+      ],
       total: 2,
       page: 1,
       size: 25,
@@ -227,6 +239,10 @@ describe('the Tasks table’s rows', () => {
     expect(screen.getByText('Overdue: Mon, Jan 3, 2000')).toBeInTheDocument();
     expect(screen.getByText('Overdue: due Mon, Jan 3, 2000')).toBeInTheDocument();
     expect(screen.getByText('No due date')).toHaveClass('sr-only');
+    // Who each is assigned to, in a column of its own: names for screen readers, or nobody.
+    expect(screen.getByRole('columnheader', { name: 'Assigned to' })).toBeInTheDocument();
+    expect(screen.getByText('Not assigned')).toHaveClass('sr-only');
+    expect(screen.getByText('Assigned to Sam Support')).toHaveClass('sr-only');
   });
 
   it('says where a search found a task outside its title and number', async () => {

@@ -36,12 +36,16 @@
       "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
       "columns": {
         "task": "Taak",
+        "project": "Project",
         "status": "Status",
         "priority": "Prioriteit",
         "due": "Deadline",
+        "assignees": "Toegewezen aan",
         "activity": "Laatste activiteit",
         "open": "Openen"
       },
+      "assignedToNames": "Toegewezen aan {names}",
+      "unassigned": "Niet toegewezen",
       "empty": {
         "openTitle": "Nog geen open taken",
         "openDescription": "{canCreate, select, yes {Maak een taak aan en hij staat hier tot hij klaar is.} other {Taken waar nog aan wordt gewerkt, staan hier.}}",
@@ -49,6 +53,22 @@
         "noneDescription": "{canCreate, select, yes {Maak de eerste taak aan en hij staat hier.} other {Taken staan hier zodra iemand er een aanmaakt.}}",
         "noMatchTitle": "Geen taken gevonden",
         "noMatchDescription": "Niets komt overeen met je zoekopdracht of filters."
+      }
+    },
+    "mine": {
+      "title": "Mijn taken",
+      "description": "De taken die in je projecten aan je zijn toegewezen.",
+      "searchLabel": "Je taken zoeken",
+      "projectFilter": "Project",
+      "projectMenu": "Filteren op project",
+      "allProjects": "Alle",
+      "caption": "{status, select, open {{matching, select, yes {Open taken die aan je zijn toegewezen en overeenkomen met “{search}”} other {Open taken die aan je zijn toegewezen}}} done {{matching, select, yes {Taken die aan je zijn toegewezen, klaar zijn en overeenkomen met “{search}”} other {Taken die aan je zijn toegewezen en klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die aan je zijn toegewezen en overeenkomen met “{search}”} other {Geannuleerde taken die aan je zijn toegewezen}}} other {{matching, select, yes {Alle taken die aan je zijn toegewezen en overeenkomen met “{search}”} other {Alle taken die aan je zijn toegewezen}}}}",
+      "empty": {
+        "openTitle": "Geen open taken aan je toegewezen",
+        "openDescription": "Taken die in je projecten aan je zijn toegewezen, staan hier tot ze klaar zijn.",
+        "noneTitle": "Geen taken aan je toegewezen",
+        "noneDescription": "Taken die in je projecten aan je zijn toegewezen, staan hier.",
+        "projects": "Naar je projecten"
       }
     },
     "new": {
@@ -87,6 +107,14 @@
       "due": "Deadline",
       "project": "Project",
       "created": "Aangemaakt",
+      "assignedTo": "Toegewezen aan",
+      "notAssigned": "Nog niet toegewezen",
+      "subscribers": "Abonnees",
+      "showSubscribers": "{count, plural, one {De # abonnee tonen} other {De # abonnees tonen}}",
+      "moreSubscribers": "+{count, number}",
+      "noSubscribers": "Nog niemand",
+      "subscribe": "Abonneren",
+      "unsubscribe": "Abonnement opzeggen",
       "codeNote": {
         "source": "Bron: {url}",
         "writtenBy": "Geschreven door {name} op {date}"
@@ -117,17 +145,35 @@
         "dueLabel": "Deadline (optioneel)",
         "save": "Gegevens opslaan"
       },
+      "people": {
+        "changeAssignees": "Toewijzing wijzigen",
+        "assigneesTitle": "Wijzigen aan wie deze taak is toegewezen",
+        "assigneesDescription": "Iedereen die het project ziet, ziet aan wie de taak is toegewezen, en elke wijziging staat in de activiteit van de taak. Wie je toewijst, wordt ook geabonneerd.",
+        "assigneesLabel": "Mensen die aan het project werken",
+        "saveAssignees": "Toewijzing opslaan",
+        "changeSubscribers": "Abonnees wijzigen",
+        "subscribersTitle": "Wijzigen wie geabonneerd is",
+        "subscribersDescription": "Abonnees volgen deze taak. Iedereen die het project ziet, ziet wie geabonneerd is.",
+        "subscribersLabel": "Mensen in het project",
+        "saveSubscribers": "Abonnees opslaan",
+        "person": "{you, select, yes {{name} (jij)} other {{name}}}",
+        "noChoices": "Er is in het project nog niemand om te kiezen."
+      },
       "entry": {
         "status": "{self, select, yes {Je hebt de status gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de status gewijzigd van {from} naar {to}.}}",
         "priority": "{self, select, yes {Je hebt de prioriteit gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de prioriteit gewijzigd van {from} naar {to}.}}",
         "due": "{change, select, set {{self, select, yes {Je hebt de deadline op {to} gezet.} other {<person>{name}</person> heeft de deadline op {to} gezet.}}} removed {{self, select, yes {Je hebt de deadline verwijderd.} other {<person>{name}</person> heeft de deadline verwijderd.}}} other {{self, select, yes {Je hebt de deadline gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de deadline gewijzigd van {from} naar {to}.}}}}",
-        "title": "{self, select, yes {Je hebt de taak hernoemd van “{from}” naar “{to}”.} other {<person>{name}</person> heeft de taak hernoemd van “{from}” naar “{to}”.}}"
+        "title": "{self, select, yes {Je hebt de taak hernoemd van “{from}” naar “{to}”.} other {<person>{name}</person> heeft de taak hernoemd van “{from}” naar “{to}”.}}",
+        "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Je hebt jezelf aan deze taak toegewezen.} named {Je hebt <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {Je hebt iemand aan deze taak toegewezen.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf aan deze taak toegewezen.} you {<person>{name}</person> heeft je aan deze taak toegewezen.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {<person>{name}</person> heeft iemand aan deze taak toegewezen.}}}}} other {{self, select, yes {{whom, select, themselves {Je hebt jezelf van deze taak gehaald.} named {Je hebt <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {Je hebt iemand van deze taak gehaald.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf van deze taak gehaald.} you {<person>{name}</person> heeft je van deze taak gehaald.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {<person>{name}</person> heeft iemand van deze taak gehaald.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Er is niets gewijzigd.} other {Status opgeslagen.}}",
         "details": "{changed, select, no {Er is niets gewijzigd.} other {Gegevens opgeslagen.}}",
         "comment": "Opmerking geplaatst.",
-        "text": "{changed, select, no {Er is niets gewijzigd.} other {Wijzigingen opgeslagen.}}"
+        "text": "{changed, select, no {Er is niets gewijzigd.} other {Wijzigingen opgeslagen.}}",
+        "assignees": "{changed, plural, =0 {Er is niets gewijzigd.} other {Toewijzing opgeslagen.}}",
+        "subscription": "{change, select, subscribed {Je bent geabonneerd op deze taak.} other {Je bent niet meer geabonneerd op deze taak.}}",
+        "subscribers": "{changed, plural, =0 {Er is niets gewijzigd.} other {Abonnees opgeslagen.}}"
       }
     }
   }

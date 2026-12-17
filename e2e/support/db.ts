@@ -2243,6 +2243,30 @@ export async function storeTask(
 }
 
 /**
+ * Assigns a task to someone directly, for a test about what's shown of the
+ * tasks assigned to them (My tasks) rather than about assigning.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param email - The person's email address.
+ */
+export async function storeTaskAssignee(reference: string, email: string): Promise<void> {
+  const [key, number] = reference.split('-');
+  await withTestDatabase(async (db) => {
+    const found = firstRow(
+      await db
+        .select({ id: schema.task.id })
+        .from(schema.task)
+        .innerJoin(schema.project, eq(schema.project.id, schema.task.projectId))
+        .where(and(eq(schema.project.key, key ?? ''), eq(schema.task.number, Number(number)))),
+      'the task',
+    );
+    await db
+      .insert(schema.taskParticipant)
+      .values({ taskId: found.id, userId: await userIdOf(db, email), role: 'assignee' });
+  });
+}
+
+/**
  * Removes a project a test made, with who's in it, as a test's `putBack`:
  * the specs after it never meet it. Nothing happens when there's none.
  *

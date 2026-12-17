@@ -1,13 +1,17 @@
 /**
  * @file Reading one task as its page shows it (decision 0088): what it is,
- * its description, its history a chunk at a time (newest first), and what
- * the reader may do with it. Everything on a task is for every reader of its
- * project, but two things: the earlier versions of an edited text, which only
- * the staff who read the project see (`maySeeTaskVersions`), and a person's
- * ID, which only readers who may open a user's page get (`users:view`), for
- * the link. People are shown by name and picture, never by address.
+ * its description, who it's assigned to and who's subscribed, its history a
+ * chunk at a time (newest first), and what the reader may do with it.
+ * Everything on a task is for every reader of its project, but two things:
+ * the earlier versions of an edited text, which only the staff who read the
+ * project see (`maySeeTaskVersions`), and a person's ID, which only readers
+ * who may open a user's page get (`users:view`), for the link. People are
+ * shown by name and picture, never by address. A text's mentions come with
+ * it, by name, and, for a reader who may write in the task, with each
+ * person's key, so a mention they copy into a text stays one.
  */
 import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { task, taskEntry, taskTextVersion, user } from '@/db/schema';
 import type { ProjectPermission } from '@/lib/authz/projects';
@@ -16,6 +20,7 @@ import { visibleName } from '@/lib/display-name';
 import type { RequestTextFormat } from '@/lib/requests';
 import {
   formatTaskNumber,
+  mayCommentOnTask,
   mayEditTaskComment,
   mayEditTaskDescription,
   maySeeTaskVersions,
@@ -29,6 +34,12 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
 import { getTaskAccess } from './access';
+import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
+import { loadAssignees, loadSubscribers } from './participants';
+import personKey from './person-key';
+
+/** The person an `assignees` entry is about, as the history joins their `user` row. */
+const entryPerson = alias(user, 'entry_person');
 
 /** How many entries of a task's history are loaded at a time: the latest ones first. */
 export const TASK_HISTORY_CHUNK = 50;
@@ -54,6 +65,20 @@ export interface TaskPerson {
   picture: string | null;
 }
 
+/** Someone a task's text mentions, as its reader sees them: by name, never by picture. */
+export interface TaskMentionedPerson extends Omit<TaskPerson, 'picture'> {
+  /**
+   * Their key in the task's project (`personKey`), the one a text that's
+   * being written names them with, for a reader who may write in the task
+   * now (`mayCommentOnTask`, the readers the list at "@" is for): a mention
+   * they copy into a text stays one. `null` for every other reader, and for
+   * someone without an account or a name to show. On its own a key says
+   * nothing about who someone is; who a writer may mention is checked when
+   * the text is sent.
+   */
+  key: string | null;
+}
+
 /** An earlier version of a task's text, as the staff read it. */
 export interface TaskTextVersion {
   /** The text as it was before the edit. */
@@ -72,10 +97,17 @@ export interface TaskTextView {
   text: string;
   /** Its format. */
   format: RequestTextFormat;
+  /**
+   * The people the text mentions, by the ID their marker in the text names
+   * (`storedMentionId`). Only the text's own: a marker with another text's
+   * ID names nobody. Left out for a text that mentions nobody.
+   */
+  mentions?: Record<string, TaskMentionedPerson>;
   /** When it was last edited; `null` while it's as it was written. */
   editedAt: Date | null;
   /**
    * For a reader who may edit it now: the text as the editor starts from it,
+   * with its mentions as ones that are being written (`editableTaskText`),
    * and how many times it was edited, which the edit sends back so an edit
    * someone made meanwhile isn't overwritten.
    */
@@ -98,8 +130,24 @@ export interface TaskEntryView {
   body: TaskTextView | null;
   /** What a change replaced (`null` for no due date), or `null` for a comment. */
   from: string | null;
-  /** What a change set (`null` for no due date), or `null` for a comment. */
+  /**
+   * What a change set (`null` for no due date), or `null` for a comment. For
+   * someone assigned or removed, which of the two (`TASK_ASSIGNMENT_CHANGES`).
+   */
   to: string | null;
+  /**
+   * Who someone assigned or removed is (an `assignees` entry), by name; a
+   * person without a name once their account is gone. `null` for every other
+   * kind.
+   */
+  person: TaskPerson | null;
+  /**
+   * Whether an `assignees` entry is about who made it: they assigned or
+   * removed themselves. Said apart from `person`, since a reader without
+   * `users:view` gets no IDs to compare. `false` for every other kind, and
+   * once either account is gone.
+   */
+  personIsAuthor: boolean;
 }
 
 /** One task, as its page shows it. */
@@ -118,6 +166,12 @@ export interface TaskView {
   description: TaskTextView;
   /** Who created it. */
   createdBy: TaskPerson;
+  /** Who it's assigned to, by name: the people who still work on its project. */
+  assignees: TaskPerson[];
+  /** Who's subscribed to it, by name: the people still in its project. */
+  subscribers: TaskPerson[];
+  /** Whether the reader is subscribed to it. */
+  subscribed: boolean;
   /** When it was created. */
   createdAt: Date;
   /** Its project. */
@@ -204,77 +258,89 @@ export async function getTask(
    */
   const editCount = (entryId: SQL | null) =>
     sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
-  const [creatorRows, counted, entries, descriptionRows] = await Promise.all([
-    found.createdBy === null
-      ? []
-      : ctx.db
-          .select({ id: user.id, name: user.name, platformRole: user.platformRole })
-          .from(user)
-          .where(eq(user.id, found.createdBy)),
-    ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
-    ctx.db
-      .select({
-        id: taskEntry.id,
-        kind: taskEntry.kind,
-        authorId: user.id,
-        authorName: user.name,
-        authorRole: user.platformRole,
-        body: taskEntry.body,
-        bodyFormat: taskEntry.bodyFormat,
-        editedAt: taskEntry.editedAt,
-        from: taskEntry.fromValue,
-        to: taskEntry.toValue,
-        createdAt: taskEntry.createdAt,
-        edits: editCount(sql`${taskEntry.id}`),
-      })
-      .from(taskEntry)
-      .leftJoin(user, eq(user.id, taskEntry.authorId))
-      .where(eq(taskEntry.taskId, found.id))
-      .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
-      .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
-    ctx.db
-      .select({
-        text: task.description,
-        format: task.descriptionFormat,
-        editedAt: task.descriptionEditedAt,
-        edits: editCount(null),
-      })
-      .from(task)
-      .where(eq(task.id, found.id)),
-  ]);
+  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers] =
+    await Promise.all([
+      found.createdBy === null
+        ? []
+        : ctx.db
+            .select({ id: user.id, name: user.name, platformRole: user.platformRole })
+            .from(user)
+            .where(eq(user.id, found.createdBy)),
+      ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
+      ctx.db
+        .select({
+          id: taskEntry.id,
+          kind: taskEntry.kind,
+          authorId: user.id,
+          authorName: user.name,
+          authorRole: user.platformRole,
+          body: taskEntry.body,
+          bodyFormat: taskEntry.bodyFormat,
+          editedAt: taskEntry.editedAt,
+          from: taskEntry.fromValue,
+          to: taskEntry.toValue,
+          personId: entryPerson.id,
+          personName: entryPerson.name,
+          personRole: entryPerson.platformRole,
+          createdAt: taskEntry.createdAt,
+          edits: editCount(sql`${taskEntry.id}`),
+        })
+        .from(taskEntry)
+        .leftJoin(user, eq(user.id, taskEntry.authorId))
+        .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
+        .where(eq(taskEntry.taskId, found.id))
+        .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
+        .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
+      ctx.db
+        .select({
+          text: task.description,
+          format: task.descriptionFormat,
+          editedAt: task.descriptionEditedAt,
+          edits: editCount(null),
+        })
+        .from(task)
+        .where(eq(task.id, found.id)),
+      loadAssignees(ctx.db, found),
+      loadSubscribers(ctx.db, found),
+    ]);
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
-  const versions = seesVersions
-    ? await ctx.db
-        .select({
-          entryId: taskTextVersion.entryId,
-          body: taskTextVersion.body,
-          format: taskTextVersion.bodyFormat,
-          editorId: user.id,
-          editorName: user.name,
-          editorRole: user.platformRole,
-          at: taskTextVersion.createdAt,
-        })
-        .from(taskTextVersion)
-        .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
-        .where(
-          and(
-            eq(taskTextVersion.taskId, found.id),
-            or(
-              isNull(taskTextVersion.entryId),
-              commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+  const [versions, mentionRows] = await Promise.all([
+    seesVersions
+      ? ctx.db
+          .select({
+            entryId: taskTextVersion.entryId,
+            body: taskTextVersion.body,
+            format: taskTextVersion.bodyFormat,
+            editorId: user.id,
+            editorName: user.name,
+            editorRole: user.platformRole,
+            at: taskTextVersion.createdAt,
+          })
+          .from(taskTextVersion)
+          .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
+          .where(
+            and(
+              eq(taskTextVersion.taskId, found.id),
+              or(
+                isNull(taskTextVersion.entryId),
+                commentIds.length > 0 ? inArray(taskTextVersion.entryId, commentIds) : sql`false`,
+              ),
             ),
-          ),
-        )
-        .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
-    : [];
+          )
+          .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
+      : [],
+    loadTaskMentions(ctx.db, found.id, commentIds),
+  ]);
 
   const creator = creatorRows[0] ?? { id: null, name: null, platformRole: null };
   const pictures = await loadPictures(ctx.db, [
     creator.id,
-    ...entries.map(({ authorId }) => authorId),
+    ...entries.flatMap(({ authorId, personId }) => [authorId, personId]),
     ...versions.map(({ editorId }) => editorId),
+    ...assignees.map(({ id }) => id),
+    ...subscribers.map(({ id }) => id),
   ]);
   /**
    * Someone on the task, as the reader sees them.
@@ -305,6 +371,46 @@ export async function getTask(
           }))
       : undefined;
 
+  // A reader who may write in the task gets each mentioned person's key (nothing while signed in
+  // as someone, or in an archived project, where nothing is written).
+  const writes = edits && mayCommentOnTask(permissions);
+  const mentions = new Map<string | null, TaskTextMention[]>();
+  mentionRows.forEach(({ entryId, ...mention }) => {
+    mentions.set(entryId, [...(mentions.get(entryId) ?? []), mention]);
+  });
+  /**
+   * The people a text mentions, as the reader sees them.
+   *
+   * @param entryId - The comment, or `null` for the description.
+   * @returns Them, by the ID their marker names, or nothing for a text that mentions nobody.
+   */
+  const mentionsOf = (entryId: string | null): Record<string, TaskMentionedPerson> | undefined => {
+    const ofText = mentions.get(entryId);
+    return ofText
+      ? Object.fromEntries(
+          ofText.map(({ id, person: row }) => {
+            // A mention shows a name, never a picture.
+            const { userId, name, staff, isViewer } = person({
+              id: row?.id ?? null,
+              name: row?.name ?? null,
+              platformRole: row?.platformRole ?? null,
+            });
+            const key = writes && row?.id && name !== null ? personKey(project.id, row.id) : null;
+            return [id, { userId, name, staff, isViewer, key }];
+          }),
+        )
+      : undefined;
+  };
+  /**
+   * A text as its editor starts from it.
+   *
+   * @param text - The text as it's stored.
+   * @param entryId - The comment, or `null` for the description.
+   * @returns The text to edit.
+   */
+  const editable = (text: string, entryId: string | null): string =>
+    editableTaskText(text, mentions.get(entryId) ?? [], project.id);
+
   return {
     reference: formatTaskNumber(project.key, found.number),
     title: found.title,
@@ -314,13 +420,17 @@ export async function getTask(
     description: {
       text: description.text,
       format: description.format,
+      mentions: mentionsOf(null),
       editedAt: description.editedAt,
       ...(edits && mayEditTaskDescription(permissions, found.status)
-        ? { edit: { markdown: description.text, edits: description.edits } }
+        ? { edit: { markdown: editable(description.text, null), edits: description.edits } }
         : {}),
       ...(seesVersions ? { versions: versionsOf(null) } : {}),
     },
     createdBy: person(creator),
+    assignees: assignees.map(person),
+    subscribers: subscribers.map(person),
+    subscribed: subscribers.some(({ id }) => id === actor.id),
     createdAt: found.createdAt,
     project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
     permissions: [...permissions],
@@ -335,6 +445,7 @@ export async function getTask(
             ? {
                 text: row.body,
                 format: row.bodyFormat,
+                mentions: mentionsOf(row.id),
                 editedAt: row.editedAt,
                 ...(edits &&
                 mayEditTaskComment(
@@ -342,13 +453,19 @@ export async function getTask(
                   found.status,
                   row.authorId !== null && row.authorId === actor.id,
                 )
-                  ? { edit: { markdown: row.body, edits: row.edits } }
+                  ? { edit: { markdown: editable(row.body, row.id), edits: row.edits } }
                   : {}),
                 ...(seesVersions ? { versions: versionsOf(row.id) } : {}),
               }
             : null,
         from: row.from,
         to: row.to,
+        person:
+          row.kind === 'assignees'
+            ? person({ id: row.personId, name: row.personName, platformRole: row.personRole })
+            : null,
+        personIsAuthor:
+          row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

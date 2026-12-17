@@ -414,6 +414,13 @@
       "when": 1797447429796,
       "tag": "0058_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797462884834,
+      "tag": "0059_task_people",
+      "breakpoints": true
     }
   ]
 }

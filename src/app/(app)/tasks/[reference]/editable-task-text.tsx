@@ -18,6 +18,7 @@ import { useTransientActionState, useTransientState } from '@/components/ui/use-
 import type { ActionResult } from '@/lib/action-result';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
 
+import { taskMentionChoicesAction } from '../../_tasks/mention-actions';
 import { editTaskCommentAction, editTaskDescriptionAction } from './actions';
 
 /** Props for {@link EditableTaskText}. */
@@ -26,7 +27,10 @@ interface EditableTaskTextProps {
   task: string;
   /** The comment's ID; `null` for the task's description. */
   comment: string | null;
-  /** What the editor starts from (the text as it's stored), and how many times it was edited. */
+  /**
+   * What the editor starts from (the text with its mentions as ones that are
+   * being written), and how many times it was edited.
+   */
   edit: { markdown: string; edits: number };
   /** The text as it reads, rendered on the server. */
   children: ReactNode;
@@ -35,8 +39,9 @@ interface EditableTaskTextProps {
 /**
  * The text with an Edit button (a pencil, named "Edit description" or "Edit
  * comment") beside it. The button swaps the text for a Markdown editor
- * holding it, with Save and Cancel; the editor takes no mentions and no
- * files, as tasks have neither. Saving refreshes the page, so the text shows
+ * holding it, with Save and Cancel; its mentions are there to keep or
+ * remove, and typing "@" offers the people the text can mention. The editor
+ * takes no files, as tasks have none. Saving refreshes the page, so the text shows
  * as saved; a success is a toast, a refusal shows above the editor and as a
  * toast, and the editor stays open with what was typed. Cancel, and a save,
  * put the text back and focus on the Edit button again. A description may
@@ -78,6 +83,8 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
   );
   const [result, formAction, pending, onSubmit] = useTransientActionState(run, null);
   const name = comment === null ? t('editDescription') : t('editComment');
+  // Who the text can mention: asked for when someone types "@".
+  const loadMentions = useCallback(() => taskMentionChoicesAction({ task }), [task]);
 
   useEffect(() => {
     if (!editing && backToButton.current) {
@@ -101,6 +108,7 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
           required={comment !== null}
           defaultValue={edit.markdown}
           autoFocus
+          mentions={loadMentions}
         />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={pending}>
