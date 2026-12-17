@@ -5,11 +5,12 @@
  * stay put from page to page, and a form with a page to itself starts there
  * too. And the signed-out pages: their heading stays where it is when the form
  * below it changes, and the brand panel stays in view while a tall form
- * scrolls, on a screen it fits on.
+ * scrolls, on a screen it fits on. And every list's search is as tall as its
+ * field, wherever the page puts it.
  */
 import type { Page } from '@playwright/test';
 
-import { findUserId } from './support/db';
+import { findUserId, setProjects } from './support/db';
 import { CLIENT_WATCHER, COMPANY_SLUG, PLATFORM_ADMIN, SEEDED_REQUESTS } from './support/fixtures';
 import { inOrder } from './support/sequence';
 import { signedInOnce } from './support/stored-sign-in';
@@ -113,6 +114,46 @@ test('the search, Sort and the filters stay put when a longer value is chosen', 
   expect(long).toEqual(short);
   // Sort shares the search's row; the filters have one of their own under it.
   expect(short.sort).toBeLessThan(short.filter);
+});
+
+test('a search is as tall as its field on every list page with one', async ({
+  context,
+  page,
+  putBack,
+}) => {
+  await context.addCookies(adminCookies());
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Projects and My tasks have a search too.
+  putBack(() => setProjects(false));
+  await setProjects(true);
+
+  /**
+   * The height of an element's box, rounded.
+   *
+   * @param box - Its box, once measured.
+   * @returns Its height; -1 when it isn't shown.
+   */
+  const height = (box: { height: number } | null) => Math.round(box?.height ?? -1);
+
+  // The search sits in a row: in a column, its basis would become its height.
+  await inOrder(
+    [
+      '/requests',
+      '/requests/board',
+      '/admin/users',
+      '/admin/companies',
+      '/admin/logs',
+      '/admin/logs/errors',
+      '/projects',
+      '/tasks',
+    ],
+    async (path) => {
+      await page.goto(path);
+      const search = page.getByRole('main').getByRole('search');
+      const field = search.getByRole('searchbox');
+      expect(height(await search.boundingBox()), path).toBe(height(await field.boundingBox()));
+    },
+  );
 });
 
 test('the sign-in page’s heading stays in place, and the brand panel in view', async ({ page }) => {

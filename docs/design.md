@@ -104,7 +104,9 @@ keyboard support.
     a value changes: the search shares a row that wraps only on phones (where Sort says just
     "Sort") with the Sort menu, taking the room left up to 448px and giving it up first, and the
     filter menus have a row of their own under it, wrapping within their part of it, with the
-    board's cards per lane at its end. A filter's button is at most 256px wide from 640px, its
+    board's cards per lane at its end. A search with nothing beside it (Users, sign-in errors)
+    still gets a row of its own (`flex`): in a column, the basis that sizes it in a row would
+    become its height. A filter's button is at most 256px wide from 640px, its
     text cut with "…" by CSS only, so its name and the open menu keep all of it (`capped` on
     `LinkRadioMenu` and `LinkCheckboxMenu`).
   - **Widths:** no table of records scrolls sideways. (A table of numbers, like an SLA report's,

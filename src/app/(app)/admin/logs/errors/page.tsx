@@ -221,13 +221,16 @@ async function Errors({ searchParams }: { searchParams: Promise<SearchParams> })
 
   return (
     <>
-      <SearchForm
-        id="error-reference"
-        label={t('searchLabel')}
-        placeholder={t('searchPlaceholder')}
-        defaultValue={input}
-        hiddenFields={table.hiddenFields()}
-      />
+      {/* A row of its own: in the page's column, the search's basis would become its height. */}
+      <div className="flex">
+        <SearchForm
+          id="error-reference"
+          label={t('searchLabel')}
+          placeholder={t('searchPlaceholder')}
+          defaultValue={input}
+          hiddenFields={table.hiddenFields()}
+        />
+      </div>
 
       {lookup && <LookupResult input={input} lookup={lookup} />}
 
