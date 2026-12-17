@@ -274,6 +274,39 @@ export async function listMentionable(
 }
 
 /**
+ * Finds the people a text that's being written mentions: those of its
+ * markers whose key stands for someone the writer may mention there, each
+ * once, in the order they first appear, and at most
+ * {@link MAX_MENTIONS_PER_TEXT} of them. Every other marker names nobody. A
+ * change calls it before its transaction, to lock them with the writer
+ * (`alsoLock`) before the request: their rows are pointed at by the rows
+ * {@link storeMentions} writes, and taking them later would deadlock with a
+ * change of their access, which holds them and then waits for the
+ * request's row. A text without a marker costs no query.
+ *
+ * @param db - Database client.
+ * @param actor - Whoever writes.
+ * @param place - The text's company, and its request if there is one.
+ * @param written - The text, as the writer sent it.
+ * @returns Their user IDs.
+ */
+export async function mentionedInText(
+  db: DatabaseOrTransaction,
+  actor: Actor,
+  place: TextPlace,
+  written: string,
+): Promise<string[]> {
+  const keys = writtenMentionKeys(written);
+  if (keys.length === 0) {
+    return [];
+  }
+  const byKey = new Map(
+    (await mentionable(db, actor, place)).map(({ id }) => [mentionKey(place.companyId, id), id]),
+  );
+  return keys.flatMap((key) => byKey.get(key) ?? []).slice(0, MAX_MENTIONS_PER_TEXT);
+}
+
+/**
  * Stores who a text that was just written mentions, and points the text's
  * markers at those rows. Called in the transaction that stored the text,
  * right after it: the text's row comes first, since a mention belongs to it.
@@ -282,10 +315,13 @@ export async function listMentionable(
  * unless the text mentioned them already before an edit (`before`): editing
  * a text doesn't put back someone who unsubscribed since.
  *
- * Only the markers of people the writer may mention there count, and the
- * first {@link MAX_MENTIONS_PER_TEXT} people of those; every other marker
- * stays in the text as it was written, where it shows as its link's text. A
- * text without a marker that counts isn't touched.
+ * Only the markers of people the writer may mention there count, as they
+ * are found again on the locked rows, of those {@link mentionedInText}
+ * found before the transaction (`text.mentioned`, which the change locked
+ * with the writer), and the first {@link MAX_MENTIONS_PER_TEXT} people of
+ * those: nobody's row is taken after the request's. Every other marker stays
+ * in the text as it was written, where it shows as its link's text. A text
+ * without a marker that counts isn't touched.
  *
  * @param tx - The transaction that stored the text.
  * @param actor - Whoever wrote it.
@@ -294,6 +330,9 @@ export async function listMentionable(
  * @param text.requestId - The request.
  * @param text.entryId - The reply the text is; `null` for the request's description.
  * @param text.written - The text.
+ * @param text.mentioned - The people {@link mentionedInText} found before the change's
+ *   transaction (at least everyone the text mentions), whose rows the change locked with the
+ *   writer's.
  * @param text.staffOnly - Whether only the staff read it (an internal note): then only the staff
  *   it mentions are subscribed, never someone at the company.
  * @param before - The user IDs of the people the text mentioned before it was edited; nobody
@@ -308,22 +347,27 @@ export async function storeMentions(
     requestId: string;
     entryId: string | null;
     written: string;
+    mentioned: readonly string[];
     staffOnly?: boolean;
   },
   before: readonly string[] = [],
 ): Promise<string[]> {
   const { companyId, requestId, entryId, written } = text;
   const keys = writtenMentionKeys(written);
-  if (keys.length === 0) {
+  if (keys.length === 0 || text.mentioned.length === 0) {
     return [];
   }
+  const lockedFirst = new Set(text.mentioned);
   const byKey = new Map(
     (await mentionable(tx, actor, { companyId, requestId })).map((person) => [
       mentionKey(companyId, person.id),
       person,
     ]),
   );
-  const mentioned = keys.flatMap((key) => byKey.get(key) ?? []).slice(0, MAX_MENTIONS_PER_TEXT);
+  const mentioned = keys
+    .flatMap((key) => byKey.get(key) ?? [])
+    .filter(({ id }) => lockedFirst.has(id))
+    .slice(0, MAX_MENTIONS_PER_TEXT);
   if (mentioned.length === 0) {
     return [];
   }

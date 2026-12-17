@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { company as companyTable, request, requestEntry, requestMention, user } from '@/db/schema';
+import { appUrl } from '@/lib/env';
 import {
   MAX_MENTIONS_PER_TEXT,
   MENTION_KEY_LENGTH,
@@ -18,6 +19,7 @@ import {
 import {
   actorFor,
   addMember,
+  atTheSameMoment,
   createCompany,
   createStaffSettings,
   createUser,
@@ -25,12 +27,23 @@ import {
   staffActor,
   inSequence,
 } from '../../../tests/integration/helpers';
+import { unassignFrom } from './assignees';
 import { getRequest } from './detail';
+import { editReply } from './edits';
 import mentionKey from './mention-key';
-import { listMentionable } from './mentions';
+import { listMentionable, mentionedInText, storeMentions } from './mentions';
 import raiseRequest from './raise';
 import replyToRequest from './reply';
-import { ctx, db, storeAssignees, storeEntry, storeRequest } from './test-helpers';
+import { unsubscribeFrom } from './subscribers';
+import {
+  assigneesOf,
+  ctx,
+  db,
+  storeAssignees,
+  storeEntry,
+  storeRequest,
+  subscribersOf,
+} from './test-helpers';
 
 /**
  * The names in a list of people who can be mentioned, with the staff marked.
@@ -209,6 +222,29 @@ describe('listMentionable', () => {
   });
 });
 
+describe('mentionedInText', () => {
+  it('finds the people a text mentions whom the writer may mention there, each once, in order', async () => {
+    const company = await createCompany(db);
+    const casey = await memberActor(db, company.id, 'client');
+    const fenna = await staffActor(db, 'finance');
+    const support = await staffActor(db, 'support');
+    // Someone at another company is nobody here.
+    const other = await memberActor(db, (await createCompany(db)).id, 'client');
+    const raised = await storeRequest(company.id);
+    const place = { companyId: company.id, requestId: raised.id };
+
+    expect(
+      await mentionedInText(
+        db,
+        support,
+        place,
+        [fenna.id, casey.id, other.id, fenna.id].map((id) => marker(company.id, id)).join(' '),
+      ),
+    ).toEqual([fenna.id, casey.id]);
+    expect(await mentionedInText(db, support, place, 'Nobody, @casey.')).toEqual([]);
+  });
+});
+
 describe('mentionKey', () => {
   it('is the same every time, and says nothing about who it stands for', async () => {
     const company = await createCompany(db);
@@ -349,6 +385,93 @@ describe('a reply that mentions people', () => {
       members.slice(0, MAX_MENTIONS_PER_TEXT),
     );
     expect((await db.select().from(requestEntry))[0]?.body?.endsWith(` ${last}`)).toBe(true);
+  });
+});
+
+describe('mentions and the locks of a change', () => {
+  it('stores only the people found before the change, whose rows it locked', async () => {
+    const company = await createCompany(db);
+    const casey = await memberActor(db, company.id, 'client');
+    const anna = await memberActor(db, company.id, 'admin');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    const reply = await storeEntry(raised.id, { authorId: support.id, authorSide: 'staff' });
+    const caseyMarker = marker(company.id, casey.id);
+
+    // Casey became someone to mention only after the change found the people, so it never
+    // locked them: their marker stays as it was written.
+    const mentioned = await db.transaction((tx) =>
+      storeMentions(tx, support, {
+        companyId: company.id,
+        requestId: raised.id,
+        entryId: reply.id,
+        written: `${caseyMarker} ${marker(company.id, anna.id)}`,
+        mentioned: [anna.id],
+      }),
+    );
+
+    expect(mentioned).toEqual([anna.id]);
+    const mentions = await mentionsIn(raised.id);
+    expect(mentions.map(({ userId }) => userId)).toEqual([anna.id]);
+    const [stored] = await db.select().from(requestEntry).where(eq(requestEntry.id, reply.id));
+    expect(stored?.body).toBe(`${caseyMarker} ${storedMentionMarker(mentions[0]?.id ?? '')}`);
+    expect(await subscribersOf(raised.id)).toEqual([anna.id]);
+  });
+
+  it('locks whom an edited reply mentions once a link to a staff page is left out of it', async () => {
+    const company = await createCompany(db);
+    const casey = await memberActor(db, company.id, 'client');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    const reply = await storeEntry(raised.id, { authorId: support.id, authorSide: 'staff' });
+    const key = mentionKey(company.id, casey.id);
+
+    // A marker around a link to a staff page: the company reads the link as its text, which
+    // leaves a marker that the text as typed didn't have.
+    await editReply(ctx, support, {
+      request: raised.id,
+      entry: reply.id,
+      text: `Ask [[@Casey](${appUrl}/admin/users/${casey.id})](mention:${key}).`,
+      edits: 0,
+    });
+
+    const mentions = await mentionsIn(raised.id);
+    expect(mentions.map(({ userId }) => userId)).toEqual([casey.id]);
+    const [stored] = await db.select().from(requestEntry).where(eq(requestEntry.id, reply.id));
+    expect(stored?.body).toBe(`Ask ${storedMentionMarker(mentions[0]?.id ?? '')}.`);
+  });
+
+  it('locks whom a reply mentions first, so a role change that takes them off requests takes turns', async () => {
+    const company = await createCompany(db);
+    const manager = await staffActor(db, 'manager');
+    const support = await staffActor(db, 'support');
+    const raised = await storeRequest(company.id);
+    await storeAssignees(raised.id, [support.id]);
+    const written = `Can ${marker(company.id, support.id, 'sam')} have a look?`;
+
+    const { second } = await atTheSameMoment(
+      db,
+      async (tx) => {
+        // A role change, as `setStaffRole` makes it: the person's row first, ...
+        await tx.select({ id: user.id }).from(user).where(eq(user.id, support.id)).for('update');
+        await tx.update(user).set({ platformRole: null }).where(eq(user.id, support.id));
+      },
+      () => replyToRequest(ctx, manager, { request: raised.id, body: written }),
+      // ... then their places on requests, while the reply waits for it. Had the reply taken the
+      // person's row only for the mention, after the request's, the two would deadlock here.
+      async (tx) => {
+        await unassignFrom(tx, support.id);
+        await unsubscribeFrom(tx, support.id);
+      },
+    );
+
+    // Without a staff role they're nobody to mention by then: the marker stays as written.
+    expect(second).toMatchObject({ status: 'fulfilled' });
+    expect(await mentionsIn(raised.id)).toEqual([]);
+    expect(await assigneesOf(raised.id)).toEqual([]);
+    expect(await subscribersOf(raised.id)).toEqual([manager.id]);
+    const [reply] = await db.select().from(requestEntry).where(eq(requestEntry.kind, 'comment'));
+    expect(reply?.body).toBe(written);
   });
 });
 
