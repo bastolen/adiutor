@@ -1587,7 +1587,11 @@ Why it works this way is in [decision 0024](decisions/0024-edit-replies-and-desc
   mentions are plain "@Name" text). Nobody at the company sees them.
 - **No edit is lost:** the editor sends how many times the text was edited when they started; an
   edit made meanwhile is refused (`errors.requests.textChanged`) and the page shows the text as it
-  is. An unchanged text saves nothing.
+  is. An unchanged text saves nothing. The page reads each text's count in the same statement as
+  the text (`editCountOf` in `src/server/requests/detail-texts.ts`), so an edit saved while the
+  page is read never pairs the text from before it with the count from after it. The open editor
+  keeps the count it opened with while a refusal refreshes the page behind it: saving again is
+  refused again, until the editor is opened again from the text as it is now.
 - **Files:** while people can attach files, the editor can add files to the text too (see
   [Attachments](#attachments)), up to the 10 a text may have. The version check comes first, then
   the files are claimed, then the text is saved; an edit that only adds files keeps no version

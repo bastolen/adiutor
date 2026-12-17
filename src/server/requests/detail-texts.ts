@@ -7,7 +7,18 @@
  * request (`getRequest` in `detail.ts`); the entries the replies and notes
  * belong to are in `detail-thread.ts`.
  */
-import { and, asc, desc, eq, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  type AnyColumn,
+  asc,
+  desc,
+  eq,
+  isNull,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import {
@@ -128,6 +139,28 @@ export interface TextVersion {
 }
 
 /**
+ * How many times a text was edited (its stored versions, as `applyEdit` in
+ * `edits.ts` counts them), as a column to read in the same statement as the
+ * text: read in a statement of its own, an edit saved in between would pair
+ * the text from before it with the count from after it, and the editor would
+ * then overwrite that edit without a conflict.
+ *
+ * @param requestId - The column with the text's request.
+ * @param entryId - The column with the text's reply or note; `null` for the description.
+ * @returns The count, as a column.
+ */
+export function editCountOf(requestId: AnyColumn, entryId: AnyColumn | null): SQL<number> {
+  const ofText =
+    entryId === null
+      ? sql`${requestTextVersion.entryId} is null`
+      : sql`${requestTextVersion.entryId} = ${entryId}`;
+  const counted = sql`(select count(*)::int from ${requestTextVersion} where ${requestTextVersion.requestId} = ${requestId} and ${ofText})`;
+  // Nested, so every column keeps its table: in a query of one table, Drizzle leaves the table
+  // out of a selected expression's own columns, and the subquery would compare its own columns.
+  return sql<number>`${counted}`;
+}
+
+/**
  * Leaves out the rows of a text the reader isn't shown: the description is
  * shown to every reader, an entry's text only when its entry is. The query
  * joins the row's entry for it.
@@ -155,8 +188,9 @@ function ofShownText(
  * or note each is on (its kind, author and time; none for the description's),
  * for the list of every file on the request (`requestFiles`).
  * Every reader gets the versions' rows, since the newest says who made the
- * last edit and how and their number is what an edit sends back; only the
- * staff get the versions themselves ({@link requestText}).
+ * last edit and how; only the staff get the versions themselves
+ * ({@link requestText}). How many times a text was edited, which an edit
+ * sends back, comes with the text instead ({@link editCountOf}).
  *
  * @param ctx - Service context.
  * @param requestId - The request.
@@ -359,6 +393,7 @@ export interface PageContext {
  * @param stored.text - The text as it's stored.
  * @param stored.format - Its format.
  * @param stored.editedAt - When it was last edited.
+ * @param stored.edits - How many times it was edited, read with the text ({@link editCountOf}).
  * @param stored.mayEdit - Whether the reader may edit it now.
  * @param stored.staffOnly - Whether it's an internal note, which keeps its links to the staff's
  *   pages.
@@ -371,6 +406,7 @@ export function requestText(
     text: string;
     format: RequestTextFormat;
     editedAt: Date | null;
+    edits: number;
     mayEdit: boolean;
     staffOnly: boolean;
   },
@@ -404,7 +440,7 @@ export function requestText(
             // An internal request has nobody on the company's side to name.
             { company: company?.name ?? page.staffName, staff: page.staffName },
           ),
-          edits: versions.length,
+          edits: stored.edits,
         },
       }),
     ...(reader.internal && versions.length > 0 && { versions }),
