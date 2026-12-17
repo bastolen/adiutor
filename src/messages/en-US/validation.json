@@ -117,6 +117,12 @@
       "controlCharacters": "Remove line breaks and control characters from the title.",
       "hiddenCharacters": "Remove invisible characters and text direction marks from the title."
     },
+    "taskChecklistItem": {
+      "empty": "Enter the item first.",
+      "tooLong": "Use at most {maximum, number} characters for the item.",
+      "controlCharacters": "Remove line breaks and control characters from the item.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the item."
+    },
     "taskDescription": {
       "tooLong": "Use at most {maximum, number} characters for the description."
     },

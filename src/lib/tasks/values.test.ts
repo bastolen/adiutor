@@ -1,7 +1,7 @@
 /**
  * @file Tests for the values of tasks: closed statuses, the type guards, the
- * kinds of entry that change a value, and the statuses each filter of the
- * Tasks table shows.
+ * kinds of entry that change a value or are about another task, and the
+ * statuses each filter of the Tasks table shows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +11,7 @@ import {
   isTaskDueFilter,
   isTaskEntryKind,
   isTaskPriority,
+  isTaskRelationKind,
   isTaskStatus,
   isTaskStatusFilter,
   OPEN_TASK_STATUSES,
@@ -51,12 +52,16 @@ describe('type guards', () => {
 });
 
 describe('entry kinds', () => {
-  it('counts every kind but a comment and an assignment as a change of a value', () => {
+  it('counts every kind but a comment, an assignment and another task as a change of a value', () => {
     expect(TASK_ENTRY_KINDS.filter(isTaskChangeKind)).toEqual([
       'status',
       'priority',
       'due',
       'title',
     ]);
+  });
+
+  it('counts subtasks and a parent as entries about another task', () => {
+    expect(TASK_ENTRY_KINDS.filter(isTaskRelationKind)).toEqual(['subtasks', 'parent']);
   });
 });

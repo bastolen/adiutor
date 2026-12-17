@@ -117,6 +117,12 @@
       "controlCharacters": "Quita los saltos de línea y los caracteres de control del título.",
       "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del título."
     },
+    "taskChecklistItem": {
+      "empty": "Escribe primero el elemento.",
+      "tooLong": "El elemento puede tener como máximo {maximum, number} caracteres.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del elemento.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del elemento."
+    },
     "taskDescription": {
       "tooLong": "La descripción puede tener como máximo {maximum, number} caracteres."
     },

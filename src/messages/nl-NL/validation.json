@@ -117,6 +117,12 @@
       "controlCharacters": "Haal regeleinden en besturingstekens uit de titel.",
       "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de tekstrichting uit de titel."
     },
+    "taskChecklistItem": {
+      "empty": "Vul het item eerst in.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor het item.",
+      "controlCharacters": "Haal regeleinden en besturingstekens uit het item.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de tekstrichting uit het item."
+    },
     "taskDescription": {
       "tooLong": "Gebruik maximaal {maximum, number} tekens voor de beschrijving."
     },

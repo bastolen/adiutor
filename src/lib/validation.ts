@@ -46,6 +46,7 @@ import {
   REQUEST_REFERENCE_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   TAG_NAME_MAX_LENGTH,
+  TASK_CHECKLIST_ITEM_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
@@ -348,7 +349,8 @@ type NameField =
   | 'webhookName'
   | 'savedReplyTitle'
   | 'projectName'
-  | 'taskTitle';
+  | 'taskTitle'
+  | 'taskChecklistItem';
 
 /**
  * Adds the shared character rules to a string schema: no control characters
@@ -391,6 +393,7 @@ function withNameSafety<T extends z.ZodType<string>>(
     | 'impersonationReason'
     | 'requestTitle'
     | 'taskTitle'
+    | 'taskChecklistItem'
     | 'requestTypeDescription'
     | 'timeDescription'
     | 'bundleReference'
@@ -763,6 +766,22 @@ export const taskTitleSchema = withCharacterSafety(
     tooLong: 'validation.taskTitle.tooLong',
   }),
   'taskTitle',
+);
+
+/**
+ * An item of a task's checklist (decision 0088): one line of plain text,
+ * trimmed, 1 to `TASK_CHECKLIST_ITEM_MAX_LENGTH` characters, with the
+ * character rules of a task's title. It's shown as written, never as
+ * Markdown or a link.
+ */
+export const taskChecklistItemSchema = withCharacterSafety(
+  lengthLimited({
+    min: 1,
+    max: TASK_CHECKLIST_ITEM_MAX_LENGTH,
+    tooShort: 'validation.taskChecklistItem.empty',
+    tooLong: 'validation.taskChecklistItem.tooLong',
+  }),
+  'taskChecklistItem',
 );
 
 /**
