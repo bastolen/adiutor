@@ -44,6 +44,7 @@ import {
   storeProjectAccess,
   storeProjectMember,
   storeTask,
+  storeTaskAttachment,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -2960,5 +2961,35 @@ test.describe('projects', () => {
     await expect(toasts(page)).toContainText('You’re no longer subscribed to this task.');
     await expect(unsubscribe).toHaveCount(0);
     await expect(subscribe).toBeFocused();
+  });
+
+  test('removing a task’s file moves focus to the Description heading', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    // The staff Admin removes a task's files once they work on the project.
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    const reference = await storeTask(key, { description: 'The logo is attached.' });
+    await storeTaskAttachment(reference, {
+      name: 'logo.txt',
+      contentType: 'text/plain',
+      bytes: new TextEncoder().encode('the logo'),
+    });
+    await page.goto(`/tasks/${reference}`);
+    const remove = page.getByRole('button', { name: 'Remove logo.txt' });
+    await remove.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('alertdialog', { name: 'Remove logo.txt?' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'Remove file' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    // The tile (and its button) went: the toast says so, and focus moves to the card's heading.
+    await expect(toasts(page)).toContainText('logo.txt removed.');
+    await expect(remove).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Description' })).toBeFocused();
   });
 });
