@@ -944,9 +944,15 @@ deadlocking:
    counts the project's next number on it (`takeTaskNumber`), so two new tasks take turns. Every
    change to a task (`changeTask` in `src/server/tasks/`) starts with `lockProjectForChange` with
    `throughCompanies` and the project's row `FOR SHARE` instead, then takes the `task` row
-   `FOR NO KEY UPDATE`: changes to different tasks of a project don't wait for each other, and each
-   still waits for a change to who's in the project or its archiving, which take the row
-   `FOR NO KEY UPDATE`. A change that adds people to the task (assigning them, subscribing them,
+   `FOR NO KEY UPDATE`, with the other tasks of the project it writes to (`alsoLockTasks`: a
+   subtask and its parent) in ID order in one statement, so two changes to one pair take turns and
+   never deadlock with each other; creating a subtask takes the parent's row after the project's.
+   Deleting an account clears its person from the tasks and checklist items they created or
+   ticked (`ON DELETE SET NULL`) in Postgres's own order, so should it meet a change to two of
+   those rows, Postgres ends one of them, and the action asks the user to try again
+   (`isDeadlock` in `runAction`): nothing was changed. Changes to
+   different tasks of a project don't wait for each other, and each still waits for a change to
+   who's in the project or its archiving, which take the row `FOR NO KEY UPDATE`. A change that adds people to the task (assigning them, subscribing them,
    or mentioning them in a text it stores, also when creating a task) names them in `alsoLock`, so
    their `user` rows are locked `FOR SHARE` with the actor's (step 2) and checked again as they are
    by then: a role change, a deactivation or a deletion of one of them takes turns with it. So
@@ -955,7 +961,8 @@ deadlocking:
    people an edited text mentioned already. Writing such a row takes the person's `user` row
    `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
    task's rows, it would deadlock with that change tidying the same person's places (below). Its
-   `task_participant` and `task_mention` rows are written under the task's lock. Nothing locks a
+   `task_participant`, `task_mention` and `task_checklist_item` rows are written under the task's
+   lock. Nothing locks a
    request and a task in one transaction.
 
    Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
