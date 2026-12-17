@@ -8,7 +8,9 @@
  * entry in the history and doesn't move the task's last activity: it
  * corrects what's there. The editor sends how many times the text had been
  * edited when they started, so an edit that crossed another is refused
- * (`errors.tasks.textChanged`) rather than overwriting it.
+ * (`errors.tasks.textChanged`) rather than overwriting it. An edit may add
+ * files the editor uploaded (`claimAttachments`, decision 0089); one that
+ * only adds files changed the text, without a version, as its words stay.
  *
  * A text's mentions are rows that belong to the text as it is. An edit
  * gives them back to the editor as mentions that are being written
@@ -28,6 +30,7 @@ import { mayEditTaskComment, mayEditTaskDescription } from '@/lib/tasks';
 import { taskCommentSchema, taskDescriptionSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import { forbiddenError, notFoundError, parseId, ServiceError } from '../errors';
 import withoutStaffPageLinks from '../staff-links';
@@ -44,7 +47,7 @@ import {
 
 /** What an edit did. */
 export interface TaskEditResult {
-  /** Whether the text changed. */
+  /** Whether the text or its files changed. */
   changed: boolean;
 }
 
@@ -92,7 +95,8 @@ async function editsOf(tx: DatabaseTransaction, text: EditedText): Promise<numbe
  * task: the rest was checked before), and a text someone edited meanwhile.
  * A changed text keeps the stored one as a version, its mentions as names,
  * is stored with its mentions afresh, and notes when it was edited. A text
- * that's the same as the one its editor started from stays as it was.
+ * that's the same as the one its editor started from stays as it was. The
+ * files the editor uploaded are added to it either way.
  *
  * @param tx - The change's transaction, with the task locked.
  * @param actor - The editor.
@@ -101,14 +105,22 @@ async function editsOf(tx: DatabaseTransaction, text: EditedText): Promise<numbe
  * @param edit.written - The new text, as it's to be stored, its mentions as the editor sent them.
  * @param edit.edits - How many times the text had been edited when the editor started.
  * @param edit.allowed - Whether the rules allow the edit on the task as it's locked.
- * @returns Whether the text changed.
+ * @param edit.attachments - Files the editor uploaded to add to the text.
+ * @returns Whether the text or its files changed.
  * @throws {ServiceError} `invalid` for a closed task (`errors.tasks.closedNoEdit`), `conflict`
- *   when someone edited the text meanwhile (`errors.tasks.textChanged`).
+ *   when someone edited the text meanwhile (`errors.tasks.textChanged`); `invalid` or `conflict`
+ *   for files that can't be added (`claimAttachments`).
  */
 async function applyTaskEdit(
   tx: DatabaseTransaction,
   actor: Actor,
-  edit: { text: EditedText; written: string; edits: number; allowed: boolean },
+  edit: {
+    text: EditedText;
+    written: string;
+    edits: number;
+    allowed: boolean;
+    attachments: readonly string[];
+  },
 ): Promise<TaskEditResult> {
   const { text, written } = edit;
   if (!edit.allowed) {
@@ -117,12 +129,18 @@ async function applyTaskEdit(
   if ((await editsOf(tx, text)) !== edit.edits) {
     throw new ServiceError('conflict', 'errors.tasks.textChanged');
   }
+  const attached = await claimAttachments(
+    tx,
+    actor,
+    { taskId: text.taskId, taskEntryId: text.entryId },
+    edit.attachments,
+  );
   const mentions = await loadTextMentions(tx, text);
   if (
     editableTaskText(text.stored, mentions, text.projectId) === written &&
     text.format === WRITTEN_TEXT_FORMAT
   ) {
-    return { changed: false };
+    return { changed: attached > 0 };
   }
   // The version keeps its mentions as names: their rows go with the text as it was.
   await tx.insert(taskTextVersion).values({
@@ -170,16 +188,17 @@ async function applyTaskEdit(
  * @param input.task - The task, as its address names it.
  * @param input.text - The new description, in Markdown.
  * @param input.edits - How many times it had been edited when the editor started.
- * @returns Whether it changed.
+ * @param input.attachments - Files the editor uploaded to add to it (`claimAttachments`).
+ * @returns Whether it or its files changed.
  * @throws {ServiceError} `signed_in_as`, `not_found`, `forbidden`, `invalid` while the project is
  *   archived or the task closed, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`, `conflict`
- *   when someone edited it meanwhile.
+ *   when someone edited it meanwhile; `invalid` or `conflict` for files that can't be added.
  * @throws {ZodError} When the description is too long.
  */
 export async function editTaskDescription(
   ctx: ServiceContext,
   actor: Actor,
-  input: { task: string; text: string; edits: number },
+  input: { task: string; text: string; edits: number; attachments?: readonly string[] },
 ): Promise<TaskEditResult> {
   const access = await taskToChange(ctx, actor, input.task, 'project:work');
   const typed = taskDescriptionSchema.parse(input.text);
@@ -207,6 +226,7 @@ export async function editTaskDescription(
         written,
         edits: input.edits,
         allowed: mayEditTaskDescription(locked.permissions, locked.task.status),
+        attachments: input.attachments ?? [],
       }),
     { alsoLock: mentioned },
   );
@@ -223,17 +243,24 @@ export async function editTaskDescription(
  * @param input.comment - The comment's ID.
  * @param input.text - The new comment, in Markdown.
  * @param input.edits - How many times it had been edited when the editor started.
- * @returns Whether it changed.
+ * @param input.attachments - Files the editor uploaded to add to it (`claimAttachments`).
+ * @returns Whether it or its files changed.
  * @throws {ServiceError} `signed_in_as`, `not_found` (also for a comment that isn't one of the
  *   task's), `forbidden` for someone else's comment, `invalid` while the project is archived or the
  *   task closed, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`, `conflict` when it was
- *   edited meanwhile.
+ *   edited meanwhile; `invalid` or `conflict` for files that can't be added.
  * @throws {ZodError} When the comment is empty or too long.
  */
 export async function editTaskComment(
   ctx: ServiceContext,
   actor: Actor,
-  input: { task: string; comment: string; text: string; edits: number },
+  input: {
+    task: string;
+    comment: string;
+    text: string;
+    edits: number;
+    attachments?: readonly string[];
+  },
 ): Promise<TaskEditResult> {
   const access = await taskToChange(ctx, actor, input.task, 'project:comment');
   const commentId = parseId(input.comment);
@@ -282,6 +309,7 @@ export async function editTaskComment(
         written,
         edits: input.edits,
         allowed: mayEditTaskComment(locked.permissions, locked.task.status, true),
+        attachments: input.attachments ?? [],
       });
     },
     { alsoLock: mentioned },

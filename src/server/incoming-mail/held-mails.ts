@@ -28,17 +28,12 @@ import { formatRequestNumber } from '@/lib/requests';
 import { generateToken, hashToken } from '@/lib/sign-in/tokens';
 
 import { type Actor, loadActor } from '../actor';
+import { discardUploads } from '../attachments';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import getRequestPrefix from '../people/request-prefix';
 import { assertRateLimit, ipRateLimitKey, RATE_LIMITS } from '../rate-limit';
-import {
-  discardUploads,
-  emailRequestType,
-  raiseRequest,
-  replyableRequest,
-  replyToRequest,
-} from '../requests';
+import { emailRequestType, raiseRequest, replyableRequest, replyToRequest } from '../requests';
 import { heldFileKey, type StoredFile } from '../storage';
 import { mailHolder } from './hold-mail';
 import uploadFilesAs, { type FileToUpload } from './mail-uploads';

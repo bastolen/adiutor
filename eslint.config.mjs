@@ -390,6 +390,7 @@ const FOLDER_MODULES = [
   'server/auth/auth-events',
   'server/auth/auth-guards',
   'server/api',
+  'server/attachments',
   'server/branding',
   'server/hours',
   'server/incoming-mail',

@@ -59,6 +59,51 @@ function renderEditable(comment: string | null = 'comment-1') {
 }
 
 describe('EditableTaskText', () => {
+  it('offers to add files while people can attach them, counting the files the text has', async () => {
+    const user = userEvent.setup();
+    renderInLocale(
+      'en-US',
+      <EditableTaskText
+        task="WR-12"
+        comment={null}
+        edit={{ markdown: 'On it.', edits: 0 }}
+        attaching={{ maxFileMb: 10 }}
+        attached={3}
+      >
+        <p>On it.</p>
+      </EditableTaskText>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit description' }));
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument();
+    expect(
+      screen.getByText('You can also drop or paste files: up to 7 of at most 10 MB each.'),
+    ).toBeInTheDocument();
+  });
+
+  it('offers no files for a text that has as many as it may, nor while attaching is off', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderInLocale(
+      'en-US',
+      <EditableTaskText
+        task="WR-12"
+        comment="comment-1"
+        edit={{ markdown: 'On it.', edits: 0 }}
+        attaching={{ maxFileMb: 10 }}
+        attached={10}
+      >
+        <p>On it.</p>
+      </EditableTaskText>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit comment' }));
+    expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull();
+    unmount();
+
+    renderEditable();
+    await user.click(screen.getByRole('button', { name: 'Edit comment' }));
+    expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull();
+  });
+
   it('shows the text with an Edit button named for what it edits', () => {
     renderEditable();
 

@@ -194,14 +194,16 @@ export async function assignmentsOf(db: Database, requestId: string) {
 
 /**
  * Stores an attached file directly, row and file, as an upload (and a text
- * that claimed it) would have: unsent unless a request is given, stored
- * unless `uploadedAt` is `null`.
+ * that claimed it) would have: unsent unless a request or a task is given,
+ * stored unless `uploadedAt` is `null`.
  *
  * @param db - Database client.
  * @param storage - Where its file goes.
  * @param values - What differs from a small text file uploaded just now.
  * @param values.requestId - The request it was sent with; unsent without one.
  * @param values.entryId - The reply or note it belongs to; the description without one.
+ * @param values.taskId - The task it was sent with, instead of a request.
+ * @param values.taskEntryId - The task's comment it belongs to; the description without one.
  * @param values.uploadedBy - Who uploaded it.
  * @param values.name - Its name.
  * @param values.contentType - Its type.
@@ -219,6 +221,8 @@ export async function storeAttachment(
   values: {
     requestId?: string | null;
     entryId?: string | null;
+    taskId?: string | null;
+    taskEntryId?: string | null;
     uploadedBy?: string | null;
     name?: string;
     contentType?: string;
@@ -238,6 +242,8 @@ export async function storeAttachment(
       .values({
         requestId: values.requestId ?? null,
         entryId: values.entryId ?? null,
+        taskId: values.taskId ?? null,
+        taskEntryId: values.taskEntryId ?? null,
         uploadedBy: values.uploadedBy ?? null,
         signedInAs: values.signedInAsStaffId !== undefined,
         signedInAsStaffId: values.signedInAsStaffId ?? null,

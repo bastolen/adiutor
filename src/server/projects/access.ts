@@ -147,6 +147,36 @@ export async function projectReaderOf(
 }
 
 /**
+ * The actor's permissions in a project that was looked up: "not found" for
+ * one that wasn't there and for one they may not see.
+ *
+ * @param db - The database.
+ * @param actor - The acting user.
+ * @param found - The project, or `undefined` when there was none.
+ * @returns The project and permissions.
+ * @throws {ServiceError} `not_found` if it isn't there or isn't visible.
+ */
+async function accessTo(
+  db: DatabaseOrTransaction,
+  actor: Actor,
+  found: ProjectRow | undefined,
+): Promise<ProjectAccess> {
+  if (!found) {
+    throw notFoundError();
+  }
+  const reader = await projectReaderOf(db, found, actor);
+  const permissions = getProjectPermissions(reader, { archived: found.archivedAt !== null });
+  if (!permissions.has('project:view')) {
+    throw notFoundError();
+  }
+  return {
+    project: found,
+    permissions,
+    permissionsIfActive: getProjectPermissions(reader, { archived: false }),
+  };
+}
+
+/**
  * Loads a project and the actor's permissions in it. A project the actor may
  * not see is reported as not found, so its existence isn't revealed, and so
  * is every project while projects are off.
@@ -168,19 +198,28 @@ export async function getProjectAccess(
   }
   await assertProjectsOn(db);
   const [found] = await db.select().from(project).where(eq(project.key, key));
-  if (!found) {
-    throw notFoundError();
-  }
-  const reader = await projectReaderOf(db, found, actor);
-  const permissions = getProjectPermissions(reader, { archived: found.archivedAt !== null });
-  if (!permissions.has('project:view')) {
-    throw notFoundError();
-  }
-  return {
-    project: found,
-    permissions,
-    permissionsIfActive: getProjectPermissions(reader, { archived: false }),
-  };
+  return accessTo(db, actor, found);
+}
+
+/**
+ * Loads a project by its ID and the actor's permissions in it, as
+ * {@link getProjectAccess} does by its key: for a row of another module that
+ * points at the project (a task's file, found by its own ID).
+ *
+ * @param db - The database.
+ * @param actor - The acting user.
+ * @param projectId - The project's ID.
+ * @returns The project and permissions.
+ * @throws {ServiceError} `not_found` if it doesn't exist or isn't visible, or projects are off.
+ */
+export async function getProjectAccessById(
+  db: DatabaseOrTransaction,
+  actor: Actor,
+  projectId: string,
+): Promise<ProjectAccess> {
+  await assertProjectsOn(db);
+  const [found] = await db.select().from(project).where(eq(project.id, projectId));
+  return accessTo(db, actor, found);
 }
 
 /**
@@ -265,22 +304,23 @@ function staffMemberSql(
 
 /**
  * The condition that someone is at an active company with access to a
- * project: in any role at any level, or only where they work on it.
+ * project: in any role at any level (`in`), in a role that takes part at any
+ * level (`comment`: not a Watcher), or only where they work on it (`work`).
  *
  * @param person - Their account's columns.
  * @param projectId - The project: a column of the query, or its ID.
- * @param working - Only a company with Work access, in a company role that works there.
+ * @param takes - What they take part in there.
  * @returns The condition.
  */
 function atCompanySql(
   person: PersonColumns,
   projectId: AnyPgColumn | string,
-  working: boolean,
+  takes: 'in' | 'comment' | 'work',
 ): SQL {
-  const works = working
-    ? sql` and ${projectCompany.level} = ${WORK_LEVEL} and ${inArray(membership.role, [...WORKING_COMPANY_ROLES])}`
-    : sql``;
-  return sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} inner join ${membership} on ${membership.companyId} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${projectId} and ${company.deactivatedAt} is null and ${membership.userId} = ${person.id}${works})`;
+  const roles =
+    takes === 'in' ? sql`` : sql` and ${inArray(membership.role, [...WORKING_COMPANY_ROLES])}`;
+  const level = takes === 'work' ? sql` and ${projectCompany.level} = ${WORK_LEVEL}` : sql``;
+  return sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} inner join ${membership} on ${membership.companyId} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${projectId} and ${company.deactivatedAt} is null and ${membership.userId} = ${person.id}${level}${roles})`;
 }
 
 /**
@@ -296,7 +336,22 @@ function atCompanySql(
  * @returns The condition.
  */
 export function worksOnProjectSql(person: PersonColumns, projectId: AnyPgColumn | string): SQL {
-  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, WORKING_STAFF_ROLES)} or ${atCompanySql(person, projectId, true)}))`;
+  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, WORKING_STAFF_ROLES)} or ${atCompanySql(person, projectId, 'work')}))`;
+}
+
+/**
+ * The condition that someone may comment on a project's tasks now
+ * (`project:comment` as `getProjectPermissions` decides it, archiving
+ * aside): an active account that's one of its staff members, Finance too,
+ * or an Admin or Client at an active company with access, never a Watcher.
+ * Whoever works on it comments too.
+ *
+ * @param person - Their account's columns: `user`, or an alias of it.
+ * @param projectId - The project: a column of the query, or its ID.
+ * @returns The condition.
+ */
+export function commentsOnProjectSql(person: PersonColumns, projectId: AnyPgColumn | string): SQL {
+  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, PLATFORM_ROLES)} or ${atCompanySql(person, projectId, 'comment')}))`;
 }
 
 /**
@@ -312,7 +367,7 @@ export function worksOnProjectSql(person: PersonColumns, projectId: AnyPgColumn 
  * @returns The condition.
  */
 export function inProjectSql(person: PersonColumns, projectId: AnyPgColumn | string): SQL {
-  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, PLATFORM_ROLES)} or ${atCompanySql(person, projectId, false)}))`;
+  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, PLATFORM_ROLES)} or ${atCompanySql(person, projectId, 'in')}))`;
 }
 
 /** What {@link lockProjectForChange} found inside the change's transaction. */

@@ -472,8 +472,9 @@ keeps images to `img-src 'self'` and viewers never contact GitHub or Google.
 
 ## Files people attach
 
-A file attached to a request is uploaded on its own first, then sent with its text (see
-[decision 0044](decisions/0044-attachments.md)):
+A file attached to a request's text, or to a task's, is uploaded on its own first, then sent with
+its text (see [decision 0044](decisions/0044-attachments.md); a task's files share the machinery,
+[decision 0089](decisions/0089-task-files-share-the-attachments-table.md)):
 
 - **The upload skips the proxy** (`POST /api/attachments`, the one path left out of the matcher in
   `src/proxy.ts`): the proxy holds every request's body in memory, whoever sends it, and cuts one
@@ -495,7 +496,9 @@ A file attached to a request is uploaded on its own first, then sent with its te
   extension kept. A file, its preview and a PDF's large page are kept under keys made from its ID
   only (`attachmentKey`, `previewKey`, `pageKey`), never its name.
 - **Nothing is read before the cheap checks** (`uploadAttachment`): whether attaching is on, whether
-  the person may write requests anywhere, the name and type, the announced size and the hourly
+  the person may write requests anywhere or comment in a project now (`mayAttachToRequests`,
+  `mayAttachToTasks`: so a Finance member of a project uploads too, someone in no project only if
+  they write requests), the name and type, the announced size and the hourly
   limit come first, and the body is read only after them, so a refused upload costs no memory. A
   body that sends nothing for 30 seconds counts as incomplete.
 - **Limits per person who really acts** (`actingUserId`): 100 uploads an hour, counting every
@@ -514,12 +517,18 @@ A file attached to a request is uploaded on its own first, then sent with its te
   with a file that isn't the writer's to send is refused whole, and names only a file of their
   own, so nobody learns another person's file name by guessing its ID.
 - **A file is read by whoever reads its text** (`loadAttachment` in
-  `src/server/requests/attachments.ts`): the request's own access (`getRequestAccess`: the
+  `src/server/attachment-access.ts`, which asks `mayReadRequestFile`): the request's own access (`getRequestAccess`: the
   company's people while it's active, and the staff), and for an internal note's file the readers
   of notes (`requests:view-internal`, by `STAFF_ONLY_ENTRY_KINDS`). `getRequest` gives each text
   only the files its reader may see, the same way, so a company never learns that a note has a
-  file. An unsent or removed file, or one the reader may not read, is "not found", by its address
-  too.
+  file. A task's file is read by whoever reads its project now (`mayReadTaskFile`: `project:view`,
+  worked out when asked, and never while projects are off). An unsent or removed file, or one the
+  reader may not read, is "not found", by its address too.
+- **Removing a file** keeps its row as the mark of who removed it and when, and deletes its bytes
+  once the removal is saved: a request's through `removeAttachment` (`mayRemoveAttachment`), a
+  task's through `removeTaskAttachment` (`mayRemoveTaskFile`: whoever works on the project, or a
+  comment's author for their own comment's files; never in an archived project or while signed in
+  as someone).
 - **Previews are drawn from untrusted files, within limits** ([decision
   0057](decisions/0057-small-previews-of-attached-files.md), `src/server/previews/`): a tile shows a
   small WebP image drawn on the server, never the file itself. An image reaches the decoder (sharp,
@@ -973,15 +982,17 @@ deadlocking:
    `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
    task's rows, it would deadlock with that change tidying the same person's places (below). Its
    `task_participant`, `task_mention`, `task_checklist_item` and `task_link` rows are written
-   under the task's lock. Linking a request to a task, also when a task is created from a request
-   ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), takes the `request` row
-   `FOR NO KEY UPDATE` last, after the task's (`lockRequestToLink`, which checks with
+   under the task's lock, and so are its files' `request_attachment` rows: sending a text's files
+   (`claimAttachments`) and removing one (`removeTaskAttachment`) update them after the task's row,
+   as a request's text does after the request's. Linking a request to a task, also when a task is
+   created from a request ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), takes the
+   `request` row `FOR NO KEY UPDATE` after the task's (`lockRequestToLink`, which checks with
    `assertStillManages` that the actor still works on requests, on the `user` row step 2 locked
-   already), and writes its `task_request_link` row under both, so the counts per task and per
-   request hold. A change to a request never locks a project or a task, so it never waits the
-   other way. Deleting an account clears its person from requests and tasks in Postgres's own
-   order, so should it meet a link being made, Postgres ends one of them and the user is asked to
-   try again, as above.
+   already), and before the new task's files, as a request's own changes take them; it writes its
+   `task_request_link` row under both, so the counts per task and per request hold. A change to a
+   request never locks a project or a task, so it never waits the other way. Deleting an account
+   clears its person from requests and tasks in Postgres's own order, so should it meet a link
+   being made, Postgres ends one of them and the user is asked to try again, as above.
 
    Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
    comes last in the change that took it away: after a change to who's in a project (through the

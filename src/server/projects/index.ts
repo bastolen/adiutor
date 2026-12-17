@@ -13,6 +13,7 @@ export {
   assertMayChange,
   assertNotArchived,
   getProjectAccess,
+  getProjectAccessById,
   inProjectSql,
   type LockedProject,
   lockProjectForChange,
@@ -59,6 +60,7 @@ export {
 } from './read';
 export { default as showsProjects } from './navigation';
 export {
+  commentsInAnyProject,
   projectsSeenBy,
   projectsWorkedOnBy,
   type ProjectsWorkedOn,

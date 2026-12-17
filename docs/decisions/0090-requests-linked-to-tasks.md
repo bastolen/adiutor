@@ -45,8 +45,8 @@ other: that a company asked for this, or that the staff work on a request in a p
   reads and edits it before creating, since everyone in the project will read it; for an internal
   request, which only the staff read, the form says so. Creating makes the task and the link in one transaction. The request stays as
   it was: its status, its people and its files.
-- **Lock order:** a task change that links a request takes the request's row `FOR NO KEY UPDATE` last,
-  after the task's, so the counts per task and per request hold; a change to a request never locks a
+- **Lock order:** a task change that links a request takes the request's row `FOR NO KEY UPDATE` after
+  the task's, so the counts per task and per request hold; a change to a request never locks a
   project or a task, so nothing waits the other way.
 
 ## Consequences

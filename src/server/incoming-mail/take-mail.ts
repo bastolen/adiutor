@@ -32,11 +32,11 @@ import {
 } from '@/lib/incoming-mail';
 
 import { type Actor, loadActor } from '../actor';
+import { discardUploads } from '../attachments';
 import type { ServiceContext } from '../context';
 import { isUniqueViolation, ServiceError } from '../errors';
 import {
   addNote,
-  discardUploads,
   findReplyAddress,
   type FoundReplyAddress,
   noteReplyAddressUsed,

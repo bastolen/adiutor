@@ -293,6 +293,10 @@
         "linked": "{changed, select, no {{reference} ya está vinculada a esta tarea.} other {{reference} vinculada.}}",
         "unlinked": "{changed, select, no {No ha cambiado nada.} other {Vínculo con {reference} quitado.}}"
       }
+    },
+    "attachments": {
+      "listLabel": "Archivos de esta tarea",
+      "fromComment": "{own, select, yes {Tu comentario, {date}} other {Comentario de {name}, {date}}}"
     }
   }
 }

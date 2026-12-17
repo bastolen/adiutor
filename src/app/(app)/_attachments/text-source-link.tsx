@@ -1,12 +1,14 @@
 /**
- * @file The link from a file in the Files card to the text it was sent with:
- * the description, or a reply or internal note. When that text is on the
- * page, the link brings it into view and focuses it; when it isn't (a reply
- * further back than the page shows, or in a group the reader hides), it
- * opens the page at it (`?entry=`, which shows that entry whatever the
- * groups), then focuses it. Next.js never moves focus after a navigation,
- * so the link does. A text the page still can't show (further back than
- * every chunk it adds) leaves focus on the link.
+ * @file The link from a file in a Files card to the text it was sent with: a
+ * request's description, reply or internal note, or a task's description or
+ * comment. When that text is on the page, the link brings it into view and
+ * focuses it; when it isn't (a reply or comment further back than the page
+ * shows, or in a group the reader hides), it opens the page at it (a
+ * request's `?entry=`, which shows that entry whatever the groups, or a
+ * task's `?earlier=`, which adds the chunks of history it's in), then
+ * focuses it. Next.js never moves focus after a navigation, so the link
+ * does. A text the page still can't show (further back than every chunk it
+ * adds) leaves focus on the link.
  */
 'use client';
 
@@ -23,8 +25,9 @@ import TextLink from '@/components/ui/text-link';
  * would prefetch a page each.
  *
  * @param props - Link props.
- * @param props.href - The page at the text (`requestPathAt`).
- * @param props.anchor - The text's anchor on the page (`entryAnchor`, `DESCRIPTION_ANCHOR`).
+ * @param props.href - The page at the text (`requestPathAt`, `taskPathAt`).
+ * @param props.anchor - The text's anchor on the page (`entryAnchor`, `DESCRIPTION_ANCHOR`,
+ *   `taskCommentAnchor`, `TASK_DESCRIPTION_ANCHOR`).
  * @param props.children - The link's text, e.g. "Reply by Pat, Nov 3, 2026".
  */
 export default function TextSourceLink({

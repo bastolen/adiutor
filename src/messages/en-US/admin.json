@@ -918,7 +918,7 @@
       },
       "attachments": {
         "title": "Attachments",
-        "description": "The files people attach to requests, replies and internal notes.",
+        "description": "The files people attach to requests, replies, internal notes and tasks.",
         "storage": {
           "title": "Where files are kept",
           "description": "Attached files are kept here, and each one is served from this server to whoever may read it.",

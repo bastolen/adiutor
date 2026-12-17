@@ -293,6 +293,10 @@
         "linked": "{changed, select, no {{reference} is linked to this task already.} other {{reference} linked.}}",
         "unlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}"
       }
+    },
+    "attachments": {
+      "listLabel": "Files on this task",
+      "fromComment": "{own, select, yes {Your comment, {date}} other {Comment by {name}, {date}}}"
     }
   }
 }

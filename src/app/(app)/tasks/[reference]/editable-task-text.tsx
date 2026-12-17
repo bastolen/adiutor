@@ -1,8 +1,8 @@
 /**
  * @file A task's description or comment that its reader may edit: the text
  * with an Edit button beside it, which swaps the text for the editor. Its
- * text comes from `tasks.detail.edit`, which the page passes through
- * `ClientMessages`.
+ * text comes from `tasks.detail.edit` and the picker's from `attachments`,
+ * which the page passes through `ClientMessages`.
  */
 'use client';
 
@@ -17,7 +17,9 @@ import { useToast } from '@/components/ui/toast';
 import { useTransientActionState, useTransientState } from '@/components/ui/use-transient-state';
 import type { ActionResult } from '@/lib/action-result';
 import { REQUEST_TEXT_MAX_LENGTH } from '@/lib/input-rules';
+import { MAX_ATTACHMENTS_PER_TEXT } from '@/lib/requests';
 
+import AttachmentPicker, { type Attaching } from '../../_attachments/attachment-picker';
 import { taskMentionChoicesAction } from '../../_tasks/mention-actions';
 import { editTaskCommentAction, editTaskDescriptionAction } from './actions';
 
@@ -34,16 +36,22 @@ interface EditableTaskTextProps {
   edit: { markdown: string; edits: number };
   /** The text as it reads, rendered on the server. */
   children: ReactNode;
+  /** What attaching needs, while people can attach files. */
+  attaching?: Attaching | null;
+  /** How many files the text has (removed ones aside), which count towards the most it may have. */
+  attached?: number;
 }
 
 /**
  * The text with an Edit button (a pencil, named "Edit description" or "Edit
  * comment") beside it. The button swaps the text for a Markdown editor
  * holding it, with Save and Cancel; its mentions are there to keep or
- * remove, and typing "@" offers the people the text can mention. The editor
- * takes no files, as tasks have none. Saving refreshes the page, so the text shows
- * as saved; a success is a toast, a refusal shows above the editor and as a
- * toast, and the editor stays open with what was typed. Cancel, and a save,
+ * remove, and typing "@" offers the people the text can mention. While
+ * people can attach files, the editor can add files to the text too
+ * (`AttachmentPicker`, while the text has room for more, decision 0089), and
+ * Save waits, still focusable, while one uploads. Saving refreshes the page,
+ * so the text shows as saved; a success is a toast, a refusal shows above
+ * the editor and as a toast, and the editor stays open with what was typed. Cancel, and a save,
  * put the text back and focus on the Edit button again. A description may
  * be emptied; a comment may not.
  *
@@ -52,7 +60,14 @@ interface EditableTaskTextProps {
  *
  * @returns The text and its button, or the editor.
  */
-export default function EditableTaskText({ task, comment, edit, children }: EditableTaskTextProps) {
+export default function EditableTaskText({
+  task,
+  comment,
+  edit,
+  children,
+  attaching = null,
+  attached = 0,
+}: EditableTaskTextProps) {
   const t = useTranslations('tasks.detail.edit');
   const tCommon = useTranslations('common');
   const showToast = useToast();
@@ -61,6 +76,8 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
   // behind the open editor, but the editor keeps this count: saving again is refused again, rather
   // than replacing the colleague's edit that the editor doesn't show.
   const [startedAt, setStartedAt] = useState(edit.edits);
+  // Whether a file is uploading, which Save waits for.
+  const [uploading, setUploading] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   // Set when the editor closes, so the Edit button takes focus once it's back.
   const backToButton = useRef(false);
@@ -110,8 +127,20 @@ export default function EditableTaskText({ task, comment, edit, children }: Edit
           autoFocus
           mentions={loadMentions}
         />
+        {attaching && attached < MAX_ATTACHMENTS_PER_TEXT && (
+          <AttachmentPicker
+            maxFileMb={attaching.maxFileMb}
+            attached={attached}
+            onUploadingChange={setUploading}
+          />
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={pending}>
+          <Button
+            type="submit"
+            loading={pending}
+            disabled={uploading}
+            focusableWhenDisabled={uploading}
+          >
             {t('save')}
           </Button>
           <Button

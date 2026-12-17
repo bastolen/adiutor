@@ -160,17 +160,6 @@ export {
   updateSavedReply,
 } from './saved-replies';
 export type { SavedReplyChoice, SavedReplyChoices, SavedReplyView } from './saved-replies';
-export {
-  type AttachmentsOn,
-  attachmentsOn,
-  type AttachmentToServe,
-  DAILY_UPLOAD_BYTES,
-  discardUploads,
-  loadAttachment,
-  removeAttachment,
-  type UploadedAttachment,
-  uploadAttachment,
-} from './attachments';
-export { default as setVideoFrame } from './attachment-frames';
+export { mayAttachToRequests, mayReadRequestFile, removeAttachment } from './attachments';
 export { STAFF_REPLY, default as syncDeadlines } from './deadlines';
 export { default as noteMissedDeadlines } from './missed-deadlines';

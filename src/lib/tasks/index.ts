@@ -1,12 +1,13 @@
 /**
  * @file A project's tasks (decision 0088). This is the module's public API:
- * the values a task can have, its number and address, and who may do what
- * with it. The code lives in the files next to it, and nothing outside this
+ * the values a task can have, its number, its address and the anchors on its
+ * page, and who may do what with it. The code lives in the files next to it, and nothing outside this
  * folder imports them directly.
  *
  * Everything here is free of zod and of server code, so the database schema,
  * the services and client components can all import it.
  */
+export { TASK_DESCRIPTION_ANCHOR, taskCommentAnchor, taskPathAt } from './anchors';
 export {
   CLOSED_TASK_LANE_LIMIT,
   projectBoardPath,
@@ -42,6 +43,7 @@ export {
   mayEditTaskComment,
   mayEditTaskDescription,
   mayLinkTasks,
+  mayRemoveTaskFile,
   maySeeTaskVersions,
   maySubscribeOthers,
   maySubscribeToTask,

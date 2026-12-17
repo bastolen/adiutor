@@ -10,9 +10,9 @@ import type { NextRequest } from 'next/server';
 
 import { entityTag } from '@/lib/request/conditional-get';
 import appContext from '@/server/app-context';
+import { loadAttachment } from '@/server/attachment-access';
 import { getActor } from '@/server/authz';
 import { PREVIEW_CONTENT_TYPE } from '@/server/previews';
-import { loadAttachment } from '@/server/requests';
 
 import { notFound, storedResponse } from '../../stored-response';
 

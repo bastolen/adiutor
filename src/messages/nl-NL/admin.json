@@ -918,7 +918,7 @@
       },
       "attachments": {
         "title": "Bijlagen",
-        "description": "De bestanden die mensen toevoegen aan verzoeken, reacties en interne notities.",
+        "description": "De bestanden die mensen toevoegen aan verzoeken, reacties, interne notities en taken.",
         "storage": {
           "title": "Waar bestanden worden bewaard",
           "description": "Toegevoegde bestanden worden hier bewaard, en elk bestand wordt via deze server geleverd aan wie het mag lezen.",

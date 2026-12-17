@@ -8,12 +8,15 @@
  * - `project:view` reads every task of the project and sees who's on it;
  * - `project:subscribe`, the people in the project (its staff members and
  *   its companies' people), also subscribe to its tasks and unsubscribe;
- * - `project:comment` also comments, and edits the comments they wrote;
+ * - `project:comment` also comments, and edits the comments they wrote and
+ *   removes their files;
  * - `project:work` also creates tasks, changes their status, priority, due
  *   date and title, edits their descriptions, assigns them (to whoever works
  *   on the project), changes who else is subscribed (the people in it),
- *   breaks them down into subtasks, changes their checklists and links them
- *   to each other.
+ *   breaks them down into subtasks, changes their checklists, links them to
+ *   each other and removes any file on them (decision 0089).
+ *
+ * Whoever writes a text attaches files to it.
  *
  * Subtasks are one level deep and stay in their parent's project
  * ({@link subtaskRefusal}), and links join tasks of one project
@@ -103,6 +106,20 @@ export function mayEditTaskComment(
   own: boolean,
 ): boolean {
   return own && permissions.has('project:comment') && !isClosedTaskStatus(status);
+}
+
+/**
+ * Whether someone may remove a file from a task's text (decision 0089):
+ * whoever works on the project removes any, and a comment's author the
+ * files of their own comment while they may comment. In any status of the
+ * task, as files tidy what's there.
+ *
+ * @param permissions - What they may do in the project.
+ * @param ownComment - Whether the file is on a comment they wrote.
+ * @returns Whether they may remove it.
+ */
+export function mayRemoveTaskFile(permissions: Permissions, ownComment: boolean): boolean {
+  return permissions.has('project:work') || (ownComment && permissions.has('project:comment'));
 }
 
 /**

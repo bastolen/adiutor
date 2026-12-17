@@ -2,8 +2,8 @@
  * @file Tests for a task's activity: its comments, a sentence for each kind
  * of change, for everyone assigned or removed and for every subtask or
  * parent added or removed, the "Edited" mark with the
- * staff's earlier versions, the Edit button a comment's author gets, and the
- * link to earlier activity.
+ * staff's earlier versions, the Edit button a comment's author gets, a
+ * comment's files and anchor, and the link to earlier activity.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,6 +18,7 @@ import TaskActivity from './task-activity';
 vi.mock('./actions', () => ({
   editTaskCommentAction: vi.fn(),
   editTaskDescriptionAction: vi.fn(),
+  removeTaskAttachmentAction: vi.fn(),
 }));
 // The editor asks the server whom its text can mention.
 vi.mock('../../_tasks/mention-actions', () => ({ taskMentionChoicesAction: vi.fn() }));
@@ -100,6 +101,7 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view', 'project:comment'],
+    files: [],
     history: { entries, total, earlierChunks: 0 },
   };
 }
@@ -253,6 +255,49 @@ describe('TaskActivity', () => {
     );
 
     expect(entryTexts()[0]).toContain(sentence);
+  });
+
+  it('shows a comment’s files under it, and gives the comment its anchor', () => {
+    const comment = '019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6a01';
+    renderInLocale(
+      'en-US',
+      <TaskActivity
+        task={taskOf([
+          entryOf(comment, {
+            kind: 'comment',
+            author: CASEY,
+            body: {
+              text: 'The logo.',
+              format: 'markdown',
+              editedAt: null,
+              attachments: [
+                {
+                  id: '0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3a',
+                  name: 'logo.svg',
+                  size: 2_000,
+                  preview: false,
+                  mayRemove: false,
+                  removed: null,
+                },
+              ],
+            },
+            from: null,
+            to: null,
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'Download logo.svg, 2 kB' })).toHaveAttribute(
+      'href',
+      '/attachments/0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3a',
+    );
+    // Where the Files card links to; focused only by that link, never by Tab.
+    const entry = document.getElementById(`comment-${comment}`);
+    expect(entry).toHaveAttribute('tabindex', '-1');
+    expect(entry).toHaveTextContent('The logo.');
   });
 
   it('links both names of an assignment for a reader who got their IDs', () => {

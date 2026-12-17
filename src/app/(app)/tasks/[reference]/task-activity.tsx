@@ -29,20 +29,25 @@ import type { ReactNode } from 'react';
 
 import RelativeTime from '@/components/ui/relative-time';
 import ShowEarlierLink from '@/components/ui/show-earlier-link';
+import { focusRing } from '@/components/ui/styles';
 import TextLink from '@/components/ui/text-link';
 import { isCalendarDay } from '@/lib/calendar';
+import cn from '@/lib/cn';
 import { formatCalendarDay } from '@/lib/format';
 import {
   isTaskChangeKind,
   isTaskPriority,
   isTaskRelationKind,
   isTaskStatus,
+  taskCommentAnchor,
   type TaskChangeKind,
   type TaskRelationKind,
   taskPath,
 } from '@/lib/tasks';
 import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
 
+import { attachedCount } from '../../_attachments/attachment-list';
+import type { Attaching } from '../../_attachments/attachment-picker';
 import TaskPersonLine, {
   TaskAvatar,
   taskPersonHref,
@@ -50,6 +55,7 @@ import TaskPersonLine, {
 } from '../../_tasks/task-person';
 import TaskText from '../../_tasks/task-text';
 import EditableTaskText from './editable-task-text';
+import TaskAttachmentList from './task-attachment-list';
 import TaskEditedNote from './task-edited-note';
 
 /** The icon of each kind of change. */
@@ -249,21 +255,26 @@ const RELATION_ICONS: Record<TaskRelationKind, Record<'added' | 'removed', Lucid
 /**
  * A comment: the author's avatar, their name and when, "Edited" for an
  * edited one, and the text, with its Edit button for the author while they
- * may edit it (`body.edit`).
+ * may edit it (`body.edit`), then its files. Its anchor
+ * (`taskCommentAnchor`) is where the Files card links to; the link focuses
+ * it, though it's never in the tab order.
  *
  * @param props - Component props.
  * @param props.task - The task's reference.
  * @param props.entry - The comment.
  * @param props.address - The whole address of the task's page, for the note above copied code.
+ * @param props.attaching - What attaching needs, while people can attach files.
  */
 function CommentEntry({
   task,
   entry,
   address,
+  attaching,
 }: {
   task: string;
   entry: TaskEntryView;
   address: string;
+  attaching: Attaching | null;
 }) {
   const nameOf = useTaskPersonName();
   const { body } = entry;
@@ -277,7 +288,16 @@ function CommentEntry({
     />
   );
   return (
-    <li className="flex gap-3">
+    <li
+      id={taskCommentAnchor(entry.id)}
+      // Focused only when a link brings the reader to it; never in the tab order.
+      tabIndex={-1}
+      className={cn(
+        'flex scroll-mt-4 gap-3 rounded-lg lg:scroll-mt-6',
+        'target:outline-2 target:outline-offset-[6px] target:outline-border-strong',
+        focusRing,
+      )}
+    >
       <TaskAvatar person={entry.author} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <TaskPersonLine person={entry.author}>
@@ -287,12 +307,19 @@ function CommentEntry({
           </span>
         </TaskPersonLine>
         {body?.edit ? (
-          <EditableTaskText task={task} comment={entry.id} edit={body.edit}>
+          <EditableTaskText
+            task={task}
+            comment={entry.id}
+            edit={body.edit}
+            attaching={attaching}
+            attached={attachedCount(body.attachments)}
+          >
             {text}
           </EditableTaskText>
         ) : (
           text
         )}
+        <TaskAttachmentList task={task} attachments={body?.attachments} />
       </div>
     </li>
   );
@@ -341,16 +368,19 @@ function SentenceEntry({
  *   from a comment.
  * @param props.earlierHref - The page with earlier entries, or `null` when all are shown (or as
  *   many as a page may).
+ * @param props.attaching - What attaching needs, while people can attach files.
  * @returns The list of entries, or a line saying there are none.
  */
 export default function TaskActivity({
   task,
   address,
   earlierHref,
+  attaching = null,
 }: {
   task: TaskView;
   address: string;
   earlierHref: string | null;
+  attaching?: Attaching | null;
 }) {
   const t = useTranslations('tasks.detail');
   const { entries, total } = task.history;
@@ -362,7 +392,13 @@ export default function TaskActivity({
       {entries.map((entry) => {
         if (entry.kind === 'comment') {
           return (
-            <CommentEntry key={entry.id} task={task.reference} entry={entry} address={address} />
+            <CommentEntry
+              key={entry.id}
+              task={task.reference}
+              entry={entry}
+              address={address}
+              attaching={attaching}
+            />
           );
         }
         if (entry.kind === 'assignees') {

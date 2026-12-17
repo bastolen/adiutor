@@ -8,14 +8,15 @@
 import type { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type AttachmentToServe, loadAttachment } from '@/server/requests';
+import { loadAttachment } from '@/server/attachment-access';
+import type { AttachmentToServe } from '@/server/attachments';
 
 import { GET } from './route';
 
 vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.test', env: {} }));
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', () => ({ getActor: vi.fn(async () => ({ id: 'user-id' })) }));
-vi.mock('@/server/requests', () => ({ loadAttachment: vi.fn() }));
+vi.mock('@/server/attachment-access', () => ({ loadAttachment: vi.fn() }));
 
 /** An attachment's ID. */
 const ID = '0197a3b2-7c41-7e2a-9f10-5b6c7d8e9f3a';

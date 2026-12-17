@@ -293,6 +293,10 @@
         "linked": "{changed, select, no {{reference} is al aan deze taak gekoppeld.} other {{reference} gekoppeld.}}",
         "unlinked": "{changed, select, no {Er is niets gewijzigd.} other {Koppeling met {reference} verwijderd.}}"
       }
+    },
+    "attachments": {
+      "listLabel": "Bestanden bij deze taak",
+      "fromComment": "{own, select, yes {Je opmerking, {date}} other {Opmerking van {name}, {date}}}"
     }
   }
 }

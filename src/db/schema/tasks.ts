@@ -5,10 +5,11 @@
  * title, the people assigned and removed, the subtasks and parent added and
  * removed, and the tasks linked and unlinked), the earlier versions of their
  * edited texts, the people on them (assigned or subscribed), the people their
- * texts mention, their checklists, the links between tasks of a project, and
- * the requests linked to them. Tasks are their own model, apart from
- * requests, so no request list, report, hours sum, webhook or API answer
- * ever holds one; a request linked to a task shows only to readers of both.
+ * texts mention, their checklists, and the links between tasks of a project.
+ * The requests linked to tasks are in `request-tasks.ts`. Tasks are their own
+ * model, apart from requests, so no request list, report, hours sum, webhook
+ * or API answer ever holds one; a request linked to a task shows only to
+ * readers of both.
  * Who reads a task is who reads its project (`src/lib/authz/projects.ts`),
  * worked out whenever it's read. The values of the columns live in
  * `src/lib/tasks`.
@@ -45,7 +46,6 @@ import { searchVector } from '../search';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
 import { project } from './projects';
-import { request } from './requests';
 
 /**
  * A task in a project. Its number is the project's own (`project.last_number`
@@ -443,40 +443,5 @@ export const taskLink = pgTable(
     /** A pair is stored lower ID first, so it has one row whichever way it was linked. */
     check('task_link_in_order', sql`${table.taskId} < ${table.otherTaskId}`),
     oneOf('task_link_kind_valid', table.kind, TASK_LINK_KINDS),
-  ],
-);
-
-/**
- * A request linked to a task: a company's request that a task does the work
- * for, or the request a task was made from. The staff who work on requests
- * and on the project link them; each side shows the link only to readers of
- * both, decided when it's read, so nothing about a project reaches a reader
- * of the request alone, and nothing about the request a reader of the task
- * alone. A link leaves no entry in either history (a request's entries reach
- * its webhooks and emails): this row says who made it and when. The tasks'
- * services own it and never read the request; `src/server/request-tasks/`
- * checks the request's side. The row goes with the task or the request.
- */
-export const taskRequestLink = pgTable(
-  'task_request_link',
-  {
-    id: id(),
-    taskId: uuid('task_id')
-      .notNull()
-      .references(() => task.id, { onDelete: 'cascade' }),
-    requestId: uuid('request_id')
-      .notNull()
-      .references(() => request.id, { onDelete: 'cascade' }),
-    /** Who linked them, while their account exists. */
-    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
-    /** When they were linked. */
-    createdAt: createdAt(),
-  },
-  (table) => [
-    /** A task and a request are linked once; also serves the task foreign key. */
-    uniqueIndex('task_request_link_pair_idx').on(table.taskId, table.requestId),
-    /** The tasks linked to a request; also serves its foreign key. */
-    index('task_request_link_request_idx').on(table.requestId, table.taskId),
-    index('task_request_link_created_by_idx').on(table.createdBy),
   ],
 );

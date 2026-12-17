@@ -8,7 +8,7 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import type { ActionResult } from '@/lib/action-result';
-import field from '@/lib/form-data';
+import field, { fieldValues } from '@/lib/form-data';
 import { taskPath } from '@/lib/tasks';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
@@ -27,9 +27,10 @@ import { createTask } from '@/server/tasks';
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `project` (its key), `title`, `description` (Markdown, may be empty),
- *   `priority`, `due` (`YYYY-MM-DD`, or empty for none) and, for a subtask, `parent` (the
- *   task it goes under, e.g. `ABC-3`), and, for one made from a request, `request` (its number,
- *   e.g. `AD-142`), which the new task is linked to in the same change.
+ *   `priority`, `due` (`YYYY-MM-DD`, or empty for none), `attachment` (each file uploaded for
+ *   its description, repeated), for a subtask, `parent` (the task it goes under, e.g.
+ *   `ABC-3`), and, for one made from a request, `request` (its number, e.g. `AD-142`), which
+ *   the new task is linked to in the same change.
  * @returns Why it failed; on success the browser is sent to the new task.
  */
 export default async function createTaskAction(
@@ -44,6 +45,7 @@ export default async function createTaskAction(
       description: field(formData, 'description'),
       priority: field(formData, 'priority'),
       due: field(formData, 'due'),
+      attachments: fieldValues(formData, 'attachment'),
       parent: field(formData, 'parent'),
     };
     const request = field(formData, 'request');

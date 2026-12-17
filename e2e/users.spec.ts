@@ -80,7 +80,6 @@ test('an Admin finds users, recognises the staff and filters and searches the li
    */
   const emailCell = (email: string) => main.getByRole('cell', { name: email, exact: true });
   await expect(emailCell(PLATFORM_ADMIN.email)).toHaveCount(0);
-  await expect(emailCell(CLIENT_WATCHER.email)).toBeVisible();
 
   // Searching keeps the filter, within the page: no new document (a marker on the window
   // survives), and focus stays on the Search button.
@@ -88,12 +87,15 @@ test('an Admin finds users, recognises the staff and filters and searches the li
     (window as unknown as { searchedInPage: boolean }).searchedInPage = true;
   });
   // Short enough to fit the field on a small phone; its label says what it searches.
-  await expect(page.getByRole('searchbox', { name: 'Search users' })).toHaveAttribute(
-    'placeholder',
-    'Name or email',
-  );
-  await page.getByRole('searchbox', { name: 'Search users' }).fill('UNVERIFIED');
+  const searchbox = page.getByRole('searchbox', { name: 'Search users' });
+  await expect(searchbox).toHaveAttribute('placeholder', 'Name or email');
   const search = page.getByRole('button', { name: 'Search' });
+  // The filter keeps someone at a company. Found by a search: other specs add people to the
+  // shared database, so the first page alone needn't reach them.
+  await searchbox.fill(CLIENT_WATCHER.email);
+  await search.click();
+  await expect(emailCell(CLIENT_WATCHER.email)).toBeVisible();
+  await searchbox.fill('UNVERIFIED');
   await search.click();
   await expect(page).toHaveURL('/admin/users?filter=not_staff&q=UNVERIFIED');
   await expect(emailCell(UNVERIFIED_USER.email)).toBeVisible();

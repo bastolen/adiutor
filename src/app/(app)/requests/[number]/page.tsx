@@ -79,12 +79,12 @@ import {
 } from '@/lib/requests';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import appContext from '@/server/app-context';
+import { attachmentsOn } from '@/server/attachments';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
 import { tasksOfRequestPage } from '@/server/request-tasks';
 import {
-  attachmentsOn,
   findRequest,
   findRequestAddress,
   getRequest,
@@ -97,10 +97,11 @@ import {
   type RequestFieldValueView,
 } from '@/server/requests';
 
-import AttachmentList, { attachedCount } from '../../_requests/attachment-list';
-import AttachmentViewer, { type ViewableFile } from '../../_requests/attachment-viewer';
+import { attachedCount } from '../../_attachments/attachment-list';
+import AttachmentViewer, { type ViewableFile } from '../../_attachments/attachment-viewer';
 import InternalLabel from '../../_requests/internal-label';
 import RaisedForNote from '../../_requests/raised-for-note';
+import RequestAttachmentList from '../../_requests/request-attachment-list';
 import PersonLine, {
   PersonAvatar,
   personName,
@@ -215,7 +216,7 @@ function currentAddress(reference: string, query: SearchParams): string {
  * redirects there first. The client components below (`ReplyForm`,
  * `StatusSelect`, `EditDetails`, `EditFields`, `ChangeAssignees`,
  * `ChangeSubscribers`, `ChangeTags`) get
- * `requests` through `ClientMessages`.
+ * `requests` and `attachments` through `ClientMessages`.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the request's number, with the current prefix.
@@ -458,7 +459,7 @@ async function RequestContent({
   }));
 
   return (
-    <ClientMessages namespaces={['requests']}>
+    <ClientMessages namespaces={['requests', 'attachments']}>
       <AttachmentViewer files={viewable}>
         <PageHeader
           title={<span className="wrap-anywhere">{detail.title}</span>}
@@ -548,7 +549,7 @@ async function RequestContent({
                 ) : (
                   descriptionText
                 )}
-                <AttachmentList
+                <RequestAttachmentList
                   attachments={detail.description.attachments}
                   names={names}
                   removal={removal}

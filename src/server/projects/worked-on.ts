@@ -2,7 +2,8 @@
  * @file The projects someone has, for a list outside this module that spans
  * projects (My tasks, decision 0088, and the tasks linked to a request): the
  * projects they work on now and those they see, as subqueries that list
- * joins on, whether they work on any, and whether a key names a project they
+ * joins on, whether they work on any or comment in any (who may upload a
+ * file for a task, decision 0089), and whether a key names a project they
  * see. Nothing outside this folder reads `project`
  * itself, so these are how another module learns which projects count.
  */
@@ -12,7 +13,7 @@ import type { DatabaseOrTransaction } from '@/db';
 import { project, user } from '@/db/schema';
 
 import type { Actor } from '../actor';
-import { visibleProjects, worksOnProjectSql } from './access';
+import { commentsOnProjectSql, visibleProjects, worksOnProjectSql } from './access';
 
 /**
  * The projects someone works on now, as a subquery for a list of another
@@ -74,6 +75,36 @@ export type ProjectsWorkedOn = ReturnType<typeof projectsWorkedOnBy>;
 export async function worksOnAnyProject(db: DatabaseOrTransaction, actor: Actor): Promise<boolean> {
   const workedOn = projectsWorkedOnBy(db, actor);
   const [found] = await db.select({ id: workedOn.id }).from(workedOn).limit(1);
+  return found !== undefined;
+}
+
+/**
+ * Whether someone may comment on the tasks of a project now: one they see
+ * that isn't archived, where their own account comments
+ * (`commentsOnProjectSql`: one of its staff members, Finance too, or an
+ * Admin or Client at an active company with access). It refuses no one; it
+ * only answers for the actor themself.
+ *
+ * @param db - The database.
+ * @param actor - Who.
+ * @returns Whether they comment in any project.
+ */
+export async function commentsInAnyProject(
+  db: DatabaseOrTransaction,
+  actor: Actor,
+): Promise<boolean> {
+  const [found] = await db
+    .select({ id: project.id })
+    .from(project)
+    .innerJoin(user, eq(user.id, actor.id))
+    .where(
+      and(
+        isNull(project.archivedAt),
+        visibleProjects(actor),
+        commentsOnProjectSql(user, project.id),
+      ),
+    )
+    .limit(1);
   return found !== undefined;
 }
 
