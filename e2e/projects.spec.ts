@@ -136,6 +136,21 @@ test('staff create a project and give companies access, and each sees it at its 
   await expect(page).toHaveTitle(`Overview · ${name} · ${STAFF_NAME}`);
   await expect(page.getByRole('main')).toContainText('Rebuild the website with the companies.');
 
+  // The pencil beside the description edits it in place, here with a word made bold.
+  const about = page.getByRole('region', { name: 'About' });
+  const pencil = about.getByRole('button', { name: 'Edit description' });
+  await pencil.click();
+  await expect(await markdownEditor(page, 'Description')).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Starting ');
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.keyboard.type('soon');
+  await page.keyboard.press('ControlOrMeta+b');
+  await about.getByRole('button', { name: 'Save description' }).click();
+  await expect(toasts(page)).toContainText('Description saved.');
+  await expect(about.locator('strong')).toHaveText('soon');
+  await expect(pencil).toBeFocused();
+
   // On its Settings: one company works on it, another follows it, and the Admin joins its staff.
   await page
     .getByRole('navigation', { name: 'Project sections' })
@@ -181,6 +196,8 @@ test('staff create a project and give companies access, and each sees it at its 
       const sections = client.getByRole('navigation', { name: 'Project sections' });
       await expect(sections.getByRole('link', { name: 'Tasks' })).toBeVisible();
       await expect(sections.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+      await expect(client.getByRole('main')).toContainText('Starting soon');
+      await expect(client.getByRole('button', { name: 'Edit description' })).toHaveCount(0);
       const companies = client.getByRole('region', { name: 'Companies' });
       await expect(companies.getByRole('listitem').filter({ hasText: company })).toContainText(
         level,

@@ -425,7 +425,10 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   who manage projects.
 - `/projects/<key>`: the project's header and tabs, then its **Overview**: its description beside
   its lead, staff members and companies with their levels, people linked to their page only for
-  the staff.
+  the staff. Whoever may edit the description (`project:edit`, while the project isn't archived)
+  gets a pencil beside it, named "Edit description", which swaps it for the Markdown editor in
+  place, with Save description and Cancel; it saves as the Description row on Settings does
+  (`describeProject`), and focus goes back to the pencil.
 - `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: the table of its
   tasks ("The Tasks table" above) with **New task** for whoever may create one, and an empty state
   that offers it.
