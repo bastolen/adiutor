@@ -308,6 +308,19 @@ are `DetailRow`s (`src/components/ui/detail-row.tsx`) in a `<dl>` with `detailLi
 
 ### Avatars, buttons and menus
 
+- **Parts that fold and lines with a menu** (`CollapsibleSection`, `RowMenu`): a section inside a
+  card (a task's Checklist and Subtasks) is a `CollapsibleSection`, a group named by its title alone
+  with a `data-card` and a `data-card-heading` of its own, so `restoreFocusIfLost` lands on the
+  section's heading, not the outer card's, when a control inside is removed. Its heading is a
+  button with a chevron (`aria-expanded`, `aria-controls`) holding the title and a muted note
+  (its progress); it keeps its own fold or is controlled (`open`, `onOpenChange`), `collapsible`
+  false gives a plain heading, and its content is only rendered while open. A line's actions are one
+  "⋯" `RowMenu` named by its `label`: an entry runs a server action (`action`, `fields`, an optional
+  `confirm` question, `doneMessage`), or only tells its caller (`onSelect`; `opensDialog` when it opens
+  a dialog, which then gets `returnFocusTo` the menu's `buttonRef`, an `ActionDialog` opened by its caller
+  with `open` and `onOpenChange` and no button of its own). Results work as `RowAction`'s: a success is a
+  toast, an error a toast and a line beside the button, the button is busy (never disabled) while the
+  action runs, and the menu is turned off while signed in as a user unless `allowedWhileSignedInAs`.
 - **Avatars** (`Avatar`) show initials, or a person's picture over them (`src`, from
   `/avatars/<account>`, see [decision 0051](decisions/0051-profile-pictures-each-choice-for-its-owner.md)). The
   picture (`AvatarPicture`) takes itself away when it can't load, also when it failed before the

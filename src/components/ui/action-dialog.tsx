@@ -11,7 +11,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import type { ActionResult } from '@/lib/action-result';
@@ -33,8 +40,11 @@ interface ActionDialogProps {
   action: (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>;
   /** Hidden fields to submit, e.g. IDs. */
   fields?: Record<string, string>;
-  /** Text of the button that opens the dialog. */
-  triggerLabel: string;
+  /**
+   * Text of the button that opens the dialog. Not used when the caller opens
+   * the dialog itself (`open`), which renders no button.
+   */
+  triggerLabel?: string;
   /**
    * The opening button's name for screen readers when its text alone says too
    * little, e.g. "Edit Printers" for one of several "Edit" buttons. It starts
@@ -123,6 +133,23 @@ interface ActionDialogProps {
    * the parameter that asked for it out of the address (`dropParameter`).
    */
   onArrival?: () => void;
+  /**
+   * Whether the dialog is open, for a caller that opens it itself (e.g. from
+   * an entry of a menu) instead of with the dialog's own button, which isn't
+   * rendered then (with it, `triggerLabel` and the other button props do
+   * nothing, and neither does `openOnArrival`). Keep it in `useTransientState`,
+   * so it's closed when the user comes back to the page. Closing it (Cancel,
+   * Escape, a success) calls `onOpenChange(false)`.
+   */
+  open?: boolean;
+  /** Called when the dialog asks to open or close, with the new `open`; needed with `open`. */
+  onOpenChange?: (open: boolean) => void;
+  /**
+   * What gets focus when a caller-opened dialog (`open`) closes, e.g. the
+   * "⋯" button of the row that opened it. Without it (or when it's gone),
+   * focus goes to what had it when the dialog opened.
+   */
+  returnFocusTo?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -200,11 +227,15 @@ function ActionDialogForm({
  * returns to the button; if the action removed the button (e.g. "Make staff"
  * becoming "Remove staff access"), focus moves to its card's heading. With
  * `loadOnSuccess`, a successful result loads that page afresh instead.
+ *
+ * A caller can open it itself instead (`open`, `onOpenChange`), e.g. from an
+ * entry of a row's menu: then there's no button, and focus returns to
+ * `returnFocusTo` when it closes.
  */
 export default function ActionDialog({
   action,
   fields = {},
-  triggerLabel,
+  triggerLabel = '',
   triggerAriaLabel = undefined,
   triggerVariant = 'secondary',
   title,
@@ -223,6 +254,9 @@ export default function ActionDialog({
   size = 'md',
   openOnArrival = false,
   onArrival = undefined,
+  open: callerOpen = undefined,
+  onOpenChange = undefined,
+  returnFocusTo = undefined,
 }: ActionDialogProps) {
   const { askToConfirm } = useRecentConfirmation();
   const buttonState = useChangeButtonState({
@@ -230,7 +264,20 @@ export default function ActionDialog({
     focusableWhenDisabled,
     allowedWhileSignedInAs,
   });
-  const [open, setOpen] = useTransientState(false);
+  const [ownOpen, setOwnOpen] = useTransientState(false);
+  // Opened by its caller: no button of its own, and the caller decides when it's open.
+  const callerOpens = callerOpen !== undefined;
+  const open = callerOpens ? callerOpen : ownOpen;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (callerOpens) {
+        onOpenChange?.(next);
+      } else {
+        setOwnOpen(next);
+      }
+    },
+    [callerOpens, onOpenChange, setOwnOpen],
+  );
   const [message, setMessage] = useTransientState<string | null>(null);
   const showToast = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -243,7 +290,7 @@ export default function ActionDialog({
   const arrived = useRef(false);
 
   useEffect(() => {
-    if (!openOnArrival || arrived.current || buttonState.disabled === true) {
+    if (callerOpens || !openOnArrival || arrived.current || buttonState.disabled === true) {
       return;
     }
     arrived.current = true;
@@ -251,7 +298,7 @@ export default function ActionDialog({
     triggerRef.current?.focus();
     setOpen(true);
     onArrival?.();
-  }, [openOnArrival, onArrival, buttonState.disabled, setOpen]);
+  }, [callerOpens, openOnArrival, onArrival, buttonState.disabled, setOpen]);
 
   // Toasts a success as soon as the action returns: the refresh may remove this button.
   // Errors stay in the dialog's `ResultAlert`, inline only (see `InsideDialog`).
@@ -278,34 +325,57 @@ export default function ActionDialog({
   );
 
   return (
-    <div ref={containerRef} className="flex items-center justify-end gap-2">
+    <div
+      ref={containerRef}
+      className={callerOpens ? 'contents' : 'flex items-center justify-end gap-2'}
+    >
       {message && (
         <span role="status" className="text-xs text-success">
           {message}
         </span>
       )}
-      <Button
-        ref={triggerRef}
-        variant={triggerVariant}
-        size="sm"
-        {...buttonState}
-        aria-label={triggerAriaLabel}
-        aria-describedby={describedBy}
-        onClick={(event) => {
-          onTriggerClick?.(event);
-          if (event.defaultPrevented) {
-            return;
-          }
-          if (confirmFirst && askToConfirm()) {
-            return;
-          }
-          setMessage(null);
-          setOpen(true);
-        }}
+      {!callerOpens && (
+        <Button
+          ref={triggerRef}
+          variant={triggerVariant}
+          size="sm"
+          {...buttonState}
+          aria-label={triggerAriaLabel}
+          aria-describedby={describedBy}
+          onClick={(event) => {
+            onTriggerClick?.(event);
+            if (event.defaultPrevented) {
+              return;
+            }
+            if (confirmFirst && askToConfirm()) {
+              return;
+            }
+            setMessage(null);
+            setOpen(true);
+          }}
+        >
+          {triggerLabel}
+        </Button>
+      )}
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        size={size}
+        finalFocus={
+          returnFocusTo
+            ? () => {
+                const target = returnFocusTo.current;
+                if (!target?.isConnected) {
+                  return false;
+                }
+                target.focus();
+                return true;
+              }
+            : undefined
+        }
       >
-        {triggerLabel}
-      </Button>
-      <Modal open={open} onOpenChange={setOpen} title={title} description={description} size={size}>
         {/* Closing unmounts the form, so each opening starts with a fresh form state. */}
         <ActionDialogForm
           action={run}
@@ -318,7 +388,7 @@ export default function ActionDialog({
               return;
             }
             // With toasts, the toast already said it.
-            setMessage(showToast ? null : (done ?? null));
+            setMessage(showToast || callerOpens ? null : (done ?? null));
             setOpen(false);
           }}
           onCancel={() => setOpen(false)}
