@@ -6,6 +6,7 @@
  * like a company, and so is every project while projects are off.
  */
 import { and, asc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { company, membership, project, projectCompany, projectMember, user } from '@/db/schema';
@@ -14,8 +15,11 @@ import {
   type ProjectPermission,
   type ProjectReader,
   type ReaderCompany,
+  WORKING_COMPANY_ROLES,
+  WORKING_STAFF_ROLES,
 } from '@/lib/authz/projects';
-import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
+import { type CompanyRole, PLATFORM_ROLES, type PlatformRole } from '@/lib/authz/roles';
+import { WORK_LEVEL } from '@/lib/projects';
 import { projectKeySchema } from '@/lib/validation';
 
 import { assertNotSignedInAs, getGlobalPermissions } from '../access';
@@ -227,6 +231,109 @@ export function visibleProjects(actor: Actor): SQL {
     );
   }
   return ways.length === 0 ? sql`false` : sql.join(ways, sql` or `);
+}
+
+/**
+ * The columns of an account the conditions below read: the `user` table, or
+ * an alias of it in a query that joins someone's account under another name.
+ */
+export interface PersonColumns {
+  /** Their user ID. */
+  id: AnyPgColumn;
+  /** Their staff role. */
+  platformRole: AnyPgColumn;
+  /** When their account was deactivated. */
+  deactivatedAt: AnyPgColumn;
+}
+
+/** The staff roles that see and manage every project (`projects:manage`) without being in it. */
+const MANAGING_STAFF_ROLES: readonly PlatformRole[] = PLATFORM_ROLES.filter((platformRole) =>
+  getGlobalPermissions({ platformRole }).has('projects:manage'),
+);
+
+/**
+ * The condition that someone is one of a project's staff members by a staff
+ * role in a list: being a member counts only while they're on the staff.
+ *
+ * @param person - Their account's columns.
+ * @param projectId - The project: a column of the query, or its ID.
+ * @param roles - The staff roles that count.
+ * @returns The condition.
+ */
+function staffMemberSql(
+  person: PersonColumns,
+  projectId: AnyPgColumn | string,
+  roles: readonly PlatformRole[],
+): SQL {
+  return sql`(${inArray(person.platformRole, [...roles])} and exists (select 1 from ${projectMember} where ${projectMember.projectId} = ${projectId} and ${projectMember.userId} = ${person.id}))`;
+}
+
+/**
+ * The condition that someone is at an active company with access to a
+ * project: in any role at any level, or only where they work on it.
+ *
+ * @param person - Their account's columns.
+ * @param projectId - The project: a column of the query, or its ID.
+ * @param working - Only a company with Work access, in a company role that works there.
+ * @returns The condition.
+ */
+function atCompanySql(
+  person: PersonColumns,
+  projectId: AnyPgColumn | string,
+  working: boolean,
+): SQL {
+  const works = working
+    ? sql` and ${projectCompany.level} = ${WORK_LEVEL} and ${inArray(membership.role, [...WORKING_COMPANY_ROLES])}`
+    : sql``;
+  return sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} inner join ${membership} on ${membership.companyId} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${projectId} and ${company.deactivatedAt} is null and ${membership.userId} = ${person.id}${works})`;
+}
+
+/**
+ * The condition that someone works on a project now (`project:work` as
+ * `getProjectPermissions` decides it, archiving aside): an active account
+ * that's one of its staff members in a staff role that works, or an Admin
+ * or Client at an active company with Work access. For queries over
+ * accounts: who may lead it, be assigned to its tasks, or still counts as
+ * an assignee.
+ *
+ * @param person - Their account's columns: `user`, or an alias of it.
+ * @param projectId - The project: a column of the query, or its ID.
+ * @returns The condition.
+ */
+export function worksOnProjectSql(person: PersonColumns, projectId: AnyPgColumn | string): SQL {
+  return sql`(${person.deactivatedAt} is null and (${staffMemberSql(person, projectId, WORKING_STAFF_ROLES)} or ${atCompanySql(person, projectId, true)}))`;
+}
+
+/**
+ * The condition that someone reads a project now (`project:view` as
+ * `getProjectPermissions` decides it): an active account on the staff who
+ * manages projects, one of its staff members, or someone at an active
+ * company with access, a Watcher too. For queries over accounts: who may be
+ * subscribed to its tasks, or still counts as a subscriber.
+ *
+ * Without `throughManaging`, the staff who read it only because they manage
+ * every project are left out: the people who are in the project, as its
+ * page shows them (its staff members) or as its companies' people, whom
+ * others may pick on a task without learning of staff the project doesn't
+ * show them.
+ *
+ * @param person - Their account's columns: `user`, or an alias of it.
+ * @param projectId - The project: a column of the query, or its ID.
+ * @param options - Options.
+ * @param options.throughManaging - Count the staff who manage every project (the default).
+ * @returns The condition.
+ */
+export function readsProjectSql(
+  person: PersonColumns,
+  projectId: AnyPgColumn | string,
+  { throughManaging = true }: { throughManaging?: boolean } = {},
+): SQL {
+  const ways = [
+    ...(throughManaging ? [inArray(person.platformRole, [...MANAGING_STAFF_ROLES])] : []),
+    staffMemberSql(person, projectId, PLATFORM_ROLES),
+    atCompanySql(person, projectId, false),
+  ];
+  return sql`(${person.deactivatedAt} is null and (${sql.join(ways, sql` or `)}))`;
 }
 
 /** What {@link lockProjectForChange} found inside the change's transaction. */

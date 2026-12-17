@@ -62,6 +62,7 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     body: null,
     from: 'todo',
     to: 'in_progress',
+    person: null,
     ...entry,
   };
 }
@@ -82,6 +83,9 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     dueOn: null,
     description: { text: '', format: 'markdown', editedAt: null },
     createdBy: SAM,
+    assignees: [],
+    subscribers: [],
+    subscribed: false,
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view', 'project:comment'],
@@ -181,7 +185,7 @@ describe('TaskActivity', () => {
     render(
       <TaskActivity
         task={taskOf([
-          entryOf('2', { kind: 'assignees', from: null, to: 'assigned' }),
+          entryOf('2', { kind: 'assignees', from: null, to: 'assigned', person: CASEY }),
           entryOf('1'),
         ])}
         address={ADDRESS}

@@ -1,20 +1,24 @@
 /**
  * @file Integration tests for reading a task (decision 0088): what every
  * reader of the project sees, the earlier versions only the staff see, a
- * person's ID only with `users:view`, where an edit may start (never while
- * signed in as someone, nor once the task is closed), the history newest
- * first a chunk at a time, and a task nobody may see.
+ * person's ID only with `users:view`, who's assigned and subscribed (only
+ * while they still work on the project or read it), where an edit may start
+ * (never while signed in as someone, nor once the task is closed), the
+ * history newest first a chunk at a time, and a task nobody may see.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { task, taskTextVersion } from '@/db/schema';
+import { projectCompany, task, taskTextVersion, user } from '@/db/schema';
 
 import {
+  inSequence,
+  memberActor,
   saveSettings,
   signedInAs,
   storeTask,
   storeTaskEntry,
+  storeTaskParticipant,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import { ServiceError } from '../errors';
@@ -162,6 +166,72 @@ describe('getTask', () => {
     expect(all.history.entries).toHaveLength(TASK_HISTORY_CHUNK + 2);
     expect(all.history.earlierChunks).toBe(1);
     expect((await getTask(ctx, world.staff, ref, { earlier: -3 })).history.earlierChunks).toBe(0);
+  });
+
+  it('shows who is assigned and subscribed by name, as long as they still work on it or read it', async () => {
+    const companyAdmin = await memberActor(db, world.workCompanyId, 'admin');
+    await db.update(user).set({ name: 'Ann Support' }).where(eq(user.id, world.staff.id));
+    await db.update(user).set({ name: 'Zoe Client' }).where(eq(user.id, world.worker.id));
+    await inSequence(
+      [
+        [world.staff, 'assignee'],
+        [world.worker, 'assignee'],
+        [world.watcher, 'assignee'],
+        [world.worker, 'subscriber'],
+        [world.follower, 'subscriber'],
+        [world.manager, 'subscriber'],
+        [world.outsider, 'subscriber'],
+        [companyAdmin, 'subscriber'],
+      ] as const,
+      ([person, role]) => storeTaskParticipant(db, taskId, person.id, role),
+    );
+    await storeTaskEntry(db, taskId, {
+      kind: 'assignees',
+      body: null,
+      authorId: world.staff.id,
+      personId: world.worker.id,
+      toValue: 'assigned',
+      createdAt: new Date('2026-12-05T10:00:00Z'),
+    });
+
+    const forCompany = await getTask(ctx, world.follower, ref);
+    // The Watcher doesn't work on the project and the outsider doesn't read it: neither counts.
+    expect(forCompany.assignees.map(({ name }) => name)).toEqual(['Ann Support', 'Zoe Client']);
+    expect(forCompany.assignees.map(({ userId, staff }) => ({ userId, staff }))).toEqual([
+      { userId: null, staff: true },
+      { userId: null, staff: false },
+    ]);
+    expect(forCompany.subscribers.map(({ name }) => name).sort()).toEqual(
+      [companyAdmin.name, world.follower.name, world.manager.name, 'Zoe Client'].sort(),
+    );
+    expect(forCompany.subscribed).toBe(true);
+    expect(forCompany.history.entries[0]).toMatchObject({
+      kind: 'assignees',
+      to: 'assigned',
+      person: { userId: null, name: 'Zoe Client', staff: false },
+    });
+    expect(forCompany.history.entries[1]?.person).toBeNull();
+
+    const forStaff = await getTask(ctx, world.staff, ref);
+    expect(forStaff.assignees[0]).toMatchObject({ userId: world.staff.id, isViewer: true });
+    expect(forStaff.history.entries[0]?.person?.userId).toBe(world.worker.id);
+    expect(forStaff.subscribed).toBe(false);
+
+    // Lowering the company to Follow takes its people off the assignees, not the subscribers.
+    await db
+      .update(projectCompany)
+      .set({ level: 'follow' })
+      .where(eq(projectCompany.companyId, world.workCompanyId));
+    const lowered = await getTask(ctx, world.follower, ref);
+    expect(lowered.assignees.map(({ name }) => name)).toEqual(['Ann Support']);
+    expect(lowered.subscribers.map(({ name }) => name)).toContain('Zoe Client');
+
+    // A deleted account leaves the entry, naming nobody.
+    await db.delete(user).where(eq(user.id, world.worker.id));
+    expect((await getTask(ctx, world.follower, ref)).history.entries[0]?.person).toMatchObject({
+      userId: null,
+      name: null,
+    });
   });
 
   it('finds no task for whoever may not see the project, or while projects are off', async () => {

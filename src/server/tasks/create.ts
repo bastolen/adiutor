@@ -5,9 +5,13 @@
  * while the project's row is locked (`takeTaskNumber`), so `ABC-1` and
  * `DEF-1` both exist and no two tasks of a project share a number. Creating
  * a task leaves no entry in its history: the task says who created it, and
- * when.
+ * when. Its creator is subscribed to it, and so is the project's lead while
+ * they work on it.
  */
-import { task } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
+
+import { task, user } from '@/db/schema';
+import { firstRow } from '@/lib/defined';
 import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import type { TaskPriority } from '@/lib/tasks';
 import { formatTaskNumber } from '@/lib/tasks';
@@ -26,10 +30,12 @@ import {
   getProjectAccess,
   lockProjectForChange,
   takeTaskNumber,
+  worksOnProjectSql,
 } from '../projects';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { actingUserId } from '../signed-in-as';
 import withoutStaffPageLinks from '../staff-links';
+import { subscribeAutomatically } from './participants';
 
 /** A new task as its form sends it. */
 export interface NewTask {
@@ -50,7 +56,8 @@ export interface NewTask {
  *
  * Everyone who reads the project reads the task, companies included, so a
  * link to one of the staff's pages in its description is kept as its text
- * (`withoutStaffPageLinks`).
+ * (`withoutStaffPageLinks`). The creator is subscribed to it, and so is the
+ * project's lead while they work on it.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` there.
@@ -81,19 +88,35 @@ export async function createTask(
       throughCompanies: true,
     });
     const { number, takenAt } = await takeTaskNumber(tx, locked.project.id);
-    await tx.insert(task).values({
-      projectId: locked.project.id,
-      number,
-      title,
-      description,
-      descriptionFormat: WRITTEN_TEXT_FORMAT,
-      priority,
-      dueOn: due,
-      createdBy: actor.id,
-      // Created and last active at one moment: when its number was taken.
-      createdAt: takenAt,
-      lastActivityAt: takenAt,
-    });
+    const created = firstRow(
+      await tx
+        .insert(task)
+        .values({
+          projectId: locked.project.id,
+          number,
+          title,
+          description,
+          descriptionFormat: WRITTEN_TEXT_FORMAT,
+          priority,
+          dueOn: due,
+          createdBy: actor.id,
+          // Created and last active at one moment: when its number was taken.
+          createdAt: takenAt,
+          lastActivityAt: takenAt,
+        })
+        .returning({ id: task.id }),
+      'the new task',
+    );
+    // The lead follows every new task of the project, while they count as its lead.
+    const { leadId } = locked.project;
+    const lead =
+      leadId === null
+        ? []
+        : await tx
+            .select({ id: user.id })
+            .from(user)
+            .where(and(eq(user.id, leadId), worksOnProjectSql(user, locked.project.id)));
+    await subscribeAutomatically(tx, created.id, [actor.id, ...lead.map(({ id }) => id)]);
     return { reference: formatTaskNumber(locked.project.key, number) };
   });
 }

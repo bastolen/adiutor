@@ -2,13 +2,14 @@
  * @file Integration tests for commenting on a task (decision 0088): whoever
  * may comment in the project comments, in any status, a done one too; the
  * comment moves the task's last activity, keeps links to the staff's pages
- * as their text, and counts against its own rate limit.
+ * as their text, subscribes the commenter, and counts against its own rate
+ * limit.
  */
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { task, taskEntry } from '@/db/schema';
+import { task, taskEntry, taskParticipant } from '@/db/schema';
 
 import { fillRateLimitBucket, storeTask } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
@@ -64,6 +65,32 @@ describe('commentOnTask', () => {
     const [after] = await db.select().from(task).where(eq(task.id, taskId));
     expect(after?.lastActivityAt).toEqual(comment?.createdAt);
     expect(after?.status).toBe('done');
+  });
+
+  it('subscribes the commenter, also after they unsubscribed', async () => {
+    /**
+     * Who's subscribed to the task.
+     *
+     * @returns Their user IDs, sorted.
+     */
+    const subscribers = async () =>
+      (
+        await db
+          .select({ userId: taskParticipant.userId })
+          .from(taskParticipant)
+          .where(and(eq(taskParticipant.taskId, taskId), eq(taskParticipant.role, 'subscriber')))
+      )
+        .map(({ userId }) => userId)
+        .sort();
+    await commentOnTask(ctx, world.follower, { task: ref, text: 'Which colours?' });
+    await commentOnTask(ctx, world.finance, { task: ref, text: 'Noted.' });
+    expect(await subscribers()).toEqual([world.follower.id, world.finance.id].sort());
+
+    await db
+      .delete(taskParticipant)
+      .where(and(eq(taskParticipant.taskId, taskId), eq(taskParticipant.userId, world.finance.id)));
+    await commentOnTask(ctx, world.finance, { task: ref, text: 'Back again.' });
+    expect(await subscribers()).toEqual([world.follower.id, world.finance.id].sort());
   });
 
   it('lets whoever may comment in the project comment, and nobody else', async () => {

@@ -1,7 +1,8 @@
 /**
  * @file Projects (decision 0088). This is the module's public API: whether
  * projects are on, who reads a project and what they may do there (and the
- * checks and locks a change to one of its tasks starts with), creating and
+ * checks and locks a change to one of its tasks starts with, and the
+ * conditions that find who reads it or works on it now), creating and
  * changing projects, who's in them, reading them for the pages, and
  * whether someone gets the Projects section of the navigation. The code
  * lives in the files next to it, and nothing outside this folder imports
@@ -9,12 +10,16 @@
  */
 export {
   assertMayChange,
+  assertNotArchived,
   getProjectAccess,
   type LockedProject,
   lockProjectForChange,
+  type PersonColumns,
   type ProjectAccess,
   type ProjectRow,
+  readsProjectSql,
   visibleProjects,
+  worksOnProjectSql,
 } from './access';
 export {
   addProjectMember,

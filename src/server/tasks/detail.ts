@@ -1,13 +1,15 @@
 /**
  * @file Reading one task as its page shows it (decision 0088): what it is,
- * its description, its history a chunk at a time (newest first), and what
- * the reader may do with it. Everything on a task is for every reader of its
- * project, but two things: the earlier versions of an edited text, which only
- * the staff who read the project see (`maySeeTaskVersions`), and a person's
- * ID, which only readers who may open a user's page get (`users:view`), for
- * the link. People are shown by name and picture, never by address.
+ * its description, who it's assigned to and who's subscribed, its history a
+ * chunk at a time (newest first), and what the reader may do with it.
+ * Everything on a task is for every reader of its project, but two things:
+ * the earlier versions of an edited text, which only the staff who read the
+ * project see (`maySeeTaskVersions`), and a person's ID, which only readers
+ * who may open a user's page get (`users:view`), for the link. People are
+ * shown by name and picture, never by address.
  */
 import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { task, taskEntry, taskTextVersion, user } from '@/db/schema';
 import type { ProjectPermission } from '@/lib/authz/projects';
@@ -29,6 +31,10 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
 import { getTaskAccess } from './access';
+import { loadAssignees, loadSubscribers } from './participants';
+
+/** The person an `assignees` entry is about, as the history joins their `user` row. */
+const entryPerson = alias(user, 'entry_person');
 
 /** How many entries of a task's history are loaded at a time: the latest ones first. */
 export const TASK_HISTORY_CHUNK = 50;
@@ -98,8 +104,17 @@ export interface TaskEntryView {
   body: TaskTextView | null;
   /** What a change replaced (`null` for no due date), or `null` for a comment. */
   from: string | null;
-  /** What a change set (`null` for no due date), or `null` for a comment. */
+  /**
+   * What a change set (`null` for no due date), or `null` for a comment. For
+   * someone assigned or removed, which of the two (`TASK_ASSIGNMENT_CHANGES`).
+   */
   to: string | null;
+  /**
+   * Who someone assigned or removed is (an `assignees` entry), by name; a
+   * person without a name once their account is gone. `null` for every other
+   * kind.
+   */
+  person: TaskPerson | null;
 }
 
 /** One task, as its page shows it. */
@@ -118,6 +133,12 @@ export interface TaskView {
   description: TaskTextView;
   /** Who created it. */
   createdBy: TaskPerson;
+  /** Who it's assigned to, by name: the people who still work on its project. */
+  assignees: TaskPerson[];
+  /** Who's subscribed to it, by name: the people who still read its project. */
+  subscribers: TaskPerson[];
+  /** Whether the reader is subscribed to it. */
+  subscribed: boolean;
   /** When it was created. */
   createdAt: Date;
   /** Its project. */
@@ -204,44 +225,51 @@ export async function getTask(
    */
   const editCount = (entryId: SQL | null) =>
     sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
-  const [creatorRows, counted, entries, descriptionRows] = await Promise.all([
-    found.createdBy === null
-      ? []
-      : ctx.db
-          .select({ id: user.id, name: user.name, platformRole: user.platformRole })
-          .from(user)
-          .where(eq(user.id, found.createdBy)),
-    ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
-    ctx.db
-      .select({
-        id: taskEntry.id,
-        kind: taskEntry.kind,
-        authorId: user.id,
-        authorName: user.name,
-        authorRole: user.platformRole,
-        body: taskEntry.body,
-        bodyFormat: taskEntry.bodyFormat,
-        editedAt: taskEntry.editedAt,
-        from: taskEntry.fromValue,
-        to: taskEntry.toValue,
-        createdAt: taskEntry.createdAt,
-        edits: editCount(sql`${taskEntry.id}`),
-      })
-      .from(taskEntry)
-      .leftJoin(user, eq(user.id, taskEntry.authorId))
-      .where(eq(taskEntry.taskId, found.id))
-      .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
-      .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
-    ctx.db
-      .select({
-        text: task.description,
-        format: task.descriptionFormat,
-        editedAt: task.descriptionEditedAt,
-        edits: editCount(null),
-      })
-      .from(task)
-      .where(eq(task.id, found.id)),
-  ]);
+  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers] =
+    await Promise.all([
+      found.createdBy === null
+        ? []
+        : ctx.db
+            .select({ id: user.id, name: user.name, platformRole: user.platformRole })
+            .from(user)
+            .where(eq(user.id, found.createdBy)),
+      ctx.db.select({ total: count() }).from(taskEntry).where(eq(taskEntry.taskId, found.id)),
+      ctx.db
+        .select({
+          id: taskEntry.id,
+          kind: taskEntry.kind,
+          authorId: user.id,
+          authorName: user.name,
+          authorRole: user.platformRole,
+          body: taskEntry.body,
+          bodyFormat: taskEntry.bodyFormat,
+          editedAt: taskEntry.editedAt,
+          from: taskEntry.fromValue,
+          to: taskEntry.toValue,
+          personId: entryPerson.id,
+          personName: entryPerson.name,
+          personRole: entryPerson.platformRole,
+          createdAt: taskEntry.createdAt,
+          edits: editCount(sql`${taskEntry.id}`),
+        })
+        .from(taskEntry)
+        .leftJoin(user, eq(user.id, taskEntry.authorId))
+        .leftJoin(entryPerson, eq(entryPerson.id, taskEntry.personId))
+        .where(eq(taskEntry.taskId, found.id))
+        .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
+        .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
+      ctx.db
+        .select({
+          text: task.description,
+          format: task.descriptionFormat,
+          editedAt: task.descriptionEditedAt,
+          edits: editCount(null),
+        })
+        .from(task)
+        .where(eq(task.id, found.id)),
+      loadAssignees(ctx.db, found),
+      loadSubscribers(ctx.db, found),
+    ]);
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
@@ -273,8 +301,10 @@ export async function getTask(
   const creator = creatorRows[0] ?? { id: null, name: null, platformRole: null };
   const pictures = await loadPictures(ctx.db, [
     creator.id,
-    ...entries.map(({ authorId }) => authorId),
+    ...entries.flatMap(({ authorId, personId }) => [authorId, personId]),
     ...versions.map(({ editorId }) => editorId),
+    ...assignees.map(({ id }) => id),
+    ...subscribers.map(({ id }) => id),
   ]);
   /**
    * Someone on the task, as the reader sees them.
@@ -321,6 +351,9 @@ export async function getTask(
       ...(seesVersions ? { versions: versionsOf(null) } : {}),
     },
     createdBy: person(creator),
+    assignees: assignees.map(person),
+    subscribers: subscribers.map(person),
+    subscribed: subscribers.some(({ id }) => id === actor.id),
     createdAt: found.createdAt,
     project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
     permissions: [...permissions],
@@ -349,6 +382,10 @@ export async function getTask(
             : null,
         from: row.from,
         to: row.to,
+        person:
+          row.kind === 'assignees'
+            ? person({ id: row.personId, name: row.personName, platformRole: row.personRole })
+            : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

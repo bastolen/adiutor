@@ -4,6 +4,7 @@
  * staff on the project) comments on a task in any status, a done one too. A
  * comment moves the task's last activity, and every reader of the task reads
  * it, so a link to one of the staff's pages in it is kept as its text.
+ * Commenting subscribes the commenter, also one who unsubscribed before.
  */
 import { eq } from 'drizzle-orm';
 
@@ -16,9 +17,10 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import withoutStaffPageLinks from '../staff-links';
 import { assertTaskCommentLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
+import { subscribeAutomatically } from './participants';
 
 /**
- * Adds a comment to a task.
+ * Adds a comment to a task, and subscribes its author to it.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:comment` in the task's project.
@@ -59,6 +61,7 @@ export async function commentOnTask(
       .update(task)
       .set({ lastActivityAt: stored.createdAt })
       .where(eq(task.id, locked.task.id));
+    await subscribeAutomatically(tx, locked.task.id, [actor.id]);
     return { id: stored.id };
   });
 }
