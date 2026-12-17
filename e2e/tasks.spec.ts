@@ -33,6 +33,14 @@
  *   find them in the Files card and the viewer; the follower removes their
  *   own comment's file but never the description's, which the worker
  *   removes; and someone at a company without access gets neither file.
+ * - Links (decision 0090): workers link two tasks of a project as blocking
+ *   and as related, read both sides with the history of both, are refused a
+ *   task of another project, and remove a link (focus moving to the card's
+ *   heading); a Client at a company that follows the project reads the links
+ *   without controls. A staff Admin turns a request into a task, which links
+ *   them and leaves the request's status as it is, and links and unlinks
+ *   another task from the request's page. A link between a request and a
+ *   task shows only to readers of both.
  *
  * Projects are turned off again afterwards, as every other spec expects them.
  */
@@ -50,7 +58,10 @@ import {
   storeProjectMember,
   storeSubtask,
   storeTask,
+  storeRequest,
   storeTaskAssignee,
+  storeTaskLink,
+  storeTaskRequestLink,
 } from './support/db';
 import { PLATFORM_ADMIN, STAFF_NAME, SUPPORT_STAFF } from './support/fixtures';
 import {
@@ -699,6 +710,268 @@ test('a project’s board: a worker moves cards with the Move menu and by draggi
   ).toBeVisible();
   await expect(follower.page.getByRole('button', { name: /^Move / })).toHaveCount(0);
   await expect(follower.page.locator('[data-drag-handle]')).toHaveCount(0);
+});
+
+/**
+ * The URL name `clientOfNewCompany` gives a company of this name.
+ *
+ * @param name - The company's name.
+ * @returns Its slug.
+ */
+function slugOf(name: string): string {
+  return name.toLowerCase().replaceAll(' ', '-');
+}
+
+test('workers link tasks and read both sides, a task of another project is refused, and a company that follows it only reads the links', async ({
+  browser,
+  putBack,
+}) => {
+  // Two people sign in, and the worker goes through the card's controls.
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const key = `L${suffix.slice(0, 6).toUpperCase()}`;
+  const elsewhere = `M${suffix.slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  putBack(() => removeProject(elsewhere));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Links ${suffix}` });
+  await storeProject({ key: elsewhere, name: `Adiutor Tests Elsewhere ${suffix}` });
+  const first = await storeTask(key, { title: 'Relaunch the website' });
+  const second = await storeTask(key, { title: 'Write the copy' });
+  const third = await storeTask(key, { title: 'Pick the fonts' });
+  const stored = await storeTask(key, { title: 'Order the stickers' });
+  const lonely = await storeTask(key, { title: 'Water the plants' });
+  const other = await storeTask(elsewhere, { title: 'Plan the party' });
+  // A link stored directly shows like one made in the app.
+  await storeTaskLink(stored, 'related', third);
+
+  const worker = await clientOfNewCompany(browser, `Adiutor Tests Links Works ${suffix}`);
+  const follower = await clientOfNewCompany(browser, `Adiutor Tests Links Follows ${suffix}`);
+  await storeProjectAccess(key, worker.companyId, 'work');
+  await storeProjectAccess(elsewhere, worker.companyId, 'work');
+  await storeProjectAccess(key, follower.companyId, 'follow');
+  const { page } = worker;
+
+  await page.goto(`/tasks/${first}`);
+  const links = page.getByRole('region', { name: 'Linked tasks' });
+  const activity = page.getByRole('region', { name: 'Activity' });
+  await expect(links).toContainText('No linked tasks yet.');
+
+  // "This task blocks it", by the number alone.
+  await links.getByRole('button', { name: 'Link a task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Link a task' });
+  await dialog.getByRole('combobox', { name: 'Link', exact: true }).click();
+  await page.getByRole('option', { name: 'This task blocks it' }).click();
+  await dialog.getByRole('textbox', { name: 'Task number' }).fill(String(second.split('-')[1]));
+  await dialog.getByRole('button', { name: 'Link task' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(toasts(page)).toContainText(`${second} linked.`);
+  const blocks = links.getByRole('list', { name: 'Blocks' });
+  await expect(blocks.getByRole('link', { name: second })).toHaveAttribute(
+    'href',
+    `/tasks/${second}`,
+  );
+  await expect(blocks).toContainText('Write the copy');
+  await expect(activity).toContainText(
+    `You marked this task as blocking ${second} “Write the copy”.`,
+  );
+
+  // Related is the default; "#3" works as a number, and the same task again is told so.
+  await links.getByRole('button', { name: 'Link a task' }).click();
+  await dialog.getByRole('textbox', { name: 'Task number' }).fill(`#${third.split('-')[1]}`);
+  await dialog.getByRole('button', { name: 'Link task' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(toasts(page)).toContainText(`${third} linked.`);
+  const related = links.getByRole('list', { name: 'Related' });
+  await expect(related).toContainText('Pick the fonts');
+  await expect(activity).toContainText(`You linked this task to ${third} “Pick the fonts”.`);
+  await expect(links.getByRole('heading', { level: 3 })).toHaveText(['Blocks', 'Related']);
+
+  // A task of another project is refused inside the dialog, and nothing is linked.
+  await links.getByRole('button', { name: 'Link a task' }).click();
+  await dialog.getByRole('textbox', { name: 'Task number' }).fill(other);
+  await dialog.getByRole('button', { name: 'Link task' }).click();
+  await expect(dialog).toContainText(
+    'Only a task of this project can be linked. Enter the number of one of its tasks.',
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(links.getByRole('listitem')).toHaveCount(2);
+
+  // The other side: "Blocked by", with its own history, read by the follower by name.
+  await follower.page.goto(`/tasks/${second}`);
+  const readLinks = follower.page.getByRole('region', { name: 'Linked tasks' });
+  await expect(readLinks.getByRole('list', { name: 'Blocked by' })).toContainText(first);
+  await expect(follower.page.getByRole('region', { name: 'Activity' })).toContainText(
+    `${worker.name} marked this task as blocked by ${first} “Relaunch the website”.`,
+  );
+  // Without the controls of someone who works on the project.
+  await expect(readLinks.getByRole('button')).toHaveCount(0);
+  await follower.page.goto(`/tasks/${stored}`);
+  await expect(
+    follower.page
+      .getByRole('region', { name: 'Linked tasks' })
+      .getByRole('list', { name: 'Related' }),
+  ).toContainText('Pick the fonts');
+  await expect(
+    follower.page.getByRole('region', { name: 'Linked tasks' }).getByRole('button'),
+  ).toHaveCount(0);
+  // A task without links shows the follower no card.
+  await follower.page.goto(`/tasks/${lonely}`);
+  await expect(follower.page.getByRole('region', { name: 'Linked tasks' })).toHaveCount(0);
+
+  // Removing a link takes the button away; focus moves to the card's heading.
+  await links.getByRole('button', { name: `Remove the link to ${third}` }).click();
+  await expect(toasts(page)).toContainText(`Link to ${third} removed.`);
+  await expect(related).toHaveCount(0);
+  await expect(links.getByRole('heading', { name: 'Linked tasks' })).toBeFocused();
+  await expect(activity).toContainText(`You unlinked this task from ${third} “Pick the fonts”.`);
+  await expect(links.getByRole('listitem')).toHaveCount(1);
+});
+
+test('a staff Admin turns a request into a task, then links and unlinks another from its page', async ({
+  page,
+  browser,
+  putBack,
+}) => {
+  // Two people sign in, and the staff Admin goes through the request's Tasks card.
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const key = `R${suffix.slice(0, 6).toUpperCase()}`;
+  const name = `Adiutor Tests Turn ${suffix}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name });
+  // The staff Admin works on the project once they're one of its staff members.
+  await storeProjectMember(key, PLATFORM_ADMIN.email);
+  const existing = await storeTask(key, { title: 'Order the stickers' });
+  const company = await clientOfNewCompany(browser, `Adiutor Tests Turns ${suffix}`);
+  await storeProjectAccess(key, company.companyId, 'follow');
+  const title = `Broken checkout ${suffix}`;
+  const number = await storeRequest({
+    companySlug: slugOf(`Adiutor Tests Turns ${suffix}`),
+    raisedBy: company.email,
+    title,
+    description: `The checkout button does nothing on phones ${suffix}.`,
+    status: 'in_progress',
+  });
+  const reference = `AD-${number}`;
+  // The stored task has the first number.
+  const created = `${key}-2`;
+
+  await useOwnClientIp(page);
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto(`/requests/${reference}`);
+  const tasks = page.getByRole('region', { name: 'Tasks', exact: true });
+  await expect(tasks).toContainText('No tasks linked yet.');
+
+  // The menu lists the projects; the form starts with the request's words, and says so.
+  await tasks.getByRole('button', { name: 'Turn into a task' }).click();
+  const menu = page.getByRole('menu', { name: 'Turn into a task' });
+  await expect(menu).toContainText('Choose a project');
+  await page.getByRole('menuitem', { name }).click();
+  await expect(page).toHaveURL(`/projects/${key}/tasks/new?request=${reference}`);
+  await expect(page.getByRole('main')).toContainText(
+    `It’s filled in from ${reference} “${title}”, which stays as it is, linked to the new task. Everyone who sees the project can read the task, so check what it says before you create it.`,
+  );
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
+  await expect(await markdownEditor(page, 'Description (optional)')).toContainText(
+    `The checkout button does nothing on phones ${suffix}.`,
+  );
+
+  // Cancel goes back to the request, and nothing was created.
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(`/requests/${reference}`);
+  await expect(tasks).toContainText('No tasks linked yet.');
+
+  await tasks.getByRole('button', { name: 'Turn into a task' }).click();
+  await page.getByRole('menuitem', { name }).click();
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(`/tasks/${created}`);
+  const requests = page.getByRole('region', { name: 'Requests', exact: true });
+  await expect(requests.getByRole('link', { name: reference })).toHaveAttribute(
+    'href',
+    `/requests/${reference}`,
+  );
+  await expect(requests).toContainText(title);
+
+  // The request lists the task, its project and status, and its own status is as it was.
+  await page.goto(`/requests/${reference}`);
+  const linked = tasks.getByRole('list', { name: 'Linked tasks' });
+  await expect(linked.getByRole('link', { name: created })).toHaveAttribute(
+    'href',
+    `/tasks/${created}`,
+  );
+  await expect(linked).toContainText(title);
+  await expect(linked).toContainText(name);
+  await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('In progress');
+
+  // Link another task by its number with its key, then unlink it, with a toast each time.
+  await tasks.getByRole('button', { name: 'Link a task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Link a task' });
+  await dialog.getByRole('textbox', { name: 'Task number' }).fill(existing);
+  await dialog.getByRole('button', { name: 'Link task' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(toasts(page)).toContainText(`${existing} linked.`);
+  await expect(linked.getByRole('listitem')).toHaveCount(2);
+  await tasks.getByRole('button', { name: `Remove the link to ${existing}` }).click();
+  await expect(toasts(page)).toContainText(`Link to ${existing} removed.`);
+  await expect(linked.getByRole('listitem')).toHaveCount(1);
+  // A request link leaves no entry in the task's history.
+  await page.goto(`/tasks/${existing}`);
+  await expect(page.getByRole('region', { name: 'Activity' })).not.toContainText(reference);
+});
+
+test('a link between a request and a task shows only to the readers of both', async ({
+  browser,
+  putBack,
+}) => {
+  // Three people sign in; no one changes anything.
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const key = `V${suffix.slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Visible ${suffix}` });
+  const task = await storeTask(key, { title: 'Fix the checkout' });
+  const inside = await clientOfNewCompany(browser, `Adiutor Tests Inside ${suffix}`);
+  const outside = await clientOfNewCompany(browser, `Adiutor Tests Outside Of It ${suffix}`);
+  await storeProjectAccess(key, inside.companyId, 'follow');
+  const insideNumber = await storeRequest({
+    companySlug: slugOf(`Adiutor Tests Inside ${suffix}`),
+    raisedBy: inside.email,
+    title: `Checkout of the inside ${suffix}`,
+  });
+  const outsideNumber = await storeRequest({
+    companySlug: slugOf(`Adiutor Tests Outside Of It ${suffix}`),
+    raisedBy: outside.email,
+    title: `Checkout of the outside ${suffix}`,
+  });
+  await storeTaskRequestLink(task, insideNumber);
+  await storeTaskRequestLink(task, outsideNumber);
+
+  // The company in the project sees the task on its request, and only its own request on the task.
+  await inside.page.goto(`/requests/AD-${insideNumber}`);
+  const tasks = inside.page.getByRole('region', { name: 'Tasks', exact: true });
+  await expect(tasks.getByRole('link', { name: task })).toBeVisible();
+  await expect(tasks.getByRole('button')).toHaveCount(0);
+  await inside.page.goto(`/tasks/${task}`);
+  const requests = inside.page.getByRole('region', { name: 'Requests', exact: true });
+  await expect(requests).toContainText(`Checkout of the inside ${suffix}`);
+  await expect(requests).not.toContainText(`Checkout of the outside ${suffix}`);
+  await expect(requests).not.toContainText('Internal');
+  await expect(requests.getByRole('button')).toHaveCount(0);
+
+  // The other company, outside the project, sees no Tasks card on its request.
+  await outside.page.goto(`/requests/AD-${outsideNumber}`);
+  await expect(outside.page.getByRole('heading', { level: 1 })).toContainText(
+    `Checkout of the outside ${suffix}`,
+  );
+  await expect(outside.page.getByRole('region', { name: 'Tasks', exact: true })).toHaveCount(0);
+  await expect(outside.page.getByText(task)).toHaveCount(0);
 });
 
 test('files go with a task’s texts, every reader opens them, and workers and a comment’s author remove them', async ({

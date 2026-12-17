@@ -82,7 +82,7 @@ import {
   PRIVATE_KEY_MAX_LENGTH,
   STORAGE_FIELD_MAX_LENGTH,
 } from './storage';
-import { isTaskDueDay, TASK_PRIORITIES, TASK_STATUSES } from './tasks';
+import { isTaskDueDay, TASK_LINK_KINDS, TASK_PRIORITIES, TASK_STATUSES } from './tasks';
 import { FORCED_THEMES, type ForcedTheme, THEME_MODE_CHOICES } from './theme';
 import {
   WEBHOOK_EVENTS,
@@ -575,9 +575,9 @@ export const requestReferenceSchema = z
   });
 
 /**
- * A task of a project as someone types it to make it a subtask (decision
- * 0088): its number, with or without "#" or the project's key ("WEB-12",
- * "12"). Only its length is checked here; the service reads the number
+ * A task of a project as someone types it to make it a subtask or link it
+ * (decision 0088): its number, with or without "#" or the project's key
+ * ("WEB-12", "12"). Only its length is checked here; the service reads the number
  * (`taskNumberInSearch`) and looks the task up.
  */
 export const taskReferenceSchema = z
@@ -827,6 +827,11 @@ export const taskStatusSchema = z.enum(TASK_STATUSES, {
 /** A task's priority, one of `TASK_PRIORITIES`. */
 export const taskPrioritySchema = z.enum(TASK_PRIORITIES, {
   error: 'validation.taskPriority' satisfies ValidationMessageKey,
+});
+
+/** How a task is linked to another, as seen from it: one of `TASK_LINK_KINDS`. */
+export const taskLinkKindSchema = z.enum(TASK_LINK_KINDS, {
+  error: 'validation.taskLinkKind' satisfies ValidationMessageKey,
 });
 
 /**
