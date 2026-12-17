@@ -45,12 +45,14 @@ export interface RecordedError {
   path: string | null;
   /** App errors: the error's class name. */
   name: string | null;
-  /** App errors: the error's message, with database values taken out. */
+  /** App errors: the error's message, with database values taken out (for a failed query, why it failed). */
   message: string | null;
   /** App errors on the server: Next's digest, to find the stack in the server log. */
   digest: string | null;
-  /** Sign-in errors: Better Auth's error code. */
+  /** Sign-in errors: Better Auth's error code; app errors: a failed query's SQL state or driver code. */
   code: string | null;
+  /** App errors: a failed query's SQL, without its values. */
+  query: string | null;
   /** Sign-in errors: Better Auth's description. */
   description: string | null;
   /** Who was signed in, if anyone (and the account still exists). */
@@ -88,7 +90,8 @@ function bothKinds(db: DatabaseOrTransaction, reference?: string) {
       name: appError.name,
       message: appError.message,
       digest: appError.digest,
-      code: empty.as('code'),
+      code: appError.code,
+      query: appError.query,
       description: empty.as('description'),
       userId: appError.userId,
     })
@@ -108,6 +111,7 @@ function bothKinds(db: DatabaseOrTransaction, reference?: string) {
       message: empty.as('message'),
       digest: empty.as('digest'),
       code: sql<string | null>`${signInError.code}`.as('code'),
+      query: empty.as('query'),
       description: signInError.description,
       userId: signInError.userId,
     })
@@ -147,6 +151,7 @@ async function queryErrors(
       message: errors.message,
       digest: errors.digest,
       code: errors.code,
+      query: errors.query,
       description: errors.description,
       user: { id: user.id, name: user.name, email: user.email },
     })
