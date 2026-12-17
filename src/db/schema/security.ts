@@ -130,6 +130,12 @@ export const appError = pgTable(
     code: text('code'),
     /** A failed query's SQL, with `$1`, `$2`, … where its values went (never the values), shortened. */
     query: text('query'),
+    /**
+     * Where in the code it happened: the frames of the error's stack (server
+     * and job errors only), without its message, with paths relative to the
+     * app's folder, shortened to whole frames.
+     */
+    stack: text('stack'),
     /** Who was signed in when it happened, if anyone. */
     userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),

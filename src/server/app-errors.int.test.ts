@@ -43,6 +43,7 @@ async function stored() {
       message: appError.message,
       code: appError.code,
       query: appError.query,
+      stack: appError.stack,
       userId: appError.userId,
     })
     .from(appError);
@@ -94,6 +95,8 @@ describe('recordAppError', () => {
         message: 'invalid input syntax for type uuid: "[redacted]"',
         code: '22P02',
         query: 'select "id" from "user" where "id" = $1',
+        // Where the query ran, from this test, without the message and its values.
+        stack: expect.stringContaining('\nat failedQuery (src/server/app-errors.int.test.ts:'),
         userId: null,
       },
     ]);
@@ -185,6 +188,47 @@ describe('recordAppError', () => {
     });
     expect(recordedPath('/dashboard\r\n\t/admin')).toBe('/dashboard /admin');
     expect(recordedPath('\n')).toBeNull();
+  });
+
+  it('keeps where a server or job error happened, and no stack for a browser error', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const thrown = new TypeError("Cannot read properties of undefined (reading 'role')");
+
+    await recordAppError(fromIp(ctx, '203.0.113.1'), {
+      source: 'server',
+      error: thrown,
+      digest: '21',
+    });
+    await recordAppError(ctx, { source: 'job', error: thrown, routePath: 'retention' });
+    await recordAppError(fromIp(ctx, '203.0.113.1'), {
+      source: 'browser',
+      error: thrown,
+      path: '/dashboard',
+    });
+
+    const stacks = new Map((await stored()).map((row) => [row.source, row.stack]));
+    const server = defined(stacks.get('server'), 'the server stack');
+    const frames = server.split('\n');
+    expect(frames.every((frame) => frame.startsWith('at '))).toBe(true);
+    // Relative to the app's folder: no server or home folder is stored.
+    expect(frames[0]).toMatch(/^at src\/server\/app-errors\.int\.test\.ts:\d+:\d+$/);
+    expect(server).not.toContain(process.cwd());
+    expect(server).not.toContain('Cannot read');
+    expect(stacks.get('job')).toBe(server);
+    expect(stacks.get('browser')).toBeNull();
+  });
+
+  it('stores an error whose stack isn’t text, without a stack', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // A library's `prepareStackTrace` can leave call sites in `stack` instead of text.
+    const callSites = new Error('stack of call sites');
+    Object.defineProperty(callSites, 'stack', { value: ['at run (/app/src/a.ts:1:1)'] });
+
+    await recordAppError(ctx, { source: 'job', error: callSites, routePath: 'retention' });
+
+    expect((await stored()).map((row) => [row.message, row.stack])).toEqual([
+      ['stack of call sites', null],
+    ]);
   });
 
   it('keeps the name of a missing column, which the query quotes', async () => {

@@ -200,6 +200,27 @@ test.describe('as a staff Admin', () => {
       true,
     );
   });
+
+  test('an error’s stack trace is folded on its lookup and opens with the keyboard', async ({
+    page,
+  }) => {
+    const stack = [
+      'at loadTasks (src/server/tasks/list.ts:42:7)',
+      'at async TasksPage (src/app/(app)/tasks/page.tsx:18:3)',
+    ].join('\n');
+    const reference = await storeAppError({ message: 'x is undefined', stack });
+
+    await page.goto(`/admin/logs/errors?q=${reference}`);
+    const result = page.getByRole('region', { name: `Reference ${reference}` });
+    const frame = result.getByText('src/server/tasks/list.ts:42:7', { exact: false });
+    await expect(frame).toBeHidden();
+    // The list never shows the stack.
+    await expect(errorRow(page, reference)).not.toContainText('loadTasks');
+
+    await result.getByText('Show 2 lines').focus();
+    await page.keyboard.press('Enter');
+    await expect(frame).toBeVisible();
+  });
 });
 
 test('a Manager sees the audit log and the jobs, and not the errors', async ({ page }) => {

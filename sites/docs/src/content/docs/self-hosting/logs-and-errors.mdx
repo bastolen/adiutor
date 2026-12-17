@@ -47,7 +47,7 @@ When something fails unexpectedly, Adiutor's error pages show a reference such a
 App error TXCY-X79D: server render /(app)/companies/page (digest 2828711936)
 ```
 
-Search the log for the digest to find Next.js's own line with the stack. Sign-in errors log the reference and the code:
+Search the log for the digest to find Next.js's own line with the stack. Its stack names the built chunks (`.next/server/chunks/…`); the error's row has it with the app's source files and lines. Sign-in errors log the reference and the code:
 
 ```text
 Sign-in error 7KQ2-M9XD: state_mismatch
@@ -56,11 +56,11 @@ Sign-in error 7KQ2-M9XD: state_mismatch
 **In the database,** for 7 days, through `app_error` or `sign_in_error`:
 
 ```sql
-select created_at, source, route_type, route_path, path, name, message, code, query, user_id
+select created_at, source, route_type, route_path, path, name, message, code, query, stack, user_id
 from app_error where reference = 'TXCY-X79D' order by created_at desc;
 ```
 
-The same server error happening again is stored again under the same reference, so the query can return several rows. A failed query is stored as what failed: `message` is PostgreSQL's reason, such as `column "parent_id" does not exist`, `code` its SQL state, such as `42703`, and `query` the SQL, with `$1`, `$2` and so on where its values went. A text that was too long to keep whole ends with `…`.
+The same server error happening again is stored again under the same reference, so the query can return several rows. A failed query is stored as what failed: `message` is PostgreSQL's reason, such as `column "parent_id" does not exist`, `code` its SQL state, such as `42703`, and `query` the SQL, with `$1`, `$2` and so on where its values went. Errors on the server and in background jobs keep where in the code they happened in `stack`, one frame per line, naming the app's source files and lines, such as `src/server/tasks/list.ts:42:7`, without the error's message; browser errors keep none. A text that was too long to keep whole ends with `…`.
 
 Errors are kept 7 days in the app and the database, and at most 20 an hour per address are stored, so that opening an error page over and over can't fill the table. Past that, or after 7 days, only the server log has them. What is stored, and what isn't, is in [Security](/reference/security/).
 
