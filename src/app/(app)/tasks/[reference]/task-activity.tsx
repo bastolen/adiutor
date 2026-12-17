@@ -1,9 +1,11 @@
 /**
  * @file A task's activity (decision 0088): its comments, every change of
- * its status, priority, due date and title, and everyone assigned to it or
- * removed, newest first, as the service gives them a chunk at a time. Each
- * comment names who wrote it and when, and each change is one sentence that
- * names who made it (and whom they assigned or removed). Creating the task,
+ * its status, priority, due date and title, everyone assigned to it or
+ * removed, and every subtask added or removed (or, on a subtask, its parent
+ * taken or left), newest first, as the service gives them a chunk at a
+ * time. Each comment names who wrote it and when, and each change is one
+ * sentence that names who made it (and whom they assigned or removed, or
+ * which task they added or removed, a link to its page). Creating the task,
  * editing a text and subscribing leave no entry: the page says who created
  * it, an edited text says so itself, and who's subscribed is in its details.
  * Its text comes from the `tasks` namespace.
@@ -11,7 +13,10 @@
 import {
   CalendarClock,
   CircleDot,
+  CornerLeftUp,
   Flag,
+  ListMinus,
+  ListPlus,
   type LucideIcon,
   Pencil,
   UserMinus,
@@ -25,7 +30,15 @@ import ShowEarlierLink from '@/components/ui/show-earlier-link';
 import TextLink from '@/components/ui/text-link';
 import { isCalendarDay } from '@/lib/calendar';
 import { formatCalendarDay } from '@/lib/format';
-import { isTaskChangeKind, isTaskPriority, isTaskStatus, type TaskChangeKind } from '@/lib/tasks';
+import {
+  isTaskChangeKind,
+  isTaskPriority,
+  isTaskRelationKind,
+  isTaskStatus,
+  type TaskChangeKind,
+  type TaskRelationKind,
+  taskPath,
+} from '@/lib/tasks';
 import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
 
 import TaskPersonLine, {
@@ -175,6 +188,57 @@ function AssigneeText({ entry }: { entry: TaskEntryView }) {
 }
 
 /**
+ * Makes the renderer of the other task's tag (`<task>`) in a subtask's or a
+ * parent's sentence: its number, as a link to its page. Defined outside the
+ * component, so React never sees a new component type on a render.
+ *
+ * @param reference - The other task's number with its key.
+ * @returns The renderer `t.rich` takes for the tag.
+ */
+function taskTag(reference: string) {
+  return function TaskNumber(chunks: ReactNode) {
+    return (
+      <TextLink href={taskPath(reference)} className="font-mono">
+        {chunks}
+      </TextLink>
+    );
+  };
+}
+
+/**
+ * A subtask added or removed (`subtasks`, on its parent), or the task put
+ * under a parent or taken off one (`parent`, on the subtask): one sentence
+ * that names who did it and the other task, by its number (a link to its
+ * page) and its title as it is now. A task the reader can't be told of is
+ * left unnamed.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry.
+ * @param props.kind - Which side it's on.
+ */
+function RelationText({ entry, kind }: { entry: TaskEntryView; kind: TaskRelationKind }) {
+  const t = useTranslations('tasks.detail.entry');
+  const nameOf = useTaskPersonName();
+  const other = entry.otherTask;
+  return t.rich(kind, {
+    change: entry.to === 'added' ? 'added' : 'removed',
+    self: entry.author.isViewer ? 'yes' : 'no',
+    known: other ? 'yes' : 'no',
+    name: nameOf(entry.author),
+    person: personTag(entry.author),
+    reference: other?.reference ?? '',
+    title: other?.title ?? '',
+    task: taskTag(other?.reference ?? ''),
+  });
+}
+
+/** The icon of a subtask's or a parent's entry: what happened to the list of subtasks. */
+const RELATION_ICONS: Record<TaskRelationKind, Record<'added' | 'removed', LucideIcon>> = {
+  subtasks: { added: ListPlus, removed: ListMinus },
+  parent: { added: CornerLeftUp, removed: CornerLeftUp },
+};
+
+/**
  * A comment: the author's avatar, their name and when, "Edited" for an
  * edited one, and the text, with its Edit button for the author while they
  * may edit it (`body.edit`).
@@ -302,6 +366,17 @@ export default function TaskActivity({
               at={entry.createdAt}
             >
               <AssigneeText entry={entry} />
+            </SentenceEntry>
+          );
+        }
+        if (isTaskRelationKind(entry.kind)) {
+          return (
+            <SentenceEntry
+              key={entry.id}
+              icon={RELATION_ICONS[entry.kind][entry.to === 'added' ? 'added' : 'removed']}
+              at={entry.createdAt}
+            >
+              <RelationText entry={entry} kind={entry.kind} />
             </SentenceEntry>
           );
         }

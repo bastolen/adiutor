@@ -55,6 +55,8 @@ export {
   isTaskStatusFilter,
   OPEN_TASK_STATUSES,
   statusesOfTaskFilter,
+  subtaskProgress,
+  type SubtaskProgress,
   TASK_ASSIGNMENT_CHANGES,
   TASK_CHANGE_KINDS,
   TASK_DUE_FILTERS,

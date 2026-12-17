@@ -50,6 +50,27 @@ export const OPEN_TASK_STATUSES: readonly TaskStatus[] = TASK_STATUSES.filter(
   (status) => !isClosedTaskStatus(status),
 );
 
+/** How far a task's subtasks are: how many are done, of those that count. */
+export interface SubtaskProgress {
+  /** How many are done. */
+  done: number;
+  /** How many count: every subtask but the cancelled ones. */
+  total: number;
+}
+
+/**
+ * How far a task's subtasks are, as its Subtasks card says it ("2 of 4
+ * done"): a cancelled subtask isn't work left, nor work done, so it doesn't
+ * count.
+ *
+ * @param statuses - The subtasks' statuses.
+ * @returns How many are done, of how many that count.
+ */
+export function subtaskProgress(statuses: readonly TaskStatus[]): SubtaskProgress {
+  const counted = statuses.filter((status) => status !== 'cancelled');
+  return { done: counted.filter((status) => status === 'done').length, total: counted.length };
+}
+
 /**
  * Whether a value is a task status.
  *

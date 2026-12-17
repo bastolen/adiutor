@@ -1,7 +1,7 @@
 /**
- * @file Tests for the values of tasks: closed statuses, the type guards, the
- * kinds of entry that change a value or are about another task, and the
- * statuses each filter of the Tasks table shows.
+ * @file Tests for the values of tasks: closed statuses, how far subtasks
+ * are, the type guards, the kinds of entry that change a value or are about
+ * another task, and the statuses each filter of the Tasks table shows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -16,6 +16,7 @@ import {
   isTaskStatusFilter,
   OPEN_TASK_STATUSES,
   statusesOfTaskFilter,
+  subtaskProgress,
   TASK_ENTRY_KINDS,
   TASK_STATUSES,
 } from './values';
@@ -31,6 +32,17 @@ describe('statuses', () => {
     expect(statusesOfTaskFilter('done')).toEqual(['done']);
     expect(statusesOfTaskFilter('cancelled')).toEqual(['cancelled']);
     expect(statusesOfTaskFilter('all')).toBeNull();
+  });
+});
+
+describe('subtaskProgress', () => {
+  it('counts the done subtasks of those that aren’t cancelled', () => {
+    expect(subtaskProgress([])).toEqual({ done: 0, total: 0 });
+    expect(subtaskProgress(['done', 'todo', 'cancelled', 'done', 'in_review'])).toEqual({
+      done: 2,
+      total: 4,
+    });
+    expect(subtaskProgress(['cancelled'])).toEqual({ done: 0, total: 0 });
   });
 });
 

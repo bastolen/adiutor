@@ -102,6 +102,20 @@ describe('TaskDetails', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('names a subtask’s parent first, with a link to its page', async () => {
+    await renderDetails({ task: taskOf({ parent: { reference: 'WR-3', title: 'Relaunch' } }) });
+
+    expect(screen.getAllByRole('term')[0]).toHaveTextContent('Parent task');
+    expect(valueOf('Parent task')).toHaveTextContent('WR-3 Relaunch');
+    expect(screen.getByRole('link', { name: 'WR-3' })).toHaveAttribute('href', '/tasks/WR-3');
+  });
+
+  it('has no parent task row for a task of its own', async () => {
+    await renderDetails({ task: taskOf() });
+
+    expect(screen.queryByText('Parent task')).not.toBeInTheDocument();
+  });
+
   it('links the project to its page', async () => {
     await renderDetails({ task: taskOf() });
 
