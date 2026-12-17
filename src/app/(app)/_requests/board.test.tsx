@@ -13,6 +13,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { BoardDragEvents, DraggedCard } from '@/components/ui/board/board-drag';
 import { Toaster } from '@/components/ui/toast';
 import type { ActionResult } from '@/lib/action-result';
 import { defined } from '@/lib/defined';
@@ -20,10 +21,8 @@ import type { BoardLaneState, RequestStatus } from '@/lib/requests';
 
 import stubLayout from '../../../../tests/ui/layout';
 import toastRegion from '../../../../tests/ui/toast-region';
-import Board from './board';
+import Board, { type BoardCardView } from './board';
 import { moveRequestAction } from './board-actions';
-import type { BoardCardView } from './board-card';
-import type { BoardDragEvents, DraggedCard } from './board-drag';
 
 vi.mock('./board-actions', () => ({ moveRequestAction: vi.fn() }));
 
@@ -63,7 +62,7 @@ const dragKit = vi.hoisted(() => {
   };
 });
 
-vi.mock('./board-drag', () => ({ default: dragKit.kit }));
+vi.mock('@/components/ui/board/board-drag', () => ({ default: dragKit.kit }));
 
 /** Each lane's name, as the staff read it. */
 const NAMES: Record<RequestStatus, string> = {

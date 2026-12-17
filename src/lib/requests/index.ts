@@ -194,7 +194,6 @@ export {
   laneAudience,
   MOVE_REFUSALS,
   moveRefusal,
-  placeMovedCard,
 } from './board';
 export type { BoardColumn, BoardColumnKey, BoardLaneState, MoveRefusal } from './board';
 export {

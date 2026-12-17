@@ -5,7 +5,7 @@
  * (`loadRequestFilters`), loads the lanes (`listBoard`) and renders each
  * card's content, then hands the lanes to the browser part (`board.tsx`),
  * which moves cards. Its text comes from `requests` (the lanes' names, the
- * cards' labels) and `requests.board`.
+ * cards' labels, `requests.board`) and `common.board` (the cards per lane).
  */
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -35,8 +35,7 @@ import appContext from '@/server/app-context';
 import { getInternalRequestPermissions } from '@/server/authz';
 import { type BoardCard, listBoard } from '@/server/requests';
 
-import Board from './board';
-import type { BoardCardView } from './board-card';
+import Board, { type BoardCardView } from './board';
 import InternalLabel from './internal-label';
 import loadRequestFilters from './load-request-filters';
 import { DeadlineBadge, PriorityBadge, ReopenedBadge, StatusBadge } from './request-badges';
@@ -244,7 +243,7 @@ export default async function RequestBoard({
     await Promise.all([
       loadRequestFilters(actor, searchParams, company),
       getLocale(),
-      getTranslations('requests.board'),
+      getTranslations('common.board'),
       getTranslations('requests'),
       getTranslations('tables'),
     ]);

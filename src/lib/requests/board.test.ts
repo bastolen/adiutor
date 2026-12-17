@@ -1,19 +1,11 @@
 /**
  * @file Tests for the board's rules: the lanes and their order, the closed
  * lanes, the columns they're grouped into, the audience a lane is worded
- * for, why a drop is refused, and placing a moved card.
+ * for, and why a drop is refused.
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-  BOARD_LANES,
-  boardColumnOf,
-  boardColumns,
-  type BoardLaneState,
-  laneAudience,
-  moveRefusal,
-  placeMovedCard,
-} from './board';
+import { BOARD_LANES, boardColumnOf, boardColumns, laneAudience, moveRefusal } from './board';
 import { isClosedStatus } from './values';
 
 describe('the board’s lanes', () => {
@@ -71,42 +63,6 @@ describe('a refused drop', () => {
     expect(moveRefusal({ ...staffCard, status: 'open', moves: ['todo'] }, 'waiting')).toBe(
       'notFromHere',
     );
-  });
-});
-
-describe('placing a moved card', () => {
-  /** Three lanes with two cards in In progress. */
-  const lanes: BoardLaneState<{ id: string; status: 'open' | 'in_progress' | 'done' }>[] = [
-    { status: 'open', total: 4, items: [] },
-    {
-      status: 'in_progress',
-      total: 2,
-      items: [
-        { id: 'a', status: 'in_progress' },
-        { id: 'b', status: 'in_progress' },
-      ],
-    },
-    { status: 'done', total: 30, items: [{ id: 'c', status: 'done' }] },
-  ];
-
-  it('takes it out of its lane and puts it on top of the new one, with both counts', () => {
-    expect(placeMovedCard(lanes, 'b', 'done')).toEqual([
-      { status: 'open', total: 4, items: [] },
-      { status: 'in_progress', total: 1, items: [{ id: 'a', status: 'in_progress' }] },
-      {
-        status: 'done',
-        total: 31,
-        items: [
-          { id: 'b', status: 'done' },
-          { id: 'c', status: 'done' },
-        ],
-      },
-    ]);
-  });
-
-  it('leaves the lanes as they are for a card that isn’t there, or a move to its own lane', () => {
-    expect(placeMovedCard(lanes, 'missing', 'done')).toEqual(lanes);
-    expect(placeMovedCard(lanes, 'a', 'in_progress')).toEqual(lanes);
   });
 });
 

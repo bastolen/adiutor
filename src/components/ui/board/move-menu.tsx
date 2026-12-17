@@ -1,35 +1,31 @@
 /**
- * @file A card's Move menu on the board of requests: the button that names
- * the request and the lanes the reader may move it to. Its text comes from
- * `requests.board`, which the board's page passes through `ClientMessages`.
+ * @file A card's Move menu on a board (the requests', a project's): the
+ * button that names the card and the lanes the reader may move it to. Its
+ * text comes from `common.board`.
  */
 import { ArrowRightLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
-import Button from '@/components/ui/button';
-import {
-  MenuContent,
-  MenuItem,
-  MenuLabel,
-  MenuRoot,
-  MenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useTransientState } from '@/components/ui/use-transient-state';
-import type { RequestStatus } from '@/lib/requests';
+import Button from '../button';
+import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from '../dropdown-menu';
+import { useTransientState } from '../use-transient-state';
 
 /**
  * Props for {@link MoveMenu}.
  */
-interface MoveMenuProps {
-  /** The card's request ID: the button carries it (`data-request`), so focus can find it again. */
+interface MoveMenuProps<Status extends string> {
+  /** The card's ID: the button carries it (`data-board-card`), so focus can find it again. */
   id: string;
-  /** The request's number as people see it ("AD-142"), which names the button and its menu. */
+  /**
+   * The card's number as people see it ("AD-142", "WEB-12"), which names the
+   * button and its menu.
+   */
   reference: string;
   /** The lanes the reader may move the card to, in the board's order. */
-  moves: readonly RequestStatus[];
+  moves: readonly Status[];
   /** Each lane's name, as its heading says it. */
-  names: Readonly<Record<RequestStatus, string>>;
+  names: Readonly<Record<Status, string>>;
   /** Whether the card is being moved: the button is busy and the menu doesn't open. */
   busy: boolean;
   /**
@@ -37,7 +33,7 @@ interface MoveMenuProps {
    * focus where it belongs afterwards, so the menu doesn't give it back to
    * its button (which may be gone, or a dialog may want it).
    */
-  onChoose: (to: RequestStatus) => void;
+  onChoose: (to: Status) => void;
 }
 
 /**
@@ -52,13 +48,20 @@ interface MoveMenuProps {
  * button still says "Move", as the Sort menu's does, so its name keeps
  * holding what it shows; it's busy (`aria-busy`), not disabled, so it keeps
  * focus and its name, and the menu doesn't open then. It sits above the card's stretched link (`z-10`),
- * so pressing it never opens the request. The menu's open state is
+ * so pressing it never opens the card's page. The menu's open state is
  * transient, so it isn't still open when the reader comes back to the page.
  *
  * @returns The menu's button (the menu itself opens in a portal).
  */
-export default function MoveMenu({ id, reference, moves, names, busy, onChoose }: MoveMenuProps) {
-  const t = useTranslations('requests.board');
+export default function MoveMenu<Status extends string>({
+  id,
+  reference,
+  moves,
+  names,
+  busy,
+  onChoose,
+}: MoveMenuProps<Status>) {
+  const t = useTranslations('common.board');
   const [open, setOpen] = useTransientState(false);
   // Set when a lane was picked: the board places focus then, not the menu.
   const chosen = useRef(false);
@@ -70,7 +73,7 @@ export default function MoveMenu({ id, reference, moves, names, busy, onChoose }
           variant="secondary"
           size="sm"
           loading={busy}
-          data-request={id}
+          data-board-card={id}
           aria-label={t('moveCard', { reference })}
           className="relative z-10"
         >

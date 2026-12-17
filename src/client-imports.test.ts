@@ -160,10 +160,10 @@ const RULES: ImportRule[] = [
     module,
     instead:
       'the board loads its drag and drop with `import()` from tablet width; only `board-drag.ts` imports it.',
-    allowedFrom: ['src/app/(app)/_requests/board-drag.ts'],
+    allowedFrom: ['src/components/ui/board/board-drag.ts'],
   })),
   {
-    module: 'src/app/(app)/_requests/board-drag.ts',
+    module: 'src/components/ui/board/board-drag.ts',
     instead: 'the board loads it with `import()` once the page is there, from tablet width only.',
   },
   ...['src/server/storage', 'aws4fetch', 'ssh2'].map((module) => ({
