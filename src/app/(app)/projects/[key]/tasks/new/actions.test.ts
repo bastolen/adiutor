@@ -1,6 +1,6 @@
 /**
  * @file Tests for the action that creates a task: it sends the form's
- * fields to the service, refreshes before it redirects to the new task, so
+ * fields to the service (for a subtask, the task it goes under too), refreshes before it redirects to the new task, so
  * the pages Next kept alive (this form, the Tasks table) are dropped; a
  * refused task does neither and says why.
  */
@@ -51,7 +51,10 @@ describe('createTaskAction', () => {
 
     await expect(createTaskAction(null, form(FIELDS))).rejects.toThrow('NEXT_REDIRECT');
 
-    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, FIELDS);
+    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
+      ...FIELDS,
+      parent: '',
+    });
     expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-12?created=1');
     // A redirect alone would leave the form, still filled in, and the table as they were.
     expect(refresh).toHaveBeenCalledBefore(vi.mocked(redirect));
@@ -70,7 +73,22 @@ describe('createTaskAction', () => {
       description: '',
       priority: 'normal',
       due: '',
+      parent: '',
     });
+  });
+
+  it('sends the task a subtask goes under, and goes to the new subtask', async () => {
+    vi.mocked(createTask).mockResolvedValue({ reference: 'WR-15' });
+
+    await expect(createTaskAction(null, form({ ...FIELDS, parent: 'WR-3' }))).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
+
+    expect(createTask).toHaveBeenCalledWith({ name: 'app context' }, worker, {
+      ...FIELDS,
+      parent: 'WR-3',
+    });
+    expect(redirect).toHaveBeenCalledExactlyOnceWith('/tasks/WR-15?created=1');
   });
 
   it('says why a task was refused, and stays on the form as it is', async () => {

@@ -66,6 +66,7 @@ import {
   taskDescriptionMatches,
   taskTitleMatches,
 } from './search';
+import { parentJoin } from './subtasks';
 
 /** A task as the Tasks table shows it. */
 export interface TaskListItem {
@@ -79,6 +80,8 @@ export interface TaskListItem {
   priority: TaskPriority;
   /** Its due date (`YYYY-MM-DD`), or `null`. */
   dueOn: string | null;
+  /** Its parent's number with the project's key (e.g. `ABC-3`) when it's a subtask, else `null`. */
+  parent: string | null;
   /** When it was created. */
   createdAt: Date;
   /** When it was last active: created, commented on or changed. */
@@ -249,11 +252,13 @@ function matchesSearch(term: string, key: string): SQL | undefined {
 }
 
 /** A task as the list selects it. */
-interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
+interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees' | 'parent'> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
   number: number;
+  /** Its parent's number in the project, when it's a subtask. */
+  parentNumber: number | null;
 }
 
 /** A task of a page a search found, as {@link whereFound} reads it. */
@@ -386,6 +391,7 @@ export async function listTasks(
     dueCondition(due, timeZone),
     term ? matchesSearch(term, project.key) : undefined,
   );
+  const { parent, on: parentOn } = parentJoin();
   return paginate(
     state,
     () => ctx.db.$count(task, where),
@@ -398,10 +404,12 @@ export async function listTasks(
           status: task.status,
           priority: task.priority,
           dueOn: task.dueOn,
+          parentNumber: parent.number,
           createdAt: task.createdAt,
           lastActivityAt: task.lastActivityAt,
         })
         .from(task)
+        .leftJoin(parent, parentOn)
         .where(where)
         .orderBy(...taskOrder(state))
         .limit(limit)
@@ -429,9 +437,10 @@ export async function listTasks(
         ctx.db,
         [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
       );
-      return rows.map(({ id, number, ...row }) => ({
+      return rows.map(({ id, number, parentNumber, ...row }) => ({
         ...row,
         reference: formatTaskNumber(project.key, number),
+        parent: parentNumber === null ? null : formatTaskNumber(project.key, parentNumber),
         assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
         found: found.get(id) ?? null,
       }));

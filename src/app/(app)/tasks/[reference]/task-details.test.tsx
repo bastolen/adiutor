@@ -39,6 +39,9 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
     assignees: [],
     subscribers: [],
     subscribed: false,
+    parent: null,
+    subtasks: [],
+    checklist: [],
     createdAt: new Date('2026-12-15T09:00:00Z'),
     project: { key: 'WR', name: 'Website relaunch', archived: false },
     permissions: ['project:view'],
@@ -97,6 +100,20 @@ describe('TaskDetails', () => {
     expect(valueOf('Created')).toHaveTextContent('Sam Support');
     expect(valueOf('Created')).toHaveTextContent('Dec 15, 2026, 9:00 AM');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('names a subtask’s parent first, with a link to its page', async () => {
+    await renderDetails({ task: taskOf({ parent: { reference: 'WR-3', title: 'Relaunch' } }) });
+
+    expect(screen.getAllByRole('term')[0]).toHaveTextContent('Parent task');
+    expect(valueOf('Parent task')).toHaveTextContent('WR-3 Relaunch');
+    expect(screen.getByRole('link', { name: 'WR-3' })).toHaveAttribute('href', '/tasks/WR-3');
+  });
+
+  it('has no parent task row for a task of its own', async () => {
+    await renderDetails({ task: taskOf() });
+
+    expect(screen.queryByText('Parent task')).not.toBeInTheDocument();
   });
 
   it('links the project to its page', async () => {

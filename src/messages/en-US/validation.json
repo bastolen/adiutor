@@ -117,6 +117,12 @@
       "controlCharacters": "Remove line breaks and control characters from the title.",
       "hiddenCharacters": "Remove invisible characters and text direction marks from the title."
     },
+    "taskChecklistItem": {
+      "empty": "Enter the item first.",
+      "tooLong": "Use at most {maximum, number} characters for the item.",
+      "controlCharacters": "Remove line breaks and control characters from the item.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the item."
+    },
     "taskDescription": {
       "tooLong": "Use at most {maximum, number} characters for the description."
     },
@@ -161,6 +167,7 @@
     "fieldDay": "Enter a date between 1900 and 2100 that exists.",
     "fieldYesNo": "Choose yes or no.",
     "requestReference": "Enter the number of a request.",
+    "taskReference": "Enter the number of a task.",
     "requestPriority": "Choose a priority.",
     "requestStatus": "Choose a status.",
     "slaName": {

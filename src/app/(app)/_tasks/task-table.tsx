@@ -14,6 +14,7 @@
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import RelativeTime from '@/components/ui/relative-time';
 import RowLink from '@/components/ui/row-link';
@@ -130,6 +131,25 @@ function ProjectLink({ project }: { project: MyTaskProject }) {
 }
 
 /**
+ * Makes the renderer of a subtask's parent's tag (`<parent>`) in "Subtask of
+ * WEB-1": its number, as a link to its page above the link that covers the
+ * row, like the project's. Defined outside the component, so React never
+ * sees a new component type on a render.
+ *
+ * @param reference - The parent's number with its key.
+ * @returns The renderer `t.rich` takes for the tag.
+ */
+function parentTag(reference: string) {
+  return function ParentLink(chunks: ReactNode) {
+    return (
+      <TextLink href={taskPath(reference)} className="relative z-10 font-mono">
+        {chunks}
+      </TextLink>
+    );
+  };
+}
+
+/**
  * The avatars of who a task is assigned to, each with its name on hover.
  * They sit in a copy of the row's link, above the link that covers the row,
  * so hovering one shows its name and clicking one still opens the task; the
@@ -162,7 +182,8 @@ function AssigneeAvatars({
 
 /**
  * A task's row in a table of tasks: one link to its task, its title, with
- * its number under it and, when a search found it in what's written, where.
+ * its number under it (a subtask's with its parent beside it, a link of its
+ * own) and, when a search found it in what's written, where.
  * From tablet width the status, the priority, who it's assigned to (in a
  * project's Tasks table) and the last activity have columns of their own,
  * and from 1280px the due date (from 1536px beside who it's assigned to);
@@ -200,7 +221,18 @@ export function TaskTableRow({
           <RowLink href={taskPath(task.reference)}>
             <span className="wrap-anywhere">{task.title}</span>
           </RowLink>
-          <span className="font-mono text-xs text-muted-foreground">{task.reference}</span>
+          {/* A subtask names its parent beside its number. */}
+          <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+            <span className="font-mono">{task.reference}</span>
+            {task.parent && (
+              <span>
+                {t.rich('list.subtaskOf', {
+                  reference: task.parent,
+                  parent: parentTag(task.parent),
+                })}
+              </span>
+            )}
+          </span>
           {/* Its project on a line of its own, so a long name never leaves the number behind; from
               1536px the project has its own column. */}
           {project && (

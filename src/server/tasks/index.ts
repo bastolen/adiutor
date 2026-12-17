@@ -2,12 +2,13 @@
  * @file A project's tasks (decision 0088). This is the module's public API:
  * creating tasks, changing their status and details, commenting on them
  * and editing their texts (with the people they mention), assigning them
- * and subscribing to them, reading one and listing a project's, listing
- * the reader's own across projects (My tasks), and taking people off tasks
- * once they lost their place there. The code lives in the files next to it, and
- * nothing outside this folder imports them directly. Tasks reach their
- * project only through the projects module's own API, and have nothing to
- * do with requests.
+ * and subscribing to them, breaking them down into subtasks and keeping
+ * their checklists, reading one and listing a project's, listing the
+ * reader's own across projects (My tasks), and taking people off tasks
+ * once they lost their place there. The code lives in the files next to
+ * it, and nothing outside this folder imports them directly. Tasks reach
+ * their project only through the projects module's own API, and have
+ * nothing to do with requests.
  */
 export {
   type AssignableTaskPerson,
@@ -15,15 +16,25 @@ export {
   listAssignable,
   MAX_TASK_PEOPLE_CHANGES,
 } from './assignees';
+export {
+  addChecklistItem,
+  type ChecklistChangeResult,
+  editChecklistItem,
+  moveChecklistItem,
+  removeChecklistItem,
+  tickChecklistItem,
+} from './checklist';
 export { commentOnTask } from './comments';
 export { createTask, type NewTask } from './create';
 export {
   getTask,
   MAX_EARLIER_TASK_CHUNKS,
   TASK_HISTORY_CHUNK,
+  type TaskChecklistItemView,
   type TaskEntryView,
   type TaskMentionedPerson,
   type TaskPerson,
+  type TaskSubtaskView,
   type TaskTextVersion,
   type TaskTextView,
   type TaskView,
@@ -47,6 +58,13 @@ export {
   subscribeToTask,
   unsubscribeFromTask,
 } from './subscribers';
+export {
+  addSubtask,
+  type RelatedTaskView,
+  removeSubtask,
+  type SubtaskChangeResult,
+  taskForNewSubtask,
+} from './subtasks';
 export {
   changeTaskStatus,
   type TaskChangeResult,

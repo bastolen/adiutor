@@ -316,7 +316,21 @@
       "textChanged": "Iemand heeft deze tekst intussen bewerkt. Kopieer wat je schreef als je het wilt bewaren, sluit dan de editor om hun versie te zien en bewerk hem opnieuw.",
       "closedNoEdit": "Deze taak is klaar of geannuleerd, dus de teksten ervan kunnen pas weer worden bewerkt als hij weer wordt geopend.",
       "notAssignable": "Alleen actieve mensen die aan dit project werken kunnen worden toegewezen. Controleer wie je hebt gekozen en probeer het opnieuw.",
-      "notSubscribable": "Alleen actieve mensen in dit project kunnen worden geabonneerd. Controleer wie je hebt gekozen en probeer het opnieuw."
+      "notSubscribable": "Alleen actieve mensen in dit project kunnen worden geabonneerd. Controleer wie je hebt gekozen en probeer het opnieuw.",
+      "subtasks": {
+        "unknown": "Dit project heeft geen taak met dat nummer. Controleer het nummer en probeer het opnieuw.",
+        "otherProject": "Alleen een taak van dit project kan een subtaak zijn. Vul het nummer van een van zijn taken in.",
+        "self": "Een taak kan niet zijn eigen subtaak zijn. Vul het nummer van een andere taak in.",
+        "parentIsSubtask": "Deze taak is zelf een subtaak, dus hij kan geen subtaken hebben.",
+        "alreadySubtask": "{task} is al een subtaak van {parent}. Haal hem daar eerst weg.",
+        "hasSubtasks": "{task} heeft zelf subtaken, dus hij kan geen subtaak zijn.",
+        "full": "Een taak heeft maximaal {maximum, number} subtaken. Haal er eerst een weg."
+      },
+      "checklist": {
+        "gone": "Dat item staat niet meer op de checklist.",
+        "changed": "Iemand heeft dit item intussen gewijzigd. Sluit dit venster om het te zien en bewerk het dan opnieuw.",
+        "full": "Een checklist heeft maximaal {maximum, number} items. Haal er eerst een weg."
+      }
     }
   }
 }

@@ -1,8 +1,8 @@
 /**
  * @file Tests for the head and rows of a table of tasks, shared by a
  * project's Tasks table and My tasks: the columns and which one is sorted,
- * a task's row (its title as the link to it, its number, labels, due date
- * and where a search found it), who it's assigned to in a project's own
+ * a task's row (its title as the link to it, its number, a subtask's
+ * parent, labels, due date and where a search found it), who it's assigned to in a project's own
  * table, and its project in a table across projects, linking to the
  * project's Tasks table, under the number and in a column of its own from
  * 1536px.
@@ -23,6 +23,7 @@ const TASK: TaskTableItem = {
   status: 'in_progress',
   priority: 'high',
   dueOn: '2000-01-03',
+  parent: null,
   createdAt: new Date('2026-12-01T09:00:00Z'),
   lastActivityAt: new Date('2026-12-02T09:00:00Z'),
   found: null,
@@ -172,6 +173,13 @@ describe('TaskTableRow', () => {
     expect(screen.getByText('Overdue: Mon, Jan 3, 2000')).toBeInTheDocument();
     // A project's own table names no project.
     expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('names a subtask’s parent beside its number, as a link of its own', () => {
+    renderTable({ task: { ...TASK, parent: 'WR-1' } });
+
+    expect(screen.getByText('Subtask of', { exact: false })).toHaveTextContent('Subtask of WR-1');
+    expect(screen.getByRole('link', { name: 'WR-1' })).toHaveAttribute('href', '/tasks/WR-1');
   });
 
   it('says when a task has no due date, and where a search found it', () => {

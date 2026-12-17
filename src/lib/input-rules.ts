@@ -35,6 +35,21 @@ export const REQUEST_TITLE_MAX_LENGTH = 150;
 /** The longest title of a project's task (`taskTitleSchema`, and the title fields' `maxLength`). */
 export const TASK_TITLE_MAX_LENGTH = 150;
 
+/** The most subtasks one task holds (`subtaskRefusal`, decision 0088). */
+export const MAX_SUBTASKS = 50;
+
+/**
+ * The longest task number someone may type to add a task as a subtask
+ * (the field's `maxLength`): a key, a dash and a number, with room to spare.
+ */
+export const TASK_REFERENCE_MAX_LENGTH = 30;
+
+/** The most items a task's checklist holds (`addChecklistItem`, decision 0088). */
+export const MAX_CHECKLIST_ITEMS = 50;
+
+/** The longest item of a task's checklist (`taskChecklistItemSchema`, and its fields' `maxLength`). */
+export const TASK_CHECKLIST_ITEM_MAX_LENGTH = 200;
+
 /**
  * The longest description of a request and the longest reply to one
  * (`requestDescriptionSchema`, `requestReplySchema`, and those fields' `maxLength`).

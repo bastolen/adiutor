@@ -316,7 +316,21 @@
       "textChanged": "Someone edited this text in the meantime. Copy what you wrote if you want to keep it, then close the editor to see their version and edit it again.",
       "closedNoEdit": "This task is done or cancelled, so its texts can’t be edited until it’s opened again.",
       "notAssignable": "Only active people who work on this project can be assigned. Check who you chose and try again.",
-      "notSubscribable": "Only active people in this project can be subscribed. Check who you chose and try again."
+      "notSubscribable": "Only active people in this project can be subscribed. Check who you chose and try again.",
+      "subtasks": {
+        "unknown": "There’s no task with that number in this project. Check the number and try again.",
+        "otherProject": "Only a task of this project can be its subtask. Enter the number of one of its tasks.",
+        "self": "A task can’t be its own subtask. Enter the number of another task.",
+        "parentIsSubtask": "This task is a subtask itself, so it can’t have subtasks.",
+        "alreadySubtask": "{task} is a subtask of {parent} already. Remove it there first.",
+        "hasSubtasks": "{task} has subtasks of its own, so it can’t be a subtask.",
+        "full": "A task has at most {maximum, number} subtasks. Remove one first."
+      },
+      "checklist": {
+        "gone": "That item isn’t on the checklist anymore.",
+        "changed": "Someone changed this item in the meantime. Close this dialog to see it, then edit it again.",
+        "full": "A checklist holds at most {maximum, number} items. Remove one first."
+      }
     }
   }
 }

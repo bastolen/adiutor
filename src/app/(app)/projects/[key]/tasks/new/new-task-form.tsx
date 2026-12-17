@@ -1,6 +1,7 @@
 /**
  * @file The form that creates a task in a project (decision 0088): its
- * title, what it's about, its priority and its due date. Its text comes
+ * title, what it's about, its priority and its due date, and for a subtask
+ * the task it goes under. Its text comes
  * from `tasks.new.form` and the priorities' from `tasks.priority`, which
  * the page passes through `ClientMessages`.
  */
@@ -20,10 +21,11 @@ import { useTransientActionState } from '@/components/ui/use-transient-state';
 import { REQUEST_TEXT_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@/lib/input-rules';
 import {
   DEFAULT_TASK_PRIORITY,
-  projectTasksPath,
   TASK_EARLIEST_DUE,
   TASK_LATEST_DUE,
+  projectTasksPath,
   TASK_PRIORITIES,
+  taskPath,
 } from '@/lib/tasks';
 
 import { taskMentionChoicesAction } from '../../../../_tasks/mention-actions';
@@ -39,9 +41,18 @@ import createTaskAction from './actions';
  * inline and as a toast (`ResultAlert`), and keeps what was typed.
  *
  * @param props - Component props.
- * @param props.projectKey - The project's key, which the form sends and Cancel goes back to.
+ * @param props.projectKey - The project's key, which the form sends and Cancel goes back to (to
+ *   the parent, for a subtask).
+ * @param props.parent - The task the new one is a subtask of, by its number with its key; left
+ *   out for a task of its own.
  */
-export default function NewTaskForm({ projectKey }: { projectKey: string }) {
+export default function NewTaskForm({
+  projectKey,
+  parent = null,
+}: {
+  projectKey: string;
+  parent?: string | null;
+}) {
   const t = useTranslations('tasks.new.form');
   const tPriority = useTranslations('tasks.priority');
   const tCommon = useTranslations('common.actions');
@@ -59,6 +70,7 @@ export default function NewTaskForm({ projectKey }: { projectKey: string }) {
       <ChangesFieldset>
         <ResultAlert result={result} errorsOnly />
         <input type="hidden" name="project" value={projectKey} />
+        {parent && <input type="hidden" name="parent" value={parent} />}
         <TextField
           label={t('titleLabel')}
           name="title"
@@ -99,7 +111,9 @@ export default function NewTaskForm({ projectKey }: { projectKey: string }) {
             {t('submit')}
           </Button>
           <Button asChild variant="secondary">
-            <Link href={projectTasksPath(projectKey)}>{tCommon('cancel')}</Link>
+            <Link href={parent ? taskPath(parent) : projectTasksPath(projectKey)}>
+              {tCommon('cancel')}
+            </Link>
           </Button>
         </div>
       </ChangesFieldset>
