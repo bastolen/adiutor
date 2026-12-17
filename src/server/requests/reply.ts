@@ -18,11 +18,11 @@ import type { RequestStatus } from '@/lib/requests';
 import { requestReplySchema, requestStatusSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import { forbiddenError, ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
 import withoutStaffPageLinks from '../staff-links';
-import claimAttachments from './attachment-claims';
 import {
   assertReplyLimit,
   CHANGE_MOMENT,

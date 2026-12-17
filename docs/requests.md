@@ -2214,9 +2214,13 @@ no Move menu.
   `request_participant` (who's assigned and who's subscribed), `request_entry`
   (the conversation, its internal notes and the history in one table, ordered by ID),
   `request_mention` (who a text mentions) and `request_link` (related requests). The counter is the `requests.last_number` setting.
-- `src/server/requests/` (a folder module): `attachmentsOn`, `uploadAttachment`,
-  `discardUploads`, `loadAttachment` and `removeAttachment` (attached files, which the services that store a text claim with
-  `claimAttachments`), `listRequestCompanies`, `listRequests` (built from
+- `src/server/attachments/` (a folder module): `attachmentsOn`, `storeUpload`, `discardUploads`,
+  `claimAttachments` (which the services that store a text call), `setVideoFrame`, `sentAttachment`,
+  `fileToServe` and `deleteRemovedFile`: attached files, whatever text they're on, deciding nobody's
+  access. `src/server/attachment-access.ts` holds `uploadAttachment` and `loadAttachment`, which ask
+  the requests (`mayAttachToRequests`, `mayReadRequestFile`) who may upload and who reads a file.
+- `src/server/requests/` (a folder module): `mayAttachToRequests`, `mayReadRequestFile` and
+  `removeAttachment` (a request's side of its files), `listRequestCompanies`, `listRequests` (built from
   `requestListCondition`, the WHERE every view of the requests shares, `requestListOrder`, its
   sort, and `loadRequestListItems`, which turns selected `requestListColumns` rows into
   `RequestListItem`s, with where a search found each, see [Search](#search)), `listBoard` (the board's lanes, see [The board](#the-board)), `findRequest`,

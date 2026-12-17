@@ -19,13 +19,13 @@ import {
 
 import { assertPermission, type CompanyAccess, getCompanyAccess } from '../access';
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import { companyDeactivatedError, forbiddenError, notFoundError } from '../errors';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { incrementSetting } from '../settings';
 import { actingUserId, signedInAsWork } from '../signed-in-as';
 import withoutStaffPageLinks from '../staff-links';
-import claimAttachments from './attachment-claims';
 import { assertStillMayChange } from './change';
 import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';

@@ -66,9 +66,15 @@ The folders of the repository and what belongs in each. Back to the [documentati
     request in `detail.ts` (its texts in `detail-texts.ts`, its conversation in `detail-thread.ts`
     and who reads it in `detail-reader.ts`), who is told what happens to one (`tell-people.ts`)
     and what one person's email about it shows (`read-request-update.ts`, made of the shapes in
-    `request-update.ts` and read from `request-update-context.ts`), and their attachments:
-    uploading, downloading and removing (`attachments.ts`), sending uploads with a text
-    (`attachment-claims.ts`) and taking a video's frame as its preview (`attachment-frames.ts`).
+    `request-update.ts` and read from `request-update-context.ts`), and their side of attached
+    files (`attachments.ts`): who may upload for a request, who reads a request's file, and removing
+    one.
+  - `src/server/attachments/`: attached files, whatever text they're on (a folder module, see
+    [Attachments](requests.md#attachments)): storing and discarding uploads (`upload.ts`), sending
+    them with a text (`claims.ts`), taking a video's frame as its preview (`frames.ts`), and finding
+    a sent file, serving it and deleting a removed one's bytes (`serve.ts`). It decides nobody's
+    access: `src/server/attachment-access.ts`, above it and the requests, asks the requests who may
+    upload and who reads a file, for the upload and download routes.
   - `src/server/previews/`: the small previews of attached files (a folder module, see
     [Attachments](requests.md#attachments)): drawing an image's (`draw-image.ts`) or a PDF's first
     page (`draw-pdf.ts`, PDFium in a worker thread, `pdf-worker.mts`, with its memory capped,

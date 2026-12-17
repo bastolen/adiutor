@@ -22,6 +22,7 @@ import isOwnPageFetch from '@/lib/request/own-page-fetch';
 import { ATTACHMENT_NAME_HEADER } from '@/lib/requests';
 import { maxFileBytes } from '@/lib/storage';
 import appContext from '@/server/app-context';
+import { uploadAttachment } from '@/server/attachment-access';
 import { getOptionalActor } from '@/server/authz';
 import {
   type ErrorMessageKey,
@@ -30,7 +31,6 @@ import {
   ServiceError,
   type ServiceErrorCode,
 } from '@/server/errors';
-import { uploadAttachment } from '@/server/requests';
 import { attachmentLimitMb, StorageError } from '@/server/storage';
 
 /** What a browser keeps of an answer: nothing. */

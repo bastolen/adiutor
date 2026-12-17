@@ -103,6 +103,8 @@ import {
   revokeApiToken,
   setApiEnabled,
 } from './api';
+import { loadAttachment, uploadAttachment } from './attachment-access';
+import { setVideoFrame } from './attachments';
 import { listAuditEvents, listAuditLog } from './audit';
 import { confirmConnectedProvider } from './auth/accounts';
 import {
@@ -291,10 +293,7 @@ import {
   updateRequestField,
   updateRequestType,
   updateTag,
-  loadAttachment,
   removeAttachment,
-  setVideoFrame,
-  uploadAttachment,
   addSavedReply,
   listOwnSavedReplies,
   listSavedRepliesFor,

@@ -9,9 +9,9 @@
 
 import { VIDEO_FRAME_MAX_BYTES } from '@/lib/requests';
 import appContext from '@/server/app-context';
+import { setVideoFrame } from '@/server/attachments';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
-import { setVideoFrame } from '@/server/requests';
 
 /**
  * Takes a video's frame: the form's `attachment` (the video's ID) and

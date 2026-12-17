@@ -510,7 +510,7 @@ A file attached to a request is uploaded on its own first, then sent with its te
   with a file that isn't the writer's to send is refused whole, and names only a file of their
   own, so nobody learns another person's file name by guessing its ID.
 - **A file is read by whoever reads its text** (`loadAttachment` in
-  `src/server/requests/attachments.ts`): the request's own access (`getRequestAccess`: the
+  `src/server/attachment-access.ts`, which asks `mayReadRequestFile`): the request's own access (`getRequestAccess`: the
   company's people while it's active, and the staff), and for an internal note's file the readers
   of notes (`requests:view-internal`, by `STAFF_ONLY_ENTRY_KINDS`). `getRequest` gives each text
   only the files its reader may see, the same way, so a company never learns that a note has a

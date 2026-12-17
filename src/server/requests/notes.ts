@@ -10,9 +10,9 @@ import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
 import { requestReplySchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import { signedInAsWork } from '../signed-in-as';
-import claimAttachments from './attachment-claims';
 import {
   assertReplyLimit,
   CHANGE_MOMENT,

@@ -1,11 +1,12 @@
 /**
- * @file Claiming uploads for a request's text (decision 0044): the files
- * someone uploaded while writing are sent with the text, in the transaction
- * that stores it. Only the uploader's own finished uploads that no text has
+ * @file Claiming uploads for a text (decision 0044): the files someone
+ * uploaded while writing are sent with the text, in the transaction that
+ * stores it. Only the uploader's own finished uploads that no text has
  * claimed yet, from the last 24 hours, can be claimed; anything else refuses
- * the whole text, which then stores nothing.
+ * the whole text, which then stores nothing. Also the conditions that tell
+ * a sent file from an unsent one, which the jobs share.
  */
-import { and, count, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { requestAttachment } from '@/db/schema';
@@ -15,6 +16,12 @@ import { idSchema } from '@/lib/validation';
 import type { Actor } from '../actor';
 import { ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
+
+/** The files sent with a text: claimed by one. */
+export const SENT_ATTACHMENT: SQL = isNotNull(requestAttachment.requestId);
+
+/** The files no text has claimed yet: uploaded (or being uploaded) and waiting. */
+export const UNSENT_ATTACHMENT: SQL = isNull(requestAttachment.requestId);
 
 /**
  * How long an upload waits for the text it's sent with, as an SQL interval.
@@ -34,7 +41,7 @@ const UNSENT_FOR = sql`interval '24 hours'`;
 export function ownUnsentUploads(actor: Actor) {
   const work = signedInAsWork(actor);
   return and(
-    isNull(requestAttachment.requestId),
+    UNSENT_ATTACHMENT,
     isNotNull(requestAttachment.uploadedAt),
     gt(requestAttachment.createdAt, sql`now() - ${UNSENT_FOR}`),
     eq(requestAttachment.uploadedBy, actor.id),
@@ -57,8 +64,8 @@ function tooManyError(): ServiceError {
 }
 
 /**
- * Sends uploads with a text: the request's description (`entryId` `null`),
- * or a reply or note. Call it in the transaction that stores the text, once
+ * Sends uploads with a text: a request's description (`entryId` `null`), or
+ * a reply or note. Call it in the transaction that stores the text, once
  * the text's row is there, after the request's row is locked (attachments
  * come after the request in the lock order). The text's own service has
  * checked that the actor may write it; this checks that each file is theirs
@@ -76,7 +83,7 @@ function tooManyError(): ServiceError {
  *   sent (gone, expired, sent already, or not the actor's), named when it's
  *   one of the actor's own.
  */
-export default async function claimAttachments(
+export async function claimAttachments(
   tx: DatabaseTransaction,
   actor: Actor,
   place: { requestId: string; entryId: string | null },

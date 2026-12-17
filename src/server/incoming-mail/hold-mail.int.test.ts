@@ -35,9 +35,9 @@ import {
   storeRequest,
   TEST_REPLY_ADDRESS,
 } from '../../../tests/integration/helpers';
+import { DAILY_UPLOAD_BYTES } from '../attachments';
 import { forgetSecondStepSkips } from '../auth/second-step-skips';
 import { RATE_LIMITS } from '../rate-limit';
-import { DAILY_UPLOAD_BYTES } from '../requests';
 import { heldFileKey } from '../storage';
 import takeMail, { needsWholeMail } from './take-mail';
 import { plainMail, PNG } from './test-helpers';

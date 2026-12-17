@@ -19,16 +19,19 @@ import {
   fillRateLimitBucket,
   memberActor,
   saveSettings,
+  setupTestContext,
   staffActor,
   storeAttachment,
+  storeRequest,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { type FileStorage, previewKey } from '../storage';
-import setVideoFrame from './attachment-frames';
-import { ctx, db, storage, storeRequest } from './test-helpers';
+import { setVideoFrame } from './frames';
+
+const { ctx, db, storage } = setupTestContext();
 
 /** Someone at a company, who uploads a video. */
 let client: Actor;
@@ -168,7 +171,7 @@ describe('setVideoFrame', () => {
 
   it('takes a frame only for the uploader’s own unsent video', async () => {
     const company = await createCompany(db, { name: 'Adiutor Tests B' });
-    const requestId = (await storeRequest(company.id)).id;
+    const requestId = (await storeRequest(db, company.id)).id;
     const someoneElse = await memberActor(db, company.id, 'client');
     const sent = await video({ requestId });
     const image = await video({ name: 'photo.png', contentType: 'image/png' });

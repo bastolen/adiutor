@@ -10,9 +10,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ATTACHMENT_NAME_HEADER } from '@/lib/requests';
 import type { Actor } from '@/server/actor';
+import { uploadAttachment } from '@/server/attachment-access';
 import { getOptionalActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
-import { uploadAttachment } from '@/server/requests';
 import { StorageError } from '@/server/storage';
 
 import { POST } from './route';
@@ -22,7 +22,7 @@ vi.mock('@/lib/env', () => ({ appUrl: 'https://adiutor.test', env: {} }));
 vi.mock('@/lib/i18n/request-locale', () => ({ default: vi.fn(async () => 'en-US') }));
 vi.mock('@/server/app-context', () => ({ default: { db: 'the database' } }));
 vi.mock('@/server/authz', () => ({ getOptionalActor: vi.fn() }));
-vi.mock('@/server/requests', () => ({ uploadAttachment: vi.fn() }));
+vi.mock('@/server/attachment-access', () => ({ uploadAttachment: vi.fn() }));
 vi.mock('@/server/storage', async (original) => ({
   ...(await original<typeof import('@/server/storage')>()),
   attachmentLimitMb: vi.fn(async () => 1),

@@ -19,11 +19,12 @@ import {
   storeAttachment,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { loadAttachment } from '../attachment-access';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { attachmentKey, type FileStorage, pageKey, previewKey, StorageError } from '../storage';
-import { loadAttachment, removeAttachment } from './attachments';
+import { removeAttachment } from './attachments';
 import { getRequest } from './detail';
 import { ctx, db, storage, storeEntry, storeRequest } from './test-helpers';
 

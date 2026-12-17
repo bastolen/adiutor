@@ -17,6 +17,7 @@ import { INTERNAL_CHOICE } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import type { Actor } from '@/server/actor';
 import appContext from '@/server/app-context';
+import { attachmentsOn } from '@/server/attachments';
 import {
   getActor,
   getInternalRequestPermissions,
@@ -24,7 +25,6 @@ import {
 } from '@/server/authz';
 import { checkedPageMetadata } from '@/server/page-metadata';
 import {
-  attachmentsOn,
   getRequestSettings,
   listRaisableFor,
   listRequestCompanies,

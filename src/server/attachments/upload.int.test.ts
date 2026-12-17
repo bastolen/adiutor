@@ -29,11 +29,12 @@ import {
   storeRequest,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { uploadAttachment } from '../attachment-access';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { RATE_LIMITS } from '../rate-limit';
 import { attachmentKey, type FileStorage, pageKey, previewKey, StorageError } from '../storage';
-import { DAILY_UPLOAD_BYTES, discardUploads, uploadAttachment } from './attachments';
+import { DAILY_UPLOAD_BYTES, discardUploads } from './upload';
 
 const { ctx, db, storage } = setupTestContext();
 

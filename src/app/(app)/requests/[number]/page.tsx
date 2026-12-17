@@ -74,11 +74,11 @@ import {
 } from '@/lib/requests';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import appContext from '@/server/app-context';
+import { attachmentsOn } from '@/server/attachments';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
 import {
-  attachmentsOn,
   findRequest,
   findRequestAddress,
   getRequest,

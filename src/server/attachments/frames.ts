@@ -20,8 +20,8 @@ import { drawAndStorePreview } from '../previews';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { actingUserId } from '../signed-in-as';
 import { previewKey, StorageError } from '../storage';
-import { ownUnsentUploads } from './attachment-claims';
-import { attachmentsOn } from './attachments';
+import { ownUnsentUploads } from './claims';
+import { attachmentsOn } from './upload';
 
 /**
  * Sets a video's preview from the frame its uploader's browser drew. Taken
@@ -42,7 +42,7 @@ import { attachmentsOn } from './attachments';
  *   actor's own unsent video without a preview, `invalid` for a frame that's too large,
  *   `rate_limited` past `RATE_LIMITS.videoFramesPerUser`.
  */
-export default async function setVideoFrame(
+export async function setVideoFrame(
   ctx: ServiceContext,
   actor: Actor,
   input: { attachment: string; frame: Uint8Array },

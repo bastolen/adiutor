@@ -13,11 +13,12 @@
  * the file back and ends the run. Either is the run's failure. It does
  * nothing while no storage is chosen, or while it isn't set up.
  */
-import { and, desc, eq, isNotNull, isNull, notInArray } from 'drizzle-orm';
+import { and, desc, eq, isNull, notInArray } from 'drizzle-orm';
 
 import { requestAttachment } from '@/db/schema';
 import { ATTACHMENT_TYPES, attachmentTypeOf } from '@/lib/requests';
 
+import { SENT_ATTACHMENT } from '../../attachments';
 import { drawAndStorePreview, drawsFromFile, type FilePreviewKind } from '../../previews';
 import {
   attachmentKey,
@@ -35,7 +36,7 @@ const CHUNK_ROWS = 20;
 /** The rows of sent files that have no preview yet (`request_attachment_undrawn_idx`). */
 const UNDRAWN = and(
   isNull(requestAttachment.preview),
-  isNotNull(requestAttachment.requestId),
+  SENT_ATTACHMENT,
   isNull(requestAttachment.removedAt),
 );
 
