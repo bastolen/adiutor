@@ -4,7 +4,9 @@
  * adds files changed the text), the page gives each text its files and the
  * Files card every file, whoever reads the project reads them, whoever works
  * on it removes any and a comment's author their own comment's, and Finance
- * on a project uploads though it writes no requests. Nothing changes while
+ * on a project uploads though it writes no requests. The Files card lists
+ * them in the history's order and links each to the chunk its text is in.
+ * Nothing changes while
  * signed in as someone, in an archived project or while projects are off.
  */
 import { eq } from 'drizzle-orm';
@@ -27,7 +29,7 @@ import type { Actor } from '../actor';
 import { loadAttachment, uploadAttachment } from '../attachment-access';
 import { ServiceError } from '../errors';
 import { attachmentKey } from '../storage';
-import { removeTaskAttachment } from './attachments';
+import { removeTaskAttachment, shownTaskFiles } from './attachments';
 import { commentOnTask } from './comments';
 import { createTask } from './create';
 import { getTask } from './detail';
@@ -380,5 +382,74 @@ describe('uploading for a task', () => {
   it('counts no archived project', async () => {
     const archived = await storeProject(db, { archivedAt: new Date() });
     expect(await uploads(await staffMemberOf(db, archived.id, 'finance'))).toBe('forbidden');
+  });
+});
+
+describe('shownTaskFiles', () => {
+  /** A file's row as `loadTaskFiles` gives it. */
+  type Row = Parameters<typeof shownTaskFiles>[0][number];
+
+  /**
+   * A row of a file that isn't removed.
+   *
+   * @param name - The file's name.
+   * @param comment - The comment it's on, with its place in the history, or `null` for the description.
+   * @param comment.id - The comment's ID.
+   * @param comment.place - Its place in the history (1 for the newest entry).
+   * @returns The row.
+   */
+  const row = (name: string, comment: { id: string; place: number } | null): Row => ({
+    id: `${name}-id`,
+    commentId: comment?.id ?? null,
+    name,
+    size: 1,
+    preview: null,
+    removedAt: null,
+    removedBy: null,
+    commentAt: comment ? new Date('2026-12-17T10:00:00Z') : null,
+    // Typed as a number, though the description's file has no place: it's never read for one.
+    commentPlace: comment?.place ?? 0,
+    commentAuthor: comment ? { id: world.worker.id, name: 'Worker', platformRole: null } : null,
+  });
+
+  it('lists the description’s files first, then the comments’ in the history’s order, each linked to its chunk', () => {
+    const { files } = shownTaskFiles(
+      [
+        row('old.txt', { id: 'comment-old', place: 51 }),
+        row('brief.txt', null),
+        row('new.txt', { id: 'comment-new', place: 1 }),
+        row('ancient.txt', { id: 'comment-ancient', place: 1000 }),
+        row('new-too.txt', { id: 'comment-new', place: 1 }),
+      ],
+      {
+        actor: world.worker,
+        permissions: new Set(['project:view', 'project:comment', 'project:work']),
+        changes: true,
+        /**
+         * Names someone by name only.
+         *
+         * @param person - Who.
+         * @returns Them as the page names them.
+         */
+        person: (person) => ({
+          name: person.name ?? '',
+          staff: false,
+          isViewer: false,
+          picture: null,
+          userId: null,
+        }),
+      },
+      { chunk: 50, maxEarlier: 3 },
+    );
+
+    expect(files.map((file) => [file.name, file.comment?.earlier ?? null])).toEqual([
+      ['brief.txt', null],
+      ['new.txt', 0],
+      ['new-too.txt', 0],
+      // The 51st entry is in the first earlier chunk; one past every chunk the page adds opens
+      // the most it adds.
+      ['old.txt', 1],
+      ['ancient.txt', 3],
+    ]);
   });
 });

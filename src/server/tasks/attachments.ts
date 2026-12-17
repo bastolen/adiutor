@@ -161,7 +161,11 @@ export async function removeTaskAttachment(
         authorId: taskEntry.authorId,
       })
       .from(requestAttachment)
-      .leftJoin(taskEntry, eq(taskEntry.id, requestAttachment.taskEntryId))
+      // A comment of this task only: whose comment it is decides who may remove its files.
+      .leftJoin(
+        taskEntry,
+        and(eq(taskEntry.id, requestAttachment.taskEntryId), eq(taskEntry.taskId, locked.task.id)),
+      )
       .where(
         and(
           eq(requestAttachment.id, id.data),
@@ -270,7 +274,8 @@ export function shownTaskFiles(
   history: { chunk: number; maxEarlier: number },
 ): { byText: Map<string | null, TaskAttachmentView[]>; files: TaskFileView[] } {
   const byText = new Map<string | null, TaskAttachmentView[]>();
-  const files: TaskFileView[] = [];
+  // Each file with its text's place in the history (0 for the description).
+  const files: { file: TaskFileView; place: number }[] = [];
   rows.forEach((row) => {
     const ownComment = row.commentAuthor?.id === reader.actor.id;
     const there = row.removedAt === null;
@@ -293,34 +298,29 @@ export function shownTaskFiles(
     }
     const file = { id: row.id, name: row.name, size: row.size, preview: row.preview === 'drawn' };
     if (row.commentId === null) {
-      files.push({ ...file, comment: null });
-    } else if (row.commentAt !== null) {
+      files.push({ file: { ...file, comment: null }, place: 0 });
+    } else if (row.commentAt !== null && row.commentPlace !== null) {
       files.push({
-        ...file,
-        comment: {
-          id: row.commentId,
-          author: reader.person(row.commentAuthor ?? NOBODY),
-          at: row.commentAt,
-          earlier: Math.min(
-            Math.floor(((row.commentPlace ?? 1) - 1) / history.chunk),
-            history.maxEarlier,
-          ),
+        file: {
+          ...file,
+          comment: {
+            id: row.commentId,
+            author: reader.person(row.commentAuthor ?? NOBODY),
+            at: row.commentAt,
+            earlier: Math.min(
+              Math.floor((row.commentPlace - 1) / history.chunk),
+              history.maxEarlier,
+            ),
+          },
         },
+        place: row.commentPlace,
       });
     }
   });
-  // Comment IDs are UUIDv7, so they sort as the comments were written. The sort is stable: the
-  // files of one text keep the order they were loaded in, oldest first.
+  // The history's own order: the description first, then the newest comment. The sort is
+  // stable, so the files of one text keep the order they were loaded in, oldest first.
   return {
     byText,
-    files: files.sort((a, b) => {
-      if (a.comment === null || b.comment === null) {
-        return (a.comment === null ? 0 : 1) - (b.comment === null ? 0 : 1);
-      }
-      if (a.comment.id === b.comment.id) {
-        return 0;
-      }
-      return a.comment.id < b.comment.id ? 1 : -1;
-    }),
+    files: files.sort((a, b) => a.place - b.place).map(({ file }) => file),
   };
 }
