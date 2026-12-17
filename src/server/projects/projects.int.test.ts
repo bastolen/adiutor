@@ -66,6 +66,18 @@ beforeEach(async () => {
 });
 
 describe('creating a project', () => {
+  it('keeps links to the staff’s pages in its description as their text only', async () => {
+    const admin = await staffActor(db, 'platform_admin');
+    const key = 'LINKS';
+    await createProject(ctx, admin, {
+      name: 'Website',
+      key,
+      description: `See [Ann](${ctx.baseUrl}/admin/users/1).`,
+    });
+    const [stored] = await db.select().from(project).where(eq(project.key, key));
+    expect(stored?.description).toBe('See Ann.');
+  });
+
   it('stores it with its key in capitals, and records it', async () => {
     const admin = await staffActor(db, 'platform_admin');
     expect(
@@ -211,6 +223,18 @@ describe('renaming a project', () => {
 });
 
 describe('describing a project', () => {
+  it('keeps links to the staff’s pages as their text only, since companies read it', async () => {
+    const found = await storeProject();
+    const admin = await staffActor(db, 'platform_admin');
+    await describeProject(ctx, admin, {
+      project: found.key,
+      description: `Ask [Ann](${ctx.baseUrl}/admin/users/1) about [the site](https://adiutor.dev).`,
+    });
+    expect((await storedProject(found.id)).description).toBe(
+      'Ask Ann about [the site](https://adiutor.dev).',
+    );
+  });
+
   it('lets the lead edit what it is about while they work on it, and records only that it changed', async () => {
     const found = await storeProject();
     const work = await companyPersonOf(found.id, 'work', 'client');

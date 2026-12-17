@@ -16,7 +16,8 @@ requests instead of inside them is in
 - **Project:** the staff's own piece of work with a key, which staff Admins and Managers create. It's
   never deleted: archived, it's only read until it's restored. Its description is stored like a
   request's text: cleaned with `cleanMultilineText`, with its format marker (`description_format`,
-  `WRITTEN_TEXT_FORMAT` for every new one: Markdown).
+  `WRITTEN_TEXT_FORMAT` for every new one: Markdown), and, since companies read it, with links to
+  the staff's pages kept as their text only (`withoutStaffPageLinks`).
 - **Key:** the capitals a project's tasks are numbered with, "WEB" in "WEB-12". Chosen when the
   project is created, and never changed or reused (see [Keys](#keys)).
 - **Staff member** (of a project): someone on the staff added to it (`project_member`). Only the
