@@ -15,13 +15,15 @@
  *   controls that change other people; a comment mentions them by name; and
  *   once the colleague's company only follows the project, they're no longer
  *   among its assignees, nor have My tasks.
- * - Subtasks and the checklist: a Client who works on it adds a subtask by
- *   its title and one with every detail, puts an existing task under it by
+ * - Subtasks and the checklist: a new task shows neither section; a Client
+ *   who works on it opens them from the Add menu (a subtask's menu offers
+ *   the checklist alone), adds a subtask by its title and one with every detail, puts an existing task under it by
  *   its number (refused, with why, for one with subtasks and for itself),
- *   takes one off, and both histories say so; the Tasks table names the
+ *   takes one off through its line menu, and both histories say so; the Tasks table names the
  *   parent; they add, tick, edit, move and remove checklist items, none of
  *   which goes in the history; and a Client at a company that follows the
- *   project reads both cards without their controls.
+ *   project reads both sections, which they fold, without an Add menu or
+ *   line menus.
  * - A project's board: a staff member on the project narrows the Tasks table
  *   to their own tasks and takes the filter to the board with the toggle,
  *   under the same Tasks tab; they move a card with its Move menu (focus
@@ -462,7 +464,7 @@ test('workers break a task down and keep its checklist, and a company that follo
   browser,
   putBack,
 }) => {
-  // Two people sign in, and the worker goes through every control of both cards.
+  // Two people sign in, and the worker goes through every control of both sections.
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const key = `S${suffix.slice(0, 6).toUpperCase()}`;
@@ -483,12 +485,19 @@ test('workers break a task down and keep its checklist, and a company that follo
   await storeProjectAccess(key, follower.companyId, 'follow');
   const { page } = worker;
 
-  // A subtask by its title alone: the field empties for the next one, and the history says so.
+  // A new task shows neither section. The Add menu opens the Subtasks section's form; a subtask
+  // by its title alone: the field empties for the next one, and the history says so.
   await page.goto(`/tasks/${parent}`);
-  const subtasks = page.getByRole('region', { name: 'Subtasks' });
+  const subtasks = page.getByRole('group', { name: 'Subtasks' });
+  const checklist = page.getByRole('group', { name: 'Checklist' });
   const activity = page.getByRole('region', { name: 'Activity' });
-  await expect(subtasks).toContainText('No subtasks yet.');
+  const addMenu = page.getByRole('button', { name: 'Add', exact: true });
+  await expect(subtasks).toHaveCount(0);
+  await expect(checklist).toHaveCount(0);
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Subtask', exact: true }).click();
   const title = subtasks.getByRole('textbox', { name: 'New subtask' });
+  await expect(title).toBeFocused();
   await title.fill('Pick the photos');
   await title.press('Enter');
   await expect(toasts(page)).toContainText(`Subtask ${quick} created.`);
@@ -511,13 +520,20 @@ test('workers break a task down and keep its checklist, and a company that follo
   await expect(
     page.getByRole('region', { name: 'Details' }).getByRole('link', { name: parent }),
   ).toHaveAttribute('href', `/tasks/${parent}`);
-  // A subtask takes no subtasks of its own.
+  // A subtask takes no subtasks of its own: its Add menu offers the checklist alone.
   await expect(subtasks).toHaveCount(0);
+  await addMenu.click();
+  await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Subtask', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: /^Existing task/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await page.getByRole('link', { name: `Back to ${parent}` }).click();
   await expect(page).toHaveURL(`/tasks/${parent}`);
 
   // An existing task by its number: the refusals say why, inside the dialog.
-  await subtasks.getByRole('button', { name: 'Add existing task' }).click();
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Existing task as a subtask…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add an existing task' });
   const number = dialog.getByRole('textbox', { name: 'Task number' });
   const add = dialog.getByRole('button', { name: 'Add as subtask' });
@@ -534,10 +550,11 @@ test('workers break a task down and keep its checklist, and a company that follo
   await expect(dialog).toBeHidden();
   await expect(toasts(page)).toContainText(`${existing} added as a subtask.`);
   await expect(subtasks.getByRole('listitem')).toHaveCount(3);
-  await expect(subtasks).toContainText('0 of 3 done');
+  await expect(subtasks.getByRole('button', { name: /^Subtasks/ })).toContainText('0 of 3 done');
 
   // Taking one off leaves it a task of its own; its history tells of both.
-  await subtasks.getByRole('button', { name: `Remove ${existing} from the subtasks` }).click();
+  await subtasks.getByRole('button', { name: `Actions for ${existing}` }).click();
+  await page.getByRole('menuitem', { name: 'Remove from this task' }).click();
   await expect(toasts(page)).toContainText(`${existing} removed from the subtasks.`);
   await expect(subtasks.getByRole('listitem')).toHaveCount(2);
   await page.goto(`/tasks/${existing}`);
@@ -554,11 +571,14 @@ test('workers break a task down and keep its checklist, and a company that follo
     `Subtask of ${parent}`,
   );
 
-  // The checklist: items added at the end, one ticked, one edited and moved up, one removed.
+  // The checklist: opened from the Add menu, items added at the end, one ticked, one edited and
+  // moved up, one removed.
   await page.goto(`/tasks/${parent}`);
-  const checklist = page.getByRole('region', { name: 'Checklist' });
-  await expect(checklist).toContainText('Nothing on the checklist yet.');
+  await expect(checklist).toHaveCount(0);
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Checklist item' }).click();
   const item = checklist.getByRole('textbox', { name: 'New item' });
+  await expect(item).toBeFocused();
   await item.fill('Check the contrast');
   await item.press('Enter');
   await expect(checklist.getByRole('checkbox')).toHaveCount(1);
@@ -572,20 +592,23 @@ test('workers break a task down and keep its checklist, and a company that follo
   await contrast.check();
   await expect(toasts(page)).toContainText('Item ticked.');
   await expect(checklist).toContainText('Ticked by you');
-  await expect(checklist).toContainText('1 of 2 done');
+  await expect(checklist.getByRole('button', { name: /^Checklist/ })).toContainText('1 of 2 done');
   await page.reload();
   await expect(contrast).toBeChecked();
 
-  await checklist.getByRole('button', { name: 'Edit “Test on phones”' }).click();
+  await checklist.getByRole('button', { name: 'Actions for “Test on phones”' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit item' });
   await edit.getByRole('textbox', { name: 'Item' }).fill('Test on phones and tablets');
   await edit.getByRole('button', { name: 'Save item' }).click();
   await expect(toasts(page)).toContainText('Item saved.');
-  await checklist.getByRole('button', { name: 'Move “Test on phones and tablets” up' }).click();
+  await checklist.getByRole('button', { name: 'Actions for “Test on phones and tablets”' }).click();
+  await page.getByRole('menuitem', { name: 'Move up' }).click();
   await expect(toasts(page)).toContainText('Item moved.');
   await expect(checklist.getByRole('listitem').first()).toContainText('Test on phones and tablets');
 
-  await checklist.getByRole('button', { name: 'Remove “Check the contrast”' }).click();
+  await checklist.getByRole('button', { name: 'Actions for “Check the contrast”' }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
   const confirm = page.getByRole('alertdialog', { name: 'Remove this item?' });
   await expect(confirm).toContainText('“Check the contrast” is taken off the checklist for good.');
   await confirm.getByRole('button', { name: 'Remove item' }).click();
@@ -594,18 +617,30 @@ test('workers break a task down and keep its checklist, and a company that follo
   // None of it is in the history.
   await expect(activity).not.toContainText('Check the contrast');
 
-  // The company that follows the project reads both cards, without their controls.
+  // The company that follows the project reads both sections, without their controls: no Add
+  // menu, no "Add item" or "Add subtask", no line menus and no fields, only the headings fold.
   await follower.page.goto(`/tasks/${parent}`);
-  const readChecklist = follower.page.getByRole('region', { name: 'Checklist' });
+  const readChecklist = follower.page.getByRole('group', { name: 'Checklist' });
   await expect(
     readChecklist.getByRole('checkbox', { name: 'Test on phones and tablets' }),
   ).toBeDisabled();
-  await expect(readChecklist.getByRole('button')).toHaveCount(0);
+  await expect(follower.page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
+  await expect(readChecklist.getByRole('button')).toHaveCount(1);
+  await expect(readChecklist.getByRole('button', { name: /^Checklist/ })).toBeVisible();
   await expect(readChecklist.getByRole('textbox')).toHaveCount(0);
-  const readSubtasks = follower.page.getByRole('region', { name: 'Subtasks' });
+  const readSubtasks = follower.page.getByRole('group', { name: 'Subtasks' });
   await expect(readSubtasks.getByRole('link', { name: quick })).toBeVisible();
-  await expect(readSubtasks.getByRole('button')).toHaveCount(0);
+  await expect(readSubtasks.getByRole('button')).toHaveCount(1);
+  await expect(readSubtasks.getByRole('button', { name: /^Subtasks/ })).toBeVisible();
   await expect(readSubtasks.getByRole('textbox')).toHaveCount(0);
+  await expect(follower.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
+  // They fold, and unfold again.
+  const readHeading = readChecklist.getByRole('button', { name: /^Checklist/ });
+  await readHeading.click();
+  await expect(readHeading).toHaveAttribute('aria-expanded', 'false');
+  await expect(readChecklist.getByRole('checkbox')).toHaveCount(0);
+  await readHeading.click();
+  await expect(readChecklist.getByRole('checkbox')).toHaveCount(1);
 });
 
 test('a project’s board: a worker moves cards with the Move menu and by dragging, a reader only reads', async ({

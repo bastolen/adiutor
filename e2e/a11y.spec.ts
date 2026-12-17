@@ -1748,7 +1748,7 @@ test.describe('in forced-colours mode', () => {
           contentType: 'text/plain',
           bytes: new TextEncoder().encode('the brief'),
         });
-        // A subtask, done and assigned, and a checklist with an item ticked: both cards show.
+        // A subtask, done and assigned, and a checklist with an item ticked: both sections show.
         const subtask = await storeSubtask(key, reference, {
           title: 'Pick the photos',
           status: 'done',
@@ -1823,24 +1823,62 @@ test.describe('in forced-colours mode', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
 
-        // The dialogs that change who's assigned and who's subscribed, add an existing task as a
-        // subtask and edit a checklist item, the question before an item is removed, and the
-        // subscribers' names (the staff Admin, who commented).
-        await page.getByRole('button', { name: 'Remove “Test on phones”' }).click();
+        // The sections in the Description card: the checklist folded and open again, its form
+        // open, a line's menu open, and the question and the dialog that menu opens. The
+        // subtasks section starts folded, all its subtasks being done.
+        const checklist = page.getByRole('group', { name: 'Checklist' });
+        const subtasks = page.getByRole('group', { name: 'Subtasks' });
+        await expect(subtasks.getByRole('button', { name: /^Subtasks/ })).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        );
+        const checklistHeading = checklist.getByRole('button', { name: /^Checklist/ });
+        await checklistHeading.click();
+        await expect(checklistHeading).toHaveAttribute('aria-expanded', 'false');
+        await expectAccessible(page);
+        await checklistHeading.click();
+        await expect(checklistHeading).toHaveAttribute('aria-expanded', 'true');
+        await checklist.getByRole('button', { name: 'Add item' }).click();
+        await expect(checklist.getByRole('textbox', { name: 'New item' })).toBeFocused();
+        await expectAccessible(page);
+        await checklist.getByRole('button', { name: 'Cancel' }).click();
+        await expect(checklist.getByRole('textbox', { name: 'New item' })).toHaveCount(0);
+
+        const lineMenu = checklist.getByRole('button', { name: 'Actions for “Test on phones”' });
+        await lineMenu.click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await expectAccessible(page, '[role="menu"]');
+        await page.getByRole('menuitem', { name: 'Remove' }).click();
         await expect(page.getByRole('alertdialog')).toBeVisible();
         await expectAccessible(page, '[role="alertdialog"]');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('alertdialog')).toBeHidden();
-        await inOrder(
-          ['Change assignees', 'Change subscribers', 'Add existing task', 'Edit “Test on phones”'],
-          async (button) => {
-            await page.getByRole('button', { name: button }).click();
-            await expect(page.getByRole('dialog')).toBeVisible();
-            await expectAccessible(page, '[role="dialog"]');
-            await page.keyboard.press('Escape');
-            await expect(page.getByRole('dialog')).toBeHidden();
-          },
-        );
+        await lineMenu.click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+        await expect(page.getByRole('dialog', { name: 'Edit item' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+
+        // The Add menu open, and its dialog for an existing task.
+        await page.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await expectAccessible(page, '[role="menu"]');
+        await page.getByRole('menuitem', { name: 'Existing task as a subtask…' }).click();
+        await expect(page.getByRole('dialog', { name: 'Add an existing task' })).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+
+        // The dialogs that change who's assigned and who's subscribed, and the subscribers' names
+        // (the staff Admin, who commented).
+        await inOrder(['Change assignees', 'Change subscribers'], async (button) => {
+          await page.getByRole('button', { name: button }).click();
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await expectAccessible(page, '[role="dialog"]');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toBeHidden();
+        });
         await page.getByRole('button', { name: 'Show the 1 subscriber' }).click();
         await expect(page.getByRole('dialog', { name: 'Subscribers' })).toBeVisible();
         await expectAccessible(page, '[role="dialog"]');
