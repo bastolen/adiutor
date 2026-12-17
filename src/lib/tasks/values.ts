@@ -1,0 +1,190 @@
+/**
+ * @file The values a project's task can have (decision 0088): its statuses,
+ * its priorities, the kinds of entry in its history, and the filters of a
+ * project's Tasks table. Free of zod and server code, so the database
+ * schema, the services and client components can all import them.
+ */
+
+/**
+ * Whether a value is one of a list's values.
+ *
+ * @param values - The list.
+ * @param value - The value to check.
+ * @returns Whether the list has it.
+ */
+function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  return (values as readonly unknown[]).includes(value);
+}
+
+/**
+ * A task's statuses, in the order a task moves through them: not started
+ * (`todo`), being worked on (`in_progress`), waiting for someone to look at
+ * it (`in_review`), and finished: `done`, or `cancelled` when it isn't
+ * needed anymore. They're fixed: a project can't add its own.
+ */
+export const TASK_STATUSES = ['todo', 'in_progress', 'in_review', 'done', 'cancelled'] as const;
+
+/** One status of a task. */
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+/** The status a new task starts with. */
+export const DEFAULT_TASK_STATUS: TaskStatus = 'todo';
+
+/** The statuses of a task nobody works on anymore: done or cancelled. */
+export const CLOSED_TASK_STATUSES = ['done', 'cancelled'] as const satisfies readonly TaskStatus[];
+
+/**
+ * Whether a status is one of a task nobody works on anymore. A closed task
+ * still takes comments, but its texts aren't edited until it's opened again.
+ *
+ * @param status - The status.
+ * @returns Whether it's done or cancelled.
+ */
+export function isClosedTaskStatus(status: TaskStatus): boolean {
+  return isOneOf(CLOSED_TASK_STATUSES, status);
+}
+
+/** The statuses of a task that's still worked on: every status that isn't closed. */
+export const OPEN_TASK_STATUSES: readonly TaskStatus[] = TASK_STATUSES.filter(
+  (status) => !isClosedTaskStatus(status),
+);
+
+/**
+ * Whether a value is a task status.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_STATUSES}.
+ */
+export function isTaskStatus(value: unknown): value is TaskStatus {
+  return isOneOf(TASK_STATUSES, value);
+}
+
+/** A task's priorities, from least to most urgent. */
+export const TASK_PRIORITIES = ['low', 'normal', 'high'] as const;
+
+/** One priority of a task. */
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+
+/** The priority a new task starts with, unless its creator picks another. */
+export const DEFAULT_TASK_PRIORITY: TaskPriority = 'normal';
+
+/**
+ * Whether a value is a task priority.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_PRIORITIES}.
+ */
+export function isTaskPriority(value: unknown): value is TaskPriority {
+  return isOneOf(TASK_PRIORITIES, value);
+}
+
+/** The earliest due date a task may have. */
+export const TASK_EARLIEST_DUE = '2000-01-01';
+
+/** The latest due date a task may have. */
+export const TASK_LATEST_DUE = '2099-12-31';
+
+/**
+ * Whether a calendar day may be a task's due date: from
+ * {@link TASK_EARLIEST_DUE} to {@link TASK_LATEST_DUE}. Days written
+ * `YYYY-MM-DD` compare as texts.
+ *
+ * @param day - The day, `YYYY-MM-DD`.
+ * @returns Whether it may.
+ */
+export function isTaskDueDay(day: string): boolean {
+  return day >= TASK_EARLIEST_DUE && day <= TASK_LATEST_DUE;
+}
+
+/**
+ * The kinds of entry in a task's history: a comment, or a change of its
+ * status, priority, due date or title. Creating a task leaves no entry (its
+ * page says who created it and when), and neither does editing a text: the
+ * text shows it was edited, and the staff can read what it said before.
+ */
+export const TASK_ENTRY_KINDS = ['comment', 'status', 'priority', 'due', 'title'] as const;
+
+/** One kind of task entry. */
+export type TaskEntryKind = (typeof TASK_ENTRY_KINDS)[number];
+
+/** The kinds of entry that record a change: every kind but a comment. */
+export const TASK_CHANGE_KINDS = [
+  'status',
+  'priority',
+  'due',
+  'title',
+] as const satisfies readonly TaskEntryKind[];
+
+/** One kind of change a task's history records. */
+export type TaskChangeKind = (typeof TASK_CHANGE_KINDS)[number];
+
+/**
+ * Whether a value is a kind of task entry.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_ENTRY_KINDS}.
+ */
+export function isTaskEntryKind(value: unknown): value is TaskEntryKind {
+  return isOneOf(TASK_ENTRY_KINDS, value);
+}
+
+/**
+ * The status filters of a project's Tasks table: the tasks still worked on
+ * (`open`), those done, those cancelled, and every task (`all`).
+ */
+export const TASK_STATUS_FILTERS = ['open', 'done', 'cancelled', 'all'] as const;
+
+/** One status filter of the Tasks table. */
+export type TaskStatusFilter = (typeof TASK_STATUS_FILTERS)[number];
+
+/** The filter the Tasks table opens with. */
+export const DEFAULT_TASK_STATUS_FILTER: TaskStatusFilter = 'open';
+
+/**
+ * Whether a value is a status filter of the Tasks table.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_STATUS_FILTERS}.
+ */
+export function isTaskStatusFilter(value: unknown): value is TaskStatusFilter {
+  return isOneOf(TASK_STATUS_FILTERS, value);
+}
+
+/** The statuses each filter shows; `null` shows every status. */
+const FILTER_STATUSES: Record<TaskStatusFilter, readonly TaskStatus[] | null> = {
+  open: OPEN_TASK_STATUSES,
+  done: ['done'],
+  cancelled: ['cancelled'],
+  all: null,
+};
+
+/**
+ * The statuses a status filter shows.
+ *
+ * @param filter - The filter.
+ * @returns The statuses, or `null` when the filter shows every status.
+ */
+export function statusesOfTaskFilter(filter: TaskStatusFilter): readonly TaskStatus[] | null {
+  return FILTER_STATUSES[filter];
+}
+
+/**
+ * The due-date filters of the Tasks table: the open tasks whose due date has
+ * passed (`overdue`), the open tasks due from today through the next seven
+ * days (`week`), and the tasks without a due date (`none`). "Today" is the
+ * reader's, in their time zone.
+ */
+export const TASK_DUE_FILTERS = ['overdue', 'week', 'none'] as const;
+
+/** One due-date filter of the Tasks table. */
+export type TaskDueFilter = (typeof TASK_DUE_FILTERS)[number];
+
+/**
+ * Whether a value is a due-date filter of the Tasks table.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_DUE_FILTERS}.
+ */
+export function isTaskDueFilter(value: unknown): value is TaskDueFilter {
+  return isOneOf(TASK_DUE_FILTERS, value);
+}

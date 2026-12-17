@@ -1,0 +1,99 @@
+/**
+ * @file The form that creates a task in a project (decision 0088): its
+ * title, what it's about, its priority and its due date. Its text comes
+ * from `tasks.new.form` and the priorities' from `tasks.priority`, which
+ * the page passes through `ClientMessages`.
+ */
+'use client';
+
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+
+import Button from '@/components/ui/button';
+import MarkdownField from '@/components/ui/markdown/markdown-field';
+import ResultAlert from '@/components/ui/result-alert';
+import SelectField from '@/components/ui/select-field';
+import { ChangesFieldset, useSignedInAs } from '@/components/ui/signed-in-as';
+import TextField from '@/components/ui/text-field';
+import { useTransientActionState } from '@/components/ui/use-transient-state';
+import { REQUEST_TEXT_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@/lib/input-rules';
+import {
+  DEFAULT_TASK_PRIORITY,
+  projectTasksPath,
+  TASK_EARLIEST_DUE,
+  TASK_LATEST_DUE,
+  TASK_PRIORITIES,
+} from '@/lib/tasks';
+
+import createTaskAction from './actions';
+
+/**
+ * Title, description, priority (Normal unless another is chosen) and due
+ * date (none unless one is picked). The description takes no mentions and
+ * no files: everyone who reads the project reads the task, so its links to
+ * the staff's pages are kept as text, as the server does. On success the
+ * action goes to the new task's page, so the form only shows a refusal,
+ * inline and as a toast (`ResultAlert`), and keeps what was typed.
+ *
+ * @param props - Component props.
+ * @param props.projectKey - The project's key, which the form sends and Cancel goes back to.
+ */
+export default function NewTaskForm({ projectKey }: { projectKey: string }) {
+  const t = useTranslations('tasks.new.form');
+  const tPriority = useTranslations('tasks.priority');
+  const tCommon = useTranslations('common.actions');
+  // Changes are turned off while a staff member is signed in as the user.
+  const changesOff = useSignedInAs();
+  const [result, formAction, pending, onSubmit] = useTransientActionState(createTaskAction, null);
+
+  return (
+    <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
+      <ChangesFieldset>
+        <ResultAlert result={result} errorsOnly />
+        <input type="hidden" name="project" value={projectKey} />
+        <TextField
+          label={t('titleLabel')}
+          name="title"
+          maxLength={TASK_TITLE_MAX_LENGTH}
+          autoComplete="off"
+          required
+          disabled={changesOff}
+        />
+        <MarkdownField
+          label={t('descriptionLabel')}
+          name="description"
+          rows={8}
+          maxLength={REQUEST_TEXT_MAX_LENGTH}
+          description={t('descriptionHint')}
+          disabled={changesOff}
+        />
+        <SelectField
+          label={t('priorityLabel')}
+          name="priority"
+          options={TASK_PRIORITIES.map((value) => ({
+            value,
+            label: tPriority('label', { priority: value }),
+          }))}
+          defaultValue={DEFAULT_TASK_PRIORITY}
+          disabled={changesOff}
+        />
+        <TextField
+          label={t('dueLabel')}
+          name="due"
+          type="date"
+          min={TASK_EARLIEST_DUE}
+          max={TASK_LATEST_DUE}
+          disabled={changesOff}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={pending} disabled={changesOff}>
+            {t('submit')}
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href={projectTasksPath(projectKey)}>{tCommon('cancel')}</Link>
+          </Button>
+        </div>
+      </ChangesFieldset>
+    </form>
+  );
+}

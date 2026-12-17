@@ -24,13 +24,13 @@ import { companyDeactivatedError, forbiddenError, notFoundError } from '../error
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { incrementSetting } from '../settings';
 import { actingUserId, signedInAsWork } from '../signed-in-as';
+import withoutStaffPageLinks from '../staff-links';
 import claimAttachments from './attachment-claims';
 import { assertStillMayChange } from './change';
 import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
 import { assertStillRaisableFor, personToRaiseFor, raisedForSchema } from './raise-for';
 import { checkRaisedFieldValues, storeRaisedFieldValues } from './request-fields';
-import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
 import { tellMentioned, tellRaisedFor, tellRaiser, tellStaffOfNewRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';

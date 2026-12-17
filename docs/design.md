@@ -226,8 +226,8 @@ A setting is a row that says what it is and what it's set to; its form opens in 
 
 ### The cards next to a request
 
-The cards beside a request's conversation are 20rem wide, too narrow for a `SettingRow`. Their rows
-are `DetailRow`s (`src/app/(app)/requests/[number]/detail-row.tsx`) in a `<dl>` with `detailList`:
+The cards beside a request's or a task's conversation are 20rem wide, too narrow for a `SettingRow`. Their rows
+are `DetailRow`s (`src/components/ui/detail-row.tsx`) in a `<dl>` with `detailList`:
 
 - **Beside or below:** one short value (a badge, a name, a date) stands beside its name; a control, a
   list or a longer text goes below it. The kind of value decides, never the language.

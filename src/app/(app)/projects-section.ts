@@ -11,8 +11,14 @@ import { FolderKanban } from 'lucide-react';
 /**
  * The Projects section: every project the viewer may see. Its sidebar link
  * is current on its path and everything under it (a project, the form for a
- * new one).
+ * new one), and on a task's page.
  */
-const PROJECTS_SECTION = { key: 'projects', href: '/projects', icon: FolderKanban } as const;
+const PROJECTS_SECTION = {
+  key: 'projects',
+  href: '/projects',
+  icon: FolderKanban,
+  // A task's page belongs to its project, though its address is its own.
+  alsoOn: ['/tasks'],
+} as const;
 
 export default PROJECTS_SECTION;

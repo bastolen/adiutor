@@ -6,7 +6,7 @@
  * Markdown text may start and links to by itself. A plain text is stored as typed, and
  * shown with its line breaks. Taking links to the staff's pages out of a
  * text that's saved reads its Markdown, so it's on the server
- * (`src/server/requests/staff-links.ts`); where a text is too costly to read
+ * (`src/server/staff-links.ts`); where a text is too costly to read
  * that way, or is shown as it was written, a rule that reads no Markdown
  * keeps only their labels (`staffLinksAsLabels` in `./staff-link-labels.ts`).
  */

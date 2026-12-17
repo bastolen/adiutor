@@ -936,6 +936,15 @@ deadlocking:
    `project_member` rows (`endProjectMemberships`, called by `setStaffRole`) after their user row
    and locks no project; adding them as a member holds that user row `FOR SHARE`, so the two take
    turns there.
+
+   A project's tasks come after its row. Creating a task takes the project's row as above, then
+   counts the project's next number on it (`takeTaskNumber`), so two new tasks take turns. Every
+   change to a task (`changeTask` in `src/server/tasks/`) starts with `lockProjectForChange` with
+   `throughCompanies` and the project's row `FOR SHARE` instead, then takes the `task` row
+   `FOR NO KEY UPDATE`: changes to different tasks of a project don't wait for each other, and each
+   still waits for a change to who's in the project or its archiving, which take the row
+   `FOR NO KEY UPDATE`. Nothing locks a request and a task in one transaction.
+
 10. Sessions and audit events, last.
 
 The other rows of `setting` (the staff's settings and setup's) are locked by settings changes

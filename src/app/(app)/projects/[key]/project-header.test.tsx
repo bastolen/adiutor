@@ -1,6 +1,7 @@
 /**
  * @file Tests for the heading of a project's pages: its name and key, an
- * "Archived" badge, and the tabs, which show only when there is more than one.
+ * "Archived" badge, and the tabs: the Overview and the Tasks for every
+ * reader, and the Settings for those who manage or edit the project.
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,20 +52,29 @@ describe('ProjectHeader', () => {
     expect(screen.getByText('Archived')).toBeInTheDocument();
   });
 
-  it('shows no tab bar to a reader who may only view', () => {
+  it('shows Overview and Tasks to a reader who may only view', () => {
     renderHeader(['project:view']);
 
-    expect(screen.queryByRole('navigation', { name: 'Project sections' })).not.toBeInTheDocument();
+    const tabs = screen.getByRole('navigation', { name: 'Project sections' });
+    expect(Array.from(tabs.querySelectorAll('a')).map((link) => link.textContent)).toEqual([
+      'Overview',
+      'Tasks',
+    ]);
+    expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute(
+      'href',
+      '/projects/WR/tasks',
+    );
   });
 
   it.each<ProjectPermission>(['project:edit', 'project:manage'])(
-    'shows Overview and Settings to a reader with %s',
+    'shows Overview, Tasks and Settings to a reader with %s',
     (permission) => {
       renderHeader(['project:view', permission]);
 
       const tabs = screen.getByRole('navigation', { name: 'Project sections' });
       expect(Array.from(tabs.querySelectorAll('a')).map((link) => link.textContent)).toEqual([
         'Overview',
+        'Tasks',
         'Settings',
       ]);
       expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute(

@@ -17,7 +17,7 @@ import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { addBundle, type BundleInput, changeBundle, removeBundle } from '@/server/hours';
 
-import refreshOnConflict from '../../../_requests/refresh-on-conflict';
+import refreshOnConflict from '../../../refresh-on-conflict';
 
 /**
  * Reads the bundle form's fields.

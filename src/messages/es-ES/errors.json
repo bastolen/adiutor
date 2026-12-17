@@ -309,6 +309,12 @@
       "hasAccess": "Esa empresa ya tiene acceso al proyecto.",
       "noAccess": "Esa empresa ya no tiene acceso al proyecto.",
       "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar."
+    },
+    "tasks": {
+      "changed": "Esta tarea ha cambiado entretanto. Compruébala y vuelve a intentarlo.",
+      "detailsChanged": "Esta tarea ha cambiado entretanto. Cierra esta ventana para verla y vuelve a editar sus detalles.",
+      "textChanged": "Alguien ha editado este texto entretanto. Copia lo que escribiste si quieres conservarlo, luego cierra el editor para ver su versión y vuelve a editarlo.",
+      "closedNoEdit": "Esta tarea está hecha o cancelada, así que sus textos no se pueden editar hasta que se vuelva a abrir."
     }
   }
 }

@@ -36,8 +36,6 @@ import { MAX_TAG_FILTER } from '@/lib/input-rules';
 import {
   ACTIVE_REQUEST_STATUSES,
   DEFAULT_REQUEST_STATUS_FILTER,
-  excerptAround,
-  type ExcerptPart,
   INTERNAL_CHOICE,
   isRequestPriority,
   isRequestStatus,
@@ -46,18 +44,22 @@ import {
   isRequestTypeKey,
   isTagKey,
   isWrittenEntryKind,
-  LIST_EXCERPT_LENGTH,
-  plainTextOf,
   REQUEST_PRIORITIES,
   type RequestAudience,
   requestNumberStartInSearch,
-  searchWords,
   type RequestPriority,
   type RequestStatus,
   type RequestStatusFilter,
   statusesOfFilter,
   type WrittenEntryKind,
 } from '@/lib/requests';
+import {
+  excerptAround,
+  type ExcerptPart,
+  LIST_EXCERPT_LENGTH,
+  plainTextOf,
+  searchWords,
+} from '@/lib/search';
 import {
   type DeadlineLabel,
   deadlineLabels,
@@ -78,7 +80,7 @@ import { orderTerms, paginate, textOrder } from '../pagination';
 import { loadPictures } from '../people/pictures';
 import getRequestPrefix from '../people/request-prefix';
 import getStaffName from '../people/staff-name';
-import containsPattern from '../search';
+import containsPattern, { searchQuery } from '../search';
 import { outcomeCondition, reportTimeZone } from '../slas';
 import {
   permissionsIn,
@@ -90,13 +92,7 @@ import {
 } from './access';
 import { loadRequestDeadlines } from './deadline-view';
 import { ASSIGNED } from './participants';
-import {
-  descriptionMatches,
-  entriesMatch,
-  entryMatches,
-  searchQuery,
-  titleMatches,
-} from './search';
+import { descriptionMatches, entriesMatch, entryMatches, titleMatches } from './search';
 import { type TagLabel, tagsOnRequests } from './tags';
 
 /** A company whose requests someone sees. */

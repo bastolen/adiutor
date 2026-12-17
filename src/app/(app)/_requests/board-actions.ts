@@ -19,7 +19,7 @@ import { getActor } from '@/server/authz';
 import { notFoundError } from '@/server/errors';
 import { changeRequestStatus, getRequestSettings } from '@/server/requests';
 
-import refreshOnConflict from './refresh-on-conflict';
+import refreshOnConflict from '../refresh-on-conflict';
 
 /** What the board sends to move a card: which request, to which lane, and from which. */
 export interface MoveRequest {

@@ -1,0 +1,172 @@
+/**
+ * @file Changing a task's status and its details (decision 0088): whoever
+ * works on the project (`project:work`) moves a task to any status, and
+ * changes its title, priority and due date. Each change leaves an entry in
+ * the task's history and moves its last activity. A change is made from
+ * what the page showed (`from`, `was`): when someone changed the task
+ * meanwhile, it's refused (`errors.tasks.changed`), so nobody overwrites a
+ * change they never saw.
+ */
+import { eq } from 'drizzle-orm';
+
+import type { DatabaseTransaction } from '@/db';
+import { task, taskEntry } from '@/db/schema';
+import type { TaskChangeKind } from '@/lib/tasks';
+import {
+  taskDueSchema,
+  taskPrioritySchema,
+  taskStatusSchema,
+  taskTitleSchema,
+} from '@/lib/validation';
+
+import type { Actor } from '../actor';
+import type { ServiceContext } from '../context';
+import { ServiceError } from '../errors';
+import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
+
+/** What a change did. */
+export interface TaskChangeResult {
+  /** Whether anything changed. */
+  changed: boolean;
+}
+
+/**
+ * Records a change in a task's history and moves its last activity to its
+ * last entry's moment.
+ *
+ * @param tx - The change's transaction, with the task locked.
+ * @param actor - Who made the change.
+ * @param taskId - The task.
+ * @param changes - The changes, each with what it replaced and what it set (`null` for no due date).
+ */
+async function recordChanges(
+  tx: DatabaseTransaction,
+  actor: Actor,
+  taskId: string,
+  changes: readonly { kind: TaskChangeKind; from: string | null; to: string | null }[],
+): Promise<void> {
+  const stored = await tx
+    .insert(taskEntry)
+    .values(
+      changes.map(({ kind, from, to }) => ({
+        taskId,
+        kind,
+        authorId: actor.id,
+        fromValue: from,
+        toValue: to,
+        createdAt: TASK_CHANGE_MOMENT,
+      })),
+    )
+    .returning({ createdAt: taskEntry.createdAt });
+  const latest = Math.max(...stored.map(({ createdAt }) => createdAt.getTime()));
+  await tx
+    .update(task)
+    .set({ lastActivityAt: new Date(latest) })
+    .where(eq(task.id, taskId));
+}
+
+/**
+ * The error for a task someone changed since the page showed it.
+ *
+ * @returns The error.
+ */
+function changedMeanwhile(): ServiceError {
+  return new ServiceError('conflict', 'errors.tasks.changed');
+}
+
+/**
+ * Moves a task to another status. Any status may follow any other: a task
+ * that's done can be opened again.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user; needs `project:work` in the task's project.
+ * @param input - What the page sends.
+ * @param input.task - The task, as its address names it.
+ * @param input.from - The status the page showed.
+ * @param input.to - The new status.
+ * @returns Whether it changed: not when it already had that status.
+ * @throws {ServiceError} `signed_in_as`, `not_found`, `forbidden`, `invalid` while the project is
+ *   archived, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`, `conflict` when its status
+ *   isn't `from` anymore.
+ * @throws {ZodError} When a status isn't one.
+ */
+export async function changeTaskStatus(
+  ctx: ServiceContext,
+  actor: Actor,
+  input: { task: string; from: string; to: string },
+): Promise<TaskChangeResult> {
+  const access = await taskToChange(ctx, actor, input.task, 'project:work');
+  const from = taskStatusSchema.parse(input.from);
+  const to = taskStatusSchema.parse(input.to);
+  await assertTaskChangeLimit(ctx, actor);
+  return changeTask(ctx, actor, access, 'project:work', async (tx, locked) => {
+    if (locked.task.status !== from) {
+      throw changedMeanwhile();
+    }
+    if (from === to) {
+      return { changed: false };
+    }
+    await tx.update(task).set({ status: to }).where(eq(task.id, locked.task.id));
+    await recordChanges(tx, actor, locked.task.id, [{ kind: 'status', from, to }]);
+    return { changed: true };
+  });
+}
+
+/** A task's details as the Edit details dialog sends them. */
+export interface TaskDetails {
+  /** Its title. */
+  title: string;
+  /** Its priority (`TASK_PRIORITIES`). */
+  priority: string;
+  /** Its due date (`YYYY-MM-DD`), or `''` for none. */
+  due: string;
+}
+
+/**
+ * Changes a task's title, priority and due date. Each one that changed
+ * leaves its own entry in the history.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user; needs `project:work` in the task's project.
+ * @param input - What the dialog sends.
+ * @param input.task - The task, as its address names it.
+ * @param input.was - The details the dialog started from.
+ * @returns Whether anything changed.
+ * @throws {ServiceError} `signed_in_as`, `not_found`, `forbidden`, `invalid` while the project is
+ *   archived, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`, `conflict` when a detail isn't
+ *   what the dialog started from anymore.
+ * @throws {ZodError} When a detail isn't valid.
+ */
+export async function updateTaskDetails(
+  ctx: ServiceContext,
+  actor: Actor,
+  input: TaskDetails & { task: string; was: TaskDetails },
+): Promise<TaskChangeResult> {
+  const access = await taskToChange(ctx, actor, input.task, 'project:work');
+  const title = taskTitleSchema.parse(input.title);
+  const priority = taskPrioritySchema.parse(input.priority);
+  const due = taskDueSchema.parse(input.due);
+  const was = {
+    title: taskTitleSchema.parse(input.was.title),
+    priority: taskPrioritySchema.parse(input.was.priority),
+    due: taskDueSchema.parse(input.was.due),
+  };
+  await assertTaskChangeLimit(ctx, actor);
+  return changeTask(ctx, actor, access, 'project:work', async (tx, locked) => {
+    const now = locked.task;
+    if (now.title !== was.title || now.priority !== was.priority || now.dueOn !== was.due) {
+      throw changedMeanwhile();
+    }
+    const changes = [
+      { kind: 'title' as const, from: now.title, to: title },
+      { kind: 'priority' as const, from: now.priority, to: priority },
+      { kind: 'due' as const, from: now.dueOn, to: due },
+    ].filter(({ from, to }) => from !== to);
+    if (changes.length === 0) {
+      return { changed: false };
+    }
+    await tx.update(task).set({ title, priority, dueOn: due }).where(eq(task.id, now.id));
+    await recordChanges(tx, actor, now.id, changes);
+    return { changed: true };
+  });
+}

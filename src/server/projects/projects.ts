@@ -4,7 +4,8 @@
  * choose its lead, archive and restore it; its lead edits its description.
  * Each change is in the audit log, in the change's transaction. A key never
  * changes, and no project ever gets the prefix request numbers are shown
- * with, nor that prefix a project's key ({@link lockProjectKeys}).
+ * with, nor that prefix a project's key ({@link lockProjectKeys}). Each new
+ * task takes the project's next number ({@link takeTaskNumber}).
  */
 import { eq, sql } from 'drizzle-orm';
 
@@ -29,7 +30,7 @@ import {
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
-import { isUniqueViolation, ServiceError } from '../errors';
+import { isUniqueViolation, notFoundError, ServiceError } from '../errors';
 import getRequestPrefix from '../people/request-prefix';
 import {
   assertMayChange,
@@ -430,4 +431,34 @@ export async function restoreProject(
   input: { project: string },
 ): Promise<{ changed: boolean; name: string }> {
   return setArchived(ctx, actor, input.project, false);
+}
+
+/**
+ * Gives a project's next task its number (decision 0088): the last number the
+ * project gave, plus one, counted at once, so no two of its tasks ever share
+ * a number and none is given twice, also once a task is gone. Only inside a
+ * transaction that locked the project's row with {@link lockProjectForChange}
+ * as it is by default (`FOR NO KEY UPDATE`), so two new tasks take turns.
+ *
+ * @param tx - The transaction that creates the task.
+ * @param projectId - The project, as locked.
+ * @returns The task's number in the project, from 1, and the moment it was taken, which the task
+ *   is created and last active at.
+ */
+export async function takeTaskNumber(
+  tx: DatabaseTransaction,
+  projectId: string,
+): Promise<{ number: number; takenAt: Date }> {
+  const [counted] = await tx
+    .update(project)
+    .set({ lastNumber: sql`${project.lastNumber} + 1` })
+    .where(eq(project.id, projectId))
+    .returning({
+      number: project.lastNumber,
+      takenAt: sql`clock_timestamp()`.mapWith(project.createdAt),
+    });
+  if (!counted) {
+    throw notFoundError();
+  }
+  return counted;
 }

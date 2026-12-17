@@ -59,6 +59,8 @@ import {
   savedReply,
   sla,
   slaClosedDay,
+  task,
+  taskEntry,
   user,
   webhookDelivery,
 } from '@/db/schema';
@@ -326,6 +328,16 @@ import {
   setUpStorage,
 } from './storage';
 import {
+  changeTaskStatus,
+  commentOnTask,
+  createTask,
+  editTaskComment,
+  editTaskDescription,
+  getTask,
+  listTasks,
+  updateTaskDetails,
+} from './tasks';
+import {
   addWebhook,
   getWebhook,
   listDeliveries,
@@ -469,8 +481,9 @@ interface World {
   /**
    * The keys of two projects (decision 0088): one company A has Work access to, with the acting
    * user one of its staff members when they're on the staff, and one only company B has access to.
+   * Each has a task, number 1, and the acting user commented on project A's (`ownComment`).
    */
-  projects: { own: string; other: string };
+  projects: { own: string; other: string; ownComment: string };
 }
 
 /**
@@ -507,6 +520,14 @@ const NEW_BUNDLE = {
   reference: 'INV-2026-12',
   note: '',
 };
+
+/** A task as its form sends it, without its project (decision 0088). */
+const NEW_TASK = {
+  title: 'Replace the hero image',
+  description: 'The new one is in the shared folder.',
+  priority: 'high',
+  due: '2026-12-18',
+} as const;
 
 /**
  * A request as its form sends it, without its company: with the stored
@@ -1782,6 +1803,10 @@ function listOperations(): Operation[] {
     ],
     ['read project (own)', (w) => getProject(ctx, w.actor, w.projects.own)],
     ['read project (other)', (w) => getProject(ctx, w.actor, w.projects.other)],
+    ['list tasks (own)', (w) => listTasks(ctx, w.actor, w.projects.own, { timeZone: 'UTC' })],
+    ['list tasks (other)', (w) => listTasks(ctx, w.actor, w.projects.other, { timeZone: 'UTC' })],
+    ['read task (own)', (w) => getTask(ctx, w.actor, `${w.projects.own}-1`)],
+    ['read task (other)', (w) => getTask(ctx, w.actor, `${w.projects.other}-1`)],
     [
       'rename project (own)',
       (w) => renameProject(ctx, w.actor, { project: w.projects.own, name: 'Renamed' }),
@@ -1834,6 +1859,61 @@ function listOperations(): Operation[] {
     [
       "remove a company's project access (own)",
       (w) => removeCompanyAccess(ctx, w.actor, { project: w.projects.own, company: w.other.id }),
+    ],
+    // Tasks (decision 0088), before the project is archived.
+    [
+      'create task (own)',
+      (w) => createTask(ctx, w.actor, { ...NEW_TASK, project: w.projects.own }),
+    ],
+    [
+      'create task (other)',
+      (w) => createTask(ctx, w.actor, { ...NEW_TASK, project: w.projects.other }),
+    ],
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `change task status (${which})`,
+        (w: World) =>
+          changeTaskStatus(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            from: 'todo',
+            to: 'in_progress',
+          }),
+      ],
+      [
+        `change task details (${which})`,
+        (w: World) =>
+          updateTaskDetails(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            was: { title: 'Hero', priority: 'normal', due: '' },
+            title: 'Hero image',
+            priority: 'high',
+            due: '2026-12-18',
+          }),
+      ],
+      [
+        `comment on task (${which})`,
+        (w: World) =>
+          commentOnTask(ctx, w.actor, { task: `${w.projects[which]}-1`, text: 'On it.' }),
+      ],
+      [
+        `edit task description (${which})`,
+        (w: World) =>
+          editTaskDescription(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            text: 'The new one is in the shared folder.',
+            edits: 0,
+          }),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    [
+      'edit own task comment (own)',
+      (w) =>
+        editTaskComment(ctx, w.actor, {
+          task: `${w.projects.own}-1`,
+          comment: w.projects.ownComment,
+          text: 'Looks great.',
+          edits: 0,
+        }),
     ],
     ['archive project (own)', (w) => archiveProject(ctx, w.actor, { project: w.projects.own })],
     ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
@@ -1953,6 +2033,10 @@ const READS: ReadonlySet<string> = new Set([
   'list projects',
   'read project (own)',
   'read project (other)',
+  'list tasks (own)',
+  'list tasks (other)',
+  'read task (own)',
+  'read task (other)',
   'list project choices (own)',
   'list project lead choices (own)',
   'view projects setting',
@@ -2471,6 +2555,11 @@ const EXPECTED: Record<string, string> = {
   'create project': 'FFFFFAA',
   'read project (own)': 'AAAAAAA',
   'read project (other)': 'NNNNNAA',
+  // Whoever reads a project reads its tasks.
+  'list tasks (own)': 'AAAAAAA',
+  'list tasks (other)': 'NNNNNAA',
+  'read task (own)': 'AAAAAAA',
+  'read task (other)': 'NNNNNAA',
   'rename project (own)': 'FFFFFAA',
   'rename project (other)': 'NNNNNAA',
   // Only the lead (nobody here) and the staff who manage projects describe one.
@@ -2484,6 +2573,21 @@ const EXPECTED: Record<string, string> = {
   'give a company project access (own)': 'FFFFFAA',
   "change a company's project level (own)": 'FFFFFAA',
   "remove a company's project access (own)": 'FFFFFAA',
+  // Tasks: whoever works on the project creates them (a Watcher reads, Finance follows); staff
+  // Admins and Managers who aren't members of project B only read it.
+  'create task (own)': 'FAAAFAA',
+  'create task (other)': 'NNNNNFF',
+  'change task status (own)': 'FAAAFAA',
+  'change task status (other)': 'NNNNNFF',
+  'change task details (own)': 'FAAAFAA',
+  'change task details (other)': 'NNNNNFF',
+  // Whoever follows the project comments too (Finance as one of its staff members).
+  'comment on task (own)': 'FAAAAAA',
+  'comment on task (other)': 'NNNNNFF',
+  'edit task description (own)': 'FAAAFAA',
+  'edit task description (other)': 'NNNNNFF',
+  // Their own comment, while they may still comment.
+  'edit own task comment (own)': 'FAAAAAA',
   'archive project (own)': 'FFFFFAA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
@@ -2636,8 +2740,8 @@ async function storeMatrixProjects(
   const [own, other] = await db
     .insert(project)
     .values([
-      { key: 'MATRIXA', name: 'Adiutor Tests A Website' },
-      { key: 'MATRIXB', name: 'Adiutor Tests B Website' },
+      { key: 'MATRIXA', name: 'Adiutor Tests A Website', lastNumber: 1 },
+      { key: 'MATRIXB', name: 'Adiutor Tests B Website', lastNumber: 1 },
     ])
     .returning({ id: project.id, key: project.key });
   const ownProject = defined(own, 'project A');
@@ -2649,7 +2753,25 @@ async function storeMatrixProjects(
   if (actor.platformRole !== null) {
     await db.insert(projectMember).values({ projectId: ownProject.id, userId: actor.id });
   }
-  return { own: ownProject.key, other: otherProject.key };
+  const tasks = await db
+    .insert(task)
+    .values(
+      [ownProject, otherProject].map(({ id }) => ({ projectId: id, number: 1, title: 'Hero' })),
+    )
+    .returning({ id: task.id });
+  const comment = firstRow(
+    await db
+      .insert(taskEntry)
+      .values({
+        taskId: defined(tasks[0], 'project A’s task').id,
+        kind: 'comment',
+        authorId: actor.id,
+        body: 'Looks good.',
+      })
+      .returning({ id: taskEntry.id }),
+    'the acting user’s comment',
+  );
+  return { own: ownProject.key, other: otherProject.key, ownComment: comment.id };
 }
 
 /**

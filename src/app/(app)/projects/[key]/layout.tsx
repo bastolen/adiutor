@@ -1,10 +1,10 @@
 /**
- * @file Layout of a project's pages (its Overview and Settings, decision
- * 0088): the project's header and tabs, then the page. Layouts stay mounted
- * while the pages under them change, so choosing a tab keeps focus on it and
- * the header doesn't reload. Each page still checks what it needs. The
- * pages' titles name the project too, then the staff ("Settings · Website
- * relaunch · Adiutor").
+ * @file Layout of a project's pages (its Overview, Tasks and Settings,
+ * decision 0088): the project's header and tabs, then the page. Layouts
+ * stay mounted while the pages under them change, so choosing a tab keeps
+ * focus on it and the header doesn't reload. Each page still checks what it
+ * needs. The pages' titles name the project too, then the staff ("Settings ·
+ * Website relaunch · Adiutor").
  */
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';

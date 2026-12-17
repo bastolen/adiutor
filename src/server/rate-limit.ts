@@ -102,6 +102,12 @@ export const RATE_LIMITS = {
   requestRepliesPerUser: { limit: 200, windowSeconds: 60 * 60 },
   /** Changes one user makes to requests: their status, and their title, type and priority. */
   requestChangesPerUser: { limit: 300, windowSeconds: 60 * 60 },
+  /** Tasks one user creates in projects (decision 0088), as many as the requests they may raise. */
+  tasksPerUser: { limit: 60, windowSeconds: 60 * 60 },
+  /** Comments one user writes on tasks. */
+  taskCommentsPerUser: { limit: 200, windowSeconds: 60 * 60 },
+  /** Changes one user makes to tasks: their status, priority, due date and title, and edits of their texts. */
+  taskChangesPerUser: { limit: 300, windowSeconds: 60 * 60 },
   /**
    * Storages a staff Admin saves on the Requests tab of Settings: each one
    * is tried first, which connects to whatever server the settings name.

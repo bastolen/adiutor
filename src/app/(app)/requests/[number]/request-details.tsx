@@ -11,6 +11,7 @@ import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import Card from '@/components/ui/card';
+import DetailRow, { detailList } from '@/components/ui/detail-row';
 import Popover from '@/components/ui/popover';
 import TextLink from '@/components/ui/text-link';
 import { formatDateTime } from '@/lib/format';
@@ -34,7 +35,6 @@ import PersonLine, {
 } from '../../_requests/request-person';
 import TagBadge from '../../_requests/tag-badge';
 import DeadlineValue from './deadline-value';
-import DetailRow, { detailList } from './detail-row';
 import { fieldLayout, FieldValueText } from './field-values';
 
 // i18n-check doesn't follow `tDeadline`, so this names the key the deadline rows use:

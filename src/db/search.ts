@@ -1,7 +1,8 @@
 /**
  * @file The words of a text as the search of requests reads them: one SQL
  * expression that the full-text indexes (`src/db/schema/requests.ts`) and the
- * queries that use them (`src/server/requests/search.ts`) share, so Postgres
+ * queries that use them (`searchQuery` in `src/server/search.ts`, and
+ * `src/server/requests/search.ts`) share, so Postgres
  * sees the same expression in both and uses the index.
  *
  * The `simple` configuration only lowercases (no stemming, the same in every

@@ -1,0 +1,385 @@
+/**
+ * @file A project's tasks, as its Tasks table lists them (decision 0088):
+ * narrowed by status (the open ones by default), priority and due date,
+ * sorted by the table's sort ending with the task's ID, a page at a time,
+ * and searched by number, title and what's written (see `./search.ts`).
+ * Where a search found a task outside its number and title is told with an
+ * excerpt, built as text. Everyone who reads the project reads its tasks.
+ */
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  like,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
+
+import { task, taskEntry, user } from '@/db/schema';
+import { todayIn } from '@/lib/calendar';
+import {
+  excerptAround,
+  type ExcerptPart,
+  LIST_EXCERPT_LENGTH,
+  plainTextOf,
+  searchWords,
+} from '@/lib/search';
+import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
+import { PROJECT_TASKS_TABLE, type TaskSort } from '@/lib/tables/tables';
+import {
+  DEFAULT_TASK_STATUS_FILTER,
+  dueWindow,
+  formatTaskNumber,
+  isTaskDueDay,
+  isTaskDueFilter,
+  isTaskPriority,
+  isTaskStatus,
+  isTaskStatusFilter,
+  OPEN_TASK_STATUSES,
+  statusesOfTaskFilter,
+  TASK_PRIORITIES,
+  type TaskPriority,
+  type TaskStatus,
+  taskNumberStartInSearch,
+} from '@/lib/tasks';
+
+import type { Actor } from '../actor';
+import type { ServiceContext } from '../context';
+import { orderTerms, paginate } from '../pagination';
+import { loadPictures } from '../people/pictures';
+import { getProjectAccess } from '../projects';
+import containsPattern, { searchQuery } from '../search';
+import { type TaskPerson, taskPerson } from './detail';
+import {
+  taskCommentMatches,
+  taskCommentsMatch,
+  taskDescriptionMatches,
+  taskTitleMatches,
+} from './search';
+
+/** A task as the Tasks table shows it. */
+export interface TaskListItem {
+  /** Its number with its project's key, e.g. `ABC-12`. */
+  reference: string;
+  /** Its title. */
+  title: string;
+  /** Its status. */
+  status: TaskStatus;
+  /** Its priority. */
+  priority: TaskPriority;
+  /** Its due date (`YYYY-MM-DD`), or `null`. */
+  dueOn: string | null;
+  /** When it was created. */
+  createdAt: Date;
+  /** When it was last active: created, commented on or changed. */
+  lastActivityAt: Date;
+  /**
+   * Where a search found it, when that's outside its number and title: its
+   * description or a comment, with an excerpt. `null` without a search, and
+   * when the number or the title matched.
+   */
+  found: TaskSearchFound | null;
+}
+
+/** Where a search found a task, outside its number and title. */
+export interface TaskSearchFound {
+  /** The text it was found in. */
+  place: 'description' | 'comment';
+  /** Who wrote the comment; `null` for the description. */
+  author: TaskPerson | null;
+  /** The text around the first word found, with the words found marked; built as text. */
+  excerpt: ExcerptPart[];
+}
+
+/** What {@link listTasks} is asked for, besides the table's state. */
+export interface ListTasksOptions extends Partial<TableState<TaskSort>> {
+  /** The search, as typed; empty or left out for none. */
+  search?: string;
+  /**
+   * Which statuses: a status filter (`TASK_STATUS_FILTERS`, `open` by
+   * default) or one status; anything else is the default.
+   */
+  status?: string | null;
+  /** One priority, or nothing for every priority; anything else is every priority. */
+  priority?: string | null;
+  /** A due-date filter (`TASK_DUE_FILTERS`), or nothing for every task; anything else is none. */
+  due?: string | null;
+  /** The reader's time zone, for what "today" is to the due-date filters. */
+  timeZone: string;
+}
+
+/** A task's priority as a number, lowest first, to sort by. */
+const PRIORITY_RANK = sql`case ${task.priority} ${sql.join(
+  TASK_PRIORITIES.map((priority, rank) => sql`when ${priority} then ${rank}`),
+  sql` `,
+)} end`;
+
+/**
+ * The ORDER BY terms of the Tasks table.
+ *
+ * @param state - The table's state.
+ * @returns The terms, ending with the task's ID.
+ */
+function taskOrder(state: TableState<TaskSort>): SQL[] {
+  switch (state.sort) {
+    case 'created':
+      return orderTerms(state.dir, task.createdAt, task.id);
+    case 'priority':
+      return orderTerms(state.dir, PRIORITY_RANK, task.id);
+    case 'due':
+      // A task without a due date comes last, whichever way.
+      return [
+        state.dir === 'asc'
+          ? sql`${task.dueOn} asc nulls last`
+          : sql`${task.dueOn} desc nulls last`,
+        ...orderTerms(state.dir, task.id),
+      ];
+    default:
+      return orderTerms(state.dir, task.lastActivityAt, task.id);
+  }
+}
+
+/**
+ * The statuses a status filter keeps.
+ *
+ * @param value - The filter or status asked for.
+ * @returns The statuses, or `null` for every status.
+ */
+function statusesOf(value: string | null | undefined): readonly TaskStatus[] | null {
+  if (isTaskStatusFilter(value)) {
+    return statusesOfTaskFilter(value);
+  }
+  if (isTaskStatus(value)) {
+    return [value];
+  }
+  return statusesOfTaskFilter(DEFAULT_TASK_STATUS_FILTER);
+}
+
+/**
+ * The condition of a due-date filter.
+ *
+ * @param value - The filter asked for.
+ * @param today - Today in the reader's time zone.
+ * @returns The condition, or nothing for every task.
+ */
+function dueCondition(value: string | null | undefined, today: string): SQL | undefined {
+  if (!isTaskDueFilter(value)) {
+    return undefined;
+  }
+  const window = dueWindow(value, today);
+  if (window.kind === 'none') {
+    return isNull(task.dueOn);
+  }
+  return and(
+    inArray(task.status, [...OPEN_TASK_STATUSES]),
+    window.from === null ? undefined : gte(task.dueOn, window.from),
+    lt(task.dueOn, window.before),
+  );
+}
+
+/**
+ * The words a search looks for in what's written: none when the term is a
+ * task's number with its key or "#" ("ABC-12"), which names a task rather
+ * than words in one. Bare digits are looked for in the texts too.
+ *
+ * @param term - The search, trimmed.
+ * @param key - The project's key.
+ * @returns The words.
+ */
+function textSearchWords(term: string, key: string): string[] {
+  return taskNumberStartInSearch(term, key) !== null && !/^\d+$/.test(term)
+    ? []
+    : searchWords(term);
+}
+
+/**
+ * The condition of a search: a number the task's number starts with (bare,
+ * with "#" or with the project's key), the title containing the term, or
+ * every word of it in one text: the title, the description or a comment.
+ *
+ * @param term - The search, trimmed and not empty.
+ * @param key - The project's key.
+ * @returns The condition.
+ */
+function matchesSearch(term: string, key: string): SQL | undefined {
+  const inTexts: (SQL | undefined)[] = [ilike(task.title, containsPattern(term))];
+  if (textSearchWords(term, key).length > 0) {
+    const query = searchQuery(term);
+    inTexts.push(taskTitleMatches(query), taskDescriptionMatches(query), taskCommentsMatch(query));
+  }
+  const digits = taskNumberStartInSearch(term, key);
+  if (digits === null) {
+    return or(...inTexts);
+  }
+  // Only digits, so nothing in it means anything to LIKE.
+  return or(like(sql`${task.number}::text`, `${digits}%`), ...inTexts);
+}
+
+/** A task as the list selects it. */
+interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found'> {
+  /** Its ID. */
+  id: string;
+  /** Its number in the project. */
+  number: number;
+}
+
+/**
+ * Finds where a search found each task of a page that its number and title
+ * don't explain: its description, else its latest comment with every word.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @param rows - The page's tasks.
+ * @param term - The search, trimmed.
+ * @param key - The project's key.
+ * @returns Where each was found, by task ID; tasks without one are left out.
+ */
+async function whereFound(
+  ctx: ServiceContext,
+  actor: Actor,
+  rows: readonly TaskListRow[],
+  term: string,
+  key: string,
+): Promise<Map<string, TaskSearchFound>> {
+  const found = new Map<string, TaskSearchFound>();
+  const words = textSearchWords(term, key);
+  const digits = taskNumberStartInSearch(term, key);
+  const candidates = rows
+    .filter(
+      ({ number, title }) =>
+        !(digits !== null && String(number).startsWith(digits)) &&
+        !title.toLowerCase().includes(term.toLowerCase()),
+    )
+    .map(({ id }) => id);
+  if (candidates.length === 0 || words.length === 0) {
+    return found;
+  }
+  const query = searchQuery(term);
+  const inTitle = new Set(
+    (
+      await ctx.db
+        .select({ id: task.id })
+        .from(task)
+        .where(and(inArray(task.id, candidates), taskTitleMatches(query)))
+    ).map(({ id }) => id),
+  );
+  const ids = candidates.filter((id) => !inTitle.has(id));
+  if (ids.length === 0) {
+    return found;
+  }
+  const [descriptions, comments] = await Promise.all([
+    ctx.db
+      .select({ id: task.id, description: task.description })
+      .from(task)
+      .where(and(inArray(task.id, ids), taskDescriptionMatches(query))),
+    ctx.db
+      .selectDistinctOn([taskEntry.taskId], {
+        taskId: taskEntry.taskId,
+        body: taskEntry.body,
+        authorId: user.id,
+        authorName: user.name,
+        authorRole: user.platformRole,
+      })
+      .from(taskEntry)
+      .leftJoin(user, eq(taskEntry.authorId, user.id))
+      .where(and(inArray(taskEntry.taskId, ids), taskCommentMatches(query)))
+      .orderBy(taskEntry.taskId, desc(taskEntry.id)),
+  ]);
+  /**
+   * The excerpt of a stored text around the first word found.
+   *
+   * @param text - The stored Markdown.
+   * @returns The excerpt's parts.
+   */
+  const excerptOf = (text: string) => excerptAround(plainTextOf(text), words, LIST_EXCERPT_LENGTH);
+  const pictures = await loadPictures(
+    ctx.db,
+    comments.map(({ authorId }) => authorId),
+  );
+  comments.forEach(({ taskId, body, authorId, authorName, authorRole }) => {
+    if (body !== null) {
+      found.set(taskId, {
+        place: 'comment',
+        author: taskPerson(
+          { id: authorId, name: authorName, platformRole: authorRole },
+          actor,
+          pictures,
+        ),
+        excerpt: excerptOf(body),
+      });
+    }
+  });
+  // The description comes first: it's what the task is about.
+  descriptions.forEach(({ id, description }) => {
+    found.set(id, { place: 'description', author: null, excerpt: excerptOf(description) });
+  });
+  return found;
+}
+
+/**
+ * Lists a project's tasks for its Tasks table.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user.
+ * @param projectKey - The project's key, as its address names it.
+ * @param options - The table's state, the filters, the search and the reader's time zone.
+ * @returns A page of tasks.
+ * @throws {ServiceError} `not_found` if the project doesn't exist, the reader can't see it or
+ *   projects are off.
+ */
+export async function listTasks(
+  ctx: ServiceContext,
+  actor: Actor,
+  projectKey: string,
+  options: ListTasksOptions,
+): Promise<Paged<TaskListItem>> {
+  const { project } = await getProjectAccess(ctx.db, actor, projectKey);
+  const { search = '', status, priority, due, timeZone, ...table } = options;
+  const state = resolveTableState(PROJECT_TASKS_TABLE, table);
+  const term = search.trim();
+  const today = todayIn(timeZone);
+  const statuses = statusesOf(status);
+  const where = and(
+    eq(task.projectId, project.id),
+    statuses === null ? undefined : inArray(task.status, [...statuses]),
+    isTaskPriority(priority) ? eq(task.priority, priority) : undefined,
+    dueCondition(due, isTaskDueDay(today) ? today : todayIn('UTC')),
+    term ? matchesSearch(term, project.key) : undefined,
+  );
+  return paginate(
+    state,
+    () => ctx.db.$count(task, where),
+    async (limit, offset) => {
+      const rows: TaskListRow[] = await ctx.db
+        .select({
+          id: task.id,
+          number: task.number,
+          title: task.title,
+          status: task.status,
+          priority: task.priority,
+          dueOn: task.dueOn,
+          createdAt: task.createdAt,
+          lastActivityAt: task.lastActivityAt,
+        })
+        .from(task)
+        .where(where)
+        .orderBy(...taskOrder(state))
+        .limit(limit)
+        .offset(offset);
+      const found = term
+        ? await whereFound(ctx, actor, rows, term, project.key)
+        : new Map<string, TaskSearchFound>();
+      return rows.map(({ id, number, ...row }) => ({
+        ...row,
+        reference: formatTaskNumber(project.key, number),
+        found: found.get(id) ?? null,
+      }));
+    },
+  );
+}

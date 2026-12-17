@@ -32,6 +32,9 @@ export const NAME_MAX_LENGTH = 100;
 /** The longest title of a request (`requestTitleSchema`, and the title fields' `maxLength`). */
 export const REQUEST_TITLE_MAX_LENGTH = 150;
 
+/** The longest title of a project's task (`taskTitleSchema`, and the title fields' `maxLength`). */
+export const TASK_TITLE_MAX_LENGTH = 150;
+
 /**
  * The longest description of a request and the longest reply to one
  * (`requestDescriptionSchema`, `requestReplySchema`, and those fields' `maxLength`).

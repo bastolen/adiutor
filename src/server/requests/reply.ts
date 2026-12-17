@@ -21,6 +21,7 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { forbiddenError, ServiceError } from '../errors';
 import { signedInAsWork } from '../signed-in-as';
+import withoutStaffPageLinks from '../staff-links';
 import claimAttachments from './attachment-claims';
 import {
   assertReplyLimit,
@@ -33,7 +34,6 @@ import {
 } from './change';
 import syncDeadlines from './deadlines';
 import { storeMentions } from './mentions';
-import withoutStaffPageLinks from './staff-links';
 import { subscribeAutomatically } from './subscribers';
 import { tellPeopleOnRequest } from './tell-people';
 import { tellWebhooks } from './tell-webhooks';

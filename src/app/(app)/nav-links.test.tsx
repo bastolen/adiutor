@@ -67,12 +67,16 @@ describe('NavLinks', () => {
     );
   });
 
-  it('marks Projects as current on a project and on the form for a new one', () => {
+  it('marks Projects as current on a project, the form for a new one and a task', () => {
     usePathname.mockReturnValue('/projects/WR');
     const { rerender } = render(<NavLinks sections={[]} projects />);
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
 
     usePathname.mockReturnValue('/projects/new');
+    rerender(<NavLinks sections={[]} projects />);
+    expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
+    // A task's page belongs to its project.
+    usePathname.mockReturnValue('/tasks/WR-12');
     rerender(<NavLinks sections={[]} projects />);
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
   });

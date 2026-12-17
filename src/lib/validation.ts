@@ -46,6 +46,7 @@ import {
   REQUEST_REFERENCE_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   TAG_NAME_MAX_LENGTH,
+  TASK_TITLE_MAX_LENGTH,
   TIME_DESCRIPTION_MAX_LENGTH,
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
@@ -79,6 +80,7 @@ import {
   PRIVATE_KEY_MAX_LENGTH,
   STORAGE_FIELD_MAX_LENGTH,
 } from './storage';
+import { isTaskDueDay, TASK_PRIORITIES, TASK_STATUSES } from './tasks';
 import { FORCED_THEMES, type ForcedTheme, THEME_MODE_CHOICES } from './theme';
 import {
   WEBHOOK_EVENTS,
@@ -345,7 +347,8 @@ type NameField =
   | 'bundleNote'
   | 'webhookName'
   | 'savedReplyTitle'
-  | 'projectName';
+  | 'projectName'
+  | 'taskTitle';
 
 /**
  * Adds the shared character rules to a string schema: no control characters
@@ -387,6 +390,7 @@ function withNameSafety<T extends z.ZodType<string>>(
     | 'passkeyName'
     | 'impersonationReason'
     | 'requestTitle'
+    | 'taskTitle'
     | 'requestTypeDescription'
     | 'timeDescription'
     | 'bundleReference'
@@ -745,6 +749,63 @@ export const projectDescriptionSchema = z
 export const projectLevelSchema = z.enum(PROJECT_LEVELS, {
   error: 'validation.projectLevel' satisfies ValidationMessageKey,
 });
+
+/**
+ * A task's title (decision 0088): one line, trimmed, 1 to
+ * `TASK_TITLE_MAX_LENGTH` characters, with the character rules of a
+ * request's title. Web addresses are fine; a title is never shown as a link.
+ */
+export const taskTitleSchema = withCharacterSafety(
+  lengthLimited({
+    min: 1,
+    max: TASK_TITLE_MAX_LENGTH,
+    tooShort: 'validation.taskTitle.empty',
+    tooLong: 'validation.taskTitle.tooLong',
+  }),
+  'taskTitle',
+);
+
+/**
+ * A task's description: Markdown text of several lines, cleaned like a
+ * request's (`cleanMultilineText`), at most `REQUEST_TEXT_MAX_LENGTH`
+ * characters. It may be empty: many tasks are only a title.
+ */
+export const taskDescriptionSchema = z
+  .string()
+  .transform(cleanMultilineText)
+  .pipe(
+    z.string().max(REQUEST_TEXT_MAX_LENGTH, {
+      error: 'validation.taskDescription.tooLong' satisfies ValidationMessageKey,
+    }),
+  );
+
+/** A comment on a task: Markdown text of several lines, at most `REQUEST_TEXT_MAX_LENGTH` characters. */
+export const taskCommentSchema = multilineText({
+  empty: 'validation.taskComment.empty',
+  tooLong: 'validation.taskComment.tooLong',
+});
+
+/** A task's status, one of `TASK_STATUSES`. */
+export const taskStatusSchema = z.enum(TASK_STATUSES, {
+  error: 'validation.taskStatus' satisfies ValidationMessageKey,
+});
+
+/** A task's priority, one of `TASK_PRIORITIES`. */
+export const taskPrioritySchema = z.enum(TASK_PRIORITIES, {
+  error: 'validation.taskPriority' satisfies ValidationMessageKey,
+});
+
+/**
+ * A task's due date, as its date field sends it: a day that exists, from
+ * 2000 to 2099 (`isTaskDueDay`), or nothing (`null`) when the field is empty.
+ */
+export const taskDueSchema = z
+  .string()
+  .trim()
+  .refine((text) => text === '' || (isCalendarDay(text) && isTaskDueDay(text)), {
+    error: 'validation.taskDue' satisfies ValidationMessageKey,
+  })
+  .transform((text) => (text === '' ? null : text));
 
 /**
  * A custom field's key, or one of its options' (decision 0078), e.g. from

@@ -176,8 +176,11 @@ test('staff create a project and give companies access, and each sees it at its 
       await client.getByRole('link', { name }).click();
       await expect(client).toHaveURL(`/projects/${key}`);
       await expect(client.getByRole('heading', { level: 1, name })).toBeVisible();
-      // Only the staff who manage it or its lead have Settings: one tab is no tab bar.
-      await expect(client.getByRole('navigation', { name: 'Project sections' })).toHaveCount(0);
+      // Every reader has its Overview and Tasks; only the staff who manage it or its lead have
+      // Settings.
+      const sections = client.getByRole('navigation', { name: 'Project sections' });
+      await expect(sections.getByRole('link', { name: 'Tasks' })).toBeVisible();
+      await expect(sections.getByRole('link', { name: 'Settings' })).toHaveCount(0);
       const companies = client.getByRole('region', { name: 'Companies' });
       await expect(companies.getByRole('listitem').filter({ hasText: company })).toContainText(
         level,

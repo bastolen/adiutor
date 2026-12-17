@@ -1,7 +1,7 @@
 /**
  * @file Saves a select's value as soon as one is picked, for the selects that
- * save without a button: a person's role (`RoleSelect`) and a request's
- * status (`StatusSelect`). The select shows the picked value while it's
+ * save without a button: a person's role (`RoleSelect`) and a status
+ * (`SaveOnPickSelect`, for a request's and a task's). The select shows the picked value while it's
  * saved, and the saved one again once the result arrives; the outcome is a
  * toast in the signed-in app, shown as soon as the action returns, like
  * `RowAction`'s.

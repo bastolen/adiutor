@@ -111,6 +111,22 @@
       "tooLong": "Gebruik maximaal {maximum, number} tekens voor de beschrijving van het project."
     },
     "projectLevel": "Kies wat het bedrijf in het project mag doen.",
+    "taskTitle": {
+      "empty": "Vul een titel in voor de taak.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de titel.",
+      "controlCharacters": "Haal regeleinden en besturingstekens uit de titel.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de tekstrichting uit de titel."
+    },
+    "taskDescription": {
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de beschrijving."
+    },
+    "taskComment": {
+      "empty": "Schrijf eerst je opmerking.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor je opmerking."
+    },
+    "taskStatus": "Kies een status.",
+    "taskPriority": "Kies een prioriteit.",
+    "taskDue": "Vul een deadline in die bestaat, van 2000 tot en met 2099, of laat het veld leeg.",
     "field": "Kies een veld.",
     "fieldName": {
       "empty": "Vul een naam in voor het veld.",

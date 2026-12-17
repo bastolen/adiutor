@@ -1,7 +1,7 @@
 /**
  * @file Drizzle schema for projects (decision 0088): the staff's projects,
- * each with a key of its own ("ABC") that its tasks are numbered with, the
- * staff members who work on one, and the companies given access to one, each
+ * each with a key of its own ("ABC") that its tasks are numbered with
+ * (`./tasks.ts`), the staff members who work on one, and the companies given access to one, each
  * with a level (Follow or Work). Who reads a project is worked out from these
  * rows and the reader's roles whenever it's read
  * (`src/lib/authz/projects.ts`), never stored as a grant. The values of the
@@ -12,7 +12,7 @@
  * with time zone.
  */
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { PROJECT_KEY_PATTERN, PROJECT_LEVELS } from '../../lib/projects';
 import { REQUEST_TEXT_FORMATS, WRITTEN_TEXT_FORMAT } from '../../lib/requests';
@@ -57,6 +57,13 @@ export const project = pgTable(
     archivedAt: timestampTz('archived_at'),
     /** Who archived it, while it's archived and their account exists. */
     archivedBy: uuid('archived_by').references(() => user.id, { onDelete: 'set null' }),
+    /**
+     * The last number it gave one of its tasks, 0 before its first: a new
+     * task takes the next one while the project's row is locked
+     * (`createTask`), so no two tasks of a project share a number and none is
+     * given twice.
+     */
+    lastNumber: integer('last_number').default(0).notNull(),
   },
   (table) => [
     /** One project per key, for good: a key is never reused. */
@@ -65,6 +72,7 @@ export const project = pgTable(
     index('project_created_by_idx').on(table.createdBy),
     index('project_archived_by_idx').on(table.archivedBy),
     oneOf('project_description_format_valid', table.descriptionFormat, REQUEST_TEXT_FORMATS),
+    check('project_last_number_counted', sql`${table.lastNumber} >= 0`),
     check('project_key_form', sql`${table.key} ~ ${sql.raw(`'${PROJECT_KEY_PATTERN.source}'`)}`),
   ],
 );

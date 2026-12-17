@@ -70,6 +70,7 @@
     "header": {
       "tabs": {
         "overview": "Overview",
+        "tasks": "Tasks",
         "settings": "Settings"
       },
       "back": "Projects",

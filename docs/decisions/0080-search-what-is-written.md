@@ -37,7 +37,7 @@ How it works is in [Requests](../requests.md#search). The choices behind it:
   searched.
 - **The list says where it found a request** when that's outside its title and number: "In a
   reply by Ann Smith:" and a short excerpt with the words marked. The excerpt is built from the
-  stored text in code, as text (`excerptAround` in `src/lib/requests/search.ts`), never with
+  stored text in code, as text (`excerptAround` in `src/lib/search.ts`), never with
   `ts_headline` or as HTML: the page renders its parts, and a mention shows as "@", naming nobody.
 - **Custom field values and tag names aren't searched** for now: the filters cover tags, and a
   field's values can be added to the same pattern later.

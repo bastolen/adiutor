@@ -1,15 +1,14 @@
 /**
- * @file Tests for the link that shows earlier entries of a conversation.
+ * @file Tests for the link that shows earlier entries of a history.
  */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import restoreFocusIfLost from '@/components/ui/focus-fallback';
-
+import restoreFocusIfLost from './focus-fallback';
 import ShowEarlierLink from './show-earlier-link';
 
-vi.mock('@/components/ui/focus-fallback', () => ({ default: vi.fn() }));
+vi.mock('./focus-fallback', () => ({ default: vi.fn() }));
 
 afterEach(() => {
   vi.mocked(restoreFocusIfLost).mockReset();

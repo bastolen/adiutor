@@ -9,6 +9,7 @@ export * from './context';
 export * from './email';
 export * from './hours';
 export * from './people';
+export * from './projects';
 export * from './queue';
 export * from './rate-limits';
 export * from './requests';

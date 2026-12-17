@@ -309,6 +309,12 @@
       "hasAccess": "That company has access to the project already.",
       "noAccess": "That company doesn’t have access to the project any more.",
       "leadDoesNotWork": "The lead has to work on the project: one of its staff members who works on tasks, or an Admin or Client at a company with Work access."
+    },
+    "tasks": {
+      "changed": "This task changed in the meantime. Check it and try again.",
+      "detailsChanged": "This task changed in the meantime. Close this dialog to see it, then edit its details again.",
+      "textChanged": "Someone edited this text in the meantime. Copy what you wrote if you want to keep it, then close the editor to see their version and edit it again.",
+      "closedNoEdit": "This task is done or cancelled, so its texts can’t be edited until it’s opened again."
     }
   }
 }

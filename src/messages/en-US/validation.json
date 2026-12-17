@@ -111,6 +111,22 @@
       "tooLong": "Use at most {maximum, number} characters for the project’s description."
     },
     "projectLevel": "Choose what the company may do in the project.",
+    "taskTitle": {
+      "empty": "Enter a title for the task.",
+      "tooLong": "Use at most {maximum, number} characters for the title.",
+      "controlCharacters": "Remove line breaks and control characters from the title.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the title."
+    },
+    "taskDescription": {
+      "tooLong": "Use at most {maximum, number} characters for the description."
+    },
+    "taskComment": {
+      "empty": "Write your comment first.",
+      "tooLong": "Use at most {maximum, number} characters for your comment."
+    },
+    "taskStatus": "Choose a status.",
+    "taskPriority": "Choose a priority.",
+    "taskDue": "Enter a due date that exists, from 2000 to 2099, or leave it empty.",
     "field": "Choose a field.",
     "fieldName": {
       "empty": "Enter a name for the field.",
