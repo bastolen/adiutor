@@ -163,9 +163,42 @@
         "addExistingConfirm": "Add as subtask",
         "remove": "Remove",
         "removeLabel": "Remove {reference} from the subtasks",
-        "full": "This task has {maximum, number} subtasks, as many as a task may have.",
+        "full": "This task has {maximum, number} subtasks, as many as a task may have."
+      },
+      "line": {
         "assignedTo": "Assigned to {names}",
         "moreAssignees": "+{count, number}"
+      },
+      "links": {
+        "title": "Linked tasks",
+        "none": "No linked tasks yet.",
+        "group": "{kind, select, blocked_by {Blocked by} blocks {Blocks} other {Related}}",
+        "add": "Link a task",
+        "addTitle": "Link a task",
+        "addDescription": "Link another task of this project to this one. Both tasks show the link, and their activity says who made it. A link changes nothing by itself: a blocked task can still be started.",
+        "kindLabel": "Link",
+        "kind": "{kind, select, blocked_by {This task is blocked by it} blocks {This task blocks it} other {Related to this task}}",
+        "numberLabel": "Task number",
+        "numberHint": "For example {example}.",
+        "addConfirm": "Link task",
+        "remove": "Remove",
+        "removeLabel": "Remove the link to {reference}",
+        "full": "This task is linked to {maximum, number} tasks, as many as a task may be."
+      },
+      "requests": {
+        "title": "Requests",
+        "none": "No requests linked yet.",
+        "listLabel": "Linked requests",
+        "internal": "Internal",
+        "add": "Link a request",
+        "addTitle": "Link a request",
+        "addDescription": "Both show the link, but only to people who can read both. Neither the request nor the task gets an entry in its activity, and nobody is told.",
+        "numberLabel": "Request number",
+        "numberHint": "For example {example}.",
+        "addConfirm": "Link request",
+        "remove": "Remove",
+        "removeLabel": "Remove the link to {reference}",
+        "full": "This task is linked to {maximum, number} requests, as many as a task may be."
       },
       "showEarlier": "Show earlier activity ({count, number} more)",
       "details": "Details",
@@ -254,7 +287,9 @@
         "checklistTicked": "{changed, select, no {Nothing changed.} other {{checked, select, yes {Item ticked.} other {Item unticked.}}}}",
         "checklistEdited": "{changed, select, no {Nothing changed.} other {Item saved.}}",
         "checklistMoved": "{changed, select, no {Nothing changed.} other {Item moved.}}",
-        "checklistRemoved": "Item removed."
+        "checklistRemoved": "Item removed.",
+        "linked": "{changed, select, no {{reference} is linked to this task already.} other {{reference} linked.}}",
+        "unlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}"
       }
     }
   }

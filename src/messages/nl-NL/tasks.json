@@ -163,9 +163,42 @@
         "addExistingConfirm": "Toevoegen als subtaak",
         "remove": "Verwijderen",
         "removeLabel": "{reference} uit de subtaken verwijderen",
-        "full": "Deze taak heeft {maximum, number} subtaken, zoveel als een taak mag hebben.",
+        "full": "Deze taak heeft {maximum, number} subtaken, zoveel als een taak mag hebben."
+      },
+      "line": {
         "assignedTo": "Toegewezen aan {names}",
         "moreAssignees": "+{count, number}"
+      },
+      "links": {
+        "title": "Gekoppelde taken",
+        "none": "Nog geen gekoppelde taken.",
+        "group": "{kind, select, blocked_by {Geblokkeerd door} blocks {Blokkeert} other {Gerelateerd}}",
+        "add": "Taak koppelen",
+        "addTitle": "Taak koppelen",
+        "addDescription": "Koppel een andere taak van dit project aan deze. Beide taken tonen de koppeling, en hun activiteit zegt wie hem maakte. Een koppeling verandert zelf niets: een geblokkeerde taak kan nog steeds worden gestart.",
+        "kindLabel": "Koppeling",
+        "kind": "{kind, select, blocked_by {Deze taak wordt erdoor geblokkeerd} blocks {Deze taak blokkeert hem} other {Gerelateerd aan deze taak}}",
+        "numberLabel": "Taaknummer",
+        "numberHint": "Bijvoorbeeld {example}.",
+        "addConfirm": "Taak koppelen",
+        "remove": "Verwijderen",
+        "removeLabel": "Koppeling met {reference} verwijderen",
+        "full": "Deze taak is aan {maximum, number} taken gekoppeld, zoveel als een taak mag hebben."
+      },
+      "requests": {
+        "title": "Verzoeken",
+        "none": "Nog geen gekoppelde verzoeken.",
+        "listLabel": "Gekoppelde verzoeken",
+        "internal": "Intern",
+        "add": "Verzoek koppelen",
+        "addTitle": "Verzoek koppelen",
+        "addDescription": "Beide tonen de koppeling, maar alleen aan wie ze allebei kan lezen. Het verzoek en de taak krijgen er geen regel in hun activiteit voor, en niemand krijgt een bericht.",
+        "numberLabel": "Verzoeknummer",
+        "numberHint": "Bijvoorbeeld {example}.",
+        "addConfirm": "Verzoek koppelen",
+        "remove": "Verwijderen",
+        "removeLabel": "Koppeling met {reference} verwijderen",
+        "full": "Deze taak is aan {maximum, number} verzoeken gekoppeld, zoveel als een taak mag hebben."
       },
       "showEarlier": "Eerdere activiteit tonen (nog {count, number})",
       "details": "Gegevens",
@@ -254,7 +287,9 @@
         "checklistTicked": "{changed, select, no {Er is niets gewijzigd.} other {{checked, select, yes {Item afgevinkt.} other {Vinkje weggehaald.}}}}",
         "checklistEdited": "{changed, select, no {Er is niets gewijzigd.} other {Item opgeslagen.}}",
         "checklistMoved": "{changed, select, no {Er is niets gewijzigd.} other {Item verplaatst.}}",
-        "checklistRemoved": "Item verwijderd."
+        "checklistRemoved": "Item verwijderd.",
+        "linked": "{changed, select, no {{reference} is al aan deze taak gekoppeld.} other {{reference} gekoppeld.}}",
+        "unlinked": "{changed, select, no {Er is niets gewijzigd.} other {Koppeling met {reference} verwijderd.}}"
       }
     }
   }

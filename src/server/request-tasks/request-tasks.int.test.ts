@@ -429,8 +429,11 @@ describe('unlinkRequestAndTask', () => {
     expect(await outcome(() => unlinkRequestAndTask(ctx, world.manager, input))).toBe(
       'forbidden: errors.forbidden',
     );
-    expect(await unlinkRequestAndTask(ctx, world.staff, input)).toEqual({ changed: true });
-    expect(await unlinkRequestAndTask(ctx, world.staff, input)).toEqual({ changed: false });
+    expect(await unlinkRequestAndTask(ctx, world.staff, input)).toEqual({
+      changed: true,
+      request: number(world.workRequest),
+    });
+    expect(await unlinkRequestAndTask(ctx, world.staff, input)).toMatchObject({ changed: false });
     expect(await storedLinks()).toEqual([]);
   });
 

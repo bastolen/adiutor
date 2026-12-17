@@ -163,9 +163,42 @@
         "addExistingConfirm": "Añadir como subtarea",
         "remove": "Quitar",
         "removeLabel": "Quitar {reference} de las subtareas",
-        "full": "Esta tarea tiene {maximum, number} subtareas, el máximo que puede tener una tarea.",
+        "full": "Esta tarea tiene {maximum, number} subtareas, el máximo que puede tener una tarea."
+      },
+      "line": {
         "assignedTo": "Asignada a {names}",
         "moreAssignees": "+{count, number}"
+      },
+      "links": {
+        "title": "Tareas vinculadas",
+        "none": "Aún no hay tareas vinculadas.",
+        "group": "{kind, select, blocked_by {Bloqueada por} blocks {Bloquea} other {Relacionadas}}",
+        "add": "Vincular una tarea",
+        "addTitle": "Vincular una tarea",
+        "addDescription": "Vincula otra tarea de este proyecto a esta. Las dos tareas muestran el vínculo, y su actividad dice quién lo creó. Un vínculo no cambia nada por sí solo: una tarea bloqueada se puede empezar igualmente.",
+        "kindLabel": "Vínculo",
+        "kind": "{kind, select, blocked_by {Esta tarea está bloqueada por ella} blocks {Esta tarea la bloquea} other {Relacionada con esta tarea}}",
+        "numberLabel": "Número de tarea",
+        "numberHint": "Por ejemplo, {example}.",
+        "addConfirm": "Vincular tarea",
+        "remove": "Quitar",
+        "removeLabel": "Quitar el vínculo con {reference}",
+        "full": "Esta tarea está vinculada a {maximum, number} tareas, el máximo que puede tener una tarea."
+      },
+      "requests": {
+        "title": "Solicitudes",
+        "none": "Aún no hay solicitudes vinculadas.",
+        "listLabel": "Solicitudes vinculadas",
+        "internal": "Interna",
+        "add": "Vincular una solicitud",
+        "addTitle": "Vincular una solicitud",
+        "addDescription": "Las dos muestran el vínculo, pero solo a quien puede leer ambas. Ni la solicitud ni la tarea reciben una entrada en su actividad, y no se avisa a nadie.",
+        "numberLabel": "Número de solicitud",
+        "numberHint": "Por ejemplo, {example}.",
+        "addConfirm": "Vincular solicitud",
+        "remove": "Quitar",
+        "removeLabel": "Quitar el vínculo con {reference}",
+        "full": "Esta tarea está vinculada a {maximum, number} solicitudes, el máximo que puede tener una tarea."
       },
       "showEarlier": "Mostrar actividad anterior ({count, number} más)",
       "details": "Datos",
@@ -254,7 +287,9 @@
         "checklistTicked": "{changed, select, no {No ha cambiado nada.} other {{checked, select, yes {Elemento marcado.} other {Elemento desmarcado.}}}}",
         "checklistEdited": "{changed, select, no {No ha cambiado nada.} other {Elemento guardado.}}",
         "checklistMoved": "{changed, select, no {No ha cambiado nada.} other {Elemento movido.}}",
-        "checklistRemoved": "Elemento quitado."
+        "checklistRemoved": "Elemento quitado.",
+        "linked": "{changed, select, no {{reference} ya está vinculada a esta tarea.} other {{reference} vinculada.}}",
+        "unlinked": "{changed, select, no {No ha cambiado nada.} other {Vínculo con {reference} quitado.}}"
       }
     }
   }

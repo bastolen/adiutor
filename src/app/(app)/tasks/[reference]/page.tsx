@@ -1,9 +1,9 @@
 /**
  * @file A task's page, served at `/tasks/[reference]` (decision 0088): its
  * title and description, its checklist and subtasks, its activity
- * (comments and changes, newest first), and next to them its details: the
- * task it's a subtask of, status, priority, due date, project, and who
- * created it and when. Its address names it the way people see it
+ * (comments and changes, newest first), its linked tasks, and next to them
+ * its details (the task it's a subtask of, status, priority, due date,
+ * project, and who created it and when) and its linked requests. Its address names it the way people see it
  * (`/tasks/ABC-12`); the key in other capitals redirects there. Everyone who may see the task's project
  * may open it; anyone else gets the 404 page, as for a task that doesn't
  * exist, and so does everyone while projects are off. A subtask's Back link
@@ -16,8 +16,11 @@
  * `edit`), mentioning people in what they write. Whoever works on the
  * project also changes who the task is assigned to (`mayAssign`) and who's
  * subscribed to it (`maySubscribeOthers`), each in a dialog that names
- * people by their key, keeps its checklist (`mayChangeChecklist`) and
- * breaks it down into subtasks (`mayChangeSubtasks`); everyone in the project subscribes and
+ * people by their key, keeps its checklist (`mayChangeChecklist`),
+ * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
+ * tasks (`mayLinkTasks`). The Requests card shows the linked requests its
+ * reader may read, and the staff who work on requests link more
+ * (`requestsOfTask`, decision 0089); everyone in the project subscribes and
  * unsubscribes themselves (`maySubscribeToTask`). An archived project's
  * tasks show no controls, nor does anything while a staff member is signed
  * in as someone: both are only read, which a notice says. Who may do what
@@ -47,6 +50,7 @@ import {
   mayChangeSubtasks,
   mayChangeTask,
   mayCommentOnTask,
+  mayLinkTasks,
   maySubscribeOthers,
   maySubscribeToTask,
   projectTasksPath,
@@ -58,6 +62,7 @@ import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { checkedPageMetadata } from '@/server/page-metadata';
+import { requestsOfTask } from '@/server/request-tasks';
 import {
   getTask,
   listAssignable,
@@ -74,10 +79,12 @@ import ChecklistCard from './checklist-card';
 import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
+import LinkedTasksCard from './linked-tasks-card';
 import SubtasksCard from './subtasks-card';
 import TaskActivity from './task-activity';
 import TaskDetails from './task-details';
 import TaskEditedNote from './task-edited-note';
+import TaskRequestsCard from './task-requests-card';
 
 /** How many earlier chunks of the activity an address asks for: `?earlier=2`. */
 const EARLIER_PATTERN = /^[1-9]\d?$/;
@@ -216,8 +223,8 @@ function TaskDescription({ task, address }: { task: TaskView; address: string })
  * that names it another way than its page's own (`abc-12`) redirects there
  * first. The client components below (`EditTaskDetails`,
  * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
- * `ChangeTaskSubscribers`, the Checklist card's controls, and the Subtasks
- * card's `QuickAddSubtask` and `AddExistingSubtask`) get their part of `tasks.detail`, and
+ * `ChangeTaskSubscribers`, the Checklist card's controls, the Subtasks
+ * card's `QuickAddSubtask` and `AddExistingSubtask`, and the link dialogs) get their part of `tasks.detail`, and
  * `tasks.priority`, through `ClientMessages`.
  *
  * @param props - Component props.
@@ -262,10 +269,13 @@ async function TaskContent({
   const subscribes = !readOnly && maySubscribeToTask(permissions);
   const breaksDown = !readOnly && mayChangeSubtasks(permissions);
   const keepsChecklist = !readOnly && mayChangeChecklist(permissions);
+  const links = !readOnly && mayLinkTasks(permissions);
   // Who the dialogs offer, for whoever may change it: never a user ID, a key in the project each.
-  const [assignable, subscribable] = await Promise.all([
+  // The linked requests are the ones the reader may read, with what they may change.
+  const [assignable, subscribable, requests] = await Promise.all([
     assigns ? listAssignable(appContext, actor, reference) : [],
     subscribesOthers ? listTaskSubscribable(appContext, actor, reference) : [],
+    requestsOfTask(appContext, actor, reference),
   ]);
   let notice: string | null = null;
   if (project.archived) {
@@ -291,6 +301,8 @@ async function TaskContent({
         'tasks.detail.checklist',
         'tasks.detail.people',
         'tasks.detail.subtasks',
+        'tasks.detail.links',
+        'tasks.detail.requests',
         'tasks.priority',
       ]}
     >
@@ -330,6 +342,7 @@ async function TaskContent({
           <TaskDescription task={task} address={address} />
           <ChecklistCard task={task} changes={keepsChecklist} />
           <SubtasksCard task={task} today={todayIn(timeZone)} changes={breaksDown} />
+          <LinkedTasksCard task={task} today={todayIn(timeZone)} changes={links} />
         </div>
 
         <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
@@ -370,6 +383,7 @@ async function TaskContent({
               subscribesOthers && <ChangeTaskSubscribers task={reference} choices={subscribable} />
             }
           />
+          <TaskRequestsCard task={reference} view={requests} />
         </div>
 
         <div className="xl:col-start-1 xl:row-start-2">

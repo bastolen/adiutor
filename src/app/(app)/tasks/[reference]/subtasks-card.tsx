@@ -8,31 +8,23 @@
  * takes one off. A subtask has no card: it takes no subtasks. Its text comes
  * from `tasks.detail.subtasks`.
  */
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import Card from '@/components/ui/card';
 import RowAction from '@/components/ui/row-action';
-import TextLink from '@/components/ui/text-link';
-import { formatList } from '@/lib/format';
 import { MAX_SUBTASKS } from '@/lib/input-rules';
-import { formatTaskNumber, newTaskPath, subtaskProgress, taskPath } from '@/lib/tasks';
+import { formatTaskNumber, newTaskPath, subtaskProgress } from '@/lib/tasks';
 import type { TaskSubtaskView, TaskView } from '@/server/tasks';
 
-import { TaskDueBadge, TaskStatusBadge } from '../../_tasks/task-badges';
-import { TaskPeopleAvatars, useTaskPersonName } from '../../_tasks/task-person';
 import { AddExistingSubtask, QuickAddSubtask } from './add-subtask';
 import { removeSubtaskAction } from './subtask-actions';
+import TaskLine from './task-line';
 
 /** The number the dialog's hint gives as an example of what to type: another task's. */
 export const EXAMPLE_NUMBER = 12;
 
-/** The most avatars a subtask shows of who it's assigned to; a block after them says how many more. */
-const MAX_AVATARS = 3;
-
 /**
- * A subtask's line: its number and title, and under them its status, its
- * due date (overdue said in words too) and who it's assigned to, with
- * Remove for whoever may take it off.
+ * A subtask's line (`TaskLine`), with Remove for whoever may take it off.
  *
  * @param props - Component props.
  * @param props.parent - The parent's reference.
@@ -52,41 +44,10 @@ function SubtaskItem({
   changes: boolean;
 }) {
   const t = useTranslations('tasks.detail.subtasks');
-  const locale = useLocale();
-  const nameOf = useTaskPersonName();
-  const { reference, assignees } = subtask;
-  const shown = assignees.slice(0, MAX_AVATARS);
+  const { reference } = subtask;
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-t border-border py-3 first:border-t-0 first:pt-0">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="text-sm wrap-anywhere text-foreground">
-          <TextLink href={taskPath(reference)} className="font-mono">
-            {reference}
-          </TextLink>{' '}
-          {subtask.title}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <TaskStatusBadge status={subtask.status} wrap />
-          {subtask.dueOn && (
-            <TaskDueBadge due={subtask.dueOn} status={subtask.status} today={today} wrap />
-          )}
-          {assignees.length > 0 && (
-            <>
-              <TaskPeopleAvatars
-                people={shown}
-                more={
-                  assignees.length > shown.length
-                    ? t('moreAssignees', { count: assignees.length - shown.length })
-                    : null
-                }
-              />
-              <span className="sr-only">
-                {t('assignedTo', { names: formatList(assignees.map(nameOf), locale) })}
-              </span>
-            </>
-          )}
-        </div>
-      </div>
+      <TaskLine task={subtask} today={today} />
       {changes && (
         <RowAction
           action={removeSubtaskAction}
