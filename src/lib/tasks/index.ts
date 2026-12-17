@@ -78,6 +78,7 @@ export {
   TASK_PRIORITIES,
   TASK_RELATION_CHANGES,
   TASK_RELATION_KINDS,
+  TASK_REMINDER_KINDS,
   TASK_STATUS_FILTERS,
   TASK_STATUSES,
   type TaskAssignmentChange,
@@ -88,6 +89,7 @@ export {
   type TaskPriority,
   type TaskRelationChange,
   type TaskRelationKind,
+  type TaskReminderKind,
   type TaskStatus,
   type TaskStatusFilter,
 } from './values';

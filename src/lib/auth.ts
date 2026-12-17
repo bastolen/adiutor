@@ -581,6 +581,12 @@ export const auth = betterAuth({
        */
       staffHoursEmails: { type: 'boolean', required: true, defaultValue: false, input: false },
       /**
+       * Whether the user gets emails about tasks and their due dates
+       * (`readTaskUpdate`); on unless they turn it off on their account's
+       * Preferences page (`setOwnTaskEmails`).
+       */
+      taskEmails: { type: 'boolean', required: true, defaultValue: true, input: false },
+      /**
        * The order the user reads a request's activity in
        * (`ACTIVITY_ORDERS`); empty for the oldest entry first. Never set
        * through Better Auth's endpoints (`setActivityView`).
