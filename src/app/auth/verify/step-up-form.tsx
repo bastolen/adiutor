@@ -352,7 +352,7 @@ export default function StepUpForm({
           <div className="flex flex-col gap-5">
             {mode === 'otp' && <Alert tone="info">{emailCode.notice}</Alert>}
             {showCodeForm ? (
-              <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+              <form method="post" className="flex flex-col gap-5" onSubmit={handleSubmit}>
                 <CodeField
                   key={mode}
                   kind={mode}
