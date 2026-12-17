@@ -41,7 +41,6 @@
     },
     "overview": {
       "title": "Files ({count, number})",
-      "listLabel": "Files on this request",
       "showAll": "{count, plural, one {Show the # file} other {Show all # files}}",
       "fromDescription": "Description"
     }

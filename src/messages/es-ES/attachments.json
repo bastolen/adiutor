@@ -41,7 +41,6 @@
     },
     "overview": {
       "title": "Archivos ({count, number})",
-      "listLabel": "Archivos de esta solicitud",
       "showAll": "{count, plural, one {Mostrar el # archivo} other {Mostrar los # archivos}}",
       "fromDescription": "Descripción"
     }

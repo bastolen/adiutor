@@ -41,7 +41,6 @@
     },
     "overview": {
       "title": "Bestanden ({count, number})",
-      "listLabel": "Bestanden bij dit verzoek",
       "showAll": "{count, plural, one {Het # bestand tonen} other {Alle # bestanden tonen}}",
       "fromDescription": "Beschrijving"
     }

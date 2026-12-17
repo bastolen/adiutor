@@ -405,6 +405,7 @@
       }
     },
     "attachments": {
+      "listLabel": "Archivos de esta solicitud",
       "fromReply": "{own, select, yes {Tu respuesta, {date}} other {Respuesta de {name}, {date}}}",
       "fromNote": "{own, select, yes {Tu nota interna, {date}} other {Nota interna de {name}, {date}}}"
     },

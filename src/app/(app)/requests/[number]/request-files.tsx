@@ -70,7 +70,7 @@ export default async function RequestFiles({ detail }: { detail: RequestDetail }
   return (
     <Card title={files('overview.title', { count })}>
       <ShowMoreList
-        label={files('overview.listLabel')}
+        label={t('listLabel')}
         shown={FILES_SHOWN}
         moreLabel={files('overview.showAll', { count })}
         items={detail.files.map((file) => {
