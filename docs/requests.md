@@ -403,6 +403,25 @@ Why it's built this way is in
   emailed. Webhooks hear of the duplicate's status change (`status`) and, on both requests, of the
   merge (`links`, `merged_into` and `merged_from`).
 
+### A request's tasks
+
+A request may be linked to tasks of projects ([decision 0090](decisions/0090-requests-linked-to-tasks.md),
+"Requests and tasks" in [projects](projects.md#requests-and-tasks)): the **Tasks** card under Related
+requests lists the linked tasks in projects its reader sees, each by its number (a link to the task),
+title, project and status. The staff who work on requests and on a project get **Link a task** (its
+number with the project's key) and Remove, and **Turn into a task**, a menu of their projects that
+opens the project's new-task form filled in from the request; the request keeps its status, people
+and files. A company's people see the card on their requests only for tasks in projects they see.
+A request with as many tasks as it may have (counting those in projects the reader doesn't see)
+says so, without a number, instead of offering another. Linking changes nothing on the request: no history entry, email or webhook, and its
+last activity stays.
+
+The requests module's side is `src/server/requests/outside-links.ts`: who may link
+(`mayLinkRequests`), the request to link by its number (`requestToLink`, `requestPageToLink`) and
+its lock (`lockRequestToLink`, the request's row last), what a task's page shows of the requests
+linked to it (`readableRequests`), and a request as a new task's text (`requestAsNewText`). The
+links themselves are the tasks module's, reached only through `src/server/request-tasks/`.
+
 ## Ratings
 
 A company rates a done request from one to five stars, with a comment if it likes, so the staff
@@ -2079,7 +2098,8 @@ says so with a "Show everything" button.
   response, its SLA and how each of its deadlines stands (see [SLAs](slas.md#a-requests-deadlines)),
   and the last activity, with the
   controls, and under it, for the staff, the Related requests card (see
-  [Related and merged requests](#related-and-merged-requests)) and the Files card (every file on the request, see
+  [Related and merged requests](#related-and-merged-requests)), the Tasks card for whoever sees a
+  linked task or may link one (see [A request's tasks](#a-requests-tasks)) and the Files card (every file on the request, see
   [Attachments](#attachments)). The bar is on
   the right on wide screens, and between the description and the conversation on narrower ones.
   On a wide screen the conversation and the reply's editor get the extra room.

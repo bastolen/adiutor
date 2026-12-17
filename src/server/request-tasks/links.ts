@@ -1,5 +1,5 @@
 /**
- * @file Linking requests and tasks (decision 0089), from either one's page:
+ * @file Linking requests and tasks (decision 0090), from either one's page:
  * the staff who work on requests (`requests:manage` on the request) and on
  * the task's project (`project:work`) link a request to a task and remove the
  * link again. Each side is checked by its own module (the requests module for

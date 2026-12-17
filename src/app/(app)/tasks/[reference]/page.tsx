@@ -20,7 +20,7 @@
  * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
  * tasks (`mayLinkTasks`). The Requests card shows the linked requests its
  * reader may read, and the staff who work on requests link more
- * (`requestsOfTask`, decision 0089); everyone in the project subscribes and
+ * (`requestsOfTask`, decision 0090); everyone in the project subscribes and
  * unsubscribes themselves (`maySubscribeToTask`). An archived project's
  * tasks show no controls, nor does anything while a staff member is signed
  * in as someone: both are only read, which a notice says. Who may do what

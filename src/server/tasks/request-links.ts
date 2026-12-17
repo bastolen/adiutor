@@ -1,5 +1,5 @@
 /**
- * @file Requests linked to tasks (decision 0089), the tasks' side: the
+ * @file Requests linked to tasks (decision 0090), the tasks' side: the
  * `task_request_link` rows, which only this module reads and writes.
  * Linking is the staff's request work and work on the task's project at
  * once, so the module that links them (`src/server/request-tasks/`) checks

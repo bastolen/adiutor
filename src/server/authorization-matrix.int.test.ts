@@ -2074,7 +2074,7 @@ function listOperations(): Operation[] {
           other: `${w.projects[which]}-2`,
         }),
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
-    // Requests and tasks (decision 0089): the company's request and task 1, linked and unlinked
+    // Requests and tasks (decision 0090): the company's request and task 1, linked and unlinked
     // from either page, read from either page, and a new task made from the request.
     ...((['own', 'other'] as const).flatMap((which) => [
       [
@@ -2899,7 +2899,7 @@ const EXPECTED: Record<string, string> = {
   'link tasks (other)': 'NNNNNFF',
   'unlink tasks (own)': 'FAAAFAA',
   'unlink tasks (other)': 'NNNNNFF',
-  // And links its tasks to requests, as the staff who work on both (decision 0089): the task's
+  // And links its tasks to requests, as the staff who work on both (decision 0090): the task's
   // side first, from a task's page, and the request's from a request's page.
   'link a request to a task (own)': 'FFFAFAA',
   'link a request to a task (other)': 'NNNNNFF',

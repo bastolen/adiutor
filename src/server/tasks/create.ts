@@ -69,7 +69,7 @@ export interface NewTask {
  * refused. The parent's history says it was added, and its last activity
  * moves.
  *
- * A task made from a request (decision 0089) is linked to it in the same
+ * A task made from a request (decision 0090) is linked to it in the same
  * transaction: the request's side, as the module that links them checked
  * it, is checked again and its row locked after the new task's
  * (`options.request`), and the link counts against the request's limit.

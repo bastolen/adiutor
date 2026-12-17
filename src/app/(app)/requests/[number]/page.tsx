@@ -22,7 +22,7 @@
  * Fields card under them, as each is placed; the staff's own only for the
  * staff.
  *
- * The tasks linked to it (decision 0089) show in a Tasks card to whoever
+ * The tasks linked to it (decision 0090) show in a Tasks card to whoever
  * also sees their project, and the staff who work on requests and on a
  * project link one, or turn the request into a task there
  * (`tasksOfRequestPage`).
@@ -263,7 +263,7 @@ async function RequestContent({
     throw error;
   }
   // The tasks linked to it in projects the reader sees, and where they may link or make one
-  // (decision 0089): none while projects are off.
+  // (decision 0090): none while projects are off.
   const tasks = await tasksOfRequestPage(appContext, actor, String(number));
   // One chunk more than the page shows: more than asked for when the entry a link points at is
   // further back, since the conversation then shows everything down to it.

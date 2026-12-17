@@ -1,6 +1,6 @@
 /**
  * @file The dialogs of a task's page that link something to it (decisions
- * 0088 and 0089): another task of the project, by its number and the way
+ * 0088 and 0090): another task of the project, by its number and the way
  * they're linked, from the Linked tasks card; a request, by its number, from
  * the Requests card. Their text comes from `tasks.detail.links` and
  * `tasks.detail.requests`, which the page passes through `ClientMessages`.
