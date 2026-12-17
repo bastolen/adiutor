@@ -33,7 +33,11 @@
       "dueMenu": "Filter by due date",
       "anyDue": "Any",
       "dueOption": "{due, select, overdue {Overdue} week {Due in the next 7 days} other {No due date}}",
-      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
+      "assigneeFilter": "Assignee",
+      "assigneeMenu": "Filter by assignee",
+      "anyAssignee": "Anyone",
+      "assignedToMe": "Me",
+      "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} todo {{matching, select, yes {Tasks to do matching “{search}”} other {Tasks to do}}} in_progress {{matching, select, yes {Tasks in progress matching “{search}”} other {Tasks in progress}}} in_review {{matching, select, yes {Tasks in review matching “{search}”} other {Tasks in review}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
       "columns": {
         "task": "Task",
         "project": "Project",

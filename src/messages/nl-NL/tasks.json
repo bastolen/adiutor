@@ -33,7 +33,11 @@
       "dueMenu": "Filteren op deadline",
       "anyDue": "Alle",
       "dueOption": "{due, select, overdue {Te laat} week {Deadline binnen 7 dagen} other {Geen deadline}}",
-      "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
+      "assigneeFilter": "Toegewezen aan",
+      "assigneeMenu": "Filteren op toewijzing",
+      "anyAssignee": "Iedereen",
+      "assignedToMe": "Mij",
+      "caption": "{status, select, open {{matching, select, yes {Open taken die overeenkomen met “{search}”} other {Open taken}}} todo {{matching, select, yes {Taken die nog te doen zijn en overeenkomen met “{search}”} other {Taken die nog te doen zijn}}} in_progress {{matching, select, yes {Taken waaraan gewerkt wordt en die overeenkomen met “{search}”} other {Taken waaraan gewerkt wordt}}} in_review {{matching, select, yes {Taken ter beoordeling die overeenkomen met “{search}”} other {Taken ter beoordeling}}} done {{matching, select, yes {Taken die klaar zijn en overeenkomen met “{search}”} other {Taken die klaar zijn}}} cancelled {{matching, select, yes {Geannuleerde taken die overeenkomen met “{search}”} other {Geannuleerde taken}}} other {{matching, select, yes {Alle taken die overeenkomen met “{search}”} other {Alle taken}}}}",
       "columns": {
         "task": "Taak",
         "project": "Project",

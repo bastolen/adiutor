@@ -5,7 +5,8 @@
  * what changes them (`assignees.ts`, `subscribers.ts`), what subscribes
  * people as they take part (`create.ts`, `comments.ts`, `mentions.ts`), who
  * may be mentioned (`mentions.ts`) and what shows a task (`detail.ts`) or a
- * project's tasks (`list.ts`).
+ * project's tasks (`list.ts`), and whom the Assignee filter offers
+ * (`assignee-filter.ts`).
  *
  * A row counts only while its person still works on the project (an
  * assignee) or is in it (a subscriber: one of its staff members or someone
@@ -16,7 +17,7 @@
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
-import { taskParticipant, user } from '@/db/schema';
+import { task, taskParticipant, user } from '@/db/schema';
 import type { PlatformRole } from '@/lib/authz/roles';
 
 import { orderTerms, textOrder } from '../pagination';
@@ -73,6 +74,28 @@ export async function assignableIn(
     .where(
       and(worksOnProjectSql(user, projectId), among ? inArray(user.id, [...among]) : undefined),
     );
+}
+
+/**
+ * Finds the people a task of a project is assigned to who still work on it,
+ * each once: whom the project's Assignee filter offers by name, and whose
+ * key it takes. Someone who may be assigned but isn't on any task isn't
+ * found, so the filter never names people the project's tasks don't show.
+ *
+ * @param db - Database client, or the transaction.
+ * @param projectId - The project.
+ * @returns The people, in no order.
+ */
+export async function assigneesInProject(
+  db: DatabaseOrTransaction,
+  projectId: string,
+): Promise<TaskPersonRow[]> {
+  return db
+    .selectDistinct(PERSON_COLUMNS)
+    .from(taskParticipant)
+    .innerJoin(task, eq(task.id, taskParticipant.taskId))
+    .innerJoin(user, eq(user.id, taskParticipant.userId))
+    .where(and(eq(task.projectId, projectId), TASK_ASSIGNED, worksOnProjectSql(user, projectId)));
 }
 
 /**

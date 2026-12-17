@@ -1,6 +1,6 @@
 /**
  * @file Integration tests for listing a project's tasks (decision 0088): the
- * status, priority and due-date filters, each sort ending with the task's
+ * status, priority, due-date and assignee filters, each sort ending with the task's
  * ID, pages, the search by number, title, description and comment with
  * where it found a task, who each task is assigned to, and a project the
  * reader can't see.
@@ -20,6 +20,7 @@ import {
 } from '../../../tests/integration/helpers';
 import { ServiceError } from '../errors';
 import { type ListTasksOptions, listTasks } from './list';
+import personKey from './person-key';
 import { ctx, db, storeTaskProject, type TaskProject } from './test-helpers';
 
 /** The time zone the tests read "today" in. */
@@ -233,6 +234,56 @@ describe('listTasks', () => {
         ({ name }) => name,
       ),
     ).toEqual(['Ann Support']);
+  });
+
+  it('narrows the tasks down to those assigned to the reader, to nobody or to someone by their key', async () => {
+    const mine = await storeTask(db, world.project.id, { lastActivityAt: new Date('2026-12-01') });
+    const theirs = await storeTask(db, world.project.id, {
+      lastActivityAt: new Date('2026-12-02'),
+    });
+    await storeTask(db, world.project.id, { lastActivityAt: new Date('2026-12-03') });
+    const watchers = await storeTask(db, world.project.id, {
+      lastActivityAt: new Date('2026-12-04'),
+    });
+    await inSequence(
+      [
+        [mine.id, world.worker],
+        [theirs.id, world.staff],
+        [theirs.id, world.worker],
+        // A Watcher doesn't work on the project: a task assigned only to them is nobody's.
+        [watchers.id, world.watcher],
+      ] as const,
+      ([taskId, person]) => storeTaskParticipant(db, taskId, person.id, 'assignee'),
+    );
+    const k = world.key;
+    /**
+     * The person's key in the project.
+     *
+     * @param id - Their user ID.
+     * @returns The key.
+     */
+    const keyOf = (id: string) => personKey(world.project.id, id);
+    expect(await listed({ assignee: 'me' })).toEqual([`${k}-2`, `${k}-1`]);
+    expect(await listed({ assignee: 'none' })).toEqual([`${k}-4`, `${k}-3`]);
+    expect(await listed({ assignee: keyOf(world.staff.id) })).toEqual([`${k}-2`]);
+    // With the other filters.
+    expect(await listed({ assignee: 'me', search: `${k}-1` })).toEqual([`${k}-1`]);
+    // A key the menu doesn't offer (nobody a task is assigned to, the reader's own, whom "Me"
+    // stands for), or anything else, is no filter.
+    const everyTask = [`${k}-4`, `${k}-3`, `${k}-2`, `${k}-1`];
+    expect(await listed({ assignee: keyOf(world.worker.id) })).toEqual(everyTask);
+    expect(await listed({ assignee: keyOf(world.watcher.id) })).toEqual(everyTask);
+    expect(await listed({ assignee: keyOf(world.follower.id) })).toEqual(everyTask);
+    expect(await listed({ assignee: 'x'.repeat(500) })).toEqual(everyTask);
+
+    // Someone who stops working on the project counts no longer, whatever their rows say.
+    await db
+      .update(projectCompany)
+      .set({ level: 'follow' })
+      .where(eq(projectCompany.companyId, world.workCompanyId));
+    expect(await listed({ assignee: 'none' })).toEqual([`${k}-4`, `${k}-3`, `${k}-1`]);
+    // Nor is "Me" a filter for someone who may no longer be assigned.
+    expect(await listed({ assignee: 'me' })).toEqual(everyTask);
   });
 
   it("lists only the project's own tasks, and finds no project the reader can't see", async () => {

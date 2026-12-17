@@ -10,6 +10,11 @@
  * do with requests.
  */
 export {
+  listTaskAssigneeChoices,
+  type TaskAssigneeChoice,
+  type TaskAssigneeChoices,
+} from './assignee-filter';
+export {
   type AssignableTaskPerson,
   changeTaskAssignees,
   listAssignable,

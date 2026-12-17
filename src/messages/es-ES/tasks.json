@@ -33,7 +33,11 @@
       "dueMenu": "Filtrar por fecha límite",
       "anyDue": "Todas",
       "dueOption": "{due, select, overdue {Vencidas} week {Vencen en los próximos 7 días} other {Sin fecha límite}}",
-      "caption": "{status, select, open {{matching, select, yes {Tareas abiertas que coinciden con «{search}»} other {Tareas abiertas}}} done {{matching, select, yes {Tareas hechas que coinciden con «{search}»} other {Tareas hechas}}} cancelled {{matching, select, yes {Tareas canceladas que coinciden con «{search}»} other {Tareas canceladas}}} other {{matching, select, yes {Todas las tareas que coinciden con «{search}»} other {Todas las tareas}}}}",
+      "assigneeFilter": "Asignada a",
+      "assigneeMenu": "Filtrar por asignación",
+      "anyAssignee": "Cualquiera",
+      "assignedToMe": "A mí",
+      "caption": "{status, select, open {{matching, select, yes {Tareas abiertas que coinciden con «{search}»} other {Tareas abiertas}}} todo {{matching, select, yes {Tareas por hacer que coinciden con «{search}»} other {Tareas por hacer}}} in_progress {{matching, select, yes {Tareas en curso que coinciden con «{search}»} other {Tareas en curso}}} in_review {{matching, select, yes {Tareas en revisión que coinciden con «{search}»} other {Tareas en revisión}}} done {{matching, select, yes {Tareas hechas que coinciden con «{search}»} other {Tareas hechas}}} cancelled {{matching, select, yes {Tareas canceladas que coinciden con «{search}»} other {Tareas canceladas}}} other {{matching, select, yes {Todas las tareas que coinciden con «{search}»} other {Todas las tareas}}}}",
       "columns": {
         "task": "Tarea",
         "project": "Proyecto",

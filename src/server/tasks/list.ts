@@ -1,8 +1,9 @@
 /**
  * @file A project's tasks, as its Tasks table lists them (decision 0088):
- * narrowed by status (the open ones by default), priority and due date,
- * sorted by the table's sort ending with the task's ID, a page at a time,
- * and searched by number, title and what's written (see `./search.ts`).
+ * narrowed by status (the open ones by default), priority, due date and
+ * assignee (`./assignee-filter.ts`), sorted by the table's sort ending with
+ * the task's ID, a page at a time, and searched by number, title and what's
+ * written (see `./search.ts`).
  * Where a search found a task outside its number and title is told with an
  * excerpt, built as text, and each task comes with who it's assigned to.
  * Everyone who reads the project reads its tasks.
@@ -58,6 +59,7 @@ import { orderTerms, paginate } from '../pagination';
 import { loadPictures } from '../people/pictures';
 import { getProjectAccess } from '../projects';
 import containsPattern, { searchQuery } from '../search';
+import { assigneeCondition } from './assignee-filter';
 import { type TaskPerson, taskPerson } from './detail';
 import { loadAssigneesOfTasks } from './participants';
 import {
@@ -107,21 +109,31 @@ export interface TaskSearchFound {
   excerpt: ExcerptPart[];
 }
 
-/** What {@link listTasks} is asked for, besides the table's state. */
-export interface ListTasksOptions extends Partial<TableState<TaskSort>> {
+/** What narrows a project's tasks down besides their status: the Tasks table's and the board's. */
+export interface TaskFilters {
   /** The search, as typed; empty or left out for none. */
   search?: string;
+  /** One priority, or nothing for every priority; anything else is every priority. */
+  priority?: string | null;
+  /** A due-date filter (`TASK_DUE_FILTERS`), or nothing for every task; anything else is none. */
+  due?: string | null;
+  /**
+   * Who they're assigned to: `me`, `none`, or someone's key in the project
+   * (`personKey`) whom a task of it is assigned to; anything else is
+   * everyone (`./assignee-filter.ts`).
+   */
+  assignee?: string | null;
+  /** The reader's time zone, for what "today" is to the due-date filters. */
+  timeZone: string;
+}
+
+/** What {@link listTasks} is asked for, besides the table's state. */
+export interface ListTasksOptions extends TaskFilters, Partial<TableState<TaskSort>> {
   /**
    * Which statuses: a status filter (`TASK_STATUS_FILTERS`, `open` by
    * default) or one status; anything else is the default.
    */
   status?: string | null;
-  /** One priority, or nothing for every priority; anything else is every priority. */
-  priority?: string | null;
-  /** A due-date filter (`TASK_DUE_FILTERS`), or nothing for every task; anything else is none. */
-  due?: string | null;
-  /** The reader's time zone, for what "today" is to the due-date filters. */
-  timeZone: string;
 }
 
 /** A task's priority as a number, lowest first, to sort by. */
@@ -248,6 +260,36 @@ function matchesSearch(term: string, key: string): SQL | undefined {
   return or(like(sql`${task.number}::text`, `${digits}%`), ...inTexts);
 }
 
+/**
+ * The condition of a project's tasks narrowed down as its Tasks table and
+ * its board narrow them: the search, the priority, the due date and the
+ * assignee. The status is each one's own: the table's status links, the
+ * board's lanes.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader, whom the Assignee filter's `me` stands for.
+ * @param project - The project.
+ * @param project.id - Its ID.
+ * @param project.key - Its key, which a search for a task's number may name.
+ * @param filters - What narrows the tasks down.
+ * @returns The condition.
+ */
+export async function taskListCondition(
+  ctx: ServiceContext,
+  actor: Actor,
+  project: { id: string; key: string },
+  filters: TaskFilters,
+): Promise<SQL | undefined> {
+  const term = filters.search?.trim() ?? '';
+  return and(
+    eq(task.projectId, project.id),
+    isTaskPriority(filters.priority) ? eq(task.priority, filters.priority) : undefined,
+    dueCondition(filters.due, filters.timeZone),
+    await assigneeCondition(ctx.db, actor, project.id, filters.assignee),
+    term ? matchesSearch(term, project.key) : undefined,
+  );
+}
+
 /** A task as the list selects it. */
 interface TaskListRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees'> {
   /** Its ID. */
@@ -358,7 +400,7 @@ export async function whereFound(
 
 /**
  * Lists a project's tasks for its Tasks table, each with the people it's
- * assigned to.
+ * assigned to, narrowed down by {@link taskListCondition} and the status.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -375,16 +417,19 @@ export async function listTasks(
   options: ListTasksOptions,
 ): Promise<Paged<TaskListItem>> {
   const { project } = await getProjectAccess(ctx.db, actor, projectKey);
-  const { search = '', status, priority, due, timeZone, ...table } = options;
+  const { search = '', status, priority, due, assignee, timeZone, ...table } = options;
   const state = resolveTableState(PROJECT_TASKS_TABLE, table);
   const term = search.trim();
   const statuses = statusesOf(status);
   const where = and(
-    eq(task.projectId, project.id),
+    await taskListCondition(ctx, actor, project, {
+      search: term,
+      priority,
+      due,
+      assignee,
+      timeZone,
+    }),
     statuses === null ? undefined : inArray(task.status, [...statuses]),
-    isTaskPriority(priority) ? eq(task.priority, priority) : undefined,
-    dueCondition(due, timeZone),
-    term ? matchesSearch(term, project.key) : undefined,
   );
   return paginate(
     state,
