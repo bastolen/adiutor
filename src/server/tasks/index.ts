@@ -1,7 +1,8 @@
 /**
  * @file A project's tasks (decision 0088). This is the module's public API:
  * creating tasks, changing their status and details, commenting on them
- * and editing their texts (with the people they mention), assigning them
+ * and editing their texts (with the people they mention and their files),
+ * who may upload a file for one, read it and remove it, assigning them
  * and subscribing to them, reading one and listing a project's, listing
  * the reader's own across projects (My tasks), and taking people off tasks
  * once they lost their place there. The code lives in the files next to it, and
@@ -15,6 +16,13 @@ export {
   listAssignable,
   MAX_TASK_PEOPLE_CHANGES,
 } from './assignees';
+export {
+  mayAttachToTasks,
+  mayReadTaskFile,
+  removeTaskAttachment,
+  type TaskAttachmentView,
+  type TaskFileView,
+} from './attachments';
 export { commentOnTask } from './comments';
 export { createTask, type NewTask } from './create';
 export {

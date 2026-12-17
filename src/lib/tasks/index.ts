@@ -30,6 +30,7 @@ export {
   mayCreateTask,
   mayEditTaskComment,
   mayEditTaskDescription,
+  mayRemoveTaskFile,
   maySeeTaskVersions,
   maySubscribeOthers,
   maySubscribeToTask,

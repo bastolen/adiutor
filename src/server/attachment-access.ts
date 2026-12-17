@@ -1,9 +1,11 @@
 /**
- * @file Who may upload a file and who reads one (decision 0044), for the
- * upload route and the download routes: the attachments module stores and
- * serves files (`src/server/attachments/`), and the service of the text a
- * file is on decides who reads it, so this asks them. It sits above both, as
- * the attachments module never imports what uses it.
+ * @file Who may upload a file and who reads one (decisions 0044 and 0089),
+ * for the upload route and the download routes: the attachments module
+ * stores and serves files (`src/server/attachments/`), and the service of
+ * the text a file is on, a request's or a task's, decides who reads it, so
+ * this asks them. It sits above them all, as the attachments module never
+ * imports what uses it, and the requests and the tasks never import each
+ * other.
  */
 import type { Actor } from './actor';
 import {
@@ -15,11 +17,13 @@ import {
 } from './attachments';
 import type { ServiceContext } from './context';
 import { mayAttachToRequests, mayReadRequestFile } from './requests';
+import { mayAttachToTasks, mayReadTaskFile } from './tasks';
 
 /**
  * Uploads a file, for a text that will be sent with it: for whoever may
- * write requests somewhere (`mayAttachToRequests`); each text's service
- * checks its own permission when it claims the file. Everything else about
+ * write requests somewhere (`mayAttachToRequests`) or comment on a
+ * project's tasks (`mayAttachToTasks`); each text's service checks its own
+ * permission when it claims the file. Everything else about
  * an upload, its checks and limits, is `storeUpload`'s.
  *
  * @param ctx - Service context.
@@ -40,12 +44,17 @@ export async function uploadAttachment(
   actor: Actor,
   input: { name: string; size: number; read: () => Promise<Uint8Array<ArrayBuffer> | null> },
 ): Promise<UploadedAttachment> {
-  return storeUpload(ctx, actor, input, () => mayAttachToRequests(ctx, actor));
+  return storeUpload(
+    ctx,
+    actor,
+    input,
+    async () => (await mayAttachToRequests(ctx, actor)) || mayAttachToTasks(ctx, actor),
+  );
 }
 
 /**
  * A file to download, for a reader who may read the text it's on, as that
- * text's service decides (`mayReadRequestFile`). An unsent file is nobody's
+ * text's service decides (`mayReadRequestFile`, `mayReadTaskFile`). An unsent file is nobody's
  * to download, a removed one is gone, and anything the reader may not read
  * is missing too, so nothing says it exists. The checks come first, and the
  * storage is read only when the file's bytes are, or its preview's: a
@@ -66,8 +75,11 @@ export async function loadAttachment(
     return null;
   }
   const { place } = file;
-  // Nobody reads a task's files until the tasks decide who may.
-  if (!('requestId' in place) || !(await mayReadRequestFile(ctx.db, actor, place))) {
+  const mayRead =
+    'requestId' in place
+      ? await mayReadRequestFile(ctx.db, actor, place)
+      : await mayReadTaskFile(ctx.db, actor, place);
+  if (!mayRead) {
     return null;
   }
   return fileToServe(ctx, actor, file);

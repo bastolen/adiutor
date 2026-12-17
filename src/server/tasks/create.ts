@@ -22,6 +22,7 @@ import {
 
 import { assertNotSignedInAs } from '../access';
 import type { Actor } from '../actor';
+import { claimAttachments } from '../attachments';
 import type { ServiceContext } from '../context';
 import {
   assertMayChange,
@@ -47,6 +48,8 @@ export interface NewTask {
   priority: TaskPriority | string;
   /** Its due date (`YYYY-MM-DD`), or `''` for none. */
   due: string;
+  /** Files the creator uploaded for its description (`claimAttachments`, decision 0089). */
+  attachments?: readonly string[];
 }
 
 /**
@@ -55,8 +58,9 @@ export interface NewTask {
  * Everyone who reads the project reads the task, companies included, so a
  * link to one of the staff's pages in its description is kept as its text
  * (`withoutStaffPageLinks`). The people its description mentions are stored
- * with it (`storeTaskMentions`), each locked with the creator. The creator
- * is subscribed to it, and so are the people it mentions.
+ * with it (`storeTaskMentions`), each locked with the creator, and so are the
+ * files the creator uploaded for it (`claimAttachments`). The creator is
+ * subscribed to it, and so are the people it mentions.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` there.
@@ -64,7 +68,8 @@ export interface NewTask {
  * @returns The new task's number with its project's key, e.g. "ABC-12".
  * @throws {ServiceError} `signed_in_as`, `not_found` when the actor may not see the project,
  *   `forbidden` without `project:work`, `invalid` with `errors.projects.archived` while it's
- *   archived, `rate_limited` past `RATE_LIMITS.tasksPerUser`.
+ *   archived, `rate_limited` past `RATE_LIMITS.tasksPerUser`; `invalid` or `conflict` for files
+ *   that can't be sent with it.
  * @throws {ZodError} When a field isn't valid.
  */
 export async function createTask(
@@ -116,6 +121,12 @@ export async function createTask(
       actor,
       { projectId: locked.project.id, taskId: created.id, entryId: null },
       description,
+    );
+    await claimAttachments(
+      tx,
+      actor,
+      { taskId: created.id, taskEntryId: null },
+      input.attachments ?? [],
     );
     return { reference: formatTaskNumber(locked.project.key, number) };
   });

@@ -342,6 +342,7 @@ import {
   listTaskMentionable,
   listTasks,
   listTaskSubscribable,
+  removeTaskAttachment,
   subscribeToTask,
   unsubscribeFromTask,
   updateTaskDetails,
@@ -491,8 +492,15 @@ interface World {
    * The keys of two projects (decision 0088): one company A has Work access to, with the acting
    * user one of its staff members when they're on the staff, and one only company B has access to.
    * Each has a task, number 1, and the acting user commented on project A's (`ownComment`).
+   * Their files (decision 0089): one on each task's description, one more on project A's to
+   * remove, and one on the acting user's comment.
    */
-  projects: { own: string; other: string; ownComment: string };
+  projects: {
+    own: string;
+    other: string;
+    ownComment: string;
+    files: { own: string; other: string; removable: string; onOwnComment: string };
+  };
 }
 
 /**
@@ -890,6 +898,8 @@ function listOperations(): Operation[] {
     ["download a description's file (own)", (w) => download(w.actor, w.attachments.own)],
     ["download a description's file (other)", (w) => download(w.actor, w.attachments.other)],
     ["download an internal note's file (own)", (w) => download(w.actor, w.attachments.ownNote)],
+    ["download a task's file (own)", (w) => download(w.actor, w.projects.files.own)],
+    ["download a task's file (other)", (w) => download(w.actor, w.projects.files.other)],
     [
       'upload a file to attach',
       (w) =>
@@ -1974,6 +1984,30 @@ function listOperations(): Operation[] {
           edits: 0,
         }),
     ],
+    [
+      'remove a file from a task (own)',
+      (w) =>
+        removeTaskAttachment(ctx, w.actor, {
+          task: `${w.projects.own}-1`,
+          attachment: w.projects.files.removable,
+        }),
+    ],
+    [
+      'remove a file from own task comment (own)',
+      (w) =>
+        removeTaskAttachment(ctx, w.actor, {
+          task: `${w.projects.own}-1`,
+          attachment: w.projects.files.onOwnComment,
+        }),
+    ],
+    [
+      'remove a file from a task (other)',
+      (w) =>
+        removeTaskAttachment(ctx, w.actor, {
+          task: `${w.projects.other}-1`,
+          attachment: w.projects.files.other,
+        }),
+    ],
     ['archive project (own)', (w) => archiveProject(ctx, w.actor, { project: w.projects.own })],
     ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
     ['view projects setting', (w) => getProjectsEnabled(ctx, w.actor)],
@@ -2038,6 +2072,8 @@ const READS: ReadonlySet<string> = new Set([
   "download a description's file (own)",
   "download a description's file (other)",
   "download an internal note's file (own)",
+  "download a task's file (own)",
+  "download a task's file (other)",
   'view brand colours',
   'view the logo and icon settings',
   'view the light or dark mode',
@@ -2331,7 +2367,8 @@ const EXPECTED: Record<string, string> = {
   'set up where attachments are kept': 'FFFFFFA',
   'turn attaching files off': 'FFFFFFA',
   // A file to attach, for whoever writes requests somewhere: not a Watcher, and not Finance.
-  'upload a file to attach': 'FAAAFAA',
+  // Whoever writes requests somewhere, or comments on a project's tasks: Finance on project A.
+  'upload a file to attach': 'FAAAAAA',
   // A video's frame, for its preview: only ever for the uploader's own upload, whoever they are.
   'give an uploaded video its frame': 'AAAAAAA',
   // A file on a request, removed by the staff who work on requests only.
@@ -2341,6 +2378,9 @@ const EXPECTED: Record<string, string> = {
   "download a description's file (own)": 'AAAAAAA',
   "download a description's file (other)": 'NNNAAAA',
   "download an internal note's file (own)": 'NNNAAAA',
+  // Whoever reads a task's project reads its files (decision 0089).
+  "download a task's file (own)": 'AAAAAAA',
+  "download a task's file (other)": 'NNNNNAA',
   // Where every email goes, and who sends it: staff Admins only, like the other settings.
   'view email settings': 'FFFFFFA',
   'choose the mail server': 'FFFFFFA',
@@ -2667,6 +2707,11 @@ const EXPECTED: Record<string, string> = {
   'edit task description (other)': 'NNNNNFF',
   // Their own comment, while they may still comment.
   'edit own task comment (own)': 'FAAAAAA',
+  // Whoever works on the project removes any file on its tasks, and a comment's author their own
+  // comment's files (Finance on its own comment).
+  'remove a file from a task (own)': 'FAAAFAA',
+  'remove a file from own task comment (own)': 'FAAAAAA',
+  'remove a file from a task (other)': 'NNNNNFF',
   // Whoever works on a task's project assigns it and changes others' subscriptions; everyone in
   // it subscribes themselves, never the staff Admins and Managers who only see it.
   'list who a task can be assigned to (own)': 'FAAAFAA',
@@ -2864,7 +2909,20 @@ async function storeMatrixProjects(
       .returning({ id: taskEntry.id }),
     'the acting user’s comment',
   );
-  return { own: ownProject.key, other: otherProject.key, ownComment: comment.id };
+  const [ownTask, otherTask] = [
+    defined(tasks[0], 'project A’s task'),
+    defined(tasks[1], 'project B’s task'),
+  ];
+  const files = {
+    own: await storeAttachment(db, storage, { taskId: ownTask.id }),
+    other: await storeAttachment(db, storage, { taskId: otherTask.id }),
+    removable: await storeAttachment(db, storage, { taskId: ownTask.id }),
+    onOwnComment: await storeAttachment(db, storage, {
+      taskId: ownTask.id,
+      taskEntryId: comment.id,
+    }),
+  };
+  return { own: ownProject.key, other: otherProject.key, ownComment: comment.id, files };
 }
 
 /**

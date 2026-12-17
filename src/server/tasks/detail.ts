@@ -10,7 +10,8 @@
  * (`users:view`), for the link. People are shown by name and picture, never
  * by address. A text's mentions come with it, by name, and, for a reader who
  * may write in the task, with each person's key, so a mention they copy into
- * a text stays one.
+ * a text stays one. Each text comes with its files, and the task with every
+ * file on it for the Files card (`attachments.ts`, decision 0089).
  */
 import { and, count, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -36,6 +37,12 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
 import { getTaskAccess } from './access';
+import {
+  loadTaskFiles,
+  shownTaskFiles,
+  type TaskAttachmentView,
+  type TaskFileView,
+} from './attachments';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
@@ -130,6 +137,8 @@ export interface TaskTextView {
   versions?: TaskTextVersion[];
   /** For the staff: how many older versions there are besides `versions`; left out for none. */
   olderVersions?: number;
+  /** The files attached to it, oldest first; left out for a text without any. */
+  attachments?: TaskAttachmentView[];
 }
 
 /** One entry of a task's history. */
@@ -194,6 +203,11 @@ export interface TaskView {
   project: { key: string; name: string; archived: boolean };
   /** What the reader may do in the project. */
   permissions: ProjectPermission[];
+  /**
+   * Every file on it that isn't removed, wherever its text is: the
+   * description's first, then each comment's, newest first.
+   */
+  files: TaskFileView[];
   /** Its history, newest first: the latest chunk and as many earlier ones as asked for. */
   history: {
     /** The entries loaded. */
@@ -274,7 +288,7 @@ export async function getTask(
    */
   const editCount = (entryId: SQL | null) =>
     sql<number>`(select count(*)::int from ${taskTextVersion} where ${taskTextVersion.taskId} = ${found.id} and ${entryId === null ? sql`${taskTextVersion.entryId} is null` : sql`${taskTextVersion.entryId} = ${entryId}`})`;
-  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers] =
+  const [creatorRows, counted, entries, descriptionRows, assignees, subscribers, fileRows] =
     await Promise.all([
       found.createdBy === null
         ? []
@@ -318,6 +332,7 @@ export async function getTask(
         .where(eq(task.id, found.id)),
       loadAssignees(ctx.db, found),
       loadSubscribers(ctx.db, found),
+      loadTaskFiles(ctx.db, found.id),
     ]);
   const description = firstRow(descriptionRows, 'the task');
 
@@ -412,6 +427,22 @@ export async function getTask(
     };
   };
 
+  const files = shownTaskFiles(
+    fileRows,
+    { actor, permissions, changes: edits, person },
+    { chunk: TASK_HISTORY_CHUNK, maxEarlier: MAX_EARLIER_TASK_CHUNKS },
+  );
+  /**
+   * A text's files, as its view adds them.
+   *
+   * @param entryId - The comment, or `null` for the description.
+   * @returns Its files, or nothing for a text without any.
+   */
+  const attachmentsOf = (entryId: string | null): Pick<TaskTextView, 'attachments'> => {
+    const ofText = files.byText.get(entryId);
+    return ofText ? { attachments: ofText } : {};
+  };
+
   // A reader who may write in the task gets each mentioned person's key (nothing while signed in
   // as someone, or in an archived project, where nothing is written).
   const writes = edits && mayCommentOnTask(permissions);
@@ -467,6 +498,7 @@ export async function getTask(
         ? { edit: { markdown: editable(description.text, null), edits: description.edits } }
         : {}),
       ...versionsOf(null),
+      ...attachmentsOf(null),
     },
     createdBy: person(creator),
     assignees: assignees.map(person),
@@ -475,6 +507,7 @@ export async function getTask(
     createdAt: found.createdAt,
     project: { key: project.key, name: project.name, archived: project.archivedAt !== null },
     permissions: [...permissions],
+    files: files.files,
     history: {
       entries: entries.map((row) => ({
         id: row.id,
@@ -497,6 +530,7 @@ export async function getTask(
                   ? { edit: { markdown: editable(row.body, row.id), edits: row.edits } }
                   : {}),
                 ...versionsOf(row.id),
+                ...attachmentsOf(row.id),
               }
             : null,
         from: row.from,
