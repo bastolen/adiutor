@@ -2351,6 +2351,52 @@ export async function storeSubtask(
 }
 
 /**
+ * Links two tasks of a project directly, for a test about what's shown of
+ * links rather than about linking: no history. The pair is stored the way the
+ * app stores it, the task with the lower ID first and the kind as seen from it.
+ *
+ * @param reference - The first task's number with its key, e.g. `KEY-1`.
+ * @param kind - How it's linked to the other task, as seen from the first.
+ * @param other - The other task's number with its key, e.g. `KEY-2`.
+ */
+export async function storeTaskLink(
+  reference: string,
+  kind: 'related' | 'blocks' | 'blocked_by',
+  other: string,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const first = await taskIdOf(db, reference);
+    const second = await taskIdOf(db, other);
+    const swapped = first > second;
+    const flipped = { related: 'related', blocks: 'blocked_by', blocked_by: 'blocks' } as const;
+    await db.insert(schema.taskLink).values({
+      taskId: swapped ? second : first,
+      otherTaskId: swapped ? first : second,
+      kind: swapped ? flipped[kind] : kind,
+    });
+  });
+}
+
+/**
+ * Links a request to a task directly, for a test about what's shown of the
+ * link rather than about linking: no history, and nobody made it.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param requestNumber - The request's number.
+ */
+export async function storeTaskRequestLink(
+  reference: string,
+  requestNumber: number,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.taskRequestLink).values({
+      taskId: await taskIdOf(db, reference),
+      requestId: await requestIdOf(db, requestNumber),
+    });
+  });
+}
+
+/**
  * Adds an item at the end of a task's checklist, directly, ticked by the
  * person given or not ticked.
  *

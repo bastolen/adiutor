@@ -6,9 +6,10 @@ The staff run projects beside requests. A project has a name, a **key** of its o
 tasks are numbered with ("WEB-1"), a description in Markdown, a **lead**, its **staff members** and
 the **companies** given access, each with a **level**: Follow or Work. Projects are being built in a
 series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
-[people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks), [subtasks](#subtasks),
-[checklists](#checklists) and [the board](#the-board), and grows a section with each part that
-follows (emails and the rest). Why projects and tasks sit beside requests instead of
+[people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks),
+[subtasks](#subtasks), [checklists](#checklists), [links between tasks](#links-between-tasks),
+[requests and tasks](#requests-and-tasks) and [the board](#the-board), and grows a section with each
+part that follows (emails and the rest). Why projects and tasks sit beside requests instead of
 inside them is in
 [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
 
@@ -523,6 +524,65 @@ task. Each change waits for the task's lock (`changeTask`):
 A checklist is a working list, not a record: its changes leave no history entry and don't move the
 task's last activity. Every reader of the task sees it, with who ticked each item, by name.
 
+### Links between tasks
+
+Two tasks of one project are **linked** (`src/server/tasks/links.ts`), in one of two ways: **Related**,
+or one **Blocks** the other, which then reads **Blocked by**. Whoever works on the project
+(`mayLinkTasks`) links another task by its number ("12", "#12" or "WEB-12", read in one place with
+subtasks, `typed-number.ts`) with `linkTask`, and removes a link with `unlinkTask`.
+
+- A pair is one row of `task_link`, the lower ID first, with the kind as seen from that task
+  (`related`, `blocks` or `blocked_by`; `otherSideOfLink` turns it round).
+- The rules (`taskLinkRefusal` in `src/lib/tasks/rules.ts`) are checked while both tasks are locked
+  (`alsoLockTasks`): only a task of the same project, never the task itself, and at most
+  `MAX_TASK_LINKS` (20) links per task. A pair linked already the same way changes nothing; linked
+  another way, it's refused until that link is removed, so changing the kind is removing the link
+  and adding it again.
+- A parent and its subtask may be linked too. Nothing follows from a link: a blocked task can still
+  be started and closed.
+- Both tasks get a `link` entry in their history (added or removed, with the kind as seen from each,
+  `task_entry.link_kind`, and the other task in `other_task_id`), and each entry moves its task's last
+  activity. As with subtasks, `getTask` names only a task of the same project there.
+
+A task's page reads its links with `loadLinkedTasks`: what blocks it first, then what it blocks, then
+what's related, each by its number and its title, with its status, due date and assignees.
+
+### Requests and tasks
+
+A request and a task are **linked** ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), so
+the staff can see from a request what's being done about it, and from a task whom it's for. A link is
+a row of `task_request_link` (the task, the request, who linked them and when), owned by the tasks
+module. Neither module imports the other: `src/server/request-tasks/` is the only code that imports
+both public APIs, checks each side through its own module, and is what the pages call.
+
+- **Who links:** staff who work on requests (`requests:manage` on the request, so never on a
+  deactivated company's) and on the task's project (`project:work`), never while signed in as
+  someone. They link from either page by the other's number, and remove a link. A number the actor
+  can't use gets one answer whether it exists or not (`errors.links.unknown`,
+  `errors.tasks.requests.unknownTask`). A task holds at most `MAX_REQUESTS_PER_TASK` (20) requests
+  and a request `MAX_TASKS_PER_REQUEST` (20) tasks, counted while both rows are locked: the change
+  runs through `changeTask` and locks the request's row after the task's ("Lock order" in
+  [security measures](security-measures.md)), and checks there again that the actor works on
+  requests and the company is active. A request's limit counts its links in every project, so its
+  page says it's full without a number (`requestHasAllTasks`) and offers no link that would be
+  refused; the staff who may link can learn from it that a request has links they don't see, never
+  which.
+- **Turning a request into a task:** from the request's page, a project the staff member works on,
+  then the new-task form filled in from the request (`requestForNewTask`): its title, and its
+  description as literal Markdown with mentions as names, written as text, so the task mentions
+  nobody by them (`requestAsNewText`), and without links to the staff's pages, as every task text
+  is. They read and edit it before creating, since everyone in the project reads the task; for an
+  internal request, the form adds that only the staff read the request. `createTaskFromRequest` creates the task and the link in one
+  transaction. The request stays as it was: its status, its people and its files.
+- **Who sees a link:** only someone who reads both sides, decided each time it's read. A task's page
+  shows the requests its reader may read (`readableRequests`, the requests module's own scope: a
+  company's people only their company's requests, the company's name only to the staff), and a
+  request's page the tasks in projects its reader sees (`projectsSeenBy`), none while projects are
+  off. Nothing else gets a link: no list, report, logged time, webhook, API or email.
+- **No history:** linking leaves no entry on either side. A request's entry would reach its
+  webhooks and emails, and a task's entry naming a request would have to be hidden per reader; the
+  row keeps who linked them and when.
+
 ## Archiving
 
 `archiveProject` and `restoreProject` (`project:manage`). An archived project is read by everyone
@@ -572,7 +632,10 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   unless picked) and the due date, for whoever may create a task; creating one opens its page with a
   toast. With
   `?parent=WEB-1` (**Add with details**) it creates a subtask of that task, which it names, and
-  Cancel goes back to it; a parent the reader can't add one to is left out. In an
+  Cancel goes back to it; a parent the reader can't add one to is left out. With `?request=AD-142`
+  (**Turn into a task** on a request's page) it starts with the request's title and description,
+  says so, links the new task to it, and Cancel goes back to the request; a request the reader may
+  not link is left out, without saying why. In an
   archived project, or while signed in as someone, it says why no task can be created instead.
 - `/tasks/<KEY-n>`: a task's page, for everyone who reads its project (anyone else gets the 404
   page), at the number in capitals (`/tasks/web-12` goes to `/tasks/WEB-12`). Its title and number,
@@ -594,7 +657,11 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   whoever works on the project a field that adds one by its title, **Add with details**, **Add
   existing task** and Remove), each shown to everyone else only once it has something. A subtask
   has no Subtasks card: its Details start with its **Parent task**, and its Back link goes there.
-  In an archived project, or while signed in as someone, a notice says why and nothing can be
+  After the subtasks, its **Linked tasks** under Blocked by, Blocks and Related, each with its
+  status and assignees, and for whoever works on the project **Link a task** (how, and the number)
+  and Remove; under the details, its **Requests**, the linked requests its reader may read (number,
+  title, status and, for the staff, the company), with **Link a request** and Remove for the staff
+  who may. Each is shown to everyone else only once it has something. In an archived project, or while signed in as someone, a notice says why and nothing can be
   changed.
 - `/projects/<key>/settings`: its **Settings** tab, for whoever may edit or manage it
   (`project:edit`, `project:manage`; everyone else gets the 404 page). Its cards, for the staff who
@@ -628,7 +695,9 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   `drizzle/0059_task_people.sql`), `task.parent_id`, `task_entry.other_task_id` and
   `task_checklist_item` (migration `drizzle/0060_task_subtasks.sql`); a task's files are rows of
   `request_attachment` (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
-  `drizzle/0062_task_files.sql`).
+  `drizzle/0062_task_files.sql`); and `task_link`, `task_entry.link_kind` and, in
+  `src/db/schema/request-tasks.ts` so neither side's schema imports the other, `task_request_link`
+  (migration `drizzle/0063_task_links.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
@@ -643,18 +712,28 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   (`subscribers.ts`), the people's keys (`person-key.ts`, made as a request's mention keys are with
   `src/server/person-keys.ts`), mentions (`mentions.ts`), taking people off tasks once they lost
   their place (`tidy-people.ts`), My tasks (`my-tasks.ts`), subtasks (`subtasks.ts`), checklists
-  (`checklist.ts`) and a task's files (`attachments.ts`: who may upload and read one, removing one,
-  and the files `getTask` gives). Storing, claiming and serving files is
-  `src/server/attachments/`'s, and `src/server/attachment-access.ts` asks the tasks who reads a
-  task's file. It reaches projects only through `src/server/projects/`, and never imports
-  requests. Nothing else writes `task_participant` or `task_mention`.
+  (`checklist.ts`), a task's files (`attachments.ts`: who may upload and read one, removing one,
+  and the files `getTask` gives), links between tasks (`links.ts`) and its side of requests linked
+  to tasks (`request-links.ts`, which takes a request already checked by the requests module).
+  Storing, claiming and serving files is `src/server/attachments/`'s, and
+  `src/server/attachment-access.ts` asks the tasks who reads a task's file. It reaches projects only
+  through `src/server/projects/`, and never imports requests. Nothing else writes
+  `task_participant`, `task_mention`, `task_link` or `task_request_link`.
+- `src/server/request-tasks/` (its `index.ts` is the public API): requests linked to tasks, the only
+  code that imports both `src/server/requests/` and `src/server/tasks/`: linking and unlinking from
+  either page (`links.ts`), turning a request into a task (`turn.ts`) and what each page shows of the
+  other side (`read.ts`). The requests module's side is `src/server/requests/outside-links.ts`.
 - `src/server/context.ts`: `afterProjectPeopleChange`, how the projects module has the tasks tidied
   after a change to who's in a project; `src/server/app-context.ts` hands it `tidyTaskPeople`.
 - `src/app/(app)/projects/[key]/tasks/`: the Tasks table and the new task form;
   `src/app/(app)/tasks/`: My tasks; `src/app/(app)/tasks/[reference]/`: a task's page, with the
   dialogs that change who's on it (`change-task-people.tsx`), its Checklist card
-  (`checklist-card.tsx`, `checklist-controls.tsx`, `checklist-actions.ts`) and its Subtasks card
-  (`subtasks-card.tsx`, `add-subtask.tsx`, `subtask-actions.ts`); `src/app/(app)/_tasks/`: what they
+  (`checklist-card.tsx`, `checklist-controls.tsx`, `checklist-actions.ts`), its Subtasks card
+  (`subtasks-card.tsx`, `add-subtask.tsx`, `subtask-actions.ts`), its Linked tasks and Requests cards
+  (`linked-tasks-card.tsx`, `task-requests-card.tsx`, `link-dialogs.tsx`, `link-actions.ts`), with
+  the line both task lists share (`task-line.tsx`); a request's Tasks card is
+  `src/app/(app)/requests/[number]/request-tasks.tsx` (`task-controls.tsx`, `task-actions.ts`);
+  `src/app/(app)/_tasks/`: what they
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
   excerpt, people and texts; the people to mention at "@", `mention-actions.ts`; the filters of the
   table and the board, `task-filters.tsx`, and the toggle between them, `task-view-toggle.tsx`);

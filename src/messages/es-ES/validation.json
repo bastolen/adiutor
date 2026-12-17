@@ -132,6 +132,7 @@
     },
     "taskStatus": "Elige un estado.",
     "taskPriority": "Elige una prioridad.",
+    "taskLinkKind": "Elige cómo se vinculan las tareas.",
     "taskDue": "Escribe una fecha límite que exista, de 2000 a 2099, o deja el campo vacío.",
     "field": "Elige un campo.",
     "fieldName": {

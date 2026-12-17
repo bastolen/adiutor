@@ -61,6 +61,7 @@ export {
 export { default as showsProjects } from './navigation';
 export {
   commentsInAnyProject,
+  projectsSeenBy,
   projectsWorkedOnBy,
   type ProjectsWorkedOn,
   seesProjectWithKey,

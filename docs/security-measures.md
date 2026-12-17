@@ -977,9 +977,9 @@ deadlocking:
    change to a task (`changeTask` in `src/server/tasks/`) starts with `lockProjectForChange` with
    `throughCompanies` and the project's row `FOR SHARE` instead, then takes the `task` row
    `FOR NO KEY UPDATE`, with the other tasks of the project it writes to (`alsoLockTasks`: a
-   subtask and its parent) in ID order in one statement, so two changes to one pair take turns and
+   subtask and its parent, two linked tasks) in ID order in one statement, so two changes to one pair take turns and
    never deadlock with each other; creating a subtask takes the parent's row after the project's.
-   Deleting an account clears its person from the tasks and checklist items they created or
+   Deleting an account clears its person from the tasks, checklist items and links they created or
    ticked (`ON DELETE SET NULL`) in Postgres's own order, so should it meet a change to two of
    those rows, Postgres ends one of them, and the action asks the user to try again
    (`isDeadlock` in `runAction`): nothing was changed. Changes to
@@ -993,11 +993,18 @@ deadlocking:
    people an edited text mentioned already. Writing such a row takes the person's `user` row
    `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
    task's rows, it would deadlock with that change tidying the same person's places (below). Its
-   `task_participant`, `task_mention` and `task_checklist_item` rows are written under the task's
-   lock, and so are its files' `request_attachment` rows: sending a text's files
+   `task_participant`, `task_mention`, `task_checklist_item` and `task_link` rows are written
+   under the task's lock, and so are its files' `request_attachment` rows: sending a text's files
    (`claimAttachments`) and removing one (`removeTaskAttachment`) update them after the task's row,
-   as a request's text does after the request's. Nothing locks a request and a task in one
-   transaction.
+   as a request's text does after the request's. Linking a request to a task, also when a task is
+   created from a request ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), takes the
+   `request` row `FOR NO KEY UPDATE` after the task's (`lockRequestToLink`, which checks with
+   `assertStillManages` that the actor still works on requests, on the `user` row step 2 locked
+   already), and before the new task's files, as a request's own changes take them; it writes its
+   `task_request_link` row under both, so the counts per task and per request hold. A change to a
+   request never locks a project or a task, so it never waits the other way. Deleting an account
+   clears its person from requests and tasks in Postgres's own order, so should it meet a link
+   being made, Postgres ends one of them and the user is asked to try again, as above.
 
    Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
    comes last in the change that took it away: after a change to who's in a project (through the

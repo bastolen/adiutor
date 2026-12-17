@@ -1,14 +1,15 @@
 /**
  * @file Tests for who may do what with a project's tasks, at each level of
  * the project and in each status, who may assign and subscribe people,
- * remove files, change subtasks and checklists, which tasks may become
- * subtasks, where the board lets someone move a task, and for overdue tasks
+ * remove files, change subtasks, checklists and links, which tasks may
+ * become subtasks or be linked, where the board lets someone move a task,
+ * and for overdue tasks
  * and the due-date filters' windows.
  */
 import { describe, expect, it } from 'vitest';
 
 import type { ProjectPermission } from '../authz/projects';
-import { MAX_SUBTASKS } from '../input-rules';
+import { MAX_SUBTASKS, MAX_TASK_LINKS } from '../input-rules';
 import {
   dueWindow,
   isOverdue,
@@ -20,11 +21,13 @@ import {
   mayCreateTask,
   mayEditTaskComment,
   mayEditTaskDescription,
+  mayLinkTasks,
   mayRemoveTaskFile,
   maySeeTaskVersions,
   maySubscribeOthers,
   maySubscribeToTask,
   subtaskRefusal,
+  taskLinkRefusal,
   taskStatusMoves,
 } from './rules';
 import { TASK_STATUSES } from './values';
@@ -92,7 +95,7 @@ describe('the people on a task', () => {
   });
 });
 
-describe('subtasks and checklists', () => {
+describe('subtasks, checklists and links', () => {
   it.each([
     ['viewer', false],
     ['follower', false],
@@ -103,6 +106,24 @@ describe('subtasks and checklists', () => {
     const permissions = READERS[reader] ?? new Set();
     expect(mayChangeSubtasks(permissions)).toBe(works);
     expect(mayChangeChecklist(permissions)).toBe(works);
+    expect(mayLinkTasks(permissions)).toBe(works);
+  });
+
+  /** A task of a project, with a few links. */
+  const one = { id: 'one', projectId: 'web', links: 2 };
+  /** Another task of the project, without links. */
+  const other = { id: 'other', projectId: 'web', links: 0 };
+
+  it('links two tasks of a project while both have room', () => {
+    expect(taskLinkRefusal(one, other)).toBeNull();
+    expect(taskLinkRefusal({ ...one, links: MAX_TASK_LINKS - 1 }, other)).toBeNull();
+  });
+
+  it('refuses the task itself, another project’s task and a task past the limit', () => {
+    expect(taskLinkRefusal(one, { ...other, id: 'one' })).toBe('self');
+    expect(taskLinkRefusal(one, { ...other, projectId: 'app' })).toBe('otherProject');
+    expect(taskLinkRefusal({ ...one, links: MAX_TASK_LINKS }, other)).toBe('full');
+    expect(taskLinkRefusal(one, { ...other, links: MAX_TASK_LINKS })).toBe('otherFull');
   });
 
   /** A task of a project that isn't a subtask. */

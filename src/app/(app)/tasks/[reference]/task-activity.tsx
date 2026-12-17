@@ -15,6 +15,8 @@ import {
   CircleDot,
   CornerLeftUp,
   Flag,
+  Link2,
+  Link2Off,
   ListMinus,
   ListPlus,
   type LucideIcon,
@@ -212,11 +214,12 @@ function taskTag(reference: string) {
 }
 
 /**
- * A subtask added or removed (`subtasks`, on its parent), or the task put
- * under a parent or taken off one (`parent`, on the subtask): one sentence
- * that names who did it and the other task, by its number (a link to its
- * page) and its title as it is now. A task the reader can't be told of is
- * left unnamed.
+ * A subtask added or removed (`subtasks`, on its parent), the task put under
+ * a parent or taken off one (`parent`, on the subtask), or another task
+ * linked or unlinked (`link`, on both, saying how as seen from this task):
+ * one sentence that names who did it and the other task, by its number (a
+ * link to its page) and its title as it is now. A task the reader can't be
+ * told of is left unnamed.
  *
  * @param props - Component props.
  * @param props.entry - The entry.
@@ -228,6 +231,7 @@ function RelationText({ entry, kind }: { entry: TaskEntryView; kind: TaskRelatio
   const other = entry.otherTask;
   return t.rich(kind, {
     change: entry.to === 'added' ? 'added' : 'removed',
+    link: entry.linkKind ?? 'related',
     self: entry.author.isViewer ? 'yes' : 'no',
     known: other ? 'yes' : 'no',
     name: nameOf(entry.author),
@@ -238,10 +242,14 @@ function RelationText({ entry, kind }: { entry: TaskEntryView; kind: TaskRelatio
   });
 }
 
-/** The icon of a subtask's or a parent's entry: what happened to the list of subtasks. */
+/**
+ * The icon of an entry about another task: what happened to the list of
+ * subtasks, the parent, or the links.
+ */
 const RELATION_ICONS: Record<TaskRelationKind, Record<'added' | 'removed', LucideIcon>> = {
   subtasks: { added: ListPlus, removed: ListMinus },
   parent: { added: CornerLeftUp, removed: CornerLeftUp },
+  link: { added: Link2, removed: Link2Off },
 };
 
 /**

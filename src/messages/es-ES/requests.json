@@ -351,7 +351,9 @@
       "fields": "{changed, plural, =0 {No ha cambiado nada.} other {Campos guardados.}}",
       "link": "{change, select, unlinked {{changed, select, no {Estas solicitudes no estaban vinculadas.} other {Vínculo quitado.}}} other {{changed, select, no {Estas solicitudes ya estaban vinculadas.} other {Solicitud vinculada.}}}}",
       "merged": "Solicitud fusionada.",
-      "rating": "{changed, select, no {No ha cambiado nada.} other {Gracias por tu valoración.}}"
+      "rating": "{changed, select, no {No ha cambiado nada.} other {Gracias por tu valoración.}}",
+      "taskLinked": "{changed, select, no {{reference} ya está vinculada a esta solicitud.} other {{reference} vinculada.}}",
+      "taskUnlinked": "{changed, select, no {No ha cambiado nada.} other {Vínculo con {reference} quitado.}}"
     },
     "edit": {
       "editDescription": "Editar descripción",
@@ -485,6 +487,22 @@
       "addConfirm": "Vincular solicitud",
       "numberLabel": "Número de solicitud",
       "numberHint": "Por ejemplo, {example}."
+    },
+    "tasks": {
+      "title": "Tareas",
+      "none": "Aún no hay tareas vinculadas.",
+      "listLabel": "Tareas vinculadas",
+      "add": "Vincular una tarea",
+      "addTitle": "Vincular una tarea",
+      "addDescription": "Vincula a esta solicitud una tarea de un proyecto en el que trabajas. Las dos muestran el vínculo, pero solo a quien puede leer ambas. Ninguna recibe una entrada en su actividad, y no se avisa a nadie.",
+      "numberLabel": "Número de tarea",
+      "numberHint": "Por ejemplo, {example}.",
+      "addConfirm": "Vincular tarea",
+      "remove": "Quitar",
+      "removeLabel": "Quitar el vínculo con {reference}",
+      "turn": "Convertir en tarea",
+      "turnProject": "Elige un proyecto",
+      "full": "No se pueden vincular más tareas a esta solicitud: tiene tantas como puede tener una solicitud."
     },
     "savedReplies": {
       "cardTitle": "{kind, select, shared {Respuestas compartidas} other {Respuestas guardadas}}",
