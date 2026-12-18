@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TASK_STATUSES, type TaskStatus } from '@/lib/tasks';
 import type { Actor } from '@/server/actor';
+import { listProjectLabels, listProjectMilestones } from '@/server/projects';
 import { listTaskAssigneeChoices, listTaskBoard, type TaskBoardCard } from '@/server/tasks';
 
 import { testTimeZone } from '../../../../tests/i18n/next-intl-mocks';
@@ -19,6 +20,10 @@ import TaskBoardView from './task-board-view';
 
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/tasks', () => ({ listTaskBoard: vi.fn(), listTaskAssigneeChoices: vi.fn() }));
+vi.mock('@/server/projects', () => ({
+  listProjectMilestones: vi.fn(),
+  listProjectLabels: vi.fn(),
+}));
 vi.mock('./board-actions', () => ({ moveTaskAction: vi.fn() }));
 
 /** The reader. */
@@ -87,7 +92,43 @@ beforeEach(() => {
     mayBeAssigned: true,
     people: [{ key: 'key-ann', name: 'Ann Support' }],
   });
+  vi.mocked(listProjectMilestones).mockReset();
+  vi.mocked(listProjectMilestones).mockResolvedValue([
+    { id: 'm-1', name: 'Beta', description: '', dueOn: null, closedAt: null },
+  ]);
+  vi.mocked(listProjectLabels).mockReset();
+  vi.mocked(listProjectLabels).mockResolvedValue([
+    { key: 'design', name: 'Design', tone: 'blue', archived: false },
+  ]);
   boardOf([]);
+});
+
+describe('a project’s board, by milestone and label', () => {
+  it('asks for the milestone and the labels, and keeps them in its links', async () => {
+    await renderBoard({ milestone: 'm-1', labels: 'design' });
+
+    expect(vi.mocked(listTaskBoard).mock.calls.at(-1)?.[3]).toMatchObject({
+      milestone: 'm-1',
+      labels: ['design'],
+    });
+    expect(screen.getByRole('button', { name: 'Milestone: Beta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'List' })).toHaveAttribute(
+      'href',
+      '/projects/WEB/tasks?milestone=m-1&labels=design',
+    );
+  });
+
+  it('shows a card’s labels', async () => {
+    boardOf([
+      card({
+        reference: 'WEB-1',
+        labels: [{ key: 'design', name: 'Design', tone: 'blue', archived: false }],
+      }),
+    ]);
+    await renderBoard();
+
+    expect(within(lane('To do')).getByText('Design')).toBeInTheDocument();
+  });
 });
 
 describe('a project’s board', () => {
@@ -109,6 +150,7 @@ describe('a project’s board', () => {
       priority: 'high',
       due: 'week',
       assignee: 'key-ann',
+      labels: [],
       timeZone: 'Europe/Amsterdam',
       sort: 'due',
       dir: 'asc',

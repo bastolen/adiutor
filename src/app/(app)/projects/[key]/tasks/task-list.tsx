@@ -3,7 +3,7 @@
  * on `/projects/[key]/tasks`: the List | Board toggle, then its tasks with
  * what narrows them down (the status links, and the filters it shares with
  * the board: a search by text or number, and menus for the priority, the
- * due date and who a task is assigned to), sorted and a page at a time. Its
+ * due date, who a task is assigned to, its milestone and its labels), sorted and a page at a time. Its
  * text comes from `tasks.list`, and the labels' from `tasks`.
  */
 import { ListTodo, Plus } from 'lucide-react';
@@ -88,8 +88,8 @@ function emptyKindOf(status: TaskStatusFilter | TaskStatus, narrowed: boolean): 
  * end for whoever may create one now (they work on the project, it isn't
  * archived, and nobody is signed in as them), then the filters it shares
  * with the board (`TaskFilterBar`): the search with Sort beside it, and the
- * menus for the priority, the due date and who a task is assigned to.
- * `?status=` also takes one status, which a board's "See all" links to:
+ * menus for the priority, the due date, who a task is assigned to and
+ * the project's milestone and labels. `?status=` also takes one status, which a board's "See all" links to:
  * then no status link is current, and the caption names the status.
  *
  * Each row is one link to its task (`TaskTableRow`, shared with My tasks):
@@ -116,13 +116,15 @@ export default async function TaskList({
     getTimeZone(),
     loadTaskFilters(actor, projectKey, searchParams),
   ]);
-  const { search, status, priority, due, assignee, requested } = filters;
+  const { search, status, priority, due, assignee, milestone, labels, requested } = filters;
   const tasks = await listTasks(appContext, actor, projectKey, {
     search,
     status,
     priority,
     due,
     assignee,
+    milestone,
+    labels,
     timeZone,
     ...requested,
   });

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { MAX_LABEL_FILTER } from '../input-rules';
 import { TAG_TONES } from '../requests';
 import {
   DEFAULT_LABEL_TONE,
@@ -11,7 +12,9 @@ import {
   isLabelTone,
   LABEL_KEY_PATTERN,
   LABEL_TONES,
+  labelFilterParam,
   labelKeyFromName,
+  parseLabelFilter,
 } from './labels';
 
 describe('label tones', () => {
@@ -50,4 +53,26 @@ describe('the key a new label gets from its name', () => {
       expect(isLabelKey(value)).toBe(false);
     },
   );
+});
+
+describe('the labels filter of a list of tasks', () => {
+  it('reads well-formed keys once each, sorted, and writes them back', () => {
+    const keys = parseLabelFilter('urgent,design,design,Bad-Key');
+    expect(keys).toEqual(['design', 'urgent']);
+    expect(labelFilterParam(keys)).toBe('design,urgent');
+  });
+
+  it('keeps only the keys the project has', () => {
+    expect(parseLabelFilter('design,gone', (key) => key === 'design')).toEqual(['design']);
+  });
+
+  it(`takes at most ${MAX_LABEL_FILTER} keys`, () => {
+    const many = Array.from({ length: MAX_LABEL_FILTER + 2 }, (_, index) => `label_${index}`);
+    expect(parseLabelFilter(many.join(','))).toHaveLength(MAX_LABEL_FILTER);
+  });
+
+  it('writes no parameter for no keys', () => {
+    expect(parseLabelFilter(undefined)).toEqual([]);
+    expect(labelFilterParam([])).toBeUndefined();
+  });
 });

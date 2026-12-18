@@ -37,6 +37,16 @@
       "assigneeMenu": "Filtrar por asignación",
       "anyAssignee": "Cualquiera",
       "assignedToMe": "A mí",
+      "milestoneFilter": "Hito",
+      "milestoneMenu": "Filtrar por hito",
+      "anyMilestone": "Todos",
+      "noMilestone": "Sin hito",
+      "closedMilestone": "{name} (cerrado)",
+      "labelsFilter": "Etiquetas",
+      "labelsMenu": "Filtrar por etiquetas",
+      "clearLabels": "Quitar etiquetas",
+      "archivedLabel": "{name} (archivada)",
+      "labelsLimit": "Hasta {maximum, number} etiquetas a la vez.",
       "caption": "{status, select, open {{matching, select, yes {Tareas abiertas que coinciden con «{search}»} other {Tareas abiertas}}} todo {{matching, select, yes {Tareas por hacer que coinciden con «{search}»} other {Tareas por hacer}}} in_progress {{matching, select, yes {Tareas en curso que coinciden con «{search}»} other {Tareas en curso}}} in_review {{matching, select, yes {Tareas en revisión que coinciden con «{search}»} other {Tareas en revisión}}} done {{matching, select, yes {Tareas hechas que coinciden con «{search}»} other {Tareas hechas}}} cancelled {{matching, select, yes {Tareas canceladas que coinciden con «{search}»} other {Tareas canceladas}}} other {{matching, select, yes {Todas las tareas que coinciden con «{search}»} other {Todas las tareas}}}}",
       "columns": {
         "task": "Tarea",
@@ -302,6 +312,12 @@
     "attachments": {
       "listLabel": "Archivos de esta tarea",
       "fromComment": "{own, select, yes {Tu comentario, {date}} other {Comentario de {name}, {date}}}"
+    },
+    "milestone": {
+      "label": "Hito:"
+    },
+    "labels": {
+      "label": "Etiquetas:"
     }
   }
 }

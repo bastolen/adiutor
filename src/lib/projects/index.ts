@@ -23,6 +23,8 @@ export {
   LABEL_KEY_PATTERN,
   LABEL_TONES,
   type LabelTone,
+  labelFilterParam,
   labelKeyFromName,
+  parseLabelFilter,
 } from './labels';
 export { isProjectLevel, PROJECT_LEVELS, type ProjectLevel, WORK_LEVEL } from './values';

@@ -1,8 +1,8 @@
 /**
  * @file The head and the rows of a table of tasks (decision 0088), shared by
  * a project's Tasks table and My tasks, so a task looks the same in both:
- * its title as the link over the whole row, its number under it, where a
- * search found it, and its status, priority, due date and last activity in
+ * its title as the link over the whole row, its number under it, its
+ * milestone and labels, where a search found it, and its status, priority, due date and last activity in
  * columns of their own from the widths where they fit, under the title
  * below them. A project's Tasks table adds who each task is assigned to: a
  * row of avatars in a column of its own from tablet width, under the title
@@ -28,6 +28,7 @@ import { projectTasksPath, taskPath } from '@/lib/tasks';
 import type { MyTaskProject, TaskListItem, TaskPerson } from '@/server/tasks';
 
 import { TaskDueBadge, TaskPriorityBadge, TaskStatusBadge } from './task-badges';
+import { TaskLabelBadges, TaskMilestoneNote } from './task-milestone-labels';
 import { TaskPeopleAvatars, useTaskPersonName } from './task-person';
 import TaskSearchFound from './task-search-found';
 
@@ -246,6 +247,9 @@ export function TaskTableRow({
               <ProjectLink project={project} />
             </span>
           )}
+          {/* Its milestone and its labels, when it has them. */}
+          <TaskMilestoneNote milestone={task.milestone} />
+          <TaskLabelBadges labels={task.labels} />
           {/* Where a search found it, when that's outside its title and number. */}
           {task.found && <TaskSearchFound found={task.found} />}
           {/* Below tablet width the status, the priority and who it's assigned to; below the

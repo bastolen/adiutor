@@ -37,6 +37,16 @@
       "assigneeMenu": "Filter by assignee",
       "anyAssignee": "Anyone",
       "assignedToMe": "Me",
+      "milestoneFilter": "Milestone",
+      "milestoneMenu": "Filter by milestone",
+      "anyMilestone": "All",
+      "noMilestone": "No milestone",
+      "closedMilestone": "{name} (closed)",
+      "labelsFilter": "Labels",
+      "labelsMenu": "Filter by labels",
+      "clearLabels": "Clear labels",
+      "archivedLabel": "{name} (archived)",
+      "labelsLimit": "Up to {maximum, number} labels at a time.",
       "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} todo {{matching, select, yes {Tasks to do matching “{search}”} other {Tasks to do}}} in_progress {{matching, select, yes {Tasks in progress matching “{search}”} other {Tasks in progress}}} in_review {{matching, select, yes {Tasks in review matching “{search}”} other {Tasks in review}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
       "columns": {
         "task": "Task",
@@ -302,6 +312,12 @@
     "attachments": {
       "listLabel": "Files on this task",
       "fromComment": "{own, select, yes {Your comment, {date}} other {Comment by {name}, {date}}}"
+    },
+    "milestone": {
+      "label": "Milestone:"
+    },
+    "labels": {
+      "label": "Labels:"
     }
   }
 }

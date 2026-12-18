@@ -357,7 +357,13 @@ ending with the task's ID. Its filters:
 The filters are one condition (`taskListCondition` in `list.ts`), which the board shares. Each row
 comes with the task's milestone (its name, due date and whether it's closed) and its labels by name
 (each with its tone), for every reader, read through the projects module (`milestonesOfTasks`,
-`labelsOnTasks`); My tasks has them too.
+`labelsOnTasks`); My tasks has them too. The page offers the filters as menus beside the Assignee
+menu (`task-filters.tsx`): **Milestone** (All, No milestone, then the project's milestones, closed
+ones marked) once the project has milestones, and **Labels** (tick up to five, archived ones marked)
+once it has labels, read through `listProjectMilestones` and `listProjectLabels`; the address holds
+`?milestone=` and `?labels=design,urgent` (`parseLabelFilter`, `labelFilterParam`), only of what
+the project has, and the board and the List | Board toggle keep them. A row shows the task's
+milestone and its labels under its title (`task-milestone-labels.tsx`), and a board card its labels.
 
 Its **search** finds a task by its number ("12", "#12" or "WEB-12", each matching the numbers that
 start with it), by a title that contains the text, or by every word in one text: the title, the

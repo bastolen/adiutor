@@ -12,10 +12,12 @@ import {
   DEFAULT_TAG_TONE,
   isTagKey,
   isTagTone,
+  parseTagFilter,
   TAG_KEY_MAX_LENGTH,
   TAG_KEY_PATTERN,
   TAG_TONES,
   type TagTone,
+  tagFilterParam,
   tagKeyFromName,
 } from '../requests';
 
@@ -76,4 +78,32 @@ export function isLabelKey(value: unknown): value is string {
  */
 export function labelKeyFromName(name: string, taken: (key: string) => boolean): string {
   return tagKeyFromName(name, taken);
+}
+
+/**
+ * Reads the `labels` parameter of a project's Tasks table and board
+ * (`?labels=design,urgent`): the keys of the labels a task must all have,
+ * read as a request list's `tags` are (`parseTagFilter`): the well-formed
+ * keys that `known` accepts, once each, sorted, at most `MAX_LABEL_FILTER`.
+ *
+ * @param value - The parameter, if any.
+ * @param known - Whether the project has a label with this key; every well-formed key by default.
+ * @returns The keys; empty when nothing is filtered by.
+ */
+export function parseLabelFilter(
+  value: string | undefined,
+  known?: (key: string) => boolean,
+): string[] {
+  return parseTagFilter(value, known);
+}
+
+/**
+ * Writes the keys of the labels a list is filtered by as its `labels`
+ * parameter, as {@link parseLabelFilter} reads it.
+ *
+ * @param keys - The keys.
+ * @returns The parameter's value, or `undefined` when there are none (no parameter).
+ */
+export function labelFilterParam(keys: readonly string[]): string | undefined {
+  return tagFilterParam(keys);
 }
