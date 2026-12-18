@@ -126,7 +126,8 @@
         "label": "Añadir",
         "checklistItem": "Elemento de la lista",
         "subtask": "Subtarea",
-        "existing": "Tarea existente como subtarea…"
+        "existing": "Tarea existente como subtarea…",
+        "linkedTask": "Tarea vinculada…"
       },
       "checklist": {
         "title": "Lista de verificación",
@@ -177,9 +178,9 @@
       },
       "links": {
         "title": "Tareas vinculadas",
-        "none": "Aún no hay tareas vinculadas.",
+        "count": "{count, number}",
         "group": "{kind, select, blocked_by {Bloqueada por} blocks {Bloquea} other {Relacionadas}}",
-        "add": "Vincular una tarea",
+        "add": "Vincular tarea",
         "addTitle": "Vincular una tarea",
         "addDescription": "Vincula otra tarea de este proyecto a esta. Las dos tareas muestran el vínculo, y su actividad dice quién lo creó. Un vínculo no cambia nada por sí solo: una tarea bloqueada se puede empezar igualmente.",
         "kindLabel": "Vínculo",
@@ -187,8 +188,8 @@
         "numberLabel": "Número de tarea",
         "numberHint": "Por ejemplo, {example}.",
         "addConfirm": "Vincular tarea",
-        "remove": "Quitar",
-        "removeLabel": "Quitar el vínculo con {reference}",
+        "actionsFor": "Acciones para {reference}",
+        "remove": "Quitar vínculo",
         "full": "Esta tarea está vinculada a {maximum, number} tareas, el máximo que puede tener una tarea."
       },
       "requests": {

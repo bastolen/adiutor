@@ -126,7 +126,8 @@
         "label": "Add",
         "checklistItem": "Checklist item",
         "subtask": "Subtask",
-        "existing": "Existing task as a subtask…"
+        "existing": "Existing task as a subtask…",
+        "linkedTask": "Linked task…"
       },
       "checklist": {
         "title": "Checklist",
@@ -177,9 +178,9 @@
       },
       "links": {
         "title": "Linked tasks",
-        "none": "No linked tasks yet.",
+        "count": "{count, number}",
         "group": "{kind, select, blocked_by {Blocked by} blocks {Blocks} other {Related}}",
-        "add": "Link a task",
+        "add": "Link task",
         "addTitle": "Link a task",
         "addDescription": "Link another task of this project to this one. Both tasks show the link, and their activity says who made it. A link changes nothing by itself: a blocked task can still be started.",
         "kindLabel": "Link",
@@ -187,8 +188,8 @@
         "numberLabel": "Task number",
         "numberHint": "For example {example}.",
         "addConfirm": "Link task",
-        "remove": "Remove",
-        "removeLabel": "Remove the link to {reference}",
+        "actionsFor": "Actions for {reference}",
+        "remove": "Remove link",
         "full": "This task is linked to {maximum, number} tasks, as many as a task may be."
       },
       "requests": {

@@ -25,6 +25,14 @@ vi.mock('./subtask-actions', () => ({
   removeSubtaskAction: vi.fn(),
 }));
 
+// The page's Add menu, beside the sections, links tasks too.
+vi.mock('./link-actions', () => ({
+  linkTaskAction: vi.fn(),
+  unlinkTaskAction: vi.fn(),
+  linkRequestAction: vi.fn(),
+  unlinkRequestAction: vi.fn(),
+}));
+
 /** Today, for what's overdue. */
 const TODAY = '2026-12-16';
 

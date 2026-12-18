@@ -1,17 +1,18 @@
 /**
  * @file What a task's page adds to and folds (decision 0088): the Add menu
  * in the page's header, and the sections of the Description card (the
- * checklist, the subtasks) that it opens. A section shows once it has
- * something, with a heading that folds it, a quiet button that opens its
- * form at the end of its list, and nothing at all while it's empty and
- * nobody asked for it: an empty section is only its name and its form,
- * opened from the Add menu (or left when its last line was removed) and
- * taken away again by Cancel. The menu's text comes from
- * `tasks.detail.add`, which the page passes through `ClientMessages`.
+ * checklist, the subtasks, the linked tasks) that it adds to. A section
+ * shows once it has something, with a heading that folds it, a quiet button
+ * that opens its form at the end of its list (or, for the linked tasks, the
+ * dialog that links one), and nothing at all while it's empty and nobody
+ * asked for it: an empty section is only its name and its form, opened from
+ * the Add menu (or left when its last line was removed) and taken away
+ * again by Cancel. The menu's text comes from `tasks.detail.add`, which the
+ * page passes through `ClientMessages`.
  */
 'use client';
 
-import { ChevronDown, Hash, ListChecks, ListTree, Plus } from 'lucide-react';
+import { ChevronDown, Hash, Link2, ListChecks, ListTree, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   createContext,
@@ -34,10 +35,11 @@ import { useTransientState } from '@/components/ui/use-transient-state';
 import cn from '@/lib/cn';
 
 import { AddExistingSubtask } from './add-subtask';
+import { LinkTaskDialog } from './link-dialogs';
 import { SectionFormContext } from './section-form';
 
-/** The sections of a task's Description card that open on demand. */
-export type TaskSectionName = 'checklist' | 'subtasks';
+/** The sections of a task's Description card. */
+export type TaskSectionName = 'checklist' | 'subtasks' | 'links';
 
 /** No form open: what a page starts with, and goes back to when it's hidden. */
 const NO_FORMS: ReadonlySet<TaskSectionName> = new Set();
@@ -148,6 +150,12 @@ interface AddToTaskMenuProps {
    * dialog's hint ("WEB-12"), when the reader may; null otherwise.
    */
   existing: { task: string; example: string } | null;
+  /**
+   * The task to link another one to and another task's number for the
+   * dialog's hint, when the reader may link one now (and the task takes
+   * more links); null otherwise.
+   */
+  link: { task: string; example: string } | null;
 }
 
 /**
@@ -155,24 +163,25 @@ interface AddToTaskMenuProps {
  * may add to the task now. "Checklist item" and "Subtask" open that
  * section's form in the Description card (unfolding the section) with the
  * cursor in its field, so the menu doesn't give focus back to its button;
- * "Existing task as a subtask…" opens its dialog, which returns focus to
- * the button when it closes. Both happen once the menu has closed: until
- * then it keeps focus inside itself. With nothing to add there's no button. The
- * menu's open state is transient, so it isn't still open when the reader
- * comes back to the page.
+ * "Existing task as a subtask…" and "Linked task…" open their dialogs,
+ * which return focus to the button when they close. Both happen once the
+ * menu has closed: until then it keeps focus inside itself. With nothing to
+ * add there's no button. The menu's open state is transient, so it isn't
+ * still open when the reader comes back to the page.
  *
- * @returns The button with its menu and dialog, or nothing.
+ * @returns The button with its menu and dialogs, or nothing.
  */
-export function AddToTaskMenu({ checklist, subtask, existing }: AddToTaskMenuProps) {
+export function AddToTaskMenu({ checklist, subtask, existing, link }: AddToTaskMenuProps) {
   const t = useTranslations('tasks.detail.add');
   const { addButtonRef, openForm } = useTaskSections();
   const [open, setOpen] = useTransientState(false);
   const [addingExisting, setAddingExisting] = useTransientState(false);
+  const [linking, setLinking] = useTransientState(false);
   // The entry picked, answered once the menu has closed: while it's open it keeps focus inside
   // itself, so a field or a dialog that took focus before then would lose it again.
-  const chosen = useRef<TaskSectionName | 'existing' | null>(null);
+  const chosen = useRef<'checklist' | 'subtasks' | 'existing' | 'link' | null>(null);
 
-  if (!checklist && !subtask && existing === null) {
+  if (!checklist && !subtask && existing === null && link === null) {
     return null;
   }
 
@@ -198,6 +207,8 @@ export function AddToTaskMenu({ checklist, subtask, existing }: AddToTaskMenuPro
             event.preventDefault();
             if (picked === 'existing') {
               setAddingExisting(true);
+            } else if (picked === 'link') {
+              setLinking(true);
             } else {
               openForm(picked, addButtonRef.current);
             }
@@ -233,6 +244,16 @@ export function AddToTaskMenu({ checklist, subtask, existing }: AddToTaskMenuPro
               {t('existing')}
             </MenuItem>
           )}
+          {link && (
+            <MenuItem
+              onSelect={() => {
+                chosen.current = 'link';
+              }}
+            >
+              <Link2 aria-hidden="true" />
+              {t('linkedTask')}
+            </MenuItem>
+          )}
         </MenuContent>
       </MenuRoot>
       {existing && (
@@ -241,6 +262,15 @@ export function AddToTaskMenu({ checklist, subtask, existing }: AddToTaskMenuPro
           example={existing.example}
           open={addingExisting}
           onOpenChange={setAddingExisting}
+          returnFocusTo={addButtonRef}
+        />
+      )}
+      {link && (
+        <LinkTaskDialog
+          task={link.task}
+          example={link.example}
+          open={linking}
+          onOpenChange={setLinking}
           returnFocusTo={addButtonRef}
         />
       )}
@@ -266,6 +296,11 @@ interface TaskSectionProps {
   addLabel?: string | null;
   /** Its form, for a reader who may add to it now; null otherwise. */
   form?: ReactNode;
+  /**
+   * A control of its own beside the heading for a section without a form,
+   * e.g. the button that opens the dialog that links a task; null for none.
+   */
+  action?: ReactNode;
   /** Its lines. */
   children: ReactNode;
 }
@@ -279,8 +314,9 @@ interface TaskSectionProps {
  * Cancel, which returns focus to the control that opened it. Without lines
  * it shows only while its form is open (from the Add menu, or because its
  * last line was just removed, when focus moves to its name), as its name
- * and the form, and nothing otherwise. The form keeps its place and what
- * was typed when the first line arrives.
+ * and the form, and nothing otherwise; a section without a form goes when
+ * its last line does, and focus moves to its card's heading. The form keeps
+ * its place and what was typed when the first line arrives.
  *
  * @returns The section, or nothing.
  */
@@ -292,6 +328,7 @@ export function TaskSection({
   startsFolded,
   addLabel = null,
   form = null,
+  action = null,
   children,
 }: TaskSectionProps) {
   const { openForms, focusRequest, addButtonRef, openForm, closeForm, openerOf } =
@@ -330,13 +367,17 @@ export function TaskSection({
   }, [focusRequest, name]);
 
   // The last line went with the control that had focus: its heading changed with it, so the
-  // section's name takes focus here, before anything else looks for a place.
+  // section's name takes focus here, before anything else looks for a place; a section that went
+  // with it (no form to keep it) hands focus to its card's heading instead.
   const countSeen = useRef(count);
+  const cardRef = useRef<Element | null>(null);
   useLayoutEffect(() => {
     if (countSeen.current > 0 && count === 0 && focusIsLost()) {
-      rootRef.current?.querySelector<HTMLElement>('[data-card-heading]')?.focus();
+      const place = rootRef.current ?? cardRef.current;
+      place?.querySelector<HTMLElement>('[data-card-heading]')?.focus();
     }
     countSeen.current = count;
+    cardRef.current = rootRef.current?.parentElement?.closest('[data-card]') ?? cardRef.current;
   }, [count]);
 
   /** Closes the form where it is: focus stays on the control that was pressed. */
@@ -361,6 +402,28 @@ export function TaskSection({
     return null;
   }
 
+  // Beside the heading of a section with lines: the button that opens its form, else its own action.
+  const formButton =
+    form !== null && addLabel !== null ? (
+      <Button
+        ref={addRef}
+        type="button"
+        variant="quiet"
+        size="sm"
+        aria-expanded={formShown}
+        onClick={() => {
+          if (formShown) {
+            close();
+          } else {
+            openForm(name, addRef.current);
+          }
+        }}
+      >
+        <Plus aria-hidden="true" />
+        {addLabel}
+      </Button>
+    ) : null;
+
   return (
     <div ref={rootRef}>
       <CollapsibleSection
@@ -374,27 +437,7 @@ export function TaskSection({
           }
           setOpen(next);
         }}
-        actions={
-          filled && form !== null && addLabel !== null ? (
-            <Button
-              ref={addRef}
-              type="button"
-              variant="quiet"
-              size="sm"
-              aria-expanded={formShown}
-              onClick={() => {
-                if (formShown) {
-                  close();
-                } else {
-                  openForm(name, addRef.current);
-                }
-              }}
-            >
-              <Plus aria-hidden="true" />
-              {addLabel}
-            </Button>
-          ) : null
-        }
+        actions={filled ? (formButton ?? action) : null}
       >
         {filled ? children : null}
         {formShown ? (

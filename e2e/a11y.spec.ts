@@ -1760,7 +1760,7 @@ test.describe('in forced-colours mode', () => {
         await storeChecklistItem(reference, 'Check the contrast', PLATFORM_ADMIN.email);
         await storeChecklistItem(reference, 'Test on phones');
         // A task it blocks and one it's related to, and a request linked to it: the Linked tasks
-        // and Requests cards show them.
+        // section and the Requests card show them.
         const blocked = await storeTask(key, { title: 'Publish the site', status: 'in_progress' });
         await storeTaskAssignee(blocked, PLATFORM_ADMIN.email);
         await storeTaskLink(reference, 'blocks', blocked);
@@ -1886,10 +1886,11 @@ test.describe('in forced-colours mode', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toBeHidden();
 
-        // The dialogs that change who's assigned and who's subscribed and that link a task and a
-        // request, and the subscribers' names (the staff Admin, who commented).
+        // The dialogs that change who's assigned and who's subscribed and that link a task (from
+        // the Linked tasks section) and a request, and the subscribers' names (the staff Admin, who
+        // commented).
         await inOrder(
-          ['Change assignees', 'Change subscribers', 'Link a task', 'Link a request'],
+          ['Change assignees', 'Change subscribers', 'Link task', 'Link a request'],
           async (button) => {
             await page.getByRole('button', { name: button }).click();
             await expect(page.getByRole('dialog')).toBeVisible();
@@ -1910,8 +1911,8 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page, '[role="alertdialog"]');
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByRole('alertdialog')).toBeHidden();
-        // The cards with their links, as the dialogs left them.
-        await expect(page.getByRole('region', { name: 'Linked tasks' })).toContainText(
+        // The section and the card with their links, as the dialogs left them.
+        await expect(page.getByRole('group', { name: 'Linked tasks' })).toContainText(
           'Publish the site',
         );
         await expect(page.getByRole('region', { name: 'Requests', exact: true })).toContainText(

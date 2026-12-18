@@ -2,11 +2,11 @@
  * @file A part of a card that folds: a heading line with a chevron, a name
  * and a short note (its progress, "1 of 3 done"), actions at its right, and
  * its content under it, divided from what's above by a line. Used for the
- * sections inside a task's Description card (Checklist, Subtasks). Each part
- * is a group named by its title alone, so a screen reader says which part a
- * button belongs to, and it marks itself as a card part (`data-card`) with its
- * own heading (`data-card-heading`), so focus lands on it when a control
- * inside is removed (`restoreFocusIfLost`).
+ * sections inside a task's Description card (Checklist, Subtasks, Linked
+ * tasks). Each part is a group named by its title alone, so a screen reader
+ * says which part a button belongs to, and it marks itself as a card part
+ * (`data-card`) with its own heading (`data-card-heading`), so focus lands on
+ * it when a control inside is removed (`restoreFocusIfLost`).
  *
  * A client component because its ids come from `useId` (why: "Ids stay unique
  * across pages kept alive" in docs/design.md) and it keeps its fold.

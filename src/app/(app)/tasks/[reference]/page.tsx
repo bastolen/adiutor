@@ -1,7 +1,7 @@
 /**
  * @file A task's page, served at `/tasks/[reference]` (decision 0088): its
- * title and description, with its checklist and subtasks as sections of the
- * Description card (each shown once it has something), its linked tasks, its
+ * title and description, with its checklist, subtasks and linked tasks as
+ * sections of the Description card (each shown once it has something), its
  * activity (comments and changes, newest first), and next to them its
  * details (the task it's a subtask of, status, priority, due date, project,
  * and who created it and when) and its linked requests. Its address names it the way people see it
@@ -21,8 +21,9 @@
  * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
  * tasks (`mayLinkTasks`): the header's Add menu opens the form of the
  * checklist's or the subtasks' section (or the dialog that puts an existing
- * task under this one), each section's own Add button does too once it has
- * items, and each line has a "⋯" menu of its actions. The Requests card
+ * task under this one, or the one that links a task), each section's own
+ * button does too once it has items, and each line has a "⋯" menu of its
+ * actions. The Requests card
  * shows the linked requests its reader may read, and the staff who work on
  * requests link more (`requestsOfTask`, decision 0090); everyone in the
  * project subscribes and unsubscribes themselves (`maySubscribeToTask`). An archived project's
@@ -52,7 +53,7 @@ import { todayIn } from '@/lib/calendar';
 import cn from '@/lib/cn';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
-import { MAX_CHECKLIST_ITEMS, MAX_SUBTASKS } from '@/lib/input-rules';
+import { MAX_CHECKLIST_ITEMS, MAX_SUBTASKS, MAX_TASK_LINKS } from '@/lib/input-rules';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import {
   mayAssign,
@@ -95,7 +96,7 @@ import ChecklistSection from './checklist-section';
 import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
-import LinkedTasksCard from './linked-tasks-card';
+import LinkedTasksSection from './linked-tasks-section';
 import SubtasksSection, { EXAMPLE_NUMBER } from './subtasks-section';
 import TaskActivity from './task-activity';
 import TaskAttachmentList from './task-attachment-list';
@@ -191,7 +192,7 @@ function currentAddress(reference: string, query: SearchParams): string {
 /**
  * The task's description: who created it and when, then what they wrote,
  * with its Edit button for whoever may edit it now (`description.edit`),
- * then its files, then the Checklist and Subtasks sections. An empty
+ * then its files, then the Checklist, Subtasks and Linked tasks sections. An empty
  * description says there is none. Its card's anchor
  * (`TASK_DESCRIPTION_ANCHOR`) is where the Files card links to.
  *
@@ -199,7 +200,7 @@ function currentAddress(reference: string, query: SearchParams): string {
  * @param props.task - The task, as its reader gets it.
  * @param props.address - The whole address of the task's page, for the note above copied code.
  * @param props.attaching - What attaching needs, while people can attach files.
- * @param props.sections - The Checklist and Subtasks sections, under the files.
+ * @param props.sections - The Checklist, Subtasks and Linked tasks sections, under the files.
  */
 function TaskDescription({
   task,
@@ -265,8 +266,9 @@ function TaskDescription({
  * first. The client components below (`EditTaskDetails`, the Add menu,
  * `EditableTaskText`, `CommentForm`, `ChangeTaskAssignees`,
  * `ChangeTaskSubscribers`, the Checklist section's controls, the Subtasks
- * section's `QuickAddSubtask` and menus, `AddExistingSubtask`, the link
- * dialogs, and the files' tiles, picker and viewer) get their part of
+ * section's `QuickAddSubtask` and menus, `AddExistingSubtask`, the Linked
+ * tasks section's menus, the link dialogs, and the files' tiles, picker and
+ * viewer) get their part of
  * `tasks.detail`, `tasks.priority` and `attachments` through
  * `ClientMessages`. `TaskSections` goes around the header and the cards, so
  * the Add menu can open a section's form.
@@ -328,6 +330,9 @@ async function TaskContent({
   // What the Add menu offers: only what the reader may add now, and room is left for.
   const addsItem = keepsChecklist && task.checklist.length < MAX_CHECKLIST_ITEMS;
   const addsSubtask = breaksDown && task.parent === null && task.subtasks.length < MAX_SUBTASKS;
+  const addsLink = links && task.links.length < MAX_TASK_LINKS;
+  // Another task's number, for the hints of the dialogs that take one.
+  const example = formatTaskNumber(project.key, EXAMPLE_NUMBER);
   let notice: string | null = null;
   if (project.archived) {
     notice = t('archived');
@@ -380,19 +385,13 @@ async function TaskContent({
                   }
             }
             actions={
-              (addsItem || addsSubtask || changes) && (
+              (addsItem || addsSubtask || addsLink || changes) && (
                 <>
                   <AddToTaskMenu
                     checklist={addsItem}
                     subtask={addsSubtask}
-                    existing={
-                      addsSubtask
-                        ? {
-                            task: reference,
-                            example: formatTaskNumber(project.key, EXAMPLE_NUMBER),
-                          }
-                        : null
-                    }
+                    existing={addsSubtask ? { task: reference, example } : null}
+                    link={addsLink ? { task: reference, example } : null}
                   />
                   {changes && (
                     <EditTaskDetails
@@ -425,10 +424,10 @@ async function TaskContent({
                   <>
                     <ChecklistSection task={task} changes={keepsChecklist} />
                     <SubtasksSection task={task} today={todayIn(timeZone)} changes={breaksDown} />
+                    <LinkedTasksSection task={task} today={todayIn(timeZone)} changes={links} />
                   </>
                 }
               />
-              <LinkedTasksCard task={task} today={todayIn(timeZone)} changes={links} />
             </div>
 
             <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">

@@ -2936,7 +2936,7 @@ test.describe('projects', () => {
     });
   });
 
-  test('a task is linked to another with the keyboard alone, and removing the link moves focus to the heading', async ({
+  test('a task is linked to another with the keyboard alone, and removing a link moves focus to a heading', async ({
     page,
     putBack,
   }) => {
@@ -2948,13 +2948,25 @@ test.describe('projects', () => {
     const stored = await storeTask(key, { title: 'Pick the fonts' });
     await storeTaskLink(reference, 'related', stored);
     await page.goto(`/tasks/${reference}`);
-    const links = page.getByRole('region', { name: 'Linked tasks' });
+    const links = page.getByRole('group', { name: 'Linked tasks' });
     const dialog = page.getByRole('dialog', { name: 'Link a task' });
-    const add = links.getByRole('button', { name: 'Link a task' });
+    const linkTask = links.getByRole('button', { name: 'Link task' });
+    const add = page.getByRole('button', { name: 'Add', exact: true });
 
-    // Enter opens the dialog with focus inside; the arrow keys choose the kind, and Enter on the
-    // number submits.
+    // The Add menu's "Linked task…" opens the dialog, and Escape returns focus to "Add".
     await add.focus();
+    await page.keyboard.press('Enter');
+    const linkedTask = page.getByRole('menuitem', { name: 'Linked task…' });
+    await pressUntilFocused(page, 'ArrowDown', linkedTask);
+    await page.keyboard.press('Enter');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+
+    // The section's "Link task": Enter opens the dialog with focus inside; the arrow keys choose
+    // the kind, and Enter on the number submits.
+    await linkTask.focus();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator(':focus')).toHaveCount(1);
@@ -2973,15 +2985,29 @@ test.describe('projects', () => {
     await expect(dialog).toBeHidden();
     await expect(toasts(page)).toContainText(`${other} linked.`);
     await expect(links.getByRole('list', { name: 'Blocks' })).toContainText('Write the copy');
-    await expect(add).toBeFocused();
+    await expect(linkTask).toBeFocused();
 
-    // Remove with Enter: the button went with its row, so focus moves to the card's heading.
-    const remove = links.getByRole('button', { name: `Remove the link to ${stored}` });
-    await remove.focus();
-    await page.keyboard.press('Enter');
-    await expect(toasts(page)).toContainText(`Link to ${stored} removed.`);
-    await expect(remove).toHaveCount(0);
-    await expect(links.getByRole('heading', { name: 'Linked tasks' })).toBeFocused();
+    /**
+     * Removes a link with its line's "⋯" menu and Enter.
+     *
+     * @param linked - The linked task's number.
+     */
+    const removeLink = async (linked: string) => {
+      const menu = links.getByRole('button', { name: `Actions for ${linked}` });
+      await menu.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Remove link' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(toasts(page)).toContainText(`Link to ${linked} removed.`);
+      await expect(menu).toHaveCount(0);
+    };
+    // The menu went with its line, so focus moves to the section's heading.
+    await removeLink(stored);
+    await expect(links.getByRole('button', { name: /^Linked tasks/ })).toBeFocused();
+    // The last link takes the section with it: focus moves to the Description card's heading.
+    await removeLink(other);
+    await expect(links).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Description' })).toBeFocused();
   });
 
   test('a task’s assignees dialog is worked with the keyboard, and returns focus', async ({
@@ -3070,6 +3096,7 @@ test.describe('projects', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: 'Subtask', exact: true })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('menuitem', { name: 'Existing task as a subtask…' })).toBeFocused();
     await page.keyboard.press('Enter');

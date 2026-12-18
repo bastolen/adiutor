@@ -7,8 +7,10 @@
  * returns focus to what opened the form and takes an empty section away,
  * "Add item" opens and closes the form (`aria-expanded`), the heading folds
  * (folded at first when nothing is left to do, folding closes the form),
- * the section stays with focus on its name when its last line goes, and a
- * reader who may not change it gets no controls.
+ * the section stays with focus on its name when its last line goes (one
+ * without a form goes too, its card's heading taking focus), "Linked task…"
+ * opens the dialog that links one, and a reader who may not change it gets
+ * no controls.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,6 +28,13 @@ vi.mock('./checklist-actions', () => ({
   tickChecklistItemAction: vi.fn(),
 }));
 
+vi.mock('./link-actions', () => ({
+  linkTaskAction: vi.fn(),
+  unlinkTaskAction: vi.fn(),
+  linkRequestAction: vi.fn(),
+  unlinkRequestAction: vi.fn(),
+}));
+
 vi.mock('./subtask-actions', () => ({
   addSubtaskAction: vi.fn(),
   createSubtaskAction: vi.fn(),
@@ -40,6 +49,8 @@ interface Offers {
   subtask?: boolean;
   /** Whether it offers an existing task as a subtask. */
   existing?: boolean;
+  /** Whether it offers a linked task. */
+  link?: boolean;
 }
 
 /**
@@ -70,6 +81,7 @@ function Page({
         checklist={shown.checklist ?? false}
         subtask={shown.subtask ?? false}
         existing={shown.existing ? { task: 'WR-12', example: 'WR-12' } : null}
+        link={shown.link ? { task: 'WR-12', example: 'WR-12' } : null}
       />
       <TaskSection
         name="checklist"
@@ -108,7 +120,7 @@ describe('AddToTaskMenu', () => {
   it('offers only what the reader may add', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <Page lines={[]} offers={{ checklist: true, subtask: true, existing: true }} />,
+      <Page lines={[]} offers={{ checklist: true, subtask: true, existing: true, link: true }} />,
     );
 
     await openAddMenu(user);
@@ -116,6 +128,7 @@ describe('AddToTaskMenu', () => {
       'Checklist item',
       'Subtask',
       'Existing task as a subtask…',
+      'Linked task…',
     ]);
     await user.keyboard('{Escape}');
 
@@ -163,6 +176,21 @@ describe('AddToTaskMenu', () => {
     const button = await openAddMenu(user);
     await user.click(screen.getByRole('menuitem', { name: 'Existing task as a subtask…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add an existing task' });
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('opens the dialog that links a task, and gives focus back to its button', async () => {
+    const user = userEvent.setup();
+    render(<Page lines={[]} offers={{ link: true }} />);
+
+    const button = await openAddMenu(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Linked task…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Link a task' });
     await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
 
     await user.keyboard('{Escape}');
@@ -243,6 +271,51 @@ describe('TaskSection', () => {
     expect(focused).toHaveAttribute('data-card-heading');
     expect(focused).toHaveTextContent('Checklist');
     expect(group).toContainElement(focused as HTMLElement);
+  });
+
+  it('goes with its last line when it has no form, and its card’s heading takes focus', async () => {
+    const user = userEvent.setup();
+    /**
+     * A card holding a section without a form, as the Description card holds the linked tasks.
+     *
+     * @param props - Component props.
+     * @param props.lines - The section's lines.
+     * @returns The element.
+     */
+    function Card({ lines }: { lines: string[] }): ReactElement {
+      return (
+        <TaskSections>
+          <section data-card="">
+            <h2 tabIndex={-1} data-card-heading="">
+              Description
+            </h2>
+            <TaskSection
+              name="links"
+              title="Linked tasks"
+              note={String(lines.length)}
+              count={lines.length}
+              startsFolded={false}
+            >
+              <ul aria-label="Lines">
+                {lines.map((line) => (
+                  <li key={line}>
+                    <button type="button">{line}</button>
+                  </li>
+                ))}
+              </ul>
+            </TaskSection>
+          </section>
+        </TaskSections>
+      );
+    }
+    const { rerender } = render(<Card lines={['First']} />);
+    await user.click(screen.getByRole('button', { name: 'First' }));
+
+    // The refresh after the line's removal.
+    rerender(<Card lines={[]} />);
+
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Description' })).toHaveFocus();
   });
 
   it('gives a reader who may not change it only the fold', () => {

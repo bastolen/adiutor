@@ -126,7 +126,8 @@
         "label": "Toevoegen",
         "checklistItem": "Checklistitem",
         "subtask": "Subtaak",
-        "existing": "Bestaande taak als subtaak…"
+        "existing": "Bestaande taak als subtaak…",
+        "linkedTask": "Gekoppelde taak…"
       },
       "checklist": {
         "title": "Checklist",
@@ -177,7 +178,7 @@
       },
       "links": {
         "title": "Gekoppelde taken",
-        "none": "Nog geen gekoppelde taken.",
+        "count": "{count, number}",
         "group": "{kind, select, blocked_by {Geblokkeerd door} blocks {Blokkeert} other {Gerelateerd}}",
         "add": "Taak koppelen",
         "addTitle": "Taak koppelen",
@@ -187,8 +188,8 @@
         "numberLabel": "Taaknummer",
         "numberHint": "Bijvoorbeeld {example}.",
         "addConfirm": "Taak koppelen",
-        "remove": "Verwijderen",
-        "removeLabel": "Koppeling met {reference} verwijderen",
+        "actionsFor": "Acties voor {reference}",
+        "remove": "Koppeling verwijderen",
         "full": "Deze taak is aan {maximum, number} taken gekoppeld, zoveel als een taak mag hebben."
       },
       "requests": {
