@@ -2,8 +2,10 @@
  * @file A project's Settings, served at `/projects/[key]/settings`
  * (decision 0088). The staff who manage the project (`project:manage`)
  * change its name, its lead, who's in it and whether it's archived; they
- * and its lead (`project:edit`) its description. A lead who doesn't manage
- * it sees only what they may edit. Everyone else gets the 404 page.
+ * and its lead (`project:edit`) its description, milestones and labels. A
+ * lead who doesn't manage it sees only what they may edit. While it's
+ * archived nobody edits it, so the staff who manage it see its milestones
+ * and labels as lists only. Everyone else gets the 404 page.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -12,13 +14,21 @@ import { PageSkeleton } from '@/components/ui/skeleton';
 import type { ProjectPermission } from '@/lib/authz/projects';
 import ClientMessages from '@/lib/i18n/client-messages';
 import appContext from '@/server/app-context';
-import { listLeadChoices, listProjectChoices, type ProjectChoices } from '@/server/projects';
+import {
+  listLeadChoices,
+  listProjectChoices,
+  listProjectLabels,
+  listProjectMilestones,
+  type ProjectChoices,
+} from '@/server/projects';
 
 import { projectPageMetadata, requireProject } from '../../../_projects/load-project';
 import ArchiveCard from './archive-card';
 import CompaniesCard from './companies-card';
 import DetailsCard from './details-card';
+import LabelsCard from './labels-card';
 import MembersCard from './members-card';
+import MilestonesCard from './milestones-card';
 
 /** Who opens the Settings: the staff who manage the project, and its lead. */
 const SETTINGS_PERMISSIONS: readonly ProjectPermission[] = ['project:manage', 'project:edit'];
@@ -50,9 +60,16 @@ async function Settings({ params }: { params: Promise<{ key: string }> }) {
   const { project, permissions, actor } = await requireProject(key, SETTINGS_PERMISSIONS);
   const manages = permissions.has('project:manage');
   const edits = permissions.has('project:edit');
-  const [leadChoices, choices] = await Promise.all([
+  // The milestones and labels are listed for whoever opens the Settings, also the staff who manage
+  // an archived project, where nobody edits it (it grants only `project:view` and
+  // `project:manage`), and changed only by whoever edits it now.
+  const listsContent = edits || manages;
+  const changesContent = edits && !project.archived;
+  const [leadChoices, choices, milestones, labels] = await Promise.all([
     manages ? listLeadChoices(appContext, actor, project.key) : [],
     manages && !project.archived ? listProjectChoices(appContext, actor, project.key) : NO_CHOICES,
+    listsContent ? listProjectMilestones(appContext, actor, project.key) : [],
+    listsContent ? listProjectLabels(appContext, actor, project.key) : [],
   ]);
   const { archived } = project;
   const summary = { key: project.key, name: project.name, archived };
@@ -60,6 +77,12 @@ async function Settings({ params }: { params: Promise<{ key: string }> }) {
   return (
     <ClientMessages namespaces={['projects.settings', 'projects.levels']}>
       <DetailsCard project={project} manages={manages} edits={edits} leadChoices={leadChoices} />
+      {listsContent && (
+        <>
+          <MilestonesCard project={summary} milestones={milestones} changes={changesContent} />
+          <LabelsCard project={summary} labels={labels} changes={changesContent} />
+        </>
+      )}
       {manages && (
         <>
           <MembersCard

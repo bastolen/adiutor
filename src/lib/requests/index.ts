@@ -63,6 +63,7 @@ export {
   parseTagFilter,
   TAG_CHANGES,
   TAG_FILTER_SEPARATOR,
+  TAG_KEY_MAX_LENGTH,
   TAG_KEY_PATTERN,
   TAG_TONES,
   tagFilterParam,

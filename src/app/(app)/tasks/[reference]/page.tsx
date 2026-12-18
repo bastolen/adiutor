@@ -21,9 +21,12 @@
  * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
  * tasks (`mayLinkTasks`): the header's Add menu opens the form of the
  * checklist's or the subtasks' section (or the dialog that puts an existing
- * task under this one, or the one that links a task), each section's own
+ * task under this one, or the one that links a task, or, while the task has
+ * none, the one that puts it in a milestone or labels it), each section's own
  * button does too once it has items, and each line has a "⋯" menu of its
- * actions. The Requests card
+ * actions. The Details card's Milestone and Labels rows show once the task
+ * has them, each with a "⋯" menu that changes them (`choices`, which the
+ * service gives only to whoever may). The Requests card
  * shows the linked requests its reader may read, and the staff who work on
  * requests link more (`requestsOfTask`, decision 0090); everyone in the
  * project subscribes and unsubscribes themselves (`maySubscribeToTask`). An archived project's
@@ -97,6 +100,7 @@ import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
 import LinkedTasksSection from './linked-tasks-section';
+import { LabelsMenu, MilestoneDialogHost, MilestoneMenu } from './milestone-labels';
 import SubtasksSection, { EXAMPLE_NUMBER } from './subtasks-section';
 import TaskActivity from './task-activity';
 import TaskAttachmentList from './task-attachment-list';
@@ -271,7 +275,9 @@ function TaskDescription({
  * viewer) get their part of
  * `tasks.detail`, `tasks.priority` and `attachments` through
  * `ClientMessages`. `TaskSections` goes around the header and the cards, so
- * the Add menu can open a section's form.
+ * the Add menu can open a section's form, and so does `MilestoneDialogHost`,
+ * so the milestone dialog stays open when a refresh takes away the Add
+ * menu's entry or the Milestone row that opened it.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the task's number with its project's key.
@@ -331,6 +337,12 @@ async function TaskContent({
   const addsItem = keepsChecklist && task.checklist.length < MAX_CHECKLIST_ITEMS;
   const addsSubtask = breaksDown && task.parent === null && task.subtasks.length < MAX_SUBTASKS;
   const addsLink = links && task.links.length < MAX_TASK_LINKS;
+  // The milestone and the labels are changed by whoever the service gave choices to; a task that
+  // has neither starts in the Add menu, one that has changes them from its row's menu.
+  const { choices } = task;
+  const addsMilestone =
+    choices !== null && task.milestone === null && choices.milestones.length > 0;
+  const addsLabels = choices !== null && task.labels.length === 0 && choices.labels.length > 0;
   // Another task's number, for the hints of the dialogs that take one.
   const example = formatTaskNumber(project.key, EXAMPLE_NUMBER);
   let notice: string | null = null;
@@ -360,6 +372,8 @@ async function TaskContent({
         'tasks.detail.subtasks',
         'tasks.detail.links',
         'tasks.detail.requests',
+        'tasks.detail.milestone',
+        'tasks.detail.labels',
         'tasks.priority',
         'attachments',
       ]}
@@ -370,132 +384,154 @@ async function TaskContent({
         files={task.files.map(({ id, name, size, preview }) => ({ id, name, size, preview }))}
       >
         <TaskSections>
-          <PageHeader
-            title={<span className="wrap-anywhere">{task.title}</span>}
-            description={<span className="font-mono">{reference}</span>}
-            back={
-              task.parent
-                ? {
-                    href: taskPath(task.parent.reference),
-                    label: t('backToParent', { reference: task.parent.reference }),
-                  }
-                : {
-                    href: projectTasksPath(project.key),
-                    label: t('back', { project: project.name }),
-                  }
-            }
-            actions={
-              (addsItem || addsSubtask || addsLink || changes) && (
-                <>
-                  <AddToTaskMenu
-                    checklist={addsItem}
-                    subtask={addsSubtask}
-                    existing={addsSubtask ? { task: reference, example } : null}
-                    link={addsLink ? { task: reference, example } : null}
-                  />
-                  {changes && (
-                    <EditTaskDetails
-                      task={reference}
-                      details={{ title: task.title, priority: task.priority, due: task.dueOn }}
+          <MilestoneDialogHost
+            task={reference}
+            current={task.milestone}
+            milestones={choices?.milestones ?? []}
+          >
+            <PageHeader
+              title={<span className="wrap-anywhere">{task.title}</span>}
+              description={<span className="font-mono">{reference}</span>}
+              back={
+                task.parent
+                  ? {
+                      href: taskPath(task.parent.reference),
+                      label: t('backToParent', { reference: task.parent.reference }),
+                    }
+                  : {
+                      href: projectTasksPath(project.key),
+                      label: t('back', { project: project.name }),
+                    }
+              }
+              actions={
+                (addsItem || addsSubtask || addsLink || addsMilestone || addsLabels || changes) && (
+                  <>
+                    <AddToTaskMenu
+                      checklist={addsItem}
+                      subtask={addsSubtask}
+                      existing={addsSubtask ? { task: reference, example } : null}
+                      link={addsLink ? { task: reference, example } : null}
+                      milestone={addsMilestone}
+                      labels={addsLabels ? { task: reference, choices: choices.labels } : null}
                     />
-                  )}
-                </>
-              )
-            }
-          />
+                    {changes && (
+                      <EditTaskDetails
+                        task={reference}
+                        details={{ title: task.title, priority: task.priority, due: task.dueOn }}
+                      />
+                    )}
+                  </>
+                )
+              }
+            />
 
-          {/* Set by the redirect after the task was created; not part of any link on this page. */}
-          {searchParam(query.created) === '1' && (
-            <ToastOnArrival message={t('justCreated')} param="created" />
-          )}
+            {/* Set by the redirect after the task was created; not part of any link on this page. */}
+            {searchParam(query.created) === '1' && (
+              <ToastOnArrival message={t('justCreated')} param="created" />
+            )}
 
-          {notice && <Alert tone="info">{notice}</Alert>}
+            {notice && <Alert tone="info">{notice}</Alert>}
 
-          {/* On a wide screen the details stand next to the description and the activity; on a
+            {/* On a wide screen the details stand next to the description and the activity; on a
         narrower one they come between the two, in the order they're read. The first row is as
         tall as the description, so no gap opens between it and the activity. */}
-          <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
-            <div className="flex flex-col gap-6 xl:col-start-1 xl:row-start-1">
-              <TaskDescription
-                task={task}
-                address={address}
-                attaching={attaching}
-                sections={
-                  <>
-                    <ChecklistSection task={task} changes={keepsChecklist} />
-                    <SubtasksSection task={task} today={todayIn(timeZone)} changes={breaksDown} />
-                    <LinkedTasksSection task={task} today={todayIn(timeZone)} changes={links} />
-                  </>
-                }
-              />
-            </div>
+            <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
+              <div className="flex flex-col gap-6 xl:col-start-1 xl:row-start-1">
+                <TaskDescription
+                  task={task}
+                  address={address}
+                  attaching={attaching}
+                  sections={
+                    <>
+                      <ChecklistSection task={task} changes={keepsChecklist} />
+                      <SubtasksSection task={task} today={todayIn(timeZone)} changes={breaksDown} />
+                      <LinkedTasksSection task={task} today={todayIn(timeZone)} changes={links} />
+                    </>
+                  }
+                />
+              </div>
 
-            <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-              <TaskDetails
-                task={task}
-                statusControl={
-                  changes ? (
-                    <SaveOnPickSelect
-                      action={changeTaskStatusAction}
-                      // The status the page showed: the change is refused when someone changed it first.
-                      fields={{ task: reference, from: task.status }}
-                      name="status"
-                      saved={task.status}
-                      options={TASK_STATUSES.map((status) => ({
-                        value: status,
-                        label: tStatus('label', { status }),
-                      }))}
-                      label={t('status')}
-                      savingLabel={t('saving')}
-                    />
-                  ) : null
-                }
-                changeAssignees={
-                  assigns && <ChangeTaskAssignees task={reference} choices={assignable} />
-                }
-                // One button that stays where it is, so the keyboard keeps its place when its text
-                // changes.
-                subscription={
-                  subscribes && (
-                    <RowAction
-                      action={changeTaskSubscriptionAction}
-                      fields={{ task: reference, subscribe: task.subscribed ? 'no' : 'yes' }}
-                      label={task.subscribed ? t('unsubscribe') : t('subscribe')}
-                    />
-                  )
-                }
-                changeSubscribers={
-                  subscribesOthers && (
-                    <ChangeTaskSubscribers task={reference} choices={subscribable} />
-                  )
-                }
-              />
-              <TaskRequestsCard task={reference} view={requests} />
-              <TaskFiles task={task} />
-            </div>
+              <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+                <TaskDetails
+                  task={task}
+                  statusControl={
+                    changes ? (
+                      <SaveOnPickSelect
+                        action={changeTaskStatusAction}
+                        // The status the page showed: the change is refused when someone changed it first.
+                        fields={{ task: reference, from: task.status }}
+                        name="status"
+                        saved={task.status}
+                        options={TASK_STATUSES.map((status) => ({
+                          value: status,
+                          label: tStatus('label', { status }),
+                        }))}
+                        label={t('status')}
+                        savingLabel={t('saving')}
+                      />
+                    ) : null
+                  }
+                  changeAssignees={
+                    assigns && <ChangeTaskAssignees task={reference} choices={assignable} />
+                  }
+                  // One button that stays where it is, so the keyboard keeps its place when its text
+                  // changes.
+                  subscription={
+                    subscribes && (
+                      <RowAction
+                        action={changeTaskSubscriptionAction}
+                        fields={{ task: reference, subscribe: task.subscribed ? 'no' : 'yes' }}
+                        label={task.subscribed ? t('unsubscribe') : t('subscribe')}
+                      />
+                    )
+                  }
+                  changeSubscribers={
+                    subscribesOthers && (
+                      <ChangeTaskSubscribers task={reference} choices={subscribable} />
+                    )
+                  }
+                  milestoneMenu={
+                    choices && task.milestone ? (
+                      <MilestoneMenu
+                        task={reference}
+                        milestone={task.milestone}
+                        milestones={choices.milestones}
+                      />
+                    ) : null
+                  }
+                  labelsMenu={
+                    choices && task.labels.length > 0 ? (
+                      <LabelsMenu task={reference} labels={task.labels} choices={choices.labels} />
+                    ) : null
+                  }
+                />
+                <TaskRequestsCard task={reference} view={requests} />
+                <TaskFiles task={task} />
+              </div>
 
-            <div className="xl:col-start-1 xl:row-start-2">
-              <Card title={t('activity')}>
-                {/* The newest entry comes first, so the comment form stands before it, where a new
+              <div className="xl:col-start-1 xl:row-start-2">
+                <Card title={t('activity')}>
+                  {/* The newest entry comes first, so the comment form stands before it, where a new
               comment appears, set apart from the entries by a line. */}
-                <div className="flex flex-col gap-6">
-                  {comments && (
-                    <div
-                      className={cn(history.entries.length > 0 && 'border-b border-border pb-6')}
-                    >
-                      <CommentForm task={reference} attaching={attaching} />
-                    </div>
-                  )}
-                  <TaskActivity
-                    task={task}
-                    address={address}
-                    earlierHref={earlierHref}
-                    attaching={attaching}
-                  />
-                </div>
-              </Card>
+                  <div className="flex flex-col gap-6">
+                    {comments && (
+                      <div
+                        className={cn(history.entries.length > 0 && 'border-b border-border pb-6')}
+                      >
+                        <CommentForm task={reference} attaching={attaching} />
+                      </div>
+                    )}
+                    <TaskActivity
+                      task={task}
+                      address={address}
+                      earlierHref={earlierHref}
+                      attaching={attaching}
+                    />
+                  </div>
+                </Card>
+              </div>
             </div>
-          </div>
+          </MilestoneDialogHost>
         </TaskSections>
       </AttachmentViewer>
     </ClientMessages>

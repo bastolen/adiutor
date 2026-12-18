@@ -30,6 +30,8 @@ export type DetailLayout = 'beside' | 'below';
  * @param props.id - Its anchor, for a detail a link points at (the rating).
  * @param props.change - The button that changes the value, at the end of its first line. Only
  *   with `below`: next to a value beside its name there's no room for one.
+ * @param props.menu - The row's "⋯" menu (`RowMenu`), at the end of its first line, for a row
+ *   whose actions are several (a milestone: change or remove). Only with `below`, like `change`.
  * @param props.more - What belongs under the value, with the row's whole width, e.g. "Subscribe".
  * @param props.children - The value.
  */
@@ -38,6 +40,7 @@ export default function DetailRow({
   layout = 'beside',
   id = undefined,
   change = null,
+  menu = null,
   more = null,
   children,
 }: {
@@ -45,6 +48,7 @@ export default function DetailRow({
   layout?: DetailLayout;
   id?: string;
   change?: ReactNode;
+  menu?: ReactNode;
   more?: ReactNode;
   children: ReactNode;
 }) {
@@ -74,9 +78,11 @@ export default function DetailRow({
           children
         ) : (
           <>
-            <div className={cn('min-w-0', !change && 'col-span-2')}>{children}</div>
+            <div className={cn('min-w-0', !change && !menu && 'col-span-2')}>{children}</div>
             {/* A quiet button: its text ends at the card's edge, on the value's first line. */}
             {change && <div className="-my-1 -mr-3">{change}</div>}
+            {/* An icon button: its icon, not its edge, ends at the card's edge. */}
+            {menu && <div className="-my-1 -mr-2">{menu}</div>}
             {more && <div className="col-span-2 flex flex-wrap gap-2">{more}</div>}
           </>
         )}

@@ -19,6 +19,13 @@ import renderInLocale from '../../../../../tests/i18n/render';
 import LinkedTasksSection from './linked-tasks-section';
 import { TaskSections } from './task-sections';
 
+// The Add menu's milestone and label dialogs send their changes through these.
+vi.mock('./actions', () => ({
+  changeTaskLabelsAction: vi.fn(),
+  removeTaskMilestoneAction: vi.fn(),
+  setTaskMilestoneAction: vi.fn(),
+}));
+
 vi.mock('./link-actions', () => ({
   linkTaskAction: vi.fn(),
   unlinkTaskAction: vi.fn(),

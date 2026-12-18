@@ -1,8 +1,9 @@
 /**
  * @file Drizzle schema for projects (decision 0088): the staff's projects,
  * each with a key of its own ("ABC") that its tasks are numbered with
- * (`./tasks.ts`), the staff members who work on one, and the companies given access to one, each
- * with a level (Follow or Work). Who reads a project is worked out from these
+ * (`./tasks.ts`), the staff members who work on one, the companies given access to one, each
+ * with a level (Follow or Work), and the milestones and labels its tasks are
+ * planned and sorted by. Who reads a project is worked out from these
  * rows and the reader's roles whenever it's read
  * (`src/lib/authz/projects.ts`), never stored as a grant. The values of the
  * columns live in `src/lib/projects`.
@@ -12,9 +13,15 @@
  * with time zone.
  */
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
-import { PROJECT_KEY_PATTERN, PROJECT_LEVELS } from '../../lib/projects';
+import {
+  DEFAULT_LABEL_TONE,
+  LABEL_KEY_PATTERN,
+  LABEL_TONES,
+  PROJECT_KEY_PATTERN,
+  PROJECT_LEVELS,
+} from '../../lib/projects';
 import { REQUEST_TEXT_FORMATS, WRITTEN_TEXT_FORMAT } from '../../lib/requests';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
@@ -138,5 +145,89 @@ export const projectCompany = pgTable(
     index('project_company_company_idx').on(table.companyId),
     index('project_company_added_by_idx').on(table.addedBy),
     oneOf('project_company_level_valid', table.level, PROJECT_LEVELS),
+  ],
+);
+
+/**
+ * A milestone of a project: a point its tasks work towards, with a name, a
+ * line about it and the day it's due, which whoever edits the project adds,
+ * changes, closes and reopens. Everyone who reads the project reads its
+ * milestones; a task is in one of them or none (`task.milestone_id`). A
+ * milestone is never deleted: closed, it's kept with its tasks and the
+ * history that names it, and can be reopened. It goes with its project,
+ * which is never deleted either.
+ */
+export const projectMilestone = pgTable(
+  'project_milestone',
+  {
+    id: id(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    /** Its name, one text for every language. Two milestones of a project may share one. */
+    name: text('name').notNull(),
+    /** What it's about, one line of plain text (`milestoneDescriptionSchema`); empty for none. */
+    description: text('description').default('').notNull(),
+    /** The day it's due, or `null` when it has none. A day, not a moment: no time zone. */
+    dueOn: date('due_on', { mode: 'string' }),
+    /** When it was closed, or `null` while it's open. */
+    closedAt: timestampTz('closed_at'),
+    /** Who added it, while their account exists. */
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    /** When its name, description or due date last changed, or `null` while it's as it was added. */
+    updatedAt: timestampTz('updated_at'),
+  },
+  (table) => [
+    /** A project's milestones; also serves the project foreign key. */
+    index('project_milestone_project_idx').on(table.projectId),
+    index('project_milestone_created_by_idx').on(table.createdBy),
+  ],
+);
+
+/**
+ * A label of a project, which its tasks are sorted and found by: like the
+ * staff's tags on requests (decision 0073), but the project's own, added by
+ * whoever edits it and read by everyone who reads it. A label is never
+ * deleted: archived, it can't be put on a task any more, and the tasks that
+ * have it keep it. It goes with its project, which is never deleted either.
+ */
+export const projectLabel = pgTable(
+  'project_label',
+  {
+    id: id(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    /**
+     * What addresses that filter the project's tasks by it hold
+     * (`LABEL_KEY_PATTERN`). Made from the name when the label is added
+     * (`labelKeyFromName`), unique in its project, and never changed or
+     * reused there.
+     */
+    key: text('key').notNull(),
+    /** Its name, one text for every language, unique in its project ignoring case. */
+    name: text('name').notNull(),
+    /** The tone it's shown in (`LABEL_TONES`, a tag's). */
+    tone: text('tone', { enum: LABEL_TONES }).default(DEFAULT_LABEL_TONE).notNull(),
+    /** When it was archived, or `null` while it can be put on tasks. */
+    archivedAt: timestampTz('archived_at'),
+    /** Who added it, while their account exists. */
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    /** When its name or tone last changed, or `null` while it's as it was added. */
+    updatedAt: timestampTz('updated_at'),
+  },
+  (table) => [
+    /** One label per key in a project; also serves the project foreign key. */
+    uniqueIndex('project_label_key_idx').on(table.projectId, table.key),
+    /** One label per name in a project, ignoring case, so two labels never read the same. */
+    uniqueIndex('project_label_name_idx').on(table.projectId, sql`lower(${table.name})`),
+    index('project_label_created_by_idx').on(table.createdBy),
+    check(
+      'project_label_key_form',
+      sql`${table.key} ~ ${sql.raw(`'${LABEL_KEY_PATTERN.source}'`)}`,
+    ),
+    oneOf('project_label_tone_valid', table.tone, LABEL_TONES),
   ],
 );

@@ -14,7 +14,8 @@
  *   date and title, edits their descriptions, assigns them (to whoever works
  *   on the project), changes who else is subscribed (the people in it),
  *   breaks them down into subtasks, changes their checklists, links them to
- *   each other and removes any file on them (decision 0089).
+ *   each other, puts them in the project's milestones and labels them, and
+ *   removes any file on them (decision 0089).
  *
  * Whoever writes a text attaches files to it.
  *
@@ -179,6 +180,18 @@ export function mayChangeSubtasks(permissions: Permissions): boolean {
  * @returns Whether they may.
  */
 export function mayChangeChecklist(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may put a task in one of its project's milestones, move it
+ * to another or take it out, and put the project's labels on it and take
+ * them off: whoever works on the project.
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayChangeMilestoneAndLabels(permissions: Permissions): boolean {
   return permissions.has('project:work');
 }
 

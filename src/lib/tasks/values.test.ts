@@ -1,8 +1,9 @@
 /**
  * @file Tests for the values of tasks: closed statuses, how far subtasks
  * are, the type guards, the kinds of entry that change a value or are about
- * another task, a link as seen from the other task, and the statuses each
- * filter of the Tasks table shows.
+ * another task (and those about a milestone or a label, which are neither),
+ * a link as seen from the other task, and the statuses each filter of the
+ * Tasks table shows.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +12,7 @@ import {
   isTaskChangeKind,
   isTaskDueFilter,
   isTaskEntryKind,
+  isTaskLabelChange,
   isTaskLinkKind,
   isTaskPriority,
   isTaskRelationKind,
@@ -65,6 +67,12 @@ describe('type guards', () => {
     expect(isTaskStatus(undefined)).toBe(false);
     expect(isTaskLinkKind('blocked_by')).toBe(true);
     expect(isTaskLinkKind('duplicates')).toBe(false);
+    expect(isTaskEntryKind('milestone')).toBe(true);
+    expect(isTaskEntryKind('labels')).toBe(true);
+    expect(isTaskEntryKind('tags')).toBe(false);
+    expect(isTaskLabelChange('added')).toBe(true);
+    expect(isTaskLabelChange('removed')).toBe(true);
+    expect(isTaskLabelChange('archived')).toBe(false);
   });
 });
 
@@ -80,6 +88,18 @@ describe('entry kinds', () => {
 
   it('counts subtasks, a parent and links as entries about another task', () => {
     expect(TASK_ENTRY_KINDS.filter(isTaskRelationKind)).toEqual(['subtasks', 'parent', 'link']);
+  });
+
+  it('counts a milestone and a label as neither a change of a value nor another task', () => {
+    expect(
+      (['milestone', 'labels'] as const).map((kind) => [
+        isTaskChangeKind(kind),
+        isTaskRelationKind(kind),
+      ]),
+    ).toEqual([
+      [false, false],
+      [false, false],
+    ]);
   });
 });
 
