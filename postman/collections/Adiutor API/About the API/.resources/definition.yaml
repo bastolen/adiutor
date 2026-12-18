@@ -1,0 +1,3 @@
+$kind: collection
+description: 'What the API says about itself and about the token. Scope: read, except the OpenAPI description, which needs no token.'
+order: 1000

@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Scope: write. Everyone who may reply. Answers 201 with the request's status after the reply.
+
+  Send `body`, and either a `status` to set with it or, for the staff, `"solution": true` to send it as the solution, which asks the company to approve it.
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/replies'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Idempotency-Key
+    value: '{{$guid}}'
+    description: 'A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer.'
+body:
+  type: json
+  content: |-
+    {
+      "body": "Thanks, we're looking into it. Could you tell us which printer it is?",
+      "status": "waiting"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () {
+        pm.response.to.have.status(201);
+      });
+    language: text/javascript
+order: 5000

@@ -1,0 +1,47 @@
+$kind: http-request
+description: |-
+  Scope: write. The staff. `day` is today or a day that has passed; `minutes` is 1 to 1440; `counts` is true when left out; `shown` is false when left out.
+
+  Admins and Managers can add `worker`: a colleague's user ID. Answers 201 with the time and keeps its `id` and `version`.
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/time'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Idempotency-Key
+    value: '{{$guid}}'
+    description: 'A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer.'
+body:
+  type: json
+  content: |-
+    {
+      "day": "{{today}}",
+      "minutes": 45,
+      "description": "Replaced the toner cartridge and ran a test print.",
+      "counts": true,
+      "shown": false
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const now = new Date();
+      const pad = function (n) {
+        return String(n).padStart(2, "0");
+      };
+      pm.collectionVariables.set(
+        "today",
+        now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()),
+      );
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () {
+        pm.response.to.have.status(201);
+      });
+      pm.test("The time is kept in timeId and timeVersion", function () {
+        const time = pm.response.json().data;
+        pm.collectionVariables.set("timeId", time.id);
+        pm.collectionVariables.set("timeVersion", String(time.version));
+      });
+    language: text/javascript
+order: 2000

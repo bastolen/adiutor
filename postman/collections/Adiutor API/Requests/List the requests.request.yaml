@@ -1,0 +1,65 @@
+$kind: http-request
+description: 'Scope: read. Everyone. A page of the requests the owner may read, filtered and sorted as the list page does. Turn on the parameters you need.'
+url: '{{baseUrl}}/api/v1/requests'
+method: GET
+queryParams:
+  - key: status
+    value: active
+    disabled: true
+    description: 'A group: `active` (the default), `waiting`, `closed` or `all`.'
+  - key: only
+    value: in_progress
+    disabled: true
+    description: 'One status instead: `open`, `todo`, `in_progress`, `waiting`, `proposed`, `done` or `cancelled`.'
+  - key: company
+    value: '{{company}}'
+    disabled: true
+    description: A company's ID or URL name.
+  - key: type
+    value: '{{requestType}}'
+    disabled: true
+    description: A request type's key.
+  - key: priority
+    value: high
+    disabled: true
+    description: '`low`, `normal` or `high`. For the staff only.'
+  - key: assignee
+    value: me
+    disabled: true
+    description: "`me`, `none` or a staff member's user ID. For the staff only."
+  - key: deadline
+    value: overdue
+    disabled: true
+    description: '`overdue`. For the staff only.'
+  - key: tags
+    value: urgent,billing
+    disabled: true
+    description: 'Tag keys, separated by commas (at most five): requests with every one. For the staff only.'
+  - key: search
+    value: printer
+    disabled: true
+    description: Words of the title, or a request's number.
+  - key: sort
+    value: activity
+    disabled: true
+    description: '`activity` (the default) or `raised`, and for the staff `priority` or `due`.'
+  - key: dir
+    value: desc
+    disabled: true
+    description: '`asc` or `desc`.'
+  - key: page
+    value: '1'
+    disabled: true
+    description: The page, from 1.
+  - key: pageSize
+    value: '25'
+    disabled: true
+    description: 25, 50 or 100.
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 2000

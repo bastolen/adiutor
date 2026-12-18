@@ -1,0 +1,12 @@
+$kind: http-request
+description: 'Scope: read. Everyone. One request by `{{ref}}` (its number with or without the prefix, or its ID): its texts, people, custom fields, rating and, for the staff, links.'
+url: '{{baseUrl}}/api/v1/requests/{{ref}}'
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 3000

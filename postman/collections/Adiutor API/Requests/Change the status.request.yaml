@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Scope: write. Everyone who may change a status. Any status but `proposed`, which only a solution sets. Answers 200 with whether it changed and the status it has.
+
+  Add `from` (the status you saw) to be sure nobody changed it meanwhile: another status by then gets a 409 and the request isn't changed.
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/status'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "in_progress"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 6000

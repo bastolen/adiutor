@@ -410,7 +410,7 @@ A token may make 120 calls a minute, 30 of them changes, and one person 300 a mi
 
 ## Trying it in Postman
 
-Adiutor's repository has a Postman collection of every endpoint and two environments, in its [`postman` folder](https://github.com/bastolen/adiutor/tree/main/postman). Import the collection and an environment into Postman and set `baseUrl` to your Adiutor's address. Make a token (**Make token** on the **Access tokens** card of the **Security** tab) and paste it into `token`, in its current value only: Postman syncs the initial value to a shared workspace.
+Adiutor's repository has a Postman collection of every endpoint and two environments, in its [`postman` folder](https://github.com/bastolen/adiutor/tree/main/postman), in the YAML that Postman 12 uses. Open a copy of the repository in Postman's Local Mode, or import the `postman/collections/Adiutor API` folder and an environment from `postman/environments`, then set `baseUrl` to your Adiutor's address. Make a token (**Make token** on the **Access tokens** card of the **Security** tab) and paste it into `token`, in its current value only: Postman syncs the initial value to a shared workspace.
 
 To try an [app](#apps-oauth), a staff Admin adds it with Postman's callback address `https://oauth.pstmn.io/v1/callback` as a redirect address. The collection's **Apps (OAuth)** folder then gets the app's tokens with Postman's own OAuth helper; its description has the steps.
 

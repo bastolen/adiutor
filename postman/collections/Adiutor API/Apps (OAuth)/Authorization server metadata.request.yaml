@@ -1,0 +1,14 @@
+$kind: http-request
+description: No token. The endpoints of the authorization server (RFC 8414). A 404 while the API is off.
+url: '{{baseUrl}}/.well-known/oauth-authorization-server'
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,3 @@
+$kind: collection
+description: Raising, reading and working on requests. Raising a request saves its reference in the `ref` variable, which the other requests use.
+order: 3000
