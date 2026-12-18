@@ -170,6 +170,19 @@ describe('the reminders of due dates', () => {
     expect(sent).toEqual([]);
   });
 
+  it('reads the window page by page, so every task due in it is reached', async () => {
+    for (const dueOn of ['2026-03-11', '2026-03-09', '2026-03-11']) {
+      // eslint-disable-next-line no-await-in-loop -- one at a time on one connection
+      const { id } = await storeTask(db, world.project.id, { dueOn });
+      // eslint-disable-next-line no-await-in-loop -- one at a time on one connection
+      await storeTaskParticipant(db, id, world.worker.id, 'assignee');
+    }
+    await liveIn(world.worker, 'Europe/Amsterdam');
+
+    expect(await checkTaskReminders(ctx, LATER, NOW, 1)).toEqual({ tasks: 3, notices: 3 });
+    expect(await checkTaskReminders(ctx, LATER, NOW, 1)).toEqual({ tasks: 3, notices: 0 });
+  });
+
   it('stops starting new tasks at the deadline', async () => {
     const { id } = await storeTask(db, world.project.id, { dueOn: '2026-03-11' });
     await storeTaskParticipant(db, id, world.worker.id, 'assignee');

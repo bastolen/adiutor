@@ -487,8 +487,9 @@ a task they can't read, not even its number. The earlier part of the history tha
 `task-reminders` job at minute 15, see [Background jobs](jobs.md)): the people on an open task
 (assignees and subscribers as they count now) who read its project are reminded the day before the
 due date (`due_soon`) and once on a day after it passed (`overdue`), from 8:00 in their own time
-zone. The job looks at open tasks due within two days of today (UTC), soonest first, at most 500 a
-run, stops at its deadline and does nothing while projects are off. Each reminder is noted in
+zone. The job reads the open tasks due within two days of today (UTC), soonest first, 200 at a
+time, until it's through them or its deadline comes, skips the reminders noted already before
+reading anyone's access, and does nothing while projects are off. Each reminder is noted in
 `task_reminder` (unique per task, person, kind and due date) in the transaction that queues its
 email, so a run tried again reminds nobody twice and a moved due date reminds again. It's noted
 also while the person's emails about tasks are off, so turning them on never sends old reminders.

@@ -74,7 +74,7 @@ export {
   type TaskUpdate,
   type TaskUpdateAnchor,
 } from './read-task-update';
-export { checkTaskReminders, MAX_REMINDED_TASKS } from './reminders';
+export { checkTaskReminders, TASK_REMINDER_PAGE } from './reminders';
 export { type TaskSignInTarget, taskSignInTarget } from './sign-in-target';
 export {
   linkTaskWithRequest,

@@ -56,8 +56,9 @@ it:
   for all of them.
 - `request_sign_in_link` serves two kinds; every rule about request links (14 days, trusted
   devices, the rate limits, the clean-up) holds for task links, and a new one must keep both.
-- The job looks at open tasks due within two days of today, soonest first, at most 500 a run, and
-  stops at its deadline; what doesn't fit goes in the next run.
+- The job reads the open tasks due within two days of today, soonest first, a page at a time, until
+  it's through them or its deadline comes; a reminder noted already costs no access check, so a
+  busy window doesn't keep later tasks from theirs, and the next run finishes what one didn't.
 - `task_reminder` rows grow with due dates; they go with their task.
 
 ## Alternatives considered
