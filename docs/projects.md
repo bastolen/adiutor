@@ -8,11 +8,12 @@ the **companies** given access, each with a **level**: Follow or Work. Projects 
 series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
 [people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks),
 [subtasks](#subtasks), [checklists](#checklists), [links between tasks](#links-between-tasks),
-[requests and tasks](#requests-and-tasks), [the board](#the-board) and
-[emails about tasks](#emails-about-tasks) with their reminders, and grows a section with each part
-that follows. Why projects and tasks sit beside requests instead of
-inside them is in
-[decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
+[requests and tasks](#requests-and-tasks), [the board](#the-board),
+[emails about tasks](#emails-about-tasks) with their reminders and
+[milestones and labels](#milestones-and-labels), and grows a section with each part that follows.
+Why projects and tasks sit beside requests instead of inside them is in
+[decision 0088](decisions/0088-projects-and-tasks-beside-requests.md), and why milestones and labels
+are a project's own content in [decision 0092](decisions/0092-milestones-and-labels.md).
 
 ## Words
 
@@ -38,6 +39,9 @@ inside them is in
   members and everyone at its companies).
 - **Subtask:** a task of the project put under another, its **parent** (`task.parent_id`), one level
   deep: a subtask has no subtasks of its own.
+- **Milestone:** a point a project's tasks work towards, with a name and maybe a due date. It's
+  closed, never deleted (see [Milestones and labels](#milestones-and-labels)).
+- **Label:** a name and a tone that sorts a project's tasks. It's archived, never deleted.
 - **Checklist:** a task's one list of short items to tick (`task_checklist_item`), kept beside its
   subtasks for steps too small to be tasks.
 
@@ -180,7 +184,10 @@ A project's **milestones** are the points its tasks work towards, and its **labe
 (`src/server/projects/milestones.ts` and `labels.ts`). Whoever may edit the project (`project:edit`:
 the staff who manage projects, and its lead while they work on it) keeps them, and everyone who
 reads the project reads them: nothing about them is the staff's alone. Neither is ever deleted, so
-the tasks that have one and the history that names it keep it.
+the tasks that have one and the history that names it keep it (the foreign keys restrict). Why they
+are the project's own and never the requests' tags is in
+[decision 0092](decisions/0092-milestones-and-labels.md). They change on the project's
+[Settings tab](#pages).
 
 - **A milestone** has a name (`MILESTONE_NAME_MAX_LENGTH`, 60, characters, one line, without a web
   address, not unique), a line about it that may be empty (`MILESTONE_DESCRIPTION_MAX_LENGTH`,
@@ -849,6 +856,9 @@ the project's key and the milestone's ID or the label's key. Turning projects on
     for a staff Admin or Manager who isn't a member yet.
   - **Companies:** each with its level, a select that saves when a level is picked, and a button that
     takes the access away, and **Give access**.
+  - **Milestones** and **Labels**, for whoever may edit the project (`project:edit`, so its lead
+    too): each a list with **Add milestone** and **Add label**, an Edit dialog per row, **Close** (asking
+    first) and **Reopen** for a milestone, **Archive** and **Restore** for a label.
   - **Archive:** archiving or restoring it, each asking first.
 
   While the project is archived, the cards only list who's in it, and no row has a button.
