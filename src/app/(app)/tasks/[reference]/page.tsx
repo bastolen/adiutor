@@ -21,9 +21,12 @@
  * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
  * tasks (`mayLinkTasks`): the header's Add menu opens the form of the
  * checklist's or the subtasks' section (or the dialog that puts an existing
- * task under this one, or the one that links a task), each section's own
+ * task under this one, or the one that links a task, or, while the task has
+ * none, the one that puts it in a milestone or labels it), each section's own
  * button does too once it has items, and each line has a "⋯" menu of its
- * actions. The Requests card
+ * actions. The Details card's Milestone and Labels rows show once the task
+ * has them, each with a "⋯" menu that changes them (`choices`, which the
+ * service gives only to whoever may). The Requests card
  * shows the linked requests its reader may read, and the staff who work on
  * requests link more (`requestsOfTask`, decision 0090); everyone in the
  * project subscribes and unsubscribes themselves (`maySubscribeToTask`). An archived project's
@@ -97,6 +100,7 @@ import CommentForm from './comment-form';
 import EditTaskDetails from './edit-task-details';
 import EditableTaskText from './editable-task-text';
 import LinkedTasksSection from './linked-tasks-section';
+import { LabelsMenu, MilestoneMenu } from './milestone-labels';
 import SubtasksSection, { EXAMPLE_NUMBER } from './subtasks-section';
 import TaskActivity from './task-activity';
 import TaskAttachmentList from './task-attachment-list';
@@ -331,6 +335,12 @@ async function TaskContent({
   const addsItem = keepsChecklist && task.checklist.length < MAX_CHECKLIST_ITEMS;
   const addsSubtask = breaksDown && task.parent === null && task.subtasks.length < MAX_SUBTASKS;
   const addsLink = links && task.links.length < MAX_TASK_LINKS;
+  // The milestone and the labels are changed by whoever the service gave choices to; a task that
+  // has neither starts in the Add menu, one that has changes them from its row's menu.
+  const { choices } = task;
+  const addsMilestone =
+    choices !== null && task.milestone === null && choices.milestones.length > 0;
+  const addsLabels = choices !== null && task.labels.length === 0 && choices.labels.length > 0;
   // Another task's number, for the hints of the dialogs that take one.
   const example = formatTaskNumber(project.key, EXAMPLE_NUMBER);
   let notice: string | null = null;
@@ -360,6 +370,8 @@ async function TaskContent({
         'tasks.detail.subtasks',
         'tasks.detail.links',
         'tasks.detail.requests',
+        'tasks.detail.milestone',
+        'tasks.detail.labels',
         'tasks.priority',
         'attachments',
       ]}
@@ -385,13 +397,17 @@ async function TaskContent({
                   }
             }
             actions={
-              (addsItem || addsSubtask || addsLink || changes) && (
+              (addsItem || addsSubtask || addsLink || addsMilestone || addsLabels || changes) && (
                 <>
                   <AddToTaskMenu
                     checklist={addsItem}
                     subtask={addsSubtask}
                     existing={addsSubtask ? { task: reference, example } : null}
                     link={addsLink ? { task: reference, example } : null}
+                    milestone={
+                      addsMilestone ? { task: reference, milestones: choices.milestones } : null
+                    }
+                    labels={addsLabels ? { task: reference, choices: choices.labels } : null}
                   />
                   {changes && (
                     <EditTaskDetails
@@ -468,6 +484,20 @@ async function TaskContent({
                   subscribesOthers && (
                     <ChangeTaskSubscribers task={reference} choices={subscribable} />
                   )
+                }
+                milestoneMenu={
+                  choices && task.milestone ? (
+                    <MilestoneMenu
+                      task={reference}
+                      milestone={task.milestone}
+                      milestones={choices.milestones}
+                    />
+                  ) : null
+                }
+                labelsMenu={
+                  choices && task.labels.length > 0 ? (
+                    <LabelsMenu task={reference} labels={task.labels} choices={choices.labels} />
+                  ) : null
                 }
               />
               <TaskRequestsCard task={reference} view={requests} />

@@ -19,6 +19,12 @@ import renderInLocale from '../../../../../tests/i18n/render';
 import SubtasksSection from './subtasks-section';
 import { TaskSections } from './task-sections';
 
+// The Add menu's milestone and label dialogs send their changes through these.
+vi.mock('./actions', () => ({
+  changeTaskLabelsAction: vi.fn(),
+  setTaskMilestoneAction: vi.fn(),
+}));
+
 vi.mock('./subtask-actions', () => ({
   addSubtaskAction: vi.fn(),
   createSubtaskAction: vi.fn(),

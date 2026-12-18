@@ -137,7 +137,9 @@
         "checklistItem": "Elemento de la lista",
         "subtask": "Subtarea",
         "existing": "Tarea existente como subtarea…",
-        "linkedTask": "Tarea vinculada…"
+        "linkedTask": "Tarea vinculada…",
+        "milestone": "Hito…",
+        "labels": "Etiquetas…"
       },
       "checklist": {
         "title": "Lista de verificación",
@@ -287,7 +289,9 @@
         "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Te asignaste esta tarea.} named {Asignaste esta tarea a <assignee>{assigneeName}</assignee>.} other {Asignaste esta tarea a alguien.}}} other {{whom, select, themselves {<person>{name}</person> se asignó esta tarea.} you {<person>{name}</person> te asignó esta tarea.} named {<person>{name}</person> asignó esta tarea a <assignee>{assigneeName}</assignee>.} other {<person>{name}</person> asignó esta tarea a alguien.}}}}} other {{self, select, yes {{whom, select, themselves {Te quitaste de esta tarea.} named {Quitaste a <assignee>{assigneeName}</assignee> de esta tarea.} other {Quitaste a alguien de esta tarea.}}} other {{whom, select, themselves {<person>{name}</person> se quitó de esta tarea.} you {<person>{name}</person> te quitó de esta tarea.} named {<person>{name}</person> quitó a <assignee>{assigneeName}</assignee> de esta tarea.} other {<person>{name}</person> quitó a alguien de esta tarea.}}}}}}",
         "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {Añadiste la subtarea <task>{reference}</task> «{title}».} other {<person>{name}</person> añadió la subtarea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Añadiste una subtarea.} other {<person>{name}</person> añadió una subtarea.}}}}} other {{known, select, yes {{self, select, yes {Quitaste la subtarea <task>{reference}</task> «{title}».} other {<person>{name}</person> quitó la subtarea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Quitaste una subtarea.} other {<person>{name}</person> quitó una subtarea.}}}}}}",
         "parent": "{change, select, added {{known, select, yes {{self, select, yes {Convertiste esta tarea en una subtarea de <task>{reference}</task> «{title}».} other {<person>{name}</person> convirtió esta tarea en una subtarea de <task>{reference}</task> «{title}».}}} other {{self, select, yes {Convertiste esta tarea en una subtarea.} other {<person>{name}</person> convirtió esta tarea en una subtarea.}}}}} other {{known, select, yes {{self, select, yes {Quitaste esta tarea de las subtareas de <task>{reference}</task> «{title}».} other {<person>{name}</person> quitó esta tarea de las subtareas de <task>{reference}</task> «{title}».}}} other {{self, select, yes {Quitaste esta tarea de su tarea principal.} other {<person>{name}</person> quitó esta tarea de su tarea principal.}}}}}}",
-        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {Indicaste que esta tarea bloquea <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea bloquea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Vinculaste esta tarea a otra tarea.} other {<person>{name}</person> vinculó esta tarea a otra tarea.}}}}} other {{known, select, yes {{self, select, yes {Indicaste que esta tarea ya no bloquea <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea ya no bloquea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Desvinculaste esta tarea de otra tarea.} other {<person>{name}</person> desvinculó esta tarea de otra tarea.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {Indicaste que esta tarea está bloqueada por <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea está bloqueada por <task>{reference}</task> «{title}».}}} other {{self, select, yes {Vinculaste esta tarea a otra tarea.} other {<person>{name}</person> vinculó esta tarea a otra tarea.}}}}} other {{known, select, yes {{self, select, yes {Indicaste que esta tarea ya no está bloqueada por <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea ya no está bloqueada por <task>{reference}</task> «{title}».}}} other {{self, select, yes {Desvinculaste esta tarea de otra tarea.} other {<person>{name}</person> desvinculó esta tarea de otra tarea.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {Vinculaste esta tarea a <task>{reference}</task> «{title}».} other {<person>{name}</person> vinculó esta tarea a <task>{reference}</task> «{title}».}}} other {{self, select, yes {Vinculaste esta tarea a otra tarea.} other {<person>{name}</person> vinculó esta tarea a otra tarea.}}}}} other {{known, select, yes {{self, select, yes {Desvinculaste esta tarea de <task>{reference}</task> «{title}».} other {<person>{name}</person> desvinculó esta tarea de <task>{reference}</task> «{title}».}}} other {{self, select, yes {Desvinculaste esta tarea de otra tarea.} other {<person>{name}</person> desvinculó esta tarea de otra tarea.}}}}}}}}"
+        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {Indicaste que esta tarea bloquea <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea bloquea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Vinculaste esta tarea a otra tarea.} other {<person>{name}</person> vinculó esta tarea a otra tarea.}}}}} other {{known, select, yes {{self, select, yes {Indicaste que esta tarea ya no bloquea <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea ya no bloquea <task>{reference}</task> «{title}».}}} other {{self, select, yes {Desvinculaste esta tarea de otra tarea.} other {<person>{name}</person> desvinculó esta tarea de otra tarea.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {Indicaste que esta tarea está bloqueada por <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea está bloqueada por <task>{reference}</task> «{title}».}}} other {{self, select, yes {Vinculaste esta tarea a otra tarea.} other {<person>{name}</person> vinculó esta tarea a otra tarea.}}}}} other {{known, select, yes {{self, select, yes {Indicaste que esta tarea ya no está bloqueada por <task>{reference}</task> «{title}».} other {<person>{name}</person> indicó que esta tarea ya no está bloqueada por <task>{reference}</task> «{title}».}}} other {{self, select, yes {Desvinculaste esta tarea de otra tarea.} other {<person>{name}</person> desvinculó esta tarea de otra tarea.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {Vinculaste esta tarea a <task>{reference}</task> «{title}».} other {<person>{name}</person> vinculó esta tarea a <task>{reference}</task> «{title}».}}} other {{self, select, yes {Vinculaste esta tarea a otra tarea.} other {<person>{name}</person> vinculó esta tarea a otra tarea.}}}}} other {{known, select, yes {{self, select, yes {Desvinculaste esta tarea de <task>{reference}</task> «{title}».} other {<person>{name}</person> desvinculó esta tarea de <task>{reference}</task> «{title}».}}} other {{self, select, yes {Desvinculaste esta tarea de otra tarea.} other {<person>{name}</person> desvinculó esta tarea de otra tarea.}}}}}}}}",
+        "milestone": "{change, select, put {{self, select, yes {Has puesto esta tarea en el hito «{to}».} other {<person>{name}</person> ha puesto esta tarea en el hito «{to}».}}} moved {{self, select, yes {Has movido esta tarea del hito «{from}» al hito «{to}».} other {<person>{name}</person> ha movido esta tarea del hito «{from}» al hito «{to}».}}} removed {{self, select, yes {Has quitado esta tarea del hito «{from}».} other {<person>{name}</person> ha quitado esta tarea del hito «{from}».}}} other {{self, select, yes {Has cambiado el hito de esta tarea.} other {<person>{name}</person> ha cambiado el hito de esta tarea.}}}}",
+        "labels": "{change, select, added {{known, select, yes {{self, select, yes {Has añadido la etiqueta <label>{labelName}</label>.} other {<person>{name}</person> ha añadido la etiqueta <label>{labelName}</label>.}}} other {{self, select, yes {Has añadido una etiqueta.} other {<person>{name}</person> ha añadido una etiqueta.}}}}} other {{known, select, yes {{self, select, yes {Has quitado la etiqueta <label>{labelName}</label>.} other {<person>{name}</person> ha quitado la etiqueta <label>{labelName}</label>.}}} other {{self, select, yes {Has quitado una etiqueta.} other {<person>{name}</person> ha quitado una etiqueta.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {No ha cambiado nada.} other {Estado guardado.}}",
@@ -306,7 +310,35 @@
         "checklistMoved": "{changed, select, no {No ha cambiado nada.} other {Elemento movido.}}",
         "checklistRemoved": "Elemento quitado.",
         "linked": "{changed, select, no {{reference} ya está vinculada a esta tarea.} other {{reference} vinculada.}}",
-        "unlinked": "{changed, select, no {No ha cambiado nada.} other {Vínculo con {reference} quitado.}}"
+        "unlinked": "{changed, select, no {No ha cambiado nada.} other {Vínculo con {reference} quitado.}}",
+        "milestone": "{changed, select, no {No ha cambiado nada.} other {Hito guardado.}}",
+        "milestoneRemoved": "{changed, select, no {No ha cambiado nada.} other {Tarea quitada del hito.}}",
+        "labels": "{changed, plural, =0 {No ha cambiado nada.} other {Etiquetas guardadas.}}"
+      },
+      "milestone": {
+        "term": "Hito",
+        "menuLabel": "Acciones del hito",
+        "change": "Cambiar hito…",
+        "remove": "Quitar del hito",
+        "title": "Hito",
+        "description": "Una tarea está en un solo hito de su proyecto a la vez. Un hito cerrado no admite tareas nuevas.",
+        "selectLabel": "Hito",
+        "placeholder": "Elige un hito",
+        "option": "{closed, select, yes {{name} (cerrado)} other {{name}}}",
+        "save": "Guardar hito",
+        "due": "Vence el {date}",
+        "closed": "Cerrado"
+      },
+      "labels": {
+        "term": "Etiquetas",
+        "menuLabel": "Acciones de las etiquetas",
+        "change": "Cambiar etiquetas…",
+        "title": "Etiquetas",
+        "description": "Las etiquetas ordenan las tareas del proyecto. Una tarea puede tener hasta {maximum, number}.",
+        "selectLabel": "Etiquetas",
+        "placeholder": "Añadir etiquetas",
+        "empty": "Ninguna etiqueta elegida",
+        "save": "Guardar etiquetas"
       }
     },
     "attachments": {

@@ -698,6 +698,17 @@ while signed in as someone and in an archived project.
 - The tasks module reads milestones and labels only through the projects module
   (`findProjectMilestone`, `milestonesByIds`, `milestonesToChoose`, `findProjectLabels`,
   `labelsByIds`, `labelsToChoose`); it owns `task.milestone_id`, `task_label` and the entries.
+- **On the page** (`src/app/(app)/tasks/[reference]/`): the Details card shows a **Milestone** row
+  (its name, when it's due and "Closed" when it is) and a **Labels** row (badges) only once the
+  task has them, each with a "⋯" menu for whoever got `choices` (`MilestoneMenu`: Change
+  milestone…, Remove from milestone; `LabelsMenu`: Change labels…, in `milestone-labels.tsx`).
+  Adding the first starts in the header's Add menu (**Milestone…**, **Labels…**, offered only while
+  the task has none and there is something to choose), like the checklist and the links. Change
+  milestone… is a select of `choices.milestones` (the milestone shown goes along as `from`, and
+  Remove sends none); Change labels… is a searchable multi-select of `choices.labels` that sends
+  the labels ticked and those the task had when it opened (`was_label`), so what a colleague did
+  meanwhile stays. The activity says each `milestone` entry (put in, moved from A to B, removed
+  from) and each `labels` entry (added or removed, the label as a badge).
 
 ### Requests and tasks
 

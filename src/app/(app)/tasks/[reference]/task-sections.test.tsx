@@ -9,7 +9,8 @@
  * (folded at first when nothing is left to do, folding closes the form),
  * the section stays with focus on its name when its last line goes (one
  * without a form goes too, its card's heading taking focus), "Linked task…"
- * opens the dialog that links one, and a reader who may not change it gets
+ * opens the dialog that links one, "Milestone…" and "Labels…" open the dialogs that
+ * put it in a milestone and label it, and a reader who may not change it gets
  * no controls.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -26,6 +27,11 @@ vi.mock('./checklist-actions', () => ({
   moveChecklistItemAction: vi.fn(),
   removeChecklistItemAction: vi.fn(),
   tickChecklistItemAction: vi.fn(),
+}));
+
+vi.mock('./actions', () => ({
+  changeTaskLabelsAction: vi.fn(),
+  setTaskMilestoneAction: vi.fn(),
 }));
 
 vi.mock('./link-actions', () => ({
@@ -51,6 +57,10 @@ interface Offers {
   existing?: boolean;
   /** Whether it offers a linked task. */
   link?: boolean;
+  /** Whether it offers to put the task in a milestone. */
+  milestone?: boolean;
+  /** Whether it offers to label the task. */
+  labels?: boolean;
 }
 
 /**
@@ -82,6 +92,22 @@ function Page({
         subtask={shown.subtask ?? false}
         existing={shown.existing ? { task: 'WR-12', example: 'WR-12' } : null}
         link={shown.link ? { task: 'WR-12', example: 'WR-12' } : null}
+        milestone={
+          shown.milestone
+            ? {
+                task: 'WR-12',
+                milestones: [{ id: 'm-1', name: 'Beta', dueOn: null, closed: false }],
+              }
+            : null
+        }
+        labels={
+          shown.labels
+            ? {
+                task: 'WR-12',
+                choices: [{ key: 'design', name: 'Design', tone: 'blue', archived: false }],
+              }
+            : null
+        }
       />
       <TaskSection
         name="checklist"
@@ -191,6 +217,58 @@ describe('AddToTaskMenu', () => {
     const button = await openAddMenu(user);
     await user.click(screen.getByRole('menuitem', { name: 'Linked task…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Link a task' });
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+});
+
+describe('AddToTaskMenu’s milestone and labels', () => {
+  it('offers them after the links, each alone when it’s all there is to add', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Page lines={[]} offers={{ link: true, milestone: true, labels: true }} />,
+    );
+
+    await openAddMenu(user);
+    expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual([
+      'Linked task…',
+      'Milestone…',
+      'Labels…',
+    ]);
+    await user.keyboard('{Escape}');
+
+    rerender(<Page lines={[]} offers={{ labels: true }} />);
+    await openAddMenu(user);
+    expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual(['Labels…']);
+  });
+
+  it('opens the dialog that puts the task in a milestone, and gives focus back to its button', async () => {
+    const user = userEvent.setup();
+    render(<Page lines={[]} offers={{ milestone: true }} />);
+
+    const button = await openAddMenu(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Milestone…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Milestone' });
+    expect(within(dialog).getByRole('combobox', { name: 'Milestone' })).toBeInTheDocument();
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('opens the dialog that labels the task, and gives focus back to its button', async () => {
+    const user = userEvent.setup();
+    render(<Page lines={[]} offers={{ labels: true }} />);
+
+    const button = await openAddMenu(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Labels…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Labels' });
     await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
 
     await user.keyboard('{Escape}');

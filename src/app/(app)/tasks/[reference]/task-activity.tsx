@@ -1,8 +1,9 @@
 /**
  * @file A task's activity (decision 0088): its comments, every change of
  * its status, priority, due date and title, everyone assigned to it or
- * removed, and every subtask added or removed (or, on a subtask, its parent
- * taken or left), newest first, as the service gives them a chunk at a
+ * removed, every subtask added or removed (or, on a subtask, its parent
+ * taken or left), every change of its milestone and every label put on it or
+ * taken off, newest first, as the service gives them a chunk at a
  * time. Each comment names who wrote it and when, and each change is one
  * sentence that names who made it (and whom they assigned or removed, or
  * which task they added or removed, a link to its page). Creating the task,
@@ -20,7 +21,9 @@ import {
   ListMinus,
   ListPlus,
   type LucideIcon,
+  Milestone,
   Pencil,
+  Tag,
   UserMinus,
   UserPlus,
 } from 'lucide-react';
@@ -48,6 +51,7 @@ import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
 
 import { attachedCount } from '../../_attachments/attachment-list';
 import type { Attaching } from '../../_attachments/attachment-picker';
+import LabelBadge from '../../_projects/label-badge';
 import TaskPersonLine, {
   TaskAvatar,
   taskPersonHref,
@@ -243,6 +247,73 @@ function RelationText({ entry, kind }: { entry: TaskEntryView; kind: TaskRelatio
 }
 
 /**
+ * A change of the task's milestone: put in one, moved to another or taken
+ * out, naming the milestones as they are now. A milestone the reader can't
+ * be told of (none of the project's) is left unnamed.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry.
+ */
+function MilestoneText({ entry }: { entry: TaskEntryView }) {
+  const t = useTranslations('tasks.detail.entry');
+  const nameOf = useTaskPersonName();
+  const to = entry.milestone;
+  const from = entry.fromMilestone;
+  let change = 'other';
+  if (to && from) {
+    change = 'moved';
+  } else if (to) {
+    change = 'put';
+  } else if (from) {
+    change = 'removed';
+  }
+  return t.rich('milestone', {
+    change,
+    self: entry.author.isViewer ? 'yes' : 'no',
+    name: nameOf(entry.author),
+    person: personTag(entry.author),
+    from: from?.name ?? '',
+    to: to?.name ?? '',
+  });
+}
+
+/**
+ * Makes the renderer of a label's tag (`<label>`) in a sentence: its name in
+ * a badge of its tone. Defined outside the component, so React never sees a
+ * new component type on a render.
+ *
+ * @param label - The label.
+ * @returns The renderer `t.rich` takes for the tag.
+ */
+function labelTag(label: NonNullable<TaskEntryView['label']>) {
+  return function LabelName(chunks: ReactNode) {
+    return <LabelBadge name={chunks} tone={label.tone} wrap />;
+  };
+}
+
+/**
+ * A label put on the task or taken off, naming it as it is now, in a badge
+ * of its tone.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry.
+ */
+function LabelText({ entry }: { entry: TaskEntryView }) {
+  const t = useTranslations('tasks.detail.entry');
+  const nameOf = useTaskPersonName();
+  const { label } = entry;
+  return t.rich('labels', {
+    change: entry.to === 'added' ? 'added' : 'removed',
+    self: entry.author.isViewer ? 'yes' : 'no',
+    known: label ? 'yes' : 'no',
+    name: nameOf(entry.author),
+    person: personTag(entry.author),
+    labelName: label?.name ?? '',
+    label: label ? labelTag(label) : () => null,
+  });
+}
+
+/**
  * The icon of an entry about another task: what happened to the list of
  * subtasks, the parent, or the links.
  */
@@ -421,6 +492,20 @@ export default function TaskActivity({
               at={entry.createdAt}
             >
               <RelationText entry={entry} kind={entry.kind} />
+            </SentenceEntry>
+          );
+        }
+        if (entry.kind === 'milestone') {
+          return (
+            <SentenceEntry key={entry.id} icon={Milestone} at={entry.createdAt}>
+              <MilestoneText entry={entry} />
+            </SentenceEntry>
+          );
+        }
+        if (entry.kind === 'labels') {
+          return (
+            <SentenceEntry key={entry.id} icon={Tag} at={entry.createdAt}>
+              <LabelText entry={entry} />
             </SentenceEntry>
           );
         }
