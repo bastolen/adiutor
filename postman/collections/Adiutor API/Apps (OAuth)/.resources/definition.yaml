@@ -1,0 +1,30 @@
+$kind: collection
+description: |-
+  An app a staff Admin registered connects to a person's account through OAuth instead of a pasted token. Postman's own helper does the authorization code flow with PKCE (S256).
+
+  1. A staff Admin adds the app on Settings › Integrations, on the **Apps** card with **Add app**. Its **Redirect addresses** include Postman's callback address `https://oauth.pstmn.io/v1/callback` (or `https://oauth.pstmn.io/v1/browser-callback` when "Authorize using browser" is on in Postman), and the app may ask for **Read** or **Read and write**.
+  2. Put the **Client ID** in `clientId` and, for an app that runs on a server, its client secret in `clientSecret`, in the environment's current values. A public app leaves `clientSecret` empty.
+  3. Set `oauthScope` to `read` or `read write`.
+  4. In this folder's Authorization tab, press **Get New Access Token**, sign in and allow the app in Adiutor, then press **Use Token**.
+  5. Postman refreshes the token from its token manager. A refresh token works once: one used twice ends the connection.
+  6. To revoke, copy the refresh token from the token manager into `oauthRefreshToken` and send **Revoke the connection**.
+auth:
+  - id: 26c42457-131f-41d6-adc2-ca0a9d8747db
+    type: oauth2
+    name: oauth2 auth
+    credentials:
+      clientId: '{{clientId}}'
+      headerPrefix: Bearer
+      accessTokenUrl: '{{baseUrl}}/api/oauth/token'
+      authUrl: '{{baseUrl}}/oauth/authorize'
+      tokenName: Adiutor
+      addTokenTo: header
+      refreshTokenUrl: '{{baseUrl}}/api/oauth/token'
+      challengeAlgorithm: S256
+      clientSecret: '{{clientSecret}}'
+      scope: '{{oauthScope}}'
+      client_authentication: header
+      redirect_uri: '{{oauthRedirectUri}}'
+      grant_type: authorization_code_with_pkce
+      useBrowser: false
+order: 6000

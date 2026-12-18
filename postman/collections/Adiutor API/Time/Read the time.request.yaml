@@ -1,0 +1,18 @@
+$kind: http-request
+description: "Scope: read. Everyone. The time logged on `{{ref}}`, as its reader may see it. `data` is `null` while logging time is off, or when a company sees no time on it. The staff also get each entry's `version`; this request keeps the first in `timeId` and `timeVersion` when they are empty."
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/time'
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      const body = pm.response.json();
+      const first = body.data && body.data.entries && body.data.entries[0];
+      if (first && first.version !== undefined && !pm.collectionVariables.get("timeId")) {
+        pm.collectionVariables.set("timeId", first.id);
+        pm.collectionVariables.set("timeVersion", String(first.version));
+      }
+    language: text/javascript
+order: 1000

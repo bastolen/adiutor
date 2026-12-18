@@ -1,0 +1,24 @@
+$kind: collection
+description: |-
+  Postman collection for Adiutor's HTTP API (`/api/v1` and the OAuth endpoints under `/api/oauth`).
+
+  It holds no secret: the access token, the client secret and the refresh token come from an environment's **current** values (`token`, `clientSecret`, `oauthRefreshToken`), and `baseUrl` is the environment's too. Open the repository's folder in Postman's Local Mode, or import this folder, and pick one of the environments in `postman/environments/`.
+
+  The requests chain through collection variables (`ref`, `timeId`, `timeVersion`): raise a request, then reply to it, log time on it and so on.
+
+  `docs/api.md` (section "Postman") says how to keep these files in step with the routes.
+variables:
+  company: adiutor
+  requestType: support
+  ref: AD-1
+  timeId: ''
+  timeVersion: ''
+  today: ''
+  oauthScope: read
+  oauthRedirectUri: https://oauth.pstmn.io/v1/callback
+auth:
+  - id: b6e4a38c-4aad-4ee4-b472-a68b98aba411
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: '{{token}}'

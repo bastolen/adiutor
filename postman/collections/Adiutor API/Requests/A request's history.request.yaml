@@ -1,0 +1,21 @@
+$kind: http-request
+description: 'Scope: read. Everyone. A page of its history, oldest first. Internal notes and other kinds only the staff see are left out for people at a company.'
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/entries'
+method: GET
+queryParams:
+  - key: page
+    value: '1'
+    disabled: true
+    description: The page, from 1.
+  - key: pageSize
+    value: '50'
+    disabled: true
+    description: 25, 50 or 100 (50 by default).
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 4000

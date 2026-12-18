@@ -1,0 +1,21 @@
+$kind: http-request
+description: 'Scope: write. An Admin or Client at the company. `answer` is `approve` or `deny`; `reason` is added as a reply and is for a denial. A request that no longer waits for an answer gets a 409.'
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/solution'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "answer": "deny",
+      "reason": "The printer still prints blank pages."
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 8000

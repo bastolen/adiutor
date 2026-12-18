@@ -66,3 +66,9 @@ CLAUDE-SECURITY-*
 # Other checkouts of the repository that Claude Code sessions work in. Ignored here (not only in
 # a local exclude) so Prettier, which reads this file, never formats them from this checkout.
 .claude/worktrees/
+
+# Postman's Local Mode writes .postman/ where you open the repository: a link to your own Postman
+# workspace (its ID), per person, and postman/globals/, which holds the global variables you set.
+# The collection and environments in postman/ are committed.
+.postman/
+postman/globals/

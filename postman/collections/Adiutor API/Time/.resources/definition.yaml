@@ -1,0 +1,3 @@
+$kind: collection
+description: Time logged on a request. The staff only log, correct and remove it, while logging time is on. Logging time saves its `id` and `version` in `timeId` and `timeVersion`.
+order: 4000
