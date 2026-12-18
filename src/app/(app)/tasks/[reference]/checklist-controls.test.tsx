@@ -1,10 +1,12 @@
 /**
- * @file Tests for the controls of a task's Checklist card: the box that
+ * @file Tests for the controls of a task's Checklist section: the box that
  * ticks an item as soon as it's pressed (busy and focusable while it saves,
- * back to the saved state when refused), the box a reader can't press, the
- * dialog that edits an item with the text it started from, and the field
- * that adds one (emptied once it's added, kept when it's refused, focus on
- * the card's heading once the checklist is full).
+ * back to the saved state when refused), the box a reader can't press, an
+ * item's "⋯" menu with the dialog that edits it with the text it started
+ * from (focus back on the menu's button) and its Move and Remove entries,
+ * and the form that adds one (emptied once it's added, kept when it's
+ * refused, focus on the heading once the checklist is full, and no Cancel
+ * outside a section).
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,19 +20,25 @@ import { TASK_CHECKLIST_ITEM_MAX_LENGTH } from '@/lib/input-rules';
 import {
   addChecklistItemAction,
   editChecklistItemAction,
+  moveChecklistItemAction,
+  removeChecklistItemAction,
   tickChecklistItemAction,
 } from './checklist-actions';
-import { AddChecklistItem, ChecklistTick, EditChecklistItem } from './checklist-controls';
+import { AddChecklistItem, ChecklistItemMenu, ChecklistTick } from './checklist-controls';
 
 vi.mock('./checklist-actions', () => ({
   addChecklistItemAction: vi.fn(),
   editChecklistItemAction: vi.fn(),
+  moveChecklistItemAction: vi.fn(),
+  removeChecklistItemAction: vi.fn(),
   tickChecklistItemAction: vi.fn(),
 }));
 
 afterEach(() => {
   vi.mocked(addChecklistItemAction).mockReset();
   vi.mocked(editChecklistItemAction).mockReset();
+  vi.mocked(moveChecklistItemAction).mockReset();
+  vi.mocked(removeChecklistItemAction).mockReset();
   vi.mocked(tickChecklistItemAction).mockReset();
 });
 
@@ -136,14 +144,17 @@ describe('ChecklistTick', () => {
   });
 });
 
-describe('EditChecklistItem', () => {
-  it('sends the new text with the one it started from', async () => {
+describe('ChecklistItemMenu', () => {
+  it('edits the item in a dialog that sends the text it started from, focus back on the menu', async () => {
     const user = userEvent.setup();
     vi.mocked(editChecklistItemAction).mockResolvedValue({ ok: true, message: 'Item saved.' });
-    render(<EditChecklistItem task="WR-12" item={ITEM} text="Pick the photos" />);
+    render(<ChecklistItemMenu task="WR-12" item={ITEM} text="Pick the photos" first last />);
 
-    await user.click(screen.getByRole('button', { name: 'Edit “Pick the photos”' }));
+    const button = screen.getByRole('button', { name: 'Actions for “Pick the photos”' });
+    await user.click(button);
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
     const dialog = screen.getByRole('dialog', { name: 'Edit item' });
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
     expect(dialog).toHaveTextContent('It keeps its place on the list, ticked or not.');
     const field = screen.getByRole('textbox', { name: 'Item' });
     expect(field).toHaveValue('Pick the photos');
@@ -159,6 +170,37 @@ describe('EditChecklistItem', () => {
       was: 'Pick the photos',
       text: 'Pick six photos',
     });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('moves the item down, and removes it once that’s confirmed', async () => {
+    const user = userEvent.setup();
+    vi.mocked(moveChecklistItemAction).mockResolvedValue({ ok: true, message: 'Item moved.' });
+    vi.mocked(removeChecklistItemAction).mockResolvedValue({ ok: true, message: 'Removed.' });
+    render(
+      <ChecklistItemMenu task="WR-12" item={ITEM} text="Pick the photos" first last={false} />,
+    );
+    const button = screen.getByRole('button', { name: 'Actions for “Pick the photos”' });
+
+    await user.click(button);
+    expect(screen.getByRole('menuitem', { name: 'Move up' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Move down' }));
+    await waitFor(() => expect(moveChecklistItemAction).toHaveBeenCalledOnce());
+    expect(sent(moveChecklistItemAction)).toEqual({ task: 'WR-12', item: ITEM, direction: 'down' });
+
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-busy'));
+    await user.click(button);
+    await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    const question = screen.getByRole('alertdialog', { name: 'Remove this item?' });
+    expect(question).toHaveTextContent('“Pick the photos” is taken off the checklist for good.');
+    expect(removeChecklistItemAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Remove item' }));
+    await waitFor(() => expect(removeChecklistItemAction).toHaveBeenCalledOnce());
+    expect(sent(removeChecklistItemAction)).toEqual({ task: 'WR-12', item: ITEM });
   });
 });
 
@@ -177,6 +219,12 @@ describe('AddChecklistItem', () => {
     expect(sent(addChecklistItemAction)).toEqual({ task: 'WR-12', text: 'Pick the photos' });
     await waitFor(() => expect(field).toHaveValue(''));
     expect(field).toHaveFocus();
+  });
+
+  it('has no Cancel outside a section', () => {
+    render(<AddChecklistItem task="WR-12" />);
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
   });
 
   it('moves focus to the card’s heading once the item that fills the checklist takes it away', async () => {

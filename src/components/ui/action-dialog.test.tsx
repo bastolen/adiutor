@@ -3,10 +3,12 @@
  * action: an opening button that its own action disables keeps keyboard
  * focus and ignores presses, except while signed in as a user; a refused
  * action is shown in the dialog only, anew each time, and one Escape closes
- * the dialog.
+ * the dialog. A caller can open it itself, without a button, and decide where
+ * focus goes when it closes.
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ActionResult } from '@/lib/action-result';
@@ -14,6 +16,7 @@ import type { ActionResult } from '@/lib/action-result';
 import ActionDialog from './action-dialog';
 import { SignedInAsMarker } from './signed-in-as';
 import { Toaster } from './toast';
+import { useTransientState } from './use-transient-state';
 
 /**
  * "Reset two-step verification", which its own action turns off once nothing
@@ -221,5 +224,90 @@ describe('ActionDialog', () => {
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  describe('opened by its caller', () => {
+    /**
+     * A page with its own "More" button that opens the dialog, and a second
+     * button that a closing dialog returns focus to.
+     *
+     * @param props - Harness props.
+     * @param props.action - The action.
+     * @param props.withReturn - Whether the dialog gets `returnFocusTo`.
+     * @returns The page.
+     */
+    function CallerOpens({
+      action,
+      withReturn,
+    }: {
+      action: () => Promise<ActionResult>;
+      withReturn: boolean;
+    }) {
+      const [open, setOpen] = useTransientState(false);
+      const returnTo = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            More
+          </button>
+          <button type="button" ref={returnTo}>
+            Menu button
+          </button>
+          <ActionDialog
+            action={action}
+            title="Edit item"
+            description="Change its text."
+            confirmLabel="Save"
+            tone="primary"
+            open={open}
+            onOpenChange={setOpen}
+            returnFocusTo={withReturn ? returnTo : undefined}
+          />
+        </>
+      );
+    }
+
+    it('renders no button of its own, and opens and closes with the caller', async () => {
+      const user = userEvent.setup();
+      render(<CallerOpens action={vi.fn()} withReturn={false} />);
+
+      expect(screen.getAllByRole('button')).toHaveLength(2);
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      expect(screen.getByRole('dialog', { name: 'Edit item' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('returns focus to where the caller says when it closes', async () => {
+      const user = userEvent.setup();
+      render(<CallerOpens action={vi.fn()} withReturn />);
+
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      await user.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Menu button' })).toHaveFocus();
+    });
+
+    it('closes after a success, with a toast, and focus where the caller says', async () => {
+      const user = userEvent.setup();
+      const action = vi.fn().mockResolvedValue({ ok: true, message: 'Item saved.' });
+      render(
+        <>
+          <Toaster />
+          <CallerOpens action={action} withReturn />
+        </>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(action).toHaveBeenCalledOnce();
+      expect(screen.getByRole('region', { name: /^Notifications/ })).toHaveTextContent(
+        'Item saved.',
+      );
+      expect(screen.getByRole('button', { name: 'Menu button' })).toHaveFocus();
+    });
   });
 });

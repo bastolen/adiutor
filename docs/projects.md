@@ -650,19 +650,27 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   person (themselves first); everyone in the project has **Subscribe** or
   **Unsubscribe** under the subscribers. Its activity says who assigned or removed whom in one
   sentence each. Each text shows its files, and a **Files** card under the Details lists them all
-  ([Files on a task](#files-on-a-task)). Under the description, its **Checklist** (each item's box, who ticked it and when,
-  and for whoever works on the project Edit, Up, Down, Remove and the field that adds one; the box
-  saves as soon as it's pressed) and its **Subtasks** (each by its number and title, with its
-  status, due date and who it's assigned to, how many are done, cancelled ones left out, and for
-  whoever works on the project a field that adds one by its title, **Add with details**, **Add
-  existing task** and Remove), each shown to everyone else only once it has something. A subtask
-  has no Subtasks card: its Details start with its **Parent task**, and its Back link goes there.
-  After the subtasks, its **Linked tasks** under Blocked by, Blocks and Related, each with its
-  status and assignees, and for whoever works on the project **Link a task** (how, and the number)
-  and Remove; under the details, its **Requests**, the linked requests its reader may read (number,
-  title, status and, for the staff, the company), with **Link a request** and Remove for the staff
-  who may. Each is shown to everyone else only once it has something. In an archived project, or while signed in as someone, a notice says why and nothing can be
-  changed.
+  ([Files on a task](#files-on-a-task)). The description's card also holds, under the description
+  and its files, the task's **Checklist**, **Subtasks** and **Linked tasks** as sections, each
+  only once it has something: a heading that folds it, with how many are done (subtasks cancelled
+  left out) or, for the linked tasks, how many there are, open at first unless nothing in it is
+  left to do (the linked tasks always open); each item's box (it saves as soon as it's pressed)
+  with who ticked it and when, each subtask and linked task by its number and title with its due
+  date, status and who it's assigned to, the linked tasks under small headings Blocked by, Blocks
+  and Related; and for whoever works on the project, one "⋯" menu per line (Edit, Move up, Move
+  down and Remove for an item, Remove from this task for a subtask, Remove link for a linked task)
+  and a quiet **Add item** or **Add subtask** that opens the form at the end of the list, with
+  **Cancel** (a subtask's has **Add with details** too), or **Link task**, which opens the dialog
+  that links one (how, and the number). A task without them shows none: whoever works on the
+  project adds to it with the **Add** menu in the page's header (**Checklist item** and
+  **Subtask** open that section's form with the cursor in its field, **Existing task as a
+  subtask…** a dialog that takes its number, **Linked task…** the dialog that links one), whose
+  entries go as a list fills up. A subtask takes no subtasks, so its menu has no subtask
+  entries: its Details start with its **Parent task**, and its Back link goes there. Under the
+  details, its **Requests**, the linked requests its reader may read (number, title, status and,
+  for the staff, the company), with **Link a request** and Remove for the staff who may, shown to
+  everyone else only once it has something. In an archived project, or while signed in as
+  someone, a notice says why and nothing can be changed.
 - `/projects/<key>/settings`: its **Settings** tab, for whoever may edit or manage it
   (`project:edit`, `project:manage`; everyone else gets the 404 page). Its cards, for the staff who
   manage the project:
@@ -727,12 +735,14 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   after a change to who's in a project; `src/server/app-context.ts` hands it `tidyTaskPeople`.
 - `src/app/(app)/projects/[key]/tasks/`: the Tasks table and the new task form;
   `src/app/(app)/tasks/`: My tasks; `src/app/(app)/tasks/[reference]/`: a task's page, with the
-  dialogs that change who's on it (`change-task-people.tsx`), its Checklist card
-  (`checklist-card.tsx`, `checklist-controls.tsx`, `checklist-actions.ts`), its Subtasks card
-  (`subtasks-card.tsx`, `add-subtask.tsx`, `subtask-actions.ts`), its Linked tasks and Requests cards
-  (`linked-tasks-card.tsx`, `task-requests-card.tsx`, `link-dialogs.tsx`, `link-actions.ts`), with
-  the line both task lists share (`task-line.tsx`); a request's Tasks card is
-  `src/app/(app)/requests/[number]/request-tasks.tsx` (`task-controls.tsx`, `task-actions.ts`);
+  dialogs that change who's on it (`change-task-people.tsx`), the Add menu and the sections it
+  opens (`task-sections.tsx`, on `CollapsibleSection`), its Checklist (`checklist-section.tsx`,
+  `checklist-controls.tsx`, `checklist-actions.ts`) and its Subtasks (`subtasks-section.tsx`,
+  `add-subtask.tsx`, `subtask-actions.ts`) and its Linked tasks (`linked-tasks-section.tsx`), their
+  lines' "⋯" menus a `RowMenu` each, its Requests card (`task-requests-card.tsx`), the dialogs that
+  link a task or a request (`link-dialogs.tsx`, `link-actions.ts`), and the line both task lists
+  share (`task-line.tsx`); a request's Tasks card
+  is `src/app/(app)/requests/[number]/request-tasks.tsx` (`task-controls.tsx`, `task-actions.ts`);
   `src/app/(app)/_tasks/`: what they
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
   excerpt, people and texts; the people to mention at "@", `mention-actions.ts`; the filters of the
