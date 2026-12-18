@@ -338,6 +338,10 @@ only once they have something (`CollapsibleSection`, decision 0088's task page):
   with `open` and `onOpenChange` and no button of its own). Results work as `RowAction`'s: a success is a
   toast, an error a toast and a line beside the button, the button is busy (never disabled) while the
   action runs, and the menu is turned off while signed in as a user unless `allowedWhileSignedInAs`.
+- **Dialogs that send back what they started from** (`ActionDialog`'s `keptFields`): a dialog that
+  sends a version, or the text an edit started from, passes it as `keptFields`, which keep the value
+  the dialog opened with, so a retry after a refusal (the page behind it refreshed) can't overwrite
+  what changed meanwhile; its refusal says to close the dialog, which shows the change.
 - **Avatars** (`Avatar`) show initials, or a person's picture over them (`src`, from
   `/avatars/<account>`, see [decision 0051](decisions/0051-profile-pictures-each-choice-for-its-owner.md)). The
   picture (`AvatarPicture`) takes itself away when it can't load, also when it failed before the

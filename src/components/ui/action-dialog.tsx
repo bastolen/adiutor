@@ -7,6 +7,8 @@
  * user) loads a page afresh instead, and the browser's other tabs load
  * theirs (`loadOnSuccess`); one that only changes how pages read for this
  * person (their language) loads this tab alone (`loadEveryTab={false}`).
+ * Hidden fields that must keep the value the dialog opened with (a version)
+ * are `keptFields`.
  */
 'use client';
 
@@ -18,6 +20,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
 } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
@@ -40,6 +43,15 @@ interface ActionDialogProps {
   action: (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>;
   /** Hidden fields to submit, e.g. IDs. */
   fields?: Record<string, string>;
+  /**
+   * Hidden fields that keep the value they had when the dialog opened, e.g.
+   * the version of what it changes or the text an edit started from: a
+   * refused change refreshes the page behind the open dialog, and with the
+   * newer value a second press would overwrite a change the user never saw.
+   * So a retry is refused too until the dialog is closed and opened again,
+   * which takes them afresh.
+   */
+  keptFields?: Record<string, string>;
   /**
    * Text of the button that opens the dialog. Not used when the caller opens
    * the dialog itself (`open`), which renders no button.
@@ -158,6 +170,7 @@ interface ActionDialogProps {
  * @param props - Form props.
  * @param props.action - The server action.
  * @param props.fields - Hidden fields.
+ * @param props.keptFields - Hidden fields that keep the value they had when the form mounted.
  * @param props.confirmLabel - Submit button text.
  * @param props.tone - Submit button style.
  * @param props.onDone - Called with the message after a successful result.
@@ -168,6 +181,7 @@ interface ActionDialogProps {
 function ActionDialogForm({
   action,
   fields,
+  keptFields,
   confirmLabel,
   tone,
   onDone,
@@ -176,6 +190,7 @@ function ActionDialogForm({
   children,
 }: Pick<ActionDialogProps, 'action' | 'confirmLabel' | 'children'> & {
   fields: Record<string, string>;
+  keptFields: Record<string, string>;
   tone: 'danger' | 'primary';
   onDone: (message?: string) => void;
   onCancel: () => void;
@@ -185,6 +200,8 @@ function ActionDialogForm({
   const t = useTranslations('common.actions');
   const [result, formAction, running, onSubmit] = useTransientActionState(action, null);
   const pending = running || leaving;
+  // Taken once, when the dialog opens (closing unmounts the form), whatever the page shows later.
+  const [kept] = useState(keptFields);
 
   useEffect(() => {
     if (result?.ok) {
@@ -197,6 +214,9 @@ function ActionDialogForm({
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
       {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {Object.entries(kept).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {/* The page and card to come back to, if the action sends the user to confirm first. */}
@@ -235,6 +255,7 @@ function ActionDialogForm({
 export default function ActionDialog({
   action,
   fields = {},
+  keptFields = {},
   triggerLabel = '',
   triggerAriaLabel = undefined,
   triggerVariant = 'secondary',
@@ -380,6 +401,7 @@ export default function ActionDialog({
         <ActionDialogForm
           action={run}
           fields={fields}
+          keptFields={keptFields}
           confirmLabel={confirmLabel}
           tone={tone}
           onDone={(done) => {
