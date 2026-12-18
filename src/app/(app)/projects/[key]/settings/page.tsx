@@ -2,8 +2,10 @@
  * @file A project's Settings, served at `/projects/[key]/settings`
  * (decision 0088). The staff who manage the project (`project:manage`)
  * change its name, its lead, who's in it and whether it's archived; they
- * and its lead (`project:edit`) its description, milestones and labels. A lead who doesn't manage
- * it sees only what they may edit. Everyone else gets the 404 page.
+ * and its lead (`project:edit`) its description, milestones and labels. A
+ * lead who doesn't manage it sees only what they may edit. While it's
+ * archived nobody edits it, so the staff who manage it see its milestones
+ * and labels as lists only. Everyone else gets the 404 page.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -58,11 +60,16 @@ async function Settings({ params }: { params: Promise<{ key: string }> }) {
   const { project, permissions, actor } = await requireProject(key, SETTINGS_PERMISSIONS);
   const manages = permissions.has('project:manage');
   const edits = permissions.has('project:edit');
+  // The milestones and labels are listed for whoever opens the Settings, also the staff who manage
+  // an archived project, where nobody edits it (it grants only `project:view` and
+  // `project:manage`), and changed only by whoever edits it now.
+  const listsContent = edits || manages;
+  const changesContent = edits && !project.archived;
   const [leadChoices, choices, milestones, labels] = await Promise.all([
     manages ? listLeadChoices(appContext, actor, project.key) : [],
     manages && !project.archived ? listProjectChoices(appContext, actor, project.key) : NO_CHOICES,
-    edits ? listProjectMilestones(appContext, actor, project.key) : [],
-    edits ? listProjectLabels(appContext, actor, project.key) : [],
+    listsContent ? listProjectMilestones(appContext, actor, project.key) : [],
+    listsContent ? listProjectLabels(appContext, actor, project.key) : [],
   ]);
   const { archived } = project;
   const summary = { key: project.key, name: project.name, archived };
@@ -70,10 +77,10 @@ async function Settings({ params }: { params: Promise<{ key: string }> }) {
   return (
     <ClientMessages namespaces={['projects.settings', 'projects.levels']}>
       <DetailsCard project={project} manages={manages} edits={edits} leadChoices={leadChoices} />
-      {edits && (
+      {listsContent && (
         <>
-          <MilestonesCard project={summary} milestones={milestones} />
-          <LabelsCard project={summary} labels={labels} />
+          <MilestonesCard project={summary} milestones={milestones} changes={changesContent} />
+          <LabelsCard project={summary} labels={labels} changes={changesContent} />
         </>
       )}
       {manages && (

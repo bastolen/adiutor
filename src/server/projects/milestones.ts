@@ -7,11 +7,14 @@
  * the staff's alone. A milestone is never deleted: closed, it keeps its
  * tasks and the history that names it, and it can be reopened.
  *
- * Each change locks the project's row first (`lockProjectForChange`), so a
- * project's milestone changes take turns and the open ones are counted
- * under that lock ({@link MAX_PROJECT_MILESTONES}), and is in the audit log,
- * in its transaction. Which milestone a task is in is task work, never
- * changed here: the tasks module only reads a project's milestones through
+ * Each change counts against the person's limit
+ * (`RATE_LIMITS.projectContentChangesPerUser`), then locks the project's row
+ * (`lockProjectForChange`), so a project's milestone changes take turns and
+ * the open ones ({@link MAX_PROJECT_MILESTONES}) and, for a new one, all of
+ * them ({@link MAX_PROJECT_MILESTONES_IN_ALL}) are counted under that lock,
+ * and is in the audit log, in its transaction. Which milestone a task is in
+ * is task work, never changed here: the tasks module only reads a project's
+ * milestones through
  * {@link findProjectMilestone}, {@link milestonesByIds} and
  * {@link milestonesToChoose}, under its change's hold on the project's row
  * (`FOR SHARE`), so a milestone closed at the same moment takes turns with
@@ -22,7 +25,7 @@ import { and, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { projectMilestone } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
-import { MAX_PROJECT_MILESTONES } from '@/lib/input-rules';
+import { MAX_PROJECT_MILESTONES, MAX_PROJECT_MILESTONES_IN_ALL } from '@/lib/input-rules';
 import {
   idSchema,
   milestoneDescriptionSchema,
@@ -42,6 +45,7 @@ import {
   type LockedProject,
   lockProjectForChange,
 } from './access';
+import assertProjectContentChangeLimit from './content-limit';
 
 /** A project's milestone, as everyone who reads the project sees it. */
 export interface MilestoneView {
@@ -334,22 +338,37 @@ async function findMilestone(
 }
 
 /**
- * Refuses another open milestone when the project has as many as it may:
- * counted while the project is locked, so two changes at once can't both
+ * Refuses another open milestone when the project has as many open as it
+ * may, and a new one (`adding`) when it has as many as it may in all, closed
+ * ones included, which closing one doesn't change, so that's checked first.
+ * Counted while the project is locked, so two changes at once can't both
  * take the last place.
  *
  * @param tx - The change's transaction, which locked the project.
  * @param projectId - The project.
- * @throws {ServiceError} `invalid` (`errors.projects.milestones.tooMany`).
+ * @param adding - Whether the change adds a milestone (rather than reopening one it has).
+ * @throws {ServiceError} `invalid` (`errors.projects.milestones.tooManyInAll`,
+ *   `errors.projects.milestones.tooMany`).
  */
 async function assertRoomForOpenMilestone(
   tx: DatabaseTransaction,
   projectId: string,
+  adding: boolean,
 ): Promise<void> {
   const [counted] = await tx
-    .select({ open: count() })
+    .select({
+      all: count(),
+      open: sql<number>`count(*) filter (where ${projectMilestone.closedAt} is null)`.mapWith(
+        Number,
+      ),
+    })
     .from(projectMilestone)
-    .where(and(eq(projectMilestone.projectId, projectId), isNull(projectMilestone.closedAt)));
+    .where(eq(projectMilestone.projectId, projectId));
+  if (adding && (counted?.all ?? 0) >= MAX_PROJECT_MILESTONES_IN_ALL) {
+    throw new ServiceError('invalid', 'errors.projects.milestones.tooManyInAll', {
+      maximum: MAX_PROJECT_MILESTONES_IN_ALL,
+    });
+  }
   if ((counted?.open ?? 0) >= MAX_PROJECT_MILESTONES) {
     throw new ServiceError('invalid', 'errors.projects.milestones.tooMany', {
       maximum: MAX_PROJECT_MILESTONES,
@@ -365,8 +384,11 @@ async function assertRoomForOpenMilestone(
  * @param input - The project's key, and the milestone's name, description and due date.
  * @param input.project - The project's key.
  * @returns The new milestone's ID.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived or
- *   when it has {@link MAX_PROJECT_MILESTONES} open already (`errors.projects.milestones.tooMany`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived, when it has
+ *   {@link MAX_PROJECT_MILESTONES_IN_ALL} already, closed ones included
+ *   (`errors.projects.milestones.tooManyInAll`), or {@link MAX_PROJECT_MILESTONES} open
+ *   (`errors.projects.milestones.tooMany`).
  * @throws {ZodError} When a field isn't valid.
  */
 export async function addProjectMilestone(
@@ -376,9 +398,10 @@ export async function addProjectMilestone(
 ): Promise<{ id: string }> {
   const projectId = await projectToChange(ctx, actor, input.project);
   const values = parseMilestoneInput(input);
+  await assertProjectContentChangeLimit(ctx, actor);
   return ctx.db.transaction(async (tx) => {
     const locked = await lockForMilestones(tx, actor, projectId);
-    await assertRoomForOpenMilestone(tx, projectId);
+    await assertRoomForOpenMilestone(tx, projectId, true);
     const added = firstRow(
       await tx
         .insert(projectMilestone)
@@ -416,7 +439,8 @@ export async function addProjectMilestone(
  * @param input.milestone - The milestone's ID.
  * @returns Whether anything changed.
  * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found` (also for a milestone of another
- *   project), `invalid` while it's archived.
+ *   project), `rate_limited` past `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's
+ *   archived.
  * @throws {ZodError} When a field isn't valid.
  */
 export async function changeProjectMilestone(
@@ -426,6 +450,7 @@ export async function changeProjectMilestone(
 ): Promise<{ changed: boolean }> {
   const projectId = await projectToChange(ctx, actor, input.project);
   const to = parseMilestoneInput(input);
+  await assertProjectContentChangeLimit(ctx, actor);
   return ctx.db.transaction(async (tx) => {
     const locked = await lockForMilestones(tx, actor, projectId);
     const found = await findMilestone(tx, projectId, input.milestone);
@@ -467,8 +492,9 @@ export async function changeProjectMilestone(
  * @param input.milestone - The milestone's ID.
  * @param closed - Whether it's to be closed (or reopened).
  * @returns Whether it changed (it may have been so already), and its name, for the confirmation.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived or
- *   when reopening it would make too many open (`errors.projects.milestones.tooMany`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived or when reopening it
+ *   would make too many open (`errors.projects.milestones.tooMany`).
  */
 async function setClosed(
   ctx: ServiceContext,
@@ -477,6 +503,7 @@ async function setClosed(
   closed: boolean,
 ): Promise<{ changed: boolean; name: string }> {
   const projectId = await projectToChange(ctx, actor, input.project);
+  await assertProjectContentChangeLimit(ctx, actor);
   return ctx.db.transaction(async (tx) => {
     const locked = await lockForMilestones(tx, actor, projectId);
     const found = await findMilestone(tx, projectId, input.milestone);
@@ -484,7 +511,7 @@ async function setClosed(
       return { changed: false, name: found.name };
     }
     if (!closed) {
-      await assertRoomForOpenMilestone(tx, projectId);
+      await assertRoomForOpenMilestone(tx, projectId, false);
     }
     await tx
       .update(projectMilestone)
@@ -512,7 +539,8 @@ async function setClosed(
  * @param input.project - The project's key.
  * @param input.milestone - The milestone's ID.
  * @returns Whether it changed (it may have been closed already), and its name.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived.
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived.
  */
 export async function closeProjectMilestone(
   ctx: ServiceContext,
@@ -531,9 +559,9 @@ export async function closeProjectMilestone(
  * @param input.project - The project's key.
  * @param input.milestone - The milestone's ID.
  * @returns Whether it changed (it may have been open), and its name.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived or
- *   when the project has {@link MAX_PROJECT_MILESTONES} open already
- *   (`errors.projects.milestones.tooMany`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived or when the project
+ *   has {@link MAX_PROJECT_MILESTONES} open already (`errors.projects.milestones.tooMany`).
  */
 export async function reopenProjectMilestone(
   ctx: ServiceContext,

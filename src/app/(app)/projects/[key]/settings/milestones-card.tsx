@@ -1,8 +1,9 @@
 /**
  * @file The Milestones card of a project's Settings (decision 0088): each
- * milestone with its due date and whether it's open, and the buttons to add
- * one, edit, close and reopen. For whoever edits the project; while it's
- * archived it only lists them. Its text comes from
+ * milestone with its due date and whether it's open, and, for whoever may
+ * change them now, the buttons to add one, edit, close and reopen. Everyone
+ * who opens the Settings sees it; while the project is archived nobody may
+ * change them, and it only lists them. Its text comes from
  * `projects.settings.milestones` (the dialog's through `ClientMessages`).
  */
 import { Flag } from 'lucide-react';
@@ -21,25 +22,28 @@ import MilestoneDialog from './milestone-dialog';
 /**
  * The milestones, the open ones first as the service gives them. A short
  * list in a card, not a table. Closing asks first; its button then becomes
- * Reopen, and focus goes to the card's heading (`RowAction`).
+ * Reopen, and focus goes to the card's heading (`RowAction`). Without
+ * `changes` it's only the list, with no button at all.
  *
  * @param props - Component props.
- * @param props.project - The project's key, name and whether it's archived.
+ * @param props.project - The project's key and name.
  * @param props.project.key - The project's key.
  * @param props.project.name - The project's name.
- * @param props.project.archived - Whether it's archived, which leaves no buttons.
  * @param props.milestones - Its milestones, closed ones too.
+ * @param props.changes - Whether the reader may change them now: `project:edit`, which nobody has
+ *   while the project is archived.
  */
 export default function MilestonesCard({
   project,
   milestones,
+  changes,
 }: {
-  project: { key: string; name: string; archived: boolean };
+  project: { key: string; name: string };
   milestones: readonly MilestoneView[];
+  changes: boolean;
 }) {
   const t = useTranslations('projects.settings.milestones');
   const locale = useLocale();
-  const changes = !project.archived;
   return (
     <Card
       id="milestones"

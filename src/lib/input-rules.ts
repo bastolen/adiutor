@@ -72,9 +72,17 @@ export const TAG_NAME_MAX_LENGTH = 40;
  * The most milestones a project has open at once (`addProjectMilestone`,
  * `reopenProjectMilestone`, decision 0088). Closed ones don't count: a
  * milestone is never deleted, so a project that runs for years closes them
- * instead.
+ * instead, up to {@link MAX_PROJECT_MILESTONES_IN_ALL}.
  */
 export const MAX_PROJECT_MILESTONES = 50;
+
+/**
+ * The most milestones a project ever has, closed ones included
+ * (`addProjectMilestone`, decision 0088): a milestone is never deleted, so
+ * this bounds the rows a project's lists and choices read, however long it
+ * runs.
+ */
+export const MAX_PROJECT_MILESTONES_IN_ALL = 200;
 
 /** The longest name of a project's milestone (`milestoneNameSchema`, and its field's `maxLength`). */
 export const MILESTONE_NAME_MAX_LENGTH = 60;
@@ -89,9 +97,18 @@ export const MILESTONE_DESCRIPTION_MAX_LENGTH = 200;
 /**
  * The most labels a project has in use at once (`addProjectLabel`,
  * `restoreProjectLabel`, decision 0088). Archived ones don't count: a label
- * is never deleted, so it's archived instead.
+ * is never deleted, so it's archived instead, up to
+ * {@link MAX_PROJECT_LABELS_IN_ALL}.
  */
 export const MAX_PROJECT_LABELS = 50;
+
+/**
+ * The most labels a project ever has, archived ones included
+ * (`addProjectLabel`, decision 0088): a label is never deleted, so this
+ * bounds the rows a project's lists, choices and new keys read, however long
+ * it runs.
+ */
+export const MAX_PROJECT_LABELS_IN_ALL = 100;
 
 /** The longest name of a project's label (`labelNameSchema`, and its field's `maxLength`): a tag's. */
 export const LABEL_NAME_MAX_LENGTH = TAG_NAME_MAX_LENGTH;

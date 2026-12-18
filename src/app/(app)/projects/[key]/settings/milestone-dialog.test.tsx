@@ -43,13 +43,14 @@ describe('MilestoneDialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Add a milestone to Website relaunch' });
     const name = within(dialog).getByRole('textbox', { name: 'Name' });
     expect(name).toHaveAttribute('maxlength', String(MILESTONE_NAME_MAX_LENGTH));
-    expect(within(dialog).getByRole('textbox', { name: 'Description' })).toHaveAttribute(
-      'maxlength',
-      String(MILESTONE_DESCRIPTION_MAX_LENGTH),
-    );
+    // One line, as the service takes it: a field, not a box that takes line breaks.
+    const description = within(dialog).getByRole('textbox', { name: 'Description' });
+    expect(description).toBeInstanceOf(HTMLInputElement);
+    expect(description).toHaveAttribute('autocomplete', 'off');
+    expect(description).toHaveAttribute('maxlength', String(MILESTONE_DESCRIPTION_MAX_LENGTH));
     expect(within(dialog).getByLabelText('Due date')).toHaveAttribute('type', 'date');
     await user.type(name, 'Beta');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Description' }), 'First users');
+    await user.type(description, 'First users');
     await user.type(within(dialog).getByLabelText('Due date'), '2026-03-15');
     await user.click(within(dialog).getByRole('button', { name: 'Add milestone' }));
 

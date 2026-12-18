@@ -2,29 +2,46 @@
  * @file Tests for the controls of a task's page that change its milestone
  * and labels: the milestone's "⋯" menu (change it in a dialog, or remove the
  * task from it from the milestone the page showed), the milestone dialog's
- * choices, the labels dialog (the labels offered, an archived one only while
- * the task has it, what it sends, and that it keeps what it opened with) and
- * the languages.
+ * choices, that it keeps the milestone it opened with and stays open, with
+ * its refusal, when the page behind it refreshes (also when that takes away
+ * what opened it, whose card's heading then gets focus), the labels dialog
+ * (the labels offered, an archived one only while the task has it, what it
+ * sends, and that it keeps what it opened with) and the languages.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import Card from '@/components/ui/card';
 import { defined } from '@/lib/defined';
 import type { TaskLabelView, TaskMilestoneView } from '@/server/tasks';
 
 import renderInLocale from '../../../../../tests/i18n/render';
-import { changeTaskLabelsAction, setTaskMilestoneAction } from './actions';
-import { LabelsMenu, MilestoneMenu } from './milestone-labels';
+import stubLayout from '../../../../../tests/ui/layout';
+import {
+  changeTaskLabelsAction,
+  removeTaskMilestoneAction,
+  setTaskMilestoneAction,
+} from './actions';
+import { LabelsMenu, MilestoneDialogHost, MilestoneMenu } from './milestone-labels';
 
 vi.mock('./actions', () => ({
   changeTaskLabelsAction: vi.fn(),
+  removeTaskMilestoneAction: vi.fn(),
   setTaskMilestoneAction: vi.fn(),
 }));
 
+// Elements have a box, so the focus fallback sees what's shown (jsdom draws nothing).
+beforeEach(() => {
+  stubLayout();
+});
+
 afterEach(() => {
   vi.mocked(changeTaskLabelsAction).mockReset();
+  vi.mocked(removeTaskMilestoneAction).mockReset();
   vi.mocked(setTaskMilestoneAction).mockReset();
+  vi.restoreAllMocks();
 });
 
 /** An open milestone. */
@@ -58,7 +75,10 @@ const LABELS: TaskLabelView[] = [DESIGN, URGENT, OLD];
  * @returns The form's fields.
  */
 function sent(
-  action: typeof setTaskMilestoneAction | typeof changeTaskLabelsAction,
+  action:
+    | typeof setTaskMilestoneAction
+    | typeof removeTaskMilestoneAction
+    | typeof changeTaskLabelsAction,
 ): Record<string, string[]> {
   const [, data] = defined(vi.mocked(action).mock.calls.at(-1), 'the last call');
   return Object.fromEntries(
@@ -78,10 +98,35 @@ async function pick(user: ReturnType<typeof userEvent.setup>, menu: string, entr
   await user.click(screen.getByRole('menuitem', { name: entry }));
 }
 
+/**
+ * The Details card with the Milestone row's menu while the task is in a
+ * milestone, inside the page's milestone dialog, as the page renders them.
+ *
+ * @param props - Component props.
+ * @param props.milestone - The milestone the task is in, or `null` for none (no row then).
+ * @param props.milestones - The milestones to choose from.
+ * @returns The element.
+ */
+function Details({
+  milestone,
+  milestones = MILESTONES,
+}: {
+  milestone: TaskMilestoneView | null;
+  milestones?: TaskMilestoneView[];
+}): ReactElement {
+  return (
+    <MilestoneDialogHost task="WR-12" current={milestone} milestones={milestones}>
+      <Card title="Details">
+        {milestone && <MilestoneMenu task="WR-12" milestone={milestone} milestones={milestones} />}
+      </Card>
+    </MilestoneDialogHost>
+  );
+}
+
 describe('MilestoneMenu', () => {
   it('offers to change the milestone and to take the task out of it', async () => {
     const user = userEvent.setup();
-    render(<MilestoneMenu task="WR-12" milestone={BETA} milestones={MILESTONES} />);
+    render(<Details milestone={BETA} />);
 
     await user.click(screen.getByRole('button', { name: 'Actions for the milestone' }));
 
@@ -93,7 +138,7 @@ describe('MilestoneMenu', () => {
 
   it('opens the dialog with the milestone the task is in chosen, closed ones marked, and gives focus back', async () => {
     const user = userEvent.setup();
-    render(<MilestoneMenu task="WR-12" milestone={BETA} milestones={MILESTONES} />);
+    render(<Details milestone={BETA} />);
     const button = screen.getByRole('button', { name: 'Actions for the milestone' });
 
     await pick(user, 'Actions for the milestone', 'Change milestone…');
@@ -115,7 +160,7 @@ describe('MilestoneMenu', () => {
   it('sends the milestone chosen with the one the page showed', async () => {
     vi.mocked(setTaskMilestoneAction).mockResolvedValue({ ok: true, message: 'Milestone saved.' });
     const user = userEvent.setup();
-    render(<MilestoneMenu task="WR-12" milestone={BETA} milestones={MILESTONES} />);
+    render(<Details milestone={BETA} />);
 
     await pick(user, 'Actions for the milestone', 'Change milestone…');
     const dialog = await screen.findByRole('dialog', { name: 'Milestone' });
@@ -132,26 +177,71 @@ describe('MilestoneMenu', () => {
   });
 
   it('takes the task out of its milestone from the one the page showed', async () => {
-    vi.mocked(setTaskMilestoneAction).mockResolvedValue({
+    vi.mocked(removeTaskMilestoneAction).mockResolvedValue({
       ok: true,
       message: 'Removed from the milestone.',
     });
     const user = userEvent.setup();
-    render(<MilestoneMenu task="WR-12" milestone={BETA} milestones={MILESTONES} />);
+    render(<Details milestone={BETA} />);
 
     await pick(user, 'Actions for the milestone', 'Remove from milestone');
 
+    await waitFor(() => expect(removeTaskMilestoneAction).toHaveBeenCalledTimes(1));
+    expect(sent(removeTaskMilestoneAction)).toEqual({ task: ['WR-12'], from: ['m-2'] });
+    expect(setTaskMilestoneAction).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog open with its refusal when the page behind it refreshes, and saves from the milestone it opened with again', async () => {
+    const refusal = 'This task’s milestone changed in the meantime. Close this dialog to see it.';
+    vi.mocked(setTaskMilestoneAction).mockResolvedValue({ ok: false, message: refusal });
+    const user = userEvent.setup();
+    const { rerender } = render(<Details milestone={BETA} />);
+
+    await pick(user, 'Actions for the milestone', 'Change milestone…');
+    const dialog = await screen.findByRole('dialog', { name: 'Milestone' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Milestone' }));
+    await user.click(screen.getByRole('option', { name: 'Alpha' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save milestone' }));
     await waitFor(() => expect(setTaskMilestoneAction).toHaveBeenCalledTimes(1));
+    // A colleague moved the task to Gamma meanwhile, and the refusal refreshed the page behind.
+    rerender(<Details milestone={GAMMA} />);
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(refusal);
+    expect(screen.getByRole('dialog', { name: 'Milestone' })).toBe(dialog);
+    await user.click(within(dialog).getByRole('button', { name: 'Save milestone' }));
+
+    await waitFor(() => expect(setTaskMilestoneAction).toHaveBeenCalledTimes(2));
     expect(sent(setTaskMilestoneAction)).toEqual({
       task: ['WR-12'],
-      milestone: [''],
       from: ['m-2'],
+      milestone: ['m-1'],
     });
+  });
+
+  it('stays open when the refresh takes away the row that opened it, and gives focus to its card’s heading when it closes', async () => {
+    vi.mocked(setTaskMilestoneAction).mockResolvedValue({ ok: false, message: 'Changed.' });
+    const user = userEvent.setup();
+    const { rerender } = render(<Details milestone={BETA} />);
+
+    await pick(user, 'Actions for the milestone', 'Change milestone…');
+    const dialog = await screen.findByRole('dialog', { name: 'Milestone' });
+    await user.click(within(dialog).getByRole('button', { name: 'Save milestone' }));
+    await waitFor(() => expect(setTaskMilestoneAction).toHaveBeenCalledTimes(1));
+    // A colleague took the task out of its milestone: the row and its menu are gone.
+    rerender(<Details milestone={null} />);
+
+    expect(screen.queryByRole('button', { name: 'Actions for the milestone' })).toBeNull();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Changed.');
+    expect(within(dialog).getByRole('combobox', { name: 'Milestone' })).toHaveTextContent('Beta');
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Details' })).toHaveFocus());
   });
 
   it('can’t change the milestone when it’s the only one to choose', async () => {
     const user = userEvent.setup();
-    render(<MilestoneMenu task="WR-12" milestone={GAMMA} milestones={[GAMMA]} />);
+    render(<Details milestone={GAMMA} milestones={[GAMMA]} />);
 
     await user.click(screen.getByRole('button', { name: 'Actions for the milestone' }));
 

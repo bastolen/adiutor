@@ -5,8 +5,9 @@
  * each change in the audit log and a change that changes nothing without
  * one; nobody else does, nothing changes while signed in as someone, in an
  * archived project or while projects are off; a project has at most
- * `MAX_PROJECT_MILESTONES` open; and everyone who reads the project lists
- * them, the open ones first. Which roles may do what is also in the
+ * `MAX_PROJECT_MILESTONES` open and `MAX_PROJECT_MILESTONES_IN_ALL` in all;
+ * each person's changes are rate-limited; and everyone who reads the project
+ * lists them, the open ones first. Which roles may do what is also in the
  * authorization matrix.
  */
 import { eq } from 'drizzle-orm';
@@ -15,15 +16,17 @@ import { ZodError } from 'zod';
 
 import { project, projectCompany, projectMilestone } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
-import { MAX_PROJECT_MILESTONES } from '@/lib/input-rules';
+import { MAX_PROJECT_MILESTONES, MAX_PROJECT_MILESTONES_IN_ALL } from '@/lib/input-rules';
 
 import {
   auditEvents,
+  fillRateLimitBucket,
   inSequence,
   saveSettings,
   staffActor,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { RATE_LIMITS } from '../rate-limit';
 import {
   addProjectMilestone,
   changeProjectMilestone,
@@ -302,6 +305,34 @@ describe('changing a project’s milestones', () => {
     expect((await storedMilestone(other.id)).name).toBe('Launch');
   });
 
+  it('refuses every change past the person’s limit, before anything is checked under the lock', async () => {
+    const found = await storeProject();
+    const milestone = await storeMilestone(found.id);
+    const manager = await staffActor(db, 'manager');
+    await fillRateLimitBucket(
+      db,
+      `project-content-change:user:${manager.id}`,
+      RATE_LIMITS.projectContentChangesPerUser.limit,
+    );
+    expect(await tryEveryChange(manager, found.key, milestone.id)).toEqual({
+      add: 'rate_limited errors.tooManyAttempts',
+      change: 'rate_limited errors.tooManyAttempts',
+      close: 'rate_limited errors.tooManyAttempts',
+      reopen: 'rate_limited errors.tooManyAttempts',
+    });
+    expect(await db.select().from(projectMilestone)).toHaveLength(1);
+    expect(await auditEvents(db, { actionLike: 'project_milestone_%' })).toEqual([]);
+
+    // The limit is the person's own: a colleague still changes them.
+    const colleague = await staffActor(db, 'manager');
+    expect(await tryEveryChange(colleague, found.key, milestone.id)).toEqual({
+      add: 'done',
+      change: 'done',
+      close: 'done',
+      reopen: 'done',
+    });
+  });
+
   it('refuses a name, description or due date that isn’t valid', async () => {
     const found = await storeProject();
     const manager = await staffActor(db, 'manager');
@@ -358,6 +389,62 @@ describe('the open milestones’ limit', () => {
     expect((await storedMilestone(first.id)).closedAt).toEqual(expect.any(Date));
 
     // Another project's open milestones don't count.
+    const other = await storeProject();
+    await addProjectMilestone(ctx, manager, { project: other.key, ...LAUNCH });
+  });
+});
+
+describe('the milestones’ limit in all', () => {
+  it(`keeps at most ${MAX_PROJECT_MILESTONES_IN_ALL} in all, counting closed ones in, before the open ones`, async () => {
+    const found = await storeProject();
+    const manager = await staffActor(db, 'manager');
+    const closedAt = new Date('2026-12-01T10:00:00Z');
+    // As many open as a project may have, and closed ones up to the limit in all.
+    await db.insert(projectMilestone).values(
+      Array.from({ length: MAX_PROJECT_MILESTONES_IN_ALL }, (_, index) => ({
+        projectId: found.id,
+        name: `Milestone ${index + 1}`,
+        closedAt: index < MAX_PROJECT_MILESTONES ? null : closedAt,
+      })),
+    );
+    const tooManyInAll = {
+      code: 'invalid',
+      key: 'errors.projects.milestones.tooManyInAll',
+      values: { maximum: MAX_PROJECT_MILESTONES_IN_ALL },
+    };
+    await expect(
+      addProjectMilestone(ctx, manager, { project: found.key, ...LAUNCH }),
+    ).rejects.toMatchObject(tooManyInAll);
+
+    // Closing one doesn't make room for a new one, but reopening a closed one adds no row.
+    /**
+     * Finds one of the milestones stored above by its name.
+     *
+     * @param name - Its name.
+     * @returns Its ID.
+     */
+    const named = async (name: string) =>
+      firstRow(
+        await db
+          .select({ id: projectMilestone.id })
+          .from(projectMilestone)
+          .where(eq(projectMilestone.name, name)),
+        name,
+      );
+    const open = await named('Milestone 1');
+    const closed = await named(`Milestone ${MAX_PROJECT_MILESTONES_IN_ALL}`);
+    await closeProjectMilestone(ctx, manager, { project: found.key, milestone: open.id });
+    await expect(
+      addProjectMilestone(ctx, manager, { project: found.key, ...LAUNCH }),
+    ).rejects.toMatchObject(tooManyInAll);
+    expect(
+      await reopenProjectMilestone(ctx, manager, { project: found.key, milestone: closed.id }),
+    ).toMatchObject({ changed: true });
+    expect(await db.$count(projectMilestone, eq(projectMilestone.projectId, found.id))).toBe(
+      MAX_PROJECT_MILESTONES_IN_ALL,
+    );
+
+    // Another project's milestones don't count.
     const other = await storeProject();
     await addProjectMilestone(ctx, manager, { project: other.key, ...LAUNCH });
   });

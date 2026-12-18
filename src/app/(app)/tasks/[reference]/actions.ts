@@ -4,12 +4,12 @@
  * or a comment (each with the files uploaded for it, decision 0089),
  * removing a file, changing who it's assigned to, changing who's
  * subscribed to it (the reader themselves, or others), putting it in a
- * milestone or taking it out, and changing its labels. One per service,
- * which checks who may do what; these read the form, refresh the page and
- * word the confirmation in the request's language (`tasks.detail.saved`). A
- * change made from what the page showed refreshes the page also when someone
- * changed the task meanwhile (`refreshOnConflict`), so it then shows the task
- * as it is.
+ * milestone or taking it out, and changing its labels. One per service (and
+ * one per control where a refusal is worded for it), which checks who may do
+ * what; these read the form, refresh the page and word the confirmation in
+ * the request's language (`tasks.detail.saved`). A change made from what the
+ * page showed refreshes the page also when someone changed the task
+ * meanwhile (`refreshOnConflict`), so it then shows the task as it is.
  */
 'use server';
 
@@ -376,14 +376,17 @@ export async function changeTaskSubscribersAction(
 }
 
 /**
- * Puts a task in one of its project's milestones, moves it to another, or
- * takes it out of the one it's in (an empty `milestone`). It sends the
- * milestone the page showed (`from`), so a change that a colleague's came
- * before is refused, and the page then refreshes to show the task as it is.
+ * Puts a task in one of its project's milestones or moves it to another,
+ * from the milestone dialog (an empty `milestone`, saved with none chosen,
+ * leaves it in none). It sends the milestone the dialog opened with
+ * (`from`): when a colleague changed it meanwhile, nothing is saved and the
+ * page refreshes to show the task as it is, while the dialog stays open with
+ * what it started from, so its refusal says to close it
+ * (`errors.tasks.milestones.changed`) rather than to try again.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `task` (its reference), `milestone` (the milestone's ID, or empty for
- *   none) and `from` (the ID of the milestone the page showed, or empty for none).
+ *   none) and `from` (the ID of the milestone the dialog opened with, or empty for none).
  * @returns A confirmation, or why it failed.
  */
 export async function setTaskMilestoneAction(
@@ -407,6 +410,43 @@ export async function setTaskMilestoneAction(
       ok: true,
       message: milestone === '' ? t('milestoneRemoved', result) : t('milestone', result),
     };
+  });
+}
+
+/**
+ * Takes a task out of its milestone, from the "⋯" menu of the Details
+ * card's Milestone row. It sends the milestone the page showed (`from`):
+ * when a colleague changed it meanwhile, nothing is saved, and the page
+ * refreshes to show the task as it is. The service's refusal is worded for
+ * the dialog, which stays open; here nothing stays open, so it says to check
+ * the task and try again (`errors.tasks.changed`).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `task` (its reference) and `from` (the ID of the milestone the page
+ *   showed).
+ * @returns A confirmation, or why it failed.
+ */
+export async function removeTaskMilestoneAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const { changed } = await refreshOnConflict(
+      setTaskMilestone(appContext, actor, {
+        task: field(formData, 'task'),
+        milestone: '',
+        from: field(formData, 'from'),
+      }),
+    ).catch((error: unknown) => {
+      if (error instanceof ServiceError && error.code === 'conflict') {
+        throw new ServiceError('conflict', 'errors.tasks.changed');
+      }
+      throw error;
+    });
+    refresh();
+    const t = await getTranslations('tasks.detail.saved');
+    return { ok: true, message: t('milestoneRemoved', { changed: changed ? 'yes' : 'no' }) };
   });
 }
 

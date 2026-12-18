@@ -4,18 +4,30 @@
  * (a select of the milestones it may be put in, a searchable multi-select of
  * the labels), opened from the header's Add menu while the task has none, and
  * from the "⋯" menu of the Details card's Milestone and Labels rows once it
- * has. A milestone is changed from the one the page showed, and a label
- * change sends the labels ticked and those the task had when the dialog
- * opened, so only what its user changed is saved. Their text comes from
+ * has. A milestone is changed from the one the dialog opened with (or, to
+ * take the task out of it, the one the page showed), and a label change
+ * sends the labels ticked and those the task had when the dialog opened, so
+ * only what its user changed is saved. The milestone dialog is held by
+ * {@link MilestoneDialogHost}, around the page's header and cards, so it
+ * outlives the control that opened it. Their text comes from
  * `tasks.detail.milestone` and `tasks.detail.labels`, which the page passes
  * through `ClientMessages`.
  */
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type RefObject, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  use,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
 
 import ActionDialog from '@/components/ui/action-dialog';
+import restoreFocusIfLost from '@/components/ui/focus-fallback';
 import MultiSelectField, { type MultiSelectOption } from '@/components/ui/multi-select-field';
 import RowMenu from '@/components/ui/row-menu';
 import SelectField from '@/components/ui/select-field';
@@ -24,62 +36,161 @@ import { MAX_LABELS_PER_TASK } from '@/lib/input-rules';
 import type { TaskLabelView, TaskMilestoneView } from '@/server/tasks';
 
 import LabelBadge from '../../_projects/label-badge';
-import { changeTaskLabelsAction, setTaskMilestoneAction } from './actions';
+import {
+  changeTaskLabelsAction,
+  removeTaskMilestoneAction,
+  setTaskMilestoneAction,
+} from './actions';
 
 /**
- * The dialog that puts a task in a milestone or moves it to another: a
- * select of the milestones it may be put in, the one it's in chosen. It
- * sends the milestone the page showed (`from`), so a change that a
- * colleague's came before is refused. Its caller opens it (`open`), and
- * focus goes back to `returnFocusTo` when it closes.
+ * Opens the milestone dialog.
+ *
+ * @param opener - The control that opened it, which gets focus back when it closes.
+ */
+type OpenMilestoneDialog = (opener: RefObject<HTMLElement | null>) => void;
+
+const MilestoneDialogContext = createContext<OpenMilestoneDialog | null>(null);
+
+/**
+ * What opens the milestone dialog, inside {@link MilestoneDialogHost}: the
+ * Add menu's "Milestone…" and the Milestone row's "Change milestone…".
+ *
+ * @returns The function that opens it.
+ */
+export function useOpenMilestoneDialog(): OpenMilestoneDialog {
+  const open = use(MilestoneDialogContext);
+  if (open === null) {
+    throw new Error('The milestone dialog needs MilestoneDialogHost around it.');
+  }
+  return open;
+}
+
+/**
+ * The milestone dialog's field: a select of the milestones the task may be
+ * put in, the one it's in chosen, and the milestone it's in going with it
+ * (`from`), so a change that a colleague's came before is refused rather
+ * than overwritten. Both are what the dialog opened with, kept while it's
+ * open, also when the page behind it is refreshed: after a refusal, saving
+ * again is refused again, until the dialog is closed and opened on the
+ * milestone as it is.
+ *
+ * @param props - Component props.
+ * @param props.current - The milestone the task is in, or `null` for none.
+ * @param props.milestones - The milestones to choose from (`TaskChoices.milestones`).
+ */
+function MilestoneFields({
+  current,
+  milestones,
+}: {
+  current: TaskMilestoneView | null;
+  milestones: readonly TaskMilestoneView[];
+}) {
+  const t = useTranslations('tasks.detail.milestone');
+  const [started] = useState(() => ({
+    from: current?.id ?? '',
+    options: milestones.map(({ id, name, closed }) => ({
+      value: id,
+      label: t('option', { name, closed: closed ? 'yes' : 'no' }),
+    })),
+  }));
+
+  return (
+    <>
+      <input type="hidden" name="from" value={started.from} />
+      <SelectField
+        label={t('selectLabel')}
+        name="milestone"
+        options={started.options}
+        defaultValue={started.from}
+        placeholder={t('placeholder')}
+      />
+    </>
+  );
+}
+
+/**
+ * Holds the dialog that puts a task in a milestone or moves it to another,
+ * around the page's header and cards, so it outlives what opened it: the Add
+ * menu's "Milestone…" goes once the task is in a milestone, and the
+ * Milestone row with its menu once it's in none. When a colleague changed
+ * the milestone meanwhile, a save is refused and the page behind the dialog
+ * refreshes, which may take either away; the dialog stays open with its
+ * refusal (`errors.tasks.milestones.changed`) and the milestone it opened
+ * with, like Edit details. It opens from {@link useOpenMilestoneDialog}, and
+ * when it closes focus goes back to what opened it, or, once that's gone, to
+ * its card's heading (or the main content, `restoreFocusIfLost`). Whether
+ * it's open is transient, so it isn't when the reader comes back to the
+ * page.
  *
  * @param props - Component props.
  * @param props.task - The task's reference, e.g. `WEB-12`.
  * @param props.current - The milestone the task is in, or `null` for none.
- * @param props.milestones - The milestones to choose from (`TaskChoices.milestones`).
- * @param props.open - Whether the dialog is open.
- * @param props.onOpenChange - Called when it asks to open or close.
- * @param props.returnFocusTo - What gets focus when it closes.
+ * @param props.milestones - The milestones it may be put in (`TaskChoices.milestones`); none for a
+ *   reader who may not, for whom nothing opens it and no dialog is drawn.
+ * @param props.children - The page's header and cards.
  */
-export function ChangeMilestoneDialog({
+export function MilestoneDialogHost({
   task,
   current,
   milestones,
-  open,
-  onOpenChange,
-  returnFocusTo,
+  children,
 }: {
   task: string;
   current: TaskMilestoneView | null;
   milestones: readonly TaskMilestoneView[];
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  children: ReactNode;
 }) {
   const t = useTranslations('tasks.detail.milestone');
+  const [open, setOpen] = useTransientState(false);
+  // The control that opened it (a ref, as the page may draw it anew), and its card.
+  const opener = useRef<RefObject<HTMLElement | null> | null>(null);
+  const openerCard = useRef<Element | null>(null);
+  // Where focus goes back when it closes: the opener, while it's still there.
+  const returnFocusTo = useRef<HTMLElement | null>(null);
+
+  const openDialog = useCallback<OpenMilestoneDialog>(
+    (from) => {
+      opener.current = from;
+      openerCard.current = from.current?.closest('[data-card]') ?? null;
+      setOpen(true);
+    },
+    [setOpen],
+  );
+
+  const onOpenChange = useCallback(
+    (next: boolean) => {
+      if (!next) {
+        const target = opener.current?.current ?? null;
+        returnFocusTo.current = target?.isConnected ? target : null;
+        // Watches focus once the dialog has closed: should it fall to <body>, because the opener
+        // is gone or the refresh after a save takes it away, its card's heading takes it.
+        restoreFocusIfLost(returnFocusTo.current ?? openerCard.current);
+      }
+      setOpen(next);
+    },
+    [setOpen],
+  );
+
   return (
-    <ActionDialog
-      action={setTaskMilestoneAction}
-      fields={{ task, from: current?.id ?? '' }}
-      open={open}
-      onOpenChange={onOpenChange}
-      returnFocusTo={returnFocusTo}
-      title={t('title')}
-      description={t('description')}
-      confirmLabel={t('save')}
-      tone="primary"
-    >
-      <SelectField
-        label={t('selectLabel')}
-        name="milestone"
-        options={milestones.map(({ id, name, closed }) => ({
-          value: id,
-          label: t('option', { name, closed: closed ? 'yes' : 'no' }),
-        }))}
-        defaultValue={current?.id ?? ''}
-        placeholder={t('placeholder')}
-      />
-    </ActionDialog>
+    <MilestoneDialogContext value={openDialog}>
+      {children}
+      {/* Only for a reader who may choose a milestone, and while it's open, whatever the page says. */}
+      {(open || milestones.length > 0) && (
+        <ActionDialog
+          action={setTaskMilestoneAction}
+          fields={{ task }}
+          open={open}
+          onOpenChange={onOpenChange}
+          returnFocusTo={returnFocusTo}
+          title={t('title')}
+          description={t('description')}
+          confirmLabel={t('save')}
+          tone="primary"
+        >
+          <MilestoneFields current={current} milestones={milestones} />
+        </ActionDialog>
+      )}
+    </MilestoneDialogContext>
   );
 }
 
@@ -186,10 +297,10 @@ export function ChangeLabelsDialog({
 
 /**
  * The "⋯" menu of the Details card's Milestone row: "Change milestone…"
- * (opens {@link ChangeMilestoneDialog}, which gives focus back to the menu's
- * button) and "Remove from milestone", which takes the task out of it from
- * the milestone the page showed. The dialog's open state is transient, so
- * it isn't still open when the reader comes back to the page.
+ * (opens the dialog of {@link MilestoneDialogHost}, which gives focus back
+ * to the menu's button, or to the card's heading once the row is gone) and
+ * "Remove from milestone", which takes the task out of it from the
+ * milestone the page showed.
  *
  * @param props - Component props.
  * @param props.task - The task's reference.
@@ -206,40 +317,30 @@ export function MilestoneMenu({
   milestones: readonly TaskMilestoneView[];
 }) {
   const t = useTranslations('tasks.detail.milestone');
-  const [open, setOpen] = useTransientState(false);
+  const openDialog = useOpenMilestoneDialog();
   const buttonRef = useRef<HTMLButtonElement>(null);
   return (
-    <>
-      <RowMenu
-        label={t('menuLabel')}
-        buttonRef={buttonRef}
-        items={[
-          {
-            key: 'change',
-            label: t('change'),
-            opensDialog: true,
-            // Nothing else to choose: only the milestone it's in.
-            disabled: milestones.every(({ id }) => id === milestone.id),
-            /** Opens the dialog that changes the milestone. */
-            onSelect: () => setOpen(true),
-          },
-          {
-            key: 'remove',
-            label: t('remove'),
-            action: setTaskMilestoneAction,
-            fields: { task, milestone: '', from: milestone.id },
-          },
-        ]}
-      />
-      <ChangeMilestoneDialog
-        task={task}
-        current={milestone}
-        milestones={milestones}
-        open={open}
-        onOpenChange={setOpen}
-        returnFocusTo={buttonRef}
-      />
-    </>
+    <RowMenu
+      label={t('menuLabel')}
+      buttonRef={buttonRef}
+      items={[
+        {
+          key: 'change',
+          label: t('change'),
+          opensDialog: true,
+          // Nothing else to choose: only the milestone it's in.
+          disabled: milestones.every(({ id }) => id === milestone.id),
+          /** Opens the dialog that changes the milestone. */
+          onSelect: () => openDialog(buttonRef),
+        },
+        {
+          key: 'remove',
+          label: t('remove'),
+          action: removeTaskMilestoneAction,
+          fields: { task, from: milestone.id },
+        },
+      ]}
+    />
   );
 }
 

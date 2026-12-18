@@ -7,11 +7,14 @@
  * made from its name that never changes, unique in its project, and is
  * archived, never deleted: the tasks that have it keep it.
  *
- * Each change locks the project's row first (`lockProjectForChange`), so a
- * project's label changes take turns: a new key is chosen, and the labels in
- * use are counted ({@link MAX_PROJECT_LABELS}), under that lock. Each is in
- * the audit log, in its transaction. Which labels a task has is task work,
- * never changed here: the tasks module only reads a project's labels through
+ * Each change counts against the person's limit
+ * (`RATE_LIMITS.projectContentChangesPerUser`), then locks the project's row
+ * (`lockProjectForChange`), so a project's label changes take turns: a new
+ * key is chosen, and the labels in use ({@link MAX_PROJECT_LABELS}) and, for
+ * a new one, all of them ({@link MAX_PROJECT_LABELS_IN_ALL}) are counted,
+ * under that lock. Each is in the audit log, in its transaction. Which
+ * labels a task has is task work, never changed here: the tasks module only
+ * reads a project's labels through
  * {@link findProjectLabels}, {@link labelsByIds} and {@link labelsToChoose},
  * under its change's hold on the project's row (`FOR SHARE`), so a label
  * archived at the same moment takes turns with putting it on a task.
@@ -20,7 +23,7 @@ import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { projectLabel } from '@/db/schema';
-import { MAX_PROJECT_LABELS } from '@/lib/input-rules';
+import { MAX_PROJECT_LABELS, MAX_PROJECT_LABELS_IN_ALL } from '@/lib/input-rules';
 import { isLabelKey, labelKeyFromName, type LabelTone } from '@/lib/projects';
 import { labelNameSchema, labelToneSchema } from '@/lib/validation';
 
@@ -36,6 +39,7 @@ import {
   type LockedProject,
   lockProjectForChange,
 } from './access';
+import assertProjectContentChangeLimit from './content-limit';
 
 /** A project's label, as everyone who reads the project sees it. */
 export interface LabelView {
@@ -315,6 +319,21 @@ async function findLabel(tx: DatabaseTransaction, projectId: string, key: string
 }
 
 /**
+ * Refuses a new label when the project has as many as it may in all,
+ * archived ones included, which archiving one doesn't change.
+ *
+ * @param inAll - How many labels it has, archived ones too, counted while the project is locked.
+ * @throws {ServiceError} `invalid` (`errors.projects.labels.tooManyInAll`).
+ */
+function assertRoomForNewLabel(inAll: number): void {
+  if (inAll >= MAX_PROJECT_LABELS_IN_ALL) {
+    throw new ServiceError('invalid', 'errors.projects.labels.tooManyInAll', {
+      maximum: MAX_PROJECT_LABELS_IN_ALL,
+    });
+  }
+}
+
+/**
  * Refuses another label in use when the project has as many as it may.
  *
  * @param inUse - How many of its labels aren't archived, counted while the project is locked.
@@ -359,9 +378,12 @@ async function refusingTakenName<T>(change: () => Promise<T>): Promise<T> {
  * @param input - The project's key, and the label's name and tone.
  * @param input.project - The project's key.
  * @returns The new label's key.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived,
- *   when another of its labels has the name (`errors.projects.labels.nameTaken`) or when it has
- *   {@link MAX_PROJECT_LABELS} in use already (`errors.projects.labels.tooMany`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived, when another of its
+ *   labels has the name (`errors.projects.labels.nameTaken`), when it has
+ *   {@link MAX_PROJECT_LABELS_IN_ALL} already, archived ones included
+ *   (`errors.projects.labels.tooManyInAll`), or {@link MAX_PROJECT_LABELS} in use
+ *   (`errors.projects.labels.tooMany`).
  * @throws {ZodError} When a field isn't valid.
  */
 export async function addProjectLabel(
@@ -371,10 +393,12 @@ export async function addProjectLabel(
 ): Promise<{ key: string }> {
   const projectId = await projectToChange(ctx, actor, input.project);
   const values = parseLabelInput(input);
+  await assertProjectContentChangeLimit(ctx, actor);
   return refusingTakenName(() =>
     ctx.db.transaction(async (tx) => {
       const locked = await lockForLabels(tx, actor, projectId);
       const labels = await labelsOf(tx, projectId);
+      assertRoomForNewLabel(labels.length);
       assertRoomForLabel(labels.filter(({ archivedAt }) => archivedAt === null).length);
       const keys = new Set(labels.map(({ key }) => key));
       const key = labelKeyFromName(values.name, (candidate) => keys.has(candidate));
@@ -403,8 +427,9 @@ export async function addProjectLabel(
  * @param input.project - The project's key.
  * @param input.label - The label's key.
  * @returns Whether anything changed.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived or
- *   when another of its labels has the name (`errors.projects.labels.nameTaken`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived or when another of
+ *   its labels has the name (`errors.projects.labels.nameTaken`).
  * @throws {ZodError} When a field isn't valid.
  */
 export async function changeProjectLabel(
@@ -414,6 +439,7 @@ export async function changeProjectLabel(
 ): Promise<{ changed: boolean }> {
   const projectId = await projectToChange(ctx, actor, input.project);
   const to = parseLabelInput(input);
+  await assertProjectContentChangeLimit(ctx, actor);
   return refusingTakenName(() =>
     ctx.db.transaction(async (tx) => {
       const locked = await lockForLabels(tx, actor, projectId);
@@ -452,8 +478,9 @@ export async function changeProjectLabel(
  * @param input.label - The label's key.
  * @param archived - Whether it's to be archived (or restored).
  * @returns Whether it changed (it may have been so already), and its name, for the confirmation.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived or
- *   when restoring it would put too many in use (`errors.projects.labels.tooMany`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived or when restoring it
+ *   would put too many in use (`errors.projects.labels.tooMany`).
  */
 async function setArchived(
   ctx: ServiceContext,
@@ -462,6 +489,7 @@ async function setArchived(
   archived: boolean,
 ): Promise<{ changed: boolean; name: string }> {
   const projectId = await projectToChange(ctx, actor, input.project);
+  await assertProjectContentChangeLimit(ctx, actor);
   return ctx.db.transaction(async (tx) => {
     const locked = await lockForLabels(tx, actor, projectId);
     const found = await findLabel(tx, projectId, input.label);
@@ -499,7 +527,8 @@ async function setArchived(
  * @param input.project - The project's key.
  * @param input.label - The label's key.
  * @returns Whether it changed (it may have been archived already), and its name.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived.
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived.
  */
 export async function archiveProjectLabel(
   ctx: ServiceContext,
@@ -518,9 +547,9 @@ export async function archiveProjectLabel(
  * @param input.project - The project's key.
  * @param input.label - The label's key.
  * @returns Whether it changed (it may not have been archived), and its name.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` while it's archived or
- *   when the project has {@link MAX_PROJECT_LABELS} in use already
- *   (`errors.projects.labels.tooMany`).
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `rate_limited` past
+ *   `RATE_LIMITS.projectContentChangesPerUser`, `invalid` while it's archived or when the project
+ *   has {@link MAX_PROJECT_LABELS} in use already (`errors.projects.labels.tooMany`).
  */
 export async function restoreProjectLabel(
   ctx: ServiceContext,

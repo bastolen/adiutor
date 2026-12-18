@@ -310,11 +310,13 @@
       "noAccess": "Esa empresa ya no tiene acceso al proyecto.",
       "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar.",
       "milestones": {
-        "tooMany": "Un proyecto tiene como máximo {maximum, number} hitos abiertos. Cierra uno primero."
+        "tooMany": "Un proyecto tiene como máximo {maximum, number} hitos abiertos. Cierra uno primero.",
+        "tooManyInAll": "Este proyecto ya tiene {maximum, number} hitos, contando los cerrados, que es el máximo que puede tener un proyecto."
       },
       "labels": {
         "nameTaken": "Otra etiqueta de este proyecto ya tiene ese nombre. Elige otro.",
-        "tooMany": "Un proyecto tiene como máximo {maximum, number} etiquetas en uso. Archiva una primero."
+        "tooMany": "Un proyecto tiene como máximo {maximum, number} etiquetas en uso. Archiva una primero.",
+        "tooManyInAll": "Este proyecto ya tiene {maximum, number} etiquetas, contando las archivadas, que es el máximo que puede tener un proyecto."
       }
     },
     "tasks": {
@@ -344,7 +346,7 @@
       "milestones": {
         "unknown": "Ese hito no es de este proyecto. Elige uno de sus hitos.",
         "closed": "{milestone} está cerrado, así que no se puede poner ninguna tarea en él. Elige un hito abierto.",
-        "changed": "El hito de esta tarea ha cambiado entretanto. Compruébalo y vuelve a elegir."
+        "changed": "El hito de esta tarea ha cambiado entretanto. Cierra esta ventana para verlo y vuelve a elegir su hito."
       },
       "labels": {
         "unknown": "Esa etiqueta no es de este proyecto. Elige entre sus etiquetas.",

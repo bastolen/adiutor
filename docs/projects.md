@@ -195,7 +195,10 @@ are the project's own and never the requests' tags is in
   (`taskDueSchema`). `addProjectMilestone` adds one, open; `changeProjectMilestone` changes the
   three, open or closed; `closeProjectMilestone` and `reopenProjectMilestone` close and reopen it,
   and closing one leaves its tasks in it. A project has at most `MAX_PROJECT_MILESTONES` (50) open:
-  adding or reopening one past that is refused with `errors.projects.milestones.tooMany`.
+  adding or reopening one past that is refused with `errors.projects.milestones.tooMany`. Since none
+  is ever deleted, it also has at most `MAX_PROJECT_MILESTONES_IN_ALL` (200) in all, closed ones
+  included: adding one past that is refused with `errors.projects.milestones.tooManyInAll`, which
+  closing one doesn't change (reopening one adds no row, so only the open ones' limit holds it).
   `listProjectMilestones` lists the open ones first, then the closed ones, each by due date (those
   without one last), then by name.
 - **A label** has a name (`LABEL_NAME_MAX_LENGTH`, 40, characters, one line, without a web
@@ -207,11 +210,15 @@ are the project's own and never the requests' tags is in
   changes its name and tone, `archiveProjectLabel` archives it (it's no longer put on tasks; the
   tasks that have it keep it) and `restoreProjectLabel` restores it. A project has at most
   `MAX_PROJECT_LABELS` (50) in use: adding or restoring one past that is refused with
-  `errors.projects.labels.tooMany`. `listProjectLabels` lists those in use first, then the archived
-  ones, each by name.
-- **Each change** is refused while signed in as someone and in an archived project, locks the
-  project's row (`lockProjectForChange` with `throughCompanies`, for a lead at a company), counts
-  the limits under that lock, and leaves an event in the audit log ([The audit log](#the-audit-log)).
+  `errors.projects.labels.tooMany`. Since none is ever deleted, it also has at most
+  `MAX_PROJECT_LABELS_IN_ALL` (100) in all, archived ones included: adding one past that is refused
+  with `errors.projects.labels.tooManyInAll`, which archiving one doesn't change.
+  `listProjectLabels` lists those in use first, then the archived ones, each by name.
+- **Each change** is refused while signed in as someone and in an archived project, counts against
+  the person's limit (`projectContentChangesPerUser`: 60 changes to milestones and labels an hour,
+  taken once the change passed its checks and before its transaction), locks the project's row
+  (`lockProjectForChange` with `throughCompanies`, for a lead at a company), counts the limits
+  under that lock, and leaves an event in the audit log ([The audit log](#the-audit-log)).
   A change that changes nothing (the same values, closing a closed milestone, archiving an archived
   label) returns `changed: false` and leaves none.
 - A task holds at most one milestone of its project and at most `MAX_LABELS_PER_TASK` (10) of its
@@ -676,8 +683,10 @@ its project's [milestones](#milestones-and-labels), moves it to another or takes
 takes them off (`changeTaskLabels` in `labels.ts`). Both are task work (`changeTask`), refused
 while signed in as someone and in an archived project.
 
-- **The milestone** is sent with the one the page showed (`from`), and refused when the task's
-  milestone changed meanwhile (`errors.tasks.milestones.changed`). Only an open milestone of the
+- **The milestone** is sent with the one the dialog opened with, or for Remove the one the page
+  showed (`from`), and refused when the task's milestone changed meanwhile
+  (`errors.tasks.milestones.changed`, worded for the dialog, which stays open; Remove, from a menu,
+  says `errors.tasks.changed` instead). Only an open milestone of the
   task's own project takes it: another project's, an ID no milestone has or anything else gets one
   answer (`errors.tasks.milestones.unknown`), and a closed one is refused
   (`errors.tasks.milestones.closed`), though a task in a milestone that closes stays in it, and
@@ -710,9 +719,16 @@ while signed in as someone and in an archived project.
   task has them, each with a "⋯" menu for whoever got `choices` (`MilestoneMenu`: Change
   milestone…, Remove from milestone; `LabelsMenu`: Change labels…, in `milestone-labels.tsx`).
   Adding the first starts in the header's Add menu (**Milestone…**, **Labels…**, offered only while
-  the task has none and there is something to choose), like the checklist and the links. Change
-  milestone… is a select of `choices.milestones` (the milestone shown goes along as `from`, and
-  Remove sends none); Change labels… is a searchable multi-select of `choices.labels` that sends
+  the task has none and there is something to choose), like the checklist and the links. Both open
+  the one milestone dialog that `MilestoneDialogHost` holds around the header and the cards, a
+  select of `choices.milestones` that keeps the milestone it opened with (sent as `from`) and its
+  choices while it's open, like Edit details: when a colleague changed the milestone meanwhile, the
+  save is refused and the page refreshes behind the dialog, which stays open with its refusal even
+  when the refresh takes away the entry or the row that opened it (focus then goes to the card's
+  heading when it closes, or the main content for the Add menu's button), and saving again is
+  refused again until it's opened anew. Remove from milestone (`removeTaskMilestoneAction`) sends
+  the milestone the row shows as `from` and none to go to. Change labels… is a searchable
+  multi-select of `choices.labels` that sends
   the labels ticked and those the task had when it opened (`was_label`), so what a colleague did
   meanwhile stays. The activity says each `milestone` entry (put in, moved from A to B, removed
   from) and each `labels` entry (added or removed, the label as a badge).
@@ -856,12 +872,14 @@ the project's key and the milestone's ID or the label's key. Turning projects on
     for a staff Admin or Manager who isn't a member yet.
   - **Companies:** each with its level, a select that saves when a level is picked, and a button that
     takes the access away, and **Give access**.
-  - **Milestones** and **Labels**, for whoever may edit the project (`project:edit`, so its lead
-    too): each a list with **Add milestone** and **Add label**, an Edit dialog per row, **Close** (asking
-    first) and **Reopen** for a milestone, **Archive** and **Restore** for a label.
+  - **Milestones** and **Labels**, for whoever opens the tab: each a list, with, for whoever may
+    edit the project now (`project:edit`, so its lead too), **Add milestone** and **Add label**, an
+    Edit dialog per row (a milestone's description is one line), **Close** (asking first) and
+    **Reopen** for a milestone, **Archive** and **Restore** for a label.
   - **Archive:** archiving or restoring it, each asking first.
 
-  While the project is archived, the cards only list who's in it, and no row has a button.
+  While the project is archived, nobody edits it, so the cards only list who's in it and its
+  milestones and labels, and no row has a button.
 
 ## In the code
 

@@ -69,6 +69,7 @@ code is the source if they ever differ.
 | Replies and internal notes (`requestRepliesPerUser`)            | 200   | 1 hour      | user                  |
 | Notices of replies by email not added (`replyNoticesPerUser`)   | 10    | 1 hour      | user                  |
 | Other changes to requests (`requestChangesPerUser`)             | 300   | 1 hour      | user                  |
+| Milestone and label changes (`projectContentChangesPerUser`)    | 60    | 1 hour      | user                  |
 | Storages tried in Settings (`storageChecksPerUser`)             | 20    | 1 hour      | user                  |
 | Files uploaded to attach (`attachmentUploadsPerUser`)           | 100   | 1 hour      | user                  |
 | Changes to webhooks (`webhookChangesPerUser`)                   | 30    | 1 hour      | user                  |
@@ -971,7 +972,12 @@ deadlocking:
    `throughCompanies` (the lead's edits: the description, milestones and labels) the actor's
    memberships (step 3), then the project's row. A project's `project_milestone` and
    `project_label` rows are written only under that lock, which their limits and a new label's key
-   are counted under too. It then reads the
+   are counted under too. Deleting an account that created one of them and leads the project clears
+   its person from both rows (`created_by` and `lead_id`, `ON DELETE SET NULL`) in Postgres's own
+   order, so should it meet a change to that milestone or label (closing or archiving it), which
+   holds the project's row and then writes the milestone's or label's, Postgres ends one of them,
+   and the action asks the user to try again (`isDeadlock` in `runAction`): nothing was changed. It
+   then reads the
    project's `project_member` and `project_company` rows, the companies and the `projects.enabled`
    setting without locking them (a company's row would come first, step 1), so every change to
    who's in a project takes turns on the project's row. Taking someone off the staff deletes their

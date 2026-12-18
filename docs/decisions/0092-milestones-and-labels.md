@@ -27,7 +27,10 @@ later.
   name is the project's once, in any capitals, archived labels included. A milestone's name is not
   unique.
 - **Limits** (`src/lib/input-rules.ts`), counted under the project's lock: 50 open milestones and
-  50 labels in use per project (closed and archived ones don't count), and 10 labels on a task.
+  50 labels in use per project (closed and archived ones don't count), and, since none is ever
+  deleted, 200 milestones and 100 labels per project in all, closed and archived ones included
+  (counted when one is added); and 10 labels on a task. Each person's changes to milestones and
+  labels are rate-limited too (`projectContentChangesPerUser`, 60 an hour).
 - **A task's milestone and labels are task work** (`project:work`, through `changeTask`), in
   `src/server/tasks/milestone.ts` and `labels.ts`. They are read while the project's row is held
   `FOR SHARE`, and closing a milestone or archiving a label takes that row `FOR NO KEY UPDATE`, so
@@ -46,7 +49,9 @@ later.
 ## Consequences
 
 - Closing or archiving is the only way to retire one, so a long-running project collects rows: the
-  limits count only the ones in use, and the lists show them last.
+  limits on those in use count only those, and the lists show the others last, while the limits in
+  all keep what a project's lists and choices read bounded. A project that reaches a limit in all
+  can add no more of that kind, ever.
 - Everyone who reads a project sees its labels and milestones, so their names must suit company
   users too.
 - A new reader of a task's milestone or labels goes through the projects module, never its tables.

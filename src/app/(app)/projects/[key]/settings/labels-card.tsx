@@ -1,9 +1,10 @@
 /**
  * @file The Labels card of a project's Settings (decision 0088): each label
- * as it shows on tasks, and the buttons to add one, edit, archive and
- * restore. For whoever edits the project; while it's archived it only lists
- * them. Its text comes from `projects.settings.labels` (the dialog's through
- * `ClientMessages`).
+ * as it shows on tasks, and, for whoever may change them now, the buttons to
+ * add one, edit, archive and restore. Everyone who opens the Settings sees
+ * it; while the project is archived nobody may change them, and it only
+ * lists them. Its text comes from `projects.settings.labels` (the dialog's
+ * through `ClientMessages`).
  */
 import { Tags } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -21,24 +22,27 @@ import LabelDialog from './label-dialog';
 /**
  * The labels, the ones in use first as the service gives them. A short list
  * in a card, not a table. Archiving asks first; its button then becomes
- * Restore, and focus goes to the card's heading (`RowAction`).
+ * Restore, and focus goes to the card's heading (`RowAction`). Without
+ * `changes` it's only the list, with no button at all.
  *
  * @param props - Component props.
- * @param props.project - The project's key, name and whether it's archived.
+ * @param props.project - The project's key and name.
  * @param props.project.key - The project's key.
  * @param props.project.name - The project's name.
- * @param props.project.archived - Whether it's archived, which leaves no buttons.
  * @param props.labels - Its labels, archived ones too.
+ * @param props.changes - Whether the reader may change them now: `project:edit`, which nobody has
+ *   while the project is archived.
  */
 export default function LabelsCard({
   project,
   labels,
+  changes,
 }: {
-  project: { key: string; name: string; archived: boolean };
+  project: { key: string; name: string };
   labels: readonly LabelView[];
+  changes: boolean;
 }) {
   const t = useTranslations('projects.settings.labels');
-  const changes = !project.archived;
   return (
     <Card
       id="labels"

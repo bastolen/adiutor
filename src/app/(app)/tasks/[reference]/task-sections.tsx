@@ -33,11 +33,11 @@ import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/components/ui/dr
 import { focusIsLost, focusMainContent } from '@/components/ui/focus-fallback';
 import { useTransientState } from '@/components/ui/use-transient-state';
 import cn from '@/lib/cn';
-import type { TaskLabelView, TaskMilestoneView } from '@/server/tasks';
+import type { TaskLabelView } from '@/server/tasks';
 
 import { AddExistingSubtask } from './add-subtask';
 import { LinkTaskDialog } from './link-dialogs';
-import { ChangeLabelsDialog, ChangeMilestoneDialog } from './milestone-labels';
+import { ChangeLabelsDialog, useOpenMilestoneDialog } from './milestone-labels';
 import { SectionFormContext } from './section-form';
 
 /** The sections of a task's Description card. */
@@ -159,11 +159,11 @@ interface AddToTaskMenuProps {
    */
   link: { task: string; example: string } | null;
   /**
-   * The task, and the milestones it may be put in, when the reader may put
-   * it in one now and it's in none (a task in one changes it from its row's
-   * menu); null otherwise. Left out for none.
+   * Whether the reader may put the task in a milestone now and it's in none
+   * (a task in one changes it from its row's menu): the dialog it opens is
+   * `MilestoneDialogHost`'s, which outlives this entry. Left out for no.
    */
-  milestone?: { task: string; milestones: readonly TaskMilestoneView[] } | null;
+  milestone?: boolean;
   /**
    * The task, and the labels that may be put on it, when the reader may
    * label it now and it has none (a task with labels changes them from its
@@ -180,10 +180,12 @@ interface AddToTaskMenuProps {
  * "Existing task as a subtask…", "Linked task…", "Milestone…" and "Labels…"
  * open their dialogs, which return focus to the button when they close (the
  * last two only while the task has no milestone, or no labels: once it has,
- * its row's menu changes them). Both happen once the
- * menu has closed: until then it keeps focus inside itself. With nothing to
- * add there's no button. The menu's open state is transient, so it isn't
- * still open when the reader comes back to the page.
+ * its row's menu changes them; the milestone's dialog is
+ * `MilestoneDialogHost`'s, so it stays open when a refused save takes the
+ * entry away). Both happen once the menu has closed: until then it keeps
+ * focus inside itself. With nothing to add there's no button. The menu's
+ * open state is transient, so it isn't still open when the reader comes
+ * back to the page.
  *
  * @returns The button with its menu and dialogs, or nothing.
  */
@@ -192,15 +194,15 @@ export function AddToTaskMenu({
   subtask,
   existing,
   link,
-  milestone = null,
+  milestone = false,
   labels = null,
 }: AddToTaskMenuProps) {
   const t = useTranslations('tasks.detail.add');
   const { addButtonRef, openForm } = useTaskSections();
+  const openMilestoneDialog = useOpenMilestoneDialog();
   const [open, setOpen] = useTransientState(false);
   const [addingExisting, setAddingExisting] = useTransientState(false);
   const [linking, setLinking] = useTransientState(false);
-  const [choosingMilestone, setChoosingMilestone] = useTransientState(false);
   const [labelling, setLabelling] = useTransientState(false);
   // The entry picked, answered once the menu has closed: while it's open it keeps focus inside
   // itself, so a field or a dialog that took focus before then would lose it again.
@@ -237,7 +239,7 @@ export function AddToTaskMenu({
             } else if (picked === 'link') {
               setLinking(true);
             } else if (picked === 'milestone') {
-              setChoosingMilestone(true);
+              openMilestoneDialog(addButtonRef);
             } else if (picked === 'labels') {
               setLabelling(true);
             } else {
@@ -322,16 +324,6 @@ export function AddToTaskMenu({
           example={link.example}
           open={linking}
           onOpenChange={setLinking}
-          returnFocusTo={addButtonRef}
-        />
-      )}
-      {milestone && (
-        <ChangeMilestoneDialog
-          task={milestone.task}
-          current={null}
-          milestones={milestone.milestones}
-          open={choosingMilestone}
-          onOpenChange={setChoosingMilestone}
           returnFocusTo={addButtonRef}
         />
       )}

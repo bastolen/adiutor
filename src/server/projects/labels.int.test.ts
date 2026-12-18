@@ -7,7 +7,8 @@
  * project's labels, and never changes; a name is the project's once,
  * ignoring case; nobody else changes them, and nothing changes while signed
  * in as someone, in an archived project or while projects are off; a project
- * has at most `MAX_PROJECT_LABELS` in use; and everyone who reads the
+ * has at most `MAX_PROJECT_LABELS` in use and `MAX_PROJECT_LABELS_IN_ALL` in
+ * all; each person's changes are rate-limited; and everyone who reads the
  * project lists them, those in use first. Which roles may do what is also in
  * the authorization matrix.
  */
@@ -17,15 +18,17 @@ import { ZodError } from 'zod';
 
 import { project, projectCompany, projectLabel } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
-import { MAX_PROJECT_LABELS } from '@/lib/input-rules';
+import { MAX_PROJECT_LABELS, MAX_PROJECT_LABELS_IN_ALL } from '@/lib/input-rules';
 
 import {
   auditEvents,
+  fillRateLimitBucket,
   inSequence,
   saveSettings,
   staffActor,
 } from '../../../tests/integration/helpers';
 import type { Actor } from '../actor';
+import { RATE_LIMITS } from '../rate-limit';
 import {
   addProjectLabel,
   archiveProjectLabel,
@@ -297,6 +300,26 @@ describe('changing a project’s labels', () => {
     ).rejects.toMatchObject({ code: 'not_found' });
   });
 
+  it('refuses every change past the person’s limit, before anything is checked under the lock', async () => {
+    const found = await storeProject();
+    await storeLabel(found.id);
+    const manager = await staffActor(db, 'manager');
+    await fillRateLimitBucket(
+      db,
+      `project-content-change:user:${manager.id}`,
+      RATE_LIMITS.projectContentChangesPerUser.limit,
+    );
+    expect(await tryEveryChange(manager, found.key, 'design')).toEqual(
+      everyChange('rate_limited errors.tooManyAttempts'),
+    );
+    expect(await db.select().from(projectLabel)).toHaveLength(1);
+    expect(await auditEvents(db, { actionLike: 'project_label_%' })).toEqual([]);
+
+    // The limit is the person's own: a colleague still changes them.
+    const colleague = await staffActor(db, 'manager');
+    expect(await tryEveryChange(colleague, found.key, 'design')).toEqual(everyChange('done'));
+  });
+
   it('refuses a name or tone that isn’t valid', async () => {
     const found = await storeProject();
     const manager = await staffActor(db, 'manager');
@@ -343,6 +366,49 @@ describe('the labels’ limit', () => {
       restoreProjectLabel(ctx, manager, { project: found.key, label: 'label_1' }),
     ).rejects.toMatchObject(tooMany);
     expect((await storedLabel(found.id, 'label_1')).archivedAt).toEqual(expect.any(Date));
+
+    // Another project's labels don't count.
+    const other = await storeProject();
+    await addProjectLabel(ctx, manager, { project: other.key, name: 'Design', tone: 'grey' });
+  });
+});
+
+describe('the labels’ limit in all', () => {
+  it(`keeps at most ${MAX_PROJECT_LABELS_IN_ALL} in all, counting archived ones in, before those in use`, async () => {
+    const found = await storeProject();
+    const manager = await staffActor(db, 'manager');
+    // As many in use as a project may have, and archived ones up to the limit in all.
+    await db.insert(projectLabel).values(
+      Array.from({ length: MAX_PROJECT_LABELS_IN_ALL }, (_, index) => ({
+        projectId: found.id,
+        key: `label_${index + 1}`,
+        name: `Label ${index + 1}`,
+        archivedAt: index < MAX_PROJECT_LABELS ? null : new Date('2026-12-01T10:00:00Z'),
+      })),
+    );
+    const tooManyInAll = {
+      code: 'invalid',
+      key: 'errors.projects.labels.tooManyInAll',
+      values: { maximum: MAX_PROJECT_LABELS_IN_ALL },
+    };
+    await expect(
+      addProjectLabel(ctx, manager, { project: found.key, name: 'Design', tone: 'grey' }),
+    ).rejects.toMatchObject(tooManyInAll);
+
+    // Archiving one doesn't make room for a new one, but restoring an archived one adds no row.
+    await archiveProjectLabel(ctx, manager, { project: found.key, label: 'label_1' });
+    await expect(
+      addProjectLabel(ctx, manager, { project: found.key, name: 'Design', tone: 'grey' }),
+    ).rejects.toMatchObject(tooManyInAll);
+    expect(
+      await restoreProjectLabel(ctx, manager, {
+        project: found.key,
+        label: `label_${MAX_PROJECT_LABELS_IN_ALL}`,
+      }),
+    ).toMatchObject({ changed: true });
+    expect(await db.$count(projectLabel, eq(projectLabel.projectId, found.id))).toBe(
+      MAX_PROJECT_LABELS_IN_ALL,
+    );
 
     // Another project's labels don't count.
     const other = await storeProject();
