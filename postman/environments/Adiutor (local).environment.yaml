@@ -1,0 +1,21 @@
+name: Adiutor (local)
+values:
+  - key: baseUrl
+    value: http://localhost:3000
+    enabled: true
+  - key: token
+    value: ''
+    type: secret
+    enabled: true
+  - key: clientId
+    value: ''
+    type: secret
+    enabled: true
+  - key: clientSecret
+    value: ''
+    type: secret
+    enabled: true
+  - key: oauthRefreshToken
+    value: ''
+    type: secret
+    enabled: true

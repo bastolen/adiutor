@@ -223,20 +223,28 @@ the description names every route folder under `src/app/api/v1` and that every r
 
 ## Postman
 
-`postman/` holds a Postman collection of every endpoint and two environments:
+`postman/` holds a Postman collection of every endpoint and two environments, in Postman's
+collection format v3 (YAML, one file per request), which Postman 12 reads and writes in its Local
+Mode:
 
-- `adiutor-api.postman_collection.json`: the requests, in folders (About the API, Request types,
-  Requests, Time, Companies, Apps (OAuth)), each with a test that checks its success status.
-- `local.postman_environment.json`: "Adiutor (local)", with `baseUrl` `http://localhost:3000`.
-- `server.postman_environment.json`: "Adiutor (your server)", with `baseUrl`
-  `https://adiutor.dev` as a placeholder: replace it with your own Adiutor's address.
+- `collections/Adiutor API/`: the requests, one `*.request.yaml` each, in folders (About the API,
+  Request types, Requests, Time, Companies, Apps (OAuth)), each with a test that checks its success
+  status. The collection's and each folder's description, auth and variables are in their
+  `.resources/definition.yaml`.
+- `environments/Adiutor (local).environment.yaml`: `baseUrl` `http://localhost:3000`.
+- `environments/Adiutor (your server).environment.yaml`: `baseUrl` `https://adiutor.dev` as a
+  placeholder: replace it with your own Adiutor's address.
 
-**Importing.** In Postman, press **Import** and choose the three files, pick an environment and set
-`baseUrl`. Make a token on the **Access tokens** card of the Security page (**Make token**, with
-**Read and write** to try the changes) and paste it into `token`. Put the token, and an app's
-`clientSecret` and `oauthRefreshToken`, only in the **current** value, never the initial value,
-which Postman syncs to a shared workspace, and never export an environment with its values. The
-files hold no secret.
+**Opening it.** In Postman's Local Mode, open the repository's folder (its root, so Postman finds
+`postman/collections/` and `postman/environments/`), or press **Import** and choose the
+`postman/collections/Adiutor API` folder and the two environment files. Postman writes a
+`.postman/` folder at the root with a link to your own workspace, and `postman/globals/` with your
+global variables; both are in `.gitignore`. Pick an
+environment and set `baseUrl`. Make a token on the **Access tokens** card of the Security page
+(**Make token**, with **Read and write** to try the changes) and paste it into `token`. Put the
+token, and an app's `clientSecret` and `oauthRefreshToken`, only in the **current** value, never
+the initial value, which Postman writes into the environment's file and syncs to a shared
+workspace, and never commit an environment with its values. The files hold no secret.
 
 **How the requests chain.** Raising a request, the first of **Requests**, saves its reference in
 the `ref` variable, which the other requests of **Requests** and **Time** use. Logging time saves
@@ -246,13 +254,17 @@ change them to a company and a request type of your Adiutor. The log time reques
 itself. **Answer a solution** comes last: it needs someone at the company and a request waiting for
 approval, so a run with a staff member's token stops short of it.
 
-**From the command line,** newman runs the collection, for example one folder, with the token in
-an environment variable of the shell, so it stays out of the command:
+**From the command line,** the Postman CLI runs the collection, or one folder of it, without
+signing in, with the token in an environment variable of the shell, so it stays out of the command.
+Newman can't read format v3.
 
 ```bash
-pnpm dlx newman run postman/adiutor-api.postman_collection.json \
-  -e postman/local.postman_environment.json --env-var "token=$ADIUTOR_TOKEN" --folder Requests
+pnpm dlx postman-cli collection run "postman/collections/Adiutor API" \
+  -e "postman/environments/Adiutor (local).environment.yaml" --env-var "token=$ADIUTOR_TOKEN"
 ```
+
+`pnpm dlx postman-cli collection lint "postman/collections/Adiutor API"` checks the files against
+the format.
 
 **Apps (OAuth).** The folder uses Postman's own helper (the authorization code grant with PKCE,
 S256). A staff Admin adds an app on Settings › Integrations (**Add app**) with Postman's callback
@@ -262,11 +274,11 @@ set `clientId` (and `clientSecret` for an app that runs on a server) and `oauthS
 **Get New Access Token** on the folder's Authorization tab. The folder's description has the steps.
 
 **Keeping it in step.** An endpoint added, changed or removed updates the collection in the same
-change: its request, its example body and its test, and its folder's description. Edit the JSON
-itself, or, when it comes from Postman's export, take out what Postman adds before committing it:
-the `accessToken` that **Use Token** writes into the Apps (OAuth) folder's auth, any value a
-variable was given, and `_postman_id` and `_exporter_id`. Then check that no `ad_`, `ads_` or `adr_`
-value is left in `postman/`.
+change: its request file, its example body and its test, and its folder's `definition.yaml`. Edit
+the YAML itself or in Postman's Local Mode, which writes the files in place. Before committing,
+look at the diff for what Postman adds: the `accessToken` that **Use Token** writes into the Apps
+(OAuth) folder's auth, and any value a secret variable was given. Then check that no `ad_`, `ads_`
+or `adr_` value is left in `postman/`, and lint the collection.
 
 ## Adding an endpoint
 
@@ -275,8 +287,9 @@ value is left in `postman/`.
 2. Add the route under `src/app/api/v1/` with `apiRoute('read', …)`, or `apiRoute('write', …)` for
    a change, which reads its body with `readJsonBody`, passes `via: 'api'` and, if it makes
    something new, takes `{ idempotent: true }` and passes the hooks' `onStored` to the service.
-3. Add it to `openApiDocument`, to the table above, to the Postman collection
-   (`postman/adiutor-api.postman_collection.json`) and to the guide's API reference page.
+3. Add it to `openApiDocument`, to the table above, to the Postman collection (a
+   `*.request.yaml` in its folder of `postman/collections/Adiutor API/`) and to the guide's API
+   reference page.
 4. Test it in a `route.int.test.ts` next to the route, parsing each answer with its schema, for a
    reader at a company and one on the staff. The route tests mock `server-only`,
    `@/server/app-context` and `next/server`'s `connection` themselves (see the existing ones).

@@ -1,0 +1,24 @@
+$kind: http-request
+description: 'Scope: write. The staff. Send the `version` last read and only the fields that change. Another version by now gets a 409.'
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/time/{{timeId}}'
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "version": {{timeVersion}},
+      "minutes": 60
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () {
+        pm.response.to.have.status(200);
+      });
+      pm.test("The new version is kept in timeVersion", function () {
+        pm.collectionVariables.set("timeVersion", String(pm.response.json().data.version));
+      });
+    language: text/javascript
+order: 3000

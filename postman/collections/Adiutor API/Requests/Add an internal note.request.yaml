@@ -1,0 +1,24 @@
+$kind: http-request
+description: "Scope: write. The staff who work on requests. Answers 201 without a body: the note is in the request's history."
+url: '{{baseUrl}}/api/v1/requests/{{ref}}/notes'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Idempotency-Key
+    value: '{{$guid}}'
+    description: 'A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer.'
+body:
+  type: json
+  content: |-
+    {
+      "body": "Spoke to the office manager: it's the printer on the second floor."
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () {
+        pm.response.to.have.status(201);
+      });
+    language: text/javascript
+order: 7000

@@ -1,0 +1,39 @@
+$kind: http-request
+description: |-
+  Scope: write. Everyone who may raise one. Answers 201 with the request and its address in `Location`, and keeps its reference in `ref`.
+
+  More fields:
+
+  - `priority`: `low`, `normal` or `high`. The staff only; left out, the type's starting priority.
+  - `fields`: custom fields by key, a text or the keys of the options chosen. Required fields must be filled in.
+  - `company`: `null` for an internal request, which only the staff raise.
+url: '{{baseUrl}}/api/v1/requests'
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Idempotency-Key
+    value: '{{$guid}}'
+    description: 'A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer.'
+body:
+  type: json
+  content: |-
+    {
+      "company": "{{company}}",
+      "title": "The printer on the second floor is broken",
+      "description": "It prints **blank** pages since this morning.\n\nWe tried a new toner cartridge and restarting it.",
+      "type": "{{requestType}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () {
+        pm.response.to.have.status(201);
+      });
+      pm.test("The reference is kept in ref", function () {
+        const reference = pm.response.json().data.reference;
+        pm.expect(reference).to.be.a("string");
+        pm.collectionVariables.set("ref", reference);
+      });
+    language: text/javascript
+order: 1000
