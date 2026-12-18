@@ -308,7 +308,14 @@
       "notStaff": "Alleen medewerkers kunnen medewerker van een project zijn.",
       "hasAccess": "Dat bedrijf heeft al toegang tot het project.",
       "noAccess": "Dat bedrijf heeft geen toegang meer tot het project.",
-      "leadDoesNotWork": "De projectleider moet aan het project werken: een van de medewerkers van het project die aan taken werkt, of een beheerder of klant bij een bedrijf dat mag meewerken."
+      "leadDoesNotWork": "De projectleider moet aan het project werken: een van de medewerkers van het project die aan taken werkt, of een beheerder of klant bij een bedrijf dat mag meewerken.",
+      "milestones": {
+        "tooMany": "Een project heeft maximaal {maximum, number} open mijlpalen. Sluit er eerst een af."
+      },
+      "labels": {
+        "nameTaken": "Een ander label van dit project heeft die naam al. Kies een andere.",
+        "tooMany": "Een project heeft maximaal {maximum, number} labels in gebruik. Archiveer er eerst een."
+      }
     },
     "tasks": {
       "changed": "Deze taak is intussen gewijzigd. Bekijk hem en probeer het opnieuw.",

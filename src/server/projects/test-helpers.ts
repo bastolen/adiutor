@@ -1,11 +1,12 @@
 /**
  * @file The test context shared by the integration tests of projects, and
  * the shared project helpers of `tests/integration/helpers` bound to its
- * database: turning projects on, storing projects and who's in them directly
- * (for tests about reading them), and building the readers a project can
- * have: the staff on it or not, and people at companies with each level.
+ * database: turning projects on, storing projects, who's in them and their
+ * milestones and labels directly (for tests about reading them), and
+ * building the readers a project can have: the staff on it or not, and
+ * people at companies with each level.
  */
-import type { project } from '@/db/schema';
+import type { project, projectLabel, projectMilestone } from '@/db/schema';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
 import type { ProjectLevel } from '@/lib/projects';
 
@@ -16,6 +17,8 @@ import {
   setupTestContext,
   staffMemberOf as storeStaffMember,
   storeCompanyAccess as storeAccess,
+  storeLabel as storeLabelIn,
+  storeMilestone as storeMilestoneIn,
   storeProject as store,
   storeProjectMember as storeMember,
   uniqueProjectKey,
@@ -52,6 +55,34 @@ export function uniqueKey(): string {
  */
 export async function storeProject(values: Partial<typeof project.$inferInsert> = {}) {
   return store(db, values);
+}
+
+/**
+ * Stores a milestone of a project directly.
+ *
+ * @param projectId - The project.
+ * @param values - What differs from an open "Launch" without a description or due date.
+ * @returns The milestone's row.
+ */
+export async function storeMilestone(
+  projectId: string,
+  values: Partial<Omit<typeof projectMilestone.$inferInsert, 'projectId'>> = {},
+) {
+  return storeMilestoneIn(db, projectId, values);
+}
+
+/**
+ * Stores a label of a project directly.
+ *
+ * @param projectId - The project.
+ * @param values - What differs from a grey "Design" label in use, keyed `design`.
+ * @returns The label's row.
+ */
+export async function storeLabel(
+  projectId: string,
+  values: Partial<Omit<typeof projectLabel.$inferInsert, 'projectId'>> = {},
+) {
+  return storeLabelIn(db, projectId, values);
 }
 
 /**

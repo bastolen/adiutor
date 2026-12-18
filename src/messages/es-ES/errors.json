@@ -308,7 +308,14 @@
       "notStaff": "Solo alguien del personal puede ser miembro del personal de un proyecto.",
       "hasAccess": "Esa empresa ya tiene acceso al proyecto.",
       "noAccess": "Esa empresa ya no tiene acceso al proyecto.",
-      "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar."
+      "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar.",
+      "milestones": {
+        "tooMany": "Un proyecto tiene como máximo {maximum, number} hitos abiertos. Cierra uno primero."
+      },
+      "labels": {
+        "nameTaken": "Otra etiqueta de este proyecto ya tiene ese nombre. Elige otro.",
+        "tooMany": "Un proyecto tiene como máximo {maximum, number} etiquetas en uso. Archiva una primero."
+      }
     },
     "tasks": {
       "changed": "Esta tarea ha cambiado entretanto. Compruébala y vuelve a intentarlo.",

@@ -963,8 +963,10 @@ deadlocking:
    change to a project starts with `lockProjectForChange` (`src/server/projects/access.ts`): the
    actor's `user` row with the person it adds or removes as a staff member or chooses as the lead
    (step 2; a reference in its audit event would otherwise lock that row after the project's), with
-   `throughCompanies` (the lead's description edit) the actor's memberships (step 3), then the
-   project's row. It then reads the
+   `throughCompanies` (the lead's edits: the description, milestones and labels) the actor's
+   memberships (step 3), then the project's row. A project's `project_milestone` and
+   `project_label` rows are written only under that lock, which their limits and a new label's key
+   are counted under too. It then reads the
    project's `project_member` and `project_company` rows, the companies and the `projects.enabled`
    setting without locking them (a company's row would come first, step 1), so every change to
    who's in a project takes turns on the project's row. Taking someone off the staff deletes their

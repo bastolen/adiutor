@@ -31,7 +31,10 @@ import {
   FIELD_OPTION_NAME_MAX_LENGTH,
   FIELD_SHORT_TEXT_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
+  LABEL_NAME_MAX_LENGTH,
   MAX_PASSWORD_LENGTH,
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
+  MILESTONE_NAME_MAX_LENGTH,
   MIN_PASSWORD_LENGTH,
   NAME_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
@@ -53,7 +56,12 @@ import {
   WEBHOOK_NAME_MAX_LENGTH,
   WEBHOOK_URL_MAX_LENGTH,
 } from './input-rules';
-import { PROJECT_KEY_INPUT_PATTERN, PROJECT_KEY_PATTERN, PROJECT_LEVELS } from './projects';
+import {
+  LABEL_TONES,
+  PROJECT_KEY_INPUT_PATTERN,
+  PROJECT_KEY_PATTERN,
+  PROJECT_LEVELS,
+} from './projects';
 import {
   ACTIVITY_GROUPS,
   ACTIVITY_ORDERS,
@@ -350,6 +358,9 @@ type NameField =
   | 'webhookName'
   | 'savedReplyTitle'
   | 'projectName'
+  | 'milestoneName'
+  | 'milestoneDescription'
+  | 'labelName'
   | 'taskTitle'
   | 'taskChecklistItem';
 
@@ -401,6 +412,7 @@ function withNameSafety<T extends z.ZodType<string>>(
     | 'bundleNote'
     | 'fieldDescription'
     | 'fieldText'
+    | 'milestoneDescription'
   >,
 ) {
   return withCharacterSafety(schema, field)
@@ -766,6 +778,56 @@ export const projectDescriptionSchema = z
 /** A company's level in a project, one of `PROJECT_LEVELS`. */
 export const projectLevelSchema = z.enum(PROJECT_LEVELS, {
   error: 'validation.projectLevel' satisfies ValidationMessageKey,
+});
+
+/**
+ * A project's milestone's name (decision 0088): one text for every language,
+ * with the rules of every name people choose. Two milestones may share one.
+ */
+export const milestoneNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: MILESTONE_NAME_MAX_LENGTH,
+    tooShort: 'validation.milestoneName.empty',
+    tooLong: 'validation.milestoneName.tooLong',
+  }),
+  'milestoneName',
+);
+
+/**
+ * What a project's milestone is about: one line of plain text, which may be
+ * empty, with the character rules of a custom field's hint. Web addresses
+ * are fine; it's never shown as a link.
+ */
+export const milestoneDescriptionSchema = withCharacterSafety(
+  z
+    .string()
+    .trim()
+    .max(MILESTONE_DESCRIPTION_MAX_LENGTH, {
+      error: 'validation.milestoneDescription.tooLong' satisfies ValidationMessageKey,
+      abort: true,
+    }),
+  'milestoneDescription',
+);
+
+/**
+ * A project's label's name (decision 0088), which whoever edits the project
+ * chooses: one text for every language, unique in the project ignoring case,
+ * with a tag's rules.
+ */
+export const labelNameSchema = withNameSafety(
+  lengthLimited({
+    min: 1,
+    max: LABEL_NAME_MAX_LENGTH,
+    tooShort: 'validation.labelName.empty',
+    tooLong: 'validation.labelName.tooLong',
+  }),
+  'labelName',
+);
+
+/** A project's label's tone, one of `LABEL_TONES` (a tag's). */
+export const labelToneSchema = z.enum(LABEL_TONES, {
+  error: 'validation.labelTone' satisfies ValidationMessageKey,
 });
 
 /**

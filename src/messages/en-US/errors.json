@@ -308,7 +308,14 @@
       "notStaff": "Only someone on the staff can be one of a project’s staff members.",
       "hasAccess": "That company has access to the project already.",
       "noAccess": "That company doesn’t have access to the project any more.",
-      "leadDoesNotWork": "The lead has to work on the project: one of its staff members who works on tasks, or an Admin or Client at a company with Work access."
+      "leadDoesNotWork": "The lead has to work on the project: one of its staff members who works on tasks, or an Admin or Client at a company with Work access.",
+      "milestones": {
+        "tooMany": "A project has at most {maximum, number} open milestones. Close one first."
+      },
+      "labels": {
+        "nameTaken": "Another label of this project already has that name. Choose another one.",
+        "tooMany": "A project has at most {maximum, number} labels in use. Archive one first."
+      }
     },
     "tasks": {
       "changed": "This task changed in the meantime. Check it and try again.",

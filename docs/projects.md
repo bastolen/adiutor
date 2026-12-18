@@ -84,7 +84,7 @@ Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.t
 | `project:subscribe` | Follow its tasks: subscribe to them and be subscribed to them                   | The people in the project: its staff members; everyone at an active company with access                 |
 | `project:comment`   | Comment on its tasks                                                            | Its staff members; Admins and Clients at a company with access                                          |
 | `project:work`      | Work on its tasks: create them, assign them, be assigned and change them        | Its staff members who are Admins, Managers or Support; Admins and Clients at a company with Work access |
-| `project:edit`      | Edit what the project holds: its description                                    | Staff Admins and Managers; its lead, while they work on it                                              |
+| `project:edit`      | Edit what the project holds: its description, milestones and labels             | Staff Admins and Managers; its lead, while they work on it                                              |
 | `project:manage`    | Manage the project: its name, its lead, who's in it, archiving and restoring it | Staff Admins and Managers (`projects:manage`)                                                           |
 
 - **Staff Admins and Managers** have the one global permission, `projects:manage`
@@ -104,9 +104,10 @@ Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.t
   two companies with access gets the higher level.
 - **A deactivated company's** people lose its access, like they lose its requests; it counts again
   once the company is reactivated.
-- **The lead** edits the description (`project:edit`) while they work on the project, and nothing
-  else: the name, the lead and who's in it are for the staff who manage projects. Leading a project
-  changes nothing about its tasks: the lead isn't subscribed to them or put first anywhere.
+- **The lead** edits the description, the milestones and the labels (`project:edit`) while they
+  work on the project, and nothing else: the name, the lead and who's in it are for the staff who
+  manage projects. Leading a project changes nothing about its tasks: the lead isn't subscribed to
+  them or put first anywhere.
 - **An archived project** is only read: `project:view` and `project:manage` are all that's left, so
   the staff who manage projects can restore it. Who's in it doesn't change either (its staff
   members, its companies, its lead), on purpose: people and companies that are deactivated lose
@@ -171,6 +172,42 @@ can choose another. A deactivated lead shows to nobody.
   worked on or the archived ones, by name or by when they were created (`PROJECTS_TABLE`), with a
   search in the name and the key, each with its lead while they count and how many active companies
   have access.
+
+## Milestones and labels
+
+A project's **milestones** are the points its tasks work towards, and its **labels** sort its tasks
+(`src/server/projects/milestones.ts` and `labels.ts`). Whoever may edit the project (`project:edit`:
+the staff who manage projects, and its lead while they work on it) keeps them, and everyone who
+reads the project reads them: nothing about them is the staff's alone. Neither is ever deleted, so
+the tasks that have one and the history that names it keep it.
+
+- **A milestone** has a name (`MILESTONE_NAME_MAX_LENGTH`, 60, characters, one line, without a web
+  address, not unique), a line about it that may be empty (`MILESTONE_DESCRIPTION_MAX_LENGTH`,
+  200, characters, plain text), and a due date that may be empty, by a task's due date's rules
+  (`taskDueSchema`). `addProjectMilestone` adds one, open; `changeProjectMilestone` changes the
+  three, open or closed; `closeProjectMilestone` and `reopenProjectMilestone` close and reopen it,
+  and closing one leaves its tasks in it. A project has at most `MAX_PROJECT_MILESTONES` (50) open:
+  adding or reopening one past that is refused with `errors.projects.milestones.tooMany`.
+  `listProjectMilestones` lists the open ones first, then the closed ones, each by due date (those
+  without one last), then by name.
+- **A label** has a name (`LABEL_NAME_MAX_LENGTH`, 40, characters, one line, without a web
+  address) and a tone, one of a tag's (`LABEL_TONES`, grey unless picked). Its key is made from its
+  name when it's added (`labelKeyFromName`, as a tag's: `Needs review` becomes `needs_review`, with
+  `_2` and on when a label of the project has the key already, archived ones too), is unique in the
+  project and never changes. A name is the project's once, in any capitals, archived labels
+  included (`errors.projects.labels.nameTaken`). `addProjectLabel` adds one, `changeProjectLabel`
+  changes its name and tone, `archiveProjectLabel` archives it (it's no longer put on tasks; the
+  tasks that have it keep it) and `restoreProjectLabel` restores it. A project has at most
+  `MAX_PROJECT_LABELS` (50) in use: adding or restoring one past that is refused with
+  `errors.projects.labels.tooMany`. `listProjectLabels` lists those in use first, then the archived
+  ones, each by name.
+- **Each change** is refused while signed in as someone and in an archived project, locks the
+  project's row (`lockProjectForChange` with `throughCompanies`, for a lead at a company), counts
+  the limits under that lock, and leaves an event in the audit log ([The audit log](#the-audit-log)).
+  A change that changes nothing (the same values, closing a closed milestone, archiving an archived
+  label) returns `changed: false` and leaves none.
+- A task holds at most one milestone of its project and at most `MAX_LABELS_PER_TASK` (10) of its
+  labels (`task.milestone_id`, `task_label`); putting them on a task comes with the task's page.
 
 ## Tasks
 
@@ -596,7 +633,12 @@ Every change to a project leaves an event in the audit log, in the change's tran
 Projects group: `project_created`, `project_changed` (its name, or that its description changed,
 without the text), `project_lead_changed`, `project_archived`, `project_restored`,
 `project_member_added`, `project_member_removed`, `project_company_added`,
-`project_company_changed` and `project_company_removed`. Turning projects on or off is
+`project_company_changed` and `project_company_removed`; for its milestones
+`project_milestone_added`, `project_milestone_changed` (its name and due date from and to, and that
+its description changed, without the text), `project_milestone_closed` and
+`project_milestone_reopened`, and for its labels `project_label_added`, `project_label_changed`
+(its name and tone from and to), `project_label_archived` and `project_label_restored`, each with
+the project's key and the milestone's ID or the label's key. Turning projects on or off is
 `projects_settings_changed`.
 
 ## Pages
@@ -706,7 +748,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
-  and archiving (`projects.ts`), who's in it (`people.ts`), reading it for the pages (`read.ts`),
+  and archiving (`projects.ts`), who's in it (`people.ts`), its milestones (`milestones.ts`) and
+  labels (`labels.ts`), reading it for the pages (`read.ts`),
   the setting (`setting.ts`), the navigation (`navigation.ts`), and the projects someone works on
   for My tasks (`worked-on.ts`). Tasks number themselves only through its `takeTaskNumber`.
 - `src/server/tasks/` (its `index.ts` is the public API): reading a task (`access.ts`, `detail.ts`),
@@ -749,7 +792,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   (`src/components/ui/`) and its attachment pieces (`src/app/(app)/_attachments/`), with a task's
   own files under each text (`task-attachment-list.tsx`) and its Files card (`task-files.tsx`).
 - `src/lib/validation.ts`: `projectNameSchema`, `projectKeySchema`, `projectDescriptionSchema`,
-  `projectLevelSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`,
+  `projectLevelSchema`, `milestoneNameSchema`, `milestoneDescriptionSchema`, `labelNameSchema`,
+  `labelToneSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`,
   `PROJECT_TASKS_TABLE` and `MY_TASKS_TABLE`.
 - `src/server/people/staff.ts`: the prefix refusing a project's key (`setRequestPrefix`), and taking
   someone off the staff ending their memberships (`setStaffRole`). It, `members.ts`,

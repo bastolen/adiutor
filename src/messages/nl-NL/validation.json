@@ -111,6 +111,28 @@
       "tooLong": "Gebruik maximaal {maximum, number} tekens voor de beschrijving van het project."
     },
     "projectLevel": "Kies wat het bedrijf in het project mag doen.",
+    "milestoneName": {
+      "empty": "Vul een naam in voor de mijlpaal.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van de mijlpaal.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de naam van de mijlpaal.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de naam van de mijlpaal.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van de mijlpaal.",
+      "webAddress": "Haal webadressen uit de naam van de mijlpaal."
+    },
+    "milestoneDescription": {
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de beschrijving van de mijlpaal.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de beschrijving van de mijlpaal.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de beschrijving van de mijlpaal."
+    },
+    "labelName": {
+      "empty": "Vul een naam in voor het label.",
+      "tooLong": "Gebruik maximaal {maximum, number} tekens voor de naam van het label.",
+      "controlCharacters": "Haal regeleinden en stuurtekens uit de naam van het label.",
+      "hiddenCharacters": "Haal onzichtbare tekens en tekens voor de schrijfrichting uit de naam van het label.",
+      "noVisibleCharacter": "Gebruik minstens één letter, cijfer of symbool in de naam van het label.",
+      "webAddress": "Haal webadressen uit de naam van het label."
+    },
+    "labelTone": "Kies een kleur voor het label.",
     "taskTitle": {
       "empty": "Vul een titel in voor de taak.",
       "tooLong": "Gebruik maximaal {maximum, number} tekens voor de titel.",
